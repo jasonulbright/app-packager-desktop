@@ -78,6 +78,9 @@ public partial class OneClickPlanViewModel : ObservableObject
     [ObservableProperty] private bool _showResultIntune;
     [ObservableProperty] private string _reportPath = "";
 
+    // How the planner ends the reason of a row that was checked too short a time ago.
+    private const string CadenceReasonEnd = "-day cadence";
+
     public const string SiteChangedText =
         "The ConfigMgr site or its provider changed after this plan was made. Nothing was run. Close this window and select One Click again.";
 
@@ -276,6 +279,9 @@ public partial class OneClickPlanViewModel : ObservableObject
                     item.PublishTo = p.PublishTo;
                     item.NotReady = p.NotReady;
                     if (!item.IncludeTouched) item.Include = p.Include;
+                    // The operator put back a row that the cadence left out, so the run checks it.
+                    else if (item.Include && !p.Include && p.Reason.EndsWith(CadenceReasonEnd, StringComparison.Ordinal))
+                        (item.Planned, item.Reason) = ("Check", "");
                     continue;
                 }
                 item = new OneClickPlanItem
