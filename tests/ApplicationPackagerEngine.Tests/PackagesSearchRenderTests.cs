@@ -97,9 +97,9 @@ public sealed class PackagesSearchRenderTests
 
                     // After a run, a search says what the grid shows but the line under the grid keeps how the run ended.
                     const string ended = "Latest check complete. 5 of 5 checked.";
-                    viewModel.IsOperationRunning = true;
+                    // The view model of this test has no services, so the flag that the end of a run sets is set here.
+                    typeof(PackagesViewModel).GetField("_runEnded", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(viewModel, true);
                     viewModel.StatusText = ended;
-                    viewModel.IsOperationRunning = false;
                     viewModel.SearchText = "git";
                     Settle(window);
                     Assert.Equal("Showing 1 of 5 packager(s).", viewModel.StatusText);
