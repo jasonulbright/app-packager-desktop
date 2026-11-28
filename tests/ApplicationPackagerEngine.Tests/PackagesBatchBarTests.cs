@@ -61,11 +61,34 @@ public sealed class PackagesBatchBarTests
     }
 
     [Fact]
-    public void AnUpgradeShowsTheColumnsOfTheMockAndKeepsTheSavedLayout()
+    public void AnUpgradeThatSavedOnlyHiddenColumnsKeepsThatChoice()
+    {
+        // The file as the earlier build wrote it: the hidden list by its names, and no shown list.
+        var settings = System.Text.Json.JsonSerializer.Deserialize<ApplicationPackagerUI.Models.AppSettings>(
+            """{ "PackagesHiddenColumns": ["Vendor", "Current (ConfigMgr)", "KEV", "Latest"] }""")!;
+        Assert.Null(settings.PackagesShownColumns);
+        Assert.True(PackagesColumns.Migrate(settings, newInstall: false));
+        Assert.Equal(["Source", "Status", "CVEs", "Max CVSS", "In latest", "Newest CVE", "Intune"], settings.PackagesShownColumns);
+        Assert.Equal(["Vendor", "Current (ConfigMgr)", "Latest", "KEV"], settings.PackagesHiddenColumns);
+        Assert.False(PackagesColumns.Migrate(settings, newInstall: false));
+    }
+
+    [Theory]
+    [InlineData("{ }")]
+    [InlineData("""{ "PackagesHiddenColumns": [] }""")]
+    [InlineData("""{ "PackagesHiddenColumns": null }""")]
+    public void AnUpgradeThatHidNoColumnGetsTheColumnsOfTheMock(string json)
+    {
+        var settings = System.Text.Json.JsonSerializer.Deserialize<ApplicationPackagerUI.Models.AppSettings>(json)!;
+        Assert.True(PackagesColumns.Migrate(settings, newInstall: false));
+        Assert.Equal(PackagesColumns.Compact, settings.PackagesShownColumns);
+    }
+
+    [Fact]
+    public void AnUpgradeKeepsTheSavedLayout()
     {
         var chosen = new ApplicationPackagerUI.Models.AppSettings
         {
-            PackagesHiddenColumns = ["Vendor", "Current (ConfigMgr)", "KEV"],
             PackagesGridLayout = new() { Columns = [new() { Id = "Current (ConfigMgr)", Width = 200 }, new() { Id = "Latest", Width = 130 }], SortId = "Current (ConfigMgr)" }
         };
         Assert.True(PackagesColumns.Migrate(chosen, newInstall: false));

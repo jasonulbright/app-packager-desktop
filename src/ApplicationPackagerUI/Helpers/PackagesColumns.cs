@@ -4,7 +4,7 @@ namespace ApplicationPackagerUI.Helpers;
 
 /// <summary>
 /// The columns of the Packages grid that the Columns menu offers (overhaul V1, section 2.1). The select box, the icon and the Application
-/// column are always shown. A new install shows the compact set. An install from before the compact set keeps the columns it showed.
+/// column are always shown. A new install shows the compact set. A settings file of an earlier build that hid columns keeps that choice.
 /// Source and Intune show only while they have data and the operator chose them. The five debug columns also show while Show debug
 /// columns is on.
 /// </summary>
@@ -105,14 +105,16 @@ public static class PackagesColumns
     };
 
     /// <summary>
-    /// Stores the choice of columns once. The first start of the interface of the mock shows the columns of the mock; the other columns stay
-    /// in the Columns menu. True when the settings changed.
+    /// Stores the choice of columns once. A file of an earlier build that hid columns keeps that choice: the columns that the build showed,
+    /// without the hidden ones. A file with no hidden column holds no choice, so it gets the columns of the mock; the other columns stay in
+    /// the Columns menu. True when the settings changed.
     /// </summary>
     public static bool Migrate(AppSettings settings, bool newInstall)
     {
         if (settings.PackagesShownColumns is not null) return false;
         _ = newInstall;
-        Store(settings, Compact);
+        var hidden = (settings.PackagesHiddenColumns ?? []).Select(Rename).ToHashSet(StringComparer.Ordinal);
+        Store(settings, hidden.Count == 0 ? Compact : Shown(Legacy.Where(h => !hidden.Contains(h))));
         return true;
     }
 }
