@@ -126,15 +126,16 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="CheckBox">
-                    <StackPanel Orientation="Horizontal" Background="Transparent">
-                        <Grid Width="16" Height="16" VerticalAlignment="Center" mk:Mk.Drop="{Binding Path=(mk:Mk.IconDrop), RelativeSource={RelativeSource TemplatedParent}}">
+                    <!-- A DockPanel gives the text the width that is left, so a long text can wrap. A horizontal stack panel gives it no limit. -->
+                    <DockPanel Background="Transparent">
+                        <Grid DockPanel.Dock="Left" Width="16" Height="16" VerticalAlignment="Center" mk:Mk.Drop="{Binding Path=(mk:Mk.IconDrop), RelativeSource={RelativeSource TemplatedParent}}">
                             <Border x:Name="Box" Background="{DynamicResource MkSurfaceBrush}" BorderBrush="{DynamicResource MkEdgeBrush}" BorderThickness="1" CornerRadius="3" />
                             <Rectangle x:Name="Dashed" Stroke="{DynamicResource MkEdgeBrush}" StrokeThickness="1" StrokeDashArray="3 2" RadiusX="3" RadiusY="3" Visibility="Collapsed" />
                             <Path x:Name="Tick" Data="M 3.4,8 L 6.7,11.3 L 13,5" Stroke="{DynamicResource MkOnBrush}" StrokeThickness="2" Visibility="Collapsed" />
                             <Rectangle x:Name="Dash" Width="8" Height="2" Fill="{DynamicResource MkOnBrush}" Visibility="Collapsed" />
                         </Grid>
-                        <ContentPresenter x:Name="Body" Margin="8,-1,0,0" VerticalAlignment="Center" RecognizesAccessKey="True" />
-                    </StackPanel>
+                        <ContentPresenter x:Name="Body" Margin="8,-1,0,0" HorizontalAlignment="Left" VerticalAlignment="Center" RecognizesAccessKey="True" />
+                    </DockPanel>
                     <ControlTemplate.Triggers>
                         <Trigger Property="Content" Value="{x:Null}">
                             <Setter TargetName="Body" Property="Visibility" Value="Collapsed" />
@@ -291,7 +292,8 @@
             <Setter.Value>
                 <ControlTemplate TargetType="ComboBox">
                     <Grid>
-                        <ToggleButton x:Name="Toggle" Focusable="False" ClickMode="Press"
+                        <!-- Style null: the implicit style of the theme gives a toggle button its own alignment, and then the button has no area that takes a click. -->
+                        <ToggleButton x:Name="Toggle" Focusable="False" ClickMode="Press" Style="{x:Null}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                                       IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
                             <ToggleButton.Template>
                                 <ControlTemplate TargetType="ToggleButton">

@@ -13,6 +13,8 @@ public sealed record ResultLine(string Uid, string Application, string Mark, str
 {
     public string Name => $"{Application}, {string.Join(", ", Cells.Where(c => c.Icon.Length > 0).Select(c => c.Text))}";
 
+    public override string ToString() => Name;
+
     /// <summary>The name of each system cell: the application, the system and what happened there.</summary>
     public IReadOnlyList<string> Names { get; init; } = [];
 }

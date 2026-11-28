@@ -19,6 +19,8 @@ public enum DefinitionSource
 public sealed record OpenDefinitionRow(string ApplicationId, string Name, string Publisher, DefinitionSource Source)
 {
     public string SourceText => OpenDefinitionViewModel.SourceText(Source);
+
+    public override string ToString() => Name;
 }
 
 /// <summary>The Open definition list of the Workbench: every definition of the three sources, with a source filter and a text filter.</summary>

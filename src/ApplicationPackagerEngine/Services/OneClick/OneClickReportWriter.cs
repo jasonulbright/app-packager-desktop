@@ -35,7 +35,11 @@ public sealed record OneClickReportRow
 }
 
 /// <summary>One earlier run as the history list shows it.</summary>
-public sealed record OneClickReportSummary(DateTime Started, string Action, int Applications, int Published, int Failed, string MarkdownPath, string JsonPath);
+public sealed record OneClickReportSummary(DateTime Started, string Action, int Applications, int Published, int Failed, string MarkdownPath, string JsonPath)
+{
+    // The history grid row has this text as its accessible name.
+    public override string ToString() => $"{Started:g}, {Action}, {Published} published, {Failed} failed";
+}
 
 /// <summary>
 /// One Markdown and one JSON file per run under &lt;Logs&gt;\OneClick:

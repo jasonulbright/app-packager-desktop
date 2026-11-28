@@ -656,7 +656,13 @@ public partial class SettingsViewModel : ObservableObject, ISettingsReload
 
     /// <summary>Discards every unsaved edit on the page by reading the store again.</summary>
     [RelayCommand]
-    private void DiscardChanges() => LoadSettings();
+    private void DiscardChanges()
+    {
+        var shown = CurrentTheme;
+        LoadSettings();
+        // The theme choice shows at once, so a discard also brings back the saved theme.
+        if (CurrentTheme != shown) ThemeApplier.Apply(CurrentTheme);
+    }
 
     /// <summary>The file picker and the preview window of the import from the PowerShell app. A test replaces it.</summary>
     public IPowerShellImportPrompts ImportPrompts { get; set; } = new ApplicationPackagerUI.Views.Windows.PowerShellImportPrompts();

@@ -12,6 +12,8 @@ public partial class AppVisibilityItem : ObservableObject
     [ObservableProperty] private bool _matchesSearch = true;
 
     public string TypeLabel => IsJsonDefined ? "JSON" : "PS1";
+
+    public override string ToString() => Application;
 }
 
 public partial class VendorGroup : ObservableObject
@@ -24,6 +26,8 @@ public partial class VendorGroup : ObservableObject
     [ObservableProperty] private bool? _isAllVisible = true;
 
     [ObservableProperty] private bool _matchesSearch = true;
+
+    public override string ToString() => Vendor;
 
     /// <summary>
     /// Recalculate the tri-state header checkbox from child states.

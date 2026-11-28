@@ -13,7 +13,7 @@ public enum SetupStepState { Open, Complete, NotNeeded, Skipped }
 
 /// <summary>What the rules say about one step: its state, the text under its title and the actions it offers.</summary>
 public sealed record SetupStepResult(SetupStepKey Key, SetupStepState State, string Detail,
-    bool OffersSetup = false, bool OffersTest = false, bool OffersScan = false, bool OffersSkip = false, bool Failed = false)
+    bool OffersSetup = false, bool OffersTest = false, bool OffersScan = false, bool OffersSkip = false, bool Failed = false, bool NeedsShare = false)
 {
     public bool IsDone => State != SetupStepState.Open;
 }
@@ -107,6 +107,10 @@ public static class SetupChecklistRules
             : new(SetupStepKey.Site, SetupStepState.Open, "Enter the site code and the SMS Provider in Setup.", OffersSetup: true);
     }
 
+    // True when the content share root is what the folder step misses: its box is on Settings, ConfigMgr, not on Settings, Folders.
+    private static bool ShareMissing(AppSettings s) =>
+        !string.IsNullOrWhiteSpace(s.DownloadRoot) && Systems(s).ConfigMgr && !FoldersSet(s);
+
     private static SetupStepResult FoldersStep(AppSettings settings) =>
         FoldersSet(settings)
             ? new(SetupStepKey.Folders, SetupStepState.Complete, "The content folders are set.", OffersSetup: true)
@@ -114,7 +118,7 @@ public static class SetupChecklistRules
                 Systems(settings).ConfigMgr
                     ? "Choose where APD stages installers and writes package content."
                     : "Set the Download Root, where installers are staged.",
-                OffersSetup: true);
+                OffersSetup: true, NeedsShare: ShareMissing(settings));
 
     private static SetupStepResult DiscoveryStep(AppSettings settings, DiscoveryScanRecord? record)
     {
@@ -172,8 +176,19 @@ public sealed partial class SetupStepItem : ObservableObject
 
     public string ActionName => $"{ActionText}: {Title}";
 
+    /// <summary>The Settings page that the button of the step opens.</summary>
+    public string ActionPage => Key switch
+    {
+        SetupStepKey.Site => "configmgr",
+        SetupStepKey.Folders => _needsShare ? "configmgr" : "folders",
+        _ => "systems"
+    };
+
+    private bool _needsShare;
+
     public string ActionTip => Key switch
     {
+        SetupStepKey.Folders when _needsShare => "Open Settings, ConfigMgr: the content share root. The Download Root is on Settings, Folders.",
         SetupStepKey.Site => "Open Settings, ConfigMgr: the site code, the SMS Provider host and the content share.",
         SetupStepKey.Folders => "Open Settings, Folders: where installers are staged and where package content is written.",
         SetupStepKey.Discovery => "Read application names and versions from the site inventory. You then choose the products.",
@@ -214,6 +229,8 @@ public sealed partial class SetupStepItem : ObservableObject
             _ => result.Failed ? SymbolRegular.Warning24 : SymbolRegular.Circle24
         };
         Detail = result.Detail;
+        _needsShare = result.NeedsShare;
+        OnPropertyChanged(nameof(ActionTip));
         AccessibleName = $"Step {number} of {count}, {Title}: {StateWord}";
         ShowSetup = result.OffersSetup;
         ShowTest = result.OffersTest;
