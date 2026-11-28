@@ -91,6 +91,13 @@
         <Setter Property="Background" Value="{DynamicResource MkAccentBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource MkAccentBrush}" />
         <Setter Property="Foreground" Value="{DynamicResource MkOnBrush}" />
+        <Style.Triggers>
+            <!-- The face and its edge have one color. WPF draws them as two shapes and leaves a light seam in each corner, which inside the
+                 focus ring reads as a second corner. With the focus the face is one shape. -->
+            <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter Property="BorderThickness" Value="0" />
+            </Trigger>
+        </Style.Triggers>
     </Style>
 
     <!-- .logline button { min-height:28px } : the mock draws it 29 px high -->
