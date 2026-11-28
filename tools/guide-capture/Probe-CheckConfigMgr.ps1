@@ -64,7 +64,7 @@ try {
         if (-not $p) { throw "No packager '$id' in the golden file." }
         Check-Row $w $p.App
     }
-    Open-ApdMenuItem $w 'btnCheckMenu' 'miCheckConfigMgr'
+    Invoke-ApdButton $w 'btnCheckConfigMgr'
     Wait-Idle $w 900
     foreach ($id in $Packagers) {
         $p = $golden | Where-Object { $_.Packager -eq $id -or $_.Definition -eq $id } | Select-Object -First 1

@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
-    The lab check of the V1 overhaul phases 3a and 3b (queue row Q-126): status tabs, selection line, scope line, removed per-system buttons and the Columns menu,
-    in the real app on CLIENT01 against CM01, light and dark.
+    The lab check of the V1 overhaul phases 3a and 3b (queue row Q-126): status list, selection line, scope of Publish All, removed per-system buttons and
+    the Columns menu, in the real app on CLIENT01 against CM01, light and dark.
 
 .DESCRIPTION
     Run it in the interactive session of the lab user under the capture lock (Run-VisibleProbe.ps1 takes it), from the folder of the published app:
@@ -46,7 +46,8 @@ foreach ($theme in $Themes) {
         $w.SetFocus()
         Step $theme 'tabs-and-scope' {
             Start-Sleep 6
-            Names 'tabStatusAll', 'tabStatusUpdate', 'tabStatusNotFound', 'tabStatusNotChecked', 'txtSelectionCount', 'txtPublishScope'
+            Names 'cboStatusFilter', 'txtSelectionCount'
+            "Publish All help: $((Find-El $w 'btnPublishAll' -Timeout 5).Current.HelpText)"
             foreach ($gone in 'btnPublishConfigMgr', 'btnPublishIntune', 'btnPublishWsus') { "$gone present: $([bool](Find-El $null $gone -Timeout 1))" }
             Move-MouseAway
             Shot $theme 'packages-tabs'
@@ -56,27 +57,26 @@ foreach ($theme in $Themes) {
             Set-ElText (Find-El $w 'txtAppPackagerSearch') 'Notepad'
             Start-Sleep 2
             Names 'txtSelectionCount'
-            "Show selected visible: $([bool](Find-El $null 'btnShowSelected' -Timeout 3))"
             Move-MouseAway
             Shot $theme 'packages-selection-hidden'
-            Real-Click (Find-El $null 'btnShowSelected' -Timeout 3)
+            Open-ApdMenuItem $w 'btnMore' 'miShowSelected'
             Start-Sleep 2
             Names 'txtSelectionCount'
-            Real-Click (Find-El $null 'btnClearSelection' -Timeout 3)
+            Clear-ApdSelection $w
             Set-ElText (Find-El $w 'txtAppPackagerSearch') ''
             Start-Sleep 1
             Names 'txtSelectionCount'
         }
         Step $theme 'tab-click' {
-            Real-Click (Find-El $null 'tabStatusNotChecked' -Timeout 3)
+            Select-ApdStatusFilter $w 'Not checked'
             Start-Sleep 2
             $rows = (Find-El $w 'PackagerGrid').FindAll([System.Windows.Automation.TreeScope]::Children, [System.Windows.Automation.Condition]::TrueCondition).Count
-            "Not checked tab: grid children $rows"
-            Real-Click (Find-El $null 'tabStatusUpdate' -Timeout 3)
+            "Not checked: grid children $rows"
+            Select-ApdStatusFilter $w 'Updates available'
             Start-Sleep 2
             Move-MouseAway
             Shot $theme 'packages-tab-update'
-            Real-Click (Find-El $null 'tabStatusAll' -Timeout 3)
+            Select-ApdStatusFilter $w 'All applications'
         }
         Step $theme 'detail-pane' {
             $null = Find-El $w 'txtAppPackagerSearch'
@@ -87,6 +87,7 @@ foreach ($theme in $Themes) {
             if (-not $row) { throw 'no grid row' }
             Real-Click $row
             Start-Sleep 3
+            Show-ApdDetails $w
             Names 'txtDetailTitle'
             $texts = foreach ($want in 'Vendor', 'Status', 'ConfigMgr version', 'Latest version', 'CVEs', 'Stage', 'Not staged', 'Not known') { "$want=$([bool](Find-El $w -Name $want -Timeout 1))" }
             "detail texts found: $($texts -join ', ')"
@@ -94,8 +95,8 @@ foreach ($theme in $Themes) {
             Shot $theme 'packages-detail-pane'
             Real-Click (Find-El $null 'btnDetailPaneClose' -Timeout 3)
             Start-Sleep 1
-            "pane title present after Close: $([bool](Find-El $null 'txtDetailTitle' -Timeout 1)); open button present: $([bool](Find-El $null 'btnDetailPaneOpen' -Timeout 2))"
-            Real-Click (Find-El $null 'btnDetailPaneOpen' -Timeout 3)
+            "pane title present after Close: $([bool](Find-El $null 'txtDetailTitle' -Timeout 1))"
+            Show-ApdDetails $w
             Start-Sleep 1
             "pane title present after Open: $([bool](Find-El $null 'txtDetailTitle' -Timeout 2))"
             Set-ElText (Find-El $w 'txtAppPackagerSearch') ''
@@ -108,17 +109,18 @@ foreach ($theme in $Themes) {
             Start-Sleep 1
             Send-ApdKeys '{ESC}'
             Start-Sleep 1
-            "headers after hiding KEV: $(Header-Names $w)"
+            "headers after a click on KEV: $(Header-Names $w)"
             Move-MouseAway
             Shot $theme 'packages-columns-hidden'
         }
         Step $theme 'columns-saved' {
             $file = (Get-ChildItem $data -Recurse -Filter settings.json | Select-Object -First 1).FullName
-            $saved = (Get-Content $file -Raw | ConvertFrom-Json).PackagesHiddenColumns
-            "saved in settings.json: $($saved -join ',')"
+            $json = Get-Content $file -Raw | ConvertFrom-Json
+            $saved = @($json.PackagesShownColumns)
+            "shown columns saved in settings.json: $($saved -join ',')"
             Stop-Apd
             # Start-Apd writes a new settings file, so the saved choice goes back in: the check is that the app applies it at start.
-            $settings2 = @{} + $settings; $settings2.PackagesHiddenColumns = @($saved)
+            $settings2 = @{} + $settings; $settings2.PackagesShownColumns = $saved; $settings2.PackagesHiddenColumns = @($json.PackagesHiddenColumns)
             $null = Start-Apd $exe $data $theme $settings2
             $w = Main-Window
             $w.SetFocus()

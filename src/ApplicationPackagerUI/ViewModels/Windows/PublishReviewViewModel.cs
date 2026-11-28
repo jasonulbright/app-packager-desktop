@@ -4,7 +4,7 @@ using ScopeSource = ApplicationPackagerEngine.Models.ScopeSource;
 namespace ApplicationPackagerUI.ViewModels.Windows;
 
 /// <summary>One line of the table of one system.</summary>
-public sealed record PublishReviewLine(string Application, string Mark, string Versions, string System, string Change, string Deployment, string Detail)
+public sealed record PublishReviewLine(string Application, Helpers.ApplicationMark Mark, string Versions, string System, string Change, string Deployment, string Detail)
 {
     public string Name => $"{Application}, {System}, {Detail}";
 
@@ -21,7 +21,12 @@ public sealed record PublishSystemCard(string Destination, string Text, string D
 /// <summary>One row of the review grid: the application and one text for each system, in the order of <see cref="PublishPlan.Systems"/>.</summary>
 public sealed record PublishReviewRow(string Application, string Version, string Checked, IReadOnlyList<string> Cells)
 {
-    public string Mark => Helpers.PackagesCells.MarkOf(Application);
+    public string Uid { get; init; } = "";
+
+    /// <summary>The lookup of the grid row of an application, which the review view model sets.</summary>
+    public Func<string, Models.PackagerInfo?> RowOf { get; set; } = _ => null;
+
+    public Helpers.ApplicationMark Mark => Helpers.ApplicationMarks.Of(RowOf(Uid), Application);
 
     public IReadOnlyList<Wpf.Ui.Controls.SymbolRegular> Glyphs { get; init; } = [];
 
@@ -45,6 +50,7 @@ public partial class PublishReviewViewModel : ObservableObject
             string.Join(", ", new[] { Changes.ContainsKey(r.App.Uid) ? "Changed" : "", r.App.Hidden ? "Outside the view" : "" }.Where(t => t.Length > 0)),
             r.Cells.Select(c => plan.Systems.Count > 1 ? MatrixText(c.Text) : c.Text).ToList())
         {
+            Uid = r.App.Uid,
             Glyphs = r.Cells.Select(c => c.Kind switch
             {
                 PublishCellKind.Create => Wpf.Ui.Controls.SymbolRegular.ArrowCircleUp24,
@@ -125,7 +131,7 @@ public partial class PublishReviewViewModel : ObservableObject
         var deployment = r.App.ScriptDecides ? "Script decides"
             : r.App.ConfigMgrSteps.Contains("deploy to ", StringComparison.Ordinal) ? "Test deployment" : "None";
         var version = r.App.Version.Length > 0 ? r.App.Version : "Not checked";
-        return new PublishReviewLine(r.App.Application, Mark(r.App.Application), $"{current} \u2192 {version}", cell?.Destination ?? "", change, deployment,
+        return new PublishReviewLine(r.App.Application, Helpers.ApplicationMarks.Of(RowOf(r.App.Uid), r.App.Application), $"{current} \u2192 {version}", cell?.Destination ?? "", change, deployment,
             cell?.Text ?? "") { Checked = Rows[i].Checked };
     }).ToList();
 
@@ -200,8 +206,18 @@ public partial class PublishReviewViewModel : ObservableObject
     /// <summary>True when an application of the review has a mark; only then does the table have the Checked column.</summary>
     public bool HasCheckedMarks => Rows.Any(r => r.Checked.Length > 0);
 
-    /// <summary>The two characters before an application name; a host sets it to the marks that the grid shows.</summary>
-    public Func<string, string> Mark { get; init; } = Helpers.PackagesCells.MarkOf;
+    private readonly Func<string, Models.PackagerInfo?> _rowOf = _ => null;
+
+    /// <summary>The grid row of an application, by its Uid, for its mark; a host that has none leaves the letters of the name.</summary>
+    public Func<string, Models.PackagerInfo?> RowOf
+    {
+        get => _rowOf;
+        init
+        {
+            _rowOf = value;
+            foreach (var row in Rows) row.RowOf = value;
+        }
+    }
 
     private string PerApplication(Func<PublishPlanApp, string> text) =>
         Plan.Rows.Count == 1 ? text(Plan.Rows[0].App) : string.Join(Environment.NewLine, Plan.Rows.Select(r => r.App.Application + ": " + text(r.App)));
@@ -359,6 +375,22 @@ public partial class PublishReviewViewModel : ObservableObject
         : LastCheckText + " The settings and the versions are read again when you confirm."
           + (Plan.Systems.Contains(OneClickDestinations.Wsus)
               ? " The publish does not change an update that WSUS already has for a version. It refuses a stage that differs from it." : "");
+
+    /// <summary>
+    /// True for the two reviews that the mock draws: ConfigMgr alone or all three systems, with no notice, no comment and no marked row.
+    /// </summary>
+    private bool IsDrawnReview => !Retry
+        && (Plan.Systems.Count == 3 || Plan.Systems.Count == 1 && Plan.Systems[0] == OneClickDestinations.ConfigMgr)
+        && RiskText.Length == 0 && ChangedText.Length == 0 && NothingText.Length == 0 && BlockedText.Length == 0 && HiddenText.Length == 0
+        && !ShowsComment && !HasCheckedMarks;
+
+    /// <summary>
+    /// The time of the last check and what is read again, as a line of the window in every state that the mock does not draw. Empty in a drawn
+    /// state: there the tooltip and the help text of the confirm button have it.
+    /// </summary>
+    public string ShownPlanNote => IsDrawnReview ? "" : PlanNoteText;
+
+    public bool ShowsPlanNote => ShownPlanNote.Length > 0;
 
     /// <summary>ConfigMgr and Intune write the comment to the application. WSUS does not.</summary>
     public bool HasComment => Plan.Systems.Contains(OneClickDestinations.ConfigMgr) || Plan.Systems.Contains(OneClickDestinations.Intune);

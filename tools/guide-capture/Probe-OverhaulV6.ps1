@@ -72,13 +72,12 @@ foreach ($theme in $Themes) {
         $w.SetFocus()
         Start-Sleep 6
         Step $theme 'packages-layout' {
-            Names 'btnOneClick', 'btnCheckMenu', 'btnColumns', 'btnMore', 'btnAddOrImport', 'btnStage', 'btnPublishAll', 'txtSelectionCount', 'txtPublishScope'
+            Names 'btnOneClick', 'btnCheckLatest', 'btnCheckConfigMgr', 'btnCheckCves', 'btnColumns', 'btnMore', 'btnAddOrImport', 'btnStage', 'btnPublishAll', 'txtSelectionCount', 'cboStatusFilter'
             Move-MouseAway
             Shot $theme 'packages-v1'
         }
         Step $theme 'menus' {
-            Show-Menu $w $theme 'btnCheckMenu' @('miCheckLatest', 'miCheckConfigMgr', 'miCheckCves') 'menu-check'
-            Show-Menu $w $theme 'btnMore' @('miCveReport', 'miOperationHistory', 'miExportCheckResults', 'miShowDebugColumns', 'miSetup', 'miSetupChecklist') 'menu-more'
+            Show-Menu $w $theme 'btnMore' @('miMoreConvertFromCm', 'miMoreImportFromUrl', 'miShowDetails', 'miShowSelected', 'miClearSelection', 'miCveReport', 'miOperationHistory', 'miExportCheckResults', 'miSetupChecklist', 'miSetup', 'miShowDebugColumns') 'menu-more'
             Show-Menu $w $theme 'btnAddOrImport' @('miAddFromWeb', 'miAddFromFile', 'miConvertFromCm', 'miImportFromUrl') 'menu-add'
         }
         Step $theme 'checklist' {
@@ -135,6 +134,7 @@ foreach ($theme in $Themes) {
             $row = (Find-El $w 'PackagerGrid').FindFirst([System.Windows.Automation.TreeScope]::Descendants,
                 (New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::ControlTypeProperty), ([System.Windows.Automation.ControlType]::DataItem)))
             Real-Click $row
+            Show-ApdDetails $w
             $open = Find-El $w 'btnDetailWorkbench' -Timeout 3
             if (-not $open) { throw 'no Open in Workbench button' }
             Real-Click $open

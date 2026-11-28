@@ -337,10 +337,7 @@
                         <DockPanel Margin="0,14,0,0" LastChildFill="False">
                             <!-- The icon, or two characters of the name while there is none. -->
                             <Border Style="{StaticResource Mk.AppMark}" Margin="0,0,17,0">
-                                <Grid>
-                                    <TextBlock Style="{StaticResource Mk.AppMarkText}" Text="{Binding IconMark}" />
-                                    <Image x:Name="imgIcon" Stretch="Uniform" Width="18" Height="18" Source="{Binding IconPreviewPath, Converter={StaticResource PathToImage}}" />
-                                </Grid>
+                                <mk:MarkContent x:Name="markIcon" Mark="{Binding IconMark}" TextStyle="{StaticResource Mk.AppMarkText}" />
                             </Border>
                             <TextBlock Text="Icon" FontWeight="Bold" VerticalAlignment="Center" Foreground="{DynamicResource MkTextBrush}">
                                 <TextBlock.RenderTransform>

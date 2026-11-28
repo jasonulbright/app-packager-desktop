@@ -9,7 +9,7 @@
     The app comes from -AppFolder (the per-user install of the candidate installer). The run reads and changes nothing on the site: it checks a product with Check Latest and Check ConfigMgr and scans
     Site Hygiene (read only). Per theme:
       1. the file version of the app is the expected version;
-      2. the page has the buttons One Click, Check, Stage and Publish All, in that order from the top;
+      2. the page has the buttons Check latest, Check ConfigMgr, Check CVEs, Stage, Review publish and One Click, in that order;
          Cancel shows only while a run is active;
       3. the sidebar has the entry WSUS Updates, and Settings, Application Settings opens its grid;
       4. Check Latest and Check ConfigMgr for one product end with their complete line and the buttons are enabled again;
@@ -35,12 +35,7 @@ $exe = Join-Path $AppFolder 'ApplicationPackagerUI.exe'
 $script:Fails = 0
 function Check([string]$Name, [bool]$Ok, [string]$Detail = '') { if ($Ok) { "PASS $Name" } else { $script:Fails++; "FAIL ${Name}: $Detail" } }
 function Real-Click($El) { Click-El $El; Start-Sleep -Milliseconds 800 }
-# The status line of the Packages page is a text block without an automation id: the text element whose name reads like a status line.
-function Status-Text($w) {
-    $texts = $w.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
-    $hit = @($texts | ForEach-Object { try { $_.Current.Name } catch { '' } } | Where-Object { $_ -match '^(Cancelled: \d+ of \d+|The scan ended|Check [A-Za-z ]+(complete|cancelled)|ConfigMgr query complete|Loaded \d+ packager|Showing \d+ of|Staging |Latest:|Checking|Check Latest:|Check ConfigMgr:|Query)' })
-    if ($hit.Count) { $hit[0] } else { '' }
-}
+function Status-Text($w) { Get-ApdStatusText $w }
 function Check-Shot([string]$Theme, [string]$Id) { Move-MouseAway; Save-Shot (Join-Path $Run (Join-Path 'checks' (Join-Path $Theme.ToLower() ($Id + '.png')))) }
 function Wait-Idle($w, [int]$Seconds) {
     Start-Sleep 4
@@ -89,15 +84,14 @@ foreach ($theme in $Themes) {
             Check "$theme-01 the app version is $ExpectedVersion" ($v -like "$ExpectedVersion*") "version: $v"
         }
         Run-Check "$theme-02" {
-            # The tab row holds One Click and Check; the batch bar under the grid holds Stage and Publish All.
-            $order = 'One Click', 'Check', 'Stage', 'Publish All'
+            # The action row over the filter bar holds the six buttons; a narrow window wraps it.
+            $order = 'Check latest', 'Check ConfigMgr', 'Check CVEs', 'Stage', 'Review publish', 'One Click'
             $rects = foreach ($n in $order) { $b = Find-El $w -Name $n -ControlType 'Button' -Timeout 5; if ($b) { $b.Current.BoundingRectangle } else { $null } }
             $missing = @($order | Where-Object { $true }) | Where-Object { $i = [array]::IndexOf($order, $_); -not $rects[$i] }
             Check "$theme-02a every toolbar button shows" (-not $missing) ("missing: " + ($missing -join ', '))
             if (-not $missing) {
-                $sameRow = { param($x, $y) [math]::Abs($x.Y - $y.Y) -lt 8 }
-                Check "$theme-02b One Click and Check share a row, Stage and Publish All share a row below it" ((& $sameRow $rects[0] $rects[1]) -and (& $sameRow $rects[2] $rects[3]) -and ($rects[0].Y -lt $rects[2].Y)) (($rects | ForEach-Object { "$([int]$_.X),$([int]$_.Y)" }) -join ' ')
-                Check "$theme-02c each row is in the owner order" (($rects[0].X -lt $rects[1].X) -and ($rects[2].X -lt $rects[3].X)) (($rects | ForEach-Object { [int]$_.X }) -join ',')
+                $ordered = @(0..($rects.Count - 2) | Where-Object { $a = $rects[$_]; $b = $rects[$_ + 1]; ($b.Y -gt $a.Y + 8) -or ([math]::Abs($b.Y - $a.Y) -le 8 -and $b.X -gt $a.X) }).Count -eq $rects.Count - 1
+                Check "$theme-02b the buttons stand in the order of the page" $ordered (($rects | ForEach-Object { "$([int]$_.X),$([int]$_.Y)" }) -join ' ')
             }
             Check "$theme-02d Cancel is hidden at idle" ($null -eq (Find-El $w 'btnCancelOperation' -Timeout 2)) 'Cancel shows with no run'
             Check-Shot $theme 'toolbar'
@@ -116,23 +110,23 @@ foreach ($theme in $Themes) {
         Run-Check "$theme-04" {
             $w = Main-Window
             Check-Row $w $Product
-            Open-ApdMenuItem $w 'btnCheckMenu' 'miCheckLatest'
+            Invoke-ApdButton $w 'btnCheckLatest'
             Wait-Idle $w 180
             $s1 = Status-Text $w
             Check "$theme-04a Check Latest ends with its finished line in the log" ((Session-Log $data) -match 'Check Latest finished: \d+ of 1 product') "status: '$s1'"
-            Open-ApdMenuItem $w 'btnCheckMenu' 'miCheckConfigMgr'
+            Invoke-ApdButton $w 'btnCheckConfigMgr'
             Wait-Idle $w 240
             $s2 = Status-Text $w
             Check "$theme-04b Check ConfigMgr ends with its finished line and its status line" ((Session-Log $data) -match 'Check ConfigMgr finished: \d+ of 1 product' -and $s2 -match 'ConfigMgr query complete\. 1 of 1 checked\.') "status: '$s2'"
-            $cl = Find-El $w 'btnCheckMenu' -Timeout 5
-            Check "$theme-04c the buttons are enabled again" ($cl.Current.IsEnabled) 'the Check menu button is disabled'
+            $cl = Find-El $w 'btnCheckLatest' -Timeout 5
+            Check "$theme-04c the buttons are enabled again" ($cl.Current.IsEnabled) 'the Check latest button is disabled'
             Check-Shot $theme 'checks'
             Uncheck-All $w
         }
         Run-Check "$theme-05" {
             $w = Main-Window
             Set-HeaderCheck $w 'On'
-            Open-ApdMenuItem $w 'btnCheckMenu' 'miCheckLatest'
+            Invoke-ApdButton $w 'btnCheckLatest'
             Start-Sleep 6
             $cancel = Find-El $w 'btnCancelOperation' -Timeout 10
             Check "$theme-05a Cancel shows while a run is active" ($null -ne $cancel) 'no Cancel button'
@@ -146,8 +140,8 @@ foreach ($theme in $Themes) {
             Check "$theme-05b the status line and the log read Check Latest cancelled: N of M products checked." (($s -match '^Check Latest cancelled: \d+ of \d+ products? checked\.$') -and $logged) "status: '$s'; log: '$logged'"
             Start-Sleep 3
             Check "$theme-05c Cancel is hidden after the run" ($null -eq (Find-El $w 'btnCancelOperation' -Timeout 3)) 'Cancel still shows'
-            $cl = Find-El $w 'btnCheckMenu' -Timeout 5
-            Check "$theme-05d the buttons are enabled again" ($cl.Current.IsEnabled) 'the Check menu button is disabled'
+            $cl = Find-El $w 'btnCheckLatest' -Timeout 5
+            Check "$theme-05d the buttons are enabled again" ($cl.Current.IsEnabled) 'the Check latest button is disabled'
             Check-Shot $theme 'cancelled'
             Uncheck-All $w
         }

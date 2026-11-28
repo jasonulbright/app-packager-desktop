@@ -64,7 +64,7 @@ foreach ($theme in $Themes) {
             Start-Sleep 2
             Real-Click (Find-El $w 'btnPublishAll')
             Start-Sleep 4
-            Names 'txtReviewCounts', 'txtReviewScope', 'txtReviewHidden', 'txtReviewBlocked', 'btnReviewConfirm', 'btnReviewBack', 'txtReviewComment'
+            Names 'txtReviewHeading', 'txtReviewCounts', 'txtReviewScope', 'txtReviewBlocked', 'txtReviewRisk', 'txtReviewPlanNote', 'btnReviewConfirm', 'btnReviewBack'
             $cm = Find-El $null -Name 'Create application and deployment type' -Timeout 3
             "matrix cell text found: $([bool]$cm)"
             Move-MouseAway
@@ -83,13 +83,14 @@ foreach ($theme in $Themes) {
             $w.SetFocus()
             Start-Sleep 5
             Check-Row $w $Application
-            Open-ApdMenuItem $w 'btnCheckMenu' 'miCheckLatest'
+            Invoke-ApdButton $w 'btnCheckLatest'
             Wait-Idle $w 240
             Real-Click (Find-El $w -Name 'Stage' -ControlType 'Button' -Timeout 5)
             Wait-Idle $w 420
             Set-ElText (Find-El $w 'txtAppPackagerSearch') ''
             Start-Sleep 1
             Assert-ApdSelection $w 1
+            Set-ApdRunComment $w 'Overhaul V1 lab check'
             Real-Click (Find-El $w 'btnPublishAll')
             Start-Sleep 4
             Names 'txtReviewCounts', 'btnReviewConfirm'
@@ -101,7 +102,7 @@ foreach ($theme in $Themes) {
                 if ($skip) { 'Application Already Exists: Skip'; Real-Click $skip; Wait-Idle $w 300 }
             }
             Start-Sleep 3
-            Names 'txtResultsHeadline', 'txtResultsPublished', 'txtResultsFailed', 'txtResultsSkipped'
+            Names 'txtResultsHeadline', 'txtResultsSite', 'txtResultsBanner', 'txtResultsDeployment'
             Move-MouseAway
             Shot $theme 'publish-results'
             Real-Click (Find-El $null 'btnResultsDone' -Timeout 3)

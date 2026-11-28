@@ -513,6 +513,8 @@ public partial class WorkbenchWindowViewModel : ObservableObject
             preview = application is null ? "" : WorkbenchInheritedIcon.Resolve(
                 application.IconPackDirectory, application.IconPackBaseName, application.IconSource, application.StageSearchRoot);
             IconStateText = WorkbenchInheritedIcon.InheritedStateText(preview);
+            // With the icons of the pack off, the square shows the letters; the line still says what the build takes.
+            preview = Helpers.ApplicationMarks.Shown(_settingsService.Load().ShowPackIcons, preview, application?.IconPackDirectory);
         }
         else if (s.Get("Application.Icon").Value is null)
         {

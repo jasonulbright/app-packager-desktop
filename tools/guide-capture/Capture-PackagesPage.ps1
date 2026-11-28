@@ -30,7 +30,7 @@ function Shot([string]$Theme, [string]$Id) {
 }
 function Main-Window { Get-ApdWindows | Where-Object { $_.Current.Name -match 'App Packager' } | Select-Object -First 1 }
 function Real-Click($El) { Click-El $El; Start-Sleep -Milliseconds 800 }
-function Status-Text($w) { $e = Find-El $w 'StatusLabel' -Timeout 2; if ($e) { $e.Current.Name } else { '' } }
+function Status-Text($w) { Get-ApdStatusText $w }
 function Wait-Idle($w, [int]$Seconds) {
     Start-Sleep 4
     $deadline = (Get-Date).AddSeconds($Seconds)
@@ -66,9 +66,9 @@ foreach ($theme in $Themes) {
             }
             Set-ElText (Find-El $w 'txtAppPackagerSearch') ''
             Start-Sleep 1
-            Open-ApdMenuItem $w 'btnCheckMenu' 'miCheckLatest'
+            Invoke-ApdButton $w 'btnCheckLatest'
             Wait-Idle $w 240
-            Open-ApdMenuItem $w 'btnCheckMenu' 'miCheckConfigMgr'
+            Invoke-ApdButton $w 'btnCheckConfigMgr'
             Wait-Idle $w 240
             "status: $(Status-Text $w)"
         }
@@ -134,8 +134,7 @@ foreach ($theme in $Themes) {
         }
         Step $theme 'core-packages-review-dialog' {
             # MariaDB Server is a definition that sets ReviewBeforeStage: Stage shows the Configure dialog. Cancel skips the application.
-            $clear = Find-El $w 'btnClearSelection' -Timeout 3
-            if ($clear -and -not $clear.Current.IsOffscreen) { Real-Click $clear }
+            Clear-ApdSelection $w
             Set-ElText (Find-El $w 'txtAppPackagerSearch') 'MariaDB Server'
             Start-Sleep 2
             $box = Get-ApdRowBoxes (Find-El $w 'PackagerGrid') | Select-Object -First 1

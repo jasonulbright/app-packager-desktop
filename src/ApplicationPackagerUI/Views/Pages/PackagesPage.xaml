@@ -22,6 +22,15 @@
                 <ResourceDictionary Source="/ApplicationPackagerUI;component/Views/Styles/Typography.xaml" />
                 <ResourceDictionary Source="/ApplicationPackagerUI;component/Views/Styles/Mock.xaml" />
             </ResourceDictionary.MergedDictionaries>
+            <!-- The letters of the mark before an application name. -->
+            <Style x:Key="GridMarkText" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="9" />
+                <Setter Property="FontWeight" Value="Bold" />
+                <Setter Property="HorizontalAlignment" Value="Center" />
+                <Setter Property="VerticalAlignment" Value="Center" />
+                <Setter Property="Margin" Value="0,-1,0,0" />
+                <Setter Property="Foreground" Value="{DynamicResource MkTextBrush}" />
+            </Style>
             <helpers:PackagesCellConverter x:Key="Cell" />
             <Style x:Key="TrimCell" TargetType="TextBlock" BasedOn="{StaticResource Mk.CellText}" />
 
@@ -330,22 +339,7 @@
                                             </Style.Triggers>
                                         </Style>
                                     </Border.Style>
-                                    <Grid>
-                                        <TextBlock x:Name="MarkText" Text="{Binding Mark}" FontSize="9" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                   Margin="0,-1,0,0" Foreground="{DynamicResource MkTextBrush}">
-                                            <TextBlock.Style>
-                                                <Style TargetType="TextBlock">
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding IconPath, Converter={x:Static helpers:HasTextConverter.Instance}}" Value="True">
-                                                            <Setter Property="Visibility" Value="Collapsed" />
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </TextBlock.Style>
-                                        </TextBlock>
-                                        <Image Source="{Binding IconImage, Mode=OneWay, TargetNullValue={x:Null}, FallbackValue={x:Null}}" Width="18" Height="18" Stretch="Uniform"
-                                               RenderOptions.BitmapScalingMode="HighQuality" />
-                                    </Grid>
+                                    <mk:MarkContent Mark="{Binding AppMark}" TextStyle="{StaticResource GridMarkText}" />
                                 </Border>
                                 <TextBlock Text="{Binding Application}" FontWeight="Bold" VerticalAlignment="Center" Margin="0,-3,0,0" TextTrimming="CharacterEllipsis"
                                            ToolTip="{Binding Application}" />
@@ -428,6 +422,19 @@
                     <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
                         <ui:Button DockPanel.Dock="Right" Content="Close" Icon="{ui:SymbolIcon Dismiss24}" Click="DetailClose_Click" Appearance="Transparent"
                                    AutomationProperties.AutomationId="btnDetailPaneClose" ToolTip="Close the detail pane." />
+                        <Border DockPanel.Dock="Left" Width="22" Height="22" CornerRadius="4" BorderThickness="1" VerticalAlignment="Center" Margin="0,0,9,0"
+                                Background="{DynamicResource MkSubBrush}" BorderBrush="{DynamicResource MkEdgeBrush}" AutomationProperties.AutomationId="markDetail">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding DetailPackager}" Value="{x:Null}">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <mk:MarkContent Mark="{Binding DetailPackager.AppMark, FallbackValue={x:Null}}" TextStyle="{StaticResource GridMarkText}" />
+                        </Border>
                         <TextBlock Text="{Binding DetailPackager.Application, FallbackValue='No application selected'}" Style="{StaticResource CardTitleText}" TextTrimming="CharacterEllipsis"
                                    VerticalAlignment="Center" AutomationProperties.AutomationId="txtDetailTitle" />
                     </DockPanel>

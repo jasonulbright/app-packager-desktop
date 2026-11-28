@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using ApplicationPackagerEngine.Models;
 using ApplicationPackagerEngine.Services.OneClick;
 using ApplicationPackagerEngine.Services.Supersedence;
+using ApplicationPackagerUI.Controls.Mock;
 using ApplicationPackagerUI.Models;
 using ApplicationPackagerUI.Services;
 using ApplicationPackagerUI.ViewModels.Windows;
@@ -37,7 +38,8 @@ public sealed class StatesBesideTheMockTests : IDisposable
     private static List<PackagerInfo> Rows(int count) =>
         Enumerable.Range(0, count).Select(i => new PackagerInfo { Uid = "a" + i, Application = $"App {i:00}", IsJsonDefined = true }).ToList();
 
-    private OneClickPlanViewModel Plan(List<PackagerInfo> rows, Func<OneClickPlanSettings>? settings = null, Func<PackagerInfo, bool>? supersedes = null) =>
+    private OneClickPlanViewModel Plan(List<PackagerInfo> rows, Func<OneClickPlanSettings>? settings = null, Func<PackagerInfo, bool>? supersedes = null,
+        string action = OneClickActionNames.StageAndPackage, string onExisting = OneClickOnExisting.Overwrite, string comment = "WO-9") =>
         new(new OneClickPlanContext
         {
             Apps = rows.Select(p => (new OneClickApp(p.Uid, p.Application, "Contoso", "2.0", "1.0"), (PackagerInfo?)p)).ToList(),
@@ -50,12 +52,34 @@ public sealed class StatesBesideTheMockTests : IDisposable
                     @"\\cm01\share", "", "", false, "wsus01")),
                 Scope = new OneClickScopeSettings(WsusApprovalGroup: "Pilot")
             }),
-            Action = OneClickActionNames.StageAndPackage,
-            OnExisting = OneClickOnExisting.Overwrite,
-            Comment = "WO-9",
+            Action = action,
+            OnExisting = onExisting,
+            Comment = comment,
             Supersedes = supersedes ?? (_ => true),
             ReportFolder = _folder
         }, new NoRunner());
+
+    /// <summary>A plan as the mock draws it: ConfigMgr only and ready, no comment, no overwrite and no supersedence.</summary>
+    private OneClickPlanViewModel DrawnPlan(string action = OneClickActionNames.StageAndPackage)
+    {
+        var rows = Rows(2);
+        return Plan(rows, () => new OneClickPlanSettings
+        {
+            Tracked = rows.Select(p => p.Uid).ToList(),
+            DefaultDestinations = new DestinationSet(true, false, false),
+            Readiness = OneClickPlanner.Readiness(new PublishReadiness(new SystemsInUse { ConfigMgr = true }, true, "MCM", @"\\cm01\share", "", "", false, ""))
+        }, _ => false, action, OneClickOnExisting.Skip, "");
+    }
+
+    // WPF opens a tooltip on keyboard focus unless the element turns that off. The opening itself needs a key of the keyboard driver, so it is
+    // checked on a real screen, not here.
+    private static void AssertTooltipOfKeyboardFocus(FrameworkElement element, string text)
+    {
+        Assert.Contains(text, Assert.IsType<string>(element.ToolTip));
+        Assert.True(element.IsEnabled && element.IsKeyboardFocused);
+        Assert.Null(ToolTipService.GetShowsToolTipOnKeyboardFocus(element));
+        Assert.True(ToolTipService.GetIsEnabled(element));
+    }
 
     private static int WholeRows(DataGrid grid)
     {
@@ -133,6 +157,216 @@ public sealed class StatesBesideTheMockTests : IDisposable
     [Theory]
     [InlineData(ApplicationTheme.Light)]
     [InlineData(ApplicationTheme.Dark)]
+    public void TheKeyboardOpensTheNamesOfALongListOfSupersededApplications(ApplicationTheme theme)
+    {
+        WithApplication(theme, () =>
+        {
+            var window = new OneClickPlanWindow(Plan(Rows(8)), _folder);
+            Show(window);
+            try
+            {
+                Settle(window);
+                var button = ById<System.Windows.Controls.Button>(window, "btnPlanSupersededNames");
+                var names = ById<TextBlock>(window, "txtPlanSuperseded");
+                Assert.True(button.IsVisible && button.IsTabStop && button.FocusVisualStyle is not null);
+                Assert.False(names.IsVisible);
+                Assert.Contains("App 07", AutomationProperties.GetHelpText(button));
+                KeyPress.TabTo(window, ById<ButtonBase>(window, "btnOneClickSettings"), button);
+                KeyPress.Press(System.Windows.Input.Key.Enter);
+                Settle(window);
+                Settle(window);
+                Assert.True(names.IsVisible);
+                Assert.Equal(string.Join(", ", Enumerable.Range(0, 8).Select(i => $"App {i:00}")), names.Text);
+                Assert.Null(System.Windows.Controls.Primitives.LayoutInformation.GetLayoutClip(names));
+                Assert.Equal("Hide the application names", button.Content);
+                AssertInside(window, ById<ButtonBase>(window, "btnRun"), window.ActualHeight, "btnRun");
+                KeyPress.Press(System.Windows.Input.Key.Enter);
+                Settle(window);
+                Assert.False(names.IsVisible);
+            }
+            finally { window.Close(); }
+
+            var few = new OneClickPlanWindow(Plan(Rows(3)), _folder);
+            Show(few);
+            try
+            {
+                Settle(few);
+                Assert.False(ById<System.Windows.Controls.Button>(few, "btnPlanSupersededNames").IsVisible);
+                Assert.False(ById<TextBlock>(few, "txtPlanSuperseded").IsVisible);
+            }
+            finally { few.Close(); }
+        });
+    }
+
+    [Fact]
+    public void TheSavedActionShowsAsTextOutsideThePlansThatTheMockDraws()
+    {
+        foreach (var action in new[] { OneClickActionNames.StageAndPackage, OneClickActionNames.Report })
+        {
+            var drawn = DrawnPlan(action);
+            Assert.Equal(("", "", ""), (drawn.RiskText, drawn.BlockingText, drawn.SavedActionNote));
+            Assert.Contains("Existing ConfigMgr application: skip.", drawn.ActionToolTip);
+        }
+
+        var changed = new List<string?>();
+        var planned = DrawnPlan();
+        planned.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+        planned.PlanOnlyCommand.Execute(null);
+        Assert.Contains(nameof(OneClickPlanViewModel.SavedActionNote), changed);
+        Assert.StartsWith("Action: check, stage and publish. Existing ConfigMgr application: skip.", planned.SavedActionNote);
+
+        Assert.StartsWith("Action: check and stage.", DrawnPlan(OneClickActionNames.Stage).SavedActionNote);
+        var risky = Plan(Rows(2));
+        Assert.StartsWith("Action: check, stage and publish. Existing ConfigMgr application: overwrite.", risky.SavedActionNote);
+        // The risk text has the scope, so the line does not say it again.
+        Assert.Contains(risky.ScopeText, risky.RiskText);
+        Assert.DoesNotContain(risky.ScopeText, risky.SavedActionNote);
+    }
+
+    [Fact]
+    public void TheKeyboardReadsTheSavedActionOfADrawnPlanFromTheActionList()
+    {
+        WithApplication(ApplicationTheme.Light, () =>
+        {
+            var window = new OneClickPlanWindow(DrawnPlan(), _folder);
+            Show(window);
+            try
+            {
+                Settle(window);
+                Assert.False(ById<TextBlock>(window, "txtPlanSavedAction").IsVisible);
+                var list = (System.Windows.Controls.ComboBox)window.FindName("cboPlanAction");
+                Assert.NotNull(list.FocusVisualStyle);
+                Assert.Contains("Existing ConfigMgr application: skip.", AutomationProperties.GetHelpText(list));
+                KeyPress.TabTo(window, ById<ButtonBase>(window, "btnOneClickSettings"), list);
+                AssertTooltipOfKeyboardFocus(list, "Existing ConfigMgr application: skip.");
+            }
+            finally { window.Close(); }
+
+            var other = new OneClickPlanWindow(Plan(Rows(2)), _folder);
+            Show(other);
+            try
+            {
+                Settle(other);
+                var note = ById<TextBlock>(other, "txtPlanSavedAction");
+                Assert.True(note.IsVisible);
+                Assert.Contains("Existing ConfigMgr application: overwrite.", note.Text);
+            }
+            finally { other.Close(); }
+        });
+    }
+
+    [Fact]
+    public void ThePlanNoteShowsAsTextOutsideTheReviewsThatTheMockDraws()
+    {
+        PublishReviewViewModel Model(bool configMgr, bool intune, bool wsus, string comment = "") => new(ReviewPlan(configMgr, intune, wsus), comment);
+        foreach (var drawn in new[] { Model(true, false, false), Model(true, true, true) })
+        {
+            Assert.Equal("", drawn.ShownPlanNote);
+            Assert.Contains(drawn.PlanNoteText, drawn.ConfirmToolTip);
+        }
+        foreach (var other in new[] { Model(true, false, false, "WO-1"), Model(true, true, false), Model(false, true, false), Model(false, false, true) })
+        {
+            Assert.StartsWith("Planned from the last check.", other.ShownPlanNote);
+            Assert.Contains("again when you confirm", other.ShownPlanNote);
+        }
+        var changed = new PublishReviewViewModel(ReviewPlan(true, false, false), "", new Dictionary<string, string> { ["u1"] = "App1 changed." });
+        Assert.Equal(changed.PlanNoteText, changed.ShownPlanNote);
+    }
+
+    [Theory]
+    [InlineData(ApplicationTheme.Light)]
+    [InlineData(ApplicationTheme.Dark)]
+    public void TheKeyboardReadsThePlanNoteOfADrawnReviewFromTheConfirmButton(ApplicationTheme theme)
+    {
+        WithApplication(theme, () =>
+        {
+            var window = new PublishReviewWindow(new PublishReviewViewModel(ReviewPlan(true, false, false), ""));
+            Show(window);
+            try
+            {
+                Settle(window);
+                Assert.False(ById<TextBlock>(window, "txtReviewPlanNote").IsVisible);
+                var confirm = ById<System.Windows.Controls.Button>(window, "btnReviewConfirm");
+                Assert.NotNull(confirm.FocusVisualStyle);
+                Assert.Contains("Planned from the last check.", AutomationProperties.GetHelpText(confirm));
+                KeyPress.TabTo(window, ById<ButtonBase>(window, "btnReviewBack"), confirm);
+                AssertTooltipOfKeyboardFocus(confirm, "ConfigMgr is read again when you confirm.");
+            }
+            finally { window.Close(); }
+
+            var other = new PublishReviewWindow(new PublishReviewViewModel(ReviewPlan(true, false, false), "WO-1"));
+            Show(other);
+            try
+            {
+                Settle(other);
+                var note = ById<TextBlock>(other, "txtReviewPlanNote");
+                Assert.True(note.IsVisible);
+                Assert.Equal(other.ViewModel.PlanNoteText, note.Text);
+            }
+            finally { other.Close(); }
+        });
+    }
+
+    // No call of the limit here: the window gets a size beyond the work area before it opens, and its own code must limit it.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheReviewAndTheResultsWindowsLimitThemselvesToTheWorkArea(bool results)
+    {
+        WithApplication(ApplicationTheme.Light, () =>
+        {
+            Window window = results
+                ? new PublishResultsWindow(Results(PublishDestinationKind.Failed, offerRetry: true))
+                : new PublishReviewWindow(new PublishReviewViewModel(ReviewPlan(true, true, true), "WO-1"));
+            string[] buttons = results ? ["btnResultsDone"] : ["btnReviewBack", "btnReviewConfirm"];
+            var area = SystemParameters.WorkArea;
+            window.Width = area.Width + 600;
+            window.Height = area.Height + 300;
+            Show(window);
+            try
+            {
+                Settle(window);
+                Assert.True(window.ActualWidth <= area.Width + 0.5, $"The window is {window.ActualWidth:0} px wide in a work area of {area.Width:0}.");
+                Assert.True(window.ActualHeight <= area.Height + 0.5, $"The window is {window.ActualHeight:0} px high in a work area of {area.Height:0}.");
+                foreach (var id in buttons) AssertInside(window, ById<ButtonBase>(window, id), window.ActualHeight, id);
+            }
+            finally { window.Close(); }
+        });
+    }
+
+    // The corners of a dialog are the corners of its window. A rounded border inside the window would leave the square window around it.
+    [Fact]
+    public void ADialogDrawsNoCornersOfItsOwnAndAsksWindowsForRoundOnes()
+    {
+        WithApplication(ApplicationTheme.Light, () =>
+        {
+            Wpf.Ui.Controls.FluentWindow[] windows =
+            [
+                new OneClickPlanWindow(Plan(Rows(2)), _folder),
+                new PublishReviewWindow(new PublishReviewViewModel(ReviewPlan(true, false, false), "")),
+                new PublishResultsWindow(Results(PublishDestinationKind.Failed, offerRetry: true)),
+            ];
+            foreach (var window in windows)
+            {
+                Show(window);
+                try
+                {
+                    Settle(window);
+                    var frame = Descendants(window).OfType<DialogFrame>().Single();
+                    var borders = Descendants(frame).OfType<Border>().Where(b => b.ActualWidth >= frame.ActualWidth - 2.5).ToList();
+                    Assert.NotEmpty(borders);
+                    Assert.All(borders, b => Assert.Equal(new CornerRadius(0), b.CornerRadius));
+                    Assert.Equal(Wpf.Ui.Controls.WindowCornerPreference.Round, window.WindowCornerPreference);
+                    Assert.False(window.AllowsTransparency);
+                }
+                finally { window.Close(); }
+            }
+        });
+    }
+
+    [Theory]
+    [InlineData(ApplicationTheme.Light)]
+    [InlineData(ApplicationTheme.Dark)]
     public void ThePlanOpensNoLargerThanTheWorkArea(ApplicationTheme theme)
     {
         WithApplication(theme, () =>
@@ -148,6 +382,70 @@ public sealed class StatesBesideTheMockTests : IDisposable
                 Settle(window);
                 Assert.True(window.ActualWidth <= SystemParameters.WorkArea.Width + 0.5, $"The window is {window.ActualWidth:0} px wide.");
                 Assert.True(window.ActualHeight <= SystemParameters.WorkArea.Height + 0.5, $"The window is {window.ActualHeight:0} px high.");
+                AssertInside(window, ById<ButtonBase>(window, "btnRun"), window.ActualHeight, "btnRun");
+            }
+            finally { window.Close(); }
+        });
+    }
+
+    // The work areas of a primary monitor and of a second one that stands to the right and higher.
+    [Theory]
+    [InlineData(0, 0, 1920, 1040)]
+    [InlineData(1920, -300, 1280, 984)]
+    public void AWindowThatGrowsNearAnEdgeOfTheWorkAreaKeepsItsHeadAndFootInside(double x, double y, double width, double height)
+    {
+        WithApplication(ApplicationTheme.Light, () =>
+        {
+            var area = new Rect(x, y, width, height);
+            Window At(double top, double tall) => new() { Left = area.Left + 100, Top = top, Width = 800, Height = tall };
+
+            var low = At(area.Bottom - 480, 480);
+            DialogFrame.Grow(low, 200, area);
+            Assert.Equal((680d, area.Bottom - 680), (low.Height, low.Top));
+
+            var high = At(area.Top + 10, 480);
+            DialogFrame.Grow(high, 200, area);
+            Assert.Equal((680d, area.Top), (high.Height, high.Top));
+
+            var middle = At(area.Top + 200, 480);
+            DialogFrame.Grow(middle, 100, area);
+            Assert.Equal((580d, area.Top + 150), (middle.Height, middle.Top));
+
+            // A growth that the work area cannot hold stops at its height.
+            var tall = At(area.Bottom - 300, 480);
+            DialogFrame.Grow(tall, 5000, area);
+            Assert.Equal((area.Height, area.Top), (tall.Height, tall.Top));
+
+            // A window whose foot is below the work area comes back also when it does not need more room.
+            var off = At(area.Bottom - 100, 480);
+            DialogFrame.Grow(off, 0, area);
+            Assert.Equal((480d, area.Bottom - 480), (off.Height, off.Top));
+
+            var fitted = At(area.Bottom - 100, 480);
+            DialogFrame.FitToWorkArea(fitted, area);
+            Assert.Equal(area.Bottom - 480, fitted.Top);
+        });
+    }
+
+    [Fact]
+    public void APlanAtTheBottomOfTheScreenThatGrowsKeepsItsFootOnTheScreen()
+    {
+        WithApplication(ApplicationTheme.Light, () =>
+        {
+            var window = new OneClickPlanWindow(Plan(Rows(60)), _folder);
+            Show(window);
+            try
+            {
+                Settle(window);
+                var area = SystemParameters.WorkArea;
+                window.Height = window.MinHeight;
+                window.Left = area.Left + 20;
+                window.Top = area.Bottom - window.MinHeight;
+                Settle(window);
+                DialogFrame.Grow(window, 160);
+                Settle(window);
+                Assert.True(window.Top >= area.Top - 0.5 && window.Top + window.ActualHeight <= area.Bottom + 0.5,
+                    $"The window is at {window.Top:0} and {window.ActualHeight:0} px high in a work area that ends at {area.Bottom:0}.");
                 AssertInside(window, ById<ButtonBase>(window, "btnRun"), window.ActualHeight, "btnRun");
             }
             finally { window.Close(); }

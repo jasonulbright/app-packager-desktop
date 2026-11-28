@@ -186,6 +186,27 @@ public sealed partial class SetupStepItem : ObservableObject
 
     private bool _needsShare;
 
+    /// <summary>The checklist still has work: the menu of a step then offers Do Not Show Again.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(MenuTip))]
+    private bool _offersDismiss;
+
+    /// <summary>The tooltip and the help text of the step: the actions of its menu by name, and the keys that open it.</summary>
+    public string MenuTip
+    {
+        get
+        {
+            var names = new List<string>();
+            if (ShowSetup) names.Add("Open Setup");
+            if (ShowTest) names.Add("Test Connection");
+            if (ShowScan) names.Add(ScanText);
+            if (ShowSkip) names.Add("Skip Scan");
+            if (OffersDismiss) names.Add("Do Not Show Again");
+            return names.Count == 0 ? "This step has no more actions."
+                : $"Actions of this step: {string.Join(", ", names)}. Press Enter, Space, the Apps key or Shift+F10, or right-click the step.";
+        }
+    }
+
     public string ActionTip => Key switch
     {
         SetupStepKey.Folders when _needsShare => "Open Settings, ConfigMgr: the content share root. The Download Root is on Settings, Folders.",
@@ -237,6 +258,7 @@ public sealed partial class SetupStepItem : ObservableObject
         ShowScan = result.OffersScan;
         ShowSkip = result.OffersSkip;
         ScanText = result.State == SetupStepState.Complete ? "Scan Again" : "Scan Site Inventory";
+        OnPropertyChanged(nameof(MenuTip));
     }
 }
 
@@ -279,7 +301,7 @@ public sealed partial class SetupChecklistViewModel : ObservableObject
 
     /// <summary>
     /// Names the actions that only the menu of a step has, and how to open it; empty when no step has one, and in a state that a mock draws,
-    /// which has no such line. There the tooltip and the help text of each step say how to open the menu.
+    /// which has no such line. There the tooltip and the help text of each step name its menu actions and say how to open the menu.
     /// </summary>
     public string MenuHint
     {
@@ -369,6 +391,7 @@ public sealed partial class SetupChecklistViewModel : ObservableObject
         _currentKey = inProgress ? "" : SiteIdentity.Key(settings.SiteCode, settings.ProviderMachine);
 
         IsDue = due;
+        foreach (var step in Steps) step.OffersDismiss = due;
         IsOpen = OpenedByUser || (due && _hiddenKey != _currentKey);
         CloseText = due ? "Skip for Now" : "Close";
         StripTitle = results.Single(r => r.Key == SetupStepKey.Site).IsDone

@@ -1,8 +1,5 @@
-using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Input;
-using System.Windows.Interop;
-using System.Windows.Media;
 using ApplicationPackagerUI.Services;
 
 namespace ApplicationPackagerUI.Views.Windows;
@@ -51,41 +48,6 @@ public partial class RemovalConfirmWindow
         if (Top < area.Top) Top = area.Top;
     }
 
-    [StructLayout(LayoutKind.Sequential)]
-    private struct NativeRect
-    {
-        public int Left, Top, Right, Bottom;
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct MonitorInfo
-    {
-        public int Size;
-        public NativeRect Monitor;
-        public NativeRect Work;
-        public uint Flags;
-    }
-
-    private const uint MonitorDefaultToNearest = 2;
-
-    [DllImport("user32.dll")]
-    private static extern IntPtr MonitorFromWindow(IntPtr window, uint flags);
-
-    [DllImport("user32.dll")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool GetMonitorInfo(IntPtr monitor, ref MonitorInfo info);
-
-    /// <summary>The work area of the monitor that shows <paramref name="window"/>, in device-independent units; null before the window has a handle.</summary>
-    internal static Rect? WorkAreaOf(Window window)
-    {
-        var handle = new WindowInteropHelper(window).Handle;
-        if (handle == IntPtr.Zero) return null;
-        var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
-        if (!GetMonitorInfo(MonitorFromWindow(handle, MonitorDefaultToNearest), ref info)) return null;
-        var toDips = PresentationSource.FromVisual(window)?.CompositionTarget?.TransformFromDevice ?? Matrix.Identity;
-        return new Rect(toDips.Transform(new Point(info.Work.Left, info.Work.Top)), toDips.Transform(new Point(info.Work.Right, info.Work.Bottom)));
-    }
-
     /// <summary>True when the operator selected Remove deployment.</summary>
     public bool Confirmed { get; private set; }
 
@@ -122,7 +84,7 @@ public partial class RemovalConfirmWindow
         if (owner is not null)
         {
             window.Owner = owner;
-            if (WorkAreaOf(owner) is { } area) window.FitWorkArea(area);
+            if (Controls.Mock.DialogFrame.WorkAreaOf(owner) is { } area) window.FitWorkArea(area);
         }
         else window.WindowStartupLocation = WindowStartupLocation.CenterScreen;
         window.ShowDialog();

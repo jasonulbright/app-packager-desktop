@@ -72,7 +72,7 @@ function Shot([string]$Id) {
 }
 
 function Main-Window { Get-ApdWindows | Where-Object { $_.Current.Name -match 'App Packager' } | Select-Object -First 1 }
-function Status-Text($w) { (Find-El $w 'StatusLabel' -Timeout 2).Current.Name }
+function Status-Text($w) { Get-ApdStatusText $w }
 
 # Real mouse clicks: a WPF control does not always answer the Invoke pattern.
 function Real-Click($El) { Click-El $El; Start-Sleep -Milliseconds 700 }
@@ -120,7 +120,7 @@ try {
     Assert-ApdSelection $w $Applications.Count
 
     # The grid publishes the staged version that it knows, so Check Latest comes first (it reads the vendor version of the checked rows).
-    Open-ApdMenuItem $w 'btnCheckMenu' 'miCheckLatest'
+    Invoke-ApdButton $w 'btnCheckLatest'
     $latestDeadline = (Get-Date).AddSeconds(180)
     Start-Sleep 5
     while ((Get-Date) -lt $latestDeadline -and (Status-Text $w) -match 'Check|Checking') { Start-Sleep 2 }

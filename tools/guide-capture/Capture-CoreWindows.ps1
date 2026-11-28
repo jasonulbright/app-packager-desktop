@@ -27,7 +27,7 @@ Initialize-Run $Run
 $exe = Join-Path $AppFolder 'ApplicationPackagerUI.exe'
 
 function Real-Click($El) { Click-El $El; Start-Sleep -Milliseconds 800 }
-function Status-Text($w) { $e = Find-El $w 'StatusLabel' -Timeout 2; if ($e) { $e.Current.Name } else { '' } }
+function Status-Text($w) { Get-ApdStatusText $w }
 function Wait-Idle($w, [int]$Seconds) {
     Start-Sleep 4
     $deadline = (Get-Date).AddSeconds($Seconds)
@@ -46,7 +46,7 @@ function Check-Row($w, [string]$Name) {
 
 foreach ($theme in $Themes) {
     # The CVE images need the CVE columns, which a new install does not show.
-    $columns = @('ConfigMgr version', 'Latest', 'Status', 'CVE check', 'Vendor', 'CVEs', 'Max CVSS', 'KEV', 'In latest', 'Newest CVE')
+    $columns = @('Vendor', 'ConfigMgr version', 'Latest version', 'Status', 'CVE check', 'CVEs', 'Max CVSS', 'KEV', 'In latest', 'Newest CVE')
     $data = Start-RunApp $exe $theme @{ PackagesShownColumns = $columns; PackagesHiddenColumns = @(); FileShareRoot = $FileShareRoot; Systems = @{ ConfigMgr = $true; Intune = $false; Wsus = $true }; Wsus = @{ ServerName = 'cm01.contoso.com'; PortNumber = 8530 } } @() @('zzapd-firefox')
     try {
         $w = Main-Window
@@ -94,7 +94,7 @@ foreach ($theme in $Themes) {
         Step 'core-discover-prompt' {
             Real-Click (Need-El 'btnDiscoverAll')
             $prompt = Wait-El 'txtDiscoverPrompt' 120
-            if (-not $prompt) { throw "no prompt: $((Find-El $null 'StatusLabel' -Timeout 2).Current.Name)" }
+            if (-not $prompt) { throw "no prompt: $(Get-ApdStatusText (Main-Window))" }
             Start-Sleep 2
             "prompt: $($prompt.Current.Name)"
             Shot 'core-discover-prompt'
@@ -105,11 +105,11 @@ foreach ($theme in $Themes) {
             $null = Click-Nav 'App Packager'; Start-Sleep 4
             $w = Main-Window
             foreach ($name in $Checked) { Check-Row $w $name }
-            Open-ApdMenuItem $w 'btnCheckMenu' 'miCheckLatest'
+            Invoke-ApdButton $w 'btnCheckLatest'
             Wait-Idle $w 240
-            Open-ApdMenuItem $w 'btnCheckMenu' 'miCheckConfigMgr'
+            Invoke-ApdButton $w 'btnCheckConfigMgr'
             Wait-Idle $w 240
-            Open-ApdMenuItem $w 'btnCheckMenu' 'miCheckCves'
+            Invoke-ApdButton $w 'btnCheckCves'
             Wait-Idle $w 600
             "status after Check CVEs: $(Status-Text $w)"
             # The CVE columns are at the right of the grid and show without scrolling at 1920 px; the search shows the row of the application that has CVEs.

@@ -9,7 +9,7 @@ public sealed record ResultSignal(string Icon, string Kind, string Text);
 public sealed record ResultSystemColumn(string System, string Header);
 
 /// <summary>One row of the results table as the window draws it.</summary>
-public sealed record ResultLine(string Uid, string Application, string Mark, string Version, IReadOnlyList<ResultSignal> Cells, string Result, string Tip)
+public sealed record ResultLine(string Uid, string Application, Helpers.ApplicationMark Mark, string Version, IReadOnlyList<ResultSignal> Cells, string Result, string Tip)
 {
     public string Name => $"{Application}, {string.Join(", ", Cells.Where(c => c.Icon.Length > 0).Select(c => c.Text))}";
 
@@ -34,8 +34,8 @@ public sealed partial class PublishResultsViewModel
     /// <summary>The version of each application, by its Uid.</summary>
     public IReadOnlyDictionary<string, string> Versions { get; init; } = new Dictionary<string, string>();
 
-    /// <summary>The two characters before an application name.</summary>
-    public Func<string, string> Mark { get; init; } = Helpers.PackagesCells.MarkOf;
+    /// <summary>The grid row of an application, by its Uid, for its mark; a host that has none leaves the letters of the name.</summary>
+    public Func<string, Models.PackagerInfo?> RowOf { get; init; } = _ => null;
 
     /// <summary>The site code of the run; empty when the caller gave none.</summary>
     public string SiteCode { get; init; } = "";
@@ -189,7 +189,8 @@ public sealed partial class PublishResultsViewModel
         return cell.Message.Length > 0 ? cell.Message : cell.Text;
     }
 
-    public IReadOnlyList<ResultLine> Lines => _rows.Select(r => new ResultLine(r.Result.Uid, r.Application, Mark(r.Application), VersionOf(r.Result.Uid),
+    public IReadOnlyList<ResultLine> Lines => _rows.Select(r => new ResultLine(r.Result.Uid, r.Application,
+        Helpers.ApplicationMarks.Of(RowOf(r.Result.Uid), r.Application), VersionOf(r.Result.Uid),
         Columns.Select(c => Signal(r.Result.For(c.System), IsMatrix)).ToList(), ResultWords(r.Result),
         RowTip(r.Result))
     {

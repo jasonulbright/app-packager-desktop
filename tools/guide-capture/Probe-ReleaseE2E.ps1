@@ -11,7 +11,7 @@
 
     What must be true before the run (the script cannot prove all of it):
       - the site MCM on cm01.contoso.com holds no application of -GridApp, -WorkbenchApp or -OneClickApp (each ConfigMgr publish step also runs
-        Check ConfigMgr first and does not publish unless the log says "Not found in ConfigMgr");
+        Check ConfigMgr first and does not publish unless the log says "Absent from ConfigMgr");
       - the WSUS server holds no unexpired update of any version of -GridApp, -WsusApp or -RetryApp (a new publish supersedes the older updates);
       - the port -WsusBadPort of the WSUS server is closed (the step retry checks it);
       - the collection -Collection exists and has no member;
@@ -211,20 +211,7 @@ function Get-RowNames($Row) {
     @(@($Row.Current.Name) + @($Row.FindAll($script:TS::Descendants, [System.Windows.Automation.Condition]::TrueCondition) | ForEach-Object { $_.Current.Name }) | Where-Object { $_ })
 }
 # The texts of the cells of one row, in the order of the columns.
-function Get-RowCells($Row) {
-    $walker = [System.Windows.Automation.TreeWalker]::ControlViewWalker
-    $isText = New-Object System.Windows.Automation.PropertyCondition ($script:AE::ControlTypeProperty), ([System.Windows.Automation.ControlType]::Text)
-    $cells = New-Object System.Collections.Generic.List[string]
-    for ($c = $walker.GetFirstChild($Row); $c; $c = $walker.GetNextSibling($c)) {
-        if ($c.Current.ControlType -eq [System.Windows.Automation.ControlType]::HeaderItem) { continue }
-        # The cells of a matrix hold an icon beside the text, and the glyph of the icon is listed as a text too.
-        $texts = @($c.FindAll($script:TS::Descendants, $isText) | ForEach-Object { [string]$_.Current.Name } | Where-Object { -not (Test-ApdGlyph $_) })
-        if ($texts) { $cells.Add([string](@($texts | Where-Object { $_ } | Select-Object -First 1) -join '')) }
-        elseif ($c.FindFirst($script:TS::Descendants, $isText)) { $cells.Add('') }
-        else { $cells.Add([string]$c.Current.Name) }
-    }
-    , $cells.ToArray()
-}
+function Get-RowCells($Row) { , @(Get-ApdRowCellElements $Row | ForEach-Object { Get-ApdCellText $_ }) }
 function Get-GridRows([string]$GridId, [double]$Timeout = 10) {
     $grid = Find-El $null $GridId -Timeout $Timeout
     if (-not $grid) { return }
@@ -252,8 +239,7 @@ function Find-PackagerRow([string]$Application) {
 # Checks the row of one application and no other row. Returns the full name.
 function Select-OnlyApplication([string]$Application) {
     $w = Main-Window
-    $clear = Find-El $w 'btnClearSelection' -Timeout 2
-    if ($clear -and -not $clear.Current.IsOffscreen) { Real-Click $clear }
+    Clear-ApdSelection $w
     $found = Find-PackagerRow $Application
     $box = Get-ApdRowBoxes $found.Row | Select-Object -First 1
     if (-not $box) { throw "the row of $($found.Name) has no check box" }
@@ -267,22 +253,22 @@ function Select-OnlyApplication([string]$Application) {
 
 function Invoke-CheckLatest([string]$Data, [string]$FullName) {
     $mark = Get-LogMark $Data
-    Open-ApdMenuItem (Main-Window) 'btnCheckMenu' 'miCheckLatest'
+    Invoke-ApdButton (Main-Window) 'btnCheckLatest'
     Wait-RunEnd (Main-Window) 600 'Check Latest'
     $seg = Get-LogSince $Data $mark
     Show-Log $seg 'Latest|ERROR'
     Require 'Check Latest reads a version' ($seg -match 'Latest version: \S+' -and $seg -match [regex]::Escape("Latest: $FullName")) "log lines above"
 }
 function Test-NotFoundLine([string]$Segment, [string]$FullName) {
-    $Segment -match ('ConfigMgr: ' + [regex]::Escape($FullName) + '\s*\r?\n\S+ \S+\s+Not found in ConfigMgr')
+    $Segment -match ('ConfigMgr: ' + [regex]::Escape($FullName) + '\s*\r?\n\S+ \S+\s+Absent from ConfigMgr')
 }
 function Assert-NotOnSite([string]$Data, [string]$FullName) {
     $mark = Get-LogMark $Data
-    Open-ApdMenuItem (Main-Window) 'btnCheckMenu' 'miCheckConfigMgr'
+    Invoke-ApdButton (Main-Window) 'btnCheckConfigMgr'
     Wait-RunEnd (Main-Window) 600 'Check ConfigMgr'
     $seg = Get-LogSince $Data $mark
-    Show-Log $seg 'ConfigMgr|Not found|match|ERROR'
-    Require 'the site does not hold the application before the publish' (Test-NotFoundLine $seg $FullName) "the log must say 'Not found in ConfigMgr' after 'ConfigMgr: $FullName'"
+    Show-Log $seg 'ConfigMgr|Absent|match|ERROR'
+    Require 'the site does not hold the application before the publish' (Test-NotFoundLine $seg $FullName) "the log must say 'Absent from ConfigMgr' after 'ConfigMgr: $FullName'"
 }
 
 # ---------------- the publish review, the results and the removal record
@@ -294,45 +280,24 @@ function Read-Matrix([string]$GridId) {
 # no application on the site and no failed read. -Retry is the review of a retry, which names its one destination.
 function Test-Review([string]$FullName, [string[]]$Systems, [switch]$Retry) {
     Start-Sleep -Seconds 2
-    $actions = @{ ConfigMgr = 'Create application and deployment type'; WSUS = 'Create software update'; Intune = 'Create Win32 app' }
-    # The order of the system columns of the app.
-    $ordered = @('ConfigMgr', 'Intune', 'WSUS' | Where-Object { $Systems -contains $_ })
-    $n = $ordered.Count
-    $headers = @(Get-Headers 'gridReviewMatrix' | ForEach-Object { $_.Current.Name })
-    $rows = @(Read-Matrix 'gridReviewMatrix')
-    $heading = Get-Text 'txtReviewHeading'
-    $counts = Get-Text 'txtReviewCounts'
-    $scope = Get-Text 'txtReviewScope'
-    $changed = Get-Text 'txtReviewChanged' 1
-    $blocked = Get-Text 'txtReviewBlocked' 1
-    Say "  review: heading='$heading' counts='$counts' scope='$scope' changed='$changed' blocked='$blocked'"
-    Say "  review columns: $($headers -join ' | ')"
-    foreach ($r in $rows) { Say "  review row: $($r.Cells -join ' | ')" }
+    $gridId = if ($Systems.Count -eq 1) { 'gridReviewLines' } else { 'gridReviewMatrix' }
+    Say "  review: heading='$(Get-Text 'txtReviewHeading')' banner='$(Get-Text 'txtReviewCounts')' scope='$(Get-Text 'txtReviewScope')' changed='$(Get-Text 'txtReviewChanged' 1)' blocked='$(Get-Text 'txtReviewBlocked' 1)' risk='$(Get-Text 'txtReviewRisk' 1)'"
+    Say "  review columns: $(@(Get-Headers $gridId | ForEach-Object { $_.Current.Name }) -join ' | ')"
+    foreach ($r in @(Read-Matrix $gridId)) { Say "  review row: $($r.Cells -join ' | ')" }
+    $script:ApdReviewVersion = ''
+    $problems = @(Get-ApdReviewProblems @($FullName) $Systems @{} -Retry:$Retry)
+    if ($problems) { Say "  the review does not pass: $($problems -join '; ')" }
+    else { $script:ReviewVersion = [string]$script:ApdReviewVersion }
     $confirm = Find-El $null 'btnReviewConfirm' -Timeout 3
-    # "Publish All: ConfigMgr and WSUS - Site MCM - from Settings, Systems in Use" (the parts are joined by a middle dot).
-    $names = if ($n -gt 1) { ($ordered[0..($n - 2)] -join ', ') + ' and ' + $ordered[-1] } else { $ordered[0] }
-    $scopeOk = if ($Retry) { $n -eq 1 -and $scope -ceq "Retry of a failed destination: $($ordered[0]) only." } else { $scope -clike "Publish All: $names *from Settings, Systems in Use" }
-    $countsOk = $counts -ceq "1 application, $n $(if ($n -eq 1) { 'system' } else { 'systems' }): $n $(if ($n -eq 1) { 'publish is' } else { 'publishes are' }) planned."
-    $columnsOk = ($headers -join '|') -ceq ((@('Application', 'Version', 'Checked') + $ordered) -join '|')
-    $rowOk = $false
-    if ($rows.Count -eq 1) {
-        $cells = @($rows[0].Cells)
-        if ($cells.Count -eq 3 + $n -and $cells[0] -ceq $FullName -and $cells[1] -cne 'Not checked') {
-            $rowOk = $true
-            for ($i = 0; $i -lt $n; $i++) { if ($cells[3 + $i] -cne $actions[$ordered[$i]]) { $rowOk = $false } }
-        }
-    }
-    $ok = $rowOk -and $columnsOk -and $countsOk -and $scopeOk -and $heading -ceq 'Review 1 application' -and -not $blocked
-    if ($ok) { $script:ReviewVersion = [string]$rows[0].Cells[1] }
-    else { Say "  the review does not pass: row=$rowOk columns=$columnsOk counts=$countsOk scope=$scopeOk" }
-    [bool]($ok -and $confirm -and $confirm.Current.IsEnabled)
+    [bool](-not $problems -and $confirm -and $confirm.Current.IsEnabled)
 }
 
-# Starts a publish with -Start and follows it: each review passes the guard before it is confirmed, else Back. -Comment goes into the comment box of the
-# review. Reads the results window and returns $true when the one application has -Cell in every system. With -KeepResults the results window stays open.
+# Starts a publish with -Start and follows it: each review passes the guard before it is confirmed, else Back. -Comment is typed in the detail pane
+# before the start, and the review must hold it. Reads the results window and returns $true when the one application has -Cell in every system. With -KeepResults the results window stays open.
 # Complete-ApdPublish of the driver is not used here: this check also reads the results cells and records each review.
 function Invoke-GuardedPublish([scriptblock]$Start, [string]$FullName, [string[]]$Systems, [string]$Comment = '', [string]$Cell = '^Published$', [switch]$Retry, [switch]$KeepResults) {
     $script:ReviewVersion = ''
+    if ($Comment) { Set-ApdRunComment (Main-Window) $Comment }
     & $Start
     Start-Sleep -Seconds 4
     $reviews = 0; $idle = 0; $conflict = $false
@@ -365,22 +330,23 @@ function Invoke-GuardedPublish([scriptblock]$Start, [string]$FullName, [string[]
         if (Find-El $null 'btnResultsDone' -Timeout 1) {
             Start-Sleep -Seconds 2
             $headline = Get-Text 'txtResultsHeadline'
-            $counted = "$(Get-Text 'txtResultsPublished'), $(Get-Text 'txtResultsFailed'), $(Get-Text 'txtResultsSkipped')"
+            $site = Get-Text 'txtResultsSite' 1
             $headers = @(Get-Headers 'gridResultsMatrix' | ForEach-Object { $_.Current.Name })
             $rows = @(Read-Matrix 'gridResultsMatrix')
             foreach ($r in $rows) { Say "  results row: $($r.Cells -join ' | ')" }
             $note = Get-Text 'txtResultsRetryNote' 1
             if ($note) { Say "  results retry note: $note" }
-            $details = Find-El $null 'lstResultsDetails' -Timeout 1
+            $details = Find-El $null 'lstResultsFailures' -Timeout 1
             if ($details) { foreach ($t in (Get-Items $details ([System.Windows.Automation.ControlType]::Text))) { Say "  results detail: $($t.Current.Name)" } }
             Snap 'results'
-            $n = $Systems.Count
             $published = $Cell -ceq '^Published$'
-            $want = if ($published) { "$n $(if ($n -eq 1) { 'publish' } else { 'publishes' }) completed" } else { 'Publish completed with issues' }
+            $want = if ($published) { '1 application published' } else { 'Publish completed with issues' }
             $cells = if ($rows.Count -eq 1) { @($rows[0].Cells) } else { @() }
-            $allMatch = $cells.Count -eq ($n + 1) -and $cells[0] -ceq $FullName -and @($cells | Select-Object -Skip 1 | Where-Object { $_ -cmatch $Cell }).Count -eq $n
+            # A header of a system column starts with the name of the system: "ConfigMgr <dot> Site MCM", "WSUS <dot> enabled".
+            $columns = @($Systems | ForEach-Object { $system = $_; 0..($headers.Count - 1) | Where-Object { ($headers[$_] -split ' ')[0] -ceq $system } | Select-Object -First 1 })
+            $allMatch = $cells.Count -eq $headers.Count -and $cells[0] -ceq $FullName -and $columns.Count -eq $Systems.Count -and @($columns | Where-Object { $cells[$_] -cmatch $Cell }).Count -eq $Systems.Count
             $ok = $reviews -ge 1 -and $headline -ceq $want -and $allMatch -and -not $conflict -and -not $note
-            Check "the results show $Cell for $($Systems -join ' and ')" $ok "headline='$headline' ($counted); columns: $($headers -join ', '); reviews: $reviews"
+            Check "the results show $Cell for $($Systems -join ' and ')" $ok "headline='$headline' ($site); columns: $($headers -join ', '); reviews: $reviews"
             if (-not $KeepResults) {
                 Click-Id 'btnResultsDone' 5
                 Wait-RunEnd (Main-Window) 300 'the end of the publish'
@@ -436,18 +402,18 @@ $steps['first-start'] = {
     Check 'no window and no dialog opens by itself' ($windows.Count -eq 1 -and $windows[0] -ceq 'App Packager Desktop' -and -not $dialog) "windows 25 s after the load: $($windows -join ' | '); dialog: $dialog"
     Snap 'start'
     $headers = @(Get-HeaderNames)
-    $compact = @('ConfigMgr version', 'Latest', 'Status', 'CVE check')
-    Check 'a new install shows the compact columns' (@($compact | Where-Object { $headers -cnotcontains $_ }).Count -eq 0 -and $headers -cnotcontains 'Vendor' -and $headers -cnotcontains 'KEV') ($headers -join ', ')
+    $compact = @('Vendor', 'ConfigMgr version', 'Latest version', 'Status', 'CVE check')
+    Check 'a new install shows the compact columns' (@($compact | Where-Object { $headers -cnotcontains $_ }).Count -eq 0 -and $headers -cnotcontains 'KEV') ($headers -join ', ')
 
     $progress = Get-Text 'txtSetupProgress' 15
-    Check 'the setup checklist shows' ($progress -ceq '1 of 4 complete') "txtSetupProgress='$progress'"
+    Check 'the setup checklist shows' ($progress -ceq '1 of 3 complete') "txtSetupProgress='$progress'"
     $expected = [ordered]@{
-        txtSetupStepSystems   = 'Step 1 of 4, Choose systems: Complete'
-        txtSetupStepSite      = 'Step 2 of 4, Connect to your site: To do'
-        txtSetupStepFolders   = 'Step 3 of 4, Set content folders: To do'
-        txtSetupStepDiscovery = 'Step 4 of 4, Discover unmanaged software: To do'
+        txtSetupStepSystems = 'Step 1 of 3, Choose systems: Complete'
+        txtSetupStepSite    = 'Step 2 of 3, Connect to your site: To do'
+        txtSetupStepFolders = 'Step 3 of 3, Set content folders: To do'
     }
     foreach ($id in $expected.Keys) { $read = Get-Text $id; Check "checklist step $id" ($read -ceq $expected[$id]) "read '$read'" }
+    Check 'the checklist lists no discovery step and no scan before the setup is done' (-not (Find-El $null 'txtSetupStepDiscovery' -Timeout 1) -and -not (Find-El $null 'btnSetupOpenDiscovery' -Timeout 1)) 'no txtSetupStepDiscovery, no scan button'
     Say "  context strip: $(Get-Text 'txtStripSite') $(Get-Text 'txtStripHost'); close button: '$(Get-Text 'btnSetupClose')'"
 
     $seg = Get-SessionLog $data
@@ -461,39 +427,6 @@ $steps['first-start'] = {
     $full = Select-OnlyApplication $GridApp
     Invoke-CheckLatest $data $full
     Snap 'first-check'
-
-    # The first scan: the checklist offers it. A scan that works logs "Discovered <n> apps." and opens the prompt when n is above 0. A failed scan logs its
-    # error under the same prefix, so every other line with that prefix fails the check. Without a choice in the prompt the scan changes nothing.
-    $scan = Find-El $null 'btnSetupScan' -Timeout 10
-    Require 'the checklist offers the first scan' ($scan -and $scan.Current.IsEnabled) "button '$(if ($scan) { $scan.Current.Name })'"
-    $mark = Get-LogMark $data
-    # The scan step can stand below the visible part of the checklist; the focus scrolls it into view.
-    $scan.SetFocus(); Start-Sleep -Seconds 1
-    Real-Click $scan
-    $script:ScanPrompt = $false
-    $done = Wait-Until {
-        if (Find-El $null 'btnNotNow' -Timeout 0.5) { $script:ScanPrompt = $true; return $true }
-        # A line "Discovered <n>" with n above 0 comes just before the prompt, so it does not end the wait.
-        $lines = @((Get-LogSince $data $mark) -split "`r?`n" | Where-Object { $_ -match 'Discover unmanaged software: ' -and $_ -notmatch 'reading hardware inventory|Discovered [1-9]\d* apps?\.' })
-        $lines.Count -gt 0 -and -not (Test-ApdBusy (Main-Window))
-    } 700 'the first scan'
-    if ($script:ScanPrompt) { Say "  discovery prompt: $(Get-Text 'txtDiscoverPrompt')"; Snap 'scan-prompt'; Click-Id 'btnNotNow' 5; Start-Sleep -Seconds 3 }
-    $seg = Get-LogSince $data $mark
-    Show-Log $seg 'Discover'
-    $scanLines = @($seg -split "`r?`n" | Where-Object { $_ -match 'Discover unmanaged software: ' } | ForEach-Object { ($_ -replace '^.*?Discover unmanaged software: ', '').Trim() })
-    $read = $scanLines -ccontains 'reading hardware inventory from the ConfigMgr site database.'
-    $found = @($scanLines | Where-Object { $_ -cmatch '^Discovered \d+ apps?\.$' })
-    # "no change." is the line that Not now writes.
-    $other = @($scanLines | Where-Object { $_ -cne 'reading hardware inventory from the ConfigMgr site database.' -and $_ -cne 'no change.' -and $_ -cnotmatch '^Discovered \d+ apps?\.$' })
-    $noSite = @($other | Where-Object { $_ -match '^The SQL Server for site \w+ is not known \(no SMS Provider is configured\)\. Enter the SQL Server name in Settings, ConfigMgr\.$' })
-    if (-not $script:ScanPrompt -and -not $found.Count -and $noSite.Count -eq 1 -and $other.Count -eq 1) {
-        Check 'the first scan with no site configured stops and names the missing setting' ($done -and $read) "line: '$($noSite[0])'; checklist now '$(Get-Text 'txtSetupProgress')'"
-        Snap 'after-scan'; return
-    }
-    $result = if ($script:ScanPrompt) { $found.Count -eq 1 -and $found[0] -cmatch '^Discovered [1-9]' } else { $found.Count -eq 1 -and $found[0] -ceq 'Discovered 0 apps.' }
-    Check 'the first scan ends with the discovery prompt or with the result of a scan that found no app' ($done -and $read -and $result -and $other.Count -eq 0) `
-        "prompt shown: $($script:ScanPrompt); result line: '$($found -join ' / ')'; other lines: '$($other -join ' / ')'; checklist now '$(Get-Text 'txtSetupProgress')'"
-    Snap 'after-scan'
 }
 
 # The text that a combo box shows.
@@ -594,8 +527,8 @@ $steps['columns'] = {
     $data = New-StepData 'columns'
     Start-StepApp $data (New-Settings $data $false)
     $before = Get-HeaderNames
-    Require 'the grid shows the compact columns at the start' ($before -ccontains 'CVE check' -and $before -ccontains 'ConfigMgr version' -and $before -cnotcontains 'Vendor') ($before -join ', ')
-    foreach ($id in 'miColumnVendor', 'miColumnCVEcheck') {
+    Require 'the grid shows the compact columns at the start' ($before -ccontains 'CVE check' -and $before -ccontains 'Vendor' -and $before -cnotcontains 'KEV') ($before -join ', ')
+    foreach ($id in 'miColumnKEV', 'miColumnCVEcheck') {
         Click-Id 'btnColumns'
         Start-Sleep -Seconds 1
         Click-Id $id 5
@@ -603,7 +536,7 @@ $steps['columns'] = {
         Start-Sleep -Seconds 2
     }
     $changed = Get-HeaderNames
-    Check 'Columns shows Vendor and hides CVE check' ($changed -ccontains 'Vendor' -and $changed -cnotcontains 'CVE check') ($changed -join ', ')
+    Check 'Columns shows KEV and hides CVE check' ($changed -ccontains 'KEV' -and $changed -cnotcontains 'CVE check') ($changed -join ', ')
     $widthBefore = Get-HeaderWidth 'Vendor'
     Resize-Column (Get-Headers 'PackagerGrid' | Where-Object { $_.Current.Name -ceq 'Vendor' } | Select-Object -First 1) 60
     $widthSet = Get-HeaderWidth 'Vendor'
@@ -613,14 +546,14 @@ $steps['columns'] = {
 
     $saved = Get-UserSettings $data
     $layout = @($saved.PackagesGridLayout.Columns | Where-Object { $_.Id -eq 'Vendor' }) | Select-Object -First 1
-    Check 'settings.json holds the choice of columns' (@($saved.PackagesShownColumns) -ccontains 'Vendor' -and @($saved.PackagesShownColumns) -cnotcontains 'CVE check') "PackagesShownColumns=$(@($saved.PackagesShownColumns) -join ',')"
+    Check 'settings.json holds the choice of columns' (@($saved.PackagesShownColumns) -ccontains 'KEV' -and @($saved.PackagesShownColumns) -cnotcontains 'CVE check') "PackagesShownColumns=$(@($saved.PackagesShownColumns) -join ',')"
     Check 'settings.json holds the width of Vendor' ($layout -and $layout.Width -gt 0) "PackagesGridLayout Vendor width=$($layout.Width)"
 
     Open-App $data
     if (-not (Wait-El 'btnMore' 90 -Enabled)) { throw 'the App Packager page did not load after the restart' }
     Start-Sleep -Seconds 5
     $after = Get-HeaderNames
-    Check 'after the restart the choice of columns stays' ($after -ccontains 'Vendor' -and $after -cnotcontains 'CVE check') ($after -join ', ')
+    Check 'after the restart the choice of columns stays' ($after -ccontains 'KEV' -and $after -cnotcontains 'CVE check') ($after -join ', ')
     $widthAfter = Get-HeaderWidth 'Vendor'
     Check 'after the restart Vendor keeps its width' ([math]::Abs($widthAfter - $widthSet) -le 3) "width set $widthSet px, after restart $widthAfter px"
     Snap 'after-restart'
@@ -703,8 +636,7 @@ function Select-DetailRow([string]$Application) {
     $found = Find-PackagerRow $Application
     $cell = Find-El $found.Row -Name $found.Name -Timeout 5
     Real-Click $(if ($cell) { $cell } else { $found.Row })
-    $open = Find-El $null 'btnDetailPaneOpen' -Timeout 2
-    if ($open -and -not $open.Current.IsOffscreen) { Real-Click $open }
+    Show-ApdDetails (Main-Window)
     Require 'the detail pane shows the application' ((Get-Text 'txtDetailTitle' 10) -ceq $found.Name) "txtDetailTitle='$(Get-Text 'txtDetailTitle')'"
 }
 
@@ -810,7 +742,7 @@ $steps['grid-publish'] = {
     $data = New-StepData 'grid-publish'
     Start-StepApp $data (New-Settings $data (-not $GridWithoutWsus))
     $systems = if ($GridWithoutWsus) { @('ConfigMgr') } else { @('ConfigMgr', 'WSUS') }
-    Say "  scope: $(Get-Text 'txtPublishScope')"
+    Say "  scope: $((Find-El (Main-Window) 'btnPublishAll' -Timeout 10).Current.HelpText)"
     $full = Select-OnlyApplication $GridApp
     Invoke-StageFromGrid $data $full
     $count = Get-Text 'txtSelectionCount'
@@ -819,7 +751,7 @@ $steps['grid-publish'] = {
     Require 'Publish All is enabled' ($publish -and $publish.Current.IsEnabled) "help: $($publish.Current.HelpText)"
     $mark = Get-LogMark $data
     try {
-        # ConfigMgr is in the plan, so the review shows the comment box.
+        # ConfigMgr is in the plan and the comment is not empty, so the review shows the comment box.
         $ok = Invoke-GuardedPublish { Click-Id 'btnPublishAll' } $full $systems -Comment 'Release end-to-end check'
     }
     finally { $record = Write-Record $data $mark $full $script:ReviewVersion }
@@ -892,19 +824,20 @@ $steps['one-click'] = {
     Require 'the One Click plan opens' $planShown 'btnPlanOnly'
     Start-Sleep -Seconds 3
     $header = Get-Text 'txtPlanHeader'
-    $systems = Get-Text 'txtPlanSystems'
+    # Each system beside the action is a text of its own.
+    $systems = @(foreach ($text in 'ConfigMgr enabled', 'ConfigMgr off', 'Intune enabled', 'Intune off', 'WSUS enabled', 'WSUS off') { if (Find-El $null -Name $text -Timeout 0.3) { $text } }) -join ', '
     $rows = @(Get-GridRows 'gridPlan')
     foreach ($r in $rows) { Say "  plan row: $((Get-RowCells $r) -join ' | ')" }
-    Say "  plan: header='$header' systems='$systems' flow='$(Get-Text 'txtPlanFlow')' summary='$(Get-Text 'txtPlanSummary')'"
+    Say "  plan: header='$header' systems='$systems'"
     $boxes = @{}
     if ($rows.Count -eq 1) { foreach ($b in (Get-Items $rows[0] ([System.Windows.Automation.ControlType]::CheckBox))) { $boxes[[string]$b.Current.Name] = Get-ToggleState $b } }
     Say "  plan boxes: $(@($boxes.Keys | ForEach-Object { "$_=$($boxes[$_])" }) -join ', ')"
     Snap 'plan'
     $seg = Get-LogSince $data $mark
     Show-Log $seg 'One Click|ConfigMgr|Not found|Latest version|ERROR'
-    $onlyThis = $rows.Count -eq 1 -and (Get-RowNames $rows[0]) -ccontains $full -and $header -like '1 application included, 0 not included.*' -and
+    $onlyThis = $rows.Count -eq 1 -and (Get-RowNames $rows[0]) -ccontains $full -and $header -like '1 application included * 0 skipped*' -and
         $boxes["Include $full"] -eq 'On' -and $boxes["ConfigMgr for $full"] -eq 'On' -and $boxes["WSUS for $full"] -ne 'On' -and $boxes["Intune for $full"] -ne 'On' -and
-        $systems -ceq 'In use: ConfigMgr. Not in use: Intune, WSUS.'
+        $systems -ceq 'ConfigMgr enabled, Intune off, WSUS off'
     $absent = Test-NotFoundLine $seg $full
     $runButton = Find-El $null 'btnRun' -Timeout 5
     if (-not ($onlyThis -and $absent -and $runButton -and $runButton.Current.IsEnabled)) {
@@ -930,7 +863,8 @@ $steps['one-click'] = {
             $matrix = @(Read-Matrix 'gridResultsMatrix')
             foreach ($r in $matrix) { Say "  results row: $($r.Cells -join ' | ')" }
             Snap 'results'
-            Check 'the results say Published for ConfigMgr' ($headline -ceq '1 publish completed' -and $matrix.Count -eq 1 -and $matrix[0].Cells[0] -ceq $full -and $matrix[0].Cells[1] -ceq 'Published') "headline='$headline'"
+            # The columns of a One Click run: Application, Version, ConfigMgr, Intune, WSUS, Details.
+            Check 'the results say Published for ConfigMgr' ($headline -ceq 'One Click completed' -and $matrix.Count -eq 1 -and $matrix[0].Cells[0] -ceq $full -and $matrix[0].Cells[2] -ceq 'Published') "headline='$headline'"
             Click-Id 'btnResultsDone' 5
         }
         else { Check 'a results window shows after the run' $false 'no btnResultsDone' }
@@ -1040,14 +974,25 @@ $steps['retry'] = {
         $seg = Get-LogSince $data $mark
         Show-Log $seg 'WSUS|Publish|ERROR'
         Require 'the publish to the wrong port fails and publishes nothing' ($failed -and (Get-WsusPublished $seg).Count -eq 0) 'results and log above'
-        $buttons = @(Get-Items (Need-El 'lstResultsRetries') ([System.Windows.Automation.ControlType]::Button) | Where-Object { $_.Current.AutomationId -eq 'btnResultsRetry' -and -not $_.Current.IsOffscreen })
-        $names = @($buttons | ForEach-Object { $_.Current.Name })
-        Require 'the results offer one retry, for WSUS' ($buttons.Count -eq 1 -and $names[0] -ceq "Retry WSUS for $full") "buttons: $($names -join ' ; ')"
+        $open = {
+            $row = @(Get-GridRows 'gridResultsMatrix') | Select-Object -First 1
+            if (-not $row) { throw 'the results show no row' }
+            Real-Click $row
+            Send-ApdKeys '+{F10}'
+            Start-Sleep -Seconds 1
+        }
+        & $open
+        $cond = New-Object System.Windows.Automation.PropertyCondition ($script:AE::AutomationIdProperty), 'btnResultsRetry'
+        $items = @(foreach ($top in @(Get-ApdWindows)) { $top.FindAll($script:TS::Descendants, $cond) })
+        $names = @($items | ForEach-Object { $_.Current.Name })
+        Require 'the menu of the result row offers one retry, for WSUS' ($items.Count -eq 1 -and $names[0] -ceq "Retry WSUS for $full" -and $items[0].Current.IsEnabled) "menu items: $($names -join ' ; ')"
+        Send-ApdKeys '{ESC}'
+        Start-Sleep -Seconds 1
 
         $changed = @(Set-StepWsusPort $data $WsusBadPort $WsusPort)
         Require 'the right port is in the settings files' ($changed.Count -ge 1) "changed: $($changed -join ' ; ')"
         $retryMark = Get-LogMark $data
-        $ok = Invoke-GuardedPublish { Real-Click $buttons[0] } $full @('WSUS') -Retry
+        $ok = Invoke-GuardedPublish { & $open; Click-Id 'btnResultsRetry' 5 } $full @('WSUS') -Retry
         $seg = Get-LogSince $data $retryMark
         Show-Log $seg 'Retry|WSUS|ERROR'
         Check 'the retry publishes through the review for WSUS alone' ($ok -and $seg -match [regex]::Escape("Retry: WSUS for $full")) 'results and log above'

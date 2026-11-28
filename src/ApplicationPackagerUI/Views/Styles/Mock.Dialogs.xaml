@@ -8,8 +8,10 @@
         <ResourceDictionary Source="/ApplicationPackagerUI;component/Views/Styles/Mock.xaml" />
     </ResourceDictionary.MergedDictionaries>
 
-    <!-- .window: surface, 1 px edge border, radius 8. A 42 px head with the title and the close button, the context strip (43 px), the body
-         (padding 16 18) and the foot (padding 10 16, at least 55 px). -->
+    <!-- .window: surface, 1 px edge border. A 42 px head with the title and the close button, the context strip (43 px), the body (padding 16 18)
+         and the foot (padding 10 16, at least 55 px). The frame fills its window as a rectangle. The rounded corners of the mock are the corners
+         of the window, which only Windows can draw: the window asks for round corners, and Windows 11 rounds it where it rounds windows. It does
+         not in a virtual machine. A rounded border drawn here left the square window around it. -->
     <Style TargetType="mk:DialogFrame">
         <Setter Property="FontFamily" Value="Segoe UI" />
         <Setter Property="FontSize" Value="14" />
@@ -27,7 +29,7 @@
                             </Style.Triggers>
                         </Style>
                     </ControlTemplate.Resources>
-                    <Border Background="{DynamicResource MkSurfaceBrush}" BorderBrush="{DynamicResource MkEdgeBrush}" BorderThickness="1" CornerRadius="8" SnapsToDevicePixels="True">
+                    <Border Background="{DynamicResource MkSurfaceBrush}" BorderBrush="{DynamicResource MkEdgeBrush}" BorderThickness="1" SnapsToDevicePixels="True">
                         <Grid>
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="42" />
@@ -35,7 +37,7 @@
                                 <RowDefinition Height="*" />
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
-                            <Border x:Name="PART_Head" CornerRadius="7,7,0,0" Background="{DynamicResource MkBaseBrush}" BorderBrush="{DynamicResource MkLineBrush}" BorderThickness="0,0,0,1">
+                            <Border x:Name="PART_Head" Background="{DynamicResource MkBaseBrush}" BorderBrush="{DynamicResource MkLineBrush}" BorderThickness="0,0,0,1">
                                 <DockPanel Margin="16,0">
                                     <Button x:Name="PART_Close" DockPanel.Dock="Right" Style="{DynamicResource Close}" mk:Mk.Icon="dismiss" Width="42"
                                             WindowChrome.IsHitTestVisibleInChrome="True" AutomationProperties.Name="Close window" AutomationProperties.AutomationId="btnWindowClose"
@@ -45,7 +47,7 @@
                             </Border>
                             <controls:ContextStrip x:Name="PART_Strip" Grid.Row="1" Compact="True" />
                             <ContentPresenter Grid.Row="2" Margin="18,16" Content="{TemplateBinding Body}" />
-                            <Border Grid.Row="3" MinHeight="55" Padding="16,10" CornerRadius="0,0,7,7" Background="{DynamicResource MkBaseBrush}" BorderBrush="{DynamicResource MkLineBrush}"
+                            <Border Grid.Row="3" MinHeight="55" Padding="16,10" Background="{DynamicResource MkBaseBrush}" BorderBrush="{DynamicResource MkLineBrush}"
                                     BorderThickness="0,1,0,0">
                                 <DockPanel LastChildFill="False">
                                     <ContentPresenter DockPanel.Dock="Right" Content="{TemplateBinding FootRight}" VerticalAlignment="Center" />

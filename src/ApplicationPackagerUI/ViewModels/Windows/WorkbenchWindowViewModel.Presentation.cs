@@ -49,7 +49,7 @@ public partial class WorkbenchWindowViewModel
     }
 
     /// <summary>The two characters in the icon square while the application has no icon.</summary>
-    public string IconMark => Helpers.PackagesCells.MarkOf(SelectedApplication?.DisplayName);
+    public Helpers.ApplicationMark IconMark => new(Helpers.PackagesCells.MarkOf(SelectedApplication?.DisplayName), IconPreviewPath);
 
     private static string Chip(string text) => text.Replace(": Not validated", " not validated", StringComparison.Ordinal);
 
@@ -71,6 +71,7 @@ public partial class WorkbenchWindowViewModel
         [nameof(IdentityText)] = [nameof(IdentityShort)],
         [nameof(SourceTypeText)] = [nameof(IdentityShort)],
         [nameof(SelectedApplication)] = [nameof(IdentityShort), nameof(IconMark)],
+        [nameof(IconPreviewPath)] = [nameof(IconMark)],
         [nameof(ProvenanceText)] = [nameof(ProvenanceShort)],
         [nameof(ChipContent)] = [nameof(ChipContentShort)],
         [nameof(ChipConfigMgr)] = [nameof(ChipConfigMgrShort)],

@@ -104,8 +104,7 @@ foreach ($theme in $Themes) {
             Check-Shot $theme 'filter-selection'
         }
         Run-Check "$theme-06" {
-            $btn = Find-El $w 'btnSelectUpdateAvailable' -Timeout 5
-            if (-not $btn) { $btn = Find-El $w -Name 'Select Update Available' -Timeout 5 }
+            $btn = Find-El $w 'btnSelectUpdates' -Timeout 5
             Real-Click $btn
             Check "$theme-06a the header is indeterminate" ((Header-State $w) -eq 'Indeterminate') (Header-State $w)
             $n = ([regex]::Matches((Session-Log $data), "Selected rows with 'Update available' status\.")).Count

@@ -11,12 +11,30 @@
         <mk:PaletteFallback />
     </ResourceDictionary.MergedDictionaries>
 
-    <!-- :focus-visible { outline: 2px solid the color focus); outline-offset: 2px } -->
+    <!-- :focus-visible { outline: 2px solid the color focus); outline-offset: 2px }. The ring stands 2 px outside a control whose border has a
+         corner radius of 5, which WPF draws with an outer radius of 5.5. So the ring has the radius 7.5: the two arcs then share their center
+         and the gap between them has one width. -->
     <Style x:Key="Mk.Focus">
         <Setter Property="Control.Template">
             <Setter.Value>
                 <ControlTemplate>
-                    <Rectangle Margin="-3" Stroke="{DynamicResource MkAccentBrush}" StrokeThickness="2" RadiusX="6" RadiusY="6" />
+                    <Rectangle Margin="-3" Stroke="{DynamicResource MkAccentBrush}" StrokeThickness="2" RadiusX="7.5" RadiusY="7.5" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- The focus ring of a button whose face and edge have one color. WPF draws the two as separate shapes and leaves a light seam in each
+         corner, which inside the ring reads as a second corner. The second shape of this ring covers the seam. It is part of the focus ring, so
+         it shows only while the ring shows. -->
+    <Style x:Key="Mk.Focus.Filled">
+        <Setter Property="Control.Template">
+            <Setter.Value>
+                <ControlTemplate>
+                    <Grid>
+                        <Rectangle Margin="-3" Stroke="{DynamicResource MkAccentBrush}" StrokeThickness="2" RadiusX="7.5" RadiusY="7.5" />
+                        <Rectangle Stroke="{DynamicResource MkAccentBrush}" StrokeThickness="2" RadiusX="4.5" RadiusY="4.5" />
+                    </Grid>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
@@ -90,6 +108,7 @@
         <Setter Property="Background" Value="{DynamicResource MkAccentBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource MkAccentBrush}" />
         <Setter Property="Foreground" Value="{DynamicResource MkOnBrush}" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource Mk.Focus.Filled}" />
     </Style>
 
     <!-- .logline button { min-height:28px } : the mock draws it 29 px high -->

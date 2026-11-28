@@ -1,6 +1,8 @@
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Markup;
 using System.Windows.Shell;
 using ApplicationPackagerUI.ViewModels.Windows;
@@ -107,15 +109,16 @@ public sealed class DialogFrame : System.Windows.Controls.Control
         if (!double.IsNaN(window.Top)) window.Top += (window.Height - height) / 2;
         window.Width = width;
         window.Height = height;
+        KeepTopInside(window, window.Top, height, area);
     }
 
     /// <summary>
-    /// A window of a fixed size of the mock: it opens no larger than the work area. A warning or another line that the mock does not draw makes it
-    /// taller, up to the work area, so the line shows without a scroll.
+    /// A window of a fixed size of the mock: it opens no larger than the work area of its monitor. A warning or another line that the mock does
+    /// not draw makes it taller, up to the work area, so the line shows without a scroll.
     /// </summary>
     public static void KeepInWorkArea(System.Windows.Window window, System.Windows.Controls.ScrollViewer body)
     {
-        window.SourceInitialized += (_, _) => FitToWorkArea(window, SystemParameters.WorkArea);
+        window.SourceInitialized += (_, _) => FitToWorkArea(window, WorkAreaFor(window));
         window.Loaded += (_, _) =>
         {
             window.UpdateLayout();
@@ -123,17 +126,73 @@ public sealed class DialogFrame : System.Windows.Controls.Control
         };
     }
 
-    /// <summary>Makes a window taller by what its body does not show, up to the height of the work area. The window keeps its center.</summary>
-    public static void Grow(System.Windows.Window window, double shortfall)
+    /// <summary>
+    /// Makes a window taller by what its body does not show, up to the height of the work area of its monitor. The window keeps its center where
+    /// that leaves it inside the work area; else it moves up or down, so its head and its foot stay on the screen.
+    /// </summary>
+    public static void Grow(System.Windows.Window window, double shortfall) => Grow(window, shortfall, WorkAreaFor(window));
+
+    /// <summary><see cref="Grow(System.Windows.Window, double)"/> in the given work area.</summary>
+    public static void Grow(System.Windows.Window window, double shortfall, Rect area)
     {
-        var more = Math.Min(shortfall, SystemParameters.WorkArea.Height - window.Height);
-        if (more < 1) return;
-        window.Height += more;
-        if (!double.IsNaN(window.Top)) window.Top = Math.Max(Math.Min(window.Top, SystemParameters.WorkArea.Top), window.Top - more / 2);
+        var more = Math.Max(0, Math.Min(shortfall, area.Height - window.Height));
+        if (more < 1) more = 0;
+        var height = window.Height + more;
+        if (more > 0) window.Height = height;
+        KeepTopInside(window, window.Top - more / 2, height, area);
+    }
+
+    // A window that stands beside the work area, as the window of a test does, is not on that screen and keeps its place.
+    private static void KeepTopInside(System.Windows.Window window, double top, double height, Rect area)
+    {
+        if (double.IsNaN(top)) return;
+        var beside = !double.IsNaN(window.Left) && (window.Left + window.Width <= area.Left || window.Left >= area.Right);
+        var kept = beside ? top : Math.Max(area.Top, Math.Min(top, area.Bottom - height));
+        if (kept != window.Top) window.Top = kept;
+    }
+
+    /// <summary>The work area of the monitor that shows the window; of the primary monitor while the window has no handle.</summary>
+    private static Rect WorkAreaFor(System.Windows.Window window) => WorkAreaOf(window) ?? SystemParameters.WorkArea;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativeRect
+    {
+        public int Left, Top, Right, Bottom;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MonitorInfo
+    {
+        public int Size;
+        public NativeRect Monitor;
+        public NativeRect Work;
+        public uint Flags;
+    }
+
+    private const uint MonitorDefaultToNearest = 2;
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr MonitorFromWindow(IntPtr window, uint flags);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetMonitorInfo(IntPtr monitor, ref MonitorInfo info);
+
+    /// <summary>The work area of the monitor that shows <paramref name="window"/>, in device-independent units; null before the window has a handle.</summary>
+    internal static Rect? WorkAreaOf(System.Windows.Window window)
+    {
+        var handle = new WindowInteropHelper(window).Handle;
+        if (handle == IntPtr.Zero) return null;
+        var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
+        if (!GetMonitorInfo(MonitorFromWindow(handle, MonitorDefaultToNearest), ref info)) return null;
+        var toDips = PresentationSource.FromVisual(window)?.CompositionTarget?.TransformFromDevice ?? System.Windows.Media.Matrix.Identity;
+        return new Rect(toDips.Transform(new System.Windows.Point(info.Work.Left, info.Work.Top)),
+            toDips.Transform(new System.Windows.Point(info.Work.Right, info.Work.Bottom)));
     }
 
     /// <summary>
-    /// Gives the window the frame of the mock. Windows moves it by its head. The main window is dimmed while the window is open.
+    /// Gives the window the frame of the mock. Windows moves it by its head. The main window is dimmed while the window is open. The corners
+    /// stay those of the window: <see cref="Wpf.Ui.Controls.FluentWindow"/> asks Windows for round ones (DWMWA_WINDOW_CORNER_PREFERENCE).
     /// </summary>
     public static void Attach(System.Windows.Window window)
     {
@@ -144,7 +203,6 @@ public sealed class DialogFrame : System.Windows.Controls.Control
         {
             CaptionHeight = 42,
             ResizeBorderThickness = new Thickness(window.ResizeMode == ResizeMode.NoResize ? 0 : 4),
-            CornerRadius = new CornerRadius(8),
             GlassFrameThickness = new Thickness(0, 0, 0, 1),
             UseAeroCaptionButtons = false,
         });

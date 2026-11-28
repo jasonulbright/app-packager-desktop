@@ -28,8 +28,8 @@ public partial class OneClickPlanItem : ObservableObject
     public required string Application { get; init; }
     public string Vendor { get; init; } = "";
 
-    /// <summary>The two characters before the name in the plan.</summary>
-    public string Mark => Row?.Mark ?? Helpers.PackagesCells.MarkOf(Application);
+    /// <summary>The mark before the name in the plan.</summary>
+    public Helpers.ApplicationMark AppMark => Helpers.ApplicationMarks.Of(Row, Application);
 
     /// <summary>
     /// "Create application and deployment type" for an included row, "Skip \u00b7 reason" for one that is not. An included row has a reason when the run

@@ -99,10 +99,10 @@ function Start-Apd([string]$Exe, [string]$DataRoot, [string]$Theme, [hashtable]$
     New-Item -ItemType Directory -Force $userRoot | Out-Null
     # CheckForUpdatesAtStartup is off: the update window of a newer release must not cover a page in the image (Capture-UpdateAndCli opens it with its own button).
     $all = [ordered]@{ Theme = $Theme; FirstRunCompleted = $true; SiteCode = 'MCM'; ProviderMachine = 'cm01.contoso.com'; UseConfigMgr = $true; CheckForUpdatesAtStartup = $false; ShowPackIcons = $false }
-    # The columns of a new install. The app takes a settings file that is there before its first start as an upgrade and would show the earlier, wider
-    # set, so the compact set is written. A caller that needs other columns gives both values in -Settings.
-    $all.PackagesShownColumns = @('ConfigMgr version', 'Latest', 'Status', 'CVE check')
-    $all.PackagesHiddenColumns = @('Vendor', 'CVEs', 'Max CVSS', 'KEV', 'In latest', 'Newest CVE')
+    # The columns of a new install, written so that a run shows the same columns on every build. A caller that needs other columns gives both
+    # values in -Settings.
+    $all.PackagesShownColumns = @('Vendor', 'ConfigMgr version', 'Latest version', 'Status', 'CVE check')
+    $all.PackagesHiddenColumns = @('CVEs', 'Max CVSS', 'KEV', 'In latest', 'Newest CVE')
     foreach ($k in $Settings.Keys) { $all[$k] = $Settings[$k] }
     Set-Content -LiteralPath (Join-Path $userRoot 'settings.json') -Value ($all | ConvertTo-Json -Depth 6) -Encoding Ascii
     # The icon pack (C:\guide\icon-pack.zip, the release asset of app-packager-icons) goes into the user definitions folder of the run, so the grids show the packager icons.
@@ -292,7 +292,7 @@ function Get-FooterRect {
     [int[]]@([int]$r.X, [int]$r.Y, [int]$r.Width, [int]$r.Height)
 }
 
-# The checks, the reports and the ways to add an application are menu items since the V1 overhaul (phase 3c): open the menu, then click the item.
+# The reports, the ways to add an application and the commands on the selection are menu items: open the menu, then click the item.
 function Open-ApdMenuItem($Window, [string]$Menu, [string]$Item) {
     $button = Find-El $Window $Menu -Timeout 5
     if (-not $button) { throw "There is no menu button $Menu." }
@@ -303,6 +303,90 @@ function Open-ApdMenuItem($Window, [string]$Menu, [string]$Item) {
     if (-not $found.Current.IsEnabled) { Send-ApdKeys '{ESC}'; throw "The item $Item of the menu $Menu is disabled." }
     Click-El $found
     Start-Sleep -Milliseconds 800
+}
+
+# Clicks a button of the page, such as btnCheckLatest, btnCheckConfigMgr or btnCheckCves. It fails when the button is missing or disabled.
+function Invoke-ApdButton($Window, [string]$Id) {
+    $button = Find-El $Window $Id -Timeout 10
+    if (-not $button) { throw "There is no button $Id." }
+    if (-not $button.Current.IsEnabled) { throw "The button $Id is disabled." }
+    Click-El $button
+    Start-Sleep -Milliseconds 800
+}
+
+# Unchecks every application with More, Clear selection. The item is disabled while nothing is checked; the menu is then closed again.
+function Clear-ApdSelection($Window) {
+    Click-El (Find-El $Window 'btnMore' -Timeout 5)
+    Start-Sleep -Milliseconds 600
+    $item = Find-El $null 'miClearSelection' -Timeout 5
+    if (-not $item) { throw 'The More menu shows no item miClearSelection.' }
+    if ($item.Current.IsEnabled) { Click-El $item } else { Send-ApdKeys '{ESC}' }
+    Start-Sleep -Milliseconds 800
+}
+
+# The detail pane of the selected application: More, Show details. When no row is selected, the first row of the grid is selected first.
+function Show-ApdDetails($Window) {
+    if (Find-El $Window 'txtDetailTitle' -Timeout 1) { return }
+    $grid = Find-El $Window 'PackagerGrid' -Timeout 10
+    $isRow = New-Object System.Windows.Automation.PropertyCondition ($script:AE::ControlTypeProperty), ([System.Windows.Automation.ControlType]::DataItem)
+    $row = $grid.FindFirst($script:TS::Descendants, $isRow)
+    if (-not $row) { throw 'The grid shows no row, so there are no details to show.' }
+    $selected = $null
+    if ($row.TryGetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern, [ref]$selected) -and -not $selected.Current.IsSelected) { $selected.Select(); Start-Sleep -Milliseconds 500 }
+    Open-ApdMenuItem $Window 'btnMore' 'miShowDetails'
+    if (-not (Find-El $Window 'txtDetailTitle' -Timeout 10)) { throw 'The detail pane did not open.' }
+}
+
+# The comment of the next run is typed in the detail pane (txtRunComment). The publish review shows it only when it is not empty.
+function Set-ApdRunComment($Window, [string]$Comment) {
+    Show-ApdDetails $Window
+    $box = Find-El $Window 'txtRunComment' -Timeout 10
+    if (-not $box) { throw 'The detail pane has no comment box (txtRunComment).' }
+    Set-ElText $box $Comment
+    Start-Sleep -Milliseconds 500
+    $close = Find-El $Window 'btnDetailPaneClose' -Timeout 5
+    if ($close) { Click-El $close; Start-Sleep -Milliseconds 800 }
+}
+
+# The line of the last run under the grid.
+function Get-ApdStatusText($Window) { $e = Find-El $Window 'txtLogSummary' -Timeout 2; if ($e) { [string]$e.Current.Name } else { '' } }
+
+# Takes an entry of the status list over the grid: 'All applications', 'Updates available', 'Absent from ConfigMgr', 'Up to date', 'Not checked' or
+# 'Checked applications'.
+function Select-ApdStatusFilter($Window, [string]$Label) {
+    $combo = Find-El $Window 'cboStatusFilter' -Timeout 10
+    if (-not $combo) { throw 'The page has no status list (cboStatusFilter).' }
+    Click-El $combo
+    Start-Sleep -Milliseconds 900
+    $isItem = New-Object System.Windows.Automation.PropertyCondition ($script:AE::ControlTypeProperty), ([System.Windows.Automation.ControlType]::ListItem)
+    $isLabel = New-Object System.Windows.Automation.PropertyCondition ($script:AE::NameProperty), $Label
+    foreach ($w in (Get-ApdWindows)) {
+        foreach ($item in $w.FindAll($script:TS::Descendants, $isItem)) {
+            if ($item.Current.Name -ceq $Label -or $item.FindFirst($script:TS::Descendants, $isLabel)) { Click-El $item; Start-Sleep -Milliseconds 800; return }
+        }
+    }
+    Send-ApdKeys '{ESC}'
+    throw "The status list has no entry '$Label'."
+}
+
+# The text of one grid cell. A cell of an Application column holds the two letters of the application before its name; the name is returned.
+function Get-ApdCellText($Cell) {
+    $isText = New-Object System.Windows.Automation.PropertyCondition ($script:AE::ControlTypeProperty), ([System.Windows.Automation.ControlType]::Text)
+    $all = @($Cell.FindAll($script:TS::Descendants, $isText))
+    # An icon is listed as a text of one glyph.
+    $texts = @($all | ForEach-Object { [string]$_.Current.Name } | Where-Object { $_ -and -not (Test-ApdGlyph $_) })
+    if ($texts.Count -ge 2 -and $texts[0].Length -le 2) { return $texts[1] }
+    if ($texts) { return $texts[0] }
+    if ($all) { return '' }
+    [string]$Cell.Current.Name
+}
+
+# The cells of one grid row, in the order of the columns.
+function Get-ApdRowCellElements($Row) {
+    $walker = [System.Windows.Automation.TreeWalker]::ControlViewWalker
+    for ($c = $walker.GetFirstChild($Row); $c; $c = $walker.GetNextSibling($c)) {
+        if ($c.Current.ControlType -ne [System.Windows.Automation.ControlType]::HeaderItem) { $c }
+    }
 }
 
 # The check boxes of the rows of the Packages grid, without the check box of the header.
@@ -408,12 +492,25 @@ function Assert-ApdSelection($Window, [int]$Count) {
     if ($text -cne "$Count selected") { throw "The selection line says '$text', not '$Count selected'. Nothing was published." }
 }
 
-# What the open review differs in from the expected publish: exactly the rows of -Applications (the names of the Application column), exactly the system
-# columns of -Systems, and in each cell one of the allowed texts of its system. -CellTexts gives the allowed texts of a system; without an entry only the
-# plain create action is allowed. So a Skip, a blocked or unsupported system, an application on the site or a failed read does not pass unless its text
-# is given. No output means that the review matches.
-function Get-ApdReviewProblems([string[]]$Applications, [string[]]$Systems, [hashtable]$CellTexts = @{}) {
+# The text that the table of one system shows for a cell of the plan: what follows the action is in the notice above the table.
+function Get-ApdShortChange([string]$Text) {
+    $cut = $Text.Length
+    foreach ($mark in '. Then: ', ' (ConfigMgr has ', ' (the last publish of this version did not finish', '. Warning: ') {
+        $at = $Text.IndexOf($mark, [StringComparison]::Ordinal)
+        if ($at -gt 0 -and $at -lt $cut) { $cut = $at }
+    }
+    $Text.Substring(0, $cut)
+}
+
+# What the open review differs in from the expected publish: exactly the rows of -Applications (the names of the Application column), exactly the
+# systems of -Systems, and for each application and system one of the allowed texts of that system. -CellTexts gives the allowed texts of a system
+# (the whole text of the plan); without an entry only the plain create action is allowed. So a Skip, a blocked or unsupported system, an application
+# on the site or a failed read does not pass unless its text is given. -Retry is the review of a retry, which names its one destination. No output
+# means that the review matches.
+function Get-ApdReviewProblems([string[]]$Applications, [string[]]$Systems, [hashtable]$CellTexts = @{}, [switch]$Retry) {
     $read = { param($Id) $e = Find-El $null $Id -Timeout 2; if ($e) { [string]$e.Current.Name } else { '' } }
+    $dot = [string][char]0x00B7
+    $arrow = [string][char]0x2192
     $create = @{ ConfigMgr = 'Create application and deployment type'; Intune = 'Create Win32 app'; WSUS = 'Create software update' }
     # The order of the system columns of the app.
     $ordered = @('ConfigMgr', 'Intune', 'WSUS' | Where-Object { $Systems -contains $_ })
@@ -424,45 +521,71 @@ function Get-ApdReviewProblems([string[]]$Applications, [string[]]$Systems, [has
     $heading = & $read 'txtReviewHeading'
     $wantHeading = "Review $count $(if ($count -eq 1) { 'application' } else { 'applications' })"
     if ($heading -cne $wantHeading) { "the heading is '$heading', not '$wantHeading'" }
-    $writes = $count * $n
-    $counts = & $read 'txtReviewCounts'
-    $wantCounts = "$count $(if ($count -eq 1) { 'application' } else { 'applications' }), $n $(if ($n -eq 1) { 'system' } else { 'systems' }): $writes $(if ($writes -eq 1) { 'publish is' } else { 'publishes are' }) planned."
-    if ($counts -cne $wantCounts) { "the counts line is '$counts', not '$wantCounts'" }
-    # "Publish All: ConfigMgr and WSUS - Site MCM - from Settings, Systems in Use" (the parts are joined by a middle dot).
     $names = if ($n -gt 1) { ($ordered[0..($n - 2)] -join ', ') + ' and ' + $ordered[-1] } else { $ordered[0] }
+    # The line under the heading: "ConfigMgr <dot> Site MCM" for one system, "Site MCM <dot> ConfigMgr, Intune and WSUS" for several.
     $scope = & $read 'txtReviewScope'
-    if ($scope -cnotlike "Publish All: $names *from Settings, Systems in Use") { "the scope line is '$scope', not a Publish All to $names" }
+    $scopeOk = if ($n -eq 1) { $scope -ceq $names -or $scope -clike "$names $dot Site *" } else { $scope -ceq $names -or $scope -clike "Site * $dot $names" }
+    if (-not $scopeOk) { "the scope line is '$scope', not a publish to $names" }
+    # The banner. A hidden checked application, a skip and a retry each change it.
+    $banner = & $read 'txtReviewCounts'
+    $writes = $count * $n
+    if ($Retry) {
+        $bannerOk = $n -eq 1 -and $banner -ceq "Retry of a failed destination: $($ordered[0]) only."
+    }
+    elseif ($n -eq 1) {
+        $off = @('ConfigMgr', 'Intune', 'WSUS' | Where-Object { $ordered -cnotcontains $_ })
+        $bannerOk = $banner -ceq "Review the exact changes before you publish. $($off[0]) and $($off[1]) are off."
+    }
+    else {
+        $bannerOk = $banner -ceq "$writes destination $(if ($writes -eq 1) { 'publish is' } else { 'publishes are' }) planned. Review each destination below."
+    }
+    if (-not $bannerOk) { "the banner is '$banner'" }
     $blocked = & $read 'txtReviewBlocked'
     if ($blocked) { "the review names a blocked system: $blocked" }
 
-    $grid = Find-El $null 'gridReviewMatrix' -Timeout 10
-    if (-not $grid) { 'the review shows no matrix'; return }
+    $gridId = if ($n -eq 1) { 'gridReviewLines' } else { 'gridReviewMatrix' }
+    $grid = Find-El $null $gridId -Timeout 10
+    if (-not $grid) { "the review shows no table $gridId"; return }
     $ofType = { param($Scope, $Type) @($Scope.FindAll($script:TS::Descendants, (New-Object System.Windows.Automation.PropertyCondition ($script:AE::ControlTypeProperty), $Type))) }
     $headers = @(& $ofType $grid ([System.Windows.Automation.ControlType]::HeaderItem) |
         Where-Object { $_.Current.Name -and $_.Current.Name -notlike 'System.*' -and $_.Current.BoundingRectangle.Width -gt 0 } | ForEach-Object { [string]$_.Current.Name })
-    $wantHeaders = @('Application', 'Version', 'Checked') + $ordered
-    if (($headers -join '|') -cne ($wantHeaders -join '|')) { "the columns are '$($headers -join ' | ')', not '$($wantHeaders -join ' | ')'" }
+    # The Checked column shows only while a row has a mark. A system header of the matrix can name the target after a middle dot.
+    $checked = [Array]::IndexOf($headers, 'Checked')
+    $columns = @($headers | Where-Object { $_ -cne 'Checked' } | ForEach-Object { ($_ -split " $dot ")[0] })
+    $wantHeaders = if ($n -eq 1) { @('Application', "Current $arrow planned", 'System', 'Application change', 'Deployment') } else { @('Application', 'Latest version') + $ordered }
+    if (($columns -join '|') -cne ($wantHeaders -join '|')) { "the columns are '$($headers -join ' | ')', not '$($wantHeaders -join ' | ')'" }
 
-    $walker = [System.Windows.Automation.TreeWalker]::ControlViewWalker
+    $risk = & $read 'txtReviewRisk'
+    $width = $wantHeaders.Count + $(if ($checked -ge 0) { 1 } else { 0 })
     $seen = New-Object System.Collections.Generic.List[string]
     foreach ($row in @(& $ofType $grid ([System.Windows.Automation.ControlType]::DataItem) | Where-Object { -not $_.Current.IsOffscreen -and -not $_.Current.BoundingRectangle.IsEmpty })) {
-        $cells = New-Object System.Collections.Generic.List[string]
-        for ($c = $walker.GetFirstChild($row); $c; $c = $walker.GetNextSibling($c)) {
-            if ($c.Current.ControlType -eq [System.Windows.Automation.ControlType]::HeaderItem) { continue }
-            # A matrix cell holds an icon beside the text, and the glyph of the icon is listed as a text too.
-            $all = @(& $ofType $c ([System.Windows.Automation.ControlType]::Text))
-            $texts = @($all | ForEach-Object { [string]$_.Current.Name } | Where-Object { -not (Test-ApdGlyph $_) })
-            if ($texts) { $cells.Add([string](@($texts | Where-Object { $_ } | Select-Object -First 1) -join '')) }
-            elseif ($all) { $cells.Add('') }
-            else { $cells.Add([string]$c.Current.Name) }
-        }
-        if ($cells.Count -ne 3 + $n) { "a row has $($cells.Count) cells, not $(3 + $n): $($cells -join ' | ')"; $seen.Add('(unreadable row)'); continue }
-        $seen.Add($cells[0])
-        if (-not $cells[1] -or $cells[1] -ceq 'Not checked') { "the row '$($cells[0])' has no version" }
+        $elements = @(Get-ApdRowCellElements $row)
+        if ($elements.Count -ne $width) { "a row has $($elements.Count) cells, not $width"; $seen.Add('(unreadable row)'); continue }
+        $kept = @(for ($i = 0; $i -lt $elements.Count; $i++) { if ($i -ne $checked) { $elements[$i] } })
+        $cells = @($kept | ForEach-Object { Get-ApdCellText $_ })
+        $application = $cells[0]
+        $seen.Add($application)
+        $version = if ($n -eq 1) { ($cells[1] -split " $arrow ")[-1] } else { $cells[1] }
+        if (-not $version -or $version -ceq 'Not checked') { "the row '$application' has no version" }
+        $script:ApdReviewVersion = $version
         for ($i = 0; $i -lt $n; $i++) {
             $system = $ordered[$i]
             $allowed = @(if ($CellTexts.ContainsKey($system)) { $CellTexts[$system] } else { $create[$system] })
-            if ($allowed -cnotcontains $cells[3 + $i]) { "the $system cell of '$($cells[0])' is '$($cells[3 + $i])'; allowed: '$($allowed -join ''' or ''')'" }
+            if ($n -eq 1) {
+                if ($cells[2] -cne $system) { "the row '$application' is for '$($cells[2])', not $system" }
+                $short = @($allowed | ForEach-Object { Get-ApdShortChange $_ })
+                if ($short -cnotcontains $cells[3]) { "the $system change of '$application' is '$($cells[3])'; allowed: '$($short -join ''' or ''')'" }
+                # The table cuts what follows the action. The notice names it, so a warning that no allowed text has fails the review.
+                $about = [regex]::Escape("${application}: ")
+                if (-not ($allowed -match '\(ConfigMgr has ') -and $risk -match ($about + 'ConfigMgr has ')) { "the notice says that ConfigMgr has '$application': $risk" }
+                if (-not ($allowed -match 'did not finish') -and $risk -match ($about + 'The last publish of this version did not finish')) { "the notice names an unfinished publish: $risk" }
+                if (-not ($allowed -match 'Warning: ') -and $risk -match ($about + 'Warning: ')) { "the notice has a warning: $risk" }
+            }
+            else {
+                # The cell is named "application, system, the whole text of the plan".
+                $name = [string]$kept[2 + $i].Current.Name
+                if (@($allowed | ForEach-Object { "$application, $system, $_" }) -cnotcontains $name) { "the $system cell of '$application' is '$name'; allowed: '$($allowed -join ''' or ''')'" }
+            }
         }
     }
     $got = @($seen | Sort-Object -CaseSensitive) -join "', '"
@@ -470,7 +593,7 @@ function Get-ApdReviewProblems([string[]]$Applications, [string[]]$Systems, [has
     if ($seen.Count -ne $count -or $got -cne $want) { "the review lists $($seen.Count) row(s) '$got'; expected $count row(s) '$want'" }
 }
 
-# Confirms the open review only when it matches the expected publish (Get-ApdReviewProblems) and takes the comment. Else it selects Back and throws, so
+# Confirms the open review only when it matches the expected publish (Get-ApdReviewProblems) and holds the comment. Else it selects Back and throws, so
 # nothing is published. This is the one place of these scripts, beside the guard of Probe-ReleaseE2E.ps1, that clicks btnReviewConfirm.
 function Confirm-ApdReview {
     param(
@@ -484,11 +607,12 @@ function Confirm-ApdReview {
     $confirm = $null
     try {
         $problems = @(Get-ApdReviewProblems $Applications $Systems $CellTexts)
-        # The comment box shows only when ConfigMgr or Intune is in the plan.
+        # The review has a comment box only when ConfigMgr or Intune is in the plan and the comment was not empty as it opened: the caller types it
+        # with Set-ApdRunComment before Publish All.
         if (-not $problems -and $Comment -and @($Systems | Where-Object { $_ -ne 'WSUS' })) {
             $box = Find-El $null 'txtReviewComment' -Timeout 5
             if ($box) { Set-ElText $box $Comment; Start-Sleep -Milliseconds 500 }
-            $typed = if ($box) { [string]$box.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value } else { '(no box)' }
+            $typed = if ($box) { [string]$box.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value } else { '(no box: Set-ApdRunComment types the comment before Publish All)' }
             if ($typed -cne $Comment) { $problems += "the comment box holds '$typed', not the comment of the run" }
         }
         $confirm = Find-El $null 'btnReviewConfirm' -Timeout 3
@@ -509,9 +633,10 @@ function Confirm-ApdReview {
 
 # Follows a run after Publish All until it ends, and writes what it answered. Every publish opens the review first (it opens again when a fresh read
 # differs from the plan) and the results window after the run. The run counts as active while the review is open. Each review is confirmed only through
-# Confirm-ApdReview, with the expected -Applications and -Systems (and -CellTexts for a cell that is not the plain create action). -Comment goes into the
-# comment box of the review. -OnConflict Skip answers the Application Already Exists dialog with Skip; Return leaves it open and returns. -Expected names
-# the other content dialogs whose primary button may be clicked; the app asks none by default.
+# Confirm-ApdReview, with the expected -Applications and -Systems (and -CellTexts for a cell that is not the plain create action). -Comment is the
+# comment that the review must hold; type it with Set-ApdRunComment before Publish All. -OnConflict Skip answers the Application Already Exists
+# dialog with Skip; Return leaves it open and returns. -Expected names the other content dialogs whose primary button may be clicked; the app asks
+# none by default.
 function Complete-ApdPublish {
     param(
         $Window,

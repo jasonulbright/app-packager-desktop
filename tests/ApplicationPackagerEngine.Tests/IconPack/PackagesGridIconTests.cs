@@ -133,9 +133,9 @@ public sealed class PackagesGridIconTests
     public void TheGridBindsTheIconToTheRowItemAndNotToAPosition()
     {
         var xaml = File.ReadAllText(FindRepoFile("src/ApplicationPackagerUI/Views/Pages/PackagesPage.xaml"));
-        Assert.Contains("Source=\"{Binding IconImage,", xaml);
+        Assert.Contains("<mk:MarkContent Mark=\"{Binding AppMark}\"", xaml);
         // The alternation index only moves the mark and the status text by a unit; it never picks the picture.
-        Assert.DoesNotMatch("(Source|Text|IconImage|IconPath)=\"[^\"]*AlternationIndex", xaml);
+        Assert.DoesNotMatch("(Source|Text|Mark|IconImage|IconPath)=\"[^\"]*AlternationIndex", xaml);
         Assert.DoesNotContain("IconIndex", xaml);
     }
 
