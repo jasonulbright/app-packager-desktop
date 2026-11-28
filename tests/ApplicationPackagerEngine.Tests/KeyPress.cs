@@ -6,8 +6,8 @@ namespace ApplicationPackagerEngine.Tests;
 
 /// <summary>
 /// A key of the keyboard, sent through the input manager to the element that has the focus, from its preview event on, so the keyboard becomes
-/// the most recent input device. So tab order, access keys, the menu key and the
-/// tooltip of keyboard focus act as for a key that an operator presses.
+/// the most recent input device. So tab order, access keys, the menu key and the tooltip of keyboard focus act as for a key that an operator
+/// presses.
 /// </summary>
 internal static class KeyPress
 {
