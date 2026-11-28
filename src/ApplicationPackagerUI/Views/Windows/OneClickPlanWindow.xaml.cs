@@ -30,7 +30,8 @@ public partial class OneClickPlanWindow : ApplicationPackagerUI.Services.IDialog
         Width = viewModel.IsPublishRun ? 1336 : 1240;
         Height = viewModel.IsPublishRun ? 625 : 600;
         Controls.Mock.DialogFrame.RoundAs(this, Height);
-        SourceInitialized += (_, _) => Controls.Mock.DialogFrame.FitToWorkArea(this, SystemParameters.WorkArea);
+        SourceInitialized += (_, _) => Controls.Mock.DialogFrame.FitToWorkArea(this,
+            Controls.Mock.DialogFrame.WorkAreaOf(this) ?? SystemParameters.WorkArea);
         // The least height of the table with its note: the margins, the header and the note, and up to five rows.
         pnlBody.LeastFill = LeastTableFrame + Math.Min(viewModel.Rows.Count, LeastRows) * LeastRowHeight;
         Loaded += (_, _) => FitBody();

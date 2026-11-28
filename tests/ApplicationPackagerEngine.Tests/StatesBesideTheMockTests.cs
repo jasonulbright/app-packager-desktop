@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using ApplicationPackagerEngine.Models;
 using ApplicationPackagerEngine.Services.OneClick;
 using ApplicationPackagerEngine.Services.Supersedence;
+using ApplicationPackagerUI.Controls.Mock;
 using ApplicationPackagerUI.Models;
 using ApplicationPackagerUI.Services;
 using ApplicationPackagerUI.ViewModels.Windows;
@@ -148,6 +149,70 @@ public sealed class StatesBesideTheMockTests : IDisposable
                 Settle(window);
                 Assert.True(window.ActualWidth <= SystemParameters.WorkArea.Width + 0.5, $"The window is {window.ActualWidth:0} px wide.");
                 Assert.True(window.ActualHeight <= SystemParameters.WorkArea.Height + 0.5, $"The window is {window.ActualHeight:0} px high.");
+                AssertInside(window, ById<ButtonBase>(window, "btnRun"), window.ActualHeight, "btnRun");
+            }
+            finally { window.Close(); }
+        });
+    }
+
+    // The work areas of a primary monitor and of a second one that stands to the right and higher.
+    [Theory]
+    [InlineData(0, 0, 1920, 1040)]
+    [InlineData(1920, -300, 1280, 984)]
+    public void AWindowThatGrowsNearAnEdgeOfTheWorkAreaKeepsItsHeadAndFootInside(double x, double y, double width, double height)
+    {
+        WithApplication(ApplicationTheme.Light, () =>
+        {
+            var area = new Rect(x, y, width, height);
+            Window At(double top, double tall) => new() { Left = area.Left + 100, Top = top, Width = 800, Height = tall };
+
+            var low = At(area.Bottom - 480, 480);
+            DialogFrame.Grow(low, 200, area);
+            Assert.Equal((680d, area.Bottom - 680), (low.Height, low.Top));
+
+            var high = At(area.Top + 10, 480);
+            DialogFrame.Grow(high, 200, area);
+            Assert.Equal((680d, area.Top), (high.Height, high.Top));
+
+            var middle = At(area.Top + 200, 480);
+            DialogFrame.Grow(middle, 100, area);
+            Assert.Equal((580d, area.Top + 150), (middle.Height, middle.Top));
+
+            // A growth that the work area cannot hold stops at its height.
+            var tall = At(area.Bottom - 300, 480);
+            DialogFrame.Grow(tall, 5000, area);
+            Assert.Equal((area.Height, area.Top), (tall.Height, tall.Top));
+
+            // A window whose foot is below the work area comes back also when it does not need more room.
+            var off = At(area.Bottom - 100, 480);
+            DialogFrame.Grow(off, 0, area);
+            Assert.Equal((480d, area.Bottom - 480), (off.Height, off.Top));
+
+            var fitted = At(area.Bottom - 100, 480);
+            DialogFrame.FitToWorkArea(fitted, area);
+            Assert.Equal(area.Bottom - 480, fitted.Top);
+        });
+    }
+
+    [Fact]
+    public void APlanAtTheBottomOfTheScreenThatGrowsKeepsItsFootOnTheScreen()
+    {
+        WithApplication(ApplicationTheme.Light, () =>
+        {
+            var window = new OneClickPlanWindow(Plan(Rows(60)), _folder);
+            Show(window);
+            try
+            {
+                Settle(window);
+                var area = SystemParameters.WorkArea;
+                window.Height = window.MinHeight;
+                window.Left = area.Left + 20;
+                window.Top = area.Bottom - window.MinHeight;
+                Settle(window);
+                DialogFrame.Grow(window, 160);
+                Settle(window);
+                Assert.True(window.Top >= area.Top - 0.5 && window.Top + window.ActualHeight <= area.Bottom + 0.5,
+                    $"The window is at {window.Top:0} and {window.ActualHeight:0} px high in a work area that ends at {area.Bottom:0}.");
                 AssertInside(window, ById<ButtonBase>(window, "btnRun"), window.ActualHeight, "btnRun");
             }
             finally { window.Close(); }
