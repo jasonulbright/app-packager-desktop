@@ -600,12 +600,15 @@ public partial class PackagesPage
         }
     }
 
-    private static void OpenLogFolder()
+    private void OpenLogFolder()
     {
         var settings = App.Services.GetRequiredService<SettingsService>().Load();
         var logDir = Path.Combine(settings.DownloadRoot, "Logs");
         if (Directory.Exists(logDir))
             Process.Start(new ProcessStartInfo("explorer.exe", logDir));
+        else
+            System.Windows.MessageBox.Show(Window.GetWindow(this), $"There is no log folder yet. A Stage or publish run writes its logs to {logDir}.", "Open Log Folder",
+                System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
     }
 
     private static void OpenStagedFolder(PackagerInfo row)

@@ -28,6 +28,8 @@
             <!-- A row is 32.5 px high in the mock: the rows are 33 and 32 px in turn. A checked row has the tint and the accent bar at its left. -->
             <Style x:Key="PackageRow" TargetType="DataGridRow" BasedOn="{StaticResource Mk.GridRow}">
                 <Setter Property="Height" Value="33" />
+                <!-- The name of the row for a screen reader. -->
+                <Setter Property="AutomationProperties.Name" Value="{Binding Application}" />
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="DataGridRow">
@@ -280,6 +282,7 @@
                     <DataGridTemplateColumn.HeaderStyle>
                         <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource Mk.GridHeader}">
                             <Setter Property="Padding" Value="12,1,0,0" />
+                            <Setter Property="AutomationProperties.Name" Value="Selection" />
                         </Style>
                     </DataGridTemplateColumn.HeaderStyle>
                     <DataGridTemplateColumn.CellStyle>

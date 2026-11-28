@@ -12,7 +12,11 @@ using ApplicationPackagerUI.ViewModels.Windows;
 namespace ApplicationPackagerUI.ViewModels.Pages;
 
 /// <summary>One entry of the status list over the grid.</summary>
-public sealed record StatusFilter(string Label, PackagesTabChoice Choice);
+public sealed record StatusFilter(string Label, PackagesTabChoice Choice)
+{
+    // A screen reader reads the text of the item as the name of the list entry.
+    public override string ToString() => Label;
+}
 
 public partial class PackagesViewModel : ObservableObject
 {
@@ -58,7 +62,14 @@ public partial class PackagesViewModel : ObservableObject
     [ObservableProperty] private string _runSummaryTitle = "Last check";
 
     /// <summary>The line under the grid: the progress of the run, or how the last one ended.</summary>
-    public string RunSummaryText => StatusText == "Ready" ? "No check has run in this session." : StatusText;
+    public string RunSummaryText => _statusIsGridCount && _keptRunLine is { } kept ? kept : StatusText == "Ready" ? "No check has run in this session." : StatusText;
+
+    // The search and the status list write what the grid shows into the status line. After a run, the line under the grid keeps how the run ended.
+    private bool _runEnded;
+    private bool _statusIsGridCount;
+    private string? _keptRunLine;
+
+    partial void OnStatusTextChanged(string value) => _statusIsGridCount = false;
     [ObservableProperty] private bool _isOperationRunning;
     [ObservableProperty] private bool _showDebugColumns;
     /// <summary>The bulk selection cycle behind the header check box (same rules as the PowerShell app).</summary>
@@ -240,6 +251,7 @@ public partial class PackagesViewModel : ObservableObject
         // A check box was set while the page named the other site: a publish must not take it along.
         foreach (var p in Packagers ?? []) p.IsSelected = false;
         ForgetSiteResults();
+        (_runEnded, _keptRunLine) = (false, null);
         StatusText = "";
         MecmConnectionStatus = "Unknown";
         RefreshPublishActionState();
@@ -293,6 +305,7 @@ public partial class PackagesViewModel : ObservableObject
             RunSummaryTitle = "Running";
         }
         else if (RunSummaryTitle == "Running") RunSummaryTitle = "Last check";
+        if (!value) _runEnded = true;
         ApplicationPackagerEngine.Services.SiteRunGuard.Set(this, value ? "a check, Stage or publish run is active" : null);
         NotifyActionCommands();
         Checklist?.RefreshBusy();
@@ -522,9 +535,14 @@ public partial class PackagesViewModel : ObservableObject
         if (replace || FilteredPackagers is null) FilteredPackagers = new ObservableCollection<PackagerInfo>(wanted);
         else ListSync.Sync(FilteredPackagers, wanted);
         if (announce && !IsOperationRunning)
+        {
+            if (_runEnded && !_statusIsGridCount) _keptRunLine = StatusText;
             StatusText = string.IsNullOrWhiteSpace(term) && tab == PackagesTabChoice.All
-            ? $"Loaded {Packagers.Count} packager(s). Ready."
-            : $"Showing {FilteredPackagers.Count} of {Packagers.Count} packager(s).";
+                ? $"Loaded {Packagers.Count} packager(s). Ready."
+                : $"Showing {FilteredPackagers.Count} of {Packagers.Count} packager(s).";
+            _statusIsGridCount = true;
+            OnPropertyChanged(nameof(RunSummaryText));
+        }
         RaiseCountChanges();
     }
 

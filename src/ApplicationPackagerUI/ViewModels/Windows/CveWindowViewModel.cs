@@ -3,7 +3,10 @@ using ApplicationPackagerUI.Models;
 
 namespace ApplicationPackagerUI.ViewModels.Windows;
 
-public sealed record CveLink(string Name, string Url);
+public sealed record CveLink(string Name, string Url)
+{
+    public override string ToString() => Name;
+}
 
 /// <summary>One CVE as the window lists it.</summary>
 public sealed record CveWindowRow(string Id, string Cvss, string Epss, string Kev, string FixedIn, string Published,

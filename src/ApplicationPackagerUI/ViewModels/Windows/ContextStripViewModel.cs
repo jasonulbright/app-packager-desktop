@@ -5,7 +5,11 @@ using ApplicationPackagerUI.Services;
 namespace ApplicationPackagerUI.ViewModels.Windows;
 
 /// <summary>One system of the strip as the view draws it: the text, the glyph, the state key for the color and the reason as a tooltip.</summary>
-public sealed record StripSystemItem(string Text, string Glyph, string StateKey, string ToolTip);
+public sealed record StripSystemItem(string Text, string Glyph, string StateKey, string ToolTip)
+{
+    // A screen reader reads the text of the item as the name of the list entry.
+    public override string ToString() => Text;
+}
 
 /// <summary>
 /// The context strip at the top of every page (overhaul V1, phase 2): the site, the SMS Provider host and the state of ConfigMgr, Intune and WSUS.

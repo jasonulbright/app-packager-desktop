@@ -47,6 +47,8 @@ public sealed class StatusCategoryTests
     [InlineData("Update available", "warn")]
     [InlineData("Stage error", "bad")]
     [InlineData("Ready", "")]
+    // The cell reads "Not checked" after Check latest, so it has no color and no check mark.
+    [InlineData("Latest retrieved", "")]
     public void EachStatusClassHasItsCellColorAndAGlyph(string status, string kind)
     {
         Assert.Equal(kind, PackagesCells.StatusKind(status));

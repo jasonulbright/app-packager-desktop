@@ -25,8 +25,8 @@ public static class PackagesCells
         _ => "clock"
     };
 
-    /// <summary>The color class of a status: good, info, warn, bad or none.</summary>
-    public static string StatusKind(string? status) => StatusCategory.Of(status) switch
+    /// <summary>The color class of a status: good, info, warn, bad or none. A status that reads "Not checked" has none.</summary>
+    public static string StatusKind(string? status) => (PackagesTab.IsUncheckedStatus(status) ? StatusCategory.Neutral : StatusCategory.Of(status)) switch
     {
         StatusCategory.Success => "good",
         StatusCategory.Info => "info",
