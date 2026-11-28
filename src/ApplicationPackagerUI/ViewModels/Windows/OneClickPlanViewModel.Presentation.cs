@@ -103,9 +103,29 @@ public partial class OneClickPlanViewModel
     public string PlanDetail => string.Join(Environment.NewLine + Environment.NewLine,
         new[] { SummaryText, ActionText, ScopeText, SystemsText, HintText }.Where(t => t.Length > 0));
 
+    /// <summary>
+    /// True for the two plans that the mock draws: a run that publishes or only checks, before Plan only or Run, with no risk, no blocking
+    /// line and no comment.
+    /// </summary>
+    private bool IsDrawnPlan => (IsPublishRun || IsReportOnly) && !IsRunView && RiskText.Length == 0 && BlockingText.Length == 0
+        && StatusLine.Length == 0 && !ShowsComment;
+
+    /// <summary>
+    /// The saved action and its scope as a line of the plan, in every state that the mock does not draw; the scope is left out where the risk
+    /// text has it. Empty in a drawn state: there the tooltip and the help text of the action list have it.
+    /// </summary>
+    public string SavedActionNote => IsDrawnPlan ? ""
+        : string.Join(" ", new[] { ActionText, RiskText.Contains(ScopeText, StringComparison.Ordinal) ? "" : ScopeText }.Where(t => t.Length > 0));
+
+    /// <summary>The tooltip and the help text of the action list: how the action is saved, then <see cref="PlanDetail"/>.</summary>
+    public string ActionToolTip => "The action is a saved setting. Choosing another one opens Settings, One Click, where you save it."
+        + Environment.NewLine + Environment.NewLine + PlanDetail;
+
     private void RaisePresentation()
     {
         OnPropertyChanged(nameof(PlanLine));
         OnPropertyChanged(nameof(PlanDetail));
+        OnPropertyChanged(nameof(ActionToolTip));
+        OnPropertyChanged(nameof(SavedActionNote));
     }
 }

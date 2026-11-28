@@ -235,6 +235,9 @@
                     </ItemsControl>
                     <TextBlock Text="Before confirmation, a live plan shows the exact target identifiers, detection rules and content paths for each application."
                                Style="{StaticResource Mk.Help}" Margin="0,14,0,-1" Visibility="{Binding SeveralSystems, Converter={StaticResource Visible}}" />
+                    <!-- When the plan was checked and what is read again, where the review is in a state that the mock does not draw. -->
+                    <TextBlock Text="{Binding ShownPlanNote, Mode=OneWay}" TextWrapping="Wrap" Margin="0,13,0,0" Foreground="{DynamicResource MkTextBrush}"
+                               Visibility="{Binding ShowsPlanNote, Mode=OneWay, Converter={StaticResource Visible}}" AutomationProperties.AutomationId="txtReviewPlanNote" />
                 </StackPanel>
             </ScrollViewer>
         </mk:DialogFrame.Body>
@@ -244,7 +247,8 @@
         </mk:DialogFrame.FootLeft>
         <mk:DialogFrame.FootRight>
             <Button x:Name="btnReviewConfirm" Style="{StaticResource Mk.Button.Primary}" mk:Mk.Icon="cloud_arrow_up" Content="{Binding ConfirmText}" IsDefault="True"
-                    Command="{Binding AcceptCommand}" AutomationProperties.AutomationId="btnReviewConfirm" ToolTip="{Binding ConfirmToolTip}" ToolTipService.ShowOnDisabled="True" />
+                    Command="{Binding AcceptCommand}" AutomationProperties.AutomationId="btnReviewConfirm" ToolTip="{Binding ConfirmToolTip}" ToolTipService.ShowOnDisabled="True"
+                    ToolTipService.ShowDuration="60000" AutomationProperties.HelpText="{Binding ConfirmToolTip, Mode=OneWay}" />
         </mk:DialogFrame.FootRight>
     </mk:DialogFrame>
 </ui:FluentWindow>

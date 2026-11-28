@@ -100,7 +100,24 @@ public partial class OneClickPlanViewModel : ObservableObject
     private string _riskText = "";
 
     /// <summary>The tooltip of the risk text: each application with supersedence on, where the text gives only their count; else null.</summary>
-    [ObservableProperty] private string? _riskDetail;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasSupersededNames))]
+    private string? _riskDetail;
+
+    /// <summary>The names of the applications with supersedence on, where the risk text gives only their count; else empty.</summary>
+    [ObservableProperty] private string _supersededNames = "";
+
+    /// <summary>True after the operator opened that list of names.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SupersededNamesButtonText))]
+    private bool _showsSupersededNames;
+
+    public bool HasSupersededNames => RiskDetail is not null;
+
+    public string SupersededNamesButtonText => ShowsSupersededNames ? "Hide the application names" : "Show the application names";
+
+    [RelayCommand]
+    private void ToggleSupersededNames() => ShowsSupersededNames = !ShowsSupersededNames;
 
     /// <summary>The most application names that the risk text spells out; a longer list gives its count.</summary>
     public const int MostNamedApplications = 3;
@@ -114,6 +131,7 @@ public partial class OneClickPlanViewModel : ObservableObject
     private string Risks(IReadOnlyList<OneClickPlanRow> included)
     {
         RiskDetail = null;
+        SupersededNames = "";
         if (!IsPublishRun) return "";
         var lines = new List<string>();
         if (new[] { "distribute to ", "deploy to ", "approved for group " }.Any(w => ScopeText.Contains(w, StringComparison.Ordinal)))
@@ -128,7 +146,11 @@ public partial class OneClickPlanViewModel : ObservableObject
         if (superseded.Count > 0)
         {
             var many = superseded.Count > MostNamedApplications;
-            if (many) RiskDetail = "Supersedence is on for:" + Environment.NewLine + string.Join(Environment.NewLine, superseded);
+            if (many)
+            {
+                RiskDetail = "Supersedence is on for:" + Environment.NewLine + string.Join(Environment.NewLine, superseded);
+                SupersededNames = string.Join(", ", superseded);
+            }
             var which = many ? $"{superseded.Count} applications" : string.Join(", ", superseded);
             lines.Add($"Supersedence is on for {which}. The run can ask before it supersedes an older application.");
         }
@@ -205,6 +227,7 @@ public partial class OneClickPlanViewModel : ObservableObject
     partial void OnScopeTextChanged(string value) => OnPropertyChanged(nameof(HasScope));
     partial void OnBlockingTextChanged(string value) => OnPropertyChanged(nameof(HasBlocking));
     partial void OnReportPathChanged(string value) => OnPropertyChanged(nameof(CanOpenReport));
+    partial void OnStatusLineChanged(string value) => OnPropertyChanged(nameof(SavedActionNote));
     partial void OnForceChanged(bool value) => Refresh();
 
     partial void OnIsRunningChanged(bool value)
@@ -219,6 +242,7 @@ public partial class OneClickPlanViewModel : ObservableObject
 
     partial void OnIsRunViewChanged(bool value)
     {
+        OnPropertyChanged(nameof(SavedActionNote));
         OnPropertyChanged(nameof(CanRun));
         OnPropertyChanged(nameof(CanPlanOnly));
         RunCommand.NotifyCanExecuteChanged();

@@ -357,6 +357,22 @@ public partial class PublishReviewViewModel : ObservableObject
           + (Plan.Systems.Contains(OneClickDestinations.Wsus)
               ? " The publish does not change an update that WSUS already has for a version. It refuses a stage that differs from it." : "");
 
+    /// <summary>
+    /// True for the two reviews that the mock draws: ConfigMgr alone or all three systems, with no notice, no comment and no marked row.
+    /// </summary>
+    private bool IsDrawnReview => !Retry
+        && (Plan.Systems.Count == 3 || Plan.Systems.Count == 1 && Plan.Systems[0] == OneClickDestinations.ConfigMgr)
+        && RiskText.Length == 0 && ChangedText.Length == 0 && NothingText.Length == 0 && BlockedText.Length == 0 && HiddenText.Length == 0
+        && !ShowsComment && !HasCheckedMarks;
+
+    /// <summary>
+    /// The time of the last check and what is read again, as a line of the window in every state that the mock does not draw. Empty in a drawn
+    /// state: there the tooltip and the help text of the confirm button have it.
+    /// </summary>
+    public string ShownPlanNote => IsDrawnReview ? "" : PlanNoteText;
+
+    public bool ShowsPlanNote => ShownPlanNote.Length > 0;
+
     /// <summary>ConfigMgr and Intune write the comment to the application. WSUS does not.</summary>
     public bool HasComment => Plan.Systems.Contains(OneClickDestinations.ConfigMgr) || Plan.Systems.Contains(OneClickDestinations.Intune);
 
