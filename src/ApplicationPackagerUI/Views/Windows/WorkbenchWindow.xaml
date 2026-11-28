@@ -241,7 +241,17 @@
 
                 <ScrollViewer x:Name="pnlApplication" VerticalScrollBarVisibility="Auto"
                               Visibility="{Binding SelectedSectionIndex, Converter={StaticResource SectionVisibility}, ConverterParameter=0}">
-                    <StackPanel Margin="0,0,0,0">
+                    <StackPanel>
+                        <StackPanel.Style>
+                            <!-- The scroll bar lies over the content, so the content makes room for it while it shows. -->
+                            <Style TargetType="StackPanel">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ComputedVerticalScrollBarVisibility, ElementName=pnlApplication}" Value="Visible">
+                                        <Setter Property="Margin" Value="0,0,12,0" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
                         <mk:TrackedText Style="{StaticResource Mk.H2}" Text="Application" />
                         <DockPanel Margin="0,14,0,0">
                             <Button DockPanel.Dock="Right" x:Name="btnDisplayNameReset" mk:Mk.TextDrop="1" Content="Reset" Margin="8,0,0,0" VerticalAlignment="Bottom" Command="{Binding ResetFieldCommand}"
