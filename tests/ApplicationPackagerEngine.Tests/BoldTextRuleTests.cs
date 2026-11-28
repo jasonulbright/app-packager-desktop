@@ -69,7 +69,6 @@ public sealed class BoldTextRuleTests
         ("ContextStrip.xaml", "{Binding SiteText}"),
         ("PackagesPage.xaml", "{Binding SelectionText}"),
         ("PackagesPage.xaml", "{Binding RunSummaryTitle}"),
-        ("PackagesPage.xaml", "{Binding Mark}"),
         ("PackagesPage.xaml", "{Binding Application}"),
         ("SettingsPage.xaml", "Replace and uninstall requires Exact."),
         ("SettingsPage.xaml", "Bulk edit"),
@@ -108,7 +107,7 @@ public sealed class BoldTextRuleTests
     }
 
     // The bold text styles of the mock: a strong word, the name of a field, a section title, the mark of an application, the number of a result.
-    private static readonly string[] MockBoldTextStyles = ["SubHeader", "Mk.AppMarkText", "Mk.Strong", "Mk.FieldName", "Mk.H3", "Metric"];
+    private static readonly string[] MockBoldTextStyles = ["SubHeader", "Mk.AppMarkText", "GridMarkText", "Mk.Strong", "Mk.FieldName", "Mk.H3", "Metric"];
 
     [Fact]
     public void NoStyleOfATextIsBoldExceptTheFieldLabel()

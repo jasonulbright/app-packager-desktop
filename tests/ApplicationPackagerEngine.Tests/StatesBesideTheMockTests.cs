@@ -71,6 +71,16 @@ public sealed class StatesBesideTheMockTests : IDisposable
         }, _ => false, action, OneClickOnExisting.Skip, "");
     }
 
+    // WPF opens a tooltip on keyboard focus unless the element turns that off. The opening itself needs a key of the keyboard driver, so it is
+    // checked on a real screen, not here.
+    private static void AssertTooltipOfKeyboardFocus(FrameworkElement element, string text)
+    {
+        Assert.Contains(text, Assert.IsType<string>(element.ToolTip));
+        Assert.True(element.IsEnabled && element.IsKeyboardFocused);
+        Assert.Null(ToolTipService.GetShowsToolTipOnKeyboardFocus(element));
+        Assert.True(ToolTipService.GetIsEnabled(element));
+    }
+
     private static int WholeRows(DataGrid grid)
     {
         var view = Descendants(grid).OfType<ScrollContentPresenter>().First();
@@ -228,8 +238,7 @@ public sealed class StatesBesideTheMockTests : IDisposable
                 Assert.NotNull(list.FocusVisualStyle);
                 Assert.Contains("Existing ConfigMgr application: skip.", AutomationProperties.GetHelpText(list));
                 KeyPress.TabTo(window, ById<ButtonBase>(window, "btnOneClickSettings"), list);
-                KeyPress.WaitForToolTip(list);
-                Assert.Contains("Existing ConfigMgr application: skip.", Assert.IsType<string>(list.ToolTip));
+                AssertTooltipOfKeyboardFocus(list, "Existing ConfigMgr application: skip.");
             }
             finally { window.Close(); }
 
@@ -281,8 +290,7 @@ public sealed class StatesBesideTheMockTests : IDisposable
                 Assert.NotNull(confirm.FocusVisualStyle);
                 Assert.Contains("Planned from the last check.", AutomationProperties.GetHelpText(confirm));
                 KeyPress.TabTo(window, ById<ButtonBase>(window, "btnReviewBack"), confirm);
-                KeyPress.WaitForToolTip(confirm);
-                Assert.Contains("ConfigMgr is read again when you confirm.", Assert.IsType<string>(confirm.ToolTip));
+                AssertTooltipOfKeyboardFocus(confirm, "ConfigMgr is read again when you confirm.");
             }
             finally { window.Close(); }
 
