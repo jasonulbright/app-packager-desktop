@@ -47,10 +47,10 @@
                 <ItemsControl ItemsSource="{Binding ShownSteps}" Focusable="False" IsTabStop="False" AutomationProperties.AutomationId="lstSetupSteps">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <UserControl Focusable="True" IsTabStop="True" FocusVisualStyle="{StaticResource Mk.Focus}" ContextMenuOpening="Step_ContextMenuOpening"
+                            <UserControl Focusable="True" IsTabStop="True" FocusVisualStyle="{StaticResource Mk.Focus}" ContextMenuOpening="Step_ContextMenuOpening" KeyDown="Step_KeyDown"
                                          AutomationProperties.Name="{Binding AccessibleName}"
-                                         AutomationProperties.HelpText="Press the Apps key or Shift+F10 for the actions of this step."
-                                         ToolTip="Right-click the step, or press the Apps key or Shift+F10, for the actions of this step.">
+                                         AutomationProperties.HelpText="{Binding MenuTip}"
+                                         ToolTip="{Binding MenuTip}">
                                 <UserControl.ContextMenu>
                                     <ContextMenu />
                                 </UserControl.ContextMenu>

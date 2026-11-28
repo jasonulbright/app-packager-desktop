@@ -1,5 +1,8 @@
 using System.Windows;
 using System.Windows.Controls;
+using ContextMenu = System.Windows.Controls.ContextMenu;
+using Key = System.Windows.Input.Key;
+using KeyEventArgs = System.Windows.Input.KeyEventArgs;
 using ApplicationPackagerUI.ViewModels.Pages;
 using ApplicationPackagerUI.Views.Windows;
 using MenuItem = System.Windows.Controls.MenuItem;
@@ -34,7 +37,32 @@ public partial class SetupChecklistPanel
     /// </summary>
     private void Step_ContextMenuOpening(object sender, ContextMenuEventArgs e)
     {
-        if (sender is not FrameworkElement { DataContext: SetupStepItem step, ContextMenu: { } menu } || Checklist is not { } checklist) return;
+        if (sender is FrameworkElement { ContextMenu: not null } element && !FillStepMenu(element)) e.Handled = true;
+    }
+
+    /// <summary>Enter and Space on the step itself open its menu too; the keys of the button of the step stay with the button.</summary>
+    private void Step_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key is not (Key.Enter or Key.Space) || !ReferenceEquals(e.OriginalSource, sender)) return;
+        if (sender is not FrameworkElement { ContextMenu: { } menu } element || !FillStepMenu(element)) return;
+        e.Handled = true;
+        // The menu stands under the step. The values are cleared again, so a right click places the menu at the pointer as before.
+        menu.PlacementTarget = element;
+        menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+        void Closed(object s, RoutedEventArgs a)
+        {
+            menu.Closed -= Closed;
+            menu.ClearValue(ContextMenu.PlacementTargetProperty);
+            menu.ClearValue(ContextMenu.PlacementProperty);
+        }
+        menu.Closed += Closed;
+        menu.IsOpen = true;
+    }
+
+    /// <summary>Puts the actions of the step into its menu. False when the step has none.</summary>
+    private bool FillStepMenu(FrameworkElement element)
+    {
+        if (element is not { DataContext: SetupStepItem step, ContextMenu: { } menu } || Checklist is not { } checklist) return false;
         menu.Items.Clear();
         if (step.ShowSetup)
             menu.Items.Add(Item("Open Setup", "btnSetupOpenWindow" + step.Key, "Open the Setup window: the systems, the site and the content folders.",
@@ -51,7 +79,7 @@ public partial class SetupChecklistPanel
         if (checklist.IsDue)
             menu.Items.Add(Item("Do Not Show Again", "btnSetupDismiss", "Stop opening the checklist at the start. The settings do not change.", true,
                 () => checklist.DoNotShowAgainCommand.Execute(null)));
-        if (menu.Items.Count == 0) e.Handled = true;
+        return menu.Items.Count > 0;
     }
 
     private static MenuItem Item(string header, string id, string tip, bool enabled, Action run)
