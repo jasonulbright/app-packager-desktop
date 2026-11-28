@@ -80,7 +80,10 @@ public enum PublishCellKind
 /// <summary>One detail card of the review: a system and its lines of label and text.</summary>
 public sealed record PublishCard(string Destination, IReadOnlyList<PublishCardLine> Lines);
 
-public sealed record PublishCardLine(string Label, string Text);
+public sealed record PublishCardLine(string Label, string Text)
+{
+    public override string ToString() => $"{Label}: {Text}";
+}
 
 /// <summary>One destination of one application in the plan: what the run does there.</summary>
 public sealed record PublishPlanCell(string Destination, PublishCellKind Kind, string Text);

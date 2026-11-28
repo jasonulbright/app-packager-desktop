@@ -8,6 +8,9 @@ public sealed record PublishReviewLine(string Application, string Mark, string V
 {
     public string Name => $"{Application}, {System}, {Detail}";
 
+    // The grid row has this text as its accessible name.
+    public override string ToString() => Name;
+
     /// <summary>"Changed" and "Outside the view", the marks of the application; empty when it has none.</summary>
     public string Checked { get; init; } = "";
 }
