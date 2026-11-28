@@ -5,15 +5,16 @@ using KeyEventArgs = System.Windows.Input.KeyEventArgs;
 namespace ApplicationPackagerEngine.Tests;
 
 /// <summary>
-/// A key of the keyboard, sent through the input manager to the element that has the focus. So tab order, access keys, the menu key and the
+/// A key of the keyboard, sent through the input manager to the element that has the focus, from its preview event on, so the keyboard becomes
+/// the most recent input device. So tab order, access keys, the menu key and the
 /// tooltip of keyboard focus act as for a key that an operator presses.
 /// </summary>
 internal static class KeyPress
 {
     public static void Press(Key key)
     {
-        Send(key, Keyboard.KeyDownEvent);
-        Send(key, Keyboard.KeyUpEvent);
+        Send(key, Keyboard.PreviewKeyDownEvent);
+        Send(key, Keyboard.PreviewKeyUpEvent);
         StaTestHelper.Flush();
     }
 

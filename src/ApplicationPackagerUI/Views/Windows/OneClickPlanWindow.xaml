@@ -176,7 +176,7 @@
                             <Button x:Name="btnSupersededNames" Style="{StaticResource Mk.Button.Cell}" Content="{Binding SupersededNamesButtonText}"
                                     Command="{Binding ToggleSupersededNamesCommand}" HorizontalAlignment="Left" Margin="0,6,0,0"
                                     Visibility="{Binding HasSupersededNames, Converter={StaticResource BoolToVisibility}}"
-                                    AutomationProperties.AutomationId="btnPlanSupersededNames" AutomationProperties.HelpText="{Binding RiskDetail}"
+                                    AutomationProperties.AutomationId="btnPlanSupersededNames" AutomationProperties.HelpText="{Binding RiskDetail, TargetNullValue=''}"
                                     ToolTip="Show or hide the names of the applications that have supersedence on." />
                             <TextBlock Text="{Binding SupersededNames}" TextWrapping="Wrap" Margin="0,6,0,0" Foreground="{DynamicResource MkTextBrush}"
                                        AutomationProperties.AutomationId="txtPlanSuperseded">
