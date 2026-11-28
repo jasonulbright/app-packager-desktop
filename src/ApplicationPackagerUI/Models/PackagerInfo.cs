@@ -55,9 +55,10 @@ public partial class PackagerInfo : ObservableObject, IPackagerExecutionRequest
         {
             if (!ShowPackIcon) return "";
             if (_iconPath is not null) return _iconPath;
-            if (!IsJsonDefined || string.IsNullOrWhiteSpace(DefinitionPath)) return "";
-            _iconPath = ApplicationPackagerEngine.Services.IconExtractionService.FindExternalIconPathForFile(DefinitionPath);
-            return _iconPath ?? "";
+            if (!IsJsonDefined) return "";
+            var found = Helpers.ApplicationMarks.PackIconPath(ShowPackIcon, DefinitionPath);
+            if (found.Length > 0) _iconPath = found;
+            return found;
         }
     }
 
@@ -75,6 +76,7 @@ public partial class PackagerInfo : ObservableObject, IPackagerExecutionRequest
         OnPropertyChanged(nameof(IconUri));
         OnPropertyChanged(nameof(IconImage));
         OnPropertyChanged(nameof(IconTooltip));
+        OnPropertyChanged(nameof(AppMark));
     }
 
     public string IconTooltip => !ShowPackIcon ? "Icon pack icons are off in Settings"
@@ -112,6 +114,9 @@ public partial class PackagerInfo : ObservableObject, IPackagerExecutionRequest
         get => _mark ?? Helpers.PackagesCells.MarkOf(Application);
         init => _mark = value;
     }
+
+    /// <summary>The mark before the name, as every place draws it.</summary>
+    public Helpers.ApplicationMark AppMark => Helpers.ApplicationMarks.Of(this, Application);
 
     public bool IsRunnable => true;
 }

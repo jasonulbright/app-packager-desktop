@@ -263,7 +263,7 @@
                                         <DataTemplate>
                                             <DockPanel Background="Transparent" ToolTip="{Binding SourceToolTip}" MinHeight="{DynamicResource RowContent}">
                                                 <Border DockPanel.Dock="Left" Style="{StaticResource Mk.AppMark}" RenderTransform="{DynamicResource MarkShift}">
-                                                    <TextBlock Style="{StaticResource Mk.AppMarkText}" Text="{Binding Mark}" />
+                                                    <mk:MarkContent Mark="{Binding AppMark}" TextStyle="{StaticResource Mk.AppMarkText}" />
                                                 </Border>
                                                 <TextBlock Text="{Binding Application}" FontWeight="Bold" VerticalAlignment="Center" Margin="0,-1,0,0" TextTrimming="CharacterEllipsis" RenderTransform="{DynamicResource NameShift}" />
                                             </DockPanel>

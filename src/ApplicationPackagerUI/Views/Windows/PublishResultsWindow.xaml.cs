@@ -85,8 +85,18 @@ public partial class PublishResultsWindow
                 <DockPanel Background="Transparent" ToolTip="{Binding Tip}" MinHeight="{DynamicResource RowContent}">
                     <Border RenderTransform="{DynamicResource MarkShift}" DockPanel.Dock="Left" Width="22" Height="22" CornerRadius="4" BorderThickness="1" VerticalAlignment="Center" Margin="0,1,9,-1"
                             Background="{DynamicResource MkSubBrush}" BorderBrush="{DynamicResource MkEdgeBrush}">
-                        <TextBlock Text="{Binding Mark}" FontSize="9" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="1,0,0,0"
-                                   Foreground="{DynamicResource MkTextBrush}" />
+                        <mk:MarkContent Mark="{Binding Mark}">
+                            <mk:MarkContent.TextStyle>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="FontSize" Value="9" />
+                                    <Setter Property="FontWeight" Value="Bold" />
+                                    <Setter Property="HorizontalAlignment" Value="Center" />
+                                    <Setter Property="VerticalAlignment" Value="Center" />
+                                    <Setter Property="Margin" Value="1,0,0,0" />
+                                    <Setter Property="Foreground" Value="{DynamicResource MkTextBrush}" />
+                                </Style>
+                            </mk:MarkContent.TextStyle>
+                        </mk:MarkContent>
                     </Border>
                     <TextBlock Text="{Binding Application}" FontWeight="Bold" VerticalAlignment="Center" Margin="0,-1,0,0" TextTrimming="CharacterEllipsis"
                                RenderTransform="{DynamicResource NameShift}" />

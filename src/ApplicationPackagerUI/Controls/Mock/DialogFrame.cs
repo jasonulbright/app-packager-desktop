@@ -191,7 +191,8 @@ public sealed class DialogFrame : System.Windows.Controls.Control
     }
 
     /// <summary>
-    /// Gives the window the frame of the mock. Windows moves it by its head. The main window is dimmed while the window is open.
+    /// Gives the window the frame of the mock. Windows moves it by its head. The main window is dimmed while the window is open. The corners
+    /// stay those of the window: <see cref="Wpf.Ui.Controls.FluentWindow"/> asks Windows for round ones (DWMWA_WINDOW_CORNER_PREFERENCE).
     /// </summary>
     public static void Attach(System.Windows.Window window)
     {
@@ -202,7 +203,6 @@ public sealed class DialogFrame : System.Windows.Controls.Control
         {
             CaptionHeight = 42,
             ResizeBorderThickness = new Thickness(window.ResizeMode == ResizeMode.NoResize ? 0 : 4),
-            CornerRadius = new CornerRadius(8),
             GlassFrameThickness = new Thickness(0, 0, 0, 1),
             UseAeroCaptionButtons = false,
         });

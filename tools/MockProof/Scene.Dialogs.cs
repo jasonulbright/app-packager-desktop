@@ -4,6 +4,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using ApplicationPackagerEngine.Models;
 using ApplicationPackagerUI;
+using ApplicationPackagerUI.Models;
 using ApplicationPackagerUI.Services;
 using ApplicationPackagerUI.ViewModels.Windows;
 using ApplicationPackagerUI.Views.Windows;
@@ -88,9 +89,9 @@ internal sealed partial class Scene
         return plan with { Cards = PublishCards.For(plan, settings) };
     }
 
-    private static PublishReviewViewModel Review(bool several) => new(Plan(several), "")
+    private PublishReviewViewModel Review(bool several) => new(Plan(several), "")
     {
-        Mark = name => name.StartsWith("Audacity", StringComparison.Ordinal) ? "AU" : "NP",
+        RowOf = MockRow,
         WsusName = "Lab server",
     };
 
@@ -140,8 +141,7 @@ internal sealed partial class Scene
 
     private static Dictionary<string, string> MockVersions => new() { ["mock0"] = "4.0.2", ["mock1"] = "8.9.9.1", ["mock4"] = "26.06" };
 
-    private static string MockMark(string name) =>
-        name.StartsWith("Audacity", StringComparison.Ordinal) ? "AU" : name.StartsWith("Notepad", StringComparison.Ordinal) ? "NP" : "7Z";
+    private PackagerInfo? MockRow(string uid) => _packages.Packagers.FirstOrDefault(p => p.Uid == uid);
 
     private static string Report()
     {
@@ -156,7 +156,7 @@ internal sealed partial class Scene
         var rows = new List<(string, PublishRowResult)> { ("Audacity (x64)", new PublishRowResult("mock0", "4.0.2", [Done(ConfigMgr)])) };
         return OverMain(new PublishResultsWindow(new PublishResultsViewModel(rows, false, [ConfigMgr])
         {
-            SiteCode = "MCM", RunNote = "sample run", Versions = MockVersions, Mark = MockMark, ReportPath = Report(),
+            SiteCode = "MCM", RunNote = "sample run", Versions = MockVersions, RowOf = MockRow, ReportPath = Report(),
             WithoutDeployment = new HashSet<string> { "mock0" }, KeptNotice = "Audacity 3.7.9 was kept. Supersedence is off.",
             ShowLogs = _ => { }, ShowHistory = (_, _) => { },
         }));
@@ -179,7 +179,7 @@ internal sealed partial class Scene
         };
         return OverMain(new PublishResultsWindow(new PublishResultsViewModel(rows, false, [ConfigMgr, Intune, Wsus])
         {
-            SiteCode = "MCM", Versions = MockVersions, Mark = MockMark, ReportPath = Report(),
+            SiteCode = "MCM", Versions = MockVersions, RowOf = MockRow, ReportPath = Report(),
             SystemNames = new Dictionary<string, string> { [Wsus] = "Lab server" },
             ShowLogs = _ => { }, ShowHistory = (_, _) => { },
         }));
@@ -198,7 +198,7 @@ internal sealed partial class Scene
         };
         return OverMain(new PublishResultsWindow(new PublishResultsViewModel(rows, false, [ConfigMgr])
         {
-            IsOneClick = true, SiteCode = "MCM", RunNote = "sample run \u00b7 24 Nov 2026, 08:18", Versions = MockVersions, Mark = MockMark,
+            IsOneClick = true, SiteCode = "MCM", RunNote = "sample run \u00b7 24 Nov 2026, 08:18", Versions = MockVersions, RowOf = MockRow,
             ReportPath = Report(), WithoutDeployment = new HashSet<string> { "mock0" }, ShowLogs = _ => { }, ShowRunHistory = _ => { },
         }));
     }

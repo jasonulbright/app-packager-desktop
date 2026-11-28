@@ -228,7 +228,7 @@ public sealed class StatesBesideTheMockTests : IDisposable
                 Assert.NotNull(list.FocusVisualStyle);
                 Assert.Contains("Existing ConfigMgr application: skip.", AutomationProperties.GetHelpText(list));
                 KeyPress.TabTo(window, ById<ButtonBase>(window, "btnOneClickSettings"), list);
-                StaTestHelper.PumpUntil(() => ToolTipService.GetIsOpen(list), TimeSpan.FromSeconds(10));
+                KeyPress.WaitForToolTip(list);
                 Assert.Contains("Existing ConfigMgr application: skip.", Assert.IsType<string>(list.ToolTip));
             }
             finally { window.Close(); }
@@ -281,7 +281,7 @@ public sealed class StatesBesideTheMockTests : IDisposable
                 Assert.NotNull(confirm.FocusVisualStyle);
                 Assert.Contains("Planned from the last check.", AutomationProperties.GetHelpText(confirm));
                 KeyPress.TabTo(window, ById<ButtonBase>(window, "btnReviewBack"), confirm);
-                StaTestHelper.PumpUntil(() => ToolTipService.GetIsOpen(confirm), TimeSpan.FromSeconds(10));
+                KeyPress.WaitForToolTip(confirm);
                 Assert.Contains("ConfigMgr is read again when you confirm.", Assert.IsType<string>(confirm.ToolTip));
             }
             finally { window.Close(); }
@@ -323,6 +323,36 @@ public sealed class StatesBesideTheMockTests : IDisposable
                 foreach (var id in buttons) AssertInside(window, ById<ButtonBase>(window, id), window.ActualHeight, id);
             }
             finally { window.Close(); }
+        });
+    }
+
+    // The corners of a dialog are the corners of its window. A rounded border inside the window would leave the square window around it.
+    [Fact]
+    public void ADialogDrawsNoCornersOfItsOwnAndAsksWindowsForRoundOnes()
+    {
+        WithApplication(ApplicationTheme.Light, () =>
+        {
+            Wpf.Ui.Controls.FluentWindow[] windows =
+            [
+                new OneClickPlanWindow(Plan(Rows(2)), _folder),
+                new PublishReviewWindow(new PublishReviewViewModel(ReviewPlan(true, false, false), "")),
+                new PublishResultsWindow(Results(PublishDestinationKind.Failed, offerRetry: true)),
+            ];
+            foreach (var window in windows)
+            {
+                Show(window);
+                try
+                {
+                    Settle(window);
+                    var frame = Descendants(window).OfType<DialogFrame>().Single();
+                    var borders = Descendants(frame).OfType<Border>().Where(b => b.ActualWidth >= frame.ActualWidth - 2.5).ToList();
+                    Assert.NotEmpty(borders);
+                    Assert.All(borders, b => Assert.Equal(new CornerRadius(0), b.CornerRadius));
+                    Assert.Equal(Wpf.Ui.Controls.WindowCornerPreference.Round, window.WindowCornerPreference);
+                    Assert.False(window.AllowsTransparency);
+                }
+                finally { window.Close(); }
+            }
         });
     }
 

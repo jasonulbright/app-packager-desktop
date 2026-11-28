@@ -276,7 +276,7 @@ public partial class PackagesViewModel : ObservableObject
     private ViewModels.Windows.PublishReviewViewModel NameReview(ViewModels.Windows.PublishReviewViewModel review) =>
         new(review.Plan, review.Comment, review.Changes)
         {
-            Mark = name => Packagers.FirstOrDefault(p => p.Application == name)?.Mark ?? Helpers.PackagesCells.MarkOf(name),
+            RowOf = uid => Packagers.FirstOrDefault(p => p.Uid == uid),
             WsusName = _settingsService.Load().Wsus.ServerName ?? "",
         };
 

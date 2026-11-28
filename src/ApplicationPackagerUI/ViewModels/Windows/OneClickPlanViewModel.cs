@@ -197,7 +197,7 @@ public partial class OneClickPlanViewModel : ObservableObject
         SiteCode = _context.PlannedSite.Split('|')[0],
         RunNote = _context.Clock().ToString("d MMM yyyy, HH:mm", System.Globalization.CultureInfo.InvariantCulture),
         Versions = Rows.Where(r => r.Include).GroupBy(r => r.Key).ToDictionary(g => g.Key, g => g.First().Version),
-        Mark = name => _context.Apps.FirstOrDefault(a => a.Row?.Application == name).Row?.Mark ?? Helpers.PackagesCells.MarkOf(name),
+        RowOf = uid => Rows.FirstOrDefault(r => r.Key == uid)?.Row,
         ShowRunHistory = runHistory,
     };
 

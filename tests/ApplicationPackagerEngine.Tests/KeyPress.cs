@@ -29,6 +29,22 @@ internal static class KeyPress
         InputManager.Current.ProcessInput(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(target)!, 0, key) { RoutedEvent = routed });
     }
 
+    /// <summary>
+    /// Waits for the tooltip of an element. The frame is ended by a timer, so the dispatcher waits for messages and the delay timer of the
+    /// tooltip can run; a pump that always has a posted message of its own never lets it run.
+    /// </summary>
+    public static void WaitForToolTip(FrameworkElement owner)
+    {
+        var frame = new System.Windows.Threading.DispatcherFrame();
+        var end = DateTime.UtcNow.AddSeconds(10);
+        var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
+        timer.Tick += (_, _) => { if (System.Windows.Controls.ToolTipService.GetIsOpen(owner) || DateTime.UtcNow > end) frame.Continue = false; };
+        timer.Start();
+        System.Windows.Threading.Dispatcher.PushFrame(frame);
+        timer.Stop();
+        Assert.True(System.Windows.Controls.ToolTipService.GetIsOpen(owner), "The tooltip did not open.");
+    }
+
     /// <summary>Gives <paramref name="from"/> the focus and presses Tab until <paramref name="to"/> has it.</summary>
     public static void TabTo(Window window, UIElement from, UIElement to)
     {

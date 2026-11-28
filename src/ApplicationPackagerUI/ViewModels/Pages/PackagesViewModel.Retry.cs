@@ -43,7 +43,7 @@ public partial class PackagesViewModel
                 RunNote = DateTime.Now.ToString("d MMM yyyy, HH:mm", System.Globalization.CultureInfo.InvariantCulture),
                 Versions = rows.Select(r => (r.Result.Uid, Row: Packagers.FirstOrDefault(p => p.Uid == r.Result.Uid)))
                     .Where(x => x.Row is not null).GroupBy(x => x.Uid).ToDictionary(g => g.Key, g => g.First().Row!.LatestVersion),
-                Mark = name => Packagers.FirstOrDefault(p => p.Application == name)?.Mark ?? Helpers.PackagesCells.MarkOf(name),
+                RowOf = uid => build.Rows.FirstOrDefault(p => p.Uid == uid) ?? Packagers.FirstOrDefault(p => p.Uid == uid),
                 SystemNames = new Dictionary<string, string> { [ApplicationPackagerEngine.Models.OneClickDestinations.Wsus] = settings.Wsus.ServerName ?? "" },
                 ReportPath = report,
                 WithoutDeployment = withoutDeployment,
