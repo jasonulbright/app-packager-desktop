@@ -11,8 +11,13 @@ namespace ApplicationPackagerEngine.Tests;
 /// </summary>
 internal static class KeyPress
 {
+    // WPF sets this only for a report of the keyboard driver, which a routed event is not. The tooltip of keyboard focus opens only when it is set.
+    private static readonly System.Reflection.MethodInfo MostRecentDevice =
+        typeof(InputManager).GetProperty(nameof(InputManager.MostRecentInputDevice))!.GetSetMethod(nonPublic: true)!;
+
     public static void Press(Key key)
     {
+        MostRecentDevice.Invoke(InputManager.Current, [Keyboard.PrimaryDevice]);
         Send(key, Keyboard.PreviewKeyDownEvent);
         Send(key, Keyboard.PreviewKeyUpEvent);
         StaTestHelper.Flush();
