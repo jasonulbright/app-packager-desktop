@@ -193,7 +193,9 @@ public sealed class TrackedText : FrameworkElement
     protected override void OnRender(DrawingContext drawingContext)
     {
         if (Shape() is not { } s || s.Glyphs.Length == 0) return;
-        var origin = new Point(0, s.Face.Baseline * FontSize);
+        // The baseline stands on a whole pixel, as the browser of the mock places it: a fraction leaves the top and the bottom row of each letter half lit.
+        var scale = VisualTreeHelper.GetDpi(this).PixelsPerDip;
+        var origin = new Point(0, Math.Round(s.Face.Baseline * FontSize * scale) / scale);
         var run = new GlyphRun(s.Face, 0, false, FontSize, (float)VisualTreeHelper.GetDpi(this).PixelsPerDip, s.Glyphs, origin, s.Advances,
             null, null, null, null, null, null);
         drawingContext.DrawGlyphRun(Foreground, run);
