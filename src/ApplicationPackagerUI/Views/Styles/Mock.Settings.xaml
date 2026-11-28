@@ -54,6 +54,7 @@
                 <ControlTemplate TargetType="ComboBox">
                     <Grid SnapsToDevicePixels="True">
                         <ToggleButton x:Name="Toggle" Focusable="False" IsTabStop="False" ClickMode="Press" AutomationProperties.Name="Open the list"
+                                      Style="{x:Null}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                                       IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
                             <ToggleButton.Template>
                                 <ControlTemplate TargetType="ToggleButton">
