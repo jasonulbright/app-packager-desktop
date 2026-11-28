@@ -98,7 +98,42 @@ internal sealed partial class Scene
     private Task<BitmapSource> Publish() => OverMain(new PublishReviewWindow(Review(false)));
 
     [Screen("multi-publish")]
-    private Task<BitmapSource> MultiPublish() => OverMain(new PublishReviewWindow(Review(true)));
+    private Task<BitmapSource> MultiPublish() => WithAllSystemsInUse(() => OverMain(new PublishReviewWindow(Review(true))));
+
+    /// <summary>
+    /// Renders with Intune and WSUS in use too, as the screens of several systems have them, and puts the settings back. The settings are saved
+    /// and read again as Settings does it, so the context strip shows what the application shows for them: "enabled", because nothing tests
+    /// Intune or WSUS. The Intune values only fill the fields that make the system ready. They are not shown and nothing connects with them.
+    /// </summary>
+    private async Task<BitmapSource> WithAllSystemsInUse(Func<Task<BitmapSource>> render)
+    {
+        var service = App.Services.GetRequiredService<SettingsService>();
+        var before = File.ReadAllBytes(SettingsService.SettingsPath);
+        var settings = service.Load();
+        settings.Systems = new SystemsInUse { ConfigMgr = true, Intune = true, Wsus = true };
+        settings.Intune.TenantId = Guid.Empty.ToString();
+        settings.Intune.ClientId = Guid.Empty.ToString();
+        settings.Intune.ClientSecretProtected = "no-secret";
+        settings.Wsus.ServerName = "cm01.contoso.com";
+        service.Save(settings);
+        try
+        {
+            await FollowSettingsAsync();
+            return await render();
+        }
+        finally
+        {
+            File.WriteAllBytes(SettingsService.SettingsPath, before);
+            await FollowSettingsAsync();
+        }
+    }
+
+    private Task FollowSettingsAsync()
+    {
+        App.Services.GetRequiredService<SiteStateService>().Refresh();
+        _packages.RefreshPublishActionState();
+        return SettleAsync();
+    }
 
     private static PublishDestinationResult Done(string system, bool created = true) =>
         new(system, PublishDestinationKind.Published, "", "") { Created = created };
@@ -128,7 +163,9 @@ internal sealed partial class Scene
     }
 
     [Screen("multi-result")]
-    private Task<BitmapSource> MultiResult()
+    private Task<BitmapSource> MultiResult() => WithAllSystemsInUse(MultiResultWindow);
+
+    private Task<BitmapSource> MultiResultWindow()
     {
         var rows = new List<(string, PublishRowResult)>
         {
