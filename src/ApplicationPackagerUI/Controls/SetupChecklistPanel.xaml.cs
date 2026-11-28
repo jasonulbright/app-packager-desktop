@@ -19,13 +19,8 @@ public partial class SetupChecklistPanel
     private void StepAction_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not FrameworkElement { DataContext: SetupStepItem step }) return;
-        switch (step.Key)
-        {
-            case SetupStepKey.Site: Main?.OpenSettingsPage("configmgr"); break;
-            case SetupStepKey.Folders: Main?.OpenSettingsPage("folders"); break;
-            case SetupStepKey.Discovery: Checklist?.ScanCommand.Execute(null); break;
-            default: Main?.OpenSettingsPage("systems"); break;
-        }
+        if (step.Key == SetupStepKey.Discovery) Checklist?.ScanCommand.Execute(null);
+        else Main?.OpenSettingsPage(step.ActionPage);
     }
 
     /// <summary>
