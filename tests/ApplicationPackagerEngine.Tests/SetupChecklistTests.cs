@@ -592,17 +592,59 @@ public sealed class SetupChecklistTests : IDisposable
             $"{where}: {AutomationProperties.GetAutomationId(element)} is at {bounds} in {container.ActualWidth:0}x{container.ActualHeight:0}.");
     }
 
-    /// <summary>The menu of a step, filled as a right click or the menu key fills it. It has the actions that the step has beside its button.</summary>
-    private static List<MenuItem> StepMenu(UserControl panel, string key)
+    private static UserControl Step(UserControl panel, string key)
     {
-        var title = RenderKit.ById<TextBlock>(panel, "txtSetupStep" + key);
-        DependencyObject node = title;
+        DependencyObject node = RenderKit.ById<TextBlock>(panel, "txtSetupStep" + key);
         while (node is not UserControl { ContextMenu: not null }) node = System.Windows.Media.VisualTreeHelper.GetParent(node);
-        var step = (UserControl)node;
-        typeof(ApplicationPackagerUI.Controls.SetupChecklistPanel)
-            .GetMethod("Step_ContextMenuOpening", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
-            .Invoke(panel, [step, null]);
-        return step.ContextMenu!.Items.OfType<MenuItem>().ToList();
+        return (UserControl)node;
+    }
+
+    /// <summary>
+    /// The menu of a step, opened with a key on the focused step. It has the actions that the step has beside its button. The menu is closed
+    /// again; its items stay.
+    /// </summary>
+    private static List<MenuItem> StepMenu(UserControl panel, string key, System.Windows.Input.Key opener = System.Windows.Input.Key.Apps)
+    {
+        var step = Step(panel, key);
+        var menu = step.ContextMenu!;
+        menu.Items.Clear();
+        Window.GetWindow(panel)!.Activate();
+        Assert.True(step.Focus(), $"The step {key} did not take the focus.");
+        StaTestHelper.Flush();
+        KeyPress.Press(opener);
+        StaTestHelper.PumpUntil(() => menu.IsOpen, TimeSpan.FromSeconds(10));
+        var items = menu.Items.OfType<MenuItem>().ToList();
+        menu.IsOpen = false;
+        StaTestHelper.Flush();
+        return items;
+    }
+
+    [Theory]
+    [InlineData(System.Windows.Input.Key.Apps)]
+    [InlineData(System.Windows.Input.Key.Enter)]
+    [InlineData(System.Windows.Input.Key.Space)]
+    public void AKeyOnAStepOpensItsMenuAndTheStepNamesTheActions(System.Windows.Input.Key opener)
+    {
+        RenderKit.WithApplication(ApplicationTheme.Light, () =>
+        {
+            using var scope = SiteContext.Scope(null, _root);
+            var (page, window) = ChecklistWindow(DesignPageWidth, DesignPageHeight);
+            try
+            {
+                var panel = RenderKit.ById<UserControl>(page, "pnlSetupChecklist");
+                Assert.Equal(["btnSetupOpenWindowSite", "btnSetupTestConnection", "btnSetupDismiss"], Ids(StepMenu(panel, "Site", opener)));
+                Assert.Equal(["btnSetupOpenWindowSystems", "btnSetupDismiss"], Ids(StepMenu(panel, "Systems", opener)));
+                var site = Step(panel, "Site");
+                var tip = "Actions of this step: Open Setup, Test Connection, Do Not Show Again. "
+                    + "Press Enter, Space, the Apps key or Shift+F10, or right-click the step.";
+                Assert.Equal(tip, site.ToolTip);
+                Assert.Equal(tip, AutomationProperties.GetHelpText(site));
+                // The placement of the keyboard does not stay, so a right click places the menu at the pointer.
+                if (opener != System.Windows.Input.Key.Apps)
+                    Assert.Equal(DependencyProperty.UnsetValue, site.ContextMenu!.ReadLocalValue(System.Windows.Controls.ContextMenu.PlacementProperty));
+            }
+            finally { window.Close(); }
+        });
     }
 
     private static List<string> Ids(IEnumerable<MenuItem> items) => items.Select(AutomationProperties.GetAutomationId).ToList();
