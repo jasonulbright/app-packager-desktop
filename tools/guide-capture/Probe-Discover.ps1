@@ -39,7 +39,7 @@ $scenarios = [ordered]@{
 }
 if ($Only.Count) { foreach ($k in @($scenarios.Keys)) { if ($Only -notcontains $k) { $scenarios.Remove($k) } } }
 
-function Status-Text($w) { $e = Find-El $null 'txtDiscoverStatus' -Timeout 1; if (-not $e -or -not $e.Current.Name) { $e = Find-El $w 'StatusLabel' -Timeout 2 }; if ($e) { $e.Current.Name } else { '' } }
+function Status-Text($w) { $e = Find-El $null 'txtDiscoverStatus' -Timeout 1; if ($e -and $e.Current.Name) { $e.Current.Name } else { Get-ApdStatusText $w } }
 function Press([string]$id) { $e = Find-El $null $id -Timeout 5; if (-not $e) { return $false }; Click-El $e; Start-Sleep -Milliseconds 800; $true }
 
 foreach ($name in $scenarios.Keys) {

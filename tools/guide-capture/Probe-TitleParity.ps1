@@ -97,7 +97,7 @@ foreach ($theme in $Themes) {
         Run-Check "$theme-03" {
             $w = Main-Window
             foreach ($id in $SiteApplications) { Check-Row $w (($golden | Where-Object { $_.Definition -eq $id }).App) }
-            Open-ApdMenuItem $w 'btnCheckMenu' 'miCheckConfigMgr'
+            Invoke-ApdButton $w 'btnCheckConfigMgr'
             Wait-Idle $w 240
             $log = Session-Log $data
             Check "$theme-03a Check ConfigMgr ends with its finished line" ($log -match "Check ConfigMgr finished: \d+ of $($SiteApplications.Count) product") "log: $($log.Substring([Math]::Max(0, $log.Length - 400)))"

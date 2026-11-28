@@ -49,7 +49,7 @@ $script:Fails = 0
 function Check([string]$Name, [bool]$Ok, [string]$Detail = '') { if ($Ok) { "PASS $Name" } else { $script:Fails++; "FAIL ${Name}: $Detail" } }
 function Real-Click($El) { Click-El $El; Start-Sleep -Milliseconds 800 }
 function Main-Window { Get-ApdWindows | Where-Object { $_.Current.Name -match 'App Packager' } | Select-Object -First 1 }
-function Status-Text($w) { (Find-El $w 'StatusLabel' -Timeout 2).Current.Name }
+function Status-Text($w) { Get-ApdStatusText $w }
 
 # ---- the site, through the ConfigMgr console module
 $module = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Configuration Manager\AdminConsole\bin\ConfigurationManager.psd1'
@@ -191,7 +191,7 @@ try {
         }
         Set-ElText (Find-El $w 'txtAppPackagerSearch') ''
         Start-Sleep 1
-        Open-ApdMenuItem $w 'btnCheckMenu' 'miCheckLatest'
+        Invoke-ApdButton $w 'btnCheckLatest'
         Start-Sleep 5
         $deadline = (Get-Date).AddSeconds(180)
         while ((Get-Date) -lt $deadline -and (Status-Text $w) -match 'Check|Checking') { Start-Sleep 2 }

@@ -28,7 +28,7 @@ $sid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
 function Shot([string]$Theme, [string]$Id) { Save-Shot (Join-Path $Run (Join-Path 'images' (Join-Path $Theme.ToLower() ($Id + '.png')))) -MaskFooter; "OK $Theme $Id" }
 function Main-Window { Get-ApdWindows | Where-Object { $_.Current.Name -match 'App Packager' } | Select-Object -First 1 }
 function Real-Click($El) { Click-El $El; Start-Sleep -Milliseconds 800 }
-function Status-Text($w) { $e = Find-El $w 'StatusLabel' -Timeout 2; if ($e) { $e.Current.Name } else { '' } }
+function Status-Text($w) { Get-ApdStatusText $w }
 function Wait-Idle($w, [int]$Seconds) {
     Start-Sleep 4
     $deadline = (Get-Date).AddSeconds($Seconds)
@@ -106,7 +106,7 @@ foreach ($theme in $Themes) {
             $tip = (Find-El $w 'btnPublishAll').Current.HelpText
             "Publish All enabled: $((Find-El $w 'btnPublishAll').Current.IsEnabled); tooltip: $tip"
             Check-Row $w $Application
-            Open-ApdMenuItem $w 'btnCheckMenu' 'miCheckLatest'
+            Invoke-ApdButton $w 'btnCheckLatest'
             Wait-Idle $w 240
             Real-Click (Find-El $w -Name 'Stage' -ControlType 'Button' -Timeout 5)
             Wait-Idle $w 420

@@ -123,8 +123,8 @@ function Test-GridKeys {
     $grid = Find-El $w 'PackagerGrid' -Timeout 10
     $row = $grid.FindFirst($script:TS::Descendants, (New-Object System.Windows.Automation.PropertyCondition ($script:AE::ControlTypeProperty), ([System.Windows.Automation.ControlType]::DataItem)))
     if (-not $row) { Issue 'Packages grid : there is no row'; return }
-    foreach ($case in @(@('{TAB}', @('btnDetailPaneOpen', 'splDetailPane', 'btnDetailPaneClose', 'btnDetailSystems', 'btnDetailWorkbench', 'btnDetailMoreActions', 'btnStage', 'btnPublishAll', 'btnSelectUpdates', 'btnLogs')),
-                        @('+{TAB}', @('btnMore', 'btnColumns')))) {
+    foreach ($case in @(@('{TAB}', @('splDetailPane', 'btnDetailPaneClose', 'btnDetailSystems', 'btnDetailWorkbench', 'btnDetailMoreActions', 'btnLogs', 'btnOperationHistory', 'btnSetupClose')),
+                        @('+{TAB}', @('btnMore', 'btnColumns', 'btnSelectUpdates')))) {
         Click-El $row; Start-Sleep -Milliseconds 700
         $start = Get-FocusNow
         if (-not (Test-PackagesGrid (Grid-Of $start))) { Issue "Packages grid : a click on a row did not put the focus in the grid: $(Describe $start)"; continue }
@@ -241,8 +241,7 @@ try {
             if ($title -eq 'Review Publish All') {
                 $back = Find-El $null 'btnReviewBack' -Timeout 3
                 if ($back) { Invoke-El $back; Start-Sleep -Seconds 2 }
-                $clear = Find-El $null 'btnClearSelection' -Timeout 2
-                if ($clear -and -not $clear.Current.IsOffscreen) { Invoke-El $clear }
+                Clear-ApdSelection (Main-Window)
                 $search = Find-El $null 'txtAppPackagerSearch' -Timeout 2
                 if ($search) { Set-ElText $search '' }
             }

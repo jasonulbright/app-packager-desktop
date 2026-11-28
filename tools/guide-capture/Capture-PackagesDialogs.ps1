@@ -34,7 +34,7 @@ $sid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
 function Shot([string]$Theme, [string]$Id) { Save-Shot (Join-Path $Run (Join-Path 'images' (Join-Path $Theme.ToLower() ($Id + '.png')))) -MaskFooter; "OK $Theme $Id" }
 function Main-Window { Get-ApdWindows | Where-Object { $_.Current.Name -match 'App Packager' } | Select-Object -First 1 }
 function Real-Click($El) { Click-El $El; Start-Sleep -Milliseconds 800 }
-function Status-Text($w) { $e = Find-El $w 'StatusLabel' -Timeout 2; if ($e) { $e.Current.Name } else { '' } }
+function Status-Text($w) { Get-ApdStatusText $w }
 function Wait-Idle($w, [int]$Seconds) {
     Start-Sleep 4
     $deadline = (Get-Date).AddSeconds($Seconds)
@@ -82,14 +82,14 @@ foreach ($theme in $Themes) {
         Step $theme 'checks' {
             Check-Row $w $Application
             Assert-ApdSelection $w 1
-            Open-ApdMenuItem $w 'btnCheckMenu' 'miCheckLatest'
+            Invoke-ApdButton $w 'btnCheckLatest'
             Wait-Idle $w 240
             "status: $(Status-Text $w)"
         }
         Step $theme 'core-one-click-plan' {
-            # One Click checks every tracked application before the window opens, so the wait is for the summary line of the window.
+            # One Click checks every tracked application before the window opens, so the wait is for a button of the window.
             Real-Click (Find-El $w 'btnOneClick')
-            if (-not (Wait-El 'txtPlanSummary' 600)) { throw 'The One Click window did not open.' }
+            if (-not (Wait-El 'btnPlanOnly' 600)) { throw 'The One Click window did not open.' }
             Start-Sleep 3
             Move-MouseAway
             Shot $theme 'core-one-click-plan'
@@ -109,6 +109,7 @@ foreach ($theme in $Themes) {
         }
         Step $theme 'core-publish-configmgr-log' {
             Assert-ApdSelection $w 1
+            Set-ApdRunComment $w 'Guide capture'
             Real-Click (Find-El $w 'btnPublishAll')
             Complete-ApdPublish $w 600 -Applications $ApplicationName -Systems 'ConfigMgr' -Comment 'Guide capture'
             "status after Publish: $(Status-Text $w)"
@@ -132,6 +133,7 @@ foreach ($theme in $Themes) {
             Assert-ApdSelection $w 1
             # The review is planned from the last check, or from the read of the site, which finds the version that was just set.
             $secondCells = @{ ConfigMgr = 'Create application and deployment type', 'Create application and deployment type (ConfigMgr has 0.0.1; if the title matches, the run asks before it replaces it)' }
+            Set-ApdRunComment $w 'Guide capture'
             Real-Click (Find-El $w 'btnPublishAll')
             # The review opens first (and again when ConfigMgr differs from the plan); the dialog comes during the run.
             Complete-ApdPublish $w 420 -Applications $ApplicationName -Systems 'ConfigMgr' -CellTexts $secondCells -OnConflict Return -Comment 'Guide capture'

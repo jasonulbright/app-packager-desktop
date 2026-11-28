@@ -39,7 +39,7 @@ Initialize-Run $Run
 $exe = Join-Path $AppFolder 'ApplicationPackagerUI.exe'
 
 function Real-Click($El) { Click-El $El; Start-Sleep -Milliseconds 800 }
-function Status-Text($w) { $e = Find-El $w 'StatusLabel' -Timeout 2; if ($e) { $e.Current.Name } else { '' } }
+function Status-Text($w) { Get-ApdStatusText $w }
 function Wait-Idle($w, [int]$Seconds) {
     Start-Sleep 4
     $deadline = (Get-Date).AddSeconds($Seconds)
@@ -116,7 +116,7 @@ foreach ($theme in $Themes) {
             $null = Click-Nav 'App Packager'; Start-Sleep 5
             Check-Row $w $Search
             Assert-ApdSelection $w 1
-            Open-ApdMenuItem $w 'btnCheckMenu' 'miCheckLatest'
+            Invoke-ApdButton $w 'btnCheckLatest'
             Wait-Idle $w 240
             Real-Click (Find-El $w 'btnStage' -Timeout 5)
             Wait-Idle $w 420
@@ -124,11 +124,12 @@ foreach ($theme in $Themes) {
             Resolve-ApdContentDialog $w @()
             "status after Stage: $(Status-Text $w)"
             Assert-ApdSelection $w 1
+            Set-ApdRunComment $w 'Guide capture'
             Real-Click (Need-El 'btnPublishAll')
             Complete-ApdPublish $w 600 -Applications $ApplicationName -Systems 'ConfigMgr' -Comment 'Guide capture'
             "status after Publish: $(Status-Text $w)"
             Check-Row $w $Search
-            Open-ApdMenuItem $w 'btnCheckMenu' 'miCheckConfigMgr'
+            Invoke-ApdButton $w 'btnCheckConfigMgr'
             Wait-Idle $w 240
             Set-ElText (Find-El $w 'txtAppPackagerSearch') $Search
             Start-Sleep 2
@@ -144,7 +145,7 @@ foreach ($theme in $Themes) {
         Step 'core-publish-wsus-row' {
             $null = Click-Nav 'App Packager'; Start-Sleep 5
             Check-Row $w $Search
-            Open-ApdMenuItem $w 'btnCheckMenu' 'miCheckLatest'
+            Invoke-ApdButton $w 'btnCheckLatest'
             Wait-Idle $w 240
             Assert-ApdSelection $w 1
             Real-Click (Need-El 'btnPublishAll')
