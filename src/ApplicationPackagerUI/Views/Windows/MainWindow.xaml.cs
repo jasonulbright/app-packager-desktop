@@ -59,7 +59,7 @@ public partial class MainWindow : IDialogHostWindow
     public Wpf.Ui.Controls.NavigationView GetNavigation() => RootNavigation;
 
     /// <summary>Opens the Settings page, where the site, the host and the systems in use are set (the "Connections" button of the strip).</summary>
-    public void OpenConnections() => RootNavigation.Navigate(typeof(Views.Pages.SettingsPage));
+    public void OpenConnections() => OpenSettingsPage("configmgr");
 
     /// <summary>Opens Settings on one page of its tree, such as "oneclick".</summary>
     public void OpenSettingsPage(string pageId)

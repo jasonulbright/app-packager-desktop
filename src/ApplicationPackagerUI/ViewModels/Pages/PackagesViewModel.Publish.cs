@@ -56,6 +56,8 @@ public partial class PackagesViewModel : IOneClickRunner, IPublishActionHost
         {
             AddLogLine("WSUS Updates needs a WSUS server. Open Settings, WSUS, to configure it.");
             StatusText = "WSUS server required.";
+            // The sidebar entry is on every page, and the status line is on this page only.
+            _publishDialogs.ShowMessage("WSUS Server Required", "WSUS Updates needs a WSUS server. Open Settings, WSUS, to configure it.");
             return;
         }
         var api = WsusApiProbe.Probe();
