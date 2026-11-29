@@ -212,7 +212,7 @@
                                                 <ControlTemplate TargetType="ListBoxItem">
                                                     <Grid>
                                                         <Border x:Name="Chrome" CornerRadius="5" Background="Transparent" />
-                                                        <Rectangle x:Name="Marker" Width="3" RadiusX="2" RadiusY="2" HorizontalAlignment="Left" Margin="1,10,0,9" Fill="{DynamicResource MkAccentBrush}" Visibility="Collapsed" />
+                                                        <Rectangle x:Name="Marker" Width="3" RadiusX="1.5" RadiusY="1.5" HorizontalAlignment="Left" Margin="1,9,0,9" Fill="{DynamicResource MkAccentBrush}" Visibility="Collapsed" />
                                                         <ContentPresenter Margin="11,0,0,0" VerticalAlignment="Center">
                                                             <ContentPresenter.Resources>
                                                                 <Style TargetType="TextBlock" />
@@ -304,9 +304,15 @@
                                            DragDelta="DescriptionGrip_DragDelta" AutomationProperties.AutomationId="gripDescription" AutomationProperties.Name="Description height">
                                         <Thumb.Template>
                                             <ControlTemplate TargetType="Thumb">
-                                                <Grid Background="Transparent">
-                                                    <Path Data="M 3,10.5 L 10.5,3 M 7,10.5 L 10.5,7" Stroke="{DynamicResource MkMutedBrush}" StrokeThickness="1" />
+                                                <!-- The resize corner of a text area as the mock's browser draws it: its own pixels, in its own tones. -->
+                                                <Grid Background="Transparent" SnapsToDevicePixels="True" RenderOptions.EdgeMode="Aliased">
+                                                    <Path Data="M 9,2 h 1 v 1 h -1 z M 8,3 h 1 v 1 h -1 z M 7,4 h 1 v 1 h -1 z M 6,5 h 1 v 1 h -1 z M 5,6 h 1 v 1 h -1 z M 4,7 h 1 v 1 h -1 z M 3,8 h 1 v 1 h -1 z M 3,10 h 1 v 1 h -1 z M 9,6 h 1 v 1 h -1 z M 8,7 h 1 v 1 h -1 z M 7,8 h 1 v 1 h -1 z M 7,10 h 1 v 1 h -1 z" Fill="{DynamicResource MkGripABrush}" />
+                                                    <Path Data="M 9,3 h 1 v 1 h -1 z M 8,4 h 1 v 1 h -1 z M 7,5 h 1 v 1 h -1 z M 6,6 h 1 v 1 h -1 z M 5,7 h 1 v 1 h -1 z M 4,8 h 1 v 1 h -1 z M 9,7 h 1 v 1 h -1 z M 8,8 h 1 v 1 h -1 z" Fill="{DynamicResource MkGripBBrush}" />
+                                                    <Path Data="M 9,4 h 1 v 1 h -1 z M 8,5 h 1 v 1 h -1 z M 7,6 h 1 v 1 h -1 z M 6,7 h 1 v 1 h -1 z M 5,8 h 1 v 1 h -1 z M 4,9 h 1 v 1 h -1 z M 9,8 h 1 v 1 h -1 z M 8,9 h 1 v 1 h -1 z" Fill="{DynamicResource MkGripCBrush}" />
+                                                    <Path Data="M 9,5 h 1 v 1 h -1 z M 8,6 h 1 v 1 h -1 z M 7,7 h 1 v 1 h -1 z M 6,8 h 1 v 1 h -1 z M 5,9 h 1 v 1 h -1 z M 4,10 h 1 v 1 h -1 z M 9,9 h 1 v 1 h -1 z M 8,10 h 1 v 1 h -1 z" Fill="{DynamicResource MkGripDBrush}" />
+                                                    <Path Data="M 3,9 h 1 v 1 h -1 z M 7,9 h 1 v 1 h -1 z" Fill="{DynamicResource MkGripTipBrush}" />
                                                 </Grid>
+
                                             </ControlTemplate>
                                         </Thumb.Template>
                                     </Thumb>

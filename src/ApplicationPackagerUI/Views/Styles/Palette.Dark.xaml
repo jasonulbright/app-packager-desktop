@@ -50,6 +50,12 @@
     <SolidColorBrush x:Key="SurfaceSubBrush" Color="{StaticResource SurfaceSubColor}" />
 
     <!-- The palette of the approved mock images (design.css of the mock), one key for each of its variables. -->
+    <!-- The five tones of the resize corner of a text area in the mock. -->
+    <SolidColorBrush x:Key="MkGripABrush" Color="#222427" />
+    <SolidColorBrush x:Key="MkGripBBrush" Color="#343535" />
+    <SolidColorBrush x:Key="MkGripCBrush" Color="#A6A7A8" />
+    <SolidColorBrush x:Key="MkGripDBrush" Color="#484A4D" />
+    <SolidColorBrush x:Key="MkGripTipBrush" Color="#101112" />
     <Color x:Key="MkBaseColor">#202124</Color>
     <SolidColorBrush x:Key="MkBaseBrush" Color="{StaticResource MkBaseColor}" />
     <Color x:Key="MkSurfaceColor">#282A2E</Color>
