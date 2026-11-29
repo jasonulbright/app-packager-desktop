@@ -63,7 +63,7 @@
                     <Grid>
                         <Border x:Name="Face" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="5" SnapsToDevicePixels="True" mk:Mk.Drop="{Binding Path=(mk:Mk.FaceDrop), RelativeSource={RelativeSource TemplatedParent}}" />
-                        <Rectangle x:Name="Dashes" Stroke="{DynamicResource MkEdgeBrush}" StrokeThickness="1" StrokeDashArray="4 2" RadiusX="5" RadiusY="5" Visibility="Collapsed" mk:Mk.Drop="{Binding Path=(mk:Mk.FaceDrop), RelativeSource={RelativeSource TemplatedParent}}" />
+                        <mk:DashedOutline x:Name="Dashes" Stroke="{DynamicResource MkEdgeBrush}" Visibility="Collapsed" mk:Mk.Drop="{Binding Path=(mk:Mk.FaceDrop), RelativeSource={RelativeSource TemplatedParent}}" />
                         <StackPanel Orientation="Horizontal" Margin="{TemplateBinding Padding}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                                     VerticalAlignment="{TemplateBinding VerticalContentAlignment}">
                             <mk:Ico x:Name="Lead" Margin="1,0,7,0" Glyph="{Binding Path=(mk:Mk.Icon), RelativeSource={RelativeSource TemplatedParent}}" mk:Mk.Drop="{Binding Path=(mk:Mk.IconDrop), RelativeSource={RelativeSource TemplatedParent}}" />
@@ -149,7 +149,7 @@
                     <DockPanel Background="Transparent">
                         <Grid DockPanel.Dock="Left" Width="16" Height="16" VerticalAlignment="Center" mk:Mk.Drop="{Binding Path=(mk:Mk.IconDrop), RelativeSource={RelativeSource TemplatedParent}}">
                             <Border x:Name="Box" Background="{DynamicResource MkSurfaceBrush}" BorderBrush="{DynamicResource MkEdgeBrush}" BorderThickness="1" CornerRadius="3" />
-                            <Rectangle x:Name="Dashed" Stroke="{DynamicResource MkEdgeBrush}" StrokeThickness="1" StrokeDashArray="3 2" RadiusX="3" RadiusY="3" Visibility="Collapsed" />
+                            <mk:DashedOutline x:Name="Dashed" Stroke="{DynamicResource MkEdgeBrush}" Radius="3" Visibility="Collapsed" />
                             <Path x:Name="Tick" Data="M 3.4,8 L 6.7,11.3 L 13,5" Stroke="{DynamicResource MkOnBrush}" StrokeThickness="2" Visibility="Collapsed" />
                             <Rectangle x:Name="Dash" Width="8" Height="2" Fill="{DynamicResource MkOnBrush}" Visibility="Collapsed" />
                         </Grid>

@@ -1,4 +1,5 @@
-﻿using System.Globalization;
+﻿using System.Windows.Media.TextFormatting;
+using System.Globalization;
 using System.Windows;
 using System.Windows.Automation.Peers;
 using System.Windows.Controls;
@@ -146,7 +147,8 @@ public sealed class Ico : System.Windows.Controls.TextBlock
 
 /// <summary>
 /// A heading with the letter spacing of the mock. WPF text has no letter spacing, so the heading draws its glyphs itself with the advance of each
-/// one changed by <see cref="Tracking"/>. A screen reader reads it as text.
+/// one changed by <see cref="Tracking"/> and each glyph on a quarter of a pixel, as the browser of the mock places them. A screen reader reads
+/// it as text.
 /// </summary>
 public sealed class TrackedText : FrameworkElement
 {
@@ -167,21 +169,74 @@ public sealed class TrackedText : FrameworkElement
 
     private static readonly FontFamily Family = new("Segoe UI");
 
+    /// <summary>The step of the glyph positions: the browser of the mock starts each glyph on a quarter of a pixel.</summary>
+    private const double Step = 0.25;
+
     private (GlyphTypeface Face, ushort[] Glyphs, double[] Advances, double Width)? Shape()
     {
-        var typeface = new Typeface(Family, FontStyles.Normal, FontWeight, FontStretches.Normal);
-        if (!typeface.TryGetGlyphTypeface(out var face)) return null;
         var text = Text ?? "";
-        var glyphs = new ushort[text.Length];
-        var advances = new double[text.Length];
-        var width = 0d;
-        for (var i = 0; i < text.Length; i++)
+        if (text.Length == 0) return null;
+        // The text formatter of WPF shapes the line, with the kerning of the font as the browser applies it.
+        var typeface = new Typeface(Family, FontStyles.Normal, FontWeight, FontStretches.Normal);
+        using var formatter = TextFormatter.Create(TextFormattingMode.Ideal);
+        var properties = new RunProperties(typeface, FontSize, Foreground);
+        using var line = formatter.FormatLine(new Source(text, properties), 0, 0, new ParagraphProperties(properties), null);
+        GlyphTypeface? face = null;
+        var glyphs = new List<ushort>();
+        var advances = new List<double>();
+        foreach (var indexed in line.GetIndexedGlyphRuns())
         {
-            glyphs[i] = face.CharacterToGlyphMap.TryGetValue(text[i], out var glyph) ? glyph : (ushort)0;
-            advances[i] = face.AdvanceWidths[glyphs[i]] * FontSize + Tracking;
-            width += advances[i];
+            face ??= indexed.GlyphRun.GlyphTypeface;
+            glyphs.AddRange(indexed.GlyphRun.GlyphIndices);
+            advances.AddRange(indexed.GlyphRun.AdvanceWidths);
         }
-        return (face, glyphs, advances, width);
+        if (face is null) return null;
+        double exact = 0, placed = 0;
+        var steps = new double[advances.Count];
+        for (var i = 0; i < steps.Length; i++)
+        {
+            exact += advances[i] + Tracking;
+            var next = Math.Floor(exact / Step + 0.5) * Step;
+            steps[i] = next - placed;
+            placed = next;
+        }
+        return (face, glyphs.ToArray(), steps, placed);
+    }
+
+    private sealed class Source(string text, TextRunProperties properties) : TextSource
+    {
+        public override TextRun GetTextRun(int textSourceCharacterIndex) => textSourceCharacterIndex < text.Length
+            ? new TextCharacters(text, textSourceCharacterIndex, text.Length - textSourceCharacterIndex, properties)
+            : new TextEndOfParagraph(1);
+
+        public override TextSpan<CultureSpecificCharacterBufferRange> GetPrecedingText(int textSourceCharacterIndexLimit) =>
+            new(0, new CultureSpecificCharacterBufferRange(CultureInfo.CurrentUICulture, new CharacterBufferRange("", 0, 0)));
+
+        public override int GetTextEffectCharacterIndexFromTextSourceCharacterIndex(int textSourceCharacterIndex) => textSourceCharacterIndex;
+    }
+
+    private sealed class RunProperties(Typeface typeface, double size, Brush foreground) : TextRunProperties
+    {
+        public override Typeface Typeface => typeface;
+        public override double FontRenderingEmSize => size;
+        public override double FontHintingEmSize => size;
+        public override TextDecorationCollection? TextDecorations => null;
+        public override Brush ForegroundBrush => foreground;
+        public override Brush? BackgroundBrush => null;
+        public override CultureInfo CultureInfo => CultureInfo.GetCultureInfo("en-US");
+        public override TextEffectCollection? TextEffects => null;
+    }
+
+    private sealed class ParagraphProperties(TextRunProperties properties) : TextParagraphProperties
+    {
+        public override FlowDirection FlowDirection => FlowDirection.LeftToRight;
+        public override TextAlignment TextAlignment => TextAlignment.Left;
+        public override double LineHeight => 0;
+        public override bool FirstLineInParagraph => true;
+        public override TextRunProperties DefaultTextRunProperties => properties;
+        public override TextWrapping TextWrapping => TextWrapping.NoWrap;
+        public override TextMarkerProperties? TextMarkerProperties => null;
+        public override double Indent => 0;
     }
 
     protected override Size MeasureOverride(Size availableSize)
@@ -200,7 +255,6 @@ public sealed class TrackedText : FrameworkElement
             null, null, null, null, null, null);
         drawingContext.DrawGlyphRun(Foreground, run);
     }
-
     protected override AutomationPeer OnCreateAutomationPeer() => new Peer(this);
 
     private sealed class Peer(TrackedText owner) : FrameworkElementAutomationPeer(owner)

@@ -42,11 +42,10 @@
                        VerticalAlignment="Center"
                        AutomationProperties.HeadingLevel="Level1" />
 
-            <!-- .headline h1 { font-size:30px; weight 650; letter-spacing:-.55px } with the small line above it (.pagealias, 13 px). The tracking of -0.62
-                 gives the glyphs of the mock their places with the advances of the font as WPF reads them. -->
+            <!-- .headline h1 { font-size:30px; weight 650; letter-spacing:-.55px } with the small line above it (.pagealias, 13 px). -->
             <StackPanel Grid.Row="0" Grid.Column="1" VerticalAlignment="Center">
                 <TextBlock x:Name="EyebrowText" Text="{Binding Eyebrow, ElementName=Root}" FontFamily="Segoe UI" FontSize="13" Foreground="{DynamicResource MkMutedBrush}" Visibility="Collapsed" />
-                <mk:TrackedText x:Name="LargeTitle" Text="{Binding Title, ElementName=Root}" FontSize="30" Tracking="-0.62" Foreground="{DynamicResource MkTextBrush}"
+                <mk:TrackedText x:Name="LargeTitle" Text="{Binding Title, ElementName=Root}" FontSize="30" Tracking="-0.55" Foreground="{DynamicResource MkTextBrush}"
                                 Visibility="Collapsed" AutomationProperties.HeadingLevel="Level1" />
             </StackPanel>
 

@@ -128,7 +128,7 @@
                     <ScrollViewer x:Name="scrollForm" VerticalScrollBarVisibility="Auto" Focusable="False" AutomationProperties.AutomationId="scrollAddWeb">
                         <Grid>
                             <StackPanel Visibility="{Binding CurrentStep, Converter={StaticResource StepVisibilityConverter}, ConverterParameter=1}">
-                                <mk:TrackedText Text="Basic information" FontSize="19" Tracking="-0.18" Height="26" Foreground="{DynamicResource MkTextBrush}"
+                                <mk:TrackedText Text="Basic information" FontSize="19" Tracking="-0.15" Height="26" Foreground="{DynamicResource MkTextBrush}"
                                                 AutomationProperties.HeadingLevel="Level2" />
                                 <TextBlock Text="Enter the application details and the vendor page that provides the installer." Style="{StaticResource StepHelp}" />
                                 <Grid Margin="0,18,0,0">
@@ -183,7 +183,7 @@
                             </StackPanel>
 
                             <StackPanel Visibility="{Binding CurrentStep, Converter={StaticResource StepVisibilityConverter}, ConverterParameter=2}">
-                                <mk:TrackedText Text="Version source" FontSize="19" Tracking="-0.18" Height="26" Foreground="{DynamicResource MkTextBrush}"
+                                <mk:TrackedText Text="Version source" FontSize="19" Tracking="-0.15" Height="26" Foreground="{DynamicResource MkTextBrush}"
                                                 AutomationProperties.HeadingLevel="Level2" />
                                 <TextBlock Text="Say where the application reads the latest version." Style="{StaticResource StepHelp}" />
                                 <StackPanel Style="{StaticResource Field}">
@@ -224,7 +224,7 @@
                             </StackPanel>
 
                             <StackPanel Visibility="{Binding CurrentStep, Converter={StaticResource StepVisibilityConverter}, ConverterParameter=3}">
-                                <mk:TrackedText Text="Download configuration" FontSize="19" Tracking="-0.18" Height="26" Foreground="{DynamicResource MkTextBrush}"
+                                <mk:TrackedText Text="Download configuration" FontSize="19" Tracking="-0.15" Height="26" Foreground="{DynamicResource MkTextBrush}"
                                                 AutomationProperties.HeadingLevel="Level2" />
                                 <TextBlock Text="Say where the installer is downloaded from and what kind of installer it is." Style="{StaticResource StepHelp}" />
                                 <StackPanel Style="{StaticResource Field}">
@@ -264,7 +264,7 @@
                             </StackPanel>
 
                             <StackPanel Visibility="{Binding CurrentStep, Converter={StaticResource StepVisibilityConverter}, ConverterParameter=4}">
-                                <mk:TrackedText Text="Installer analysis" FontSize="19" Tracking="-0.18" Height="26" Foreground="{DynamicResource MkTextBrush}"
+                                <mk:TrackedText Text="Installer analysis" FontSize="19" Tracking="-0.15" Height="26" Foreground="{DynamicResource MkTextBrush}"
                                                 AutomationProperties.HeadingLevel="Level2" />
                                 <TextBlock Text="Downloads the installer one time to the download root and reads it. Nothing in the installer is started. This step is optional."
                                            Style="{StaticResource StepHelp}" />
@@ -308,7 +308,7 @@
                             </StackPanel>
 
                             <StackPanel Visibility="{Binding CurrentStep, Converter={StaticResource StepVisibilityConverter}, ConverterParameter=5}">
-                                <mk:TrackedText Text="Install and uninstall" FontSize="19" Tracking="-0.18" Height="26" Foreground="{DynamicResource MkTextBrush}"
+                                <mk:TrackedText Text="Install and uninstall" FontSize="19" Tracking="-0.15" Height="26" Foreground="{DynamicResource MkTextBrush}"
                                                 AutomationProperties.HeadingLevel="Level2" />
                                 <TextBlock Text="Set the silent arguments and the install context." Style="{StaticResource StepHelp}" />
                                 <DockPanel Margin="0,18,0,0">
@@ -343,7 +343,7 @@
                             </StackPanel>
 
                             <StackPanel Visibility="{Binding CurrentStep, Converter={StaticResource StepVisibilityConverter}, ConverterParameter=6}">
-                                <mk:TrackedText Text="Detection" FontSize="19" Tracking="-0.18" Height="26" Foreground="{DynamicResource MkTextBrush}"
+                                <mk:TrackedText Text="Detection" FontSize="19" Tracking="-0.15" Height="26" Foreground="{DynamicResource MkTextBrush}"
                                                 AutomationProperties.HeadingLevel="Level2" />
                                 <TextBlock Text="Set the rule that tells ConfigMgr and Intune that the application is installed." Style="{StaticResource StepHelp}" />
                                 <controls:DetectionEditorPanel x:Name="DetectionEditor" Margin="0,18,0,0" DataContext="{Binding Detection}"
@@ -351,7 +351,7 @@
                             </StackPanel>
 
                             <StackPanel Visibility="{Binding CurrentStep, Converter={StaticResource StepVisibilityConverter}, ConverterParameter=7}">
-                                <mk:TrackedText Text="Review and save" FontSize="19" Tracking="-0.18" Height="26" Foreground="{DynamicResource MkTextBrush}"
+                                <mk:TrackedText Text="Review and save" FontSize="19" Tracking="-0.15" Height="26" Foreground="{DynamicResource MkTextBrush}"
                                                 AutomationProperties.HeadingLevel="Level2" />
                                 <TextBlock Text="Check the definition before you save it." Style="{StaticResource StepHelp}" />
                                 <Border Style="{StaticResource Mk.Notice.Warn}" Margin="0,18,0,0"
