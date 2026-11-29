@@ -137,11 +137,22 @@ internal sealed partial class Scene
         return IntPtr.Zero;
     }
 
+    // Lets the application run for a time, so that the compositor holds what was drawn last.
+    private static void Pump(TimeSpan time)
+    {
+        var frame = new DispatcherFrame();
+        var timer = new DispatcherTimer(time, DispatcherPriority.ApplicationIdle, (_, _) => frame.Continue = false, System.Windows.Application.Current.Dispatcher);
+        Dispatcher.PushFrame(frame);
+        timer.Stop();
+    }
+
     /// <summary>The content of the window as the desktop shows it, one pixel for each device independent unit.</summary>
     public static BitmapSource Capture(Window window)
     {
         window.UpdateLayout();
         RealScreen.Describe(window);
+        using var quarter = QuarterGlyphs.On ? QuarterGlyphs.Apply(window) : null;
+        if (quarter is not null) Pump(TimeSpan.FromMilliseconds(700));
         return RealScreen.Window(window);
     }
 }

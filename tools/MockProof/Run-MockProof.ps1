@@ -19,7 +19,10 @@ param(
     [int]$SessionId,
     [string]$Owner = 'mockproof',
     [int]$LockWaitMinutes = 90,
-    [switch]$NoBuild
+    [switch]$NoBuild,
+    # A test of one cause of difference, no proof of the app: 'off', or a shift in pixels of each line start (0, 0.25, -0.25, 0.5). With a shift the
+    # text is drawn with each glyph on a quarter of a pixel (QuarterGlyphs.cs).
+    [string]$QuarterGlyphs = 'off'
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
@@ -37,6 +40,7 @@ if (-not $SessionId) {
 }
 $command = @"
 `$env:DOTNET_ROOT = 'C:\tools\dotnet'
+`$env:MOCKPROOF_QUARTER = '$QuarterGlyphs'
 # The data folder and the sample report of the tool go into the temporary folder, so they stand in the run folder, which is removed.
 `$env:TEMP = `$env:TMP = "`$PWD\temp"
 `$null = New-Item -ItemType Directory -Force `$env:TEMP
