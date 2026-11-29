@@ -199,6 +199,8 @@ public sealed class InstallerFrameworkAndFileTypeTests : IDisposable
         Assert.Contains("'\"--dir=C:\\Program Files\\App\\\\\"'", install);
         Assert.Contains("$signer = 'Contoso, Inc.'", install);
         Assert.Contains("SubjectName.Format($true)", install);
+        // Letter case does not count, as in the check at stage.
+        Assert.DoesNotContain("-ceq", install);
         Assert.Contains("Bootstrapper signed by another organization", install);
     }
 

@@ -843,7 +843,7 @@ public sealed class WrapperGeneratorService
             // that holds a comma or another separator is written in quotes.
             $"$signer = '{EscapePsLiteral(setup.RequiredSigner)}'",
             "$attributes = @($setupSignature.SignerCertificate.SubjectName.Format($true) -split \"`r?`n\")",
-            "if (-not ($attributes -ceq \"O=$signer\" -or $attributes -ceq ('O=\"' + $signer + '\"'))) { [Console]::Error.WriteLine(\"Bootstrapper signed by another organization: $($setupSignature.SignerCertificate.Subject)\"); Exit-Wrapper 3 }"
+            "if (-not ($attributes -eq \"O=$signer\" -or $attributes -eq ('O=\"' + $signer + '\"'))) { [Console]::Error.WriteLine(\"Bootstrapper signed by another organization: $($setupSignature.SignerCertificate.Subject)\"); Exit-Wrapper 3 }"
         ];
         // An argument that holds the package path is quoted, because the path can hold spaces.
         // Start-Process joins the list with spaces and adds no quotes, so an argument that holds a space or the path brings its own.
