@@ -153,7 +153,8 @@ internal sealed partial class Scene
         RealScreen.Describe(window);
         ElementMap.Read(window);
         using var quarter = QuarterGlyphs.On ? QuarterGlyphs.Apply(window) : null;
-        if (quarter is not null) Pump(TimeSpan.FromMilliseconds(700));
+        // The window reaches past the edge of the screen: the compositor holds that part only after the window has run for a moment.
+        Pump(TimeSpan.FromMilliseconds(700));
         return RealScreen.Window(window);
     }
 }
