@@ -124,6 +124,17 @@ public partial class SetupWindowViewModel : ObservableObject
         return lost;
     }
 
+    /// <summary>What the window reads as saved after a Save: the entries, with the earlier value in place of each one that Save drops.</summary>
+    private ((bool, bool, bool, bool), (string, string, string, string), (string, string, bool), (string, string)) StoredEntries()
+    {
+        var (boxes, paths, intune, wsus) = Entries();
+        if (!UseConfigMgr) paths = (_opened.Paths.Site, _opened.Paths.Provider, _opened.Paths.Share, paths.Item4);
+        intune = UseIntune ? (intune.Item1, intune.Item2, false) : (_opened.Intune.Tenant, _opened.Intune.Client, false);
+        if (!UseWsus) wsus = _opened.Wsus;
+        else if (TypedPort() is null) wsus = (wsus.Item1, _opened.Wsus.Port);
+        return (boxes, paths, intune, wsus);
+    }
+
     private int? TypedPort() =>
         int.TryParse(WsusPort.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var port) && port is >= 1 and <= 65535 ? port : null;
 
@@ -165,7 +176,7 @@ public partial class SetupWindowViewModel : ObservableObject
     [RelayCommand]
     private void Save()
     {
-        var lost = ValuesSaveCannotStore().Count > 0;
+        var stored = StoredEntries();
         var s = _settingsService.Load();
         var before = s.Systems ?? new SystemsInUse();
         // Setup can open again, also before the first run is completed, and One Click runs unattended: a saved choice changes only when the
@@ -224,8 +235,8 @@ public partial class SetupWindowViewModel : ObservableObject
         // Cleared only after the file holds the setup; a failed write keeps the typed secret for a retry.
         if (UseIntune) IntuneClientSecret = "";
         _skipWaits = false;
-        // A value that was not stored stays unsaved, as on the Settings page.
-        if (!lost) MarkSaved();
+        // A value that was not stored stays unsaved, as on the Settings page. The others are what the file holds now.
+        _opened = stored;
 
         _settingsViewModel.ReloadFromStore();
         _packagesViewModel.RefreshPublishActionState();

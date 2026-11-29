@@ -48,7 +48,21 @@ public partial class SetupWindow
     /// </summary>
     private void OnClosing(object? sender, CancelEventArgs e)
     {
-        if (_closeConfirmed || !ViewModel.HasUnsavedEntries) return;
+        if (_closeConfirmed) return;
+        if (!ViewModel.HasUnsavedEntries)
+        {
+            if (!_wrote) return;
+            // An earlier save of this window stands, so the window closes as saved. A result cannot be set while the window closes.
+            e.Cancel = true;
+            if (_asking) return;
+            _asking = true;
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                _closeConfirmed = true;
+                DialogResult = true;
+            }));
+            return;
+        }
         e.Cancel = true;
         if (_asking) return;
         _asking = true;

@@ -154,6 +154,34 @@ public sealed class SetupUnsavedEntriesTests : IDisposable
     });
 
     [Fact]
+    public void AfterASaveThatDroppedAValueTheWindowComparesWithWhatTheFileHolds() => InSetupDialog((window, model) =>
+    {
+        var asked = 0;
+        window.AskUnsaved = _ => { asked++; return Task.FromResult(WorkbenchUnsavedAnswer.Cancel); };
+        model.UseWsus = true;
+        model.NextCommand.Execute(null);
+        var before = model.DownloadRoot;
+        var port = model.WsusPort;
+        model.DownloadRoot = Typed;
+        model.WsusPort = "abc";
+        model.SaveCommand.Execute(null);
+        StaTestHelper.Flush();
+        StaTestHelper.Flush();
+
+        // The file holds the new download root, so the old one in the box is a change again.
+        model.DownloadRoot = before;
+        model.WsusPort = port;
+        Assert.True(model.HasUnsavedEntries);
+        model.DownloadRoot = Typed;
+        Assert.False(model.HasUnsavedEntries);
+
+        Leave(window, "close");
+
+        Assert.Equal(1, asked);
+        Assert.False(window.IsVisible);
+    }, result => Assert.True(result));
+
+    [Fact]
     public void AWriteThatFailsInTheQuestionReachesTheErrorHandlerAndKeepsTheWindow() => InSetupDialog((window, model) =>
     {
         var errors = new List<Exception>();
