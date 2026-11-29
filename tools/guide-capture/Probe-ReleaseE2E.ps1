@@ -423,7 +423,9 @@ $steps['first-start'] = {
     Check 'the settings file records a new install with an open checklist' ($settings -and $settings.SetupChecklist -ceq 'Open' -and -not $settings.FirstRunCompleted -and -not $settings.SiteCodeSaved) `
         "SetupChecklist='$($settings.SetupChecklist)' FirstRunCompleted='$($settings.FirstRunCompleted)' SiteCodeSaved='$($settings.SiteCodeSaved)'"
 
-    # The first check: Check Latest reads the vendor and needs no site.
+    # The first check: Check Latest reads the vendor and needs no site. The setup view has no row of actions, so the checklist is closed first.
+    Click-Id 'btnSetupClose' 10
+    Require 'Skip for now shows the actions of the page' ([bool](Wait-El 'btnCheckLatest' 20)) 'btnCheckLatest'
     $full = Select-OnlyApplication $GridApp
     Invoke-CheckLatest $data $full
     Snap 'first-check'
@@ -630,6 +632,8 @@ $steps['settings-search'] = {
         $case = "'$($c.Query)' ($($c.Way))"
         $opened = Test-TreeSelected $c.Page
         Check "$case starts on another page" (-not $opened) "$($c.Page) selected: $opened"
+        # The search box shows on request and leaves when it is empty and loses the keyboard.
+        if (-not (Find-El $null 'txtSettingsSearch' -Timeout 1)) { Send-ApdKeys '^f'; Start-Sleep -Seconds 1 }
         $box = Need-El 'txtSettingsSearch'
         Real-Click $box
         Set-ElText $box ''
@@ -817,6 +821,7 @@ $steps['workbench-publish'] = {
         $found = Find-PackagerRow $WorkbenchApp
         $cell = Find-El $found.Row -Name $full -Timeout 5
         Real-Click $(if ($cell) { $cell } else { $found.Row })
+        Show-ApdDetails (Main-Window)
         Click-Id 'btnDetailWorkbench' 10
         Require 'the Workbench opens' ([bool](Wait-El 'btnWorkbenchPublishAll' 60)) 'btnWorkbenchPublishAll'
         Start-Sleep -Seconds 5
