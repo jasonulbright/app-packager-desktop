@@ -107,6 +107,8 @@ public sealed class InstallerFrameworkAndFileTypeTests : IDisposable
     [InlineData("name")]
     [InlineData("second file")]
     [InlineData("exe type")]
+    [InlineData("kind with a space")]
+    [InlineData("imported")]
     public void ABootstrapperThatCannotRunSafelyIsRefused(string fault)
     {
         var def = Shipped("teams.json");
@@ -117,6 +119,8 @@ public sealed class InstallerFrameworkAndFileTypeTests : IDisposable
         if (fault == "name") file.FileName = "setup.cmd";
         if (fault == "second file") def.ExtraFiles = [file, new ExtraFileConfig { Kind = "License", FileName = "l.xml", DownloadUrl = "https://x/l.xml" }];
         if (fault == "exe type") def.InstallerType = "EXE";
+        if (fault == "kind with a space") file.Kind = "Bootstrapper ";
+        if (fault == "imported") def.SourceOrigin = ApplicationPackagerEngine.Models.Workbench.ApplicationOrigin.Imported;
 
         Assert.Throws<InvalidOperationException>(() => ExtraFileService.Validate(def));
     }
@@ -131,6 +135,45 @@ public sealed class InstallerFrameworkAndFileTypeTests : IDisposable
         // The .NET host of this run carries Microsoft's own signature.
         AuthenticodeVerifier.RequireSigner(Environment.ProcessPath!, "Microsoft Corporation");
         Assert.Throws<InvalidOperationException>(() => AuthenticodeVerifier.RequireSigner(Environment.ProcessPath!, "Microsoft"));
+    }
+
+    [Theory]
+    [InlineData("ExtraFiles")]
+    [InlineData("FallbackDownloadUrl")]
+    [InlineData("InstallerTypeOverrides")]
+    public void AFeedCannotUnblockCodeThatTheUnblockWindowDoesNotShow(string property)
+    {
+        // A script alone can be unblocked; each of these beside it keeps the definition blocked.
+        var def = new AppDefinition { Id = "x", Application = "X", InstallerType = "MSIX", Detection = new DetectionConfig { Type = "Script" } };
+        Assert.True(Services.VendorImport.DefinitionUnblock.CanUnblock(def));
+        if (property == "ExtraFiles") def.ExtraFiles = Shipped("teams.json").ExtraFiles;
+        if (property == "FallbackDownloadUrl") def.FallbackDownloadUrl = "https://elsewhere.contoso.com/x.exe";
+        if (property == "InstallerTypeOverrides") def.InstallerTypeOverrides = Shipped("notepadplusplus.json").InstallerTypeOverrides;
+
+        Assert.False(Services.VendorImport.DefinitionUnblock.CanUnblock(def));
+        Assert.Equal(Services.VendorImport.DefinitionCode.Find(def), Services.VendorImport.DefinitionUnblock.Analyze(def).Select(i => i.Name));
+    }
+
+    [Theory]
+    [InlineData("CN=Microsoft Corporation, O=Microsoft Corporation, C=US", "Microsoft Corporation", true)]
+    [InlineData("CN=x, O=\"Example, Inc.\", C=US", "Example, Inc.", true)]
+    [InlineData("CN=x, O=Microsoft Corporation Evil, C=US", "Microsoft Corporation", false)]
+    [InlineData("CN=\"x, O=Microsoft Corporation\", O=Other, C=US", "Microsoft Corporation", false)]
+    public void TheOrganizationOfASignerIsReadFromItsName(string subject, string organization, bool named) =>
+        Assert.Equal(named, AuthenticodeVerifier.NamesOrganization(
+            new System.Security.Cryptography.X509Certificates.X500DistinguishedName(subject), organization));
+
+    [Fact]
+    public void AnArgumentWithASpaceStaysOneArgumentAndTheDeviceChecksTheOrganization()
+    {
+        var extras = new MsixExtras([], null, new MsixBootstrapper("setup.exe", "Contoso, Inc.", ["-o", "{PackagePath}", "--log=C:\\Program Files\\x.log"], ["-x"]));
+
+        new WrapperGeneratorService().GenerateMsixWrappers(_folder, "a.msix", null, true, null, null, extras);
+        var install = File.ReadAllText(Path.Combine(_folder, "install.ps1"));
+
+        Assert.Contains("'\"--log=C:\\Program Files\\x.log\"'", install);
+        Assert.Contains("$signer = [regex]::Escape('Contoso, Inc.')", install);
+        Assert.Contains("Bootstrapper signed by another organization", install);
     }
 
     [Fact]

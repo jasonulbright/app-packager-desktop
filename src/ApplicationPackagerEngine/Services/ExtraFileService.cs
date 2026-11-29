@@ -5,7 +5,7 @@ using ApplicationPackagerEngine.Models;
 namespace ApplicationPackagerEngine.Services;
 
 /// <summary>A setup program of the vendor that installs and removes the package in place of the AppX cmdlets.</summary>
-public sealed record MsixBootstrapper(string FileName, IReadOnlyList<string> InstallArguments, IReadOnlyList<string> UninstallArguments);
+public sealed record MsixBootstrapper(string FileName, string RequiredSigner, IReadOnlyList<string> InstallArguments, IReadOnlyList<string> UninstallArguments);
 
 /// <summary>What the install wrapper of an MSIX needs to know about the extra files.</summary>
 public sealed record MsixExtras(IReadOnlyList<string> DependencyFolders, string? LicenseFileName, MsixBootstrapper? Bootstrapper = null)
@@ -38,6 +38,9 @@ public static class ExtraFileService
     {
         var files = def.ExtraFiles ?? [];
         if (files.Length == 0) return;
+        // A vendor feed cannot carry extra files. This also stops a definition that a feed stored before the import refused them.
+        if (def.SourceOrigin == Models.Workbench.ApplicationOrigin.Imported)
+            throw new InvalidOperationException($"{def.Application} is an imported definition, and an imported definition takes no extra files.");
         if (!def.InstallerType.Equals("MSIX", StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException($"{def.Application} has extra files, which only an MSIX definition takes.");
 
@@ -45,7 +48,7 @@ public static class ExtraFileService
         var kinds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var file in files)
         {
-            var kind = (file.Kind ?? "").Trim();
+            var kind = file.Kind ?? "";
             var bootstrapper = kind.Equals(Bootstrapper, StringComparison.OrdinalIgnoreCase);
             if (!bootstrapper && !kind.Equals(License, StringComparison.OrdinalIgnoreCase) && !kind.Equals(DependencyArchive, StringComparison.OrdinalIgnoreCase))
                 throw new InvalidOperationException($"{def.Application}: the extra file kind '{file.Kind}' is not {License}, {DependencyArchive} or {Bootstrapper}.");
@@ -90,7 +93,7 @@ public static class ExtraFileService
         var license = files.FirstOrDefault(f => f.Kind.Equals(License, StringComparison.OrdinalIgnoreCase))?.FileName;
         var setup = files.FirstOrDefault(f => f.Kind.Equals(Bootstrapper, StringComparison.OrdinalIgnoreCase));
         return new MsixExtras(folders, license, setup is null ? null
-            : new MsixBootstrapper(setup.FileName, setup.InstallArguments ?? [], setup.UninstallArguments ?? []));
+            : new MsixBootstrapper(setup.FileName, setup.RequiredSigner ?? "", setup.InstallArguments ?? [], setup.UninstallArguments ?? []));
     }
 
     /// <summary>

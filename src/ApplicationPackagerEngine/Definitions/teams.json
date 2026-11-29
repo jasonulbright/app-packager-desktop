@@ -1,7 +1,7 @@
 {
     "Schema":  1,
     "Id":  "e1f2a3b4c5d60005",
-    "WsusSupport":  "No (DetectionNotMappable)",
+    "WsusSupport":  "No (InstallerTypeUnsupported|CustomInstall)",
     "IconSource":  "Installer",
     "Vendor":  "Microsoft",
     "Application":  "Microsoft Teams (new client)",

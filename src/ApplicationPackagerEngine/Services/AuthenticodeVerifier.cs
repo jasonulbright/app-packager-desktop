@@ -72,7 +72,8 @@ public static class AuthenticodeVerifier
         var status = Verify(filePath);
         if (status != 0)
             throw new InvalidOperationException($"{name} signature status is {StatusText(status)} (0x{status:X8}), expected Valid; file discarded.");
-        string subject;
+        string subject = "";
+        var named = false;
         try
         {
             // CreateFromSignedFile is the only API that extracts the signer certificate from an Authenticode-signed file;
@@ -81,13 +82,24 @@ public static class AuthenticodeVerifier
             using var cert = System.Security.Cryptography.X509Certificates.X509Certificate.CreateFromSignedFile(filePath);
 #pragma warning restore SYSLIB0057
             subject = cert.Subject;
+            using var full = new System.Security.Cryptography.X509Certificates.X509Certificate2(cert);
+            named = NamesOrganization(full.SubjectName, organization);
         }
         catch (System.Security.Cryptography.CryptographicException)
         {
-            subject = "";
+            // A file whose certificate cannot be read names no organization.
         }
-        if (!(subject + ",").Contains("O=" + organization + ",", StringComparison.OrdinalIgnoreCase))
+        if (!named)
             throw new InvalidOperationException($"{name} signer is '{subject}', expected the organization {organization}; file discarded.");
+    }
+
+    /// <summary>True when an organization attribute of the name is exactly <paramref name="organization"/>.</summary>
+    public static bool NamesOrganization(System.Security.Cryptography.X509Certificates.X500DistinguishedName name, string organization)
+    {
+        const string organizationName = "2.5.4.10";
+        return name.EnumerateRelativeDistinguishedNames().Any(part => !part.HasMultipleElements
+            && part.GetSingleElementType().Value == organizationName
+            && string.Equals(part.GetSingleElementValue(), organization, StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>The Get-AuthenticodeSignature status name for a WinVerifyTrust result.</summary>

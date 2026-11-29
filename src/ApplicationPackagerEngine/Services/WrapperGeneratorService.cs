@@ -838,12 +838,16 @@ public sealed class WrapperGeneratorService
             $"$setupPath = Join-Path $PSScriptRoot '{file}'",
             "if (-not (Test-Path -LiteralPath $setupPath)) { [Console]::Error.WriteLine(\"Bootstrapper not found: $setupPath\"); Exit-Wrapper 1 }",
             "$setupSignature = Get-AuthenticodeSignature -LiteralPath $setupPath",
-            "if ($setupSignature.Status -ne 'Valid') { [Console]::Error.WriteLine(\"Bootstrapper signature not valid: $($setupSignature.Status)\"); Exit-Wrapper 2 }"
+            "if ($setupSignature.Status -ne 'Valid') { [Console]::Error.WriteLine(\"Bootstrapper signature not valid: $($setupSignature.Status)\"); Exit-Wrapper 2 }",
+            // A subject writes an organization that holds a comma or another separator in quotes.
+            $"$signer = [regex]::Escape('{EscapePsLiteral(setup.RequiredSigner)}')",
+            "if ($setupSignature.SignerCertificate.Subject -notmatch ('(^|, )O=(\"' + $signer + '\"|' + $signer + ')(,|$)')) { [Console]::Error.WriteLine(\"Bootstrapper signed by another organization: $($setupSignature.SignerCertificate.Subject)\"); Exit-Wrapper 3 }"
         ];
         // An argument that holds the package path is quoted, because the path can hold spaces.
+        // Start-Process joins the list with spaces and adds no quotes, so an argument that holds a space or the path brings its own.
         string Argument(string value) => value.Contains(ExtraFileService.PackagePathToken, StringComparison.Ordinal)
             ? "('\"' + " + string.Join(" + $msixPath + ", value.Split(ExtraFileService.PackagePathToken).Select(p => "'" + EscapePsLiteral(p) + "'")) + " + '\"')"
-            : "'" + EscapePsLiteral(value) + "'";
+            : "'" + EscapePsLiteral(value.Any(char.IsWhiteSpace) && !value.Contains('"') ? "\"" + value + "\"" : value) + "'";
         string[] Run(IReadOnlyList<string> arguments) =>
         [
             $"$proc = Start-Process -FilePath $setupPath -ArgumentList @({string.Join(", ", arguments.Select(Argument))}) -Wait -PassThru -NoNewWindow",
