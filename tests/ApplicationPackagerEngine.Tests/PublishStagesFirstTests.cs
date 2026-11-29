@@ -235,6 +235,37 @@ public sealed class PublishStagesFirstTests : IDisposable
     }
 
     [Fact]
+    public async Task AStageThatHoldsThePayloadOfAnArchitectureSplitThatIsOffIsMadeAgain()
+    {
+        var row = await RowAsync("4.5.6");
+        var execution = Execution();
+        Assert.Equal(0, (await execution.StageAsync(row)).ExitCode);
+        var runs = new PublishRunService(execution, new CountingPublisher());
+        Assert.False(runs.NeedsStage(row, null));
+
+        var path = execution.ExistingStageManifest(row)!;
+        var manifest = new ManifestService().Read(path);
+        manifest.OptionalArchitecturePayloadsStaged = true;
+        File.WriteAllText(path, System.Text.Json.JsonSerializer.Serialize(manifest));
+
+        Assert.True(runs.NeedsStage(row, null));
+    }
+
+    [Fact]
+    public async Task ARowWithNoVersionGetsItBeforeTheReview()
+    {
+        var row = await RowAsync("");
+        var viewModel = PublishRunKit.Create(new SettingsService(), new PublishRunKit.Dialogs(), row);
+        PublishRunKit.Set(viewModel, "_executionService", Execution());
+
+        var read = await (Task<bool>)typeof(PackagesViewModel).GetMethod("ReadMissingVersionsAsync", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .Invoke(viewModel, [new List<PackagerInfo> { row }])!;
+
+        Assert.True(read);
+        Assert.Equal("4.5.6", row.LatestVersion);
+    }
+
+    [Fact]
     public void APs1PackagerIsStagedAndABuildThatIsStagedIsNot()
     {
         var runs = new PublishRunService(Execution(), new CountingPublisher());

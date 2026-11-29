@@ -41,7 +41,8 @@ public sealed class PublishRunService(PackagerExecutionService executionService,
     /// staged. A PS1 packager reports its stage only from its own run, so a publish always stages it, as One Click does.
     /// </summary>
     public bool NeedsStage(PackagerInfo p, RunSnapshot? workbenchSnapshot) =>
-        workbenchSnapshot is null && p.StagedManifestPath is null && executionService.ExistingStageManifest(p) is null;
+        workbenchSnapshot is null && p.StagedManifestPath is null
+        && (executionService.ExistingStageManifest(p) is not { } manifest || !executionService.StageFitsArchitectureSplit(p, manifest));
 
     /// <summary>
     /// The stage that a publish to <paramref name="target"/> makes for a row that has none. Failure is null when the publish can go on, and

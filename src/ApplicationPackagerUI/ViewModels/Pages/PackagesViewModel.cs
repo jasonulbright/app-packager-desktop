@@ -1413,6 +1413,12 @@ public partial class PackagesViewModel : ObservableObject
             sealedVersion = readBuild?.Invoke().Version;
         }
 
+        if (readBuild is null && !await ReadMissingVersionsAsync(selected))
+        {
+            StatusText = "Publish cancelled. Nothing was published.";
+            return;
+        }
+
         // The review lists every checked application, the ones that the view hides too, and takes the comment of the run. It starts with the
         // comment of the last confirmed review.
         // The rows of a Workbench run are named by the caller, so none of them is hidden.
@@ -1486,8 +1492,13 @@ public partial class PackagesViewModel : ObservableObject
                 && !await ReviewIntuneCompatibilityAsync(toIntune, target, snapshot, pinnedBuildId))
             {
                 AddLogLine("Intune review: run cancelled.");
-                StatusText = "Publish cancelled. Nothing was published.";
-                return;
+                if (staging.Stopped.Count == 0)
+                {
+                    StatusText = "Publish cancelled. Nothing was published.";
+                    return;
+                }
+                // The results still open: they hold the reason of each application that did not stage.
+                _operationCts.Cancel();
             }
             // The stage and the dialogs above take time, so the build is read once more before the first write.
             if (BuildIsGone()) return;
@@ -1821,6 +1832,51 @@ public partial class PackagesViewModel : ObservableObject
                                    or InvalidOperationException or OperationCanceledException)
         {
             return new StageAttempt(null, ex.Message);
+        }
+    }
+
+    /// <summary>
+    /// Reads the version of each application that has none, as Check Latest does, so the review names the version that the run stages and
+    /// publishes. An application whose version cannot be read stays without one. False when the operator cancelled.
+    /// </summary>
+    private async Task<bool> ReadMissingVersionsAsync(IReadOnlyList<PackagerInfo> selected)
+    {
+        var missing = selected.Where(p => p.StagedManifestPath is null && VersionOf(p).Length == 0).ToList();
+        if (missing.Count == 0) return true;
+        _operationCts = new CancellationTokenSource();
+        var token = _operationCts.Token;
+        ShowProgress = true;
+        ProgressTotal = missing.Count;
+        try
+        {
+            for (var i = 0; i < missing.Count; i++)
+            {
+                if (token.IsCancellationRequested) return false;
+                var p = missing[i];
+                ProgressCurrent = i + 1;
+                StatusText = ApplicationPackagerEngine.Models.RunProgress.Running("Reading the version before publish", i + 1, missing.Count, p.Application);
+                try
+                {
+                    if (await _executionService.GetLatestVersionAsync(p, token) is { Length: > 0 } version)
+                    {
+                        p.LatestVersion = version;
+                        p.LastChecked = DateTime.Now;
+                    }
+                    else AddLogLine($"{p.Application}: the version could not be read.");
+                }
+                catch (OperationCanceledException) when (token.IsCancellationRequested) { return false; }
+                catch (Exception ex) when (ex is not OutOfMemoryException)
+                {
+                    AddLogLine($"{p.Application}: the version could not be read. {ex.Message}");
+                }
+            }
+            return true;
+        }
+        finally
+        {
+            ShowProgress = false;
+            _operationCts?.Dispose();
+            _operationCts = null;
         }
     }
 

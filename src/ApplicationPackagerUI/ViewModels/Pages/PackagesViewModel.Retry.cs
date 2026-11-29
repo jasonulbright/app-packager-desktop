@@ -161,7 +161,8 @@ public partial class PackagesViewModel
             if (destination == OneClickDestinations.Wsus && !ConfirmWsusPrerequisites(settings, "Retry")) return Refuse("WSUS is not ready.");
             if (ConfirmLocalSourceFolders([p]).Count == 0) return Refuse("The application has no local source folder.");
 
-            return (await RunRetryAsync(p, destination, version, build), "");
+            var cell = await RunRetryAsync(p, destination, version, build);
+            return (cell, cell is null ? StatusText : "");
         }
         finally { IsOperationRunning = false; }
     }

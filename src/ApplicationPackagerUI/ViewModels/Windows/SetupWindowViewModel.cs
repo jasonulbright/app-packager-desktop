@@ -18,7 +18,8 @@ public partial class SetupWindowViewModel : ObservableObject
     private bool _portAuto = true;
     private bool _settingPort;
 
-    private object? _opened;
+    private ((bool ConfigMgr, bool Intune, bool Wsus, bool Ssl) Boxes, (string Site, string Provider, string Share, string Download) Paths,
+        (string Tenant, string Client, bool Secret) Intune, (string Server, string Port) Wsus) _opened;
     private bool _skipWaits;
 
     [ObservableProperty] private int _currentStep = 1;
@@ -89,13 +90,15 @@ public partial class SetupWindowViewModel : ObservableObject
             WsusUseSsl = s.Wsus.UseSsl;
         }
         finally { _settingPort = false; }
-        _opened = Entries();
+        MarkSaved();
     }
+
+    private void MarkSaved() => _opened = Entries();
 
     /// <summary>
     /// What Save would take from the window. The typed secret is not copied: only that its box is not empty.
     /// </summary>
-    private object Entries() => (
+    private ((bool, bool, bool, bool), (string, string, string, string), (string, string, bool), (string, string)) Entries() => (
         (UseConfigMgr, UseIntune, UseWsus, WsusUseSsl),
         (SiteCode.Trim(), ProviderMachine.Trim(), FileShareRoot.Trim(), DownloadRoot.Trim()),
         (IntuneTenantId.Trim(), IntuneClientId.Trim(), IntuneClientSecret.Length > 0),
@@ -103,6 +106,26 @@ public partial class SetupWindowViewModel : ObservableObject
 
     /// <summary>True when the window holds a choice or a typed value that is not saved. A value that is changed back reads as clean.</summary>
     public bool HasUnsavedEntries => !Entries().Equals(_opened);
+
+    /// <summary>
+    /// The typed values that Save would drop: a port that is not a port, and the changed values of a system that is not selected.
+    /// </summary>
+    public IReadOnlyList<string> ValuesSaveCannotStore()
+    {
+        var lost = new List<string>();
+        if (UseWsus && WsusPort.Trim() != _opened.Wsus.Port && TypedPort() is null)
+            lost.Add("the WSUS port, which must be a number from 1 to 65535");
+        if (!UseConfigMgr && (SiteCode.Trim(), ProviderMachine.Trim(), FileShareRoot.Trim()) != (_opened.Paths.Site, _opened.Paths.Provider, _opened.Paths.Share))
+            lost.Add("the ConfigMgr values, because ConfigMgr is not selected");
+        if (!UseIntune && (IntuneClientSecret.Length > 0 || (IntuneTenantId.Trim(), IntuneClientId.Trim()) != (_opened.Intune.Tenant, _opened.Intune.Client)))
+            lost.Add("the Intune values, because Intune is not selected");
+        if (!UseWsus && (WsusServerName.Trim(), WsusPort.Trim()) != (_opened.Wsus.Server, _opened.Wsus.Port))
+            lost.Add("the WSUS values, because WSUS is not selected");
+        return lost;
+    }
+
+    private int? TypedPort() =>
+        int.TryParse(WsusPort.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var port) && port is >= 1 and <= 65535 ? port : null;
 
     partial void OnUseConfigMgrChanged(bool value) => NotifyGroups();
     partial void OnUseIntuneChanged(bool value) => NotifyGroups();
@@ -142,6 +165,7 @@ public partial class SetupWindowViewModel : ObservableObject
     [RelayCommand]
     private void Save()
     {
+        var lost = ValuesSaveCannotStore().Count > 0;
         var s = _settingsService.Load();
         var before = s.Systems ?? new SystemsInUse();
         // Setup can open again, also before the first run is completed, and One Click runs unattended: a saved choice changes only when the
@@ -180,8 +204,7 @@ public partial class SetupWindowViewModel : ObservableObject
         if (UseWsus)
         {
             s.Wsus.ServerName = WsusServerName.Trim();
-            if (int.TryParse(WsusPort.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var port) && port is >= 1 and <= 65535)
-                s.Wsus.PortNumber = port;
+            if (TypedPort() is { } port) s.Wsus.PortNumber = port;
             s.Wsus.UseSsl = WsusUseSsl;
         }
 
@@ -199,9 +222,10 @@ public partial class SetupWindowViewModel : ObservableObject
         if (UseConfigMgr || _settingsService.IsFileUnreadable) _settingsService.SaveOperatorEdit(s);
         else _settingsService.Save(s);
         // Cleared only after the file holds the setup; a failed write keeps the typed secret for a retry.
-        IntuneClientSecret = "";
+        if (UseIntune) IntuneClientSecret = "";
         _skipWaits = false;
-        _opened = Entries();
+        // A value that was not stored stays unsaved, as on the Settings page.
+        if (!lost) MarkSaved();
 
         _settingsViewModel.ReloadFromStore();
         _packagesViewModel.RefreshPublishActionState();
@@ -231,7 +255,7 @@ public partial class SetupWindowViewModel : ObservableObject
         if (_skipWaits) StopFirstRunWhenAsked();
         _skipWaits = false;
         IntuneClientSecret = "";
-        _opened = Entries();
+        MarkSaved();
     }
 
     /// <summary>The operator stays in the window.</summary>

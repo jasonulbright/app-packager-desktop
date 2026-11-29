@@ -110,6 +110,75 @@ public sealed class SetupUnsavedEntriesTests : IDisposable
         Assert.Equal(!discard, model.HasUnsavedEntries);
     }
 
+    [Fact]
+    public void AValueThatSaveCannotStoreIsNamedAndStaysUnsaved()
+    {
+        using var scope = SiteContext.Scope(null, _root);
+        var model = Model();
+        model.UseWsus = true;
+        model.WsusPort = "70000";
+        model.UseIntune = false;
+        model.IntuneTenantId = "contoso.onmicrosoft.com";
+
+        Assert.Equal(["the WSUS port, which must be a number from 1 to 65535", "the Intune values, because Intune is not selected"],
+            model.ValuesSaveCannotStore());
+        model.SaveCommand.Execute(null);
+
+        Assert.True(model.HasUnsavedEntries);
+        Assert.Equal("contoso.onmicrosoft.com", model.IntuneTenantId);
+    }
+
+    [Theory]
+    [InlineData(WorkbenchUnsavedAnswer.Discard)]
+    [InlineData(WorkbenchUnsavedAnswer.Cancel)]
+    public void TheSaveButtonAsksAboutAValueItCannotStore(WorkbenchUnsavedAnswer answer) => InSetupDialog((window, model) =>
+    {
+        var asked = new List<string>();
+        window.AskUnsaved = message => { asked.Add(message); return Task.FromResult(answer); };
+        model.UseWsus = true;
+        model.NextCommand.Execute(null);
+        model.DownloadRoot = Typed;
+        model.WsusPort = "abc";
+
+        model.SaveCommand.Execute(null);
+        StaTestHelper.Flush();
+        StaTestHelper.Flush();
+
+        Assert.Contains("Save cannot store the WSUS port", Assert.Single(asked));
+        Assert.Equal(answer == WorkbenchUnsavedAnswer.Cancel, window.IsVisible);
+    }, result =>
+    {
+        // What Save could store is stored, and the caller applies it.
+        Assert.Equal(Typed, new SettingsService().Load().DownloadRoot);
+        if (answer == WorkbenchUnsavedAnswer.Discard) Assert.True(result);
+    });
+
+    [Fact]
+    public void AWriteThatFailsInTheQuestionReachesTheErrorHandlerAndKeepsTheWindow() => InSetupDialog((window, model) =>
+    {
+        var errors = new List<Exception>();
+        DispatcherUnhandledExceptionEventHandler handler = (_, e) => { errors.Add(e.Exception); e.Handled = true; };
+        window.Dispatcher.UnhandledException += handler;
+        File.WriteAllText(SettingsService.SettingsPath, "{}");
+        File.SetAttributes(SettingsService.SettingsPath, FileAttributes.ReadOnly);
+        try
+        {
+            window.AskUnsaved = _ => Task.FromResult(WorkbenchUnsavedAnswer.Save);
+            TypeThenGoTo(window, model, 2);
+
+            Leave(window, "close");
+
+            Assert.Single(errors);
+            Assert.True(window.IsVisible);
+            Assert.Equal(Typed, model.DownloadRoot);
+        }
+        finally
+        {
+            File.SetAttributes(SettingsService.SettingsPath, FileAttributes.Normal);
+            window.Dispatcher.UnhandledException -= handler;
+        }
+    }, _ => { });
+
     /// <summary>Runs <paramref name="steps"/> in a Setup dialog that is open. A window that the steps leave open is closed with Discard.</summary>
     private void InSetupDialog(Action<SetupWindow, SetupWindowViewModel> steps, Action<bool?> after,
         ApplicationTheme theme = ApplicationTheme.Light)

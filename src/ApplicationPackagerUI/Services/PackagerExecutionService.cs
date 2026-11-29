@@ -371,6 +371,30 @@ public class PackagerExecutionService(
     }
 
     /// <summary>
+    /// False when the stage and the saved Architecture split disagree about the optional ARM64 payload, so a publish would refuse the stage.
+    /// </summary>
+    public bool StageFitsArchitectureSplit(IPackagerExecutionRequest packager, string manifestPath)
+    {
+        if (!packager.IsJsonDefined || packager.DefinitionPath is null) return true;
+        try
+        {
+            var def = LoadDefinition(packager.DefinitionPath, packager.DefinitionOrigin);
+            var source = ProfileSource.Resolve(WorkbenchStoreOrNull(null), def.Id, ApplicationIds.RunOrigin(def.SourceOrigin));
+            var manifest = new ManifestService().Read(manifestPath);
+            if (!ProfileSource.LegacyMapsApplyTo(manifest, source)) return true;
+            var split = string.Equals(deploymentConditionsService.GetConditions(def.Id)?.Split, "Architecture", StringComparison.OrdinalIgnoreCase);
+            if (!split) return manifest.OptionalArchitecturePayloadsStaged != true;
+            var optional = def.PayloadVariants is { Length: > 0 } || manifest.HasOptionalArchitecturePayloads == true;
+            return !optional || (manifest.HasOptionalArchitecturePayloads == true && manifest.OptionalArchitecturePayloadsStaged == true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException or ArgumentException)
+        {
+            // The publish reports what it cannot read.
+            return true;
+        }
+    }
+
+    /// <summary>
     /// Publishes the stage a run produced to WSUS. A refusal, a failed server call and
     /// a missing manifest come back as the step result; cancellation propagates.
     /// </summary>

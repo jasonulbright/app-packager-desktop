@@ -13,6 +13,7 @@ public partial class SetupWindow
 
     private bool _closeConfirmed;
     private bool _asking;
+    private bool _wrote;
     private ContentDialog? _prompt;
 
     public SetupWindowViewModel ViewModel { get; }
@@ -28,7 +29,9 @@ public partial class SetupWindow
         {
             // A second request while the question is open changes nothing.
             if (_asking && !saved && !_closeConfirmed) return;
-            _closeConfirmed |= saved;
+            _wrote |= saved;
+            // A save that could not store a typed value leaves the window unsaved, so the close asks about that value.
+            _closeConfirmed |= saved && !viewModel.HasUnsavedEntries;
             DialogResult = saved;
             Close();
         };
@@ -49,11 +52,12 @@ public partial class SetupWindow
         e.Cancel = true;
         if (_asking) return;
         _asking = true;
-        Dispatcher.BeginInvoke(async () =>
+        // An Action, not a task that nothing awaits: a write that fails reaches the error handler of the app, as from the Save button.
+        Dispatcher.BeginInvoke(new Action(async () =>
         {
             try
             {
-                switch (await AskUnsaved(UnsavedMessage))
+                switch (await AskUnsaved(Question()))
                 {
                     case WorkbenchUnsavedAnswer.Save:
                         // Save raises the close request itself. A write that fails throws, and the window stays open.
@@ -62,7 +66,9 @@ public partial class SetupWindow
                     case WorkbenchUnsavedAnswer.Discard:
                         ViewModel.DiscardEntries();
                         _closeConfirmed = true;
-                        Close();
+                        // An earlier save of this window stands, so the caller still applies it.
+                        if (_wrote) DialogResult = true;
+                        else Close();
                         break;
                     default:
                         ViewModel.KeepEntries();
@@ -70,8 +76,12 @@ public partial class SetupWindow
                 }
             }
             finally { _asking = false; }
-        });
+        }));
     }
+
+    private string Question() => ViewModel.ValuesSaveCannotStore() is { Count: > 0 } lost
+        ? $"{UnsavedMessage} Save cannot store {string.Join(" and ", lost)}. Correct the entry, or select Discard to close without it."
+        : UnsavedMessage;
 
     /// <summary>While the question is open, Escape answers it with Cancel and does not reach Skip behind it.</summary>
     private void OnPreviewKeyDown(object sender, KeyEventArgs e)
