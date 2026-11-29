@@ -1,5 +1,6 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using ContextMenu = System.Windows.Controls.ContextMenu;
 using DatePicker = System.Windows.Controls.DatePicker;
 using MenuItem = System.Windows.Controls.MenuItem;
@@ -25,13 +26,19 @@ public static class DateBoxCalendar
         var open = new MenuItem { Header = "Open calendar" };
         // The menu closes before the calendar opens, or the close of the menu would close the calendar again.
         open.Click += (_, _) => OpenLater(box);
-        var menu = new ContextMenu { Items = { open } };
+        // The menu takes the place of the edit menu of the text box, so it holds the edit commands too.
+        var cut = new MenuItem { Command = ApplicationCommands.Cut };
+        var copy = new MenuItem { Command = ApplicationCommands.Copy };
+        var paste = new MenuItem { Command = ApplicationCommands.Paste };
+        var menu = new ContextMenu { Items = { cut, copy, paste, new System.Windows.Controls.Separator(), open } };
         box.ContextMenu = menu;
         // The text box in the date box has the edit menu of Windows of its own, which would hide the menu of the date box.
         box.Loaded += (_, _) =>
         {
             box.ApplyTemplate();
-            if (box.Template?.FindName("PART_TextBox", box) is FrameworkElement text) text.ContextMenu = menu;
+            if (box.Template?.FindName("PART_TextBox", box) is not FrameworkElement text) return;
+            text.ContextMenu = menu;
+            cut.CommandTarget = copy.CommandTarget = paste.CommandTarget = text;
         };
         // The calendar opens when the button of the double click is up: the text box takes the mouse while the button is down, and that
         // closes a calendar that is open.

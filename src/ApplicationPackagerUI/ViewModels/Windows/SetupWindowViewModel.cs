@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using ApplicationPackagerEngine.Models;
 using ApplicationPackagerUI.Services;
 
@@ -18,7 +18,12 @@ public partial class SetupWindowViewModel : ObservableObject
     private bool _portAuto = true;
     private bool _settingPort;
 
-    [ObservableProperty] private int _currentStep = 1;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(EscapeSkips))]
+    private int _currentStep = 1;
+
+    /// <summary>True on the step without input fields.</summary>
+    public bool EscapeSkips => CurrentStep == 1;
     [ObservableProperty] private bool _useConfigMgr = true;
     [ObservableProperty] private bool _useIntune;
     [ObservableProperty] private bool _useWsus;

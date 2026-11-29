@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
 using ApplicationPackagerEngine.Models;
@@ -328,7 +328,7 @@ public class PackagerExecutionService(
     /// True when a ConfigMgr or Intune publish of the row would find no stage of its version. False for a PS1 packager and for a row that
     /// publishes a staged manifest of its own, and when the stage cannot be looked up.
     /// </summary>
-    public bool LacksRunStage(IPackagerExecutionRequest packager)
+    public bool LacksRunStage(IPackagerExecutionRequest packager, string? runVersion = null)
     {
         if (packager.StagedManifestPath is not null || !packager.IsJsonDefined || packager.DefinitionPath is null) return false;
         try
@@ -337,7 +337,7 @@ public class PackagerExecutionService(
             var source = ProfileSource.Resolve(WorkbenchStoreOrNull(null), def.Id, ApplicationIds.RunOrigin(def.SourceOrigin));
             if (source.Failure is not null) return false;
             var appRoot = StageFolder.Under(ProfileContentScope.LocalDownloadRoot(settingsService.Load().DownloadRoot, source.ActiveProfileId), def);
-            return !File.Exists(Path.Combine(appRoot, RunVersion(packager), "stage-manifest.json"));
+            return !File.Exists(Path.Combine(appRoot, runVersion ?? RunVersion(packager), "stage-manifest.json"));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException or ArgumentException)
         {
