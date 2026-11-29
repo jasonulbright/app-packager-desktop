@@ -167,6 +167,7 @@
             </DockPanel>
         </Border>
 
-        <ui:ContentDialogHost x:Name="SetupDialogHost" Grid.RowSpan="3" />
+        <!-- Below the title bar: a host over it takes the pointer from the close button. -->
+        <ui:ContentDialogHost x:Name="SetupDialogHost" Grid.Row="1" Grid.RowSpan="2" />
     </Grid>
 </ui:FluentWindow>

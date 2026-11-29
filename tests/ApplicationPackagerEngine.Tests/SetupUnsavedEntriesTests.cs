@@ -347,6 +347,19 @@ public sealed class SetupUnsavedEntriesTests : IDisposable
         Assert.False(window.IsVisible);
     }, result => Assert.NotEqual(true, result));
 
+    [Fact]
+    public void ThePointerReachesTheCloseButtonOfTheTitleBar() => InSetupDialog((window, _) =>
+    {
+        RenderKit.Settle(window);
+        var content = (FrameworkElement)window.Content;
+
+        // The close button stands in the upper right corner of the window.
+        var hit = content.InputHitTest(new Point(content.ActualWidth - 20, 15)) as DependencyObject;
+
+        while (hit is not null and not TitleBar) hit = System.Windows.Media.VisualTreeHelper.GetParent(hit);
+        Assert.NotNull(hit);
+    }, _ => { });
+
     [Theory]
     [InlineData(ApplicationTheme.Light)]
     [InlineData(ApplicationTheme.Dark)]
