@@ -271,7 +271,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="DatePicker">
                     <Grid x:Name="PART_Root">
-                        <Border x:Name="Face" Background="{DynamicResource MkSurfaceBrush}" BorderBrush="{DynamicResource MkEdgeBrush}" BorderThickness="1" CornerRadius="5" />
+                        <Border x:Name="Face" Background="{DynamicResource MkSurfaceBrush}" BorderBrush="{DynamicResource MkEdgeBrush}" BorderThickness="1" CornerRadius="4.5" />
                         <DatePickerTextBox x:Name="PART_TextBox" Margin="10,2,6,0" VerticalAlignment="Center" Style="{StaticResource WD.DatePickerText}" />
                         <Button x:Name="PART_Button" Visibility="Collapsed" Focusable="False" />
                         <Popup x:Name="PART_Popup" Placement="Bottom" PlacementTarget="{Binding ElementName=PART_Root}" StaysOpen="False" AllowsTransparency="True" />
@@ -299,7 +299,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ui:SplitButton">
-                    <Border x:Name="Face" Background="{DynamicResource MkAccentBrush}" CornerRadius="5">
+                    <Border x:Name="Face" Background="{DynamicResource MkAccentBrush}" CornerRadius="4.5">
                         <StackPanel Orientation="Horizontal">
                             <mk:Ico Glyph="save" Margin="12,0,7,0" Foreground="{TemplateBinding Foreground}" />
                             <ContentPresenter Margin="1,-1,11,0" VerticalAlignment="Center" RecognizesAccessKey="True" />

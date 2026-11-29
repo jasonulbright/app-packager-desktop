@@ -474,7 +474,7 @@
                             </StackPanel>
                         </DockPanel>
 
-                        <Border Grid.Row="1" Grid.Column="0" BorderThickness="1" CornerRadius="4"
+                        <Border Grid.Row="1" Grid.Column="0" BorderThickness="1" CornerRadius="3.5"
                                 BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
                             <DockPanel>
                                 <TextBox DockPanel.Dock="Left" x:Name="txtScriptGutter" Style="{StaticResource WbGutter}" Text="{Binding ScriptGutter, Mode=OneWay}" />
@@ -647,7 +647,7 @@
                             </Grid.RowDefinitions>
                             <TextBlock Grid.Row="0" x:Name="txtIntuneContract" Style="{StaticResource WbNote}"
                                        Text="Intune reads the detection result from the script: exit code 0 plus output on STDOUT means installed. Any output on STDERR is a negative result, and exit 0 with no output means not installed. A detector that only exits successfully is rejected here." />
-                            <Border Grid.Row="1" BorderThickness="1" CornerRadius="4" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
+                            <Border Grid.Row="1" BorderThickness="1" CornerRadius="3.5" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
                                 <DockPanel>
                                     <TextBox DockPanel.Dock="Left" x:Name="txtDetectGutter" Style="{StaticResource WbGutter}" Text="{Binding DetectGutter, Mode=OneWay}" />
                                     <TextBox x:Name="txtDetectScript" AutomationProperties.Name="Detection script" Style="{StaticResource WbCode}" BorderThickness="0"

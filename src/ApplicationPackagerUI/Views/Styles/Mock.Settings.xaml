@@ -62,7 +62,7 @@
                                 </ControlTemplate>
                             </ToggleButton.Template>
                         </ToggleButton>
-                        <Border x:Name="Face" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="5" IsHitTestVisible="False" />
+                        <Border x:Name="Face" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="4.5" IsHitTestVisible="False" />
                         <mk:DashedOutline x:Name="Dashes" Stroke="{DynamicResource MkEdgeBrush}"
                                    IsHitTestVisible="False" Visibility="Collapsed" />
                         <ContentPresenter x:Name="Shown" Margin="{TemplateBinding Padding}" VerticalAlignment="Center" HorizontalAlignment="Left" IsHitTestVisible="False"
@@ -87,7 +87,7 @@
                         <Path x:Name="Arrow" Data="M 0,0 L 3.75,4 L 7.5,0" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.8" HorizontalAlignment="Right" VerticalAlignment="Center"
                               Margin="0,0,5,0" IsHitTestVisible="False" />
                         <Popup x:Name="PART_Popup" Placement="Bottom" IsOpen="{TemplateBinding IsDropDownOpen}" AllowsTransparency="True" Focusable="False">
-                            <Border Background="{DynamicResource MkSurfaceBrush}" BorderBrush="{DynamicResource MkEdgeBrush}" BorderThickness="1" CornerRadius="4"
+                            <Border Background="{DynamicResource MkSurfaceBrush}" BorderBrush="{DynamicResource MkEdgeBrush}" BorderThickness="1" CornerRadius="3.5"
                                     MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}" MaxHeight="{TemplateBinding MaxDropDownHeight}">
                                 <ScrollViewer CanContentScroll="True">
                                     <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained" />
@@ -141,7 +141,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="ui:PasswordBox">
                     <Grid>
-                        <Border x:Name="Face" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="5" />
+                        <Border x:Name="Face" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="4.5" />
                         <DockPanel>
                             <Button x:Name="Reveal" DockPanel.Dock="Right" Margin="0,0,3,0" Width="28" Height="26" Focusable="False" IsTabStop="False"
                                     Command="{Binding TemplateButtonCommand, RelativeSource={RelativeSource TemplatedParent}}" CommandParameter="reveal"
@@ -182,7 +182,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="ui:NumberBox">
                     <Grid>
-                        <Border x:Name="Face" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="5" />
+                        <Border x:Name="Face" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="4.5" />
                         <DockPanel>
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="0,0,3,0">
                                 <RepeatButton Width="24" Height="26" Focusable="False" IsTabStop="False" AutomationProperties.Name="Decrease"
@@ -233,7 +233,7 @@
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
                         <Grid Width="16" Height="16" VerticalAlignment="Center">
-                            <Border x:Name="Box" Background="{DynamicResource MkSurfaceBrush}" BorderBrush="{DynamicResource MkEdgeBrush}" BorderThickness="1" CornerRadius="3" />
+                            <Border x:Name="Box" Background="{DynamicResource MkSurfaceBrush}" BorderBrush="{DynamicResource MkEdgeBrush}" BorderThickness="1" CornerRadius="2.5" />
                             <Path x:Name="Tick" Data="M 4.2,8 L 6.8,10.6 L 11.8,5.6" Stroke="{DynamicResource MkOnBrush}" StrokeThickness="2" Visibility="Collapsed" />
                             <Rectangle x:Name="Dash" Width="8" Height="2" Fill="{DynamicResource MkOnBrush}" Visibility="Collapsed" />
                         </Grid>
@@ -304,7 +304,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="TreeViewItem">
                     <Grid x:Name="Row" Height="29" Background="Transparent">
-                        <Border x:Name="Face" Background="Transparent" CornerRadius="5" BorderThickness="1" BorderBrush="Transparent" />
+                        <Border x:Name="Face" Background="Transparent" CornerRadius="4.5" BorderThickness="1" BorderBrush="Transparent" />
                         <Rectangle x:Name="Bar" Width="3" Height="11" RadiusX="2" RadiusY="2" HorizontalAlignment="Left" Margin="1,0,0,0" VerticalAlignment="Center"
                                    Fill="{DynamicResource MkAccentBrush}" Visibility="Collapsed" />
                         <ContentPresenter x:Name="PART_Header" ContentSource="Header" Margin="{TemplateBinding Padding}" VerticalAlignment="Center"><ContentPresenter.Resources><Style TargetType="TextBlock" /></ContentPresenter.Resources></ContentPresenter>
@@ -346,7 +346,7 @@
                 <ControlTemplate TargetType="TreeViewItem">
                     <StackPanel>
                         <!-- The edge shows the keyboard focus; it takes 1 px of the padding, so the name stays in place. -->
-                        <Border x:Name="Face" Height="29" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="5" Padding="6,9,6,2">
+                        <Border x:Name="Face" Height="29" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="4.5" Padding="6,9,6,2">
                             <TextBlock x:Name="PART_Header" Text="{TemplateBinding Header}" VerticalAlignment="Center" Margin="0,-1,0,0"
                                        FontSize="12" FontWeight="Bold" Foreground="{DynamicResource MkMutedBrush}" />
                         </Border>

@@ -323,7 +323,7 @@
                         <DataTemplate>
                             <DockPanel Background="Transparent">
                                 <!-- .appmark: 22 px square with the icon of the icon pack, or two characters of the name. -->
-                                <Border DockPanel.Dock="Left" Width="22" Height="22" CornerRadius="4" BorderThickness="1" VerticalAlignment="Center" Margin="0,0,9,0"
+                                <Border DockPanel.Dock="Left" Width="22" Height="22" CornerRadius="3.5" BorderThickness="1" VerticalAlignment="Center" Margin="0,0,9,0"
                                         Background="{DynamicResource MkSubBrush}" BorderBrush="{DynamicResource MkEdgeBrush}" ToolTip="{Binding IconTooltip}"
                                         AutomationProperties.AutomationId="PackagerIcon">
                                     <Border.Style>
@@ -422,7 +422,7 @@
                     <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
                         <ui:Button DockPanel.Dock="Right" Content="Close" Icon="{ui:SymbolIcon Dismiss24}" Click="DetailClose_Click" Appearance="Transparent"
                                    AutomationProperties.AutomationId="btnDetailPaneClose" ToolTip="Close the detail pane." />
-                        <Border DockPanel.Dock="Left" Width="22" Height="22" CornerRadius="4" BorderThickness="1" VerticalAlignment="Center" Margin="0,0,9,0"
+                        <Border DockPanel.Dock="Left" Width="22" Height="22" CornerRadius="3.5" BorderThickness="1" VerticalAlignment="Center" Margin="0,0,9,0"
                                 Background="{DynamicResource MkSubBrush}" BorderBrush="{DynamicResource MkEdgeBrush}" AutomationProperties.AutomationId="markDetail">
                             <Border.Style>
                                 <Style TargetType="Border">
