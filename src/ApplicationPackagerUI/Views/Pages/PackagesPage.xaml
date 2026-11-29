@@ -234,7 +234,7 @@
                 <DockPanel>
                     <!-- First start: the heading over the catalog. -->
                     <StackPanel x:Name="CatalogHeading" DockPanel.Dock="Top" Margin="16,16,16,14" Visibility="Collapsed">
-                        <mk:TrackedText Text="All applications" FontSize="19" Tracking="-0.15" Height="26" HorizontalAlignment="Left" Foreground="{DynamicResource MkTextBrush}" />
+                        <mk:TrackedText Text="All applications" FontSize="19" Tracking="-0.18" Height="26" HorizontalAlignment="Left" Foreground="{DynamicResource MkTextBrush}" />
                         <TextBlock Text="Browse the catalog while you set up your connections." Style="{StaticResource Mk.Help}">
                             <TextBlock.RenderTransform>
                                 <TranslateTransform Y="1" />

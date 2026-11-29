@@ -110,7 +110,7 @@
                     <Border Style="{StaticResource OptionalBorder}" Tag="{Binding IssueNotice, Mode=OneWay}" BorderBrush="{DynamicResource MkWarnBrush}"
                             AutomationProperties.AutomationId="lstResultsNotices">
                         <DockPanel x:Name="pnlIssue">
-                            <mk:Ico DockPanel.Dock="Left" Glyph="warning" Foreground="{DynamicResource MkTextBrush}" FontSize="16" Width="16" Height="16" Margin="0,0,6,0" />
+                            <mk:Ico DockPanel.Dock="Left" Glyph="warning" Foreground="{DynamicResource MkTextBrush}" FontSize="18" Width="18" Height="18" Margin="0,0,4,0" />
                             <TextBlock Text="{Binding IssueNotice, Mode=OneWay}" TextWrapping="Wrap" Margin="0,-1,0,0" Foreground="{DynamicResource MkTextBrush}" />
                         </DockPanel>
                     </Border>
@@ -165,7 +165,7 @@
 
                     <Border Style="{StaticResource OptionalBorder}" Tag="{Binding TableNotice, Mode=OneWay}">
                         <DockPanel Margin="0,1,0,-1">
-                            <mk:Ico DockPanel.Dock="Left" Glyph="info" Foreground="{DynamicResource MkTextBrush}" FontSize="16" Width="16" Height="16" Margin="0,0,6,0" />
+                            <mk:Ico DockPanel.Dock="Left" Glyph="info" Foreground="{DynamicResource MkTextBrush}" FontSize="18" Width="18" Height="18" Margin="0,0,4,0" />
                             <TextBlock Text="{Binding TableNotice, Mode=OneWay}" TextWrapping="Wrap" Margin="0,-1,0,0" Foreground="{DynamicResource MkTextBrush}"
                                        AutomationProperties.AutomationId="txtResultsDeployment" />
                         </DockPanel>

@@ -64,10 +64,9 @@
     <!-- h2 { font-size:19px; weight 650; letter-spacing:-.15px } -->
     <Style x:Key="Mk.H2" TargetType="mk:TrackedText">
         <Setter Property="FontSize" Value="19" />
-        <Setter Property="Tracking" Value="-0.15" />
+        <Setter Property="Tracking" Value="-0.18" />
         <Setter Property="Foreground" Value="{DynamicResource MkTextBrush}" />
         <Setter Property="Height" Value="26" />
-        <Setter Property="Margin" Value="0,1,0,-1" />
         <Setter Property="HorizontalAlignment" Value="Left" />
     </Style>
 
@@ -88,6 +87,8 @@
         <Setter Property="HorizontalAlignment" Value="Center" />
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="Margin" Value="1,0,0,0" />
+        <!-- The two characters stand at their exact center, which is often between two pixels, as in the mock. -->
+        <Setter Property="UseLayoutRounding" Value="False" />
         <Setter Property="Foreground" Value="{DynamicResource MkTextBrush}" />
     </Style>
 

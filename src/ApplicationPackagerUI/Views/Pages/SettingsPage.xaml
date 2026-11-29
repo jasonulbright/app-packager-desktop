@@ -27,7 +27,7 @@
             <Style x:Key="SectionHeader" TargetType="mk:TrackedText">
                 <Setter Property="FontSize" Value="19" />
                 <Setter Property="FontWeight" Value="Bold" />
-                <Setter Property="Tracking" Value="-0.15" />
+                <Setter Property="Tracking" Value="-0.18" />
                 <Setter Property="Foreground" Value="{DynamicResource MkTextBrush}" />
                 <Setter Property="Height" Value="26" />
                 <Setter Property="HorizontalAlignment" Value="Left" />

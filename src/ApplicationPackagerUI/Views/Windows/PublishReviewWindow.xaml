@@ -215,16 +215,16 @@
                     </UniformGrid>
 
                     <!-- Several systems: one card for each. -->
-                    <ItemsControl ItemsSource="{Binding SystemCards}" Margin="-7,13,-7,0" Focusable="False" IsTabStop="False" AutomationProperties.AutomationId="pnlReviewSystemCards"
+                    <ItemsControl ItemsSource="{Binding SystemCards}" Margin="0,13,0,0" Focusable="False" IsTabStop="False" AutomationProperties.AutomationId="pnlReviewSystemCards"
                                   Visibility="{Binding SeveralSystems, Converter={StaticResource Visible}}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
-                                <UniformGrid Rows="1" />
+                                <mk:SnappedColumns Gap="14" />
                             </ItemsPanelTemplate>
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Border Style="{StaticResource Mk.Panel}" Margin="7,0" Padding="16" MinHeight="110" ToolTip="{Binding Detail}" AutomationProperties.HelpText="{Binding Detail}">
+                                <Border Style="{StaticResource Mk.Panel}" Padding="16" MinHeight="110" ToolTip="{Binding Detail}" AutomationProperties.HelpText="{Binding Detail}">
                                     <StackPanel>
                                         <TextBlock Text="{Binding Destination}" Style="{StaticResource Mk.H3}" AutomationProperties.HeadingLevel="Level2" />
                                         <TextBlock Text="{Binding Text}" Margin="0,15,0,-1" TextWrapping="Wrap" LineHeight="21" Foreground="{DynamicResource MkTextBrush}" />

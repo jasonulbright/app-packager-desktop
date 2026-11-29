@@ -305,7 +305,7 @@
                 <ControlTemplate TargetType="TreeViewItem">
                     <Grid x:Name="Row" Height="29" Background="Transparent">
                         <Border x:Name="Face" Background="Transparent" CornerRadius="5" BorderThickness="1" BorderBrush="Transparent" />
-                        <Rectangle x:Name="Bar" Width="3" Height="13" RadiusX="1.5" RadiusY="1.5" HorizontalAlignment="Left" Margin="1,0,0,0" VerticalAlignment="Center"
+                        <Rectangle x:Name="Bar" Width="3" Height="11" RadiusX="2" RadiusY="2" HorizontalAlignment="Left" Margin="1,0,0,0" VerticalAlignment="Center"
                                    Fill="{DynamicResource MkAccentBrush}" Visibility="Collapsed" />
                         <ContentPresenter x:Name="PART_Header" ContentSource="Header" Margin="{TemplateBinding Padding}" VerticalAlignment="Center"><ContentPresenter.Resources><Style TargetType="TextBlock" /></ContentPresenter.Resources></ContentPresenter>
                     </Grid>
