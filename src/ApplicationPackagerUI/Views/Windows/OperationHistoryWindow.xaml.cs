@@ -33,6 +33,15 @@ public partial class OperationHistoryWindow
             OperationsGrid.SelectedIndex = 0;
     }
 
+    // The window has no Close button that Esc could press, so the key closes it here.
+    protected override void OnKeyDown(System.Windows.Input.KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+        if (e.Handled || e.Key != System.Windows.Input.Key.Escape) return;
+        e.Handled = true;
+        Close();
+    }
+
     private void OperationsGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         Events.Clear();

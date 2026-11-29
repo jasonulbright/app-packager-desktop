@@ -62,7 +62,8 @@
             <ItemsControl ItemsSource="{Binding Systems}" VerticalAlignment="Center" Focusable="False" IsTabStop="False">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
-                        <StackPanel Orientation="Horizontal" />
+                        <!-- In a narrow window the signals that find no room go to a second line, not under the Connections button. -->
+                        <WrapPanel />
                     </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>

@@ -24,6 +24,7 @@ public partial class App : Application
         Helpers.LayoutRounding.Register();
         Helpers.OpaqueWindowSurface.Register();
         Helpers.TextSmoothing.Register();
+        Helpers.StillMenus.Register();
 
         DispatcherUnhandledException += (_, args) =>
         {

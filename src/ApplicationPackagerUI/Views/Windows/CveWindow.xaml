@@ -118,7 +118,7 @@
         </DataGrid>
 
         <DockPanel Grid.Row="3" Margin="0,8,0,0">
-            <ui:Button DockPanel.Dock="Right" Content="Close" MinWidth="90" Click="Close_Click"
+            <ui:Button DockPanel.Dock="Right" Content="Close" MinWidth="90" Click="Close_Click" IsCancel="True"
                        AutomationProperties.AutomationId="btnCveClose" />
             <StackPanel Orientation="Horizontal">
                 <ui:Button Content="Refresh" Icon="{ui:SymbolIcon ArrowSync24}" MinWidth="110" Margin="0,0,8,0" Click="Refresh_Click"

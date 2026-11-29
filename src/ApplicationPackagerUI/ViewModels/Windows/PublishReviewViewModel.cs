@@ -188,6 +188,9 @@ public partial class PublishReviewViewModel : ObservableObject
                 foreach (var row in Plan.Rows)
                     foreach (var cell in row.Cells.Where(c => c.Kind == PublishCellKind.Create))
                         lines.AddRange(CellWarnings(cell).Select(w => $"{row.App.Application}: {w}"));
+            foreach (var row in Plan.Rows.Where(r => r.App.NotStaged && r.Cells.Any(c =>
+                         c.Kind == PublishCellKind.Create && c.Destination != OneClickDestinations.Wsus)))
+                lines.Add($"{row.App.Application}: not staged. The publish to ConfigMgr or Intune fails without a stage. Select Back, then Stage.");
             if (Plan.Rows.Any(MayReplace))
                 lines.Add("The run may ask Application Already Exists (Overwrite, Skip or Cancel remaining). Overwrite replaces the application in ConfigMgr.");
             if (Plan.RetryDestination == OneClickDestinations.ConfigMgr)

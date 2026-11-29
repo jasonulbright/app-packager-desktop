@@ -1771,6 +1771,8 @@ public partial class PackagesViewModel : ObservableObject
             History = history,
             ConfigMgrIncomplete = _inventoryProjection?.ConfigMgrIncomplete(p, settings, version, build) == true,
             BuildStale = stale,
+            // A sealed build is a stage. The review says Stage and package, and the ConfigMgr and Intune publish take an existing stage.
+            NotStaged = sealedVersion is null && (settings.Systems.ConfigMgr || settings.Systems.Intune) && _executionService.LacksRunStage(p),
             BuildKey = build is null ? "" : ApplicationPackagerEngine.Services.OneClick.OneClickHistory.BuildKey(build.ProfileId, build.ProfileRevision,
                 settings.ScriptSigning.PolicyDigest),
             Detection = PublishCards.DetectionOf(p),

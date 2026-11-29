@@ -325,6 +325,27 @@ public class PackagerExecutionService(
     }
 
     /// <summary>
+    /// True when a ConfigMgr or Intune publish of the row would find no stage of its version. False for a PS1 packager and for a row that
+    /// publishes a staged manifest of its own, and when the stage cannot be looked up.
+    /// </summary>
+    public bool LacksRunStage(IPackagerExecutionRequest packager)
+    {
+        if (packager.StagedManifestPath is not null || !packager.IsJsonDefined || packager.DefinitionPath is null) return false;
+        try
+        {
+            var def = LoadDefinition(packager.DefinitionPath, packager.DefinitionOrigin);
+            var source = ProfileSource.Resolve(WorkbenchStoreOrNull(null), def.Id, ApplicationIds.RunOrigin(def.SourceOrigin));
+            if (source.Failure is not null) return false;
+            var appRoot = StageFolder.Under(ProfileContentScope.LocalDownloadRoot(settingsService.Load().DownloadRoot, source.ActiveProfileId), def);
+            return !File.Exists(Path.Combine(appRoot, RunVersion(packager), "stage-manifest.json"));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException or ArgumentException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
     /// The version that a publish of the row uses and that the review shows: the version a local installer staged under in this session,
     /// else the version of the local installer that a stage would take, else <see cref="PublishVersion"/>. The website version of the row
     /// still decides whether an update is available.

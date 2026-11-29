@@ -354,7 +354,7 @@
                     <Button x:Name="btnCancelRun" Style="{StaticResource Mk.Button}" mk:Mk.Icon="dismiss" Content="Cancel" Margin="0,0,8,0" Command="{Binding CancelCommand}"
                             Visibility="{Binding IsRunning, Converter={StaticResource BoolToVisibility}}" AutomationProperties.AutomationId="btnCancelRun"
                             ToolTip="Stop the run that is active." />
-                    <Button x:Name="btnClose" Style="{StaticResource Mk.Button}" Content="Close" Click="Close_Click" IsEnabled="{Binding CanClose}" AutomationProperties.AutomationId="btnClose" />
+                    <Button x:Name="btnClose" Style="{StaticResource Mk.Button}" Content="Close" Click="Close_Click" IsEnabled="{Binding CanClose}" IsCancel="True" AutomationProperties.AutomationId="btnClose" />
                     <Button x:Name="btnRun" Style="{StaticResource Mk.Button.Primary}" mk:Mk.Icon="play" Content="{Binding RunText}" Margin="8,0,0,0" Command="{Binding RunCommand}"
                             ToolTipService.ShowOnDisabled="True" AutomationProperties.AutomationId="btnRun"
                             ToolTip="Runs One Click for the included applications and destinations. The button is disabled while a run is active or when no application is included." />

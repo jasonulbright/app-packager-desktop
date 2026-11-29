@@ -24,8 +24,27 @@ public static class DateBoxCalendar
         if (element is not DatePicker box || e.NewValue is not true) return;
         var open = new MenuItem { Header = "Open calendar" };
         // The menu closes before the calendar opens, or the close of the menu would close the calendar again.
-        open.Click += (_, _) => box.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, () => box.IsDropDownOpen = true);
-        box.ContextMenu = new ContextMenu { Items = { open } };
-        box.PreviewMouseDoubleClick += (_, _) => box.IsDropDownOpen = true;
+        open.Click += (_, _) => OpenLater(box);
+        var menu = new ContextMenu { Items = { open } };
+        box.ContextMenu = menu;
+        // The text box in the date box has the edit menu of Windows of its own, which would hide the menu of the date box.
+        box.Loaded += (_, _) =>
+        {
+            box.ApplyTemplate();
+            if (box.Template?.FindName("PART_TextBox", box) is FrameworkElement text) text.ContextMenu = menu;
+        };
+        // The calendar opens when the button of the double click is up: the text box takes the mouse while the button is down, and that
+        // closes a calendar that is open.
+        var twice = false;
+        box.PreviewMouseDoubleClick += (_, _) => twice = true;
+        box.AddHandler(UIElement.PreviewMouseLeftButtonUpEvent, new System.Windows.Input.MouseButtonEventHandler((_, _) =>
+        {
+            if (!twice) return;
+            twice = false;
+            OpenLater(box);
+        }), true);
     }
+
+    private static void OpenLater(DatePicker box) =>
+        box.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, () => box.IsDropDownOpen = true);
 }

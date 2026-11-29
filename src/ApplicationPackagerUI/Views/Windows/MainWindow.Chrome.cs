@@ -17,6 +17,9 @@ namespace ApplicationPackagerUI.Views.Windows;
 public partial class MainWindow
 {
     private const int WmNcHitTest = 0x0084, WmNcLButtonDown = 0x00A1, WmNcLButtonUp = 0x00A2, HtMaximizeButton = 9;
+    private const int HtRight = 11, HtTop = 12, HtTopRight = 14;
+    // The width of the resize border of the window chrome, the reach of the corner along it, and the height of the title bar.
+    private const double ResizeGrip = 4, CornerReach = 8, TitleHeight = 40;
 
     private int _scrims;
 
@@ -25,8 +28,8 @@ public partial class MainWindow
         base.OnSourceInitialized(e);
         WindowChrome.SetWindowChrome(this, new WindowChrome
         {
-            CaptionHeight = 40,
-            ResizeBorderThickness = new Thickness(4),
+            CaptionHeight = TitleHeight,
+            ResizeBorderThickness = new Thickness(ResizeGrip),
             CornerRadius = new CornerRadius(0),
             GlassFrameThickness = new Thickness(0, 0, 0, 1),
             UseAeroCaptionButtons = false,
@@ -59,10 +62,29 @@ public partial class MainWindow
         if (btnMaximize is not { IsVisible: true, ActualWidth: > 0 }) return IntPtr.Zero;
         var packed = lParam.ToInt64();
         var screen = new Point(unchecked((short)(packed & 0xFFFF)), unchecked((short)((packed >> 16) & 0xFFFF)));
+        if (ResizeEdgeAtButtons(screen) is { } edge)
+        {
+            handled = true;
+            return edge;
+        }
         var local = btnMaximize.PointFromScreen(screen);
         if (local.X < 0 || local.Y < 0 || local.X >= btnMaximize.ActualWidth || local.Y >= btnMaximize.ActualHeight) return IntPtr.Zero;
         handled = true;
         return HtMaximizeButton;
+    }
+
+    // The window buttons reach the top and the right edge of the window, and a control in the title bar takes the pointer from the resize border.
+    // So the border answers for itself there, or the top right corner and the ends of both edges cannot be dragged.
+    private int? ResizeEdgeAtButtons(Point screen)
+    {
+        if (WindowState != WindowState.Normal || ResizeMode is not (ResizeMode.CanResize or ResizeMode.CanResizeWithGrip)) return null;
+        var at = PointFromScreen(screen);
+        if (at.X < 0 || at.Y < 0 || at.X >= ActualWidth || at.Y >= TitleHeight) return null;
+        var right = at.X >= ActualWidth - ResizeGrip;
+        var top = at.Y < ResizeGrip;
+        if ((top && at.X >= ActualWidth - CornerReach) || (right && at.Y < CornerReach)) return HtTopRight;
+        if (right) return HtRight;
+        return top && at.X >= btnMinimize.TranslatePoint(new Point(), this).X ? HtTop : null;
     }
 
     private void ToggleMaximized() => WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;

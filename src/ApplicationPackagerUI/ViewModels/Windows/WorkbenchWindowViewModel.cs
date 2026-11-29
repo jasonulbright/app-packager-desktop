@@ -811,6 +811,9 @@ public partial class WorkbenchWindowViewModel : ObservableObject
 
     private async Task SwitchProfileAsync(WorkbenchProfileChoice choice)
     {
+        // The list reads the profile back only after its own change ends. A value that is set during the change leaves the list on the entry
+        // that was taken, such as Save as... after the name prompt is cancelled.
+        await Task.Yield();
         RestoreProfileSelection();
         if (choice.IsSaveAs)
         {
