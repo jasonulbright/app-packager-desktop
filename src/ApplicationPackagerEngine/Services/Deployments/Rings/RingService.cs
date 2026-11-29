@@ -252,6 +252,10 @@ public sealed class RingService : IRingService
         {
             if (rings[i].Status != RingStatuses.Creating) continue;
             var resolved = await ResolveCreatingAsync(run, rings[i], ct).ConfigureAwait(false);
+            // A site that cannot place a run with no site finds no deployment of it either way, so the create stays unresolved.
+            if (resolved.Status == RingStatuses.Held && run.SiteCode.Length == 0 && ConnectedSite.Length > 0
+                && !await HoldsCollectionAsync(rings[i].CollectionId, ct).ConfigureAwait(false))
+                resolved = rings[i] with { Note = $"Site {ConnectedSite} holds no deployment of this ring. The run file records no site, and nothing shows that the run is of this site, so the ring stays Creating." };
             changed |= resolved.Status != rings[i].Status;
             rings[i] = resolved;
         }
@@ -302,6 +306,11 @@ public sealed class RingService : IRingService
         _log?.Info(LogArea, $"Reconciled a ring run: {rings.Count(r => r.Status == RingStatuses.Created)} created, {rings.Count(r => r.Status == RingStatuses.Creating)} unresolved, {rings.Count(r => r.Status == RingStatuses.Removed)} removed.");
         return current with { Rings = [.. current.Rings.Select(r => r with { Note = notes.GetValueOrDefault(r.Index, "") })] };
     }
+
+    /// <summary>True for a collection of this site alone; a built-in collection is on every site.</summary>
+    private async Task<bool> HoldsCollectionAsync(string collectionId, CancellationToken ct) =>
+        !DeploymentService.IsBuiltInCollection(collectionId)
+        && (await _deployments.ListCollectionsAsync(ct).ConfigureAwait(false)).Any(c => string.Equals(c.CollectionId, collectionId, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
     /// A Creating ring: exactly one deployment of the run's object to the ring's collection made by

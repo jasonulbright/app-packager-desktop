@@ -684,6 +684,16 @@ public sealed class ConfigMgrSessionHostTests
     }
 
     [Fact]
+    public void TheSessionHostHoldsTheSameSiteCheckAsTheVersionQueryAndThePublishScripts()
+    {
+        using var stream = typeof(ApplicationPackagerEngine.Services.SiteDriveCheck).Assembly.GetManifestResourceStream("ApplicationPackagerEngine.Services.ConfigMgrSession.Scripts.ConfigMgrSessionHost.ps1");
+        var host = new StreamReader(stream!).ReadToEnd().ReplaceLineEndings(" ");
+
+        Assert.Contains(ApplicationPackagerEngine.Services.SiteDriveCheck.PowerShellFunction.ReplaceLineEndings(" "), host);
+        Assert.Contains("if (-not (Test-SiteDriveCode -Code $siteCode))", host);
+    }
+
+    [Fact]
     public void AResourceScriptIsReadFromTheEngineAssembly()
     {
         var script = ConfigMgrScript.FromResource(ConfigMgrScripts.GetSites);

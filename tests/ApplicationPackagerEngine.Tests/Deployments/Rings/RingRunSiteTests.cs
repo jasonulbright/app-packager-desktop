@@ -90,6 +90,29 @@ public sealed class RingRunSiteTests
         Assert.Equal(before, File.ReadAllText(Path.Combine(h.RunsFolder, run.FileName)));
     }
 
+    [Theory]
+    [InlineData("PR100012", RingStatuses.Creating)]
+    [InlineData(RingHarness.C2, RingStatuses.Held)]
+    public async Task ACreatingRingOfARunWithNoSiteReturnsToHeldOnlyOnASiteThatHoldsItsCollection(string collection, string after)
+    {
+        var (h, run) = await StartedOnMcmAsync();
+        using var harness = h;
+        Rewrite(h, run, json =>
+        {
+            json.Remove("SiteCode");
+            var ring = json["Rings"]![1]!;
+            ring["Status"] = RingStatuses.Creating;
+            ring["CollectionID"] = collection;
+            ring["CreatingAtUtc"] = h.UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture);
+            ring["CreatingBy"] = RingHarness.Account;
+        });
+        h.UtcNow = h.UtcNow.AddMinutes(6);
+
+        var rings = (await h.Service.ReconcileAsync(run.RunId, CancellationToken.None)).Rings;
+
+        Assert.Equal(after, rings[1].Status);
+    }
+
     [Fact]
     public async Task ARunWithNoSiteWhoseCollectionIsOnThisSiteStillMarksAGoneDeploymentRemoved()
     {

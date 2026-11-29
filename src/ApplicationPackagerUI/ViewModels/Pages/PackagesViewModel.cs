@@ -238,6 +238,8 @@ public partial class PackagesViewModel : ObservableObject
     public void ForgetSiteResults()
     {
         ClearSiteResults(Packagers ?? []);
+        // The answer of the site that is left proves nothing about the next one.
+        if (MecmConnectionStatus is "Connected" or "Failed") MecmConnectionStatus = "Unknown";
         _lastCheckResult = [];
         ExportCheckResultsCommand.NotifyCanExecuteChanged();
     }
@@ -926,6 +928,9 @@ public partial class PackagesViewModel : ObservableObject
             new SymbolIcon(SymbolRegular.Warning24), TimeSpan.FromSeconds(8));
     }
 
+    /// <summary>The site that a query asks now. A save during a query changes it, and that answer is then of another site.</summary>
+    private string? QueriedSite() => _settingsService is { } settings ? SiteKeyOf(settings.Load()) : null;
+
     /// <summary>
     /// The connection state after a query of the site that a run made. An answer proves the connection. A failure that says the site
     /// cannot be reached reads Failed. After any other failure nothing is proven, so an earlier "connected" does not stay.
@@ -1088,8 +1093,9 @@ public partial class PackagesViewModel : ObservableObject
                 {
                     _inventory.BeginOperation(new InventoryOperation(operationId, "CheckEnvironment", p.Uid,
                         ApplicationInventoryProjection.ReferenceFor(p), environment.Key, startedAt));
+                    var askedSite = QueriedSite();
                     var result = await _mecmQueryService.QueryVersionAsync(p.CMName, _operationCts.Token, p.ArpName);
-                    if (!_operationCts.IsCancellationRequested) NoteSiteQuery(result);
+                    if (!_operationCts.IsCancellationRequested && QueriedSite() == askedSite) NoteSiteQuery(result);
 
                     // A query that never reached an answer establishes nothing, so the last
                     // known version stays put rather than being cleared as an absence.
