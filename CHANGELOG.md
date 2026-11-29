@@ -11,6 +11,8 @@
 - Restyle One Click, the Workbench, Add from web, ConfigMgr settings, Application Settings and Deployment Helper.
 - Move the administrative comment into the publish review and the One Click plan.
 - Keep a failed row checked after a publish or a stage.
+- Stage an application that has no stage when you publish it, and publish nothing of one that does not stage.
+- Ask before Setup closes with unsaved changes.
 - Show a shorter column set on a new install; the Columns menu holds every column.
 
 ### Added
