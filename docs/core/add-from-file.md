@@ -126,7 +126,7 @@ The tooltip of a marker names the source of the value. A value with **Predicted,
 
 The installer stays where you chose it. The page does not copy it. Later:
 
-- **Check Latest** shows the reviewed version. It sends no request.
+- **Check latest** shows the reviewed version. It sends no request.
 - **Stage** checks that the file exists and has the saved SHA-256. It then copies the file into the staging folder and checks the hash of the copy.
 - A file that is moved, deleted or changed fails the stage. The message gives the path and the step to take. See [Troubleshooting](#troubleshooting).
 

@@ -38,7 +38,7 @@ The app never exports a private key. A private key never reaches profiles, manif
 6. Select the **Sign** switches for the categories to sign.
 7. Optional: select the **Require** switches.
 8. Select **Test signing configuration**. The app signs and verifies a temporary file with the selected certificate. It publishes nothing and saves nothing. Review the result under the button.
-9. Select **Save Settings**.
+9. Select **Save settings**.
 10. Stage the applications again. Staged content from before the change keeps its old signature state.
 
 ![The Script Signing section of Settings](../images/core-script-signing-settings.png)
@@ -73,7 +73,7 @@ Signed scripts reach the targets like this:
 - ConfigMgr imports a signed detection script from its file, so the signature bytes stay intact. A required deployment signature is checked again at publish.
 - Intune sets `enforceSignatureCheck` on a PowerShell detection rule when the detection script is signed or when a valid detection signature is required.
 
-The staged `stage-manifest.json` records the signing result for each category. The plan on **Review & build** in the [Workbench](workbench.md) shows the signing line, for example `Signing : off; no script is signed in this build`.
+The staged `stage-manifest.json` records the signing result for each category. The plan on **Review and build** in the [Workbench](workbench.md) shows the signing line, for example `Signing : off; no script is signed in this build`.
 
 ## Options and settings
 

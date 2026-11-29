@@ -41,8 +41,8 @@ public partial class PackagesViewModel
                 SiteLine = siteLine,
                 SiteCode = settings.SiteCode ?? "",
                 RunNote = DateTime.Now.ToString("d MMM yyyy, HH:mm", System.Globalization.CultureInfo.InvariantCulture),
-                Versions = rows.Select(r => (r.Result.Uid, Row: Packagers.FirstOrDefault(p => p.Uid == r.Result.Uid)))
-                    .Where(x => x.Row is not null).GroupBy(x => x.Uid).ToDictionary(g => g.Key, g => g.First().Row!.LatestVersion),
+                Versions = rows.GroupBy(r => r.Result.Uid).ToDictionary(g => g.Key, g => ResultVersion(g.First().Result,
+                    Packagers.FirstOrDefault(p => p.Uid == g.Key)?.LatestVersion, severalSystems: systems.Count > 1)),
                 RowOf = uid => build.Rows.FirstOrDefault(p => p.Uid == uid) ?? Packagers.FirstOrDefault(p => p.Uid == uid),
                 SystemNames = new Dictionary<string, string> { [ApplicationPackagerEngine.Models.OneClickDestinations.Wsus] = settings.Wsus.ServerName ?? "" },
                 ReportPath = report,
@@ -68,6 +68,16 @@ public partial class PackagesViewModel
             // The row stays checked while any of its systems failed.
             row.IsSelected = cells.Any(c => c.Kind == PublishDestinationKind.Failed);
         }
+    }
+
+    /// <summary>
+    /// The version column of the results. With one system its header is "Version": the version of the publish. With several it is "Latest
+    /// version": the one of the grid row. Each takes the other when it has none, as for a row that was never checked.
+    /// </summary>
+    public static string ResultVersion(PublishRowResult result, string? latest, bool severalSystems)
+    {
+        var (first, other) = severalSystems ? (latest, result.Version) : (result.Version, latest);
+        return !string.IsNullOrWhiteSpace(first) ? first : other ?? "";
     }
 
     /// <summary>
@@ -105,7 +115,7 @@ public partial class PackagesViewModel
         }
     }
 
-    /// <summary>The folder of the Publish All run reports.</summary>
+    /// <summary>The folder of the publish run reports.</summary>
     public static string PublishReportFolder => ApplicationPackagerEngine.Services.PublishReportWriter.Folder(LogDir);
 
     /// <summary>The application that Review failed application asked for; the page selects it when the publish ends.</summary>
@@ -131,7 +141,7 @@ public partial class PackagesViewModel
             if (build.ReadBuild?.Invoke().Failure is { } gone) return gone;
             var now = build.ReadBuild?.Invoke().Version ?? build.SealedVersion ?? VersionOf(p);
             return string.Equals(now, version, StringComparison.Ordinal) ? null
-                : $"The failed publish was of version {version}, and the version is now {(now.Length > 0 ? now : "unknown")}. Use Publish All to review it.";
+                : $"The failed publish was of version {version}, and the version is now {(now.Length > 0 ? now : "unknown")}. Select Review publish to review it.";
         }
 
         IsOperationRunning = true;

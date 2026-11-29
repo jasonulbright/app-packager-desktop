@@ -17,7 +17,7 @@ public sealed record PublishRowRun(PublishRowResult Result, PackagerExecutionRes
 }
 
 /// <summary>
-/// One row of a Publish All run for any of the seven targets. ConfigMgr and Intune run through
+/// One row of a publish run for any of the seven targets. ConfigMgr and Intune run through
 /// one package call, in the order of the package path; WSUS then runs through its own publish,
 /// the order One Click uses. A destination that fails does not stop the next one: each leaves its
 /// own cell, and what already reached a destination stays published. A cancelled run stops

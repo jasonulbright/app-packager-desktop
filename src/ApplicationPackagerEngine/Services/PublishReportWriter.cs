@@ -5,7 +5,7 @@ using ApplicationPackagerEngine.Models;
 
 namespace ApplicationPackagerEngine.Services;
 
-/// <summary>The report of a Publish All run, as Markdown and JSON: what the run did for each application and system.</summary>
+/// <summary>The report of a publish run, as Markdown and JSON: what the run did for each application and system.</summary>
 public static class PublishReportWriter
 {
     public static string Folder(string logFolder) => Path.Combine(logFolder, "PublishReports");
@@ -17,7 +17,7 @@ public static class PublishReportWriter
         Directory.CreateDirectory(folder);
         var stem = Path.Combine(folder, "publish-" + ended.ToString("yyyyMMdd-HHmmss-fff", CultureInfo.InvariantCulture));
         var text = new StringBuilder();
-        text.AppendLine("# Publish All report").AppendLine();
+        text.AppendLine("# Publish report").AppendLine();
         text.AppendLine("- Ended: " + ended.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture));
         if (siteLine.Length > 0) text.AppendLine("- " + siteLine);
         text.AppendLine("- Result: " + headline);

@@ -1255,9 +1255,12 @@ public class PackagerExecutionService(
     public static DeploymentTypeContentOptions ContentOptions(AppSettings settings, Action<string>? onWarning = null) =>
         DeploymentTypeContentOptions.Resolve(settings.ContentFallback, settings.SlowNetworkDeploymentMode, onWarning);
 
+    /// <summary>The variable that gives a PS1 packager the SMS Provider of Settings.</summary>
+    public const string ProviderVariable = "APP_PACKAGER_CM_PROVIDER";
+
     /// <summary>
     /// The PS1 child environment: the workbench bridge when one was prepared, the
-    /// deployment type content options, and the global title mode when no profile set one.
+    /// deployment type content options, the global title mode when no profile set one, and the SMS Provider of Settings.
     /// </summary>
     public static IReadOnlyDictionary<string, string> ChildEnvironment(PackagerChildLaunch? bridge, AppSettings settings)
     {
@@ -1269,6 +1272,9 @@ public class PackagerExecutionService(
             var token = ApplicationTitle.DefaultModeToken(settings.IncludeVersionInTitle, settings.RemoveVersionFromTitle);
             if (token.Length > 0) environment[PackagerChildBridge.TitleModeVariable] = token;
         }
+        // A packager has no site drive on a computer that is not the provider, and it takes no provider parameter. With no provider in
+        // Settings, a variable that the app inherited stays.
+        if (!string.IsNullOrWhiteSpace(settings.ProviderMachine)) environment[ProviderVariable] = settings.ProviderMachine.Trim();
         return environment;
     }
 

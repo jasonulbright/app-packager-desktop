@@ -242,7 +242,7 @@ public sealed class PublishSkipAndMatrixTests : IDisposable
             Results(PublishDestinationKind.Failed));
 
         var text = File.ReadAllText(path);
-        Assert.Contains("# Publish All report", text);
+        Assert.Contains("# Publish report", text);
         Assert.Contains("| Notepad++ | 8.0 | Intune | Failed at content upload | message |", text);
         using var json = JsonDocument.Parse(File.ReadAllText(Path.ChangeExtension(path, ".json")));
         Assert.Equal("Publish completed with issues", json.RootElement.GetProperty("Result").GetString());

@@ -20,7 +20,7 @@ public partial class PackagesViewModel : IOneClickRunner, IPublishActionHost
     /// <summary>The grid status of a ConfigMgr or Intune run row.</summary>
     private static string RowStatus(string target, int exitCode) => PublishRunService.RowStatus(target, exitCode);
 
-    /// <summary>Publish All: the review window first, then the run.</summary>
+    /// <summary>Review publish: the review window first, then the run.</summary>
     private Task PublishAllAsync() => PackageAsync(null, null);
 
     /// <summary>

@@ -31,11 +31,11 @@ public sealed class WorkbenchPublishAllTests
 
         viewModel.ApplyPublishState(Readiness(configMgr: true, intune: true, wsus: false));
         Assert.False(viewModel.PublishAllCommand.CanExecute(null));
-        Assert.StartsWith("Publish All: Intune:", viewModel.PublishAllToolTip);
+        Assert.StartsWith("Review publish: Intune:", viewModel.PublishAllToolTip);
 
         viewModel.ApplyPublishState(Readiness(configMgr: false, intune: false, wsus: false));
         Assert.False(viewModel.PublishAllCommand.CanExecute(null));
-        Assert.StartsWith("Publish All: no system is in use.", viewModel.PublishAllToolTip);
+        Assert.StartsWith("Review publish: no system is in use.", viewModel.PublishAllToolTip);
 
         viewModel.ApplyPublishState(Readiness(configMgr: false, intune: false, wsus: true));
         Assert.True(viewModel.PublishAllCommand.CanExecute(null));

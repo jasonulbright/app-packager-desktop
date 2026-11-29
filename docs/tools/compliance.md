@@ -42,7 +42,7 @@ The grid has the columns `Name`, `Subcategory`, `Severity`, `Status` and `Versio
 2. Select `Deploy`. The page reads the device collections first. Its status text reads "Reading the device collections."
 3. In the dialog `Deploy <entry name>`, read the summary line: "<name> <version>. Creates <n> configuration items and <m> baselines." Fields with `*` are required.
 4. Fill the fields:
-   - `SiteCode` and `SiteServer` come from Settings (`Site Code` and `Site Server / SMS Provider Host`). A field that Settings fills is read-only.
+   - `SiteCode` and `SiteServer` come from Settings (`Site code` and `SMS Provider host`). A field that Settings fills is read-only.
    - A collection field (for example `CollectionName`) takes the name of a device collection. Select `Pick` to choose one. The picker offers custom collections only.
    - The switch `DetectOnly` is on by default. With `DetectOnly` on, clients report compliance and change nothing. The mode text in the dialog reads "Detect only: clients report compliance and change nothing." With `DetectOnly` off, it reads "Remediation is on: clients change the registry values of this entry on every device of the target collections."
    - An entry with a `Needs` list shows each needed collection. If a needed collection does not exist, the dialog shows `Create` for a collection that a shipped builder can create. Otherwise it shows "A required collection is missing. Create it or pick another collection, then deploy."

@@ -13,7 +13,7 @@ This page explains how definitions work. Every field is in [Definition format](.
 - To learn what a row on the App Packager page reads and uses.
 - To add an application: see [Add from web](add-app.md), [Add from file](add-from-file.md), or the steps below.
 - To change a shipped definition: see [Replace a shipped definition](#replace-a-shipped-definition).
-- To find out why **Check Latest** returns an error for a row.
+- To find out why **Check latest** returns an error for a row.
 
 ## Requirements
 
@@ -42,13 +42,13 @@ The `Id` identifies a definition. The comparison ignores case.
 - A user definition with a new `Id` is a custom application.
 - If two user files have the same `Id`, the file that sorts first by name is used.
 
-App Packager Desktop also finds PS1 packager scripts named `package-*.ps1`. It looks in the folder under Settings, Packagers Folder, and in the `Packagers` folder beside the executable. No PS1 packager ships. A JSON definition replaces a PS1 packager with the same application name. The [Catalog](applications.md) marks these rows with the badge `PS1`.
+App Packager Desktop also finds PS1 packager scripts named `package-*.ps1`. It looks in the folder under Settings, Packagers Folder, and in the `Packagers` folder beside the executable. No PS1 packager ships. When **SMS Provider host** is set in Settings, the app passes it to a PS1 packager in the variable `APP_PACKAGER_CM_PROVIDER`. When the setting is empty, the app does not set the variable, and a value that the app inherited stays. A JSON definition replaces a PS1 packager with the same application name. The [Catalog](applications.md) marks these rows with the badge `PS1`.
 
 ## What a definition controls
 
 | Action | Fields it reads |
 |---|---|
-| **Check Latest** | `VersionScraper`, `DisplayVersionOverride` |
+| **Check latest** | `VersionScraper`, `DisplayVersionOverride` |
 | **Check ConfigMgr** | `CMName` |
 | **Discover unmanaged software** | `ArpName`, `ArpVersion`, `ArpArch` |
 | **Check CVEs** | `Cpe`, `SecurityAdvisoryUrl` |
@@ -125,7 +125,7 @@ These counts come from the 327 files.
 3. Do not change the `Id`.
 4. Change the copy in a text editor.
 5. On the App Packager page, select the grid, then press F5.
-6. Check the row and select **Check Latest** to test the version source.
+6. Check the row and select **Check latest** to test the version source.
 
 ### Add a definition by hand
 

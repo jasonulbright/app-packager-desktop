@@ -26,11 +26,11 @@ A publish to Intune builds an `.intunewin` file from the staged content of each 
 1. Open **Settings** and select **Intune** under **Systems in Use**.
 2. In the **Intune** section, enter **Tenant ID** and **Client ID**.
 3. Enter the **Client Secret**. The app stores it encrypted for the current Windows user. If you leave the box empty, the app keeps the saved secret.
-4. Select **Save Settings**.
+4. Select **Save settings**.
 5. Open the **App Packager** page.
-6. Stage the applications that you want to publish.
+6. Optional: stage the applications that you want to publish. The publish stages an application first when it has no stage that the publish can use.
 7. Check the rows to publish.
-8. Select **Publish All**. **Publish All** publishes to every system in use. To publish to Intune only, select **Intune** only under **Systems in Use**. Review the **Review Publish All** window and select **Publish N applications**. See [Publish All](stage-and-publish.md#publish-all).
+8. Select **Review publish**. It publishes to every system in use. To publish to Intune only, select **Intune** only under **Systems in Use**. Check the **Review publish** window and select **Publish N applications**. See [Review publish](stage-and-publish.md#review-publish).
 9. If the dialog **Intune review** opens, read the findings. Select **Continue** to publish. Select **Cancel** to stop the whole run.
 10. Watch the log. A successful row shows `Published`. The log shows `Intune publish: published (app id <id>)`.
 11. Review the **Publish results** window. Select **Done**.
@@ -38,7 +38,7 @@ A publish to Intune builds an `.intunewin` file from the staged content of each 
 
 ![The Intune page of Settings](../images/core-settings-intune-cve.png)
 
-If **Publish All** is disabled, point at it. The tooltip names each system that is not ready. For Intune it reads `Intune: Publish requires Intune credentials. Open Settings, Intune, to configure Tenant ID, Client ID, and Client Secret.` after `Publish All:`.
+If **Review publish** is disabled, point at it. The tooltip names each system that is not ready. For Intune it reads `Intune: Publish requires Intune credentials. Open Settings, Intune, to configure Tenant ID, Client ID, and Client Secret.` after `Review publish:`.
 
 ## What the publish does
 

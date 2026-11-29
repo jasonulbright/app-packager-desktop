@@ -142,14 +142,21 @@ public partial class PublishResultsWindow
         if (result > 0)
         {
             var words = TextColumn(viewModel.IsOneClick ? "Details" : "Result", "Result", result, 200);
-            // A message that is longer than the column wraps, so all of it shows.
+            // A message that is longer than the column wraps. A very long one, such as the log lines of a script, ends in dots after a few
+            // lines, so the row stays on screen with its application and version. The tooltip, the report and the log hold all of it.
             var wrap = new Style(typeof(System.Windows.Controls.TextBlock), words.ElementStyle);
             wrap.Setters.Add(new Setter(System.Windows.Controls.TextBlock.TextWrappingProperty, TextWrapping.Wrap));
+            wrap.Setters.Add(new Setter(System.Windows.Controls.TextBlock.TextTrimmingProperty, TextTrimming.CharacterEllipsis));
+            wrap.Setters.Add(new Setter(FrameworkElement.MaxHeightProperty, ResultTextMaxHeight));
+            wrap.Setters.Add(new Setter(FrameworkElement.ToolTipProperty, new System.Windows.Data.Binding("Result")));
             words.ElementStyle = wrap;
             Matrix.Columns.Add(words);
         }
         Matrix.Resources["ResultSignalText"] = FindResource("SignalText");
     }
+
+    /// <summary>Five lines of the result text.</summary>
+    public const double ResultTextMaxHeight = 96;
 
     private static DataGridLength Star(double weight) => new(weight, DataGridLengthUnitType.Star);
 

@@ -152,7 +152,7 @@ A definition that [Add from file](../core/add-from-file.md) saves has this secti
 |---|---|---|---|
 | `Path` | string | The full path of the installer file that the analysis read. | `""` |
 | `Sha256` | string | The SHA-256 of the file in hexadecimal. The stage refuses a file with another hash. | `""` |
-| `Version` | string | The version that you reviewed. It names the staged folder and fills the version tokens. **Check Latest** shows it. | `""` |
+| `Version` | string | The version that you reviewed. It names the staged folder and fills the version tokens. **Check latest** shows it. | `""` |
 
 A definition stages from this section only when it has no `DownloadUrl`, no `VersionScraper.Url` and no `VersionScraper.DownloadUrlQuery`, and no `LocalSource`.
 

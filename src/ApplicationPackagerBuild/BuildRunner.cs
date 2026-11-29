@@ -350,7 +350,7 @@ public sealed class BuildRunner(
         if (record is null)
             throw new BuildRefusal(_options.Version is null
                 ? WorkbenchBuildLauncher.NoSealedBuildMessage
-                : $"No sealed build of version '{_options.Version}' exists for this profile. Stage it first; Package consumes an exact build id, not the newest manifest on disk.");
+                : $"No sealed build of version '{_options.Version}' exists for this profile. Stage it first. A publish takes an exact build id, not the newest manifest on disk.");
 
         var buildId = WorkbenchJson.Get(record, "BuildId").Text ?? "";
         RefuseTimingOverride(buildId, record["Timing"]?.Deserialize<StageTiming>());

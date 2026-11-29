@@ -56,7 +56,7 @@ public static class PackagesDetail
         return days <= 0 ? $"Checked today, {when}." : $"Checked {days} {(days == 1 ? "day" : "days")} ago, {when}.";
     }
 
-    /// <summary>"ConfigMgr \u00b7 Site MCM. Intune and WSUS are off." The systems that Publish All reaches, and the ones that are off.</summary>
+    /// <summary>"ConfigMgr \u00b7 Site MCM. Intune and WSUS are off." The systems that a publish reaches, and the ones that are off.</summary>
     public static string PublishingText(SystemsInUse? systems, string? siteCode)
     {
         var set = ScopeText.SetOf(systems);

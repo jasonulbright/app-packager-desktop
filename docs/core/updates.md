@@ -29,7 +29,7 @@ BLUF: App Packager Desktop checks GitHub for a newer release. It downloads the s
 
 - At start, the app checks once in the background. The check never blocks the app.
 - When a newer release exists, the update window opens once. When no newer release exists, nothing shows. When the computer is offline or GitHub limits the check, nothing shows.
-- Clear **Check for a new version when the app starts** in **Settings**, **Updates**, and select **Save Settings**, to turn the startup check off. **Check for updates** always works.
+- Clear **Check for a new version when the app starts** in **Settings**, **Updates**, and select **Save settings**, to turn the startup check off. **Check for updates** always works.
 
 ## What the app checks before it offers the installer
 

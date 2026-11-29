@@ -4,7 +4,7 @@ The Settings page holds the settings of App Packager Desktop. This page describe
 
 ## What it does
 
-The Settings page sets the systems in use, the connection details, the publish options and the signing policy. It stores them in `settings.json` in the data folder `%LOCALAPPDATA%\AppPackager`. The Sidebar page applies at once, and so does the **Columns** choice of the Application Settings page. Every other setting is stored when you select **Save Settings**.
+The Settings page sets the systems in use, the connection details, the publish options and the signing policy. It stores them in `settings.json` in the data folder `%LOCALAPPDATA%\AppPackager`. The Sidebar page applies at once, and so does the **Columns** choice of the Application Settings page. Every other setting is stored when you select **Save settings**.
 
 ## When to use it
 
@@ -18,19 +18,21 @@ Use the page to finish or change the setup, for example when a site, share, cert
 
 1. Select **Settings**, the last entry of the sidebar.
 2. Change the values in the sections below.
-3. Review the line below the list of pages. It reads **Unsaved changes** when the page holds an edit that is not saved, and **No unsaved changes** when it holds none. A value that you change back reads as saved. When **Save Settings** cannot store a value as you typed it, for example a port that is not valid, the line keeps **Unsaved changes**.
-4. Select **Save Settings** in the page header, at the top right. The snackbar shows "Settings saved."
+3. Review the line below the list of pages. It reads **Unsaved changes** when the page holds an edit that is not saved, and **No unsaved changes** when it holds none. A value that you change back reads as saved. When **Save settings** cannot store a value as you typed it, for example a port that is not valid, the line keeps **Unsaved changes**.
+4. Select **Save settings** in the page header, at the top right. The snackbar shows "Settings saved."
 5. To discard unsaved edits, select **Discard changes** next to it. The button reloads every setting on the page from the saved settings.
 
 ![The General page of Settings, with the tree of pages at the left](../images/core-settings-top.png)
 
-The theme choice **Dark Theme** or **Light Theme** is at the top of the page. The window changes at once when you select a theme. **Save Settings** stores the choice. The default theme is **Dark Theme**.
+The theme choice **Dark Theme** or **Light Theme** is on the **General** page, under **Appearance**. The window changes at once when you select a theme. **Save settings** stores the choice. The default theme is **Dark Theme**.
+
+The **General** page also has the groups **Updates**, **Setup**, **Organization** and **Import**. Under **Setup**, the button **Setup checklist** opens the setup checklist beside the grid of the App Packager page.
 
 ## Options and settings of this page
 
 ### Search settings
 
-The box **Search settings** is above the list of pages. It finds pages and the fields on every page.
+To show the box **Search settings** above the list of pages, press Ctrl+F, or right-click the list and select **Search settings**. The box finds pages and the fields on every page.
 
 1. Type one or more words. The results show in place of the list of pages. Each result shows the name of the page or field, and then the path of its page, for example `Use SSL   -   Connections > WSUS`.
 2. To open a result, select it with the mouse. You can also press **Enter** in the box to open the first result. Or press the **Down** arrow, use the arrow keys, and press **Enter**.
@@ -47,13 +49,13 @@ A search changes no setting.
 
 ### Sidebar
 
-Each entry has a check box, a **Move up** button and a **Move down** button. **Reset sidebar** restores the default order and shows every entry. These changes apply at once. **Save Settings** is not necessary. The entries are in two groups, the first group and **TOOLS**. An entry moves only inside its group. **App Packager** stays first and cannot be hidden.
+Each entry has a check box, a **Move up** button and a **Move down** button. **Reset sidebar** restores the default order and shows every entry. These changes apply at once. **Save settings** is not necessary. The entries are in two groups, the first group and **TOOLS**. An entry moves only inside its group. **App Packager** stays first and cannot be hidden.
 
 ### Updates
 
 | Control | Default | Effect |
 |---|---|---|
-| **Check for a new version when the app starts** | On | The app asks GitHub for the latest release once at start. A newer version opens the update window. Select **Save Settings** to store the choice. |
+| **Check for a new version when the app starts** | On | The app asks GitHub for the latest release once at start. A newer version opens the update window. Select **Save settings** to store the choice. |
 | **Check for updates** | - | Opens the update window and checks at once. See [Updates](updates.md). |
 
 ### Organization
@@ -66,28 +68,28 @@ Each entry has a check box, a **Move up** button and a **Move down** button. **R
 
 | Control | Default | Effect |
 |---|---|---|
-| **ConfigMgr** | Selected | Enables **Check ConfigMgr**. **Publish All** publishes to ConfigMgr. |
-| **Intune** | Cleared | **Publish All** publishes to Intune. |
-| **WSUS** | Cleared | **Publish All** publishes to WSUS. The **WSUS Updates** entry of the sidebar is for this system. |
+| **ConfigMgr** | Selected | Enables **Check ConfigMgr**. **Review publish** publishes to ConfigMgr. |
+| **Intune** | Cleared | **Review publish** publishes to Intune. |
+| **WSUS** | Cleared | **Review publish** publishes to WSUS. The **WSUS Updates** entry of the sidebar is for this system. |
 
-ConfigMgr is selected at first. The three systems are independent, and each one is optional. Clear **ConfigMgr** and select **Intune**, **WSUS** or both to publish with no ConfigMgr site, console or file share. **Publish All** publishes to every system in use. It does not publish to a system that is not in use. It is disabled when no system is in use, or when a system in use is not ready. A settings file that has no systems value infers Intune from a stored tenant ID and WSUS from a stored server name.
+ConfigMgr is selected at first. The three systems are independent, and each one is optional. Clear **ConfigMgr** and select **Intune**, **WSUS** or both to publish with no ConfigMgr site, console or file share. **Review publish** publishes to every system in use. It does not publish to a system that is not in use. It is disabled when no system is in use, or when a system in use is not ready. A settings file that has no systems value infers Intune from a stored tenant ID and WSUS from a stored server name.
 
 ### ConfigMgr
 
-The page heading is **ConfigMgr Connection**. A signal beside the heading shows the saved site and the last connection test, for example `Connected to Site <code>`, `Connection to Site <code> failed`, `Testing the connection to Site <code>`, `Site <code>: connection not tested`, `ConfigMgr not configured` or `ConfigMgr off`. The signal does not test the text that you type.
+The page heading is **ConfigMgr connection**. A signal beside the heading shows the saved site and the last connection test, for example `Connected to Site <code>`, `Connection to Site <code> failed`, `Testing the connection to Site <code>`, `Site <code>: connection not tested`, `ConfigMgr not configured` or `ConfigMgr off`. The signal does not test the text that you type.
 
-The page has the groups **Site** and **Discover Unmanaged Software**. Below them, a note says `Change which systems appear in the publish plan in Systems in Use.` The button **Open Systems in Use** opens that page. These settings apply to ConfigMgr only. A run that does not publish to ConfigMgr does not read them. The settings of this page are kept for each site: see [Sites](sites.md).
+The page has the groups **Site** and **Discover unmanaged software**. Below them, a note says `Change which systems appear in the publish plan in Systems in use.` The link **Systems in use** in the note opens that page. These settings apply to ConfigMgr only. A run that does not publish to ConfigMgr does not read them. The settings of this page are kept for each site: see [Sites](sites.md).
 
 | Control | Default | Effect |
 |---|---|---|
-| **Site Code** | `MCM` | The site for every ConfigMgr step. Replace the default with your site code. This box shows the site code of the active site. Another code switches to that site when you save: see [Sites](sites.md). |
-| **Site Server / SMS Provider Host** | Empty | The host that the CMSite drive connects to. Empty means this computer. Leave it empty only when this computer is the SMS Provider. |
-| **File Share Root (UNC)** | `\\fileserver\sccm$` | The root of the content share. Content goes under `Applications`. |
+| **Site code** | `MCM` | The site for every ConfigMgr step. Replace the default with your site code. This box shows the site code of the active site. Another code switches to that site when you save: see [Sites](sites.md). |
+| **SMS Provider host** | Empty | The host that the CMSite drive connects to. Empty means this computer. Leave it empty only when this computer is the SMS Provider. |
+| **Content share root (UNC)** | `\\fileserver\sccm$` | The root of the content share. Content goes under `Applications`. |
 | **Discovery SQL Server** | Empty | The SQL Server instance of the site database. Empty means the value from the SMS Provider. Windows authentication only. |
-| **Discovery Database** | Empty | The database name. Empty means `CM_` and the site code. |
-| **Encrypt the connection**, **Trust server certificate**, **Test connection** | Cleared | The connection to the site database. See [Discover unmanaged software](discover-unmanaged-software.md). |
+| **Discovery database** | Empty | The database name. Empty means `CM_` and the site code. |
+| **Encrypt the connection**, **Trust server certificate**, **Test connection** | Cleared | The connection to the site database. To show them, right-click the group and select **Discovery connection options**. They also show after a scan or a test, and while one of the two check boxes is selected. See [Discover unmanaged software](discover-unmanaged-software.md). |
 | **Discover not selected**, **Discover all** | Not applicable | Scan the site inventory for applications that the catalog can package. **Discover not selected** scans only the applications that are cleared in the Catalog and were not dismissed. **Discover all** scans every application. A scan changes nothing until you choose in the prompt. The setup checklist also offers the scan. |
-| **Not offered by Discover**, **Clear list** | Empty list | Applications that Discover unmanaged software no longer offers. **Clear list** takes effect on **Save Settings**. |
+| **Not offered by Discover**, **Clear list** | Empty list | Applications that Discover unmanaged software no longer offers. **Clear list** takes effect on **Save settings**. |
 
 ![The ConfigMgr page of Settings](../images/core-settings-configmgr.png)
 
@@ -118,20 +120,20 @@ The controls for the test deployment are disabled until **Distribute content aft
 
 ### Application Settings
 
-This page holds the defaults for all applications, and one grid with the settings of each application. The signal **Applies to new publishes** is beside the heading. The group **Defaults** holds the three default values, with a help text under each, and a warning: `Replace and uninstall needs the ConfigMgr version rule Exact. A publish with Minimum and Replace and uninstall is refused. Intune supersedence is not available.` The group **Application Overrides** holds the bulk row and the grid. The grid fills the height of the page. The grid replaces the Deployment Conditions page of earlier versions: it lists every application of the App Packager page, and every column is a setting that the package run uses.
+This page holds the defaults for all applications, and one grid with the settings of each application. The signal **Applies to new publishes** is beside the heading. The group **Defaults** holds the three default values, with a help text under each, and a warning: `Replace and uninstall requires Exact. Intune supersedence is unavailable in APD.` The tooltip of the warning says that a publish with **Minimum** and **Replace and uninstall** is refused. The group **Overrides by application** holds the bulk edit row and the grid. The grid fills the height of the page. The grid replaces the Deployment Conditions page of earlier versions: it lists every application of the App Packager page, and every column is a setting that the package run uses.
 
 ![Settings, Application Settings: the grid with the bulk bar](../images/core-settings-application-settings.png)
 
 | Control | Default | Effect |
 |---|---|---|
-| **Version rule, ConfigMgr**, **Version rule, Intune** | **Minimum** | The operator of the version clause of the detection that is published. **Minimum** is this version or newer. **Exact** is this version only. See [Publish to ConfigMgr](publish-to-configmgr.md). |
-| **Supersedence mode, ConfigMgr** | **Off** | The default for every application: **Off**, **Replace** or **Replace and uninstall**. An application that has no setting of its own follows it. |
+| **ConfigMgr version rule**, **Intune version rule** | **Minimum** | The operator of the version clause of the detection that is published. **Minimum** is this version or newer. **Exact** is this version only. See [Publish to ConfigMgr](publish-to-configmgr.md). |
+| **ConfigMgr supersedence** | **Off** | The default for every application: **Off**, **Replace** or **Replace and uninstall**. An application that has no setting of its own follows it. |
 
-The grid has one row for each application. **Columns** lists every setting that the grid can show; the first five are on at the start, and the others are one click away. The app saves the column choice, the column order, the widths that you set and the sort at once. **Save Settings** is not necessary for them. A setting that does not apply to an application is greyed out, and its tooltip says why. The line under the grid shows the help of the field that has the keyboard focus, or why it is unavailable. It is never ignored without a sign.
+The grid has one row for each application. **Columns** lists every setting that the grid can show; the first five are on at the start, and the others are one click away. The app saves the column choice, the column order, the widths that you set and the sort at once. **Save settings** is not necessary for them. A setting that does not apply to an application is greyed out, and its tooltip says why. The line under the grid shows the help of the field that has the keyboard focus, or why it is unavailable. It is never ignored without a sign.
 
 | Column | Choices | Effect |
 |---|---|---|
-| **Check** | Checked or not | Marks the application for the bulk bar. |
+| **Check** | Checked or not | Marks the application for **Bulk edit**. |
 | **Application**, **Vendor** | Not applicable | The application. The grid sorts by name. |
 | **Architecture** | **Packager default**, **x64 only**, **ARM64 only**, **x64 and ARM64** | The architecture of the package. The choice is offered only for an application that has an architecture choice (a second installer for another architecture). An application with one architecture shows it, for example **x64 (fixed)**. **x64 only** and **ARM64 only** add a requirement to the deployment type. **x64 and ARM64** makes one deployment type for each architecture. |
 | **Install scope** | **Installer default**, **System**, **User** | **System** installs for all users. **User** installs for the signed-in user, and the install command, the uninstall command and the detection follow. The choice is offered only for an installer that supports both. |
@@ -152,9 +154,9 @@ The grid has one row for each application. **Columns** lists every setting that 
 | **Check interval (days)** | Number | How many days a fresh check stays valid. Empty uses the default interval. |
 | **Publish to ConfigMgr**, **Publish to Intune**, **Publish to WSUS** | **Follow the default**, **Yes**, **No** | The destinations of the application in One Click. **Follow the default** uses the One Click default destinations. WSUS is greyed out for an application that WSUS cannot publish. |
 
-**Bulk edit** sets one column for several applications. Choose the column, the value and the applications, then select **Apply**. The applications are the **Checked applications**, the **Filtered applications** (the rows that the search box shows: type part of a name or of a vendor) or **All applications**. The first value of a column returns the application to its default. **Reset all overrides** returns every column of every application to its default. **Check all**, **Check none** and **Refresh list** manage the list. An application that a setting does not apply to keeps its value when the bulk bar sets that column.
+**Bulk edit** sets one column for several applications. Choose the column, the value and the applications, then select **Apply**. The applications are the **Checked applications**, the **Filtered applications** (the rows that the search box shows: type part of a name or of a vendor) or **All applications**. The first value of a column returns the application to its default. **Reset all overrides** returns every column of every application to its default. The box **Search applications** filters the grid. **Check all**, **Check none** and **Refresh list** manage the list. `<N> checked` gives the number of checked rows. An application that a setting does not apply to keeps its value when **Bulk edit** sets that column.
 
-The overrides and the defaults of this page are written on **Save Settings**. A package run reads the distribution point group and the test collection of the application first, and the settings of the Post Packaging page when the application has none. They are stored in the keys that the package run reads: `Supersedence.Mode`, `Supersedence.TitleOverrides` (the mode and the version rule of an application) `DeploymentConditions` (package source, install scope, version in title, network and network split of an application, keyed by the definition identifier), `CommandOverrides` (the install and uninstall commands) `DistributionOverrides` (the distribution point group and the test collection of an application), and the One Click keys (`OneClick.TrackedApplications`, `OneClick.CadenceOverrides`, `OneClick.Destinations`). A value that an earlier version stored still shows in its cell. The runtime, reboot and requirement columns write fields of the Workbench profile of the application, with the semantics of the Workbench: an empty value or **Inherit** removes the field so the next level supplies the value, and a value is a custom override. A requirement column writes one requirement operation (**Add**, applies to every deployment type) with the rule id `min-disk-space`, `min-memory` or `min-os-build`. An empty cell removes that operation. When the profile already has an operation with that rule id, the column changes its value and keeps its operation and its applies-to list. Every other operation of the profile stays as it is, also after the next Save Settings. The grid writes the profile that carries the saved conditions (named Migrated) and creates it when it is missing. It becomes the active profile only while the application is on the default profile. When an application uses another profile that you chose, the cell is greyed out and its tooltip names the profile: set the value in the Workbench. Detection, the other requirements and content distribution have no column, because each is a list of rules, not one value: edit them in the Workbench. Nothing here switches supersedence on by itself, and a package run still asks before it applies a supersedence. A Workbench profile that you made for an application outranks the grid for the package source, the install scope and the version in title of that application. See [Workbench](workbench.md).
+The overrides and the defaults of this page are written on **Save settings**. A package run reads the distribution point group and the test collection of the application first, and the settings of the Post Packaging page when the application has none. They are stored in the keys that the package run reads: `Supersedence.Mode`, `Supersedence.TitleOverrides` (the mode and the version rule of an application) `DeploymentConditions` (package source, install scope, version in title, network and network split of an application, keyed by the definition identifier), `CommandOverrides` (the install and uninstall commands) `DistributionOverrides` (the distribution point group and the test collection of an application), and the One Click keys (`OneClick.TrackedApplications`, `OneClick.CadenceOverrides`, `OneClick.Destinations`). A value that an earlier version stored still shows in its cell. The runtime, reboot and requirement columns write fields of the Workbench profile of the application, with the semantics of the Workbench: an empty value or **Inherit** removes the field so the next level supplies the value, and a value is a custom override. A requirement column writes one requirement operation (**Add**, applies to every deployment type) with the rule id `min-disk-space`, `min-memory` or `min-os-build`. An empty cell removes that operation. When the profile already has an operation with that rule id, the column changes its value and keeps its operation and its applies-to list. Every other operation of the profile stays as it is, also after the next Save settings. The grid writes the profile that carries the saved conditions (named Migrated) and creates it when it is missing. It becomes the active profile only while the application is on the default profile. When an application uses another profile that you chose, the cell is greyed out and its tooltip names the profile: set the value in the Workbench. Detection, the other requirements and content distribution have no column, because each is a list of rules, not one value: edit them in the Workbench. Nothing here switches supersedence on by itself, and a package run still asks before it applies a supersedence. A Workbench profile that you made for an application outranks the grid for the package source, the install scope and the version in title of that application. See [Workbench](workbench.md).
 
 ### One Click
 
@@ -180,13 +182,15 @@ See [One Click](one-click.md). The page has **Action on update** (**Report only*
 
 ### Intune and CVE Lookup
 
+The Intune fields are on the page **Intune**. The NVD fields are on the page **CVE Lookup**.
+
 | Control | Effect |
 |---|---|
 | **Tenant ID**, **Client ID** | The Entra app registration. The application permission `DeviceManagementApps.ReadWrite.All` must have admin consent. |
 | **Client Secret** | Stored encrypted for the current Windows user. An empty box keeps the saved secret. |
 | **Minimum Windows release** | The oldest Windows release that an Intune app is offered to. Every Intune app that is published gets it. Default: `Windows10_21H2`, which every app got before the setting existed. The setting changes nothing in Intune by itself. The next publish of an app sends the new value, also for an app that is already in Intune, and devices below that release then no longer get the app. |
 | **NVD API key** | Stored encrypted for the current Windows user. An empty box keeps the saved key. Without a saved key, the `NVD_API_KEY` variable is used. |
-| **Remove the saved key on Save** | Deletes the saved key when you select **Save Settings**. |
+| **Remove the saved key on Save** | Deletes the saved key when you select **Save settings**. |
 | **Look up CVEs after Check ConfigMgr** | Cleared at first. Runs the CVE lookup after **Check ConfigMgr**. |
 
 ![The Intune page of Settings](../images/core-settings-intune-cve.png)
@@ -219,14 +223,14 @@ The section has three **Sign** check boxes and three **Require valid ... signatu
 | **Maximum Runtime (mins)** | 30 | Range 15 to 720. The site refuses other values. |
 | **Fallback DPs** | **Allow - use the site default boundary group** | The other choice is **Deny - current and neighbor groups only**. |
 | **Neighbor/default DP** | **Download content and install** | The other choice is **Do not download content**. |
-| **Include version in application name** | Cleared | One ConfigMgr application for each release. Existing applications are not renamed. |
+| **Include version in application name** | Cleared | One ConfigMgr application for each release. Existing applications are not renamed. This box and the next one are on the page **Application Title**. |
 | **Remove version from application name** | Cleared | Available while the first box is cleared. |
 
-A choice in the Workbench overrides the title choices. The two content options apply to deployment types that later Package runs create.
+The page **Application Title** also has **Add the architecture to application names**. A choice in the Workbench overrides the title choices. The two content options apply to deployment types that later Package runs create.
 
 ### M365 Apps, Install Parameters and sources
 
-- **M365 Apps - Channel**: **Monthly Enterprise Channel** (default), **Current Channel** or **Semi-Annual Enterprise Channel (kiosk)**.
+- **M365 Apps** page, the channel list: **Monthly Enterprise Channel** (default), **Current Channel** or **Semi-Annual Enterprise Channel (kiosk)**.
 - **Install Parameters**: **Skip the review dialog before staging and use the saved values** (cleared at first). Each application with install parameters has an expander. An application marked for review in its definition still shows the dialog.
 - **Local Installer Sources**: one **Browse...** folder for each application whose installer a script cannot download (a vendor sign-in or a bot protection). You put the file in the folder by hand. Stage takes the highest file version in the folder. The installer must carry a valid signature, except where the row says otherwise. See [Installer source folders](#installer-source-folders).
 - **Packager Files**: one **Browse...** file for each file that an installer reads from its folder. The file is copied beside the installer and is never read.
@@ -268,7 +272,7 @@ The section shows the application name, the version, and the text "MIT License. 
 
 ## Limits
 
-- A settings file that cannot be read gives the defaults. Nothing is written to that file until you select **Save Settings**. The save first keeps the unreadable file as `settings.json.unreadable-<timestamp>`.
+- A settings file that cannot be read gives the defaults. Nothing is written to that file until you select **Save settings**. The save first keeps the unreadable file as `settings.json.unreadable-<timestamp>`.
 - A staging root that is still the old default `C:\temp\ap` moves one time to the per-user folder. A notice states this.
 - The setting **Deployment Target** for Intune has no control. It stores the name of the target that matches **Default destinations** on the **One Click** page, for example `IntuneAndWSUS`. The names are in the [command-line build](command-line-build.md#targets) table. If no default destination is selected, the setting keeps `ConfigMgr`, and the saved **Default destinations** decide what a run publishes to. A stored value that is empty takes the saved **Default destinations**. If none are saved, the app uses `ConfigMgr`, the default of this setting, and shows a notice. A value that is not a valid name publishes to no destination, and the log lists the valid names.
 
@@ -276,7 +280,7 @@ The section shows the application name, the version, and the text "MIT License. 
 
 | Message | Cause | Fix |
 |---|---|---|
-| Settings file could not be read: `<path>` (`<reason>`). | `settings.json` is not valid or not readable. | Select **Save Settings** to replace it. The old file is kept. |
+| Settings file could not be read: `<path>` (`<reason>`). | `settings.json` is not valid or not readable. | Select **Save settings** to replace it. The old file is kept. |
 | Staging folder '`<f>`' can be changed by other accounts. | The access list of the staging root allows other accounts to write. | Use a folder that only your account and administrators can write. |
 | The timestamp server URL must begin with http:// or https://. | The **Timestamp server** value is not a URL. | Correct the value. |
 | WSUS server name '`<x>`' is not a host name. | The **WSUS server** value is malformed. | Correct the name. |

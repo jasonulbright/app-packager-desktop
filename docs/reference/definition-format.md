@@ -107,7 +107,7 @@ These fields hold an object or a list. The page [Definition format: sections](de
 
 ## VersionScraper
 
-`VersionScraper` is an object. It tells **Check Latest** where to read the version.
+`VersionScraper` is an object. It tells **Check latest** where to read the version.
 
 | Field | Type | Meaning | Default | Shipped |
 |---|---|---|---|---|
@@ -201,7 +201,7 @@ Example (`aspnethostingbundle10.json`): `{ "View": "32", "DisplayNamePrefix": "M
 ## Limits
 
 - This page lists the fields that the definition model has. A field that the model does not have is ignored.
-- A field value is not validated when App Packager Desktop loads the file. An invalid value shows as an error at **Check Latest** or at **Stage**.
+- A field value is not validated when App Packager Desktop loads the file. An invalid value shows as an error at **Check latest** or at **Stage**.
 - The 25 second and 12 hop defaults are values in the code.
 
 ## Troubleshooting

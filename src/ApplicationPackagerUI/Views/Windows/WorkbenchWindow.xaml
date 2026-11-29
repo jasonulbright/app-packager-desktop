@@ -153,7 +153,7 @@
                             <TextBlock Text="Build" FontWeight="Bold" VerticalAlignment="Center" Margin="8,0,0,0" Foreground="{DynamicResource MkTextBrush}" />
                             <ComboBox x:Name="cboBuild" Width="155" Height="35" Margin="8,0,0,0" AutomationProperties.Name="Build" AutomationProperties.HelpText="Sealed builds for this application and profile. A publish uses the selected build."
                                       ItemsSource="{Binding Builds}" SelectedItem="{Binding SelectedBuild}" mk:Mk.Placeholder="No sealed builds"
-                                      ToolTip="Sealed builds for this application and profile. Package consumes the selected build." />
+                                      ToolTip="Sealed builds for this application and profile. Review publish takes the selected build." />
                         </StackPanel>
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="Application" FontWeight="Bold" VerticalAlignment="Center" Foreground="{DynamicResource MkTextBrush}" />

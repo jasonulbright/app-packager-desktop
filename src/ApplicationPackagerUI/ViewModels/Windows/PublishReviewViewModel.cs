@@ -35,7 +35,7 @@ public sealed record PublishReviewRow(string Application, string Version, string
 }
 
 /// <summary>
-/// The publish review window (overhaul V1, phase 5a): what Publish All will write for the checked applications, the comment of the run, and the
+/// The publish review window (overhaul V1, phase 5a): what the publish will write for the checked applications, the comment of the run, and the
 /// button that starts it. Back closes the window and nothing runs. The comment moves here from a dialog that asked after the click.
 /// </summary>
 public partial class PublishReviewViewModel : ObservableObject
@@ -344,7 +344,7 @@ public partial class PublishReviewViewModel : ObservableObject
 
     public string ScopeText => Plan.RetryDestination.Length > 0
         ? $"Retry of a failed destination: {Plan.RetryDestination} only."
-        : "Publish All: " + ApplicationPackagerEngine.Models.ScopeText.For(
+        : "Review publish: " + ApplicationPackagerEngine.Models.ScopeText.For(
             new DestinationSet(Plan.Systems.Contains(OneClickDestinations.ConfigMgr), Plan.Systems.Contains(OneClickDestinations.Wsus),
                 Plan.Systems.Contains(OneClickDestinations.Intune)), ScopeSource.SystemsInUse, Plan.SiteCode);
 

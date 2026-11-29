@@ -1135,7 +1135,7 @@ public partial class WorkbenchWindowViewModel : ObservableObject
     [RelayCommand]
     private Task StageAsync() => RunAsync(WorkbenchBuildOperation.Stage, null);
 
-    // The one publish button of the footer (D-47): the same enabled state and systems as Publish All of the App Packager page.
+    // The one publish button of the footer (D-47): the same enabled state and systems as Review publish of the App Packager page.
     [ObservableProperty] [NotifyCanExecuteChangedFor(nameof(PublishAllCommand))] private bool _canPublishAll = true;
     [ObservableProperty] private string _publishAllToolTip = "Publish the selected build to the systems in Settings, Systems in Use.";
 
@@ -1158,7 +1158,7 @@ public partial class WorkbenchWindowViewModel : ObservableObject
         if (!state.Enabled)
         {
             ApplyPublishState(readiness);
-            if (Prompts is not null) await Prompts.InfoAsync("Publish All", state.ToolTip);
+            if (Prompts is not null) await Prompts.InfoAsync("Review publish", state.ToolTip);
             return;
         }
         await RunAsync(WorkbenchBuildOperation.Package, state.Target);
@@ -1225,7 +1225,7 @@ public partial class WorkbenchWindowViewModel : ObservableObject
 
     public static string LostBuildMessage(string chosenBuild) =>
         $"The build {chosenBuild} that you chose is not a build of the saved profile. Nothing was published. "
-        + "Stage the profile, or select a build, and then select Publish All again.";
+        + "Stage the profile, or select a build, and then select Review publish again.";
 
     /// <summary>The stage manifest of the selected sealed build; null when none is selected or it cannot be read.</summary>
     private StageManifest? SelectedStageManifest()

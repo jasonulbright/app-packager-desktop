@@ -64,7 +64,7 @@ These messages come from `AppPackagerBuild.exe`. See [Command-line build](../cor
 | --version does not apply to staging a definition: a definition stages its latest version. Use --version with --package alone to publish the sealed build of that version. | `--version` with `--stage` on a definition. | Do as the message says. |
 | <app> stages from a local installer folder, and no folder exists for it: pass --local-source-folder <folder>, or set the folder in Settings. | The definition has a local source and no folder is set. | Do as the message says. |
 | No definition or packager script for application '<id>' under <searched>. | The application ID is unknown. | The code names no fix. Check the ID. |
-| No sealed build of version '<v>' exists for this profile. Stage it first; Package consumes an exact build id, not the newest manifest on disk. | `--package --version` with no sealed build. | Stage the version first. |
+| No sealed build of version '<v>' exists for this profile. Stage it first. A publish takes an exact build id, not the newest manifest on disk. | `--package --version` with no sealed build. | Stage the version first. |
 | No WSUS server: pass --wsus-server or set the server in Settings, WSUS. | A WSUS target has no server. | Do as the message says. |
 | WSUS publishing is unavailable: <reason> | The WSUS administration API was not found. | The code names no fix. The reason text comes from the probe. |
 | --estimated-minutes and --maximum-minutes do not apply to build <id>: its sealed manifest records ... Stage with them, or leave them out. | Run overrides were given for a package of a sealed build. | Do as the message says. |
@@ -89,7 +89,7 @@ See [App Packager page](../core/packages.md) and [Stage and publish](../core/sta
 | SiteCode is required. Open Settings. | App Packager page log, `Check ConfigMgr` | The site code is empty. | Do as the message says. |
 | Could not connect to site <code>. Check Settings and ensure the Configuration Manager console is available. | App Packager page log | The connection test at launch failed. A log line `ConfigMgr: Connection failed - <reason>` gives the reason. | Do as the message says. |
 | Stage: DownloadRoot is not configured. Open Settings. | App Packager page log | A stage of an installer drop or of a bring-your-own application ran with no download root. | Do as the message says. |
-| Not found in ConfigMgr | Status column | The site has no application with that title. | None. This is a status, not a failure. |
+| Absent from ConfigMgr | Status column | The site has no application with that title. | None. This is a status, not a failure. |
 | Application name is required. | Installer drop dialog | The field is empty. | Fill the field. |
 | Version is required. | Installer drop dialog | The field is empty. | Fill the field. |
 | Install args are required for a non-MSI installer. | Installer drop dialog | A non-MSI drop has no install arguments. | Fill the field. |

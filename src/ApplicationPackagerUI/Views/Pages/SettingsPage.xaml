@@ -320,8 +320,8 @@
             <ScrollViewer x:Name="page_systems" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
                 <StackPanel Margin="0,0,0,8" MaxWidth="960" HorizontalAlignment="Left">
                                 <mk:TrackedText Text="Systems in use" Style="{StaticResource SectionHeader}"
-                                           ToolTip="Publish All on the App Packager page publishes to each system in use. It does not publish to a system that is not in use." />
-                                <TextBlock Text="Publish All on the App Packager page publishes to each system in use. It does not publish to a system that is not in use."
+                                           ToolTip="Review publish on the App Packager page publishes to each system in use. It does not publish to a system that is not in use." />
+                                <TextBlock Text="Review publish on the App Packager page publishes to each system in use. It does not publish to a system that is not in use."
                                            Foreground="{DynamicResource MkMutedBrush}" Margin="0,0,0,8" TextWrapping="Wrap" />
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                                     <CheckBox Content="ConfigMgr" IsChecked="{Binding UseConfigMgr}" Margin="0,0,24,0"
@@ -1251,7 +1251,7 @@
             <ScrollViewer x:Name="page_oneclick" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
                 <StackPanel Margin="0,0,0,8" MaxWidth="960" HorizontalAlignment="Left">
                                 <mk:TrackedText Text="One Click" Style="{StaticResource SectionHeader}" />
-                                <TextBlock Text="One Click opens a plan of the apps you track here, then runs Check (and optionally Stage / Publish) without further prompts. Each row publishes to its own destinations; a row with no box checked is skipped. Rows that keep the default follow it when the default changes. Publish All on the App Packager page does not use these destinations. It publishes to the systems in Settings, Systems in use."
+                                <TextBlock Text="One Click opens a plan of the apps you track here, then runs Check (and optionally Stage / Publish) without further prompts. Each row publishes to its own destinations; a row with no box checked is skipped. Rows that keep the default follow it when the default changes. Review publish on the App Packager page does not use these destinations. It publishes to the systems in Settings, Systems in use."
                                            Foreground="{DynamicResource MkMutedBrush}" Margin="0,0,0,8" TextWrapping="Wrap" />
 
                                 <Grid Margin="0,0,0,8">
@@ -1519,7 +1519,7 @@
                                     <StackPanel>
                                         <TextBlock Foreground="{DynamicResource MkMutedBrush}" TextWrapping="Wrap" Margin="0,0,0,4"
                                                    AutomationProperties.AutomationId="txtAboutDescription"
-                                                   Text="Automated application packaging for ConfigMgr, Intune and WSUS: vendor version checks, silent install wrappers, detection rules, and one Publish All run for the systems in use." />
+                                                   Text="Automated application packaging for ConfigMgr, Intune and WSUS: vendor version checks, silent install wrappers, detection rules, and one publish run for all systems in use." />
                                         <TextBlock Foreground="{DynamicResource MkMutedBrush}" VerticalAlignment="Center" TextWrapping="Wrap">
                                             <Run Text="App Packager Desktop " /><Run Text="{Binding AppVersion, Mode=OneWay}" /><Run Text=" - MIT License. Settings are stored under %LOCALAPPDATA%\AppPackager." />
                                         </TextBlock>

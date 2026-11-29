@@ -152,7 +152,7 @@ pwsh tools\guide-capture\lab-seed\Test-GuideLabData.ps1    # repeat until both "
 
 ## 6. Publish captures
 
-Every publish review is confirmed only when it lists exactly the expected applications and systems, each with an expected action. Else the script selects Back and the image step fails. The checked count must also match before Publish All.
+Every publish review is confirmed only when it lists exactly the expected applications and systems, each with an expected action. Else the script selects Back and the image step fails. The checked count must also match before Review publish.
 
 WSUS precondition for 6.1, 9.2 and 9.3: the WSUS server holds no unexpired update of any version of an application that the run publishes to WSUS (`ZZAPD gsudo` in 6.1; `WizTree` in `grid-publish`; `KeePass`, `-WsusApp`, in `wsus-only`; `CMake`, `-RetryApp`, in `retry`). A new publish supersedes the older updates of the application. Check this in the WSUS Updates window before the run. If there is such an update, do not start the run. The scripts do not check this.
 

@@ -22,7 +22,7 @@ The site cannot change while a check, Stage, publish, ConfigMgr conversion or to
 
 ### What a switch closes and clears
 
-A switch clears the checked rows and the status line of the App Packager page. It reads the publish buttons, the **Publishing** line of the detail pane and the **Publish All** line again. It closes the **One Click**, **CVE**, **Catalog** and ConfigMgr conversion windows. **Export Check ConfigMgr Results** has nothing to export until the next check. Every tool page of the old site goes, with its lists, selections, plans, results and **Undo last change**. The page that shows opens again and reads the new site. An import into the active site does the same.
+A switch clears the checked rows and the line under the grid of the App Packager page. It reads the publish buttons and the **Publishing** line of the detail pane again. It closes the **One Click**, **CVE**, **Catalog** and ConfigMgr conversion windows. **Export Check ConfigMgr Results** has nothing to export until the next check. Every tool page of the old site goes, with its lists, selections, plans, results and **Undo last change**. The page that shows opens again and reads the new site. An import into the active site does the same.
 
 ## Add a site
 
@@ -87,7 +87,7 @@ The file `imported-from.json` in the site folder records the last import: the so
 
 ## Change the site code in Settings
 
-The **Site Code** box of **Settings** is also a switch. When you enter another code and select **Save Settings**, the app switches to that site (or adds it, with the same question), then shows the settings of that site. Review them and save again if you changed anything. The values that you typed for the old site are not copied into the new site.
+The **Site code** box of **Settings** is also a switch. When you enter another code and select **Save settings**, the app switches to that site (or adds it, with the same question), then shows the settings of that site. Review them and save again if you changed anything. The values that you typed for the old site are not copied into the new site.
 
 ## What is per site and what is global
 
@@ -111,7 +111,7 @@ The data of the sites is in `%LOCALAPPDATA%\AppPackagerData\sites\<site>\`, one 
 
 ## The first start of this version
 
-At the first start the app finds the site code that you saved in an earlier version. It copies the data of that site into `sites\<code>\`, checks the SHA-256 of each copy, and keeps the old files where they were. A copy that does not match stops the copy, and the old files stay in use. The footer then shows a message. The old files stay for at least one release. If you have not saved a site code yet, nothing is copied until you save one in the Setup window or in **Settings**. When a site is active, the **Site Code** box of the Setup window is read only.
+At the first start the app finds the site code that you saved in an earlier version. It copies the data of that site into `sites\<code>\`, checks the SHA-256 of each copy, and keeps the old files where they were. A copy that does not match stops the copy, and the old files stay in use. The footer then shows a message. The old files stay for at least one release. If you have not saved a site code yet, nothing is copied until you save one in the Setup window or in **Settings**. When a site is active, the **Site code** box of the Setup window is read only.
 
 ## The command line
 

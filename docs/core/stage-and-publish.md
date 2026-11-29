@@ -2,7 +2,7 @@
 
 ## What it does
 
-Stage downloads the installer of each checked application. It checks the file, writes the install and uninstall scripts, and records the result in a staged folder on this computer. **Publish All** then publishes the checked applications to the systems that are on in Settings, Systems in Use: ConfigMgr, Intune and WSUS. The three destinations are independent, and each is optional. You can publish to any one of them or to any combination. Publishing to ConfigMgr is not a requirement for Intune or WSUS.
+Stage downloads the installer of each checked application. It checks the file, writes the install and uninstall scripts, and records the result in a staged folder on this computer. **Review publish** then publishes the checked applications to the systems that are on in Settings, Systems in Use: ConfigMgr, Intune and WSUS. The three destinations are independent, and each is optional. You can publish to any one of them or to any combination. Publishing to ConfigMgr is not a requirement for Intune or WSUS.
 
 Each destination has its own page:
 
@@ -19,7 +19,7 @@ A publish never creates assignments or approvals on its own. An approval group f
 ## When to use it
 
 - Use **Stage** to prepare content, and to read the staged scripts before you publish.
-- Use **Publish All** to publish the checked applications. To publish to one destination only, select only that system under Settings, Systems in Use.
+- Use **Review publish** to publish the checked applications. To publish to one destination only, select only that system under Settings, Systems in Use.
 - Use [One Click](one-click.md) to check, stage and publish many tracked applications in one run.
 - Use the [command-line build](command-line-build.md) to stage and publish without the window.
 
@@ -36,8 +36,8 @@ The app does not need elevation. Do not run the app as administrator if you use 
 
 1. Open the **App Packager** page.
 2. Select the check box of each application to stage.
-3. Optional: select **Check Latest**. Stage reuses the version that **Check Latest** found and does not read the vendor again.
-4. Select **Stage** in the batch bar.
+3. Optional: select **Check latest**. Stage reuses the version that **Check latest** found and does not read the vendor again.
+4. Select **Stage**.
 5. If the dialog **Configure: `<application>`** opens, set the values and select **Continue**. Select **Cancel** to skip the application. The row then shows `Skipped`.
 6. If a folder prompt opens, choose the folder that holds the installer. The prompt appears for an application whose installer a script cannot download. If you cancel the prompt, the log shows `Skipped <application>: no installer source folder chosen.`
 7. Watch the row status. It changes from `Staging...` to `Staged`.
@@ -50,16 +50,16 @@ The app does not need elevation. Do not run the app as administrator if you use 
 
 If you do not select any row, the page shows `No packagers selected.`
 
-## Publish All
+## Review publish
 
-1. Select the systems under Settings, Systems in Use, and select **Save Settings**.
+1. Select the systems under Settings, Systems in Use, and select **Save settings**.
 2. Open the **App Packager** page.
-3. Select the check box of each application to publish. For ConfigMgr and Intune, stage the applications first. The WSUS part of a run stages an application that has no stage of its latest version.
-4. Select **Publish All**. The window **Review Publish All** opens.
-5. Optional: enter a work order or a note in **Administrative comment**.
+3. Select the check box of each application to publish. A stage before the publish is optional. See [Stage during a publish](#stage-during-a-publish).
+4. Optional: select **More**, **Show details**, and enter a work order or a note in **Administrative comments**.
+5. Select **Review publish**. For an application with no known version, the app first reads the version, as Check Latest does. The window **Review publish** opens.
 6. Check the review. Select **Back** to close it. Nothing is published, and the checks stay.
 7. Select **Publish N applications**. The app reads ConfigMgr again before the first write.
-8. Answer the prompts that the run can show: a folder prompt, the **Intune review** dialog, the supersedence window and **Application Already Exists**.
+8. Answer the prompts that the run can show: a folder prompt, the dialog **Configure: `<application>`**, the **Intune review** dialog, the supersedence window and **Application Already Exists**.
 9. Review the window **Publish results**. Select **Done**.
 
 ### The review
@@ -68,51 +68,90 @@ The review shows these parts:
 
 | Part | Content |
 |---|---|
-| Site line and heading | The site and its SMS Provider, and `Review <N> applications`. |
-| Count line | For example `3 applications, 2 systems: 6 publishes are planned.` With skipped cells, the line adds `<N> skipped.` |
-| Scope line | For example `Publish All: ConfigMgr and Intune`, then the site and `from Settings, Systems in Use`, with a middle dot between the parts. The batch bar of the App Packager page shows the same text. |
-| Hidden line | The number of checked applications that are outside the current view. The run publishes them too. |
-| Blocked line | Each system that is not ready, with its reason. The confirm button is then disabled. |
-| Grid | One row for each checked application. The columns are **Application**, **Version** (`Not checked` when no version is known), **Checked** and one column for each system. **Checked** reads `Changed`, `Outside the view`, both or nothing. |
-| **Administrative comment** | A work order or a note for the description of the ConfigMgr application. It starts with the comment of your last review in this session, also after **Back**. It can stay empty. |
-| Cards | One card for each system: what a publish creates there. The ConfigMgr card shows the scope, the content source, the detection method, the existing application, distribution and supersedence. |
-| May ask line | The prompts that can still open during the run. Each prompt still asks. |
-| Plan note | The time of the last check of the listed applications, and what the app reads again when you confirm. |
+| Context strip | The site, the SMS Provider host and the state of each system. |
+| Heading | `Review <N> applications`, and the word **Preview**. The line under the heading names the systems and the site. |
+| Banner | With one system: `Review the exact changes before you publish.` and the systems that are off. With several: the number of destination publishes that are planned and skipped. The banner also gives the number of checked applications that are outside the current view. The run publishes them too. For a retry, it reads `Retry of a failed destination: <system> only.` |
+| Notices | Why the review opened again, `Nothing to publish: no listed system takes a publish of these applications.`, each system that is not ready with its reason, and the warnings and prompts that the run can have. The confirm button is disabled while a system is not ready. |
+| **Administrative comment** | Shows only when the comment was not empty as the review opened, and a system of the plan takes it (ConfigMgr or Intune). You can change it. It is the comment of the **Administrative comments** box of the detail pane. |
+| Table, one system | One line for each application: **Application**, **Current → planned**, **System**, **Application change** and **Deployment**. |
+| Table, several systems | One row for each application: **Application**, **Latest version** and one column for each system. |
+| **Checked** column | Shows only when a row has a mark: `Changed`, `Outside the view` or both. |
+| Cards, one system | **Content and detection** and **Other changes**. With ConfigMgr, **Other changes** shows the existing application, supersedence and distribution. |
+| Cards, several systems | One card for each system, with what the publish does there. The tooltip of a card gives each line of the plan. |
+| Plan note | The time of the last check of the listed applications, and what the app reads again when you confirm. For ConfigMgr alone or all three systems, with no notice, comment or marked row, the window does not show the note. The tooltip of the confirm button always has it, with the prompts that the run can show. |
 
-A cell reads `Create application and deployment type`, `Create Win32 app` or `Create software update`. It reads `Blocked: <reason>`, `Not supported: <reason>` or `Skip: <reason>` when the run writes nothing there. A cell is skipped when the system has this version or a newer one. It is also skipped when the system refused this version before because of the installer: its type, an install for the signed-in user, or a payload that is too large. Another earlier refusal does not skip the cell. The cell then adds `Warning: this version was refused before` with the reason. The app reads the published version of a record from the sealed build of that publish. For an application with a local installer whose build record is gone, the record does not skip Intune or WSUS. The cell then adds `Warning: the earlier published version cannot be verified`. A ConfigMgr application of this version whose last publish did not finish is not skipped. The cell then says to verify it in ConfigMgr. For ConfigMgr, the answer of the site decides what the site has. An application that the site no longer has is not skipped. A build with another profile revision or signing policy is not skipped. The run writes only to the cells that are not skipped. The confirm button counts the applications that the run writes. It is disabled when there is nothing to publish. A ConfigMgr cell can add `Then:` with the steps after the application: distribution, test deployment or supersedence. When the last check found the application in ConfigMgr, the cell says which version ConfigMgr has, and that the run asks before it replaces an application with the same title.
+A cell of a system column reads `Create app and deployment type` for a new ConfigMgr application, `Create Win32 app` or `Create software update`. A ConfigMgr cell with more to say starts with `Create application and deployment type`. It reads `Blocked: <reason>`, `Not supported: <reason>` or `Skip: <reason>` when the run writes nothing there. With one system, the column **Application change** holds the short form of this text, and the notices give the warnings.
+
+A cell is skipped when the system has this version or a newer one. It is also skipped when the system refused this version before because of the installer: its type, an install for the signed-in user, or a payload that is too large. Another earlier refusal does not skip the cell. The cell then adds `Warning: this version was refused before` with the reason. The app reads the published version of a record from the sealed build of that publish. For an application with a local installer whose build record is gone, the record does not skip Intune or WSUS. The cell then adds `Warning: the earlier published version cannot be verified`. A ConfigMgr application of this version whose last publish did not finish is not skipped. The review then says to verify it in ConfigMgr. For ConfigMgr, the answer of the site decides what the site has. An application that the site no longer has is not skipped. A build with another profile revision or signing policy is not skipped. The run writes only to the cells that are not skipped. The confirm button counts the applications that the run writes. It is disabled when there is nothing to publish. A ConfigMgr cell can add `Then:` with the steps after the application: distribution, test deployment or supersedence. When the last check found the application in ConfigMgr, the review says which version ConfigMgr has, and that the run asks before it replaces an application with the same title.
 
 The review comes from the last check. When that check would leave nothing to publish and a ConfigMgr cell is skipped, the app reads ConfigMgr before it shows the review. When you confirm, the app reads again: the systems and their readiness, the version of each application and, with ConfigMgr in the plan, the ConfigMgr application of each application. When the plan differs, the review opens again. It starts with `Nothing was published. The plan changed after you confirmed it. Check it and confirm again.` and then gives each difference. The log shows the same differences. Nothing is published until a fresh read matches the plan that you confirmed.
 
+### Stage during a publish
+
+A publish run first stages each application that has no stage that the publish can use. This applies to a publish from the review and to a retry of a failed destination. A stage is necessary when:
+
+- the application has no stage of the version of the publish,
+- the build of the stage is not current for the profile revision or the signing policy,
+- the stage does not fit the **Architecture** split of the application,
+- the application is a PS1 packager. A publish always stages it.
+
+The run does these stages after you confirm the review, before the **Intune review** and before the first write. It stages only an application that the plan writes to at least one system. The row shows `Staging...`.
+
+- When a stage fails, nothing of that application is published. The results show `Failed at stage` with the reason, and the other applications continue. The row shows `Stage error` and stays checked.
+- The dialog **Configure: `<application>`** can open during the run. **Cancel** skips that application.
+- A publish from the Workbench takes its sealed build. It does not stage.
+- **One Click** stages before it publishes. See [One Click](one-click.md).
+- The [command-line build](command-line-build.md) has its own stage step.
+
 ### The results
 
-The window **Publish results** shows a headline: `N publishes completed`, `Publish completed with issues`, `Nothing was published` or `Publish was cancelled`. It shows the counts **Published**, **Failed** and **Skipped** as three tiles. Each cell has a symbol and a text. When the run created a ConfigMgr application and asked for no test deployment, the line `Publishing created a ConfigMgr application. No deployment was created.` shows. The grid has one row for each application and one column for each system. A cell reads `Published`, `Published, supersedence not applied`, `Failed`, `Failed at <step>`, `Failed, state not known`, `Stopped, state not known`, `Skipped`, `Not supported`, `Blocked` or `Not run`. A system that fails does not stop the next system of the run. For an application that reached one system and not another, a notice says what the run did. What reached a system stays published. When a state is not known, check that system. The lines below the grid give the message of each cell that needs one.
+The window **Publish results** shows a headline: `N application published` or `N applications published`, `Publish completed with issues`, `Nothing was published` or `Publish was cancelled`. A **One Click** run reads `One Click completed` or `One Click completed with issues`. A plain success with one system shows a banner that says where the application is available. When the run created a ConfigMgr application and asked for no test deployment, the window says `No deployment was created.` Only the results of a **One Click** run show the counts **Published**, **Failed** and **Skipped** as three tiles.
+
+The table has one row for each application:
+
+| Run | Columns |
+|---|---|
+| One system | **Application**, **Version**, one column for each of ConfigMgr, Intune and WSUS (marked `enabled` or `off`), and **Result** |
+| Several systems | **Application**, **Latest version** and one column for each system of the run |
+| **One Click** | **Application**, **Version**, the three system columns and **Details** |
+
+Each cell has a symbol and a text. A cell reads `Published`, `Published, supersedence not applied`, `Failed`, `Failed at <step>`, `Failed, state not known`, `Stopped, state not known`, `Skipped`, `Not supported`, `Blocked` or `Not run`. With several systems, a version that the system had reads `Skipped · already published`. In the table of one system, a system that is off has a dash. A system that fails does not stop the next system of the run. For an application that reached one system and not another, a notice says what the run did. What reached a system stays published. When a state is not known, check that system. The window gives the message of each failure under the table or in the **Result** column (**Details** for a **One Click** run). A long text in this column stops after about five lines with an ellipsis. The tooltip of the text, the report and the log hold the full message. With several systems, select **Show failure messages** in the row menu. The tooltip of the application cell and of a system cell has the message of each system.
 
 A failed row stays checked. Select **Done** to close the window. The grid keeps its filter, its sort, the selected row and the scroll position.
 
-The buttons under the grid are **Operation history** (the selected or the first failed application), **Open report**, **Logs** and, after a failure, **Review failed application**, which closes the window and selects that application in the grid. Each Publish All run writes a report as a Markdown file and a JSON file in the folder `PublishReports` of the log folder.
+| Button | When it shows |
+|---|---|
+| **Operation history** | After a publish that is not a **One Click** run. It opens the history of the selected application, or of the first failed one. |
+| **Run history** | After a **One Click** run. |
+| **Open report** | When the run has a report. On a plain success with one system, it is in the row menu. |
+| **Logs** | After a publish that is not a **One Click** run. It opens the log of the session. |
+| **Review failed application** | After a **One Click** run with a failure. It closes the window and selects that application in the One Click plan. After another publish with a failure, it is in the row menu, and it selects the application in the App Packager grid. |
+| **Done** | Always. |
+
+To open the row menu, select a row, then right-click it or press the Apps key or Shift+F10. Each publish from the review writes a report as a Markdown file and a JSON file in the folder `PublishReports` of the log folder.
 
 ### Retry a failed destination
 
-Below the grid, the results have one line for each cell that failed. A line for **ConfigMgr** or **WSUS** can have the button **Retry failed destination**. The button retries one system of one application.
+For a failed cell, the results give the retry in the row menu. The entry names the system and the application, for example `Retry ConfigMgr for <application>`. A retry runs one system of one application. When there is no retry, the menu entry is disabled and gives the reason. The window also shows a line for each failed cell.
 
 | Failed cell | What the window offers |
 |---|---|
-| **ConfigMgr** | The button. Before the retry, the app reads ConfigMgr. The retry publishes nothing when ConfigMgr has this version, or when ConfigMgr cannot be read. The retry does not replace an application. When ConfigMgr has an application with the same title, the app keeps it and the cell reads `Skipped`. |
-| **ConfigMgr**, `Failed at content` | No button. ConfigMgr has the application and a later step failed. Verify the application in ConfigMgr. |
-| **WSUS** | The button. The publish compares the stage with the update that WSUS has for this version. It does not change that update. It refuses a stage that differs. |
-| **Intune** | No button. The line reads `Verify in Intune before retrying.` The app cannot verify what a failed publish left in Intune. |
+| **ConfigMgr** | The retry. Before it, the app reads ConfigMgr. The retry publishes nothing when ConfigMgr has this version, or when ConfigMgr cannot be read. The retry does not replace an application. When ConfigMgr has an application with the same title, the app keeps it and the cell reads `Skipped`. |
+| **ConfigMgr**, `Failed at content` | No retry. ConfigMgr has the application and a later step failed. Verify the application in ConfigMgr. |
+| **WSUS** | The retry. The publish compares the stage with the update that WSUS has for this version. It does not change that update. It refuses a stage that differs. |
+| **Intune** | No retry. The line reads `Verify in Intune before retrying.` The app cannot verify what a failed publish left in Intune. When the cell failed at stage, the line says that nothing reached Intune. Correct the stage problem, then publish the application again. |
 
-The retry opens **Review Publish All** for this application and this system only. It reads the plan again when you confirm, as the first publish does. The retry publishes the same version as the failed publish. When the version is now different, the retry does not run. Use **Publish All** to review the new version.
+The retry opens **Review publish** for this application and this system only. It reads the plan again when you confirm, as the first publish does. When the application has no stage that the publish can use, the retry stages it first. The retry publishes the same version as the failed publish. When the version is now different, the retry does not run. Select **Review publish** to review the new version.
 
 After the retry, the results open again. The cell shows the result of the retry. When the retry did not run, the window gives the reason. The results of a **One Click** run have no retry.
 
 ### Only the reviewed version is published
 
-A publish uses the version that the review shows. A stage can hold another version, for example when the vendor released a version after the last check, or when a local installer has another file version. The app then publishes nothing for that cell, and the message reads `Staged <version>, reviewed <version>; check the version and review again. Nothing was published.` For a definition whose stage takes a local installer, the review and the **One Click** plan show the version of that file, and that version is published. The website version still decides whether an update is available. An application with no version in the review is not published. Select **Check**, then **Check Latest**, and use **Publish All** again. A PS1 packager publishes through its own script. For it, the app compares the version of the row before the script runs. The app cannot compare what the script then publishes. The command line has no review, so it does not compare.
+A publish uses the version that the review shows. A stage can hold another version, for example when the vendor released a version after the last check, or when a local installer has another file version. The app then publishes nothing for that cell, and the message reads `Staged <version>, reviewed <version>; check the version and review again. Nothing was published.` For a definition whose stage takes a local installer, the review and the **One Click** plan show the version of that file, and that version is published. The website version still decides whether an update is available. For an application with no known version, **Review publish** reads the version before the review opens. When the version cannot be read, the review shows `Not checked`, the log gives the reason, and a stage of that application is not published. A PS1 packager publishes through its own script. For it, the app compares the version of the row before the script runs. The app cannot compare what the script then publishes. The command line has no review, so it does not compare.
 
 ### A publish to WSUS only
 
-When WSUS is the only system in use, **Publish All** opens the same review window and the same results window. The review has one column, **WSUS**. It has no **Administrative comment** box, because WSUS does not get the comment. When you confirm, the app reads the settings and the versions again. The read does not connect to the WSUS server. The publish itself checks the update that the server has for this version. A row that WSUS cannot take stays checked. A row that fails also stays checked. See [WSUS publishing](wsus-publishing.md).
+When WSUS is the only system in use, **Review publish** opens the same review window and the same results window. The review has the table of one system, with the system **WSUS**. It has no **Administrative comment** box, because WSUS does not get the comment. When you confirm, the app reads the settings and the versions again. The read does not connect to the WSUS server. The publish itself checks the update that the server has for this version. A row that WSUS cannot take stays checked. A row that fails also stays checked. See [WSUS publishing](wsus-publishing.md).
 
 ## What Stage does
 
@@ -137,7 +176,7 @@ A definition from [Add from file](add-from-file.md) has no version source and no
 
 A definition with the installer type `MSIX` (a `.msix`, `.appx`, `.msixbundle` or `.appxbundle` file) is checked for its signature and its architecture. A package with no signature, a signature that is not valid, or an architecture that differs from the definition stops the stage. An MSIX is published to ConfigMgr as a script deployment type, as every other product is: the stage wraps the package and gives it a detection (the provisioning key of the package, or a script). App Packager does not create the native MSIX deployment type of ConfigMgr. A stage that asks for it (a manifest with the detection type `MSIX`, from an older release) is refused at publish with the message to stage the application again. A definition with the installer type `MSP` stages a Windows Installer patch.
 
-Office (ODT) definitions stage through the Office Deployment Tool. They use the channel from Settings, M365 Apps - Channel.
+Office (ODT) definitions stage through the Office Deployment Tool. They use the channel from Settings, M365 Apps.
 
 The shared download cache is `<Download Root>\_cache`. A profile other than the packager default stages under `<Download Root>\profiles\<ProfileId>`. See [Workbench](workbench.md).
 
@@ -152,7 +191,7 @@ A download that fails is tried a second time after 5 seconds. The log shows `Dow
 | Install Parameters | Values for each installer switch, saved per application. |
 | Local Installer Sources | Folder that holds the installer of an application that a script cannot download. Stage takes the highest file version in the folder. |
 | Packager Files | Files that Stage copies beside the installer. The app never reads them. |
-| M365 Apps - Channel | Update channel for the Microsoft 365 Apps, Project and Visio definitions. |
+| The channel list of M365 Apps | Update channel for the Microsoft 365 Apps, Project and Visio definitions. |
 | Script Signing | Signature policy for the generated scripts. |
 
 See [Settings reference](../reference/settings.md) for defaults.
@@ -160,7 +199,7 @@ See [Settings reference](../reference/settings.md) for defaults.
 ## Limits
 
 - Stage does not publish anything. It changes no site, tenant or server.
-- The ConfigMgr and Intune parts of a publish use content that Stage already wrote. If the staged manifest is missing, the log shows `Stage manifest not found: <path>. Run Stage for <application> <version> first.` The WSUS part stages by itself when no stage of the latest version exists.
+- Each part of a publish uses staged content. A publish stages an application first when it has no stage that the publish can use. See [Stage during a publish](#stage-during-a-publish).
 - Stage never builds a `.intunewin` file, and never downloads the Content Prep Tool. The first Intune publish downloads it and builds the file. You can also select **Download** in Settings, Tools.
 - The lab validated Stage and ConfigMgr publishing on a lab site with client computers.
 
@@ -169,7 +208,7 @@ See [Settings reference](../reference/settings.md) for defaults.
 | Message | Cause | Fix |
 |---|---|---|
 | `No packagers selected.` | No row is checked. | Check at least one row. |
-| `Could not determine latest version` | The version scraper of the definition returned no version. | Select **Check Latest**, read the log line, and check the scraper settings of the definition. |
+| `Could not determine latest version` | The version scraper of the definition returned no version. | Select **Check latest**, read the log line, and check the scraper settings of the definition. |
 | `Download failed after 2 attempts: <url>` | Both download attempts failed. | Check the address and the network path to the vendor host, then stage again. |
 | `Downloaded file is not a valid EXE (starts with '...') - the vendor endpoint likely returned an HTML page: <file>` | The vendor host sent a web page. The same message names MSI or ZIP for those types. | Try again later. Check the download address of the definition. |
 | `Payload SHA256 '<actual>' does not match the expected value '<expected>': <file>` | The downloaded file differs from the hash that the vendor published. | Stage again. If the message repeats, do not use the file. |

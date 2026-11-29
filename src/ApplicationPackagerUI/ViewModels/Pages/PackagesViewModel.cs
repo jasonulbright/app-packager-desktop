@@ -225,7 +225,7 @@ public partial class PackagesViewModel : ObservableObject
         PublishWsusToolTip = state.WsusToolTip;
         (IsPublishAllAvailable, PublishAllToolTip, _publishAllTarget) = PublishAllState.For(readiness);
         DetailPublishingText = PackagesDetail.PublishingText(readiness.Systems, readiness.SiteCode);
-        PublishScopeText = "Publish All: " + ScopeText.For(ScopeText.SetOf(readiness.Systems), ScopeSource.SystemsInUse, readiness.SiteCode);
+        PublishScopeText = "Review publish: " + ScopeText.For(ScopeText.SetOf(readiness.Systems), ScopeSource.SystemsInUse, readiness.SiteCode);
         IsWsusUpdatesAvailable = state.WsusUpdatesEnabled;
         WsusUpdatesToolTip = state.WsusUpdatesToolTip;
         _skipMecmPreflight = state.SkipMecmPreflight;
@@ -347,7 +347,7 @@ public partial class PackagesViewModel : ObservableObject
         }
     }
 
-    /// <summary>"Publish All scope: ConfigMgr and WSUS (Settings, Systems in Use)".</summary>
+    /// <summary>"Review publish scope: ConfigMgr and WSUS (Settings, Systems in Use)".</summary>
     [ObservableProperty] private string _publishScopeText = "";
 
     /// <summary>The Publishing line of the detail pane: the systems that are on and off.</summary>
@@ -2331,7 +2331,7 @@ public partial class PackagesViewModel : ObservableObject
 
             AddLogLine($"Staged: {result.ContentPath}");
             AddDroppedPackagerRow(manifest, analysis, result.ManifestPath!);
-            StatusText = $"Staged {manifest.AppName}. Select the row and Package to continue.";
+            StatusText = $"Staged {manifest.AppName}. Select the row, then select Review publish.";
         }
         catch (Exception ex)
         {

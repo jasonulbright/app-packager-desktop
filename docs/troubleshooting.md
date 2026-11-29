@@ -21,16 +21,16 @@ None. Some fixes need rights on the ConfigMgr site or on the SQL Server of the s
 3. Do the fix.
 4. Select the grid on the **App Packager** page, then press F5 to reload the list and test the ConfigMgr connection again.
 
-## Publish All and settings
+## Review publish and settings
 
-A disabled **Publish All** button shows a tooltip. It starts with `Publish All:` and names each system in use that is not ready, with its reason. The reasons are the messages under [Messages when a run starts](#messages-when-a-run-starts). A disabled **Check ConfigMgr** entry and the **WSUS Updates** entry also name the missing setting.
+A disabled **Review publish** button shows a tooltip. It starts with `Review publish:` and names each system in use that is not ready, with its reason. The reasons are the messages under [Messages when a run starts](#messages-when-a-run-starts). A disabled **Check ConfigMgr** button and the **WSUS Updates** entry also name the missing setting. While an operation runs, the button is also disabled.
 
 | Message | Cause | Fix |
 |---|---|---|
-| ConfigMgr is not in use. Select it under Systems in Use in Settings. (The tooltip begins with the name of the control, for example "Check ConfigMgr:".) | The system is cleared under **Systems in Use**. The same text applies to Intune and WSUS with the system name. | Select the system under **Systems in Use** in **Settings**. Select **Save Settings**. |
+| ConfigMgr is not in use. Select it under Systems in Use in Settings. (The tooltip begins with the name of the control, for example "Check ConfigMgr:".) | The system is cleared under **Systems in Use**. The same text applies to Intune and WSUS with the system name. | Select the system under **Systems in Use** in **Settings**. Select **Save settings**. |
 | Needs the ConfigMgr console on this computer. | The application did not find the Configuration Manager console. | Install the console. **Settings**, **Tools** shows if the application finds it. |
-| Set the site code in Settings, ConfigMgr. | **Site Code** is empty. | Enter the site code on the **ConfigMgr** page of Settings. |
-| Publish All: no system is in use. Turn on ConfigMgr, Intune or WSUS in Settings, Systems in Use. | No system is selected. | Select a system under **Systems in Use**. Select **Save Settings**. |
+| Set the site code in Settings, ConfigMgr. | **Site code** is empty. | Enter the site code on the **ConfigMgr** page of Settings. |
+| Review publish: no system is in use. Turn on ConfigMgr, Intune or WSUS in Settings, Systems in Use. | No system is selected. | Select a system under **Systems in Use**. Select **Save settings**. |
 | Set the WSUS server in Settings, WSUS. | WSUS is in use, and **WSUS server** is empty. | Enter the server name on the **WSUS** page of Settings. |
 
 ## Messages when a run starts
@@ -41,7 +41,7 @@ A disabled **Publish All** button shows a tooltip. It starts with `Publish All:`
 | Publish requires a WSUS server. Open Settings, WSUS, to configure it. | A WSUS publish started without a server name. | Enter the server in **Settings**. |
 | The ConfigMgr Console is required. It is not detected on this workstation. | The environment variable `SMS_ADMIN_UI_PATH` is missing, or the module file is missing. | Install the Configuration Manager console on this computer. |
 | SiteCode is required. Open Settings to configure. | The site code is empty. | Enter the site code. |
-| File Share Root is required. Open Settings to configure. | The share root is empty. | Enter the UNC path under **File Share Root (UNC)**. |
+| File Share Root is required. Open Settings to configure. | The share root is empty. | Enter the UNC path under **Content share root (UNC)**. |
 | SiteCode is required. Open Settings. | **Check ConfigMgr** ran with an empty site code. | Enter the site code. |
 | No packagers selected. | A button was selected and no row is checked. | Check at least one row. |
 
@@ -58,23 +58,23 @@ A disabled **Publish All** button shows a tooltip. It starts with `Publish All:`
 
 | Message | Cause | Fix |
 |---|---|---|
-| Could not connect to site `<code>`. Check Settings and ensure the Configuration Manager console is available. | The connection test failed when the list loaded. The log shows "ConfigMgr: Connection failed" and the reason. | Check **Site Code** and **Site Server / SMS Provider Host**. Check that the console is on this computer. |
+| Could not connect to site `<code>`. Check Settings and ensure the Configuration Manager console is available. | The connection test failed when the list loaded. The log shows "ConfigMgr: Connection failed" and the reason. | Check **Site code** and **SMS Provider host**. Check that the console is on this computer. |
 | The ConfigurationManager PowerShell module was not found. Install the Configuration Manager console on this computer. | The module file is missing. | Install the console. |
 | The SMS Provider `<p>` denied access. The account needs a ConfigMgr security role for site `<code>`. | The provider refused the account. | Give the account a ConfigMgr security role for the site. |
-| The CMSite drive for site `<code>` on `<provider>` could not connect. Check the site code and the SMS Provider in Settings, ConfigMgr. | The CMSite drive did not connect. | Check **Site Code** and **Site Server / SMS Provider Host**. |
+| The CMSite drive for site `<code>` on `<provider>` could not connect. Check the site code and the SMS Provider in Settings, ConfigMgr. | The CMSite drive did not connect. | Check **Site code** and **SMS Provider host**. |
 
 ## Settings file
 
 | Message | Cause | Fix |
 |---|---|---|
-| Settings file could not be read: `<path>` (`<reason>`). Defaults are in use and nothing is written to that file until Settings is saved. | `settings.json` is not valid or not readable. | Select **Save Settings** to replace the file. The save keeps the unreadable file as `settings.json.unreadable-<timestamp>`. |
+| Settings file could not be read: `<path>` (`<reason>`). Defaults are in use and nothing is written to that file until Settings is saved. | `settings.json` is not valid or not readable. | Select **Save settings** to replace the file. The save keeps the unreadable file as `settings.json.unreadable-<timestamp>`. |
 
 ## Discover unmanaged software
 
 | Message | Cause | Fix |
 |---|---|---|
-| A site code or SQL overrides are required. Set the site code, or the SQL server and database, in Settings, ConfigMgr. | No site code and no SQL override. | Enter **Site Code**, or **Discovery SQL Server** and **Discovery Database**. |
-| The site code `<x>` is not three letters or digits. Correct it in Settings, ConfigMgr. | The site code is not valid. | Correct **Site Code**. |
+| A site code or SQL overrides are required. Set the site code, or the SQL server and database, in Settings, ConfigMgr. | No site code and no SQL override. | Enter **Site code**, or **Discovery SQL Server** and **Discovery database**. |
+| The site code `<x>` is not three letters or digits. Correct it in Settings, ConfigMgr. | The site code is not valid. | Correct **Site code**. |
 | The SQL Server for site `<x>` is not known (`<reason>`). Enter the SQL Server name in Settings, ConfigMgr. | The SMS Provider did not return the SQL Server name. | Enter **Discovery SQL Server**. |
 | Windows PowerShell could not start. Discover needs Windows PowerShell 5.1 (powershell.exe). | `powershell.exe` is missing. | Install Windows PowerShell 5.1. |
 | SQL Server on `<s>` denied the Windows login. The account needs the db_datareader role on `<db>`. | The SQL login was refused. | Give the account the `db_datareader` role on the database. |

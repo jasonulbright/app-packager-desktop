@@ -13,6 +13,12 @@
 - Keep a failed row checked after a publish or a stage.
 - Stage an application that has no stage when you publish it, and publish nothing of one that does not stage.
 - Ask before Setup closes with unsaved changes.
+- Name the Review publish button in every message, tooltip, report and guide.
+- Give a PS1 packager the SMS Provider of Settings.
+- Show the reason of a failed stage in the One Click results.
+- Show the published version in the results of an application that was never checked.
+- Keep a result row on screen when its message is very long.
+- Read a missing version before the publish review.
 - Show a shorter column set on a new install; the Columns menu holds every column.
 
 ### Added

@@ -19,7 +19,7 @@ None. A shortcut works only in the context that the table names.
 | Key | Context | Effect |
 |---|---|---|
 | Ctrl+A | **App Packager** page | Checks every row that the grid shows, or unchecks them when all are checked. A checked row that the view hides stays checked. In a text box, Ctrl+A selects the text. |
-| Tab, Ctrl+Tab | Grid of the **App Packager** page | Leaves the grid for the detail pane or the batch bar. With Shift, goes back to the search row. The arrow keys move between the cells. |
+| Tab, Ctrl+Tab | Grid of the **App Packager** page | Leaves the grid for the detail pane, or for the buttons under the grid when the pane is closed. With Shift, goes back to the filter row. The arrow keys move between the cells. |
 | F5 | **App Packager** page, while the keyboard focus is on the page | Reloads the application list. |
 | Esc | **App Packager** page, while an operation runs | Cancels the operation. |
 | Left, Right | The line between the grid and the detail pane on the **App Packager** page, when it has focus | Changes the width of the detail pane. The width is saved. |
@@ -48,7 +48,7 @@ In a dialog, Enter selects the default button and Esc selects the cancel button.
 
 | Window | Enter | Esc |
 |---|---|---|
-| **Review Publish All** | **Publish N applications** | **Back** |
+| **Review publish** | **Publish N applications** | **Back** |
 | **Publish results** | **Done** | **Done** |
 | **One Click run history** | **Open report** | **Close** |
 | **Discover unmanaged software** | **Enable selected** | **Not now** |

@@ -15,19 +15,19 @@ A publish to ConfigMgr takes the staged content of each checked application to a
 - The Configuration Manager console on this computer. The app reads the module path from the `SMS_ADMIN_UI_PATH` environment variable.
 - Windows PowerShell 5.1.
 - **ConfigMgr** selected under **Systems in Use** in Settings.
-- **Site Code** and **Site Server / SMS Provider Host** set in Settings, ConfigMgr.
-- **File Share Root (UNC)** set in Settings, ConfigMgr. Your account needs write access to the share.
+- **Site code** and **SMS Provider host** set in Settings, ConfigMgr.
+- **Content share root (UNC)** set in Settings, ConfigMgr. Your account needs write access to the share.
 - A ConfigMgr security role for the site that can create applications and deployment types. For the optional steps, the role also needs the rights to distribute content and to create deployments. The minimum role is not verified with a custom role. See [Permissions](../reference/permissions.md).
 - Staged content for the application. See [Stage and publish](stage-and-publish.md).
 
 ## Steps
 
 1. Open the **App Packager** page.
-2. Stage the applications that you want to publish.
-3. Optional: type a work order or a note in **Administrative comment** in the review that **Publish All** opens. The app stores it as the description of the ConfigMgr application.
-4. Check the rows to publish.
-5. Select **Publish All**. **Publish All** publishes to every system that is on in Settings, Systems in Use. To publish to ConfigMgr only, select **ConfigMgr** only there.
-6. Review the **Review Publish All** window. You can change the **Administrative comment**. Select **Publish N applications**. The app reads ConfigMgr again, and it opens the review again when the plan changed. See [Publish All](stage-and-publish.md#publish-all).
+2. Optional: stage the applications that you want to publish. The publish stages an application first when it has no stage that the publish can use.
+3. Check the rows to publish.
+4. Optional: select **More**, **Show details**, and type a work order or a note in **Administrative comments**. The app stores it as the description of the ConfigMgr application.
+5. Select **Review publish**. It publishes to every system that is on in Settings, Systems in Use. To publish to ConfigMgr only, select **ConfigMgr** only there.
+6. Check the **Review publish** window. When the comment is not empty, you can change it there in **Administrative comment**. Select **Publish N applications**. The app reads ConfigMgr again, and it opens the review again when the plan changed. See [Review publish](stage-and-publish.md#review-publish).
 7. If the dialog **Application Already Exists** opens, choose an action:
    - **Overwrite** updates the content and the deployment types. The application and its deployments stay.
    - **Skip** leaves the application unchanged. The row shows `Skipped`.
@@ -40,7 +40,7 @@ A publish to ConfigMgr takes the staged content of each checked application to a
 
 ![The App Packager log after Publish to ConfigMgr](../images/core-publish-configmgr-log.png)
 
-**Publish All** is disabled while a system in use is not set up. Point at the button to read the tooltip. The tooltip names each such system and the reason.
+**Review publish** is disabled while a system in use is not set up. Point at the button to read the tooltip. The tooltip names each such system and the reason.
 
 ![A disabled publish button with its tooltip](../images/core-packages-buttons-disabled.png)
 
@@ -122,8 +122,8 @@ A successful distribution request means that ConfigMgr accepted the content. The
 | Setting (Settings page) | Default | Effect |
 |---|---|---|
 | Site Code | `MCM` | Site for every ConfigMgr step. Save the site code once. |
-| Site Server / SMS Provider Host | empty | Host of the SMS Provider. Empty means this computer. |
-| File Share Root (UNC) | `\\fileserver\sccm$` | Root of the content share. |
+| SMS Provider host | empty | Host of the SMS Provider. Empty means this computer. |
+| Content share root (UNC) | `\\fileserver\sccm$` | Root of the content share. |
 | Content Layout | `Nested` | Folder shape under the share. |
 | Estimated Runtime (mins) | 15 | Estimated install time on the deployment type. |
 | Maximum Runtime (mins) | 30 | Maximum run time on the deployment type. |
@@ -153,12 +153,12 @@ See [Settings reference](../reference/settings.md).
 
 | Message | Cause | Fix |
 |---|---|---|
-| Tooltip: `Publish All: ConfigMgr: The ConfigMgr Console is required. It is not detected on this workstation.` | The console module is not found. | Install the Configuration Manager console. |
-| Tooltip: `Publish All: ConfigMgr: SiteCode is required. Open Settings to configure.` | The site code is empty. | Enter the site code. |
-| The review and the results have no **ConfigMgr** column. | **ConfigMgr** is not selected. | Select it under **Systems in Use**. Select **Save Settings**. |
+| Tooltip: `Review publish: ConfigMgr: The ConfigMgr Console is required. It is not detected on this workstation.` | The console module is not found. | Install the Configuration Manager console. |
+| Tooltip: `Review publish: ConfigMgr: SiteCode is required. Open Settings to configure.` | The site code is empty. | Enter the site code. |
+| The review and the results have no **ConfigMgr** column. | **ConfigMgr** is not selected. | Select it under **Systems in Use**. Select **Save settings**. |
 | `This stage asks for the native MSIX deployment type of ConfigMgr, which App Packager no longer publishes. ...` | The manifest has the detection type `MSIX`: a stage from an older release, or a hand-written definition whose detection rule has the type `MSIX`. App Packager publishes an MSIX as a script deployment type. | Select **Stage** again. For a hand-written definition, change the detection rule to a registry key or a script rule first. |
 | `The application icon was not applied: <reason>` or `The application icon was not found: <path>` (in the detail of the ConfigMgr step in Operation History, and as `Application icon not applied` or `Application icon not found` in the log) | The application was created, but the site refused the icon or the icon file is not in the content folder. A missing icon does not stop the packaging, so the run counts as a success. | Check that the icon file is in the content folder and that the account can read it, then publish again with **Overwrite**, or set the icon in the console. |
-| `File Share Root is required. Open Settings to configure.` | The share root is empty. The tooltip of **Publish All** shows the reason, and the run checks it again. | Enter the share in Settings. |
+| `File Share Root is required. Open Settings to configure.` | The share root is empty. The tooltip of **Review publish** shows the reason, and the run checks it again. | Enter the share in Settings. |
 | `Stage manifest not found: <path>. Run Stage for <application> <version> first.` | The application has no staged content for the version. | Select **Stage**. |
 | `Content share not accessible: <path>` | The share is missing or your account cannot reach it. | Check the share path and your access. |
 | `Staged content does not match its manifest: <list>` | A staged file changed after Stage. | Stage again. |

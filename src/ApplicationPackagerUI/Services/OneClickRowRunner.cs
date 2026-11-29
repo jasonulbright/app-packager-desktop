@@ -226,7 +226,7 @@ public sealed class OneClickRowRunner(IOneClickExecution execution, ISettingsRea
             p.Status = "Stage error";
             log($"Stage FAILED (exit {stage.ExitCode})");
             StdErr?.Invoke(stage.StdErr);
-            Finish(item, OneClickOutcomes.Failed, "stage failed");
+            Finish(item, OneClickOutcomes.Failed, StageFailedReason(stage.StdErr));
             return;
         }
         if (publishes && StagedVersionRefusal(p, stage, snapshot, toPublish) is { } otherVersion)
@@ -420,6 +420,13 @@ public sealed class OneClickRowRunner(IOneClickExecution execution, ISettingsRea
                 ? "run canceled after publishing to " + string.Join(", ", publishedTo)
                 : "run canceled before any publish");
         throw new OperationCanceledException();
+    }
+
+    /// <summary>"stage failed: " and the first line of what the stage said, so the results give the reason and not only the step.</summary>
+    public static string StageFailedReason(string? stdErr)
+    {
+        var line = (stdErr ?? "").Split('\n').Select(l => l.Trim()).FirstOrDefault(l => l.Length > 0);
+        return line is null ? "stage failed" : "stage failed: " + line;
     }
 
     private static void Finish(OneClickPlanItem item, string outcome, string reason)

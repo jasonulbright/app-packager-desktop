@@ -80,7 +80,7 @@ public sealed class AppPackagerFitTests
         viewModel.PublishConfigMgrToolTip = "Publish to ConfigMgr";
         viewModel.PublishIntuneToolTip = "Publish to Intune";
         viewModel.PublishWsusToolTip = "Publish to WSUS";
-        viewModel.PublishAllToolTip = "Publish All";
+        viewModel.PublishAllToolTip = "Review publish";
         viewModel.WsusUpdatesToolTip = "WSUS Updates";
         return new PackagesPage(viewModel);
     }

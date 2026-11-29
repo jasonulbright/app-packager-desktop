@@ -506,7 +506,7 @@
                     <TextBlock Text="{Binding DetailPublishingText}" FontSize="14" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                                AutomationProperties.AutomationId="txtDetailPublishing" />
                     <ui:Button Content="Change Systems in Use" Appearance="Transparent" Padding="8,4" HorizontalAlignment="Left" Click="DetailSystems_Click"
-                               AutomationProperties.AutomationId="btnDetailSystems" ToolTip="Open Settings, Systems in Use, to change the systems that Publish All reaches." />
+                               AutomationProperties.AutomationId="btnDetailSystems" ToolTip="Open Settings, Systems in Use, to change the systems that Review publish reaches." />
                     </StackPanel>
                     </ScrollViewer>
                 </DockPanel>

@@ -24,7 +24,7 @@ public partial class PackagesPage
         viewModel.PropertyChanged += OnViewModelPropertyChanged;
         viewModel.ImportFromUrlRequested += (_, _) => ShowImportFromUrl(viewModel);
         viewModel.PublishStarting += (_, _) => NoteGridPlace();
-        // After the publish command ended, so Publish All is enabled again and can take the focus.
+        // After the publish command ended, so Review publish is enabled again and can take the focus.
         viewModel.PublishEnded += (_, e) => Dispatcher.BeginInvoke(() =>
         {
             RestoreGridPlace();
@@ -206,7 +206,7 @@ public partial class PackagesPage
     private void NoteGridPlace() => _place = (GetSelectedPackager(), GridScroller()?.VerticalOffset ?? 0);
 
     /// <summary>
-    /// Puts the focused row and the scroll position back after the review or the results, and gives the keyboard focus to Publish All
+    /// Puts the focused row and the scroll position back after the review or the results, and gives the keyboard focus to Review publish
     /// (R-21). A row that left the filtered view is not brought back; the scroll position stays.
     /// </summary>
     private void RestoreGridPlace()

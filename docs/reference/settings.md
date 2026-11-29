@@ -9,8 +9,8 @@ The Settings page is described in [Settings page](../core/settings-page.md). The
 - The file is `settings.json` in the data folder. The default data folder is `%LOCALAPPDATA%\AppPackager`. See [Data folders](data-folders.md).
 - The file is indented JSON. The app replaces it atomically.
 - A key that is null or absent in the file gives the default on load.
-- The Settings page writes the file only when you select `Save Settings`. `Discard changes` drops the edits.
-- The `Sidebar` section writes at once. It is not part of `Save Settings`.
+- The Settings page writes the file only when you select `Save settings`. `Discard changes` drops the edits.
+- The `Sidebar` section writes at once. It is not part of `Save settings`.
 - A save from the Settings page sets `SiteCodeSaved`.
 - With a site active, `settings.json` holds the global settings only. The settings of a site (`SiteCode`, `ProviderMachine`, `DiscoverySqlServer`, `DiscoverySqlDatabase`, `FileShareRoot`, `ContentDistribution`, `DistributionOverrides`, `Wsus`, `SiteHygiene`, `SiteHygieneLive`, `OneClick.Destinations`, `OneClick.DefaultDestinations`, and `CurrentVersion`, `LastStaged`, `Published` and `NotSupported` of each `AppStates` entry) are in `sites\<site>\settings.json` and `sites\<site>\state\app-state.json`. A load reads both files. A save writes each key to its own file. `SiteCode` and `ProviderMachine` stay in `settings.json` as the last selection. See [Sites](../core/sites.md).
 - The command-line build reads `settings.json` one time per run. A run with command-line overrides does not write the file.
@@ -23,7 +23,7 @@ Secrets (the Intune client secret and the NVD API key) are stored protected for 
 | UI label | Property | Default | Effect |
 |---|---|---|---|
 | `Dark` / `Light` | `Theme` | `Dark` | The theme applies at once. |
-| `Save Settings` | none | none | Writes the edited values to `settings.json`. The window shows "Settings saved." |
+| `Save settings` | none | none | Writes the edited values to `settings.json`. The window shows "Settings saved." |
 | `Discard changes` | none | none | Drops the edits that are not saved. |
 
 ## Sidebar
@@ -51,7 +51,7 @@ The default order is, in the first group: App Packager, Add from web, Add from f
 
 | UI label | Property | Default | Effect |
 |---|---|---|---|
-| `ConfigMgr` | `Systems.ConfigMgr` | on | `Publish All` publishes to the systems in use. It does not publish to a system that is not in use. |
+| `ConfigMgr` | `Systems.ConfigMgr` | on | `Review publish` publishes to the systems in use. It does not publish to a system that is not in use. |
 | `Intune` | `Systems.Intune` | off | Same. |
 | `WSUS` | `Systems.Wsus` | off | Same. |
 
@@ -67,14 +67,14 @@ The site and Discover fields are on the page `ConfigMgr`. `Content Layout`, `Dow
 
 | UI label | Property | Default | Effect |
 |---|---|---|---|
-| `Site Code` | `SiteCode` | `MCM` | The site for every ConfigMgr step. The publish gate checks only that the value is not empty. The default is therefore accepted as a site code until you change it. Discover accepts three letters or digits. |
+| `Site code` | `SiteCode` | `MCM` | The site for every ConfigMgr step. The publish gate checks only that the value is not empty. The default is therefore accepted as a site code until you change it. Discover accepts three letters or digits. |
 | (none) | `SiteCodeSaved` | null | Internal flag. A save from the Settings page sets it. |
-| `Site Server / SMS Provider Host` | `ProviderMachine` | empty | The host of the generated CMSite drive. Empty means this computer. That works only when this computer is the SMS Provider. The Pivots and Scripts AdminService client needs a host name without `https://` and without a path. |
+| `SMS Provider host` | `ProviderMachine` | empty | The host of the generated CMSite drive. Empty means this computer. That works only when this computer is the SMS Provider. The Pivots and Scripts AdminService client needs a host name without `https://` and without a path. |
 | `Discovery SQL Server` | `DiscoverySqlServer` | empty | The SQL Server instance of the site database. Empty reads it from the SMS Provider. Windows authentication only. Discover and the Site Hygiene Live views use it. |
-| `Discovery Database` | `DiscoverySqlDatabase` | empty | The database name. Empty uses `CM_<site code>`. |
-| `Not offered by Discover`, `Clear list` | `DiscoveryDismissed` | empty list | Definition IDs that Discover no longer offers. `Clear list` takes effect on `Save Settings`. |
+| `Discovery database` | `DiscoverySqlDatabase` | empty | The database name. Empty uses `CM_<site code>`. |
+| `Not offered by Discover`, `Clear list` | `DiscoveryDismissed` | empty list | Definition IDs that Discover no longer offers. `Clear list` takes effect on `Save settings`. |
 | (none; set by Discover) | `DiscoveryEnabled` | empty list | Definition IDs that Discover made visible. The first-run import of the hidden list never hides them again. |
-| `File Share Root (UNC)` | `FileShareRoot` | `\\fileserver\sccm$` | The root of the content share. Content goes under `Applications\...`. |
+| `Content share root (UNC)` | `FileShareRoot` | `\\fileserver\sccm$` | The root of the content share. Content goes under `Applications\...`. |
 | `Content Layout` | `ContentLayout` | `Nested` | `Nested` writes `Applications\Vendor\App\Version`. `Flat` writes `Applications\Vendor-App-Version`. |
 | `Download Root (local staging)` | `DownloadRoot` | `%LOCALAPPDATA%\AppPackager\Staging` | The local staging folder. The app refuses a folder that other accounts can write. A root that is still the old default `C:\temp\ap` moves once to the per-user folder, with a notice. When the data root is refused, the default is empty. |
 | (none) | `StagingRootMigrated` | null | Internal flag of that move. |
@@ -148,9 +148,9 @@ See [Stage and publish](../core/stage-and-publish.md).
 | `Client ID` | `Intune.ClientId` | empty | The app registration (client) ID. |
 | `Client Secret` | `Intune.ClientSecretProtected` | empty | The app registration secret. Stored protected for the current Windows user. An empty box keeps the saved secret. |
 | `Minimum Windows release` | `Intune.MinimumWindowsRelease` | `Windows10_21H2` | The oldest Windows release that an Intune app is offered to. Every Intune app that is published gets it. |
-| `Version rule, ConfigMgr` | `Supersedence.ConfigMgrVersionRule` | `Minimum` | `Minimum` writes `GreaterEquals` (this version or newer) to the version clause of the ConfigMgr detection, as the definition says. `Exact` writes `IsEquals` (this version only), and only when a value read from the installed product equals the expected value. |
-| `Version rule, Intune` | `Supersedence.IntuneVersionRule` | `Minimum` | The same for the Intune detection rule (`greaterThanOrEqual` or `equal`). It applies to the app that is published, never to an older app. |
-| `Supersedence mode, ConfigMgr` | `Supersedence.Mode` | `Off` | `Off`, `Replace` or `Replace and uninstall`. `Replace and uninstall` needs the ConfigMgr version rule `Exact`; a publish with `Minimum` is refused. The default for every application; an application without its own setting follows it. With `Replace` or `Replace and uninstall` the version is part of the application title, and a package run asks (Yes, Skip, No) before it sets the relation on the new application. Nothing is switched on by an update: a stored value is kept, and a default of `Off` stays `Off`. The same mode and the same answers apply to an Intune publish: `Replace` creates an Intune supersedence of the type update, `Replace and uninstall` of the type replace (see [Supersedence in Intune](../core/publish-to-intune.md#supersedence-in-intune)). No setting is added for Intune. |
+| `ConfigMgr version rule` | `Supersedence.ConfigMgrVersionRule` | `Minimum` | `Minimum` writes `GreaterEquals` (this version or newer) to the version clause of the ConfigMgr detection, as the definition says. `Exact` writes `IsEquals` (this version only), and only when a value read from the installed product equals the expected value. |
+| `Intune version rule` | `Supersedence.IntuneVersionRule` | `Minimum` | The same for the Intune detection rule (`greaterThanOrEqual` or `equal`). It applies to the app that is published, never to an older app. |
+| `ConfigMgr supersedence` | `Supersedence.Mode` | `Off` | `Off`, `Replace` or `Replace and uninstall`. `Replace and uninstall` needs the ConfigMgr version rule `Exact`; a publish with `Minimum` is refused. The default for every application; an application without its own setting follows it. With `Replace` or `Replace and uninstall` the version is part of the application title, and a package run asks (Yes, Skip, No) before it sets the relation on the new application. Nothing is switched on by an update: a stored value is kept, and a default of `Off` stays `Off`. The same mode and the same answers apply to an Intune publish: `Replace` creates an Intune supersedence of the type update, `Replace and uninstall` of the type replace (see [Supersedence in Intune](../core/publish-to-intune.md#supersedence-in-intune)). No setting is added for Intune. |
 | (none) | `Supersedence.TitleOverrides` | empty | Per-application override of the version rule and the mode, keyed by the definition identifier (for example `catalog:vendor-app`). Set in Settings, Application Settings (the grid: one application, the checked applications, all applications, none) or in the settings file. |
 | (none) | `Supersedence.InstalledValues` | empty | Installed values that a test install read, keyed `<definition identifier>|<version>`. The Exact guard compares them with the expected value of a clause. |
 | (none) | `Supersedence.AcceptedExactBlocks` | empty | Blocks of the Exact guard that the administrator accepted, keyed `<definition identifier>|<version>`. The clause is then written as `Minimum`. |
@@ -165,7 +165,7 @@ See [CVE lookup](../core/cve-lookup.md).
 | UI label | Property | Default | Effect |
 |---|---|---|---|
 | `NVD API key` | `Vulnerability.NvdApiKeyProtected` | empty | The NVD key. Stored protected for the current Windows user. Without a saved key, the app uses the `NVD_API_KEY` environment variable. |
-| `Remove the saved key on Save` | none | off | Deletes the saved key on `Save Settings`. |
+| `Remove the saved key on Save` | none | off | Deletes the saved key on `Save settings`. |
 | `Look up CVEs after Check ConfigMgr` | `Vulnerability.LookupAfterCheckCm` | off | Runs the CVE lookup for the same rows after `Check ConfigMgr`. |
 | (none) | `Vulnerability.CacheTtlMinutes` | 360 | The number of minutes that a cached lookup answers. A Shodan result is used for 60 minutes. |
 
@@ -219,7 +219,7 @@ These values go to the ConfigMgr deployment type at a publish to ConfigMgr. See 
 
 The environment variables `APP_PACKAGER_DT_CONTENT_FALLBACK` and `APP_PACKAGER_DT_SLOW_NETWORK_MODE` pass the two content options to PS1 packagers.
 
-## M365 Apps - Channel
+## M365 Apps
 
 | UI label | Property | Default | Effect |
 |---|---|---|---|
@@ -285,7 +285,7 @@ Each check box has three states: on, off and not set.
 
 ## Setup window and setup checklist
 
-The Setup window does not open by itself. Open it with `Open Setup` in the setup checklist, or with `More`, `Setup...` on the App Packager page. The checklist opens by itself on a new installation, and later only for a site that has no scan record. See [Getting started](../getting-started.md#the-setup-checklist).
+The Setup window does not open by itself. Open it with `Open Setup` in the menu of a checklist step, or with `More`, `Setup...` on the App Packager page. The checklist opens by itself on a new installation, and later only for a site that has no scan record. See [Getting started](../getting-started.md#the-setup-checklist).
 
 | UI label | Property | Effect |
 |---|---|---|
@@ -293,10 +293,10 @@ The Setup window does not open by itself. Open it with `Open Setup` in the setup
 | ConfigMgr: `Site Code`, `Site Server / SMS Provider`, `File Share Root`, `Download Root` | `SiteCode`, `ProviderMachine`, `FileShareRoot`, `DownloadRoot` | As in ConfigMgr and Folders above. `Download Root` shows for every choice of systems. `Site Code` is read only while a site is active. |
 | Intune: `Tenant ID`, `Client ID`, `Client Secret` | `Intune.*` | As in Intune above. |
 | WSUS: `WSUS server`, `Port`, `Use SSL` | `Wsus.*` | As in WSUS above. |
-| `Don't show this again` | `FirstRunCompleted`, `SetupChecklist` | With `Skip`, marks the first run as completed and stops the setup checklist. |
+| `Don't show this again` | `FirstRunCompleted`, `SetupChecklist` | With `Skip`, marks the first run as completed and stops the setup checklist. With unsaved changes, the window asks `Save`, `Discard` or `Cancel` first. |
 | `Back`, `Next`, `Skip`, `Save` | none | Move through the window, or save. |
 
-When you select no system, the window says "No system is selected. Save stores that, and Publish All stays disabled until a system is selected in Settings."
+When you select no system, the window says "No system is selected. Save stores that, and Review publish stays disabled until a system is selected in Settings."
 
 ## Settings without a control
 
@@ -305,13 +305,13 @@ When you select no system, the window says "No system is selected. Save stores t
 | `HiddenApplications` | empty | The IDs hidden in the App Packager grid. The `Save` button of the [Catalog](../core/applications.md) window sets it. |
 | `PackagesHiddenColumns` | empty list | The columns of the App Packager grid that `Columns` hides. |
 | `PackagesGridLayout` | not set | The column order, the column widths that you set and the sort of the App Packager grid. |
-| `PackagesDetailPaneOpen` | true | The detail pane of the App Packager page is open. |
+| `PackagesDetailPaneOpen` | false | The detail pane of the App Packager page is open. |
 | `ApplicationSettingsColumns` | not set | The columns that the Application Settings grid shows. `Columns` saves it at once. |
 | `SetupChecklist` | not set | The state of the setup checklist: `Open`, `Done` or `Dismissed`. The app stores no state of a single step. |
 | `AppStates` | empty | Per application: last checked, latest version, current version, last staged, published per destination, not supported per destination. |
 | `WindowLeft`, `WindowTop`, `WindowWidth`, `WindowHeight`, `WindowMaximized`, `PaneOpen` | -1, -1, 1200, 800, off, on | The app saves the window state when the main window closes. The minimum window size is 900 x 600. The supported minimum is 1024 x 720. |
 | `FirstRunCompleted` | null | See the Setup window. |
-| `DeploymentConditions` | empty | The architecture, install scope and version in title of an application, per definition. Settings, Application Settings writes it (the Architecture, Install scope, Installer type and Version in title columns). It applies only when no Workbench profile applies. A migration moves it into a Migrated Workbench profile at start and after Save Settings. |
+| `DeploymentConditions` | empty | The architecture, install scope and version in title of an application, per definition. Settings, Application Settings writes it (the Architecture, Install scope, Installer type and Version in title columns). It applies only when no Workbench profile applies. A migration moves it into a Migrated Workbench profile at start and after Save settings. |
 | `CommandOverrides` | empty | A legacy map of install and uninstall commands per definition. It has the same rules as `DeploymentConditions`. |
 
 ## Choices saved by each page
@@ -341,6 +341,7 @@ A page saves its tab and filter choices under its own key in `settings.json`. Yo
 | `SMS_ADMIN_UI_PATH` | Set by the ConfigMgr console. The app uses it to find the console. |
 | `SUITE_CM_SITECODE`, `SUITE_CM_PROVIDER` | Fill the site code (when never saved) and an empty provider, in memory only. |
 | `APP_PACKAGER_DT_CONTENT_FALLBACK`, `APP_PACKAGER_DT_SLOW_NETWORK_MODE` | Pass the two content options to PS1 packagers. |
+| `APP_PACKAGER_CM_PROVIDER` | The app sets it for a PS1 packager to the `SMS Provider host` of Settings. When the setting is empty, the app does not set it, and an inherited value stays. |
 
 ## Command-line options and `monitor-config.json`
 

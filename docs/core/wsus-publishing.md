@@ -45,7 +45,7 @@ The rights of each page are in [Permissions](../reference/permissions.md).
 5. Select **Test connection**.
 6. View the status line. A successful test shows `Connected`, the server name, the WSUS version, your role and `secure` or `unencrypted`.
 7. View the line under **Signing Certificate**. It shows the subject, the thumbprint, the end date, the key length and the flags `self-signed` and `EXPIRED`.
-8. Select **Save Settings**.
+8. Select **Save settings**.
 
 If the buttons of the section are disabled, the WSUS administration API is not on this computer. The status line then shows the text that names the fix. See [Troubleshooting](#troubleshooting).
 
@@ -67,16 +67,16 @@ The server signs each update with its signing certificate. Use one of these butt
 1. Select a **Classification**.
 2. Optional: enter or select a computer group in **Approve for group**. Select **Load groups** to fill the list from the server. When the box is empty, a publish does not approve the update.
 3. Optional: select **Decline earlier versions of the same application after publishing**.
-4. Select **Save Settings**.
+4. Select **Save settings**.
 
 ### Publish
 
 1. Select **App Packager** in the sidebar.
 2. Check the applications to publish.
-3. Select **Publish All**. **Publish All** publishes to every system that is on in Settings, Systems in Use. The **Review Publish All** window opens first, also when WSUS is the only system in use. See [Publish All](stage-and-publish.md#publish-all).
+3. Select **Review publish**. It publishes to every system that is on in Settings, Systems in Use. The **Review publish** window opens first, also when WSUS is the only system in use. See [Review publish](stage-and-publish.md#review-publish).
 4. View the **Status** column of each row and the log.
 
-The run stages an application first when it has no stage of its latest version. The run then checks the staged build against the rules of WSUS and publishes it.
+The run stages an application first when it has no stage that the publish can use. See [Stage during a publish](stage-and-publish.md#stage-during-a-publish). The run then checks the staged build against the rules of WSUS and publishes it.
 
 ![The App Packager grid with the WSUS result of a publish in the Status column](../images/core-publish-wsus-row.png)
 

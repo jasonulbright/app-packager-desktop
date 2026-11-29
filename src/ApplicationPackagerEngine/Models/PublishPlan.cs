@@ -92,7 +92,7 @@ public sealed record PublishPlanCell(string Destination, PublishCellKind Kind, s
 public sealed record PublishPlanRow(PublishPlanApp App, IReadOnlyList<PublishPlanCell> Cells);
 
 /// <summary>
-/// The publish review (overhaul V1, phase 5a): every checked application against every system in use, so the operator sees what Publish All will write
+/// The publish review (overhaul V1, phase 5a): every checked application against every system in use, so the operator sees what the publish will write
 /// before it writes. A system that is in use and not ready is Blocked with its reason, and a plan with a Blocked system cannot run: the run never publishes
 /// to fewer systems than Settings names. The plan is read from the last check; the review says so.
 /// </summary>

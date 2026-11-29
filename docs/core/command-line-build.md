@@ -14,7 +14,7 @@
 
 ## Requirements
 
-- The settings of the destinations that the target names, and only those. A run for Intune, for WSUS, or for both needs no ConfigMgr site, no ConfigMgr console and no file share. The run applies the same checks as **Publish All**. See [Stage and publish](stage-and-publish.md).
+- The settings of the destinations that the target names, and only those. A run for Intune, for WSUS, or for both needs no ConfigMgr site, no ConfigMgr console and no file share. The run applies the same checks as **Review publish**. See [Stage and publish](stage-and-publish.md).
 - **Download Root (local staging)** in Settings, or `--download-root`.
 - The application and the profile exist. Create a profile in the [Workbench](workbench.md).
 
@@ -83,7 +83,7 @@ Rules:
 - `--target ContentOnly` publishes to no destination. The output shows `Package skipped: target ContentOnly publishes to no destination.`
 - A target publishes to the destinations that its name lists and to no other. The order is ConfigMgr, then WSUS, then Intune. The run stops at the first destination that fails.
 - The Intune destination always uses `Skip`.
-- Every destination of the target is checked before anything stages, and a destination that the target does not name is not checked. The checks are the same as the checks of **Publish All**. The WSUS check also needs the WSUS administration API on this computer.
+- Every destination of the target is checked before anything stages, and a destination that the target does not name is not checked. The checks are the same as the checks of **Review publish**. The WSUS check also needs the WSUS administration API on this computer.
 
 ### Targets
 
@@ -188,8 +188,8 @@ The run ends with the lines `Applications`, `Updates`, `LookedUp`, `FromCache`, 
 | `Unknown option '--<x>'. Run AppPackagerBuild --help for usage.` | The option name is wrong. | See `--help`. |
 | `DownloadRoot is not configured: pass --download-root or set it in Settings.` | No staging root. | Pass `--download-root`. |
 | `--version does not apply to staging a definition: a definition stages its latest version. Use --version with --package alone to publish the sealed build of that version.` | `--version` with `--stage` for a definition. | As the message says. |
-| `No sealed build exists for this profile. Stage it first; Package consumes an exact build id, not the newest manifest on disk.` | `--package` without `--stage` and no build. | Stage first. |
-| `No sealed build of version '<v>' exists for this profile. Stage it first; ...` | No build of that version. | Stage first. |
+| `No sealed build exists for this profile. Stage it first. A publish takes an exact build id, not the newest manifest on disk.` | `--package` without `--stage` and no build. | Stage first. |
+| `No sealed build of version '<v>' exists for this profile. Stage it first. A publish takes an exact build id, not the newest manifest on disk.` | No build of that version. | Stage first. |
 | `--estimated-minutes and --maximum-minutes do not apply to build <id>: ...` | Timing options with a package of a sealed build. | Stage with them, or leave them out. |
 | `No definition or packager script for application '<id>' under <paths>.` | The application id is unknown. | Check the id. |
 | `<application> stages from a local installer folder, and no folder exists for it: pass --local-source-folder <folder>, or set the folder in Settings.` | A definition needs a local installer. | Pass the folder. |
