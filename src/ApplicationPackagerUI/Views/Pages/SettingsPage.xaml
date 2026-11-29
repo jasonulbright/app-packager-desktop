@@ -719,7 +719,7 @@
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0">
                                         <TextBlock Text="Estimated Runtime (mins)" Style="{StaticResource FieldLabel}" />
-                                        <ui:NumberBox AutomationProperties.Name="Estimated Runtime (mins)" Value="{Binding EstimatedRuntimeMins, Mode=TwoWay}"
+                                        <ui:NumberBox AutomationProperties.Name="Estimated Runtime (mins)" Value="{Binding EstimatedRuntimeMins, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                                       Minimum="1" Maximum="120" SmallChange="5" LargeChange="15"
                                                       SpinButtonPlacementMode="Compact"
                                                       Width="140" HorizontalAlignment="Left"
@@ -727,7 +727,7 @@
                                     </StackPanel>
                                     <StackPanel Grid.Column="2">
                                         <TextBlock Text="Maximum Runtime (mins)" Style="{StaticResource FieldLabel}" />
-                                        <ui:NumberBox AutomationProperties.Name="Maximum Runtime (mins)" Value="{Binding MaximumRuntimeMins, Mode=TwoWay}"
+                                        <ui:NumberBox AutomationProperties.Name="Maximum Runtime (mins)" Value="{Binding MaximumRuntimeMins, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                                       Minimum="15" Maximum="720" SmallChange="5" LargeChange="30"
                                                       SpinButtonPlacementMode="Compact"
                                                       Width="140" HorizontalAlignment="Left"
@@ -1272,7 +1272,7 @@
                                     </StackPanel>
                                     <StackPanel Grid.Column="2">
                                         <TextBlock Text="Default cadence (days)" Style="{StaticResource FieldLabel}" />
-                                        <ui:NumberBox AutomationProperties.Name="Default cadence (days)" Value="{Binding OneClickCadenceDays, Mode=TwoWay}" helpers:SettingsSearchHints.Keywords="days check fresh"
+                                        <ui:NumberBox AutomationProperties.Name="Default cadence (days)" Value="{Binding OneClickCadenceDays, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" helpers:SettingsSearchHints.Keywords="days check fresh"
                                                       Minimum="1" Maximum="365" SmallChange="1" LargeChange="7"
                                                       SpinButtonPlacementMode="Compact" Width="140" HorizontalAlignment="Left"
                                                       ToolTip="Days a version check stays fresh. A Report only run skips a tracked application checked more recently than this." />

@@ -185,9 +185,9 @@
                     <Grid>
                         <Border x:Name="Face" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="4.5" />
                         <DockPanel>
+                            <!-- The number box finds its buttons by these part names. The template button command of its base class clears the box. -->
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="0,0,3,0">
-                                <RepeatButton Width="24" Height="26" Focusable="False" IsTabStop="False" AutomationProperties.Name="Decrease"
-                                              Command="{Binding TemplateButtonCommand, RelativeSource={RelativeSource TemplatedParent}}" CommandParameter="decrement">
+                                <RepeatButton x:Name="PART_InlineDecrementButton" Width="24" Height="26" Focusable="False" IsTabStop="False" AutomationProperties.Name="Decrease">
                                     <RepeatButton.Template>
                                         <ControlTemplate TargetType="RepeatButton">
                                             <Border Background="Transparent">
@@ -196,8 +196,7 @@
                                         </ControlTemplate>
                                     </RepeatButton.Template>
                                 </RepeatButton>
-                                <RepeatButton Width="24" Height="26" Focusable="False" IsTabStop="False" AutomationProperties.Name="Increase"
-                                              Command="{Binding TemplateButtonCommand, RelativeSource={RelativeSource TemplatedParent}}" CommandParameter="increment">
+                                <RepeatButton x:Name="PART_InlineIncrementButton" Width="24" Height="26" Focusable="False" IsTabStop="False" AutomationProperties.Name="Increase">
                                     <RepeatButton.Template>
                                         <ControlTemplate TargetType="RepeatButton">
                                             <Border Background="Transparent">
