@@ -93,7 +93,8 @@
                         <!-- button[disabled] { background:the color sub); color:the color muted); border-style:dashed; font-weight:400 } -->
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="Face" Property="Background" Value="{DynamicResource MkSubBrush}" />
-                            <Setter TargetName="Face" Property="BorderBrush" Value="Transparent" />
+                            <Setter TargetName="Face" Property="BorderThickness" Value="0" />
+                            <Setter TargetName="Face" Property="CornerRadius" Value="5" />
                             <Setter TargetName="Dashes" Property="Visibility" Value="Visible" />
                             <Setter Property="Foreground" Value="{DynamicResource MkMutedBrush}" />
                             <Setter Property="FontWeight" Value="Normal" />
@@ -171,7 +172,8 @@
                         </Trigger>
                         <!-- input[type=checkbox]:disabled { border-style:dashed } -->
                         <Trigger Property="IsEnabled" Value="False">
-                            <Setter TargetName="Box" Property="BorderBrush" Value="Transparent" />
+                            <Setter TargetName="Box" Property="BorderThickness" Value="0" />
+                            <Setter TargetName="Box" Property="CornerRadius" Value="3" />
                             <Setter TargetName="Dashed" Property="Visibility" Value="Visible" />
                         </Trigger>
                     </ControlTemplate.Triggers>
