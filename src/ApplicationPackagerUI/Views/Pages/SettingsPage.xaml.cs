@@ -264,9 +264,15 @@ public partial class SettingsPage
     }
 
     /// <summary>The column chooser: one check item for each setting of the registry.</summary>
+    private const double ColumnMenuHeight = 440;
+
     private void Columns_Click(object sender, RoutedEventArgs e)
     {
         var menu = new ContextMenu { PlacementTarget = (UIElement)sender, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
+        // The list of columns is higher than the room beside the button. The menu of the control library does not scroll and the popup cuts
+        // it, so this menu takes the drop-down style of the mock, which scrolls, and a height that fits beside the button.
+        if (TryFindResource("Mk.ContextMenu") is Style scrolling) menu.Style = scrolling;
+        menu.MaxHeight = ColumnMenuHeight;
         foreach (var column in ApplicationColumns.All)
         {
             var item = new System.Windows.Controls.MenuItem { Header = column.Header, IsCheckable = true, IsChecked = _viewModel.VisibleColumnIds.Contains(column.Id), StaysOpenOnClick = true, ToolTip = column.Tooltip };

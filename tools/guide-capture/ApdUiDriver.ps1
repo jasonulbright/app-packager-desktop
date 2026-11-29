@@ -198,6 +198,8 @@ function Click-At($Point, [switch]$Right) {
 # A missing element has no rectangle, so its center would be the corner of the screen and the click would do nothing without a message.
 function Click-El($El, [switch]$Right) {
     if (-not $El) { throw 'Click-El: there is no element to click.' }
+    # A long menu scrolls: an entry outside its view comes into view when it gets the keyboard.
+    if ($El.Current.ControlType -eq [System.Windows.Automation.ControlType]::MenuItem -and $El.Current.IsOffscreen) { $El.SetFocus(); Start-Sleep -Milliseconds 700 }
     Click-At (Get-ElCenter $El) -Right:$Right
 }
 
