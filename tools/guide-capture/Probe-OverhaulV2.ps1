@@ -59,7 +59,7 @@ foreach ($theme in $Themes) {
             $box = Find-El $w 'chkSystemsWsus' -Timeout 5
             $box.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Toggle()
             Start-Sleep 1
-            Real-Click (Find-El $w -Name 'Save Settings' -ControlType 'Button' -Timeout 5)
+            Real-Click (Find-El $w 'btnSaveSettings' -Timeout 5)
             Start-Sleep 3
             "strip name after WSUS on and Save: $(Strip-Name)"
             Move-MouseAway
@@ -67,7 +67,7 @@ foreach ($theme in $Themes) {
             $box = Find-El $w 'chkSystemsWsus' -Timeout 5
             $box.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Toggle()
             Start-Sleep 1
-            Real-Click (Find-El $w -Name 'Save Settings' -ControlType 'Button' -Timeout 5)
+            Real-Click (Find-El $w 'btnSaveSettings' -Timeout 5)
             Start-Sleep 3
             "strip name after WSUS off and Save: $(Strip-Name)"
         }

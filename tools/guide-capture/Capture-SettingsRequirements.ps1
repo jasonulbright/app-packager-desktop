@@ -124,7 +124,7 @@ foreach ($theme in $Themes) {
         }
         Move-MouseAway
         Save-Shot (Join-Path $OutDir (Join-Path $theme.ToLower() 'settings-requirements.png')) -MaskFooter
-        Click-El (Find-El $w $null 'Save Settings' 'Button' -Timeout 5); Start-Sleep -Seconds 3
+        Click-El (Find-El $w 'btnSaveSettings' -Timeout 5); Start-Sleep -Seconds 3
 
         $ops = @(Get-RequirementOperations $data)
         Check ($ops.Count -eq 3) "$theme the Workbench profile holds 3 requirement operations (found $($ops.Count))"
@@ -136,7 +136,7 @@ foreach ($theme in $Themes) {
         # An empty cell removes the operation.
         $text = Type-Cell $grid '7-Zip' $memory ''
         Check ($text -eq '') "$theme the cell Memory (MB) is empty after it is cleared"
-        Click-El (Find-El $w $null 'Save Settings' 'Button' -Timeout 5); Start-Sleep -Seconds 3
+        Click-El (Find-El $w 'btnSaveSettings' -Timeout 5); Start-Sleep -Seconds 3
         $ops = @(Get-RequirementOperations $data)
         Check ($ops.Count -eq 2 -and -not ($ops | Where-Object { $_.RuleId -eq 'min-memory' })) "$theme profile: clearing Memory (MB) removed only min-memory (left: $((@($ops | ForEach-Object RuleId)) -join ', '))"
         'DONE {0}' -f $theme

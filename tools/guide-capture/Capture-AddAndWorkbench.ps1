@@ -115,20 +115,20 @@ foreach ($theme in $Themes) {
             $shown = [string]$box.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value
             "workbench application: $shown"
             # Every Workbench image shows this application, so a wrong one stops the step before the first image.
-            if ($shown -cne '7-Zip - 7-Zip') {
+            if ($shown -cne '7-Zip') {
                 $null = Close-ApdWindow 'Workbench'
-                throw "the Workbench opened on '$shown', not on '7-Zip - 7-Zip'"
+                throw "the Workbench opened on '$shown', not on '7-Zip'"
             }
             Shot 'core-workbench-application'
-            foreach ($pair in @(@('Install & uninstall', 'core-workbench-install'), @('Detection', 'core-workbench-detection'), @('Requirements & variants', 'core-workbench-requirements'),
-                                @('Timing & execution', 'core-workbench-timing'), @('Source files', 'core-workbench-source-files'))) {
+            foreach ($pair in @(@('Install and uninstall', 'core-workbench-install'), @('Detection', 'core-workbench-detection'), @('Requirements and variants', 'core-workbench-requirements'),
+                                @('Timing and execution', 'core-workbench-timing'), @('Source files', 'core-workbench-source-files'))) {
                 Step $pair[1] {
                     Click-El (Need-Name $pair[0] 'ListItem'); Start-Sleep 2
                     Shot $pair[1]
                 }
             }
             Step 'core-workbench-review' {
-                Click-El (Need-Name 'Review & build' 'ListItem'); Start-Sleep 1
+                Click-El (Need-Name 'Review and build' 'ListItem'); Start-Sleep 1
                 Invoke-El (Need-El 'btnValidate'); Start-Sleep 5
                 Shot 'core-workbench-review'
             }

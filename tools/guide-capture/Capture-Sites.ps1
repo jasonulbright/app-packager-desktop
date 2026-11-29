@@ -149,7 +149,7 @@ foreach ($theme in $Themes) {
             Set-ElText (Need-El 'txtDiscoverySqlServer') 'sql.cd2.example.com'
             Start-Sleep 1
             $save = Find-El $null 'btnSaveSettings' -Timeout 5
-            if (-not $save) { $save = Need-Name 'Save Settings' 'Button' 5 }
+            if (-not $save) { throw 'Settings shows no Save button' }
             Real-Click $save
             Start-Sleep 3
             $cd2Settings = Get-Content (Join-Path $data "Users\$sid\sites\CD2\settings.json") -Raw -ErrorAction SilentlyContinue
@@ -161,7 +161,7 @@ foreach ($theme in $Themes) {
             # The ring plans of CD2 do not list the plan of AB1.
             $null = Click-Nav 'Deployment Helper'; Start-Sleep 10
             Real-Click (Need-El 'tabRings'); Start-Sleep 6
-            $null = Scroll-ToId 'dgRingPlans'; $grid = Need-El 'dgRingPlans' 20
+            $null = Scroll-ToId 'dgRingPlans' -X 248; $grid = Need-El 'dgRingPlans' 20
             $names = @($grid.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition) | ForEach-Object { $_.Current.Name })
             Save-Shot (Join-Path $Run 'rings-under-CD2.png')
             $cd2Rings = @(Get-ChildItem (Join-Path (Join-Path $data "Users/$sid") "sites/CD2/deployments/rings") -Filter *.json -ErrorAction SilentlyContinue | ForEach-Object Name)
@@ -194,7 +194,7 @@ foreach ($theme in $Themes) {
             Check 'e2e-13 the values of AB1 return and nothing of CD2 shows' ($sql3 -eq 'sql.ab1.example.com') "value: '$sql3'"
             $null = Click-Nav 'Deployment Helper'; Start-Sleep 8
             Real-Click (Need-El 'tabRings'); Start-Sleep 5
-            $null = Scroll-ToId 'dgRingPlans'; $grid2 = Need-El 'dgRingPlans' 20
+            $null = Scroll-ToId 'dgRingPlans' -X 248; $grid2 = Need-El 'dgRingPlans' 20
             $names2 = @($grid2.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition) | ForEach-Object { $_.Current.Name })
             Save-Shot (Join-Path $Run 'rings-under-AB1.png')
             Check 'e2e-14 the ring plan folder of AB1 still holds its plan (screenshot rings-under-AB1.png)' (Test-Path (Join-Path (Join-Path $data "Users/$sid") "sites/AB1/deployments/rings/AB1-Pilot-Rings.json")) 'plan file missing'

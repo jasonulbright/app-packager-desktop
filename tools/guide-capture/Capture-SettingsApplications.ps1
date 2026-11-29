@@ -125,7 +125,7 @@ foreach ($theme in $Themes) {
         Move-MouseAway
         Save-Shot (Join-Path $OutDir (Join-Path $theme.ToLower() 'core-settings-application-settings.png')) -MaskFooter
 
-        $save = Find-El $w $null 'Save Settings' 'Button' -Timeout 5
+        $save = Find-El $w 'btnSaveSettings' -Timeout 5
         Click-El $save; Start-Sleep -Seconds 3
         $file = (Get-ChildItem $data -Recurse -Filter settings.json | Select-Object -First 1).FullName
         $json = Get-Content $file -Raw | ConvertFrom-Json
