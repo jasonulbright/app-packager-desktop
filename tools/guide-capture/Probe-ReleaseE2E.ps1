@@ -624,7 +624,7 @@ $steps['settings-search'] = {
     Open-Page 'Settings'
     # Settings opens on General. No other page of the tree is opened by hand in this step, so each result opens a page that was never shown.
     $cases = @(
-        @{ Query = 'file share root'; Result = 'File Share Root (UNC)'; Page = 'nav_configmgr'; Field = 'txtFileShareRoot'; Way = 'Enter' },
+        @{ Query = 'file share root'; Result = 'Content share root (UNC)'; Page = 'nav_configmgr'; Field = 'txtFileShareRoot'; Way = 'Enter' },
         @{ Query = 'wsus server'; Result = 'WSUS server'; Page = 'nav_wsus'; Field = 'txtWsusServer'; Way = 'Arrow' },
         @{ Query = 'action on update'; Result = 'Action on update'; Page = 'nav_oneclick'; Field = 'cboOneClickAction'; Way = 'Mouse' }
     )
