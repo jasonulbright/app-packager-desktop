@@ -43,6 +43,25 @@ public partial class SettingsPage
             if (_viewModel.SupersedenceRows.Count == 0 || _viewModel.SupersedenceRows.Count > _viewModel.PackagerCount)
                 _viewModel.RefreshSupersedenceRows();
         };
+        Loaded += (_, _) => FindFromAnywhere(Window.GetWindow(this));
+        Unloaded += (_, _) => FindFromAnywhere(null);
+    }
+
+    private Window? _findHost;
+
+    /// <summary>While the page shows, Ctrl+F opens its search wherever the keyboard is in the window, for example still on the sidebar.</summary>
+    private void FindFromAnywhere(Window? host)
+    {
+        if (_findHost is not null) _findHost.PreviewKeyDown -= Host_PreviewKeyDown;
+        _findHost = host;
+        if (_findHost is not null) _findHost.PreviewKeyDown += Host_PreviewKeyDown;
+    }
+
+    private void Host_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (!IsVisible || e.Key != System.Windows.Input.Key.F || System.Windows.Input.Keyboard.Modifiers != System.Windows.Input.ModifierKeys.Control) return;
+        ShowSearch();
+        e.Handled = true;
     }
 
     private void ShowSetupChecklist_Click(object sender, RoutedEventArgs e)
