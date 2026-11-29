@@ -18,12 +18,10 @@ public partial class SetupWindowViewModel : ObservableObject
     private bool _portAuto = true;
     private bool _settingPort;
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(EscapeSkips))]
-    private int _currentStep = 1;
+    private object? _opened;
+    private bool _skipWaits;
 
-    /// <summary>True on the step without input fields.</summary>
-    public bool EscapeSkips => CurrentStep == 1;
+    [ObservableProperty] private int _currentStep = 1;
     [ObservableProperty] private bool _useConfigMgr = true;
     [ObservableProperty] private bool _useIntune;
     [ObservableProperty] private bool _useWsus;
@@ -91,7 +89,20 @@ public partial class SetupWindowViewModel : ObservableObject
             WsusUseSsl = s.Wsus.UseSsl;
         }
         finally { _settingPort = false; }
+        _opened = Entries();
     }
+
+    /// <summary>
+    /// What Save would take from the window. The typed secret is not copied: only that its box is not empty.
+    /// </summary>
+    private object Entries() => (
+        (UseConfigMgr, UseIntune, UseWsus, WsusUseSsl),
+        (SiteCode.Trim(), ProviderMachine.Trim(), FileShareRoot.Trim(), DownloadRoot.Trim()),
+        (IntuneTenantId.Trim(), IntuneClientId.Trim(), IntuneClientSecret.Length > 0),
+        (WsusServerName.Trim(), WsusPort.Trim()));
+
+    /// <summary>True when the window holds a choice or a typed value that is not saved. A value that is changed back reads as clean.</summary>
+    public bool HasUnsavedEntries => !Entries().Equals(_opened);
 
     partial void OnUseConfigMgrChanged(bool value) => NotifyGroups();
     partial void OnUseIntuneChanged(bool value) => NotifyGroups();
@@ -189,6 +200,8 @@ public partial class SetupWindowViewModel : ObservableObject
         else _settingsService.Save(s);
         // Cleared only after the file holds the setup; a failed write keeps the typed secret for a retry.
         IntuneClientSecret = "";
+        _skipWaits = false;
+        _opened = Entries();
 
         _settingsViewModel.ReloadFromStore();
         _packagesViewModel.RefreshPublishActionState();
@@ -202,19 +215,34 @@ public partial class SetupWindowViewModel : ObservableObject
 
     /// <summary>
     /// Skip saves nothing. With "Don't show this again" checked it marks the first run as completed and stops the
-    /// setup checklist.
+    /// setup checklist. With unsaved entries the window asks first, so nothing is written until the operator discards them.
     /// </summary>
     [RelayCommand]
     private void Skip()
     {
-        if (DontShowAgain)
-        {
-            var s = _settingsService.Load();
-            s.FirstRunCompleted = true;
-            if (_settingsService.IsFileUnreadable) _settingsService.SaveOperatorEdit(s);
-            else _settingsService.Save(s);
-        }
-
+        _skipWaits = HasUnsavedEntries;
+        if (!_skipWaits) StopFirstRunWhenAsked();
         CloseRequested?.Invoke(this, false);
+    }
+
+    /// <summary>The operator discarded the entries, so the window closes: a Skip that waited for the answer takes effect.</summary>
+    public void DiscardEntries()
+    {
+        if (_skipWaits) StopFirstRunWhenAsked();
+        _skipWaits = false;
+        IntuneClientSecret = "";
+        _opened = Entries();
+    }
+
+    /// <summary>The operator stays in the window.</summary>
+    public void KeepEntries() => _skipWaits = false;
+
+    private void StopFirstRunWhenAsked()
+    {
+        if (!DontShowAgain) return;
+        var s = _settingsService.Load();
+        s.FirstRunCompleted = true;
+        if (_settingsService.IsFileUnreadable) _settingsService.SaveOperatorEdit(s);
+        else _settingsService.Save(s);
     }
 }

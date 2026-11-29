@@ -540,13 +540,19 @@ public sealed class SetupChecklistTests : IDisposable
             var host = new Host();
             var viewModel = new SetupWindowViewModel(new SettingsService(), host, host) { UseConfigMgr = false, UseIntune = true, CurrentStep = 2 };
             var window = new SetupWindow(viewModel);
+            // The test sets choices that it does not save, so the close would ask.
+            window.AskUnsaved = _ => Task.FromResult(ApplicationPackagerUI.Services.WorkbenchUnsavedAnswer.Discard);
             RenderKit.Show(window);
             try
             {
                 RenderKit.Settle(window);
                 Assert.True(RenderKit.ById<FrameworkElement>((FrameworkElement)window.Content, "txtSetupDownloadRoot").IsVisible);
             }
-            finally { window.Close(); }
+            finally
+            {
+                window.Close();
+                StaTestHelper.Flush();
+            }
         });
     }
 

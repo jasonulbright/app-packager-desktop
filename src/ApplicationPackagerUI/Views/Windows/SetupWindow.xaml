@@ -154,8 +154,8 @@
                     <ui:Button Content="Back" Icon="{ui:SymbolIcon ArrowLeft24}" Command="{Binding BackCommand}" Margin="0,0,8,0"
                                ToolTip="Returns to the selection of systems."
                                Visibility="{Binding CurrentStep, Converter={StaticResource StepVisibilityConverter}, ConverterParameter=2}" />
-                    <!-- Escape skips on the first step only: the second step holds typed values, which a stray key must not drop. -->
-                    <ui:Button Content="Skip" Command="{Binding SkipCommand}" Margin="0,0,8,0" IsCancel="{Binding EscapeSkips}" AutomationProperties.AutomationId="btnSetupSkip"
+                    <!-- Escape is Skip on both steps. With unsaved entries the window asks before it closes. -->
+                    <ui:Button Content="Skip" Command="{Binding SkipCommand}" Margin="0,0,8,0" IsCancel="True" AutomationProperties.AutomationId="btnSetupSkip"
                                ToolTip="Closes this window without saving." />
                     <ui:Button Content="Next" Icon="{ui:SymbolIcon ArrowRight24}" Appearance="Primary" Command="{Binding NextCommand}"
                                ToolTip="Continues to the connection details of the selected systems."
@@ -166,5 +166,7 @@
                 </StackPanel>
             </DockPanel>
         </Border>
+
+        <ui:ContentDialogHost x:Name="SetupDialogHost" Grid.RowSpan="3" />
     </Grid>
 </ui:FluentWindow>
