@@ -114,6 +114,8 @@ public partial class PivotsScriptsPage : INavigationAware
         if (e.Key != Key.Space || (modifiers & ModifierKeys.Control) == 0) return;
         e.Handled = true;
         var menu = new ContextMenu { PlacementTarget = editor, Placement = System.Windows.Controls.Primitives.PlacementMode.RelativePoint };
+        // The list of words is longer than the screen has room for.
+        Helpers.LongMenus.Scroll(menu, 440);
         var caret = editor.GetRectFromCharacterIndex(editor.CaretIndex);
         if (!caret.IsEmpty)
         {

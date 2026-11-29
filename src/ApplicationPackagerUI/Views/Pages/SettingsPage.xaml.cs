@@ -60,6 +60,9 @@ public partial class SettingsPage
     private void Host_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
         if (!IsVisible || e.Key != System.Windows.Input.Key.F || System.Windows.Input.Keyboard.Modifiers != System.Windows.Input.ModifierKeys.Control) return;
+        // A question in a dialog over the page has the keyboard; the page below it must not answer.
+        for (var node = e.OriginalSource as DependencyObject; node is System.Windows.Media.Visual; node = System.Windows.Media.VisualTreeHelper.GetParent(node))
+            if (node is Wpf.Ui.Controls.ContentDialog) return;
         ShowSearch();
         e.Handled = true;
     }
@@ -264,15 +267,10 @@ public partial class SettingsPage
     }
 
     /// <summary>The column chooser: one check item for each setting of the registry.</summary>
-    private const double ColumnMenuHeight = 440;
-
     private void Columns_Click(object sender, RoutedEventArgs e)
     {
         var menu = new ContextMenu { PlacementTarget = (UIElement)sender, Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom };
-        // The list of columns is higher than the room beside the button. The menu of the control library does not scroll and the popup cuts
-        // it, so this menu takes the drop-down style of the mock, which scrolls, and a height that fits beside the button.
-        if (TryFindResource("Mk.ContextMenu") is Style scrolling) menu.Style = scrolling;
-        menu.MaxHeight = ColumnMenuHeight;
+        Helpers.LongMenus.Scroll(menu, Helpers.LongMenus.RoomBeside((FrameworkElement)sender));
         foreach (var column in ApplicationColumns.All)
         {
             var item = new System.Windows.Controls.MenuItem { Header = column.Header, IsCheckable = true, IsChecked = _viewModel.VisibleColumnIds.Contains(column.Id), StaysOpenOnClick = true, ToolTip = column.Tooltip };

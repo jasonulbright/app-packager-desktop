@@ -154,6 +154,7 @@ public partial class PackagesPage
     {
         var viewModel = (PackagesViewModel)DataContext!;
         var menu = new System.Windows.Controls.ContextMenu { PlacementTarget = (UIElement)sender, Placement = System.Windows.Controls.Primitives.PlacementMode.Top };
+        Helpers.LongMenus.Scroll(menu, Helpers.LongMenus.RoomBeside((FrameworkElement)sender));
         var shown = viewModel.ShownColumns;
         foreach (var header in Helpers.PackagesColumns.Toggleable)
         {
