@@ -354,7 +354,7 @@ public sealed class SetupUnsavedEntriesTests : IDisposable
         var content = (FrameworkElement)window.Content;
 
         // The close button stands in the upper right corner of the window.
-        var hit = content.InputHitTest(new Point(content.ActualWidth - 20, 15)) as DependencyObject;
+        var hit = content.InputHitTest(new System.Windows.Point(content.ActualWidth - 20, 15)) as DependencyObject;
 
         while (hit is not null and not TitleBar) hit = System.Windows.Media.VisualTreeHelper.GetParent(hit);
         Assert.NotNull(hit);
