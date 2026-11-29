@@ -43,9 +43,6 @@ public sealed record PublishPlanApp(string Uid, string Application, string Versi
     /// <summary>The publish and refusal records of the application for the current environments; null when none are read.</summary>
     public ApplicationPackagerEngine.Services.OneClick.OneClickHistoryEntry? History { get; init; }
 
-    /// <summary>True when a ConfigMgr or Intune publish of this version has no stage to package: that publish fails until a Stage.</summary>
-    public bool NotStaged { get; init; }
-
     /// <summary>True when the last sealed build of this version differs in profile revision or signing policy, so the content changed.</summary>
     public bool BuildStale { get; init; }
 

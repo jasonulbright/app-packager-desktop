@@ -13,6 +13,9 @@ public static class PublishRetry
 {
     public const string IntuneText = "Verify in Intune before retrying. The app cannot verify what a failed publish left in Intune, so it offers no retry.";
 
+    public const string IntuneNotStagedText =
+        "The application was not staged, so nothing reached Intune. Correct the stage problem, then publish the application again.";
+
     public const string ConfigMgrLaterStepText =
         "ConfigMgr has the application, and a later step failed. Verify the application in ConfigMgr. The app offers no retry, because a retry would publish the application again.";
 
@@ -30,7 +33,7 @@ public static class PublishRetry
         {
             OneClickDestinations.ConfigMgr => cell.Step == "content" ? new(false, ConfigMgrLaterStepText) : new(true, ConfigMgrText),
             OneClickDestinations.Wsus => new(true, WsusText),
-            _ => new(false, IntuneText)
+            _ => new(false, cell.Step == "stage" ? IntuneNotStagedText : IntuneText)
         };
     }
 

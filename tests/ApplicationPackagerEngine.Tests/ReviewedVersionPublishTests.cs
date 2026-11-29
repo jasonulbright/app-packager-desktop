@@ -124,7 +124,7 @@ public sealed class ReviewedVersionPublishTests : IDisposable
 
         Assert.Empty(publisher.Versions);
         Assert.Equal(PublishDestinationKind.Failed, cell!.Kind);
-        Assert.StartsWith("Staged 4.5.6, reviewed 4.0;", cell.Message);
+        Assert.StartsWith("Not staged, so nothing was published. Staged 4.5.6, reviewed 4.0;", cell.Message);
     }
 
     [Fact]

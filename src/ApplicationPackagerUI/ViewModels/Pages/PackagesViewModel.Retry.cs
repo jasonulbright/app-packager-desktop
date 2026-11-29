@@ -184,6 +184,27 @@ public partial class PackagesViewModel
         p.Status = wsus ? "Publishing to WSUS..." : "Packaging...";
         AddLogLine($"Retry: {destination} for {p.Application} ({p.Script})");
 
+        // A retry of an application that has no stage makes one first, as the run does.
+        PackagerExecutionResult? madeStage = null;
+        if (_publishRuns.NeedsStage(p, build.Snapshot))
+        {
+            p.Status = "Staging...";
+            var attempt = await StageBeforePublishAsync(p, target, version, token);
+            if (attempt.Failure is { } failure)
+            {
+                EndRetry();
+                var message = NotStagedMessage(failure);
+                p.Status = attempt.Cancelled ? "Cancelled" : attempt.ReviewCancelled ? "Skipped" : "Stage error";
+                StatusText = $"Retry of {destination} for {p.Application}: {message}";
+                AddLogLine(StatusText);
+                if (attempt.Cancelled || attempt.ReviewCancelled) return null;
+                _stageFailures[p] = failure;
+                return new PublishDestinationResult(destination, PublishDestinationKind.Failed, "stage", message);
+            }
+            madeStage = attempt.Stage;
+            p.Status = wsus ? "Publishing to WSUS..." : "Packaging...";
+        }
+
         var cells = new List<PublishDestinationResult>();
         void ThrowIfBuildIsGone()
         {
@@ -204,7 +225,7 @@ public partial class PackagesViewModel
                 () =>
                 {
                     ThrowIfBuildIsGone();
-                    return _publishRuns.PublishWsusRowAsync(p, build.Snapshot, version, AddLogLine, token);
+                    return _publishRuns.PublishWsusRowAsync(p, build.Snapshot, version, AddLogLine, token, madeStage);
                 },
                 AddLogLine, token, null, cells);
         }
@@ -212,12 +233,7 @@ public partial class PackagesViewModel
         {
             AddLogLine("The retry was cancelled.");
         }
-        finally
-        {
-            ShowProgress = false;
-            _operationCts?.Dispose();
-            _operationCts = null;
-        }
+        finally { EndRetry(); }
 
         var cell = cells.FirstOrDefault(c => c.Destination == destination);
         if (cell is null) return null;
@@ -231,6 +247,14 @@ public partial class PackagesViewModel
         StatusText = $"Retry of {destination} for {p.Application}: {cell.Text}.";
         AddLogLine(StatusText + (cell.Message.Length > 0 && cell.Kind != PublishDestinationKind.Published ? " " + cell.Message : ""));
         return cell;
+    }
+
+    /// <summary>Ends the run of a retry: the progress goes away and the cancellation source is released.</summary>
+    private void EndRetry()
+    {
+        ShowProgress = false;
+        _operationCts?.Dispose();
+        _operationCts = null;
     }
 
     private async Task<ConfigMgrFact> ReadConfigMgrBeforeRetryAsync(PackagerInfo p)

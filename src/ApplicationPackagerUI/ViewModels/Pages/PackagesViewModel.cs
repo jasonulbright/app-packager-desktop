@@ -1212,49 +1212,13 @@ public partial class PackagesViewModel : ObservableObject
 
                 try
                 {
-                    Dictionary<string, string>? settingsValues = null;
-
-                    // Config review dialog — show if app has InstallerSettings and review is required
-                    if (p.IsJsonDefined && !string.IsNullOrEmpty(p.DefinitionPath) && File.Exists(p.DefinitionPath))
+                    var (proceed, settingsValues) = await ReviewStageSettingsAsync(p, _operationCts.Token);
+                    if (!proceed)
                     {
-                        var defJson = await File.ReadAllTextAsync(p.DefinitionPath, _operationCts.Token);
-                        var def = System.Text.Json.JsonSerializer.Deserialize<ApplicationPackagerEngine.Models.AppDefinition>(defJson,
-                            new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true });
-
-                        var settings = _settingsService.Load();
-                        if (def?.InstallerSettings?.Length > 0 && (def.ReviewBeforeStage || !settings.SkipConfigReview))
-                        {
-                            // The dialog starts from the values saved under Settings; a skipped
-                            // dialog applies those same values through the execution service.
-                            var settingsPanel = new Controls.InstallerSettingsPanel
-                            {
-                                Store = settings.InstallerSettingValues.TryGetValue(def.Id, out var saved)
-                                    ? new Dictionary<string, string>(saved)
-                                    : new Dictionary<string, string>(),
-                                Parameters = def.InstallerSettings,
-                                MinWidth = 400
-                            };
-                            var dialog = new ContentDialog
-                            {
-                                Title = $"Configure: {p.Application}",
-                                Content = settingsPanel,
-                                PrimaryButtonText = "Continue",
-                                CloseButtonText = "Cancel",
-                                DefaultButton = ContentDialogButton.Primary
-                            };
-                            var dialogResult = await _contentDialogService.ShowAsync(dialog, _operationCts.Token);
-                            // A dialog dismissed because the operator cancelled the run is
-                            // a cancellation, not a decision to skip this application.
-                            _operationCts.Token.ThrowIfCancellationRequested();
-                            if (dialogResult != ContentDialogResult.Primary)
-                            {
-                                p.Status = "Skipped";
-                                tally.RecordSkip();
-                                AddLogLine($"  Skipped (config review cancelled)");
-                                continue;
-                            }
-                            settingsValues = new Dictionary<string, string>(settingsPanel.Values);
-                        }
+                        p.Status = "Skipped";
+                        tally.RecordSkip();
+                        AddLogLine($"  Skipped (config review cancelled)");
+                        continue;
                     }
 
                     var result = await _executionService.StageAsync(
@@ -1314,6 +1278,47 @@ public partial class PackagesViewModel : ObservableObject
             _operationCts?.Dispose();
             _operationCts = null;
         }
+    }
+
+    /// <summary>
+    /// The review of the install settings before a stage, for an application that has them and asks for the review. Proceed is false when
+    /// the operator cancelled the review. Values is null when no review showed: the stage then takes the values saved under Settings.
+    /// </summary>
+    private async Task<(bool Proceed, Dictionary<string, string>? Values)> ReviewStageSettingsAsync(PackagerInfo p, CancellationToken ct)
+    {
+        if (!p.IsJsonDefined || string.IsNullOrEmpty(p.DefinitionPath) || !File.Exists(p.DefinitionPath)) return (true, null);
+        var defJson = await File.ReadAllTextAsync(p.DefinitionPath, ct);
+        var def = System.Text.Json.JsonSerializer.Deserialize<ApplicationPackagerEngine.Models.AppDefinition>(defJson,
+            new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+
+        var settings = _settingsService.Load();
+        if (def?.InstallerSettings is not { Length: > 0 } || (!def.ReviewBeforeStage && settings.SkipConfigReview)) return (true, null);
+
+        // The dialog starts from the values saved under Settings; a skipped
+        // dialog applies those same values through the execution service.
+        var settingsPanel = new Controls.InstallerSettingsPanel
+        {
+            Store = settings.InstallerSettingValues.TryGetValue(def.Id, out var saved)
+                ? new Dictionary<string, string>(saved)
+                : new Dictionary<string, string>(),
+            Parameters = def.InstallerSettings,
+            MinWidth = 400
+        };
+        var dialog = new ContentDialog
+        {
+            Title = $"Configure: {p.Application}",
+            Content = settingsPanel,
+            PrimaryButtonText = "Continue",
+            CloseButtonText = "Cancel",
+            DefaultButton = ContentDialogButton.Primary
+        };
+        var dialogResult = await _contentDialogService.ShowAsync(dialog, ct);
+        // A dialog dismissed because the operator cancelled the run is
+        // a cancellation, not a decision to skip this application.
+        ct.ThrowIfCancellationRequested();
+        return dialogResult == ContentDialogResult.Primary
+            ? (true, new Dictionary<string, string>(settingsPanel.Values))
+            : (false, null);
     }
 
     /// <summary>
@@ -1452,27 +1457,11 @@ public partial class PackagesViewModel : ObservableObject
         // What this publish does and does not do, before anything starts.
         foreach (var sentence in ApplicationPackagerEngine.Services.PublishPreflight.Lines(target))
             AddLogLine("Before publish: " + sentence);
-        // The Intune review covers the applications that this run publishes to Intune.
-        var toIntune = selected.Where(p => confirmedPlan.Rows.First(r => r.App.Uid == p.Uid).Cells
-            .Any(c => c.Destination == OneClickDestinations.Intune && c.Kind != PublishCellKind.Skip)).ToList();
-        if (toIntune.Count > 0 && !await ReviewIntuneCompatibilityAsync(toIntune, target, snapshot, pinnedBuildId))
-        {
-            AddLogLine("Intune review: run cancelled.");
-            StatusText = "Publish cancelled. Nothing was published.";
-            return;
-        }
-        // The dialogs above wait for the operator, so the build is read once more before the first write.
-        if (BuildIsGone()) return;
-
         IsOperationRunning = true;
         ShowProgress = true;
         ProgressCurrent = 0;
         ProgressTotal = selected.Count;
         _operationCts = new CancellationTokenSource();
-        // One confirmation for the run: "Remember" lasts until this run ends.
-        _executionService.SupersedenceConfirmation = new ApplicationPackagerEngine.Services.Supersedence.SupersedenceConfirmer(
-            Views.Windows.SupersedenceConfirmDialog.AskAsync, () => _operationCts?.Cancel());
-        StatusText = wsusOnly ? "Publishing selected applications to WSUS..." : "Packaging selected applications...";
 
         // The applications whose existing ConfigMgr application the operator overwrote: nothing of them was kept.
         var overwritten = new HashSet<string>(StringComparer.Ordinal);
@@ -1486,12 +1475,36 @@ public partial class PackagesViewModel : ObservableObject
 
         try
         {
+            // The review says "Stage and package". An application with no stage that the publish can use is staged here, before the Intune
+            // review reads the stages and before the first write. One that does not stage is not published.
+            var staging = await StageForRunAsync(selected, confirmedPlan, snapshot, target, tally, rowResults, _operationCts.Token);
+
+            // The Intune review covers the applications that this run publishes to Intune.
+            var toIntune = selected.Where(p => !staging.Stopped.Contains(p.Uid) && confirmedPlan.Rows.First(r => r.App.Uid == p.Uid).Cells
+                .Any(c => c.Destination == OneClickDestinations.Intune && c.Kind != PublishCellKind.Skip)).ToList();
+            if (!_operationCts.IsCancellationRequested && toIntune.Count > 0
+                && !await ReviewIntuneCompatibilityAsync(toIntune, target, snapshot, pinnedBuildId))
+            {
+                AddLogLine("Intune review: run cancelled.");
+                StatusText = "Publish cancelled. Nothing was published.";
+                return;
+            }
+            // The stage and the dialogs above take time, so the build is read once more before the first write.
+            if (BuildIsGone()) return;
+
+            // One confirmation for the run: "Remember" lasts until this run ends.
+            _executionService.SupersedenceConfirmation = new ApplicationPackagerEngine.Services.Supersedence.SupersedenceConfirmer(
+                Views.Windows.SupersedenceConfirmDialog.AskAsync, () => _operationCts?.Cancel());
+            StatusText = wsusOnly ? "Publishing selected applications to WSUS..." : "Packaging selected applications...";
+
             for (var i = 0; i < selected.Count; i++)
             {
                 if (_operationCts.IsCancellationRequested) { tally.MarkCancelled(); break; }
 
                 var p = selected[i];
                 ProgressCurrent = i + 1;
+                // The stage phase wrote the result of this one.
+                if (staging.Stopped.Contains(p.Uid)) continue;
                 StatusText = wsusOnly
                     ? ApplicationPackagerEngine.Models.RunProgress.Running("Publishing to WSUS", ProgressCurrent, ProgressTotal, p.Application)
                     : ApplicationPackagerEngine.Models.RunProgress.Running("Packaging", ProgressCurrent, ProgressTotal, p.Application);
@@ -1579,7 +1592,7 @@ public partial class PackagesViewModel : ObservableObject
                             () =>
                             {
                                 ThrowIfBuildIsGone();
-                                return _publishRuns.PublishWsusRowAsync(p, snapshot, reviewed, AddLogLine, token);
+                                return _publishRuns.PublishWsusRowAsync(p, snapshot, reviewed, AddLogLine, token, staging.Made.GetValueOrDefault(p.Uid));
                             },
                             AddLogLine, token, () => conflictStop, cells);
                     }
@@ -1721,6 +1734,96 @@ public partial class PackagesViewModel : ObservableObject
         }
     }
 
+    /// <summary>The stages that a publish run made, and the applications that the run must not publish.</summary>
+    private sealed record RunStaging(Dictionary<string, PackagerExecutionResult> Made, HashSet<string> Stopped);
+
+    /// <summary>
+    /// Stages each application of the run that has no stage the publish can use. An application that does not stage, or whose review of
+    /// the install settings the operator cancelled, gets its results here: each system says why nothing was published.
+    /// </summary>
+    private async Task<RunStaging> StageForRunAsync(IReadOnlyList<PackagerInfo> selected, PublishPlan plan, RunSnapshot? snapshot,
+        string target, ApplicationPackagerEngine.Models.PackagingRunTally tally,
+        List<(string Uid, string Application, PublishRowResult Result)> rowResults, CancellationToken token)
+    {
+        var staging = new RunStaging(new(StringComparer.Ordinal), new(StringComparer.Ordinal));
+        for (var i = 0; i < selected.Count && !token.IsCancellationRequested; i++)
+        {
+            var p = selected[i];
+            var row = plan.Rows.First(r => r.App.Uid == p.Uid);
+            // Nothing is staged for an application that the plan writes nowhere.
+            if (row.Cells.All(c => c.Kind != PublishCellKind.Create) || !_publishRuns.NeedsStage(p, snapshot)) continue;
+
+            ProgressCurrent = i + 1;
+            StatusText = ApplicationPackagerEngine.Models.RunProgress.Running("Staging", i + 1, selected.Count, p.Application);
+            p.Status = "Staging...";
+            AddLogLine($"Stage before publish: {p.Application} ({p.Script})");
+            var attempt = await StageBeforePublishAsync(p, target, row.App.Version, token);
+            if (attempt.Cancelled)
+            {
+                p.Status = "Cancelled";
+                break;
+            }
+            if (attempt.Failure is null)
+            {
+                staging.Made[p.Uid] = attempt.Stage!;
+                p.Status = "Staged";
+                continue;
+            }
+
+            staging.Stopped.Add(p.Uid);
+            var message = NotStagedMessage(attempt.Failure);
+            var cells = row.Cells.Select(c => c.Kind switch
+            {
+                PublishCellKind.Skip => PublishDestinationResult.NotAttempted(c.Destination, PublishDestinationKind.Skipped, c.Text),
+                PublishCellKind.NotSupported => PublishDestinationResult.NotAttempted(c.Destination, PublishDestinationKind.NotSupported, c.Text),
+                _ when attempt.ReviewCancelled => PublishDestinationResult.NotAttempted(c.Destination, PublishDestinationKind.Skipped, message),
+                _ => new PublishDestinationResult(c.Destination, PublishDestinationKind.Failed, "stage", message)
+            }).ToList();
+            rowResults.Add((p.Uid, p.Application, new PublishRowResult(p.Uid, row.App.Version, cells)));
+            if (attempt.ReviewCancelled)
+            {
+                p.Status = "Skipped";
+                tally.RecordSkip();
+            }
+            else
+            {
+                // A failed row stays checked, so the next run takes it again.
+                p.Status = "Stage error";
+                _stageFailures[p] = attempt.Failure;
+                tally.RecordFailure();
+                LogStdErr(attempt.Failure);
+            }
+            AddLogLine($"{p.Application}: {message}");
+        }
+        return staging;
+    }
+
+    private static string NotStagedMessage(string reason) => "Not staged, so nothing was published. " + reason;
+
+    /// <summary>One stage before a publish. Failure is null when the stage can be published.</summary>
+    private sealed record StageAttempt(PackagerExecutionResult? Stage, string? Failure, bool ReviewCancelled = false, bool Cancelled = false);
+
+    /// <summary>The review of the install settings, then the stage that a publish makes for a row that has none.</summary>
+    private async Task<StageAttempt> StageBeforePublishAsync(PackagerInfo p, string target, string version, CancellationToken token)
+    {
+        try
+        {
+            var (proceed, values) = await ReviewStageSettingsAsync(p, token);
+            if (!proceed) return new StageAttempt(null, "The review of the install settings was cancelled.", ReviewCancelled: true);
+            var (stage, failure) = await _publishRuns.StageForPublishAsync(p, target, version, values, AddLogLine, token);
+            return new StageAttempt(stage, failure);
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            return new StageAttempt(null, "The run was cancelled.", Cancelled: true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException
+                                   or InvalidOperationException or OperationCanceledException)
+        {
+            return new StageAttempt(null, ex.Message);
+        }
+    }
+
     /// <param name="retry">The one destination of a retry; empty for a publish to every system in use.</param>
     private static PublishPlan BuildPlan(IReadOnlyList<PublishPlanApp> apps, AppSettings settings, string retry = "")
     {
@@ -1771,8 +1874,6 @@ public partial class PackagesViewModel : ObservableObject
             History = history,
             ConfigMgrIncomplete = _inventoryProjection?.ConfigMgrIncomplete(p, settings, version, build) == true,
             BuildStale = stale,
-            // A sealed build is a stage. The review says Stage and package, and the ConfigMgr and Intune publish take an existing stage.
-            NotStaged = sealedVersion is null && (settings.Systems.ConfigMgr || settings.Systems.Intune) && _executionService?.LacksRunStage(p, version) == true,
             BuildKey = build is null ? "" : ApplicationPackagerEngine.Services.OneClick.OneClickHistory.BuildKey(build.ProfileId, build.ProfileRevision,
                 settings.ScriptSigning.PolicyDigest),
             Detection = PublishCards.DetectionOf(p),
