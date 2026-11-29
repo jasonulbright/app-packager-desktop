@@ -86,7 +86,11 @@ public sealed class TextSmoothingMenuTests
                 var other = theme == ApplicationTheme.Light ? ApplicationTheme.Dark : ApplicationTheme.Light;
                 foreach (var shown in new[] { theme, other })
                 {
-                    if (shown != theme) ThemeApplier.Apply(shown);
+                    if (shown != theme)
+                    {
+                        ForgetThemeHandlers();
+                        ThemeApplier.Apply(shown);
+                    }
                     menu.PlacementTarget = target;
                     menu.IsOpen = true;
                     StaTestHelper.PumpUntil(() => first.IsLoaded);
@@ -110,4 +114,10 @@ public sealed class TextSmoothingMenuTests
             }
         });
     }
+
+    // Each FluentWindow adds a handler to a static event of the control library and never removes it. The handler of a window of an earlier test
+    // runs on a thread that has ended, and a change of the theme then fails with a thread access error.
+    private static void ForgetThemeHandlers() =>
+        typeof(ApplicationThemeManager).GetField(nameof(ApplicationThemeManager.Changed), System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!
+            .SetValue(null, null);
 }
