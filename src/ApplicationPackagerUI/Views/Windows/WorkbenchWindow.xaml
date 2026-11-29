@@ -188,7 +188,8 @@
                         </Grid.ColumnDefinitions>
 
                         <!-- .tree: the seven sections. -->
-                        <Border Grid.Column="0" Style="{StaticResource Mk.Panel}" Padding="7,10">
+                        <!-- 5 px more on the right than the fill of an entry takes: the longest name, in the heavier text of the selected section, needs them. -->
+                        <Border Grid.Column="0" Style="{StaticResource Mk.Panel}" Padding="7,10,2,10">
                             <ListBox x:Name="lstSections" AutomationProperties.Name="Sections" BorderThickness="0" Background="Transparent" Padding="0"
                                      ItemsSource="{Binding Sections}" SelectedIndex="{Binding SelectedSectionIndex}" SelectionChanged="Sections_SelectionChanged"
                                      ScrollViewer.HorizontalScrollBarVisibility="Disabled">
@@ -211,10 +212,9 @@
                                             <Setter.Value>
                                                 <ControlTemplate TargetType="ListBoxItem">
                                                     <Grid>
-                                                        <Border x:Name="Chrome" CornerRadius="5" Background="Transparent" />
+                                                        <Border x:Name="Chrome" Margin="0,0,5,0" CornerRadius="5" Background="Transparent" />
                                                         <Rectangle x:Name="Marker" Width="3" RadiusX="1.5" RadiusY="1.5" HorizontalAlignment="Left" Margin="1,9,0,9" Fill="{DynamicResource MkAccentBrush}" Visibility="Collapsed" />
-                                                        <!-- The longest name, in the heavier text of the selected section, reaches into the padding of the panel. -->
-                                                        <ContentPresenter Margin="11,0,-6,0" VerticalAlignment="Center">
+                                                        <ContentPresenter Margin="11,0,0,0" VerticalAlignment="Center">
                                                             <ContentPresenter.Resources>
                                                                 <Style TargetType="TextBlock" />
                                                             </ContentPresenter.Resources>

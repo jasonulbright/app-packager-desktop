@@ -304,7 +304,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="TreeViewItem">
                     <Grid x:Name="Row" Height="29" Background="Transparent">
-                        <Border x:Name="Face" Background="Transparent" CornerRadius="4.5" BorderThickness="1" BorderBrush="Transparent" />
+                        <Border x:Name="Face" Margin="0,0,5,0" Background="Transparent" CornerRadius="4.5" BorderThickness="1" BorderBrush="Transparent" />
                         <Rectangle x:Name="Bar" Width="3" Height="11" RadiusX="2" RadiusY="2" HorizontalAlignment="Left" Margin="1,0,0,0" VerticalAlignment="Center"
                                    Fill="{DynamicResource MkAccentBrush}" Visibility="Collapsed" />
                         <ContentPresenter x:Name="PART_Header" ContentSource="Header" Margin="{TemplateBinding Padding}" VerticalAlignment="Center"><ContentPresenter.Resources><Style TargetType="TextBlock" /></ContentPresenter.Resources></ContentPresenter>
@@ -330,8 +330,7 @@
         </Setter>
     </Style>
     <Style x:Key="Mk.Settings.TreeSubNode" TargetType="TreeViewItem" BasedOn="{StaticResource Mk.Settings.TreeNode}">
-        <!-- The longest name, in the heavier text of the selected entry, takes the free pixels at the right; without them its last letter is cut. -->
-        <Setter Property="Padding" Value="26,0,-8,0" />
+        <Setter Property="Padding" Value="26,0,0,0" />
     </Style>
     <Style x:Key="Mk.Settings.TreeGroup" TargetType="TreeViewItem">
         <Setter Property="FontFamily" Value="Segoe UI" />
@@ -347,7 +346,7 @@
                 <ControlTemplate TargetType="TreeViewItem">
                     <StackPanel>
                         <!-- The edge shows the keyboard focus; it takes 1 px of the padding, so the name stays in place. -->
-                        <Border x:Name="Face" Height="29" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="4.5" Padding="6,9,6,2">
+                        <Border x:Name="Face" Height="29" Margin="0,0,5,0" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="4.5" Padding="6,9,6,2">
                             <TextBlock x:Name="PART_Header" Text="{TemplateBinding Header}" VerticalAlignment="Center" Margin="0,-1,0,0"
                                        FontSize="12" FontWeight="Bold" Foreground="{DynamicResource MkMutedBrush}" />
                         </Border>
@@ -372,7 +371,8 @@
             <Setter.Value>
                 <ControlTemplate TargetType="TreeView">
                     <ScrollViewer Style="{StaticResource Mk.Settings.OverlayScroll}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                        <ItemsPresenter Margin="7,10" />
+                        <!-- 5 px more on the right than the fill of an entry takes: the longest name, in the heavier text of the selected entry, needs them. -->
+                        <ItemsPresenter Margin="7,10,2,10" />
                     </ScrollViewer>
                 </ControlTemplate>
             </Setter.Value>
