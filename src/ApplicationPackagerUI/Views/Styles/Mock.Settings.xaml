@@ -363,6 +363,14 @@
     </Style>
 
     <!-- The .tree: 10 px above and below and 7 px at the sides of the items, inside the panel. -->
+    <!-- The longest name. In the heavier text of the selected entry its end lies under the scroll bar of the list, so while it is selected it starts further left. -->
+    <Style x:Key="Mk.Settings.TreeLongSubNode" TargetType="TreeViewItem" BasedOn="{StaticResource Mk.Settings.TreeSubNode}">
+        <Style.Triggers>
+            <Trigger Property="IsSelected" Value="True">
+                <Setter Property="Padding" Value="19,0,0,0" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
     <Style x:Key="Mk.Settings.Tree" TargetType="TreeView">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />
