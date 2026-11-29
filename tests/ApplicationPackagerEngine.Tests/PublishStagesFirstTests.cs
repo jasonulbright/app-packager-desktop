@@ -33,6 +33,8 @@ public sealed class PublishStagesFirstTests : IDisposable
         var s = settings.Load();
         s.DownloadRoot = _t.NewFolder("downloads");
         s.Wsus.ServerName = "wsus01.contoso.com";
+        // The review of the install settings is a window of the app. These runs take the saved values.
+        s.SkipConfigReview = true;
         settings.SaveOperatorEdit(s);
     }
 

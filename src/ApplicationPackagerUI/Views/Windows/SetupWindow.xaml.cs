@@ -27,7 +27,7 @@ public partial class SetupWindow
         viewModel.CloseRequested += (_, saved) =>
         {
             // A second request while the question is open changes nothing.
-            if (_asking && !_closeConfirmed) return;
+            if (_asking && !saved && !_closeConfirmed) return;
             _closeConfirmed |= saved;
             DialogResult = saved;
             Close();

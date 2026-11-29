@@ -31,6 +31,8 @@ public sealed class ReviewedVersionPublishTests : IDisposable
         var s = settings.Load();
         s.DownloadRoot = _t.NewFolder("downloads");
         s.Wsus.ServerName = "wsus01.contoso.com";
+        // The review of the install settings is a window of the app. These runs take the saved values.
+        s.SkipConfigReview = true;
         settings.SaveOperatorEdit(s);
     }
 
@@ -115,6 +117,7 @@ public sealed class ReviewedVersionPublishTests : IDisposable
         var viewModel = PublishRunKit.Create(new SettingsService(), new PublishRunKit.Dialogs(), row);
         PublishRunKit.Set(viewModel, "_executionService", execution);
         PublishRunKit.Set(viewModel, "_publishRuns", new PublishRunService(execution, publisher));
+        PublishRunKit.Set(viewModel, "_stageFailures", new Dictionary<PackagerInfo, string>(ReferenceEqualityComparer.Instance));
         var build = Activator.CreateInstance(typeof(PackagesViewModel).GetNestedType("PublishRunBuild", BindingFlags.NonPublic)!,
             new List<PackagerInfo> { row }, null, null, null)!;
 
