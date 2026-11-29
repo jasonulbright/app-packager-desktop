@@ -27,8 +27,10 @@
                 <Setter Property="FontSize" Value="9" />
                 <Setter Property="FontWeight" Value="Bold" />
                 <Setter Property="HorizontalAlignment" Value="Center" />
-                <Setter Property="VerticalAlignment" Value="Center" />
-                <Setter Property="Margin" Value="0,-1,0,0" />
+                <Setter Property="VerticalAlignment" Value="Top" />
+                <Setter Property="Margin" Value="0,4,0,0" />
+                <!-- The two characters stand at their exact center, which is often between two pixels, as in the mock. -->
+                <Setter Property="UseLayoutRounding" Value="False" />
                 <Setter Property="Foreground" Value="{DynamicResource MkTextBrush}" />
             </Style>
             <helpers:PackagesCellConverter x:Key="Cell" />

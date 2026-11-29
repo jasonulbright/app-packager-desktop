@@ -258,7 +258,7 @@
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
-                                <DataGridTemplateColumn x:Name="colApplication" Header="Application" Width="250.2*" MinWidth="160" SortMemberPath="Application">
+                                <DataGridTemplateColumn x:Name="colApplication" Header="Application" Width="250.1*" MinWidth="160" SortMemberPath="Application">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
                                             <DockPanel Background="Transparent" ToolTip="{Binding SourceToolTip}" MinHeight="{DynamicResource RowContent}">
