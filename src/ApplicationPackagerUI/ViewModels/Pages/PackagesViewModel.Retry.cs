@@ -292,6 +292,7 @@ public partial class PackagesViewModel
         {
             var result = await _mecmQueryService.QueryVersionAsync(p.CMName, token, p.ArpName);
             if (token.IsCancellationRequested) return null;
+            NoteSiteQuery(result);
             return result.Failed ? ConfigMgrFact.Unreadable(result.FailureReason ?? "the query failed")
                 : result.Found ? ConfigMgrFact.Found(result.SoftwareVersion ?? "")
                 : ConfigMgrFact.None;

@@ -896,24 +896,45 @@ public partial class PackagesViewModel : ObservableObject
         var asked = SiteKeyOf(settings);
         bool Switched() => SiteKeyOf(_settingsService.Load()) != asked;
 
+        string failure;
         try
         {
-            // A query for an application that does not exist proves the connection when it returns, NotFound included.
+            // A query for an application that does not exist proves the connection when the site answers it, NotFound included. The
+            // query reports a timeout, a missing console or a refused site drive in its result and throws nothing.
             var result = await _mecmQueryService.QueryVersionAsync("__CONNECTION_TEST__", CancellationToken.None);
             if (Switched()) return;
-            MecmConnectionStatus = "Connected";
-            AddLogLine($"ConfigMgr: Connected to site {settings.SiteCode}");
+            if (!result.Failed)
+            {
+                MecmConnectionStatus = "Connected";
+                AddLogLine($"ConfigMgr: Connected to site {settings.SiteCode}");
+                return;
+            }
+            failure = SiteQueryFailure.Words(result.FailureReason);
         }
         catch (Exception ex)
         {
             if (Switched()) return;
-            MecmConnectionStatus = "Failed";
-            AddLogLine($"ConfigMgr: Connection failed — {ex.Message}");
-            _snackbarService.Show("ConfigMgr Connection",
-                $"Could not connect to site {settings.SiteCode}. Check Settings and ensure the Configuration Manager console is available.",
-                Wpf.Ui.Controls.ControlAppearance.Danger,
-                new SymbolIcon(SymbolRegular.Warning24), TimeSpan.FromSeconds(5));
+            failure = ex.Message;
         }
+
+        MecmConnectionStatus = "Failed";
+        AddLogLine($"ConfigMgr: Connection failed — {failure}");
+        // A view model that a test builds without its constructor has no snackbar.
+        _snackbarService?.Show("ConfigMgr Connection",
+            $"Could not connect to site {settings.SiteCode}. {failure}",
+            Wpf.Ui.Controls.ControlAppearance.Danger,
+            new SymbolIcon(SymbolRegular.Warning24), TimeSpan.FromSeconds(8));
+    }
+
+    /// <summary>
+    /// The connection state after a query of the site that a run made. An answer proves the connection. A failure that says the site
+    /// cannot be reached reads Failed. After any other failure nothing is proven, so an earlier "connected" does not stay.
+    /// </summary>
+    private void NoteSiteQuery(MecmQueryResult result)
+    {
+        if (!result.Failed) MecmConnectionStatus = "Connected";
+        else if (SiteQueryFailure.SiteNotReached(result.FailureReason)) MecmConnectionStatus = "Failed";
+        else if (MecmConnectionStatus == "Connected") MecmConnectionStatus = "Unknown";
     }
 
     private async Task CheckLatestAsync()
@@ -1068,6 +1089,7 @@ public partial class PackagesViewModel : ObservableObject
                     _inventory.BeginOperation(new InventoryOperation(operationId, "CheckEnvironment", p.Uid,
                         ApplicationInventoryProjection.ReferenceFor(p), environment.Key, startedAt));
                     var result = await _mecmQueryService.QueryVersionAsync(p.CMName, _operationCts.Token, p.ArpName);
+                    if (!_operationCts.IsCancellationRequested) NoteSiteQuery(result);
 
                     // A query that never reached an answer establishes nothing, so the last
                     // known version stays put rather than being cleared as an absence.
