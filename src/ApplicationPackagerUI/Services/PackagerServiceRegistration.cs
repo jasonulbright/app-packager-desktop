@@ -124,7 +124,8 @@ public static class PackagerServiceRegistration
             var paths = sp.GetRequiredService<IRingFolderPathProvider>();
             var log = sp.GetRequiredService<IAppLog>();
             return new RingService(sp.GetRequiredService<IDeploymentService>(), sp.GetRequiredService<IDeploymentSiteReader>(), sp.GetRequiredService<IDeploymentAuditLog>(),
-                new RingPlanStore(() => paths.PlansFolder, log), new RingRunStore(() => paths.RunsFolder, log), log);
+                new RingPlanStore(() => paths.PlansFolder, log), new RingRunStore(() => paths.RunsFolder, log), log,
+                siteCode: () => SessionConnection(sp.GetRequiredService<SettingsService>()).NormalizedSiteCode);
         });
         services.AddSingleton<IDpContentAuditLog>(sp => new DpContentAuditLog(log: sp.GetRequiredService<IAppLog>()));
         services.AddSingleton<IDpContentReportWriter>(_ => new DpContentReportWriter());

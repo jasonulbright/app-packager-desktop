@@ -86,7 +86,7 @@ None.
 
 **Ring.** One step of a Rings plan. A ring names a device collection, a purpose, and the offsets for the available time and the deadline. A plan has 1 to 100 rings.
 
-**Run (rings).** A run turns one object and one ring plan into ordinary deployments, one for each ring. A run file keeps the sequence.
+**Run (rings).** A run turns one object and one ring plan into ordinary deployments, one for each ring. A run file keeps the sequence. It also records the site, and only that site can change the run.
 
 **Site code.** The three-character code of a ConfigMgr site. **Site code** in **Settings** sets it.
 

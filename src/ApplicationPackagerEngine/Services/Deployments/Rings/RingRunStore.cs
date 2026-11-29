@@ -262,6 +262,7 @@ public sealed class RingRunStore
             rings.OrderBy(r => r.Index).ToList(), closed || !string.IsNullOrWhiteSpace(closedAt))
         {
             ModelId = type == DeploymentObjectType.Application ? RingPlanStore.Text(obj, "ModelId") ?? "" : "",
+            SiteCode = (RingPlanStore.Text(o, "SiteCode") ?? "").Trim().ToUpperInvariant(),
             Problems = [.. (rings.Count > RingPlanLimits.MaxRings ? [CapMessage(rings.Count)] : Array.Empty<string>()), .. rings.Where(r => r.Problem.Length > 0).Select(r => r.Problem)]
         };
     }
@@ -596,6 +597,7 @@ public sealed class RingRunStore
         Set(o, "SchemaVersion", RingPlanStore.Node(o, "SchemaVersion")?.DeepClone() ?? JsonValue.Create(1));
         Set(o, "RunId", run.RunId);
         Set(o, "PlanName", run.PlanName);
+        if (run.SiteCode.Length > 0) Set(o, "SiteCode", run.SiteCode);
         Set(o, "TimeBasedOn", run.TimeBasedOn);
         Set(o, "HoldLaterRings", run.HoldLaterRings);
         if (original is null)

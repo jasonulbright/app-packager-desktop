@@ -52,6 +52,7 @@ public sealed class RingService : IRingService
     private readonly IAppLog? _log;
     private readonly Func<DateTime> _utcNow;
     private readonly TimeZoneInfo _local;
+    private readonly Func<string?> _siteCode;
     private readonly SemaphoreSlim _gate = new(1, 1);
 
     /// <summary>The run store of the current operation, pinned to one folder at its start.</summary>
@@ -62,8 +63,9 @@ public sealed class RingService : IRingService
     private void Pin() => _pinned.Value = _runs.Pinned();
 
     public RingService(IDeploymentService deployments, IDeploymentSiteReader site, IDeploymentAuditLog audit, RingPlanStore plans, RingRunStore runs, IAppLog? log = null,
-        Func<DateTime>? utcNow = null, TimeZoneInfo? local = null)
+        Func<DateTime>? utcNow = null, TimeZoneInfo? local = null, Func<string?>? siteCode = null)
     {
+        _siteCode = siteCode ?? (() => null);
         _deployments = deployments ?? throw new ArgumentNullException(nameof(deployments));
         _site = site ?? throw new ArgumentNullException(nameof(site));
         _audit = audit ?? throw new ArgumentNullException(nameof(audit));
@@ -85,6 +87,20 @@ public sealed class RingService : IRingService
     private static PreflightCheck Fail(string message) => Check(DeploymentCheckResults.Fail, message);
     private static string Label(int index, string name) => RingPlanRules.Label(index, name);
     private static string Count(int n, string noun) => DeploymentService.Count(n, noun);
+
+    /// <summary>The site code of the connection, or empty when none is known.</summary>
+    private string ConnectedSite => (_siteCode() ?? "").Trim().ToUpperInvariant();
+
+    /// <summary>
+    /// Why the connected site must not read or change this run; null when it may. Runs of two sites can share one runs folder, and a
+    /// site does not hold the deployments of another site.
+    /// </summary>
+    private string? SiteProblem(RingRun run) =>
+        run.SiteCode.Length == 0 || ConnectedSite.Length == 0 || string.Equals(run.SiteCode, ConnectedSite, StringComparison.OrdinalIgnoreCase) ? null
+            : $"The run belongs to site {run.SiteCode}, and the connected site is {ConnectedSite}. Connect to site {run.SiteCode} to use this run.";
+
+    private RingRun OfThisSite(RingRun run) =>
+        SiteProblem(run) is { } problem ? throw new DeploymentServiceException(problem) : run;
 
     // ---- Plans and folders --------------------------------------------------------------------
 
@@ -198,6 +214,8 @@ public sealed class RingService : IRingService
         ArgumentNullException.ThrowIfNull(run);
         var created = run.Rings.Where(r => r.Status == RingStatuses.Created).ToList();
         if (created.Count == 0) return [];
+        if (SiteProblem(run) is { } other)
+            return created.Select(r => new RingLiveCounts(r.Index, r.DeploymentId ?? "", RingLiveStates.Error, 0, 0, 0, 0, 0, false, other)).ToList();
         var rows = await _site.LiveAsync(run.ObjectType, created.Select(r => r.DeploymentId ?? "").ToList(), ct).ConfigureAwait(false);
         return created.Select((r, i) => Live(run.ObjectType, r, rows[i])).ToList();
     }
@@ -241,11 +259,24 @@ public sealed class RingService : IRingService
         if (created.Count > 0)
         {
             var live = await _site.LiveAsync(run.ObjectType, created.Select(r => r.DeploymentId ?? "").ToList(), ct).ConfigureAwait(false);
+            var states = created.Select((r, k) => Live(run.ObjectType, r, live[k])).ToList();
+            // A run file with no site can be of another site. Its missing deployment counts as removed only when something shows
+            // that the run is of the connected site.
+            var unproven = run.SiteCode.Length == 0 && ConnectedSite.Length > 0 && states.Any(s => s.State == RingLiveStates.NotFound)
+                && !states.Any(s => s.State is RingLiveStates.Found or RingLiveStates.Summarized);
+            var here = unproven
+                ? (await _deployments.ListCollectionsAsync(ct).ConfigureAwait(false)).Select(c => c.CollectionId).ToHashSet(StringComparer.OrdinalIgnoreCase)
+                : [];
             for (var k = 0; k < created.Count; k++)
             {
-                var counts = Live(run.ObjectType, created[k], live[k]);
+                var counts = states[k];
                 var i = rings.FindIndex(r => r.Index == created[k].Index);
-                if (counts.State == RingLiveStates.NotFound)
+                if (counts.State == RingLiveStates.NotFound && unproven
+                    && (DeploymentService.IsBuiltInCollection(created[k].CollectionId) || !here.Contains(created[k].CollectionId)))
+                {
+                    rings[i] = rings[i] with { Note = $"Site {ConnectedSite} does not hold deployment {counts.DeploymentId}. The run file records no site, and nothing shows that the run is of this site, so the ring stays Created. If the run is of this site, use Close run." };
+                }
+                else if (counts.State == RingLiveStates.NotFound)
                 {
                     rings[i] = rings[i] with { Status = RingStatuses.Removed, Note = $"Deployment {counts.DeploymentId} does not exist any more; the ring is marked Removed." };
                     changed = true;
@@ -361,7 +392,7 @@ public sealed class RingService : IRingService
     private RingRun FindOpen(string? runId)
     {
         if (string.IsNullOrWhiteSpace(runId)) throw new DeploymentServiceException("Select a run.");
-        return Runs.Find(runId) ?? throw new DeploymentServiceException("The run is closed or its file is not in the runs folder any more. Refresh the runs.", DeploymentFailureKind.Stale);
+        return OfThisSite(Runs.Find(runId) ?? throw new DeploymentServiceException("The run is closed or its file is not in the runs folder any more. Refresh the runs.", DeploymentFailureKind.Stale));
     }
 
     /// <summary>The run's object for the deployment service; null for an application run of another tool that holds no CI_ID.</summary>
@@ -803,7 +834,7 @@ public sealed class RingService : IRingService
             Runs.User, UtcNow, [.. change.Rows.OrderBy(r => r.Index).Select(r => new RingRunRing(r.Index, r.Name, r.CollectionId, r.CollectionName, r.Purpose, r.AvailableTime, r.Deadline,
                 RingStatuses.Held, null, null, 0, r.DpGroup, r.SuccessThresholdPercent) { Definition = (r.Definition ?? Plain(new RingRunRing(r.Index, r.Name, r.CollectionId, r.CollectionName, r.Purpose,
                     r.AvailableTime, r.Deadline, RingStatuses.Held, null, null, 0, r.DpGroup, r.SuccessThresholdPercent))) with { CollectionId = r.CollectionId, CollectionName = r.CollectionName } })], false)
-        { ModelId = obj.ModelId ?? "" };
+        { ModelId = obj.ModelId ?? "", SiteCode = ConnectedSite };
         RingRunLock held;
         try
         {
@@ -919,7 +950,8 @@ public sealed class RingService : IRingService
     private (RingRun Run, bool Closed) Locate(string? runId)
     {
         if (string.IsNullOrWhiteSpace(runId)) throw new DeploymentServiceException("Select a run.");
-        return Runs.Locate(runId) ?? throw new DeploymentServiceException("The run file is not in the runs folder or its closed folder any more. Refresh the runs.", DeploymentFailureKind.Stale);
+        var found = Runs.Locate(runId) ?? throw new DeploymentServiceException("The run file is not in the runs folder or its closed folder any more. Refresh the runs.", DeploymentFailureKind.Stale);
+        return (OfThisSite(found.Run), found.InClosedFolder);
     }
 
     private async Task<RingOutcome> ApplyPromoteAsync(RingChange change, IProgress<RingOutcome> progress)

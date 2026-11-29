@@ -25,6 +25,10 @@
 - Show the reason and the log file, and no stack trace, in the box of an error that the app did not handle.
 - Write CVEs checked (UTC) and Absent from ConfigMgr everywhere.
 - Show a shorter column set on a new install; the Columns menu holds every column.
+- Show ConfigMgr as connected only after the site answered. A failed query ends that state.
+- Refuse a site code that the SMS Provider does not serve, for the connection state and for a publish.
+- Record the site in a ring run file. Another site cannot change that run.
+- Keep the width of the Application column in Application Settings when you make it narrower.
 
 ### Added
 

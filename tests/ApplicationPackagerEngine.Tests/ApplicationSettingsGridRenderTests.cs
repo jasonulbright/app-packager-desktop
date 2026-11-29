@@ -49,7 +49,7 @@ public sealed class ApplicationSettingsGridRenderTests
     }
 
     /// <summary>The compiled page with the columns that the page builds for the chosen ids, over stand-ins for the view model.</summary>
-    private static SettingsPage Page()
+    private static SettingsPage Page(string[]? chosen = null)
     {
         var page = (SettingsPage)RuntimeHelpers.GetUninitializedObject(typeof(SettingsPage));
         typeof(Page).GetConstructor(Type.EmptyTypes)!.Invoke(page, null);
@@ -61,7 +61,7 @@ public sealed class ApplicationSettingsGridRenderTests
         page.InitializeComponent();
         var viewModel = (SettingsViewModel)RuntimeHelpers.GetUninitializedObject(typeof(SettingsViewModel));
         const BindingFlags instance = BindingFlags.NonPublic | BindingFlags.Instance;
-        typeof(SettingsViewModel).GetField("<VisibleColumnIds>k__BackingField", instance)!.SetValue(viewModel, Chosen.ToHashSet(StringComparer.Ordinal));
+        typeof(SettingsViewModel).GetField("<VisibleColumnIds>k__BackingField", instance)!.SetValue(viewModel, (chosen ?? Chosen).ToHashSet(StringComparer.Ordinal));
         typeof(SettingsPage).GetField("_viewModel", instance)!.SetValue(page, viewModel);
         typeof(SettingsPage).GetMethod("BuildApplicationColumns", instance)!.Invoke(page, null);
         typeof(SettingsPage).GetMethod("TrackApplicationColumnGrips", instance)!.Invoke(page, null);
@@ -69,10 +69,10 @@ public sealed class ApplicationSettingsGridRenderTests
         return page;
     }
 
-    private static void WithPage(ApplicationTheme theme, int width, Action<Window, DataGrid> test) =>
+    private static void WithPage(ApplicationTheme theme, int width, Action<Window, DataGrid> test, string[]? chosen = null) =>
         PageHeaderRenderTests.With("Settings", theme, () =>
         {
-            var page = Page();
+            var page = Page(chosen);
             var window = new Window { Width = width, Height = 984, WindowStyle = WindowStyle.None, Content = page };
             Show(window);
             try
@@ -137,6 +137,28 @@ public sealed class ApplicationSettingsGridRenderTests
         Assert.True(vendor.Width.IsAbsolute && Math.Abs(vendor.MinWidth - vendor.ActualWidth) < 0.5, Widths());
         Shows("Install scope", 40);
     });
+
+    [Fact]
+    public void TheApplicationColumnOfAGridWithFreeWidthKeepsTheWidthThatTheOperatorGivesIt() => WithPage(ApplicationTheme.Light, 1690, (window, grid) =>
+    {
+        var application = grid.Columns.Single(c => c.Header as string == "Application");
+        var filled = application.ActualWidth;
+        Assert.True(application.Width.IsStar && filled > 520, $"The grid should have free width: Application is {filled:0}.");
+
+        // A click on the grip sets no width, and the column still fills the grid.
+        ColumnGripKit.Drag(window, grid, application, 0);
+        Assert.True(application.Width.IsStar, application.Width.ToString());
+
+        ColumnGripKit.Drag(window, grid, application, -300);
+        Settle(window);
+        Assert.True(application.Width.IsAbsolute && Math.Abs(application.ActualWidth - (filled - 300)) < 1,
+            $"Application should be {filled - 300:0}: {application.ActualWidth:0.##} ({application.Width.UnitType})");
+
+        // Another column takes its width from the free width; the Application column does not move.
+        var vendor = grid.Columns.Single(c => c.Header as string == "Vendor");
+        ColumnGripKit.Drag(window, grid, vendor, 60);
+        Assert.True(Math.Abs(application.ActualWidth - (filled - 300)) < 1, $"Application moved to {application.ActualWidth:0.##}.");
+    }, ["scope"]);
 
     [Fact]
     public void TheOrderTheWidthsAndTheSortAreSavedAndShowAgainOnANewPage()

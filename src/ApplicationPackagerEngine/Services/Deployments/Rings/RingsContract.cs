@@ -103,6 +103,9 @@ public sealed record RingRun(string RunId, string FileName, string PlanName, boo
     /// <summary>The ModelID of an application; empty for other types and for a run written by another tool.</summary>
     public string ModelId { get; init; } = "";
 
+    /// <summary>The site the run was started on; empty for a run of an earlier version or of another tool.</summary>
+    public string SiteCode { get; init; } = "";
+
     /// <summary>
     /// Why the run cannot be promoted or undone as the file holds it: more rings than the cap of
     /// <see cref="RingPlanLimits.MaxRings"/>, and the Problem of every unreadable ring; empty when it can.

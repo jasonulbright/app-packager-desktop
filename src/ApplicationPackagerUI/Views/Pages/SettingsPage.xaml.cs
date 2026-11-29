@@ -196,7 +196,8 @@ public partial class SettingsPage
         if (moved && _tracksApplicationLayout) NoteSizedApplicationColumn(pressed.Column);
         if (_pinnedStar is not { } star) return;
         _pinnedStar = null;
-        star.Column.Width = star.Width;
+        // The star column that the operator sized keeps that width. As a star again it fills the grid and takes the free width back.
+        if (!(moved && ReferenceEquals(star.Column, pressed.Column))) star.Column.Width = star.Width;
     }
 
     /// <summary>A double click on a grip fits the column to its content. The second press starts no drag, so the MinWidth is lowered here.</summary>
