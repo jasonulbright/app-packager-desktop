@@ -338,7 +338,8 @@
                             </TextBox.Template>
                         </TextBox>
                         <mk:ChevronMark Stroke="{TemplateBinding Foreground}" HorizontalAlignment="Right" VerticalAlignment="Center"
-                              Margin="0,1,4,0" IsHitTestVisible="False" mk:Mk.Drop="{Binding Path=(mk:Mk.IconDrop), RelativeSource={RelativeSource TemplatedParent}}" />
+                              Margin="0,1,4,0" IsHitTestVisible="False" mk:Mk.Drop="{Binding Path=(mk:Mk.IconDrop), RelativeSource={RelativeSource TemplatedParent}}"
+                              mk:Mk.Shift="{Binding Path=(mk:Mk.ArrowShift), RelativeSource={RelativeSource TemplatedParent}}" />
                         <Popup x:Name="PART_Popup" Placement="Bottom" IsOpen="{TemplateBinding IsDropDownOpen}" AllowsTransparency="True" Focusable="False">
                             <Border Background="{DynamicResource MkSurfaceBrush}" BorderBrush="{DynamicResource MkEdgeBrush}" BorderThickness="1" CornerRadius="3.5"
                                     MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}" MaxHeight="{TemplateBinding MaxDropDownHeight}">

@@ -162,7 +162,7 @@
                                       ItemsSource="{Binding Applications}" SelectedItem="{Binding SelectedApplication}" DisplayMemberPath="DisplayName" TextSearch.TextPath="DisplayName"
                                       ToolTip="{Binding SelectedApplication.DisplayLabel}" />
                             <TextBlock Text="Profile" FontWeight="Bold" VerticalAlignment="Center" Margin="8,0,0,0" Foreground="{DynamicResource MkTextBrush}" />
-                            <ComboBox x:Name="cboProfile" Width="160" Height="35" Margin="8,0,0,0" AutomationProperties.Name="Profile" AutomationProperties.HelpText="The profile of the application that the Workbench edits. Save as... makes a new profile."
+                            <ComboBox x:Name="cboProfile" mk:Mk.ArrowShift="-1" Width="160" Height="35" Margin="8,0,0,0" AutomationProperties.Name="Profile" AutomationProperties.HelpText="The profile of the application that the Workbench edits. Save as... makes a new profile."
                                       ItemsSource="{Binding Profiles}" SelectedItem="{Binding SelectedProfile}" DisplayMemberPath="Name" ToolTip="{Binding SelectedProfile.Name}" />
                             <Button x:Name="btnOpenDefinition" mk:Mk.Icon="folder_open" mk:Mk.IconDrop="1" Content="Open definition" Margin="8,0,0,0" Click="OpenDefinition_Click" AutomationProperties.AutomationId="btnOpenDefinition"
                                     ToolTip="Lists the definitions made by Add from file, the shipped definitions and the definitions made by Add from web." />

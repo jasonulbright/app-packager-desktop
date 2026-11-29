@@ -46,12 +46,25 @@ public static class Mk
     /// transform of its own cannot bind to the button.
     /// </summary>
     public static readonly DependencyProperty DropProperty = DependencyProperty.RegisterAttached("Drop", typeof(double), typeof(Mk),
-        new PropertyMetadata(0d, (d, e) =>
-        {
-            if (d is UIElement element) element.RenderTransform = new TranslateTransform(0, (double)e.NewValue);
-        }));
+        new PropertyMetadata(0d, (d, _) => Move(d)));
     public static double GetDrop(DependencyObject element) => (double)element.GetValue(DropProperty);
     public static void SetDrop(DependencyObject element, double value) => element.SetValue(DropProperty, value);
+
+    /// <summary>How far the arrow of a drop-down box stands to the right of its layout place; a box whose arrow the browser places a pixel further left gets -1.</summary>
+    public static readonly DependencyProperty ArrowShiftProperty = DependencyProperty.RegisterAttached("ArrowShift", typeof(double), typeof(Mk), new PropertyMetadata(0d));
+    public static double GetArrowShift(DependencyObject element) => (double)element.GetValue(ArrowShiftProperty);
+    public static void SetArrowShift(DependencyObject element, double value) => element.SetValue(ArrowShiftProperty, value);
+
+    /// <summary>As <see cref="DropProperty"/>, to the side.</summary>
+    public static readonly DependencyProperty ShiftProperty = DependencyProperty.RegisterAttached("Shift", typeof(double), typeof(Mk),
+        new PropertyMetadata(0d, (d, _) => Move(d)));
+    public static double GetShift(DependencyObject element) => (double)element.GetValue(ShiftProperty);
+    public static void SetShift(DependencyObject element, double value) => element.SetValue(ShiftProperty, value);
+
+    private static void Move(DependencyObject d)
+    {
+        if (d is UIElement element) element.RenderTransform = new TranslateTransform(GetShift(d), GetDrop(d));
+    }
 
     /// <summary>The gray text of an empty text box.</summary>
     public static readonly DependencyProperty PlaceholderProperty = DependencyProperty.RegisterAttached("Placeholder", typeof(string), typeof(Mk), new PropertyMetadata(""));

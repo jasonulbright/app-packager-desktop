@@ -149,7 +149,11 @@ internal sealed partial class Scene
     /// <summary>The content of the window as the desktop shows it, one pixel for each device independent unit.</summary>
     public static BitmapSource Capture(Window window)
     {
+        // A test of one cause of difference: another text hinting for every text of the window.
+        if (Enum.TryParse<TextHintingMode>(Environment.GetEnvironmentVariable("MOCKPROOF_HINTING"), out var hinting))
+            TextOptions.SetTextHintingMode(window, hinting);
         window.UpdateLayout();
+        RealScreen.ParkPointer();
         RealScreen.Describe(window);
         ElementMap.Read(window);
         using var quarter = QuarterGlyphs.On ? QuarterGlyphs.Apply(window) : null;

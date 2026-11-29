@@ -29,6 +29,13 @@ internal static class RealScreen
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool GetWindowRect(IntPtr window, out Rectangle rectangle);
 
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetCursorPos(int x, int y);
+
+    /// <summary>Puts the pointer on the task bar, so that no control of a window draws as one under the pointer.</summary>
+    public static void ParkPointer() => SetCursorPos(2, (int)SystemParameters.PrimaryScreenHeight - 2);
+
     /// <summary>The content of the window, cut out of the picture that the compositor holds for it.</summary>
     public static BitmapSource Window(Window window)
     {
