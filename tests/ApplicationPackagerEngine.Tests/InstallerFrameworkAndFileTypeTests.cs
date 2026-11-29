@@ -109,6 +109,8 @@ public sealed class InstallerFrameworkAndFileTypeTests : IDisposable
     [InlineData("exe type")]
     [InlineData("kind with a space")]
     [InlineData("imported")]
+    [InlineData("signer with a quote")]
+    [InlineData("signer that is not ascii")]
     public void ABootstrapperThatCannotRunSafelyIsRefused(string fault)
     {
         var def = Shipped("teams.json");
@@ -119,6 +121,8 @@ public sealed class InstallerFrameworkAndFileTypeTests : IDisposable
         if (fault == "name") file.FileName = "setup.cmd";
         if (fault == "second file") def.ExtraFiles = [file, new ExtraFileConfig { Kind = "License", FileName = "l.xml", DownloadUrl = "https://x/l.xml" }];
         if (fault == "exe type") def.InstallerType = "EXE";
+        if (fault == "signer with a quote") file.RequiredSigner = "Foo \"Bar\" Ltd";
+        if (fault == "signer that is not ascii") file.RequiredSigner = "M\u00fcller GmbH";
         if (fault == "kind with a space") file.Kind = "Bootstrapper ";
         if (fault == "imported") def.SourceOrigin = ApplicationPackagerEngine.Models.Workbench.ApplicationOrigin.Imported;
 
@@ -155,6 +159,25 @@ public sealed class InstallerFrameworkAndFileTypeTests : IDisposable
     }
 
     [Theory]
+    [InlineData("ExtraFiles")]
+    [InlineData("FallbackDownloadUrl")]
+    [InlineData("InstallerTypeOverrides")]
+    public void AStoredImportedDefinitionWithSuchCodeDoesNotStageAndOffersNoTypeSwitch(string property)
+    {
+        var def = Shipped("notepadplusplus.json");
+        if (property != "InstallerTypeOverrides") def.InstallerTypeOverrides = null;
+        if (property == "ExtraFiles") def.ExtraFiles = Shipped("teams.json").ExtraFiles;
+        if (property == "FallbackDownloadUrl") def.FallbackDownloadUrl = "https://elsewhere.contoso.com/x.exe";
+        Assert.Null(Services.VendorImport.DefinitionUnblock.StoredRefusal(def));
+
+        def.SourceOrigin = ApplicationPackagerEngine.Models.Workbench.ApplicationOrigin.Imported;
+
+        Assert.Contains(property, Services.VendorImport.DefinitionUnblock.StoredRefusal(def));
+        Assert.Empty(InstallerTypeSwitch.Choices(def));
+        Assert.Same(def, InstallerTypeSwitch.Apply(def, "MSI"));
+    }
+
+    [Theory]
     [InlineData("CN=Microsoft Corporation, O=Microsoft Corporation, C=US", "Microsoft Corporation", true)]
     [InlineData("CN=x, O=\"Example, Inc.\", C=US", "Example, Inc.", true)]
     [InlineData("CN=x, O=Microsoft Corporation Evil, C=US", "Microsoft Corporation", false)]
@@ -166,13 +189,16 @@ public sealed class InstallerFrameworkAndFileTypeTests : IDisposable
     [Fact]
     public void AnArgumentWithASpaceStaysOneArgumentAndTheDeviceChecksTheOrganization()
     {
-        var extras = new MsixExtras([], null, new MsixBootstrapper("setup.exe", "Contoso, Inc.", ["-o", "{PackagePath}", "--log=C:\\Program Files\\x.log"], ["-x"]));
+        var extras = new MsixExtras([], null, new MsixBootstrapper("setup.exe", "Contoso, Inc.",
+            ["-o", "{PackagePath}", "--log=C:\\Program Files\\x.log", "--dir=C:\\Program Files\\App\\"], ["-x"]));
 
         new WrapperGeneratorService().GenerateMsixWrappers(_folder, "a.msix", null, true, null, null, extras);
         var install = File.ReadAllText(Path.Combine(_folder, "install.ps1"));
 
         Assert.Contains("'\"--log=C:\\Program Files\\x.log\"'", install);
-        Assert.Contains("$signer = [regex]::Escape('Contoso, Inc.')", install);
+        Assert.Contains("'\"--dir=C:\\Program Files\\App\\\\\"'", install);
+        Assert.Contains("$signer = 'Contoso, Inc.'", install);
+        Assert.Contains("SubjectName.Format($true)", install);
         Assert.Contains("Bootstrapper signed by another organization", install);
     }
 

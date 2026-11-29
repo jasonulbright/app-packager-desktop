@@ -52,6 +52,18 @@ public static class DefinitionUnblock
         return items;
     }
 
+    /// <summary>
+    /// Why a stored imported definition must not stage, or null. An import refuses code that can never be unblocked; an earlier build let
+    /// some of it through beside an unblocked script, so the stage looks again. Null for a definition that no feed supplied.
+    /// </summary>
+    public static string? StoredRefusal(AppDefinition d)
+    {
+        if (d.SourceOrigin != Models.Workbench.ApplicationOrigin.Imported) return null;
+        var never = Analyze(d).Where(i => i.Kind == CodeKind.Permanent).Select(i => i.Name).ToList();
+        return never.Count == 0 ? null
+            : $"{d.Application} is an imported definition that holds {string.Join(", ", never)}, which an import does not allow. Remove the feed or import it again.";
+    }
+
     private static void AddDetection(DetectionConfig? detection, string where, List<CodeItem> items)
     {
         if (detection is null) return;

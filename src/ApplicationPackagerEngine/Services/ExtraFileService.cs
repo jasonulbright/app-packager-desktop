@@ -69,6 +69,9 @@ public static class ExtraFileService
                     throw new InvalidOperationException($"{def.Application}: the bootstrapper {file.FileName} is not an .exe file.");
                 if (string.IsNullOrWhiteSpace(file.RequiredSigner))
                     throw new InvalidOperationException($"{def.Application}: the bootstrapper {file.FileName} names no required signer.");
+                // The scripts compare the name on the device, where other characters and quotes do not read back as written here.
+                if (file.RequiredSigner.Any(c => c is < ' ' or > '~' or '"'))
+                    throw new InvalidOperationException($"{def.Application}: the required signer of {file.FileName} is not a plain ASCII name without quotes.");
                 if (file.InstallArguments is not { Length: > 0 } || !file.InstallArguments.Any(a => a.Contains(PackagePathToken, StringComparison.Ordinal)))
                     throw new InvalidOperationException($"{def.Application}: the install arguments of {file.FileName} do not name {PackagePathToken}.");
                 if (file.UninstallArguments is not { Length: > 0 })
