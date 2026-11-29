@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
     Builds the image proof tool, runs it in the signed-in session of the lab user on a lab client and copies the images back.
 .DESCRIPTION

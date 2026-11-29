@@ -214,7 +214,7 @@ Both use the installed build under test. Copy the installer's app folder or give
 ### 9.1 Steps that write nothing to the site or to WSUS
 
 ```powershell
-Invoke-Capture 'e2e-ui' '& .\Probe-ReleaseE2E.ps1 -Run "$w\e2e" -Only first-start,settings,settings-search,columns,detail-pane,logs; Copy-Item "$w\e2e\images" $RunOutput -Recurse -Force' -Minutes 60
+Invoke-Capture 'e2e-ui' '& .\Probe-ReleaseE2E.ps1 -Run "$w\e2e" -Only first-start,first-scan,settings,settings-search,columns,detail-pane,logs; Copy-Item "$w\e2e\images" $RunOutput -Recurse -Force' -Minutes 60
 ```
 
 Preconditions: no release newer than the installed build is on GitHub; internet (vendor downloads for Check Latest and for the Stage of `logs`); the site is reachable. `settings` and `settings-search` change only the settings of the run. `logs` stages `WizTree` into the new staging folder of the step, so the Stage downloads the installer.

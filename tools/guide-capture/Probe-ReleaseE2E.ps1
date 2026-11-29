@@ -1,9 +1,9 @@
 <#
 .SYNOPSIS
-    The release end-to-end check of the installed app in its real window: first start, saved settings, the Settings search, saved columns, the detail pane,
-    the Logs window during a Stage, a publish from the grid to ConfigMgr and WSUS, a publish from the Workbench, a One Click run, a publish to WSUS only,
-    a retry of a failed WSUS publish, and the deploy plan of the Deployment Helper. Every step says PASS or FAIL with what it read. The last line is
-    "E2E-FAILS=<n>" and the exit code is 0.
+    The release end-to-end check of the installed app in its real window: first start, the first discovery scan, saved settings, the Settings search, saved
+    columns, the detail pane, the Logs window during a Stage, a publish from the grid to ConfigMgr and WSUS, a publish from the Workbench, a One Click run, a
+    publish to WSUS only, a retry of a failed WSUS publish, and the deploy plan of the Deployment Helper. Every step says PASS or FAIL with what it read. The
+    last line is "E2E-FAILS=<n>" and the exit code is 0.
 
 .DESCRIPTION
     Run it in the interactive session of the lab user under the capture lock, with ApdUiDriver.ps1 and GuideLib.ps1 beside it:
@@ -18,9 +18,9 @@
       - no release newer than the installed build is on GitHub (an update window would open by itself);
       - the lab client reaches the vendor download sites.
 
-    Step names for -Only: first-start, settings, settings-search, columns, detail-pane, logs, grid-publish, workbench-publish, one-click, wsus-only, retry,
-    deployment-helper. Each step has a data folder of its own under -Run. deployment-helper needs the application of -GridApp on the site, so it follows
-    grid-publish (also in an earlier run). settings-search, columns, detail-pane and logs write nothing to the site or to WSUS.
+    Step names for -Only: first-start, first-scan, settings, settings-search, columns, detail-pane, logs, grid-publish, workbench-publish, one-click, wsus-only,
+    retry, deployment-helper. Each step has a data folder of its own under -Run. deployment-helper needs the application of -GridApp on the site, so it follows
+    grid-publish (also in an earlier run). first-scan, settings-search, columns, detail-pane and logs write nothing to the site or to WSUS.
 
     What the run writes: grid-publish creates one application on the site, its content on the file share and one WSUS update; workbench-publish and one-click
     each create one application and its content; wsus-only and retry each publish one WSUS update. The run removes none of them. For each publish it prints
@@ -60,7 +60,7 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'ApdUiDriver.ps1')
 . (Join-Path $PSScriptRoot 'GuideLib.ps1')
 
-$stepNames = 'first-start', 'settings', 'settings-search', 'columns', 'detail-pane', 'logs', 'grid-publish', 'workbench-publish', 'one-click', 'wsus-only', 'retry', 'deployment-helper'
+$stepNames = 'first-start', 'first-scan', 'settings', 'settings-search', 'columns', 'detail-pane', 'logs', 'grid-publish', 'workbench-publish', 'one-click', 'wsus-only', 'retry', 'deployment-helper'
 $script:Fails = 0
 $script:Records = New-Object System.Collections.Generic.List[string]
 $script:StepName = ''
@@ -427,6 +427,51 @@ $steps['first-start'] = {
     $full = Select-OnlyApplication $GridApp
     Invoke-CheckLatest $data $full
     Snap 'first-check'
+}
+
+$steps['first-scan'] = {
+    # A new install whose site and content folders are set: the checklist opens by itself and, after the connection test, lists the discovery step.
+    $data = New-StepData 'first-scan'
+    $settings = New-Settings $data $false
+    $settings.FirstRunCompleted = $false
+    $settings.SetupChecklist = 'Open'
+    Start-StepApp $data $settings
+    $connected = Wait-Until { (Get-Text 'txtSetupProgress' 2) -ceq '3 of 4 complete' } 180 'the connection test of the site'
+    Require 'the site and the folders are done and the checklist lists the discovery step' $connected "txtSetupProgress='$(Get-Text 'txtSetupProgress')'"
+    $read = Get-Text 'txtSetupStepDiscovery'
+    Check 'checklist step txtSetupStepDiscovery' ($read -ceq 'Step 4 of 4, Discover unmanaged software: To do') "read '$read'"
+    Snap 'checklist'
+
+    # The first scan: the checklist offers it. A scan that works logs "Discovered <n> apps." and opens the prompt when n is above 0. A failed scan logs its
+    # error under the same prefix, so every other line with that prefix fails the check. Without a choice in the prompt the scan changes no application.
+    $scan = Find-El $null 'btnSetupOpenDiscovery' -Timeout 10
+    Require 'the checklist offers the first scan' ($scan -and $scan.Current.IsEnabled) "button '$(if ($scan) { $scan.Current.Name })'"
+    $mark = Get-LogMark $data
+    # The scan step can stand below the visible part of the checklist; the focus scrolls it into view.
+    $scan.SetFocus(); Start-Sleep -Seconds 1
+    Real-Click $scan
+    $script:ScanPrompt = $false
+    $done = Wait-Until {
+        if (Find-El $null 'btnNotNow' -Timeout 0.5) { $script:ScanPrompt = $true; return $true }
+        # A line "Discovered <n>" with n above 0 comes just before the prompt, so it does not end the wait.
+        $lines = @((Get-LogSince $data $mark) -split "`r?`n" | Where-Object { $_ -match 'Discover unmanaged software: ' -and $_ -notmatch 'reading hardware inventory|Discovered [1-9]\d* apps?\.' })
+        $lines.Count -gt 0 -and -not (Test-ApdBusy (Main-Window))
+    } 700 'the first scan'
+    if ($script:ScanPrompt) { Say "  discovery prompt: $(Get-Text 'txtDiscoverPrompt')"; Snap 'scan-prompt'; Click-Id 'btnNotNow' 5; Start-Sleep -Seconds 3 }
+    $seg = Get-LogSince $data $mark
+    Show-Log $seg 'Discover'
+    $scanLines = @($seg -split "`r?`n" | Where-Object { $_ -match 'Discover unmanaged software: ' } | ForEach-Object { ($_ -replace '^.*?Discover unmanaged software: ', '').Trim() })
+    $read = $scanLines -ccontains 'reading hardware inventory from the ConfigMgr site database.'
+    $found = @($scanLines | Where-Object { $_ -cmatch '^Discovered \d+ apps?\.$' })
+    # "no change." is the line that Not now writes.
+    $other = @($scanLines | Where-Object { $_ -cne 'reading hardware inventory from the ConfigMgr site database.' -and $_ -cne 'no change.' -and $_ -cnotmatch '^Discovered \d+ apps?\.$' })
+    $result = if ($script:ScanPrompt) { $found.Count -eq 1 -and $found[0] -cmatch '^Discovered [1-9]' } else { $found.Count -eq 1 -and $found[0] -ceq 'Discovered 0 apps.' }
+    Check 'the first scan ends with the discovery prompt or with the result of a scan that found no app' ($done -and $read -and $result -and $other.Count -eq 0) `
+        "prompt shown: $($script:ScanPrompt); result line: '$($found -join ' / ')'; other lines: '$($other -join ' / ')'"
+    # The scan was the last step, so the checklist is finished and its record is in the settings.
+    $finished = Wait-Until { $s = Get-UserSettings $data; [bool]($s -and $s.SetupChecklist -ceq 'Done') } 30 'the end of the checklist'
+    Check 'the scan finishes the checklist' $finished "SetupChecklist='$((Get-UserSettings $data).SetupChecklist)'"
+    Snap 'after-scan'
 }
 
 # The text that a combo box shows.
