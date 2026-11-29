@@ -36,6 +36,7 @@ internal static class ElementMap
                     case System.Windows.Shapes.Rectangle { RadiusX: > 0 } rectangle: Corners(box, rectangle.RadiusX); break;
                     case System.Windows.Shapes.Rectangle: break;
                     case System.Windows.Shapes.Shape: Add("shape", box, element.GetType().Name); break;
+                    case ChevronMark: Add("shape", box, nameof(ChevronMark)); break;
                     case DashedOutline dashed: Add("dashed", box, ""); Corners(box, dashed.Radius); break;
                     case System.Windows.Controls.Image: Add("image", box, ""); break;
                     case Border border when border.CornerRadius != default(CornerRadius):

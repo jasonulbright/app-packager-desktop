@@ -151,7 +151,7 @@
                         <Grid DockPanel.Dock="Left" Width="16" Height="16" VerticalAlignment="Center" mk:Mk.Drop="{Binding Path=(mk:Mk.IconDrop), RelativeSource={RelativeSource TemplatedParent}}">
                             <Border x:Name="Box" Background="{DynamicResource MkSurfaceBrush}" BorderBrush="{DynamicResource MkEdgeBrush}" BorderThickness="1" CornerRadius="2.5" />
                             <mk:DashedOutline x:Name="Dashed" Stroke="{DynamicResource MkEdgeBrush}" Radius="3" Visibility="Collapsed" />
-                            <Path x:Name="Tick" Data="M 3,7.7 L 6.5,11.2 L 12.4,5.3" Stroke="{DynamicResource MkOnBrush}" StrokeThickness="2" Visibility="Collapsed" />
+                            <Path x:Name="Tick" Data="M 3.15,7.5 L 6.55,11.25 L 12.35,5.35" Stroke="{DynamicResource MkOnBrush}" StrokeThickness="2" Visibility="Collapsed" />
                             <Rectangle x:Name="Dash" Width="8" Height="2" Fill="{DynamicResource MkOnBrush}" Visibility="Collapsed" />
                         </Grid>
                         <ContentPresenter x:Name="Body" Margin="8,-1,0,0" HorizontalAlignment="Left" VerticalAlignment="Center" RecognizesAccessKey="True" />
@@ -196,14 +196,14 @@
                     <StackPanel Orientation="Horizontal" Background="Transparent">
                         <Grid Width="16" Height="16" VerticalAlignment="Center">
                             <Ellipse x:Name="Ring" Fill="{DynamicResource MkRadioFillBrush}" Stroke="{DynamicResource MkEdgeBrush}" StrokeThickness="1" />
-                            <Ellipse x:Name="Dot" Width="10" Height="10" Fill="{DynamicResource MkAccentBrush}" Visibility="Collapsed" />
+                            <Ellipse x:Name="Dot" Width="9.7" Height="9.7" UseLayoutRounding="False" SnapsToDevicePixels="False" Fill="{DynamicResource MkAccentBrush}" Visibility="Collapsed" />
                         </Grid>
                         <ContentPresenter Margin="8,-1,0,0" VerticalAlignment="Center" RecognizesAccessKey="True" />
                     </StackPanel>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="Ring" Property="Stroke" Value="{DynamicResource MkAccentBrush}" />
-                            <Setter TargetName="Ring" Property="StrokeThickness" Value="1.3" />
+                            <Setter TargetName="Ring" Property="StrokeThickness" Value="1" />
                             <Setter TargetName="Ring" Property="Fill" Value="{DynamicResource MkRadioGapBrush}" />
                             <Setter TargetName="Dot" Property="Visibility" Value="Visible" />
                         </Trigger>
@@ -337,7 +337,7 @@
                                 </ControlTemplate>
                             </TextBox.Template>
                         </TextBox>
-                        <Path Data="M 0,0 L 4,4 L 8,0" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.8" HorizontalAlignment="Right" VerticalAlignment="Center"
+                        <mk:ChevronMark Stroke="{TemplateBinding Foreground}" HorizontalAlignment="Right" VerticalAlignment="Center"
                               Margin="0,1,4,0" IsHitTestVisible="False" mk:Mk.Drop="{Binding Path=(mk:Mk.IconDrop), RelativeSource={RelativeSource TemplatedParent}}" />
                         <Popup x:Name="PART_Popup" Placement="Bottom" IsOpen="{TemplateBinding IsDropDownOpen}" AllowsTransparency="True" Focusable="False">
                             <Border Background="{DynamicResource MkSurfaceBrush}" BorderBrush="{DynamicResource MkEdgeBrush}" BorderThickness="1" CornerRadius="3.5"
