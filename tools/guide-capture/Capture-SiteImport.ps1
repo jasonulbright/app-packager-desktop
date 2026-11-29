@@ -140,7 +140,8 @@ foreach ($theme in $Themes) {
         Real-Click $imp2
         $null = Wait-El 'cmbImportSource' 15
         Start-Sleep 2
-        Step 'core-site-import' { Shot 'core-site-import' }
+        # An invented site fails its connection test, and the notice of that stays some seconds.
+        Step 'core-site-import' { Start-Sleep -Seconds 12; Shot 'core-site-import' }
         if ($isE2e) {
             $srcText = [string](Need-El 'cmbImportSource').Current.Name
             $sum = [string](Need-El 'txtImportSummary').Current.Name

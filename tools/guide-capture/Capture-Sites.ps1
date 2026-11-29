@@ -136,7 +136,8 @@ foreach ($theme in $Themes) {
         Set-ElText (Need-El 'txtAddSiteProvider') 'cm.cd2.example.com'
         Set-ElText (Need-El 'txtAddSiteLabel') 'Lab'
         Start-Sleep 1
-        Step 'core-site-add' { Shot 'core-site-add' }
+        # An invented site fails its connection test, and the notice of that stays some seconds.
+        Step 'core-site-add' { Start-Sleep -Seconds 12; Shot 'core-site-add' }
         Real-Click (Need-El 'btnAddSiteAccept')
         $footer2 = Wait-Footer 'Site CD2*'
         if ($isE2e) {
@@ -172,6 +173,8 @@ foreach ($theme in $Themes) {
         Switch-To 'AB1 (cm.ab1.example.com)'
         $footer3 = Wait-Footer 'Site AB1*'
         # The image of the site menu needs both sites, so it is made here and not before Add site.
+        # The notice of the failed connection test of the invented site must be gone before the menu opens.
+        Start-Sleep -Seconds 12
         Step 'core-site-switcher-menu' {
             $entry = $null
             for ($try = 0; $try -lt 4 -and -not $entry; $try++) {

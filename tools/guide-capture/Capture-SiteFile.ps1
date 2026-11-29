@@ -171,7 +171,8 @@ try {
         Start-Sleep 2
         $sum = [string](Need-El 'txtImportSummary').Current.Name
         Check 'e2e-12 the preview says what the import copies' ($sum -match 'will copy') "summary: '$sum'"
-        Step 'core-site-file-import' { Shot 'core-site-file-import' }
+        # An invented site fails its connection test, and the notice of that stays some seconds.
+        Step 'core-site-file-import' { Start-Sleep -Seconds 12; Shot 'core-site-file-import' }
         Real-Click (Need-El 'btnImportSettings')
         Start-Sleep 4
         $new = Join-Path $sites 'AB1~2'

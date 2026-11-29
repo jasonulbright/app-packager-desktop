@@ -330,7 +330,8 @@
         </Setter>
     </Style>
     <Style x:Key="Mk.Settings.TreeSubNode" TargetType="TreeViewItem" BasedOn="{StaticResource Mk.Settings.TreeNode}">
-        <Setter Property="Padding" Value="26,0,0,0" />
+        <!-- The longest name, in the heavier text of the selected entry, takes the free pixels at the right; without them its last letter is cut. -->
+        <Setter Property="Padding" Value="26,0,-8,0" />
     </Style>
     <Style x:Key="Mk.Settings.TreeGroup" TargetType="TreeViewItem">
         <Setter Property="FontFamily" Value="Segoe UI" />

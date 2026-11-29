@@ -56,8 +56,12 @@ foreach ($theme in $Themes) {
         foreach ($id in @($images.Keys | Where-Object { -not $Only -or $Only -contains $_ })) {
             $item = Find-El $window $images[$id] '' '' 10
             if (-not $item) { throw ('The tree item {0} was not found.' -f $images[$id]) }
+            # An entry below the visible part of the list comes into view first; a click beside the list opens nothing.
+            $scroll = $null
+            if ($item.TryGetCurrentPattern([System.Windows.Automation.ScrollItemPattern]::Pattern, [ref]$scroll)) { $scroll.ScrollIntoView(); Start-Sleep -Milliseconds 700 }
             Click-El $item
             Start-Sleep -Seconds 2
+            if (-not $item.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Current.IsSelected) { throw ('The click did not open the page of {0}. No image is saved.' -f $images[$id]) }
             if ($id -eq 'core-settings-citrix') {
                 # Preview only shows the install arguments of the choices; nothing is saved.
                 $preview = Find-El $window '' 'Preview' 'Button' 10

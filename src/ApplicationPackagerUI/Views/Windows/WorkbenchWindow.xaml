@@ -213,7 +213,8 @@
                                                     <Grid>
                                                         <Border x:Name="Chrome" CornerRadius="5" Background="Transparent" />
                                                         <Rectangle x:Name="Marker" Width="3" RadiusX="1.5" RadiusY="1.5" HorizontalAlignment="Left" Margin="1,9,0,9" Fill="{DynamicResource MkAccentBrush}" Visibility="Collapsed" />
-                                                        <ContentPresenter Margin="11,0,0,0" VerticalAlignment="Center">
+                                                        <!-- The longest name, in the heavier text of the selected section, reaches into the padding of the panel. -->
+                                                        <ContentPresenter Margin="11,0,-6,0" VerticalAlignment="Center">
                                                             <ContentPresenter.Resources>
                                                                 <Style TargetType="TextBlock" />
                                                             </ContentPresenter.Resources>
