@@ -230,8 +230,11 @@ public partial class SetupWindowViewModel : ObservableObject
 
         s.FirstRunCompleted = true;
         // An automatic save writes nothing over an unreadable file, and the wizard would show again at every launch.
-        if (UseConfigMgr || _settingsService.IsFileUnreadable) _settingsService.SaveOperatorEdit(s);
-        else _settingsService.Save(s);
+        Write(() =>
+        {
+            if (UseConfigMgr || _settingsService.IsFileUnreadable) _settingsService.SaveOperatorEdit(s);
+            else _settingsService.Save(s);
+        });
         // Cleared only after the file holds the setup; a failed write keeps the typed secret for a retry.
         if (UseIntune) IntuneClientSecret = "";
         _skipWaits = false;
@@ -277,7 +280,20 @@ public partial class SetupWindowViewModel : ObservableObject
         if (!DontShowAgain) return;
         var s = _settingsService.Load();
         s.FirstRunCompleted = true;
-        if (_settingsService.IsFileUnreadable) _settingsService.SaveOperatorEdit(s);
-        else _settingsService.Save(s);
+        Write(() =>
+        {
+            if (_settingsService.IsFileUnreadable) _settingsService.SaveOperatorEdit(s);
+            else _settingsService.Save(s);
+        });
+    }
+
+    /// <summary>Runs a settings write. A write that fails says what did not happen, and which file it is about.</summary>
+    private static void Write(Action write)
+    {
+        try { write(); }
+        catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)
+        {
+            throw new System.IO.IOException($"The settings were not saved. {ex.Message} Settings file: {SettingsService.SettingsPath}", ex);
+        }
     }
 }

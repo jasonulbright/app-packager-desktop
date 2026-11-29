@@ -4,8 +4,11 @@ using ApplicationPackagerEngine.Models;
 
 namespace ApplicationPackagerEngine.Services;
 
+/// <summary>A setup program of the vendor that installs and removes the package in place of the AppX cmdlets.</summary>
+public sealed record MsixBootstrapper(string FileName, IReadOnlyList<string> InstallArguments, IReadOnlyList<string> UninstallArguments);
+
 /// <summary>What the install wrapper of an MSIX needs to know about the extra files.</summary>
-public sealed record MsixExtras(IReadOnlyList<string> DependencyFolders, string? LicenseFileName)
+public sealed record MsixExtras(IReadOnlyList<string> DependencyFolders, string? LicenseFileName, MsixBootstrapper? Bootstrapper = null)
 {
     /// <summary>The content folder that holds one sub folder per processor architecture.</summary>
     public const string DependenciesFolder = "Dependencies";
@@ -15,7 +18,7 @@ public sealed record MsixExtras(IReadOnlyList<string> DependencyFolders, string?
 
 /// <summary>
 /// Extra files of an MSIX definition: a dependency package set and a license file that Add-AppxProvisionedPackage
-/// takes beside the package. The service resolves each address and SHA-256, downloads, verifies, and extracts a
+/// takes beside the package, or a signed bootstrapper of the vendor that installs the package. The service resolves each address and SHA-256, downloads, verifies, and extracts a
 /// dependency ZIP into Dependencies\&lt;architecture&gt;. A file without a verified SHA-256 is used only when the
 /// definition does not require one, and the log says so.
 /// </summary>
@@ -23,6 +26,10 @@ public static class ExtraFileService
 {
     public const string License = "License";
     public const string DependencyArchive = "DependencyArchive";
+    public const string Bootstrapper = "Bootstrapper";
+
+    /// <summary>The word in an argument of a bootstrapper that stands for the full path of the package.</summary>
+    public const string PackagePathToken = "{PackagePath}";
 
     private static readonly string[] PackageExtensions = [".appx", ".msix"];
 
@@ -39,8 +46,9 @@ public static class ExtraFileService
         foreach (var file in files)
         {
             var kind = (file.Kind ?? "").Trim();
-            if (!kind.Equals(License, StringComparison.OrdinalIgnoreCase) && !kind.Equals(DependencyArchive, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidOperationException($"{def.Application}: the extra file kind '{file.Kind}' is not {License} or {DependencyArchive}.");
+            var bootstrapper = kind.Equals(Bootstrapper, StringComparison.OrdinalIgnoreCase);
+            if (!bootstrapper && !kind.Equals(License, StringComparison.OrdinalIgnoreCase) && !kind.Equals(DependencyArchive, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException($"{def.Application}: the extra file kind '{file.Kind}' is not {License}, {DependencyArchive} or {Bootstrapper}.");
             if (!kinds.Add(kind))
                 throw new InvalidOperationException($"{def.Application}: more than one extra file of kind {kind}.");
             if (string.IsNullOrWhiteSpace(file.FileName) || file.FileName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0
@@ -50,6 +58,19 @@ public static class ExtraFileService
                 throw new InvalidOperationException($"{def.Application}: two extra files are named {file.FileName}.");
             if (string.IsNullOrWhiteSpace(file.DownloadUrl) && string.IsNullOrWhiteSpace(file.DownloadUrlQuery))
                 throw new InvalidOperationException($"{def.Application}: the extra file {file.FileName} has no download address.");
+            if (bootstrapper)
+            {
+                if (files.Length > 1)
+                    throw new InvalidOperationException($"{def.Application}: a bootstrapper installs the package itself, so it takes no other extra file.");
+                if (!file.FileName.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException($"{def.Application}: the bootstrapper {file.FileName} is not an .exe file.");
+                if (string.IsNullOrWhiteSpace(file.RequiredSigner))
+                    throw new InvalidOperationException($"{def.Application}: the bootstrapper {file.FileName} names no required signer.");
+                if (file.InstallArguments is not { Length: > 0 } || !file.InstallArguments.Any(a => a.Contains(PackagePathToken, StringComparison.Ordinal)))
+                    throw new InvalidOperationException($"{def.Application}: the install arguments of {file.FileName} do not name {PackagePathToken}.");
+                if (file.UninstallArguments is not { Length: > 0 })
+                    throw new InvalidOperationException($"{def.Application}: the bootstrapper {file.FileName} has no uninstall arguments.");
+            }
             if (kind.Equals(DependencyArchive, StringComparison.OrdinalIgnoreCase))
             {
                 if (file.ArchiveFolders is not { Length: > 0 })
@@ -67,7 +88,9 @@ public static class ExtraFileService
         var folders = files.Where(f => f.Kind.Equals(DependencyArchive, StringComparison.OrdinalIgnoreCase))
             .SelectMany(f => f.ArchiveFolders ?? []).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         var license = files.FirstOrDefault(f => f.Kind.Equals(License, StringComparison.OrdinalIgnoreCase))?.FileName;
-        return new MsixExtras(folders, license);
+        var setup = files.FirstOrDefault(f => f.Kind.Equals(Bootstrapper, StringComparison.OrdinalIgnoreCase));
+        return new MsixExtras(folders, license, setup is null ? null
+            : new MsixBootstrapper(setup.FileName, setup.InstallArguments ?? [], setup.UninstallArguments ?? []));
     }
 
     /// <summary>
@@ -159,6 +182,11 @@ public static class ExtraFileService
             try
             {
                 StagingService.VerifyPayloadHash(path, hash, onProgress);
+                if (file.Kind.Equals(Bootstrapper, StringComparison.OrdinalIgnoreCase))
+                {
+                    AuthenticodeVerifier.RequireSigner(path, file.RequiredSigner!);
+                    onProgress?.Invoke($"{file.FileName} signature      : valid, {file.RequiredSigner}");
+                }
             }
             catch
             {

@@ -19,6 +19,10 @@
 - Show the published version in the results of an application that was never checked.
 - Keep a result row on screen when its message is very long.
 - Read a missing version before the publish review.
+- Fix the WinMerge, Inkscape and new Teams definitions, which did not stage. WinMerge now takes the x64 setup, and new Teams installs with the Microsoft bootstrapper.
+- Name the MSI framework in every MSI definition, and ignore a framework name that the file cannot have.
+- Show the reason and the log file, and no stack trace, in the box of an error that the app did not handle.
+- Write CVEs checked (UTC) and Absent from ConfigMgr everywhere.
 - Show a shorter column set on a new install; the Columns menu holds every column.
 
 ### Added

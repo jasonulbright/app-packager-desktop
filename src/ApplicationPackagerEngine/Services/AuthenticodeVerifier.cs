@@ -62,6 +62,34 @@ public static class AuthenticodeVerifier
         }
     }
 
+    /// <summary>
+    /// Throws unless the file carries a valid Authenticode signature whose certificate names <paramref name="organization"/> as its
+    /// organization.
+    /// </summary>
+    public static void RequireSigner(string filePath, string organization)
+    {
+        var name = Path.GetFileName(filePath);
+        var status = Verify(filePath);
+        if (status != 0)
+            throw new InvalidOperationException($"{name} signature status is {StatusText(status)} (0x{status:X8}), expected Valid; file discarded.");
+        string subject;
+        try
+        {
+            // CreateFromSignedFile is the only API that extracts the signer certificate from an Authenticode-signed file;
+            // X509CertificateLoader loads certificate blobs, not signatures.
+#pragma warning disable SYSLIB0057
+            using var cert = System.Security.Cryptography.X509Certificates.X509Certificate.CreateFromSignedFile(filePath);
+#pragma warning restore SYSLIB0057
+            subject = cert.Subject;
+        }
+        catch (System.Security.Cryptography.CryptographicException)
+        {
+            subject = "";
+        }
+        if (!(subject + ",").Contains("O=" + organization + ",", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException($"{name} signer is '{subject}', expected the organization {organization}; file discarded.");
+    }
+
     /// <summary>The Get-AuthenticodeSignature status name for a WinVerifyTrust result.</summary>
     public static string StatusText(int status) => status switch
     {

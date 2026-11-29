@@ -196,7 +196,9 @@ public sealed class SetupUnsavedEntriesTests : IDisposable
 
             Leave(window, "close");
 
-            Assert.Single(errors);
+            var shown = Assert.IsType<IOException>(Assert.Single(errors));
+            Assert.StartsWith("The settings were not saved. ", shown.Message);
+            Assert.Contains(SettingsService.SettingsPath, shown.Message);
             Assert.True(window.IsVisible);
             Assert.Equal(Typed, model.DownloadRoot);
         }

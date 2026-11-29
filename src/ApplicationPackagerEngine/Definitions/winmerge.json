@@ -13,7 +13,7 @@
     "Cpe":  "cpe:2.3:a:winmerge:winmerge:*:*:*:*:*:*:*:*",
     "ArpName":  "WinMerge*",
     "InstallerType":  "EXE",
-    "InstallerFramework":  "NativeMSI",
+    "InstallerFramework":  "InnoSetup",
     "Acquisition":  {
 
                     },
@@ -23,7 +23,7 @@
                            "Pattern":  "tag_name",
                            "VersionTransform":  "strip_prefix:v"
                        },
-    "DownloadUrl":  "https://github.com/WinMerge/winmerge/releases/download/v{display_version}/WinMerge-{display_version}-Setup.exe",
+    "DownloadUrl":  "https://github.com/WinMerge/winmerge/releases/download/v{display_version}/WinMerge-{display_version}-x64-Setup.exe",
     "InstallArgs":  "/VERYSILENT /NORESTART",
     "UninstallArgs":  "/VERYSILENT /NORESTART",
     "Detection":  {

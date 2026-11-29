@@ -28,8 +28,11 @@ public partial class App : Application
 
         DispatcherUnhandledException += (_, args) =>
         {
+            // The app log of the running app, or one of its own when the error came before the services.
+            var log = _host?.Services.GetService<ApplicationPackagerEngine.Services.Logging.IAppLog>()
+                ?? new ApplicationPackagerEngine.Services.Logging.AppLog();
             System.Windows.MessageBox.Show(
-                $"Error: {args.Exception.Message}\n\n{args.Exception.StackTrace?[..Math.Min(500, args.Exception.StackTrace?.Length ?? 0)]}",
+                Helpers.UnhandledError.Report(args.Exception, log),
                 "App Packager Desktop",
                 System.Windows.MessageBoxButton.OK,
                 System.Windows.MessageBoxImage.Warning);

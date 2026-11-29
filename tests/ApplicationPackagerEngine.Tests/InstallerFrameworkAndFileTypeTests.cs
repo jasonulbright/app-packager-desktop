@@ -1,0 +1,153 @@
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using ApplicationPackagerEngine.Models;
+using ApplicationPackagerEngine.Services;
+
+namespace ApplicationPackagerEngine.Tests;
+
+/// <summary>
+/// The installer type and framework of a definition fit the file that its stage downloads. WinMerge named the MSI framework for an EXE
+/// and its stage ended with an error; new Teams named the EXE type for an MSIX and its stage refused the download.
+/// </summary>
+public sealed class InstallerFrameworkAndFileTypeTests : IDisposable
+{
+    private readonly string _folder = Path.Combine(Path.GetTempPath(), "apd-filetype-" + Guid.NewGuid().ToString("N"));
+
+    public InstallerFrameworkAndFileTypeTests() => Directory.CreateDirectory(_folder);
+
+    public void Dispose() => TestCleanup.DeleteDirectory(_folder);
+
+    private static string DefinitionsRoot => Path.Combine(Compliance.CatalogServiceTests.RepositoryRoot(), "src", "ApplicationPackagerEngine", "Definitions");
+
+    private static AppDefinition Shipped(string file) => JsonSerializer.Deserialize<AppDefinition>(
+        File.ReadAllText(Path.Combine(DefinitionsRoot, file)), new JsonSerializerOptions { PropertyNameCaseInsensitive = true })!;
+
+    /// <summary>The kind of file a definition names in its file name or download address; empty when it names none.</summary>
+    private static string NamedFileType(AppDefinition def)
+    {
+        foreach (var text in new[] { def.InstallerFileName, def.DownloadUrl, def.VersionScraper.DownloadUrlQuery,
+                     string.Join(" ", def.VersionScraper.Hops?.Select(h => h.Pattern) ?? []) })
+        {
+            var matches = Regex.Matches((text ?? "").Replace("\\", ""), @"\.(exe|msi|msixbundle|msix|appxbundle|appx|zip|msp)(?![a-z0-9])", RegexOptions.IgnoreCase);
+            if (matches.Count == 0) continue;
+            var found = matches[^1].Groups[1].Value.ToLowerInvariant();
+            return found is "msixbundle" or "appxbundle" or "appx" ? "msix" : found;
+        }
+        return "";
+    }
+
+    [Fact]
+    public void EveryShippedDefinitionNamesATypeAndAFrameworkThatItsFileCanHave()
+    {
+        var wrong = new List<string>();
+        var read = 0;
+        foreach (var path in Directory.GetFiles(DefinitionsRoot, "*.json"))
+        {
+            var def = Shipped(Path.GetFileName(path));
+            var name = Path.GetFileName(path);
+            read++;
+            var type = def.InstallerType.ToUpperInvariant();
+            var framework = def.InstallerFramework ?? "";
+            var file = NamedFileType(def);
+            if (type == "MSI" && framework is not ("" or "NativeMSI")) wrong.Add($"{name}: type MSI, framework {framework}");
+            if (framework == "NativeMSI" && type != "MSI") wrong.Add($"{name}: framework NativeMSI, type {type}");
+            if (framework == "MSIX" && type != "MSIX") wrong.Add($"{name}: framework MSIX, type {type}");
+            if (file == "msix" && type != "MSIX") wrong.Add($"{name}: an MSIX file, type {type}");
+            if (file == "msi" && type != "MSI") wrong.Add($"{name}: an MSI file, type {type}");
+            if (file == "exe" && type is "MSI" or "MSIX" && def.ExtractSetup is null) wrong.Add($"{name}: an EXE file, type {type}");
+        }
+
+        Assert.True(read > 300, $"read {read} definitions");
+        Assert.True(wrong.Count == 0, string.Join(Environment.NewLine, wrong));
+    }
+
+    [Theory]
+    [InlineData("tool-setup.exe", "NativeMSI")]
+    [InlineData("tool-setup.exe", "MSIX")]
+    public async Task AFrameworkThatTheFileCannotHaveIsNotTaken(string file, string hint)
+    {
+        var path = Path.Combine(_folder, file);
+        File.Copy(typeof(StagingService).Assembly.Location, path);
+        var service = new InstallerIdentificationService(new ArchiveExtractionService(), new MsiInspectionService());
+
+        Assert.NotEqual(hint, await service.IdentifyAsync(path, hint));
+    }
+
+    [Theory]
+    [InlineData("a.msi", "NativeMSI")]
+    [InlineData("a.exe", "InnoSetup")]
+    [InlineData("a.msix", "MSIX")]
+    [InlineData("a.msi", "NSIS")]
+    public async Task AFrameworkThatTheFileCanHaveIsTaken(string file, string hint)
+    {
+        var service = new InstallerIdentificationService(new ArchiveExtractionService(), new MsiInspectionService());
+
+        Assert.Equal(hint, await service.IdentifyAsync(Path.Combine(_folder, file), hint));
+    }
+
+    [Fact]
+    public void NewTeamsStagesTheMsixAndMicrosoftsBootstrapper()
+    {
+        var def = Shipped("teams.json");
+
+        ExtraFileService.Validate(def);
+        var setup = ExtraFileService.Describe(def).Bootstrapper!;
+
+        Assert.Equal("MSIX", def.InstallerType);
+        Assert.Equal("teamsbootstrapper.exe", setup.FileName);
+        Assert.Equal(["-p", "-o", "{PackagePath}"], setup.InstallArguments);
+        Assert.Equal(["-x"], setup.UninstallArguments);
+        Assert.Equal("Microsoft Corporation", Assert.Single(def.ExtraFiles!).RequiredSigner);
+    }
+
+    [Theory]
+    [InlineData("signer")]
+    [InlineData("install")]
+    [InlineData("uninstall")]
+    [InlineData("name")]
+    [InlineData("second file")]
+    [InlineData("exe type")]
+    public void ABootstrapperThatCannotRunSafelyIsRefused(string fault)
+    {
+        var def = Shipped("teams.json");
+        var file = def.ExtraFiles![0];
+        if (fault == "signer") file.RequiredSigner = "";
+        if (fault == "install") file.InstallArguments = ["-p"];
+        if (fault == "uninstall") file.UninstallArguments = [];
+        if (fault == "name") file.FileName = "setup.cmd";
+        if (fault == "second file") def.ExtraFiles = [file, new ExtraFileConfig { Kind = "License", FileName = "l.xml", DownloadUrl = "https://x/l.xml" }];
+        if (fault == "exe type") def.InstallerType = "EXE";
+
+        Assert.Throws<InvalidOperationException>(() => ExtraFileService.Validate(def));
+    }
+
+    [Fact]
+    public void AFileThatIsNotSignedByTheNamedOrganizationIsRefused()
+    {
+        var unsigned = Path.Combine(_folder, "unsigned.exe");
+        File.WriteAllText(unsigned, "not a signed program");
+
+        Assert.Throws<InvalidOperationException>(() => AuthenticodeVerifier.RequireSigner(unsigned, "Microsoft Corporation"));
+        // The .NET host of this run carries Microsoft's own signature.
+        AuthenticodeVerifier.RequireSigner(Environment.ProcessPath!, "Microsoft Corporation");
+        Assert.Throws<InvalidOperationException>(() => AuthenticodeVerifier.RequireSigner(Environment.ProcessPath!, "Microsoft"));
+    }
+
+    [Fact]
+    public void TheWrappersRunTheBootstrapperWithTheFullPathOfThePackage()
+    {
+        var extras = ExtraFileService.Describe(Shipped("teams.json"));
+
+        new WrapperGeneratorService().GenerateMsixWrappers(_folder, "MSTeams-x64-1.0.msix", "ABC", true, "8wekyb3d8bbwe", null, extras);
+        var install = File.ReadAllText(Path.Combine(_folder, "install.ps1"));
+        var uninstall = File.ReadAllText(Path.Combine(_folder, "uninstall.ps1"));
+
+        Assert.Contains("$msixPath = Join-Path $PSScriptRoot 'MSTeams-x64-1.0.msix'", install);
+        Assert.Contains("-ArgumentList @('-p', '-o', ('\"' + '' + $msixPath + '' + '\"'))", install);
+        Assert.Contains("Exit-Wrapper $proc.ExitCode", install);
+        Assert.Contains("$setupSignature.Status -ne 'Valid'", install);
+        Assert.DoesNotContain("Add-AppxProvisionedPackage", install);
+        Assert.Contains("-ArgumentList @('-x')", uninstall);
+        Assert.Contains("Exit-Wrapper $proc.ExitCode", uninstall);
+    }
+}

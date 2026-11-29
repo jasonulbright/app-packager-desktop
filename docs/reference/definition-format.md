@@ -101,7 +101,7 @@ These fields hold an object or a list. The page [Definition format: sections](de
 | `LocalSource` | object | `null` | 3 |
 | `LocalInstaller` | object | `null` | 0 |
 | `SideFiles` | list | `null` | 1 |
-| `ExtraFiles` | list | `null` | 1 |
+| `ExtraFiles` | list | `null` | 2 |
 | `ZipPayload` | object | `null` | 1 |
 | `PayloadVariants` | list | `null` | 1 |
 
@@ -115,14 +115,14 @@ These fields hold an object or a list. The page [Definition format: sections](de
 | `Url` | string | Address to read. `HeadProbe` takes a template with `{version}`. `FileVersion` can take `{build}`. | `""` | 327 |
 | `Pattern` | string | The expression or the property name. The meaning depends on `Type`. See [Definitions](../core/definitions.md#version-sources-scrapers). | `""` | 320; `"tag_name"` in `notepadplusplus.json` |
 | `VersionTransform` | string or null | Chain of `strip_prefix:X`, `insert_dot:N`, `replace:X:Y` and `regex_replace:pattern:replacement` that you separate with `\|`. | `null` | 71; `"strip_prefix:v"` |
-| `DownloadUrlQuery` | string or null | A query for the download address in the same answer. A found address replaces `DownloadUrl`. For `ChainedHttpRegex` and `DellCatalog` the value is ignored and must not be empty. By convention it is `CHAINED`. | `null` | 128; `"CHAINED"` in `agentransack.json` |
+| `DownloadUrlQuery` | string or null | A query for the download address in the same answer. A found address replaces `DownloadUrl`. For `ChainedHttpRegex` and `DellCatalog` the value is ignored and must not be empty. By convention it is `CHAINED`. | `null` | 130; `"CHAINED"` in `agentransack.json` |
 | `PayloadHashQuery` | string or null | A capture of the payload SHA-256 from the same answer. `HttpRegex`: an expression whose named group `hash`, or group 1, holds the hash. `JsonQuery`: a path to the hash. | `null` | 10; `7zip.json` |
 | `NoUserAgent` | bool | When `true`, the request has no User-Agent header. | `false` | 3; `adobereader.json` |
 | `SelectHighestVersion` | bool | `HttpRegex` only. Takes the highest version of all matches, not the first match. | `false` | 56; `dbvisualizer.json` |
 | `ServedUrlTemplate` | string or null | `HttpRegex` only. An address with `{version}`. App Packager Desktop tries the matches from the highest version down. The first version whose address answers a one-byte range request with 200 or 206 is the version. | `null` | 1; `libreoffice.json` |
 | `FetchRetries` | number | `HttpRegex` only. How many times curl repeats a page fetch that timed out or answered 5xx. 0 fetches once. | `0` | 1; `2` in `smathstudio.json` |
 | `FetchMaxTimeSeconds` | number | `HttpRegex` only. Time limit of one fetch attempt, in seconds. 0 uses the default of 25 seconds. | `0` | 1; `20` in `smathstudio.json` |
-| `Hops` | list of hops | The hops of `ChainedHttpRegex`. `FileVersion` can also use hops. | `null` | 8; `rtools.json` |
+| `Hops` | list of hops | The hops of `ChainedHttpRegex`. `FileVersion` can also use hops. | `null` | 9; `rtools.json` |
 | `MaxVersionHops` | number | Upper bound of the `HeadProbe` walk. 0 uses the default of 12. | `0` | 2; `12` in `rvtools.json` |
 | `ProbeFloor` | string or null | `FileVersion` only. The oldest build number of `{build}` in `Url`. The walk goes up from it while the host answers 200. | `null` | 1; `"222"` in `defraggler.json` |
 | `RequestHeaders` | string list or null | Lines `Name: value`, sent with the version request and the download. A `User-Agent` entry replaces the default. | `null` | 6; `tableaudesktop.json` |

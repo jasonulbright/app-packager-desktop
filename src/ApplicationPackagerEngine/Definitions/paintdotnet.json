@@ -12,7 +12,7 @@
     "Cpe":  "cpe:2.3:a:dotpdn:paint.net:*:*:*:*:*:*:*:*",
     "ArpName":  "Paint.NET*",
     "InstallerType":  "MSI",
-    "InstallerFramework":  "NativeEXE",
+    "InstallerFramework":  "NativeMSI",
     "Acquisition":  {
 
                     },

@@ -550,8 +550,17 @@ public sealed class SideFileConfig
 /// </summary>
 public sealed class ExtraFileConfig
 {
-    /// <summary>License or DependencyArchive.</summary>
+    /// <summary>License, DependencyArchive or Bootstrapper.</summary>
     public string Kind { get; set; } = "";
+
+    /// <summary>Bootstrapper only: the organization of the signing certificate that the file must carry. It runs as the system.</summary>
+    public string? RequiredSigner { get; set; }
+
+    /// <summary>Bootstrapper only: the arguments that install the package. {PackagePath} is the full path of the package.</summary>
+    public string[]? InstallArguments { get; set; }
+
+    /// <summary>Bootstrapper only: the arguments that remove the application.</summary>
+    public string[]? UninstallArguments { get; set; }
 
     /// <summary>Download address; {version} is the scraped version. Used when <see cref="DownloadUrlQuery"/> is empty.</summary>
     public string DownloadUrl { get; set; } = "";

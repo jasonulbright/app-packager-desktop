@@ -12,7 +12,7 @@
     "ArpName":  "TeamViewer | TeamViewer [0-9]*",
     "SecurityAdvisoryUrl":  "https://www.teamviewer.com/en/trust-center/security-bulletins/",
     "InstallerType":  "MSI",
-    "InstallerFramework":  "NSIS",
+    "InstallerFramework":  "NativeMSI",
     "Acquisition":  {
 
                     },

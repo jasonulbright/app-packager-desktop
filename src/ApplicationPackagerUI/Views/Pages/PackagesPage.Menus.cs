@@ -50,7 +50,7 @@ public partial class PackagesPage
         var export = Item("Export Check Results...", "miExportCheckResults", SymbolRegular.DocumentTable24,
             "Saves the result of the last Check ConfigMgr run as a CSV or JSON file. The file type in the dialog chooses all checked applications or only those with an update available. Each run also writes CheckConfigMgrResult.csv in the SRLPackr data folder.");
         export.Command = vm.ExportCheckResultsCommand;
-        var debug = new MenuItem { Header = "Show debug columns", IsCheckable = true, IsChecked = vm.ShowDebugColumns, ToolTip = "Show the CMName, Script, Max EPSS, NVD updated and CVEs Checked (UTC) columns." };
+        var debug = new MenuItem { Header = "Show debug columns", IsCheckable = true, IsChecked = vm.ShowDebugColumns, ToolTip = "Show the CMName, Script, Max EPSS, NVD updated and CVEs checked (UTC) columns." };
         AutomationProperties.SetAutomationId(debug, "miShowDebugColumns");
         debug.Click += (_, _) => vm.ShowDebugColumns = debug.IsChecked;
         var convert = Item("Convert from ConfigMgr", "miMoreConvertFromCm", SymbolRegular.ArrowSwap24, "Convert a ConfigMgr application to Intune apps.");
