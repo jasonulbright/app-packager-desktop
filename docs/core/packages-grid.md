@@ -41,7 +41,7 @@ The columns **CVEs**, **Max CVSS**, **In latest** and **Max EPSS** sort by numbe
 
 ![The grid scrolled to the CVE columns](../images/core-packages-cve-columns.png)
 
-The check box in the first column and the highlighted row are two states. The check box marks a row for an operation. The highlighted row is the row you selected. The detail pane, **More**, **Operation history...**, **Edit application...** and the other context menu entries act on the highlighted row.
+The check box in the first column and the highlighted row are two states. The check box marks a row for an operation. The highlighted row is the row you selected. The detail pane, **Edit application...** and the other context menu entries act on the highlighted row.
 
 The status list, the count of checked rows and the detail pane are described in [App Packager page](packages.md).
 

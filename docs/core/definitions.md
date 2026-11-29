@@ -42,7 +42,7 @@ The `Id` identifies a definition. The comparison ignores case.
 - A user definition with a new `Id` is a custom application.
 - If two user files have the same `Id`, the file that sorts first by name is used.
 
-App Packager Desktop also finds PS1 packager scripts named `package-*.ps1`. It looks in the folder under Settings, Packagers Folder, and in the `Packagers` folder beside the executable. No PS1 packager ships. When **SMS Provider host** is set in Settings, the app passes it to a PS1 packager in the variable `APP_PACKAGER_CM_PROVIDER`. When the setting is empty, the app does not set the variable, and a value that the app inherited stays. A JSON definition replaces a PS1 packager with the same application name. The [Catalog](applications.md) marks these rows with the badge `PS1`.
+App Packager Desktop also finds PS1 packager scripts named `package-*.ps1`. It looks in the folder under Settings, Packagers Folder, and in the `Packagers` folder beside the executable. No PS1 packager ships. When **SMS Provider host** is set in Settings, the app passes it to a PS1 packager in the variable `APP_PACKAGER_CM_PROVIDER` for Stage and publish runs. When the setting is empty, the app does not set the variable, and a value that the app inherited stays. A JSON definition replaces a PS1 packager with the same application name. The [Catalog](applications.md) marks these rows with the badge `PS1`.
 
 ## What a definition controls
 

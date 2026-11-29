@@ -341,7 +341,7 @@ A page saves its tab and filter choices under its own key in `settings.json`. Yo
 | `SMS_ADMIN_UI_PATH` | Set by the ConfigMgr console. The app uses it to find the console. |
 | `SUITE_CM_SITECODE`, `SUITE_CM_PROVIDER` | Fill the site code (when never saved) and an empty provider, in memory only. |
 | `APP_PACKAGER_DT_CONTENT_FALLBACK`, `APP_PACKAGER_DT_SLOW_NETWORK_MODE` | Pass the two content options to PS1 packagers. |
-| `APP_PACKAGER_CM_PROVIDER` | The app sets it for a PS1 packager to the `SMS Provider host` of Settings. When the setting is empty, the app does not set it, and an inherited value stays. |
+| `APP_PACKAGER_CM_PROVIDER` | The app sets it for the Stage and publish runs of a PS1 packager to the `SMS Provider host` of Settings. When the setting is empty, the app does not set it, and an inherited value stays. |
 
 ## Command-line options and `monitor-config.json`
 
