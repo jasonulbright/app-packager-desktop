@@ -458,7 +458,8 @@ public sealed class DeploymentRingsViewModelTests
 
         await rings.ReconcileCommand.ExecuteAsync(null);
 
-        Assert.Equal($"Reconciled 1 run. {rings.Runs.Single().Run.PlanName}, ring 1: The ring stays Creating.", rings.RunsMessage);
+        var run = rings.Runs.Single().Run;
+        Assert.Equal($"Reconciled 1 run. {run.PlanName}: {run.ObjectName} ({run.RunId}), ring 1: The ring stays Creating.", rings.RunsMessage);
     }
 
     [Fact]

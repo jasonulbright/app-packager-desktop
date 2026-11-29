@@ -299,7 +299,7 @@ public sealed partial class DeploymentRingsViewModel
                 {
                     var reconciled = await Task.Run(() => Services.Rings.ReconcileAsync(id, visit), visit);
                     // The run file keeps no note, so what Reconcile says of a ring is shown here or nowhere.
-                    notes.AddRange(reconciled.Rings.Where(r => r.Note.Length > 0).Select(r => $"{reconciled.PlanName}, ring {r.Index}: {r.Note}"));
+                    notes.AddRange(reconciled.Rings.Where(r => r.Note.Length > 0).Select(r => $"{RunName(reconciled)}, ring {r.Index}: {r.Note}"));
                     done++;
                 }
                 catch (OperationCanceledException) { break; }

@@ -91,15 +91,21 @@ public sealed class RingRunSiteTests
     }
 
     [Theory]
-    [InlineData("PR100012", RingStatuses.Creating)]
-    [InlineData(RingHarness.C2, RingStatuses.Held)]
-    public async Task ACreatingRingOfARunWithNoSiteReturnsToHeldOnlyOnASiteThatHoldsItsCollection(string collection, string after)
+    [InlineData("PR100012", false, RingStatuses.Creating)]
+    [InlineData(RingHarness.C2, false, RingStatuses.Held)]
+    [InlineData("PR100012", true, RingStatuses.Held)]
+    public async Task ACreatingRingOfARunWithNoSiteReturnsToHeldOnlyOnASiteThatCanPlaceTheRun(string collection, bool deploymentHere, string after)
     {
         var (h, run) = await StartedOnMcmAsync();
         using var harness = h;
         Rewrite(h, run, json =>
         {
             json.Remove("SiteCode");
+            if (!deploymentHere)
+            {
+                json["Rings"]![0]!["DeploymentID"] = "PR120001";
+                json["Rings"]![0]!["CollectionID"] = "PR100012";
+            }
             var ring = json["Rings"]![1]!;
             ring["Status"] = RingStatuses.Creating;
             ring["CollectionID"] = collection;
