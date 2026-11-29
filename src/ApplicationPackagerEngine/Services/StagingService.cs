@@ -361,8 +361,8 @@ public sealed class StagingService
         // starting a download whose result nobody wants.
         ct.ThrowIfCancellationRequested();
 
-        if (VendorImport.DefinitionUnblock.StoredRefusal(def) is { } refused)
-            return new StagingResult { Success = false, ErrorMessage = refused };
+        if (VendorImport.DefinitionUnblock.StoredRefusal(def) is { } storedRefusal)
+            return new StagingResult { Success = false, ErrorMessage = storedRefusal };
 
         if (FlowConflict(def) is { } conflict)
             return new StagingResult { Success = false, ErrorMessage = conflict };
