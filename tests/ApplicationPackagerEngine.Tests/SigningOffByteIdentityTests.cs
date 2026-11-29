@@ -124,8 +124,7 @@ public sealed class SigningOffByteIdentityTests
         var start = script.IndexOf(SiteDriveCheck.PowerShellFunction, StringComparison.Ordinal);
         Assert.True(start >= 0, "The preamble holds no site check.");
         var call = script.IndexOf("if (-not (Test-SiteDriveCode -Code ", start, StringComparison.Ordinal);
-        var end = script.IndexOf('
-', call) + 1;
+        var end = script.IndexOf("\r\n", call, StringComparison.Ordinal) + 2;
         return script.Remove(start, end - start);
     }
 
