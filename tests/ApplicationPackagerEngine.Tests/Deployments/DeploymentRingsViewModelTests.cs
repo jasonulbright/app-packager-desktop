@@ -450,6 +450,18 @@ public sealed class DeploymentRingsViewModelTests
     }
 
     [Fact]
+    public async Task ReconcileShowsWhatItSaysOfARing()
+    {
+        HeldRun();
+        var rings = await RunSelectedAsync();
+        _h.Rings.ReconcileNote = "The ring stays Creating.";
+
+        await rings.ReconcileCommand.ExecuteAsync(null);
+
+        Assert.Equal($"Reconciled 1 run. {rings.Runs.Single().Run.PlanName}, ring 1: The ring stays Creating.", rings.RunsMessage);
+    }
+
+    [Fact]
     public async Task ReconcileReadsEveryOpenRunAndAFinishedRunMovesToTheClosedList()
     {
         _h.Rings.AddRun("RUN-100", _h.SevenZip, ("Pilot", "LAB00010", "Created", null, "Available"), ("Early", "LAB00011", "Removed", null, "Available"));

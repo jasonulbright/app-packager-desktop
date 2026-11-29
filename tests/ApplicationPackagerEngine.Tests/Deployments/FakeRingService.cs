@@ -189,6 +189,9 @@ internal sealed class FakeRingService : IRingService
         lock (Runs) Versions[runId] = (Versions.TryGetValue(runId, out var v) ? v : 0) + 1;
     }
 
+    /// <summary>The note that Reconcile returns for the first ring; the run file keeps none.</summary>
+    public string ReconcileNote { get; set; } = "";
+
     public Task<RingRun> ReconcileAsync(string runId, CancellationToken ct)
     {
         Interlocked.Increment(ref ReconcileCalls);
@@ -198,7 +201,7 @@ internal sealed class FakeRingService : IRingService
         var finished = run.Rings.All(r => r.Status is "Created" or "Removed" or "Cancelled");
         var result = finished ? run with { IsClosed = true } : run;
         Replace(result);
-        return Task.FromResult(result);
+        return Task.FromResult(ReconcileNote.Length == 0 ? result : result with { Rings = [.. result.Rings.Select((r, i) => i == 0 ? r with { Note = ReconcileNote } : r)] });
     }
 
     private static PreflightCheck Pass(string name) => new(Name: name, Result: "Pass", Message: "");

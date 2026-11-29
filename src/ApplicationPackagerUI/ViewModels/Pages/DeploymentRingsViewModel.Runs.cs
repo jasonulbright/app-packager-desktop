@@ -286,6 +286,7 @@ public sealed partial class DeploymentRingsViewModel
         var ids = Runs.Where(r => !r.Run.IsClosed).Select(r => r.RunId).ToList();
         Shared.IsWriting = true;
         var problems = new List<string>();
+        var notes = new List<string>();
         var done = 0;
         try
         {
@@ -296,7 +297,9 @@ public sealed partial class DeploymentRingsViewModel
                 if (visit.IsCancellationRequested) break;
                 try
                 {
-                    await Task.Run(() => Services.Rings.ReconcileAsync(id, visit), visit);
+                    var reconciled = await Task.Run(() => Services.Rings.ReconcileAsync(id, visit), visit);
+                    // The run file keeps no note, so what Reconcile says of a ring is shown here or nowhere.
+                    notes.AddRange(reconciled.Rings.Where(r => r.Note.Length > 0).Select(r => $"{reconciled.PlanName}, ring {r.Index}: {r.Note}"));
                     done++;
                 }
                 catch (OperationCanceledException) { break; }
@@ -312,7 +315,7 @@ public sealed partial class DeploymentRingsViewModel
         Services.Log.Info(DeploymentShared.LogArea, $"Rings: reconciled {done} of {ids.Count} runs.");
         await LoadRunsAsync();
         if (generation != Shared.Generation) return;
-        RunsMessage = $"Reconciled {DeploymentText.Count(done, "run")}." + (problems.Count == 0 ? "" : " " + string.Join(" ", problems));
+        RunsMessage = string.Join(" ", new[] { $"Reconciled {DeploymentText.Count(done, "run")}." }.Concat(problems).Concat(notes));
     }
 
     private bool CanPromote() => !Shared.IsWriting && Promote is { Open: true, Next: not null };
