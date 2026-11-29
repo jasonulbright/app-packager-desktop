@@ -1198,6 +1198,9 @@ public sealed partial class MecmTarget
         sb.AppendLine($"    New-PSDrive -Name '{Esc(siteCode)}' -PSProvider CMSite -Root {CmSiteRoot(providerMachine)} | Out-Null");
         sb.AppendLine("}");
         sb.AppendLine($"Set-Location '{Esc(siteCode)}:'");
+        // No publish step may write through a drive whose provider serves another site.
+        sb.AppendLine(SiteDriveCheck.PowerShellFunction);
+        sb.AppendLine($"if (-not (Test-SiteDriveCode -Code '{Esc(siteCode)}')) {{ throw ('The SMS Provider does not serve site {{0}}. Check the site code and the SMS Provider in Settings.' -f '{Esc(siteCode)}') }}");
     }
 
     /// <summary>

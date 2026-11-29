@@ -56,6 +56,7 @@ public sealed class SiteConnectionClaimTests : IDisposable
     [Theory]
     [InlineData("ERROR:CM_CMDLETS_NOT_AVAILABLE", "console")]
     [InlineData("ERROR:SITE_DRIVE_FAILED", "site drive")]
+    [InlineData("ERROR:SITE_CODE_MISMATCH", "does not serve this site code")]
     [InlineData("ERROR:QUERY_FAILED", "did not complete")]
     [InlineData("query timed out after 60s", "did not answer")]
     [InlineData("query exited 1", "query exited 1")]
