@@ -61,7 +61,10 @@ internal static class Program
                 {
                     try
                     {
+                        ElementMap.Current.Clear();
                         var bitmap = await scene.RenderAsync(screen);
+                        if (ElementMap.Current.Count == 0) ElementMap.Save(System.Windows.Application.Current.MainWindow, 0, 0, ElementMap.Current);
+                        File.WriteAllLines(Path.Combine(output, $"{screen}-{theme.ToLowerInvariant()}.elements.txt"), ElementMap.Current);
                         Save(bitmap, Path.Combine(output, $"{screen}-{theme.ToLowerInvariant()}.png"));
                         Console.WriteLine($"saved {screen} {theme}");
                     }

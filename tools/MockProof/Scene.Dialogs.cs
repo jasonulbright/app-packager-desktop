@@ -45,6 +45,8 @@ internal sealed partial class Scene
                 var top = (Program.Height - front.PixelHeight + 1) / 2;
                 context.DrawImage(front, new Rect(left, top, front.PixelWidth, front.PixelHeight));
                 Console.WriteLine($"window {left},{top},{front.PixelWidth},{front.PixelHeight}");
+                ElementMap.Current.Clear();
+                ElementMap.Save(window, left, top, ElementMap.Current);
             }
             var result = new RenderTargetBitmap(Program.Width, Program.Height, 96, 96, PixelFormats.Pbgra32);
             result.Render(visual);
