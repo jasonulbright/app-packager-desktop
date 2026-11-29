@@ -84,8 +84,8 @@
                                 </Style>
                             </TextBox.Style>
                         </TextBox>
-                        <Path x:Name="Arrow" Data="M 0,0 L 3.75,4 L 7.5,0" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.8" HorizontalAlignment="Right" VerticalAlignment="Center"
-                              Margin="0,0,5,0" IsHitTestVisible="False" />
+                        <Path x:Name="Arrow" Data="M 0,0 L 4,3.6 L 8,0" UseLayoutRounding="False" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.8" HorizontalAlignment="Right" VerticalAlignment="Center"
+                              Margin="0,0,4.5,0" IsHitTestVisible="False" />
                         <Popup x:Name="PART_Popup" Placement="Bottom" IsOpen="{TemplateBinding IsDropDownOpen}" AllowsTransparency="True" Focusable="False">
                             <Border Background="{DynamicResource MkSurfaceBrush}" BorderBrush="{DynamicResource MkEdgeBrush}" BorderThickness="1" CornerRadius="3.5"
                                     MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}" MaxHeight="{TemplateBinding MaxDropDownHeight}">
