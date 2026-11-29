@@ -28,6 +28,7 @@
 - Show ConfigMgr as connected only after the site answered. A failed query ends that state.
 - Refuse a site code that the SMS Provider does not serve, for the connection state and for a publish.
 - Record the site in a ring run file. Another site cannot change that run.
+- Show what Refresh and reconcile says of a ring.
 - Keep the width of the Application column in Application Settings when you make it narrower.
 
 ### Added
