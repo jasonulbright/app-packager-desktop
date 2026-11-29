@@ -137,26 +137,11 @@ internal sealed partial class Scene
         return IntPtr.Zero;
     }
 
-    /// <summary>The content of the window on its own background, one pixel for each device independent unit.</summary>
-    public static BitmapSource Capture(Window window, bool backdropFill = true)
+    /// <summary>The content of the window as the desktop shows it, one pixel for each device independent unit.</summary>
+    public static BitmapSource Capture(Window window)
     {
         window.UpdateLayout();
-        var root = (FrameworkElement)window.Content;
-        // The mock images have the colored smoothing of text that a screen shows. WPF draws it into a bitmap only with this hint.
-        RenderOptions.SetClearTypeHint(root, ClearTypeHint.Enabled);
-        TextOptions.SetTextRenderingMode(window, TextRenderingMode.ClearType);
-        window.UpdateLayout();
-        var width = (int)Math.Round(root.ActualWidth);
-        var height = (int)Math.Round(root.ActualHeight);
-        var bitmap = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
-        var backdrop = new DrawingVisual();
-        using (var context = backdrop.RenderOpen())
-        {
-            var fill = window.Background ?? (System.Windows.Media.Brush)System.Windows.Application.Current.FindResource("ApplicationBackgroundBrush");
-            context.DrawRectangle(fill, null, new Rect(0, 0, width, height));
-        }
-        if (backdropFill) bitmap.Render(backdrop);
-        bitmap.Render(root);
-        return bitmap;
+        RealScreen.Describe(window);
+        return RealScreen.Window(window);
     }
 }

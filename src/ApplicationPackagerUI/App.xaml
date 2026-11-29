@@ -11,6 +11,7 @@
                 <ui:ControlsDictionary />
                 <ResourceDictionary Source="/ApplicationPackagerUI;component/Views/Styles/ButtonText.xaml" />
                 <ResourceDictionary Source="/ApplicationPackagerUI;component/Views/Styles/ToolTips.xaml" />
+                <ResourceDictionary Source="/ApplicationPackagerUI;component/Views/Styles/DropDowns.xaml" />
                 <ResourceDictionary Source="/ApplicationPackagerUI;component/Views/Styles/Spacing.xaml" />
                 <ResourceDictionary Source="/ApplicationPackagerUI;component/Views/Styles/Glyphs.xaml" />
                 <ResourceDictionary Source="/ApplicationPackagerUI;component/Views/Styles/Typography.xaml" />

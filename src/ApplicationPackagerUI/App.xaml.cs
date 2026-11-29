@@ -22,6 +22,8 @@ public partial class App : Application
         base.OnStartup(e);
 
         Helpers.LayoutRounding.Register();
+        Helpers.OpaqueWindowSurface.Register();
+        Helpers.TextSmoothing.Register();
 
         DispatcherUnhandledException += (_, args) =>
         {

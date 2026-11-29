@@ -277,6 +277,8 @@
 
     <!-- The drop-down list: the select element as the mock's browser draws it. -->
     <Style x:Key="Mk.ComboBoxItem" TargetType="ComboBoxItem">
+        <!-- ClearType text in the drop-down: the hint has to stand below the clip of its scroll viewer (Helpers/TextSmoothing). -->
+        <Setter Property="RenderOptions.ClearTypeHint" Value="Enabled" />
         <Setter Property="Foreground" Value="{DynamicResource MkTextBrush}" />
         <Setter Property="Padding" Value="10,5" />
         <Setter Property="Template">

@@ -2,19 +2,19 @@
 
 namespace MockProof;
 
-/// <summary>Asks Windows for subpixel (ClearType) text smoothing in red, green, blue order, without a change of the stored profile.</summary>
+/// <summary>Reads the text smoothing settings of the session for the log. The tool changes none of them.</summary>
 internal static class NativeText
 {
     [DllImport("user32.dll", EntryPoint = "SystemParametersInfoW")]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool SystemParametersInfo(uint action, uint parameter, nint value, uint flags);
+    private static extern bool SystemParametersInfo(uint action, uint parameter, ref uint value, uint flags);
 
-    public static void UseSubpixelSmoothing()
+    public static string Describe()
     {
-        const uint setFontSmoothing = 0x004B, setType = 0x200B, setOrientation = 0x2013;
-        const nint clearType = 2, redGreenBlue = 1;
-        SystemParametersInfo(setFontSmoothing, 1, 0, 0);
-        SystemParametersInfo(setType, 0, clearType, 0);
-        SystemParametersInfo(setOrientation, 0, redGreenBlue, 0);
+        uint on = 0, type = 0, orientation = 0;
+        SystemParametersInfo(0x004A, 0, ref on, 0);
+        SystemParametersInfo(0x200A, 0, ref type, 0);
+        SystemParametersInfo(0x2012, 0, ref orientation, 0);
+        return $"{on}, type {type}, orientation {orientation}";
     }
 }

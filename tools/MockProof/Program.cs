@@ -31,6 +31,7 @@ internal static class Program
         var screens = args[2].Split(',', StringSplitOptions.RemoveEmptyEntries);
         Directory.CreateDirectory(output);
 
+
         var data = Path.Combine(Path.GetTempPath(), "apd-mockproof-" + Guid.NewGuid().ToString("N"));
         var user = Path.Combine(data, "Users", WindowsIdentity.GetCurrent().User!.Value);
         Directory.CreateDirectory(user);
@@ -46,8 +47,6 @@ internal static class Program
         }));
         Environment.SetEnvironmentVariable("APP_PACKAGER_DATA_ROOT", data);
 
-        // A session without a desktop smooths text in gray. These settings apply until sign-out and are not stored in the profile.
-        NativeText.UseSubpixelSmoothing();
 
         var failed = 0;
         var app = new ApplicationPackagerUI.App();

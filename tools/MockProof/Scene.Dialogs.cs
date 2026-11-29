@@ -36,7 +36,7 @@ internal sealed partial class Scene
             await SettleAsync();
             window.UpdateLayout();
             var main = Capture(_main);
-            var front = Capture(window, false);
+            var front = Capture(window);
             var visual = new DrawingVisual();
             using (var context = visual.RenderOpen())
             {
