@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using ApplicationPackagerEngine.Models;
 using ApplicationPackagerEngine.Models.Inventory;
 using ApplicationPackagerEngine.Models.Workbench;
@@ -312,7 +312,7 @@ public partial class PackagesViewModel : ObservableObject
     }
 
     /// <summary>The connection test of this page goes to the shared state, so the strip on every page shows it.</summary>
-    partial void OnMecmConnectionStatusChanged(string value) => _siteState.SetConfigMgrConnection(value switch
+    partial void OnMecmConnectionStatusChanged(string value) => _siteState?.SetConfigMgrConnection(value switch
     {
         "Connected" => ConfigMgrConnectionState.Connected,
         "Failed" => ConfigMgrConnectionState.Failed,
