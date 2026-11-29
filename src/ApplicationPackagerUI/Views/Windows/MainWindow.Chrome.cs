@@ -36,10 +36,10 @@ public partial class MainWindow
         ApplyWindowState();
     }
 
-    // A maximized window with its own caption reaches past the work area by the width of its frame.
+    // A maximized window reaches past the work area by the width of its frame, and the window takes that inset itself: an inset of the content
+    // on top of it shows as a band around the maximized window.
     private void ApplyWindowState()
     {
-        Frame.Margin = WindowState == WindowState.Maximized ? SystemParameters.WindowResizeBorderThickness : new Thickness(0);
         var restore = WindowState == WindowState.Maximized;
         System.Windows.Automation.AutomationProperties.SetName(btnMaximize, restore ? "Restore" : "Maximize");
         btnMaximize.ToolTip = restore ? "Restore the window." : "Maximize the window.";
