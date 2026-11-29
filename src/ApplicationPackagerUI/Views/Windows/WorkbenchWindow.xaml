@@ -207,14 +207,27 @@
                                         <Setter Property="Height" Value="29" />
                                         <Setter Property="Foreground" Value="{DynamicResource MkTextBrush}" />
                                         <Setter Property="AutomationProperties.Name" Value="{Binding}" />
-                                        <Setter Property="FocusVisualStyle" Value="{StaticResource Mk.Focus}" />
+                                        <Setter Property="FocusVisualStyle">
+                                            <!-- The ring of Mk.Focus around the fill, which ends 5 px before the end of the entry. -->
+                                            <Setter.Value>
+                                                <Style>
+                                                    <Setter Property="Control.Template">
+                                                        <Setter.Value>
+                                                            <ControlTemplate>
+                                                                <Rectangle Margin="-3,-3,2,-3" Stroke="{DynamicResource MkAccentBrush}" StrokeThickness="2" RadiusX="7.5" RadiusY="7.5" />
+                                                            </ControlTemplate>
+                                                        </Setter.Value>
+                                                    </Setter>
+                                                </Style>
+                                            </Setter.Value>
+                                        </Setter>
                                         <Setter Property="Template">
                                             <Setter.Value>
                                                 <ControlTemplate TargetType="ListBoxItem">
                                                     <Grid>
                                                         <Border x:Name="Chrome" Margin="0,0,5,0" CornerRadius="5" Background="Transparent" />
                                                         <Rectangle x:Name="Marker" Width="3" RadiusX="1.5" RadiusY="1.5" HorizontalAlignment="Left" Margin="1,9,0,9" Fill="{DynamicResource MkAccentBrush}" Visibility="Collapsed" />
-                                                        <ContentPresenter Margin="11,0,0,0" VerticalAlignment="Center">
+                                                        <ContentPresenter x:Name="Body" Margin="11,0,0,0" VerticalAlignment="Center">
                                                             <ContentPresenter.Resources>
                                                                 <Style TargetType="TextBlock" />
                                                             </ContentPresenter.Resources>
@@ -229,6 +242,15 @@
                                                             <Setter TargetName="Marker" Property="Visibility" Value="Visible" />
                                                             <Setter Property="FontWeight" Value="SemiBold" />
                                                         </Trigger>
+                                                        <!-- The longest name: in the heavier text of the selected section it is wider than the fill, so then the fill takes the whole entry. -->
+                                                        <MultiDataTrigger>
+                                                            <MultiDataTrigger.Conditions>
+                                                                <Condition Binding="{Binding RelativeSource={RelativeSource Self}, Path=IsSelected}" Value="True" />
+                                                                <Condition Binding="{Binding}" Value="Requirements and variants" />
+                                                            </MultiDataTrigger.Conditions>
+                                                            <Setter TargetName="Chrome" Property="Margin" Value="0" />
+                                                            <Setter TargetName="Body" Property="Margin" Value="10,0,0,0" />
+                                                        </MultiDataTrigger>
                                                     </ControlTemplate.Triggers>
                                                 </ControlTemplate>
                                             </Setter.Value>
