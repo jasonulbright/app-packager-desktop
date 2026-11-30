@@ -178,7 +178,6 @@ public partial class SettingsViewModel : ObservableObject, ISettingsReload
 
     /// <summary>The copy of the supersedence settings that the grid edits; Save Settings writes it.</summary>
     private ApplicationPackagerEngine.Services.Supersedence.SupersedenceSettings _supersedenceWork = new();
-    private bool _supersedenceRefreshing;
 
     /// <summary>The working copies that the columns of the grid edit; Save Settings writes what changed.</summary>
     private readonly ApplicationWork _work = new();

@@ -36,8 +36,8 @@ public sealed class GuideImageCoverageTests
         var produced = GuideCaptureSteps.Ids.ToHashSet(StringComparer.Ordinal);
         var referenced = Referenced();
 
-        Assert.Empty(Pending().Where(produced.Contains));
-        Assert.Empty(Pending().Where(id => !referenced.Contains(id)));
+        Assert.DoesNotContain(Pending(), produced.Contains);
+        Assert.DoesNotContain(Pending(), id => !referenced.Contains(id));
     }
 
     [Fact]
@@ -45,6 +45,6 @@ public sealed class GuideImageCoverageTests
     {
         var referenced = Referenced();
 
-        Assert.Empty(GuideCaptureSteps.Ids.Where(id => !referenced.Contains(id)));
+        Assert.DoesNotContain(GuideCaptureSteps.Ids, id => !referenced.Contains(id));
     }
 }

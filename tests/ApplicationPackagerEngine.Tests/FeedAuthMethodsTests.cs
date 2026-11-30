@@ -74,7 +74,7 @@ public sealed class FeedAuthMethodsTests : IDisposable
         var feed = handler.Requests.Single(r => r.Address.Host == "vendor.example");
         Assert.Equal("Bearer TOKEN-1-ABCDEFGH", feed.Headers["Authorization"]);
         Assert.DoesNotContain(ClientSecret, feed.Body);
-        Assert.False(feed.Headers.Values.Any(v => v.Contains(ClientSecret)));
+        Assert.DoesNotContain(feed.Headers.Values, v => v.Contains(ClientSecret));
     }
 
     [Fact]

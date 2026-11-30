@@ -53,7 +53,7 @@ public sealed class OneClickPlannerTests
     [InlineData("nonsense", false, false, false)]
     [InlineData("", false, false, false)]
     [InlineData(null, false, false, false)]
-    public void EveryDeploymentTargetMapsToItsDestinations(string target, bool cm, bool wsus, bool intune) =>
+    public void EveryDeploymentTargetMapsToItsDestinations(string? target, bool cm, bool wsus, bool intune) =>
         Assert.Equal(new DestinationSet(cm, wsus, intune), DestinationSet.FromTarget(target));
 
     [Theory]

@@ -220,7 +220,7 @@ public sealed class ImportSiteSettingsWindowTests : IDisposable
                 var combos = RenderKit.Descendants(grid).OfType<ComboBox>().ToList();
                 Assert.NotEmpty(combos);
                 Assert.All(combos, c => Assert.False(string.IsNullOrWhiteSpace(c.ToolTip as string), $"{where}: a conflict box has no tooltip."));
-                Assert.Single(combos.Where(c => c.IsEnabled));
+                Assert.Single(combos, c => c.IsEnabled);
 
                 // The conflict box drives the view model: choosing Replace changes the plan and enables Import.
             var conflict = combos.Single(c => c.IsEnabled);

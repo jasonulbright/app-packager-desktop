@@ -56,7 +56,7 @@ public sealed class PackagesBatchBarTests
     {
         var settings = new ApplicationPackagerUI.Models.AppSettings();
         Assert.True(PackagesColumns.Migrate(settings, newInstall: true));
-        Assert.Equal(["Vendor", "ConfigMgr version", "Latest version", "Status", "CVE check"], settings.PackagesShownColumns);
+        Assert.Equal(["Vendor", "ConfigMgr version", "Latest version", "Status", "CVE check"], Assert.IsType<string[]>(settings.PackagesShownColumns));
         Assert.False(PackagesColumns.Migrate(settings, newInstall: true));
     }
 
@@ -68,7 +68,7 @@ public sealed class PackagesBatchBarTests
             """{ "PackagesHiddenColumns": ["Vendor", "Current (ConfigMgr)", "KEV", "Latest"] }""")!;
         Assert.Null(settings.PackagesShownColumns);
         Assert.True(PackagesColumns.Migrate(settings, newInstall: false));
-        Assert.Equal(["Source", "Status", "CVEs", "Max CVSS", "In latest", "Newest CVE", "Intune"], settings.PackagesShownColumns);
+        Assert.Equal(["Source", "Status", "CVEs", "Max CVSS", "In latest", "Newest CVE", "Intune"], Assert.IsType<string[]>(settings.PackagesShownColumns));
         Assert.Equal(["Vendor", "Current (ConfigMgr)", "Latest", "KEV"], settings.PackagesHiddenColumns);
         Assert.False(PackagesColumns.Migrate(settings, newInstall: false));
     }
@@ -150,7 +150,7 @@ public sealed class PackagesBatchBarTests
         var settings = new ApplicationPackagerUI.Models.AppSettings { PackagesShownColumns = ["Status", "KEV"] };
         var json = System.Text.Json.JsonSerializer.Serialize(settings);
         var back = System.Text.Json.JsonSerializer.Deserialize<ApplicationPackagerUI.Models.AppSettings>(json)!;
-        Assert.Equal(["Status", "KEV"], back.PackagesShownColumns);
+        Assert.Equal(["Status", "KEV"], Assert.IsType<string[]>(back.PackagesShownColumns));
         Assert.Null(new ApplicationPackagerUI.Models.AppSettings().PackagesShownColumns);
     }
 

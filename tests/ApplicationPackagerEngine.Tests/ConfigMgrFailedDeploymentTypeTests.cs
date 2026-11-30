@@ -45,7 +45,7 @@ public sealed class ConfigMgrFailedDeploymentTypeTests
         var script = Build(OnExistingBehavior.Overwrite);
 
         // The flag is set in the branch that creates the application and nowhere else.
-        Assert.Equal(1, System.Text.RegularExpressions.Regex.Matches(script, @"\$createdApp = \$true").Count);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(script, @"\$createdApp = \$true"));
         var createAt = script.IndexOf("Creating application", StringComparison.Ordinal);
         Assert.InRange(script.IndexOf("$createdApp = $true", StringComparison.Ordinal) - createAt, 1, 400);
 
