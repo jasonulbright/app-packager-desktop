@@ -52,9 +52,7 @@
 - Stage the WinMerge, Inkscape and new Teams definitions again.
 - Name the MSI framework in every MSI definition.
 - Ignore a framework name that an installer file cannot have.
-- Keep an imported definition blocked when it has extra files.
-- Keep an imported definition blocked when it has a second download address.
-- Keep an imported definition blocked when it overrides the installer type.
+- Fix a security issue in definition import.
 - Show ConfigMgr as connected only after the site answered.
 - End the connected state of ConfigMgr after a failed site query.
 - Refuse a site code that the SMS Provider does not serve.
