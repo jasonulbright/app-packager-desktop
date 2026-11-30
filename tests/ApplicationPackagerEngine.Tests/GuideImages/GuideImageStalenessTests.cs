@@ -153,6 +153,19 @@ public sealed class GuideImageStalenessTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void WithoutAllARepositoryOfCurrentImagesReportsAnEmptyList()
+    {
+        using var repo = NewRepo();
+        repo.Commit("images", ("docs/images/tools-alpha-one.png", "1"), ("docs/images/tools-beta.png", "1"));
+
+        var report = RunScript(repo.Path, MapPathOf(repo), all: false);
+
+        Assert.Contains("2 total", report.Summary);
+        Assert.NotNull(report.Images);
+        Assert.Empty(report.Images);
+    }
+
+    [Fact]
     public void ASourceChangeAfterTheImageMakesItStale()
     {
         using var repo = NewRepo();

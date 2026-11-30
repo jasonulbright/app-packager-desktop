@@ -91,7 +91,8 @@ $results = foreach ($id in $ids) {
     [pscustomobject]$row
 }
 
-$shown = if ($All) { @($results) } else { @($results | Where-Object { $_.Status -ne 'Fresh' }) }
+# The array expression is outside the if: an empty array that leaves an if block arrives as $null.
+$shown = @(if ($All) { $results } else { $results | Where-Object { $_.Status -ne 'Fresh' } })
 $count = { param($status) @($results | Where-Object { $_.Status -eq $status }).Count }
 $summary = "Guide images: $($results.Count) total, $(& $count 'Stale') stale, $(& $count 'Unknown') unknown, $(& $count 'Unmapped') unmapped, $(& $count 'Fresh') fresh."
 
