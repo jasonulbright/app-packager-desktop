@@ -108,7 +108,7 @@ A delete that the site refuses names what blocks it: the applications that super
 
 **Relationships.** Select **Read relationships**. The page reads every supersedence and dependency between applications. **Cancel** stops the read. The **Inventory** list has the columns **Kind**, **From**, **To** and **Health**. Filter it by text or by kind (**All**, **Supersedes**, **Depends on**). The **Tree** list shows the chains, marks a circular chain, and works from the keyboard.
 
-![The Relationships tab with the supersedence and dependency edges](../images/tools-site-hygiene-relationships.png)
+![The Relationships tab filtered to one dependency edge whose target is retired](../images/tools-site-hygiene-relationships.png)
 
 **Summary.** The first grid, **Findings by category and severity**, has the columns **Category**, **Error**, **Warning**, **Info**, **Total** and **Checks not run**. The second grid, **Checks**, has the columns **Check**, **Name**, **Category**, **State**, **Findings** and **Reason**. A count shows "At least N", or "Not known" for zero, when a check of that category and severity did not run. The check states are **Ran**, **Not run**, **Not selected**, **Needs the site database** and **Failed**. A check that did not run never shows "no findings".
 
