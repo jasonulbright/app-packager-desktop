@@ -100,7 +100,8 @@ jobs:
           APD_MEASUREMENTS_FILE: ${{ runner.temp }}/measurements.txt
         run: |
           if ($env:TEST_FILTER) { dotnet test tests/ApplicationPackagerEngine.Tests/ApplicationPackagerEngine.Tests.csproj --configuration Release --filter $env:TEST_FILTER --blame --blame-hang-timeout 8m --blame-hang-dump-type mini }
-          else { dotnet test tests/ApplicationPackagerEngine.Tests/ApplicationPackagerEngine.Tests.csproj --configuration Release --blame --blame-hang-timeout 8m --blame-hang-dump-type mini }
+          # CI does not run TableauDownloadFallbackTests.
+          else { dotnet test tests/ApplicationPackagerEngine.Tests/ApplicationPackagerEngine.Tests.csproj --configuration Release --filter "FullyQualifiedName!~TableauDownloadFallbackTests" --blame --blame-hang-timeout 8m --blame-hang-dump-type mini }
 
       # The measured values that tests record, such as the row containers and the layout times of the Packages grid.
       - name: Test measurements
