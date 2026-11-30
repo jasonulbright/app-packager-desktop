@@ -56,6 +56,9 @@ public sealed class ConfirmationWindowHeightTests
                     : root.DesiredSize.Height;
                 Assert.True(Math.Abs(window.ActualHeight - needed) <= 1.5,
                     $"{name}, {theme}: the window is {window.ActualHeight:0.#} px high and its content needs {needed:0.#} px (the content area has {root.ActualHeight:0.#} px).");
+                // A window that can be resized does not get lower than its content, so its buttons stay in view.
+                if (window.ResizeMode is not ResizeMode.NoResize)
+                    Assert.True(window.MinHeight >= needed - 1.5, $"{name}, {theme}: the window can be resized to {window.MinHeight:0.#} px and its content needs {needed:0.#} px.");
             }
             finally { window.Close(); }
         });

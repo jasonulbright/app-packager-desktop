@@ -1,3 +1,4 @@
+using System.Windows.Threading;
 using ApplicationPackagerUI.Helpers;
 using ApplicationPackagerUI.ViewModels.Windows;
 
@@ -13,7 +14,12 @@ public partial class HygieneImportWindow
         DataContext = viewModel;
         InitializeComponent();
         viewModel.CloseRequested += (_, _) => Close();
-        ContentRendered += (_, _) => txtImportPlan.Focus();
+        ContentRendered += (_, _) =>
+        {
+            txtImportPlan.Focus();
+            // The window can be resized; it does not get lower than its fitted content, so the buttons stay in view.
+            Dispatcher.BeginInvoke(() => MinHeight = ActualHeight, DispatcherPriority.Loaded);
+        };
         txtImportPlan.SizeChanged += (_, e) =>
         {
             if (e.WidthChanged) FitPlan();
