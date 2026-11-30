@@ -188,8 +188,9 @@
                         </Grid.ColumnDefinitions>
 
                         <!-- .tree: the seven sections. -->
-                        <!-- 5 px more on the right than the fill of an entry takes: the longest name, in the heavier text of the selected section, needs them. -->
-                        <Border Grid.Column="0" Style="{StaticResource Mk.Panel}" Padding="7,10,2,10">
+                        <!-- No padding on the right: the longest name, in the heavier text of the selected section, needs the width. The fill of an entry ends 7 px before
+                             the end of the entry. -->
+                        <Border Grid.Column="0" Style="{StaticResource Mk.Panel}" Padding="7,10,0,10">
                             <ListBox x:Name="lstSections" AutomationProperties.Name="Sections" BorderThickness="0" Background="Transparent" Padding="0"
                                      ItemsSource="{Binding Sections}" SelectedIndex="{Binding SelectedSectionIndex}" SelectionChanged="Sections_SelectionChanged"
                                      ScrollViewer.HorizontalScrollBarVisibility="Disabled">
@@ -208,13 +209,13 @@
                                         <Setter Property="Foreground" Value="{DynamicResource MkTextBrush}" />
                                         <Setter Property="AutomationProperties.Name" Value="{Binding}" />
                                         <Setter Property="FocusVisualStyle">
-                                            <!-- The ring of Mk.Focus on the edge of the fill, which ends 5 px before the end of the entry. It stays inside the entry: the list cuts off what lies outside. -->
+                                            <!-- The ring of Mk.Focus on the edge of the fill, which ends 7 px before the end of the entry. It stays inside the entry: the list cuts off what lies outside. -->
                                             <Setter.Value>
                                                 <Style>
                                                     <Setter Property="Control.Template">
                                                         <Setter.Value>
                                                             <ControlTemplate>
-                                                                <Rectangle Margin="0,0,5,0" Stroke="{DynamicResource MkAccentBrush}" StrokeThickness="2" RadiusX="5" RadiusY="5" />
+                                                                <Rectangle Margin="0,0,7,0" Stroke="{DynamicResource MkAccentBrush}" StrokeThickness="2" RadiusX="5" RadiusY="5" />
                                                             </ControlTemplate>
                                                         </Setter.Value>
                                                     </Setter>
@@ -225,7 +226,7 @@
                                             <Setter.Value>
                                                 <ControlTemplate TargetType="ListBoxItem">
                                                     <Grid>
-                                                        <Border x:Name="Chrome" Margin="0,0,5,0" CornerRadius="5" Background="Transparent" />
+                                                        <Border x:Name="Chrome" Margin="0,0,7,0" CornerRadius="5" Background="Transparent" />
                                                         <Rectangle x:Name="Marker" Width="3" RadiusX="1.5" RadiusY="1.5" HorizontalAlignment="Left" Margin="1,9,0,9" Fill="{DynamicResource MkAccentBrush}" Visibility="Collapsed" />
                                                         <ContentPresenter x:Name="Body" Margin="11,0,0,0" VerticalAlignment="Center">
                                                             <ContentPresenter.Resources>
@@ -249,7 +250,6 @@
                                                                 <Condition Binding="{Binding}" Value="Requirements and variants" />
                                                             </MultiDataTrigger.Conditions>
                                                             <Setter TargetName="Chrome" Property="Margin" Value="0" />
-                                                            <Setter TargetName="Body" Property="Margin" Value="9,0,0,0" />
                                                         </MultiDataTrigger>
                                                     </ControlTemplate.Triggers>
                                                 </ControlTemplate>

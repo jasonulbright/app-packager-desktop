@@ -49,8 +49,11 @@ public sealed class ConfirmationWindowHeightTests
             {
                 Settle(window);
                 Settle(window);
-                var root = Assert.IsType<Grid>(window.Content);
-                var needed = root.Children.OfType<FrameworkElement>().GroupBy(Grid.GetRow).Sum(row => row.Max(e => e.DesiredSize.Height));
+                var root = Assert.IsAssignableFrom<FrameworkElement>(window.Content);
+                // A grid fills the window, so its rows are added up: a stretched row would hide the extra height.
+                var needed = root is Grid grid
+                    ? grid.Children.OfType<FrameworkElement>().GroupBy(Grid.GetRow).Sum(row => row.Max(e => e.DesiredSize.Height))
+                    : root.DesiredSize.Height;
                 Assert.True(Math.Abs(window.ActualHeight - needed) <= 1.5,
                     $"{name}, {theme}: the window is {window.ActualHeight:0.#} px high and its content needs {needed:0.#} px (the content area has {root.ActualHeight:0.#} px).");
             }
