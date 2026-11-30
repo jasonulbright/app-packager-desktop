@@ -33,6 +33,8 @@
 - Open the Settings search with Ctrl+F while the keyboard is outside the page.
 - Scroll the long menus of the Columns buttons and of the Pivots word list; their last entries were cut off.
 - Show the whole name of the selected entry in the Settings list and in the Workbench sections.
+- Keep the Workbench section names in place when you select one, and show the whole keyboard focus ring on them.
+- Remove the empty space in the small windows that take their height from their content, such as the supersedence and removal confirmations.
 - Keep the width of the Application column in Application Settings when you make it narrower.
 
 ### Added
