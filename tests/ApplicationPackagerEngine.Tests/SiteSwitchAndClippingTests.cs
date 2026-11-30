@@ -284,7 +284,7 @@ public sealed class SiteSwitchAndClippingTests : IDisposable
         var catalog = new CatalogViewModel(new CatalogServices(
             LoadSettings: () => new AppSettings { HiddenApplications = hidden },
             SaveSettings: s => saved.Add(s.HiddenApplications),
-            LoadPackagers: () => Task.FromResult(list),
+            LoadPackagers: () => Task.FromResult<IReadOnlyList<PackagerInfo>?>(list),
             RefreshGrid: () => Task.CompletedTask,
             ShowSaved: _ => { },
             Log: _ => { }) { ShowCaution = cautions.Add });

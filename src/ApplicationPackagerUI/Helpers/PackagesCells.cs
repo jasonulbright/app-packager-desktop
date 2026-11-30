@@ -56,7 +56,7 @@ public static class PackagesCells
 /// <summary>Converts a row value for a cell. The parameter names the conversion: Dash, StatusLabel, StatusIcon or StatusKind.</summary>
 public sealed class PackagesCellConverter : IValueConverter
 {
-    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => parameter as string switch
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) => (parameter as string) switch
     {
         "Dash" => string.IsNullOrEmpty(value as string) ? PackagesCells.NoValue : value!,
         "StatusLabel" => PackagesCells.StatusLabel(value as string),

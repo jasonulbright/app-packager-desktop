@@ -61,7 +61,7 @@ public partial class ImportSiteSettingsViewModel : ObservableObject
         _dataRoot = dataRoot;
         TargetFolder = targetFolder;
         TargetText = SiteCatalog.Get(targetFolder, dataRoot)?.DisplayName ?? targetFolder;
-        Sources = new ObservableCollection<SiteInfo>(sources);
+        foreach (var source in sources) Sources.Add(source);
         foreach (var item in SiteSettingsImport.Items) Rows.Add(new ImportSettingRowViewModel(item, Refresh));
         NeverCopied = SiteSettingsImport.NeverCopied.Select(n => $"{n.Label}: {n.Reason}").ToList();
         _loading = false;
@@ -117,7 +117,8 @@ public partial class ImportSiteSettingsViewModel : ObservableObject
 
     public string TargetFolder { get; private set; }
     public string TargetText { get; private set; }
-    public ObservableCollection<SiteInfo> Sources { get; }
+    /// <summary>The source sites. Empty for a site file, whose source is the file.</summary>
+    public ObservableCollection<SiteInfo> Sources { get; } = [];
     public ObservableCollection<ImportSettingRowViewModel> Rows { get; } = [];
     public IReadOnlyList<string> NeverCopied { get; }
     public IReadOnlyList<string> Choices => ChoiceTexts;

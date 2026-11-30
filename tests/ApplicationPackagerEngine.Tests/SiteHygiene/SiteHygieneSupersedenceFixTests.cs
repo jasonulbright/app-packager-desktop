@@ -128,7 +128,7 @@ public sealed class SiteHygieneSupersedenceFixTests
         Assert.Equal(1, OldRevisions(h.Site));
         Assert.DoesNotContain("old revision", result.Message);
         Assert.False(Directory.Exists(Path.Combine(h.Folder, "supersedence-backups")));
-        Assert.Equal(["site-hygiene-audit.jsonl"], Directory.GetFiles(h.Folder, "*", SearchOption.AllDirectories).Select(Path.GetFileName).ToArray());
+        Assert.Equal(["site-hygiene-audit.jsonl"], Directory.GetFiles(h.Folder, "*", SearchOption.AllDirectories).Select(f => new FileInfo(f).Name).ToArray());
 
         var lines = h.Audit.Read(10);
         Assert.Equal(["Started", "Finished"], lines.Select(l => l.Phase));

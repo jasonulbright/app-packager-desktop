@@ -170,7 +170,7 @@ public sealed class SiteHygieneRetiredAppFixTests
         var change2 = await SiteHygieneFixTests.PrepareAsync(h2, HygieneFixKind.ClearRetiredApplicationRules, f2);
         foreach (var row in h2.Site.Class("SMS_Application").OfType<JsonObject>().Where(r => (string?)r["ModelName"] == ActiveModel)) row["IsExpired"] = "True";
         var outcome2 = await SiteHygieneFixTests.ApplyAsync(h2, change2);
-        Assert.Empty(SiteCommands(h2).Where(c => c.Contains(ActiveModel, StringComparison.Ordinal)));
+        Assert.DoesNotContain(SiteCommands(h2), c => c.Contains(ActiveModel, StringComparison.Ordinal));
         Assert.NotEmpty(outcome2.Objects);
     }
 

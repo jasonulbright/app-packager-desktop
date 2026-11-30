@@ -89,7 +89,7 @@ public class InstallerTypeSwitchTests
     {
         var host = Load("teamviewerhost.json");
         Assert.True(host.LocalSource!.IsRequired);
-        Assert.Contains("APITOKEN", host.InstallerSettings!.Select(s => s.CommandFragment).First(f => f.StartsWith("APITOKEN")));
+        Assert.Contains("APITOKEN", host.InstallerSettings!.Select(s => Assert.IsType<string>(s.CommandFragment)).First(f => f.StartsWith("APITOKEN")));
 
         var exe = InstallerTypeSwitch.Apply(host, "EXE");
         Assert.Equal("EXE", exe.InstallerType);

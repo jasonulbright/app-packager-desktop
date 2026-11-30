@@ -75,8 +75,8 @@ public sealed class RestageKeepsGoodStageTests : IDisposable
 
         Assert.Equal("new install", File.ReadAllText(Path.Combine(version, "install.ps1")));
         Assert.Equal("half written", File.ReadAllText(Path.Combine(version, "stage-manifest.json")));
-        Assert.Empty(Directory.GetDirectories(Path.Combine(_root, "Tool-x64"), "*", SearchOption.TopDirectoryOnly)
-            .Where(d => !string.Equals(d, version, StringComparison.OrdinalIgnoreCase)));
+        Assert.DoesNotContain(Directory.GetDirectories(Path.Combine(_root, "Tool-x64"), "*", SearchOption.TopDirectoryOnly),
+            d => !string.Equals(d, version, StringComparison.OrdinalIgnoreCase));
         Assert.Single(Directory.GetDirectories(_root));
     }
 

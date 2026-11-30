@@ -81,7 +81,7 @@ public partial class PublishResultsWindow
         Matrix.Columns.Add(new DataGridTemplateColumn
         {
             Header = "Application", Width = Star(application), MinWidth = 160, SortMemberPath = "Application",
-            CellTemplate = Template("""
+            CellTemplate = ParseCellTemplate("""
                 <DockPanel Background="Transparent" ToolTip="{Binding Tip}" MinHeight="{DynamicResource RowContent}">
                     <Border RenderTransform="{DynamicResource MarkShift}" DockPanel.Dock="Left" Width="22" Height="22" CornerRadius="4" BorderThickness="1" VerticalAlignment="Center" Margin="0,1,9,-1"
                             Background="{DynamicResource MkSubBrush}" BorderBrush="{DynamicResource MkEdgeBrush}">
@@ -110,7 +110,7 @@ public partial class PublishResultsWindow
             {
                 Header = viewModel.Columns[i].Header, Width = Star(systems[Math.Min(i, systems.Length - 1)]), MinWidth = 100, SortMemberPath = $"Cells[{i}].Text",
                 CellStyle = PublishMatrixColumns.Named((Style)FindResource("Mk.GridCell"), $"Names[{i}]"),
-                CellTemplate = Template($$"""
+                CellTemplate = ParseCellTemplate($$"""
                     <DockPanel Background="Transparent" ToolTip="{Binding Tip}">
                         <DockPanel.Style>
                             <Style TargetType="DockPanel">
@@ -166,7 +166,7 @@ public partial class PublishResultsWindow
         ElementStyle = (Style)FindResource("Mk.CellText")
     };
 
-    private static DataTemplate Template(string body) => (DataTemplate)XamlReader.Parse(
+    private static DataTemplate ParseCellTemplate(string body) => (DataTemplate)XamlReader.Parse(
         "<DataTemplate xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\" " +
         "xmlns:mk=\"clr-namespace:ApplicationPackagerUI.Controls.Mock;assembly=ApplicationPackagerUI\">" + body + "</DataTemplate>");
 

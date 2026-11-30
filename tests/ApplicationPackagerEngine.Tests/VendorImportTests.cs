@@ -825,7 +825,7 @@ public sealed class VendorImportTests : IDisposable
         var feed = Assert.Single(store.Feeds());
         Assert.Equal(["keep-one"], feed.Source.Ids);
         Assert.False(File.Exists(Path.Combine(_root, "vendor-one", "old-one.json")));
-        Assert.Empty(Directory.GetDirectories(_root).Where(d => Path.GetFileName(d).StartsWith('.') || Path.GetFileName(d).Contains(".old-")));
+        Assert.DoesNotContain(Directory.GetDirectories(_root), d => Path.GetFileName(d).StartsWith('.') || Path.GetFileName(d).Contains(".old-"));
     }
 
     [Fact]
@@ -838,7 +838,7 @@ public sealed class VendorImportTests : IDisposable
         Assert.Throws<InvalidOperationException>(() => store.Write(Source("vendor-one", DateTimeOffset.UtcNow), [Valid("new-one"), blocked]));
 
         Assert.Equal(["keep-one"], Assert.Single(store.Feeds()).Source.Ids);
-        Assert.Empty(Directory.GetDirectories(_root).Where(d => Path.GetFileName(d).StartsWith('.')));
+        Assert.DoesNotContain(Directory.GetDirectories(_root), d => Path.GetFileName(d).StartsWith('.'));
     }
 
     [Fact]

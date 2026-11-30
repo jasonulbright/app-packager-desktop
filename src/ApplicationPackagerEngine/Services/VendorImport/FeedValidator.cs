@@ -230,7 +230,7 @@ public static partial class FeedValidator
             if (item.Text.Any(c => char.IsControl(c) && c is not ('\r' or '\n' or '\t')))
                 findings.Add(Block("CodeControlCharacter", $"The text of {item.Name} holds a control character other than a line break or a tab.", id));
 
-        var json = definition is null ? "" : JsonSerializer.Serialize(definition, WriteOptions);
+        var json = JsonSerializer.Serialize(definition, WriteOptions);
         return new ValidatedDefinition(definition.Id.Length > 0 ? definition.Id : id, definition, json, findings, hosts.Distinct(StringComparer.OrdinalIgnoreCase).ToList(), code);
     }
 
