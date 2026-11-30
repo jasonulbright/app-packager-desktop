@@ -23,7 +23,7 @@ public sealed class ConfirmationWindowHeightTests
         ["removal-short"] = () => new RemovalConfirmWindow("Remove the deployment?"),
         ["staging-allowance"] = () => new StagingAllowanceWindow(@"C:\temp", "Other accounts of this computer can write to this folder."),
         ["wsus-password"] = () => new WsusPasswordWindow("Enter the password of the signing certificate."),
-        ["hygiene-import"] = () => new HygieneImportWindow(new HygieneImportViewModel("The import copies these values.", "Folder: C:\\temp\\old\nMetrics history: 42 rows.\nSetting Compliance floor: the retired dashboard raises an alert below 80 percent of compliant devices.\nSetting Refresh: every 15 minutes."))
+        ["hygiene-import"] = () => new HygieneImportWindow(new HygieneImportViewModel(ApplicationPackagerUI.ViewModels.Pages.SiteHygieneViewModel.ImportIntro, "Folder: C:\\temp\\old\nMetrics history: 42 rows.\nSetting Compliance floor: the retired dashboard raises an alert below 80 percent of compliant devices.\nSetting Refresh: every 15 minutes."))
     };
 
     public static TheoryData<string, ApplicationTheme> Cases()
