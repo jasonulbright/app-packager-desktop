@@ -153,6 +153,35 @@ public sealed class SidebarPresenter
         if (focused is not null && menu.Contains(focused) && !focused.IsKeyboardFocusWithin) focused.Focus();
     }
 
+    /// <summary>
+    /// Marks the entry whose window is open instead of the page behind it, until the result is disposed. A hidden entry is not in the list,
+    /// so then the page keeps its mark.
+    /// </summary>
+    public IDisposable MarkOpen(string id)
+    {
+        if (!_items.TryGetValue(id, out var item) || !_navigation.MenuItems.Contains(item)) return new Mark(() => { });
+        var pages = _navigation.MenuItems.OfType<NavigationViewItem>().Concat(_navigation.FooterMenuItems.OfType<NavigationViewItem>())
+            .Where(entry => entry.IsActive).ToList();
+        foreach (var page in pages) page.IsActive = false;
+        Controls.Mock.Mk.SetIsCurrent(item, true);
+        return new Mark(() =>
+        {
+            Controls.Mock.Mk.SetIsCurrent(item, false);
+            foreach (var page in pages) page.IsActive = true;
+        });
+    }
+
+    private sealed class Mark(Action undo) : IDisposable
+    {
+        private Action? _undo = undo;
+
+        public void Dispose()
+        {
+            _undo?.Invoke();
+            _undo = null;
+        }
+    }
+
     private NavigationViewItem Item(SidebarItemDefinition definition)
     {
         if (_items.TryGetValue(definition.Id, out var existing)) return existing;

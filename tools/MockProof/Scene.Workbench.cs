@@ -11,6 +11,8 @@ internal sealed partial class Scene
     private async Task<BitmapSource> Workbench()
     {
         var window = ApplicationPackagerUI.App.Services.GetRequiredService<WorkbenchWindow>();
+        // The same mark that the application sets when it opens the Workbench.
+        using var mark = _main.MarkSidebarEntry(ApplicationPackagerUI.Services.SidebarIds.Workbench);
         return await OverMain(window, async () =>
         {
             var model = (ApplicationPackagerUI.ViewModels.Windows.WorkbenchWindowViewModel)window.DataContext;

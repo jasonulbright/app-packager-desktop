@@ -47,6 +47,16 @@ internal sealed partial class Scene
         checklist.ProgressText = "1 of 3 complete";
         Invoke(page, "ApplyPane");
         await SettleAsync();
-        return Capture(_main);
+        var image = Capture(_main);
+        // This screen changes the page that later screens show behind their windows: put it back.
+        Invoke(checklist, "Close");
+        LoadMockRows();
+        _packages.MecmConnectionStatus = "Testing...";
+        _packages.MecmConnectionStatus = "Connected";
+        _packages.StatusText = MockData.LastCheck;
+        Invoke(page, "ApplyPane");
+        await SettleAsync();
+        if (checklist.IsOpen) throw new InvalidOperationException("the setup checklist is still open after the onboarding screen");
+        return image;
     }
 }

@@ -86,8 +86,11 @@ public partial class MainWindow : IDialogHostWindow
         var workbench = _serviceProvider.GetRequiredService<WorkbenchWindow>();
         workbench.Owner = this;
         workbench.PreselectApplicationId = applicationId;
-        workbench.ShowDialog();
+        using (MarkSidebarEntry(SidebarIds.Workbench)) workbench.ShowDialog();
     }
+
+    /// <summary>Marks the sidebar entry of a window while it is open.</summary>
+    public IDisposable MarkSidebarEntry(string id) => _sidebar.MarkOpen(id);
 
     private void OnSidebarChanged(object? sender, SidebarChangedEventArgs e)
     {
