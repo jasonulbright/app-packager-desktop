@@ -45,7 +45,7 @@ try {
         Say 'task sequence ZZAPD Blocker TS' { (Get-CMTaskSequence -Name 'ZZAPD Blocker TS' -Fast).PackageID }
         Say 'approved script ZZAPD Service status' { $s = Get-CMScript -ScriptName 'ZZAPD Service status' -Fast; if ($s -and [int]$s.ApprovalState -eq 3) { $s.ScriptGuid } }
         Say 'device CLIENT01 online (script run results)' { $d = Get-CMDevice -Name 'CLIENT01' -Fast; if ($d -and $d.CNIsOnline) { 'online' } }
-        Say 'existing: configuration baselines (Compliance list, Live CI/CB, Drift)' { (@(Get-CMBaseline -Fast) | ForEach-Object { "$($_.LocalizedDisplayName) deployed=$($_.IsDeployed)" }) -join '; ' }
+        Say 'existing: configuration baselines (Compliance list, Live CI/CB, Drift)' { (@(Get-CMBaseline -Fast) | Where-Object { $_.LocalizedDisplayName -notlike 'CMCO*' } | ForEach-Object { "$($_.LocalizedDisplayName) deployed=$($_.IsDeployed)" }) -join '; ' }
         Say 'existing: configuration item "SMB Signing Required*" (Editor tab)' { (@(Get-CMConfigurationItem -Fast -Name '*SMB Signing Required*') | ForEach-Object { $_.LocalizedDisplayName }) -join '; ' }
         Say 'existing: deployments (Site Hygiene Live Deployments and the alert floor)' { "$(@(Get-CMDeployment).Count) deployments" }
         Say 'existing: content "ConfigMgr Client Health" (DP removal plan)' { (@(Get-CMPackage -Fast -Name 'ConfigMgr Client Health*') | ForEach-Object { $_.PackageID }) -join ', ' }
