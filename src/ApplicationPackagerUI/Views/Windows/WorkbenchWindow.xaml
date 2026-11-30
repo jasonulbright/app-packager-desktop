@@ -256,7 +256,7 @@
                                             </Setter.Value>
                                         </Setter>
                                         <Style.Triggers>
-                                            <!-- The selected longest name has the fill over the whole entry; the ring goes around that fill. -->
+                                            <!-- The selected longest name has the fill over the whole entry; the ring goes around that fill, 1 px thick so that it stays clear of the name. -->
                                             <MultiDataTrigger>
                                                 <MultiDataTrigger.Conditions>
                                                     <Condition Binding="{Binding RelativeSource={RelativeSource Self}, Path=IsSelected}" Value="True" />
@@ -268,7 +268,7 @@
                                                             <Setter Property="Control.Template">
                                                                 <Setter.Value>
                                                                     <ControlTemplate>
-                                                                        <Rectangle Stroke="{DynamicResource MkAccentBrush}" StrokeThickness="1.5" RadiusX="5" RadiusY="5" />
+                                                                        <Rectangle Stroke="{DynamicResource MkAccentBrush}" StrokeThickness="1" RadiusX="5" RadiusY="5" />
                                                                     </ControlTemplate>
                                                                 </Setter.Value>
                                                             </Setter>

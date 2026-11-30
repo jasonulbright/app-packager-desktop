@@ -113,8 +113,8 @@ public sealed class ClippedColumnAndRowTests
                     starts.Add($"{text}: {unselected:0.#} unselected, {selected:0.#} selected, ends at {right:0.#} of {entry:0.#}");
                     Assert.True(Math.Abs(selected - unselected) < 0.5 && Math.Abs(unselected - first) < 0.5,
                         $"{theme}: a label moves. {string.Join("; ", starts)}");
-                    // The ring of the selected entry is at most 1.5 px thick, inside the entry.
-                    Assert.True(right <= entry - 1.5, $"{theme}: '{text}' reaches the focus ring. {starts[^1]}");
+                    // The ring of a selected entry whose fill takes the whole entry is 1 px thick, inside the entry.
+                    Assert.True(right <= entry - 1, $"{theme}: '{text}' reaches the focus ring. {starts[^1]}");
                 }
             }
             finally { host.Close(); }
