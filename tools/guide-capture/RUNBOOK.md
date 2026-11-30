@@ -8,7 +8,7 @@ Run every command on the development computer from the repository root, with the
 
 ### 0.1 Capture folder (final build)
 
-Use a build of the final source: `origin/release/2026.1127.66` (`overhaul/v1` with the version stamp). The scripts match that interface. Each run writes the columns of a new installation into its settings (compact view); only the CVE run adds the CVE columns. Every publish opens the review; the comment of a capture is typed in the review. The log images show the Logs window.
+Use a build of the final source: the commit that the images must show, built from a clean checkout of it. The scripts come from the same commit, because they match its interface. For a release, this is the release candidate commit. Each run writes the columns of a new installation into its settings (compact view); only the CVE run adds the CVE columns. Every publish opens the review; the comment of a capture is typed in the review. The log images show the Logs window.
 
 ```powershell
 $out = 'C:\temp\apd-guide'                     # any local work folder outside the repository
