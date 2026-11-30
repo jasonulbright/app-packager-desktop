@@ -23,7 +23,7 @@ public sealed class ConfirmationWindowHeightTests
         ["removal-short"] = () => new RemovalConfirmWindow("Remove the deployment?"),
         ["staging-allowance"] = () => new StagingAllowanceWindow(@"C:\temp", "Other accounts of this computer can write to this folder."),
         ["wsus-password"] = () => new WsusPasswordWindow("Enter the password of the signing certificate."),
-        ["hygiene-import"] = () => new HygieneImportWindow(new HygieneImportViewModel("The import copies these values.", "Folder: C:\\temp\\old\nMetrics history: 42 rows."))
+        ["hygiene-import"] = () => new HygieneImportWindow(new HygieneImportViewModel("The import copies these values.", "Folder: C:\\temp\\old\nMetrics history: 42 rows.\nSetting Compliance floor: the retired dashboard raises an alert below 80 percent of compliant devices.\nSetting Refresh: every 15 minutes."))
     };
 
     public static TheoryData<string, ApplicationTheme> Cases()
@@ -58,7 +58,21 @@ public sealed class ConfirmationWindowHeightTests
                     $"{name}, {theme}: the window is {window.ActualHeight:0.#} px high and its content needs {needed:0.#} px (the content area has {root.ActualHeight:0.#} px).");
                 // A window that can be resized does not get lower than its content, so its buttons stay in view.
                 if (window.ResizeMode is not ResizeMode.NoResize)
+                {
                     Assert.True(window.MinHeight >= needed - 1.5, $"{name}, {theme}: the window can be resized to {window.MinHeight:0.#} px and its content needs {needed:0.#} px.");
+                    // At its narrowest and then its lowest, the last row still ends inside the window.
+                    window.SizeToContent = SizeToContent.Manual;
+                    window.Width = window.MinWidth;
+                    Settle(window);
+                    Settle(window);
+                    window.Height = window.MinHeight;
+                    Settle(window);
+                    Settle(window);
+                    var footer = ((Grid)root).Children.OfType<FrameworkElement>().OrderBy(Grid.GetRow).Last();
+                    var bottom = footer.TransformToAncestor(window).TransformBounds(new Rect(footer.RenderSize)).Bottom;
+                    Assert.True(bottom <= window.ActualHeight + 0.5 && footer.ActualHeight >= footer.DesiredSize.Height - 0.5,
+                        $"{name}, {theme}, narrowest: the last row ends at {bottom:0.#} px in a window of {window.ActualWidth:0.#} x {window.ActualHeight:0.#} px.");
+                }
             }
             finally { window.Close(); }
         });
