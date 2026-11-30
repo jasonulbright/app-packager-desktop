@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -18,6 +18,7 @@ public partial class WorkbenchWindow : IWorkbenchPrompts
         _viewModel = viewModel;
         DataContext = viewModel;
         InitializeComponent();
+        Controls.Mock.DialogFrame.Attach(this);
 
         viewModel.Prompts = this;
         viewModel.CloseRequested += (_, _) =>
@@ -52,6 +53,56 @@ public partial class WorkbenchWindow : IWorkbenchPrompts
             _closeConfirmed = true;
             Close();
         });
+    }
+
+    /// <summary>From this content width the side panel is docked beside the editor. A narrower window shows it in place of the editor.</summary>
+    public const double SidePanelDockWidth = 1200;
+
+    // Below this body height the parse diagnostics on Install & uninstall take less height, so the hook editors keep their lines.
+    private const double ShortBodyHeight = 600;
+
+    private void Body_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        rowInstallDiagnostics.Height = new GridLength(gridBody.ActualHeight < ShortBodyHeight ? 56 : 110);
+        ApplySidePanel();
+    }
+
+    private void Details_Click(object sender, RoutedEventArgs e) => ApplySidePanel();
+
+    private void DescriptionGrip_DragDelta(object sender, System.Windows.Controls.Primitives.DragDeltaEventArgs e) =>
+        txtDescription.Height = Math.Clamp(txtDescription.Height + e.VerticalChange, 52, 320);
+
+    private void Bundle_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not System.Windows.Controls.Button { ContextMenu: { } menu } button) return;
+        menu.PlacementTarget = button;
+        menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
+        menu.IsOpen = true;
+    }
+
+    // A section that the operator selects shows its editor again.
+    private void Sections_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (btnDetails is not { IsChecked: true }) return;
+        btnDetails.IsChecked = false;
+        ApplySidePanel();
+    }
+
+    /// <summary>
+    /// A wide window docks the panel. A narrow window has the Details button: the panel then takes the place of the editor, so no control is
+    /// clipped and no focused control is covered. While the panel is closed, the footer shows the validation line.
+    /// </summary>
+    private void ApplySidePanel()
+    {
+        var docked = gridBody.ActualWidth >= SidePanelDockWidth;
+        var replacing = !docked && btnDetails.IsChecked == true;
+        btnDetails.Visibility = docked ? Visibility.Collapsed : Visibility.Visible;
+        pnlSidePanel.Visibility = docked || replacing ? Visibility.Visible : Visibility.Collapsed;
+        Grid.SetColumn(pnlSidePanel, docked ? 3 : 2);
+        pnlSidePanel.Width = docked ? 270 : double.NaN;
+        pnlSidePanel.Margin = docked ? new Thickness(0) : new Thickness(16, 0, 0, 0);
+        gridEditor.Visibility = replacing ? Visibility.Collapsed : Visibility.Visible;
+        txtValidationLine.Visibility = txtSaveStateLine.Visibility = docked || replacing ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private void OnPreviewKeyDown(object sender, KeyEventArgs e)

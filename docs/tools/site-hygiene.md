@@ -18,7 +18,7 @@ Do not use a fix on a production site without a backup of the site. Restore from
 
 | Item | Requirement |
 |---|---|
-| Settings | In Settings, under **Systems in Use**, select **ConfigMgr**. Set **Site Code**. Set **Site Server / SMS Provider Host** unless this computer is the SMS Provider. |
+| Settings | In Settings, under **Systems in Use**, select **ConfigMgr**. Set **Site code**. Set **SMS Provider host** unless this computer is the SMS Provider. |
 | Console | The ConfigMgr console must be installed on the computer. |
 | ConfigMgr rights, scan | Read rights on the objects that the selected areas read. |
 | ConfigMgr rights, fix | The right to delete or change the object. |
@@ -53,7 +53,7 @@ Filters: a text box (**Filter by check, object, evidence or action**), a **Categ
 
 **Show blockers** opens a window for the application of the selected finding (an application finding, or TSQ-05). It lists every object that refers to the application and so blocks its delete: deployments, task sequences (also a task sequence that holds the task sequence that installs the application), stale reference rows of a task sequence that the site does not return, applications that depend on it and applications that supersede it. The list comes from the data of the last scan and makes no site call. A task sequence or a collection that the account may not see is not in the list; the window says so. After a stored scan, or a scan that did not read the data, the window asks for a new scan.
 
-![The Show blockers window with the deployments, task sequences, dependencies and supersedence rules that block the delete of an application](../images/tools-site-hygiene-blockers.png)
+![The Show blockers window with a task sequence and a dependency that block the delete of an application](../images/tools-site-hygiene-blockers.png)
 
 ## Steps: fix findings
 
@@ -108,7 +108,7 @@ A delete that the site refuses names what blocks it: the applications that super
 
 **Relationships.** Select **Read relationships**. The page reads every supersedence and dependency between applications. **Cancel** stops the read. The **Inventory** list has the columns **Kind**, **From**, **To** and **Health**. Filter it by text or by kind (**All**, **Supersedes**, **Depends on**). The **Tree** list shows the chains, marks a circular chain, and works from the keyboard.
 
-![The Relationships tab with the supersedence and dependency edges](../images/tools-site-hygiene-relationships.png)
+![The Relationships tab filtered to one dependency edge whose target is retired](../images/tools-site-hygiene-relationships.png)
 
 **Summary.** The first grid, **Findings by category and severity**, has the columns **Category**, **Error**, **Warning**, **Info**, **Total** and **Checks not run**. The second grid, **Checks**, has the columns **Check**, **Name**, **Category**, **State**, **Findings** and **Reason**. A count shows "At least N", or "Not known" for zero, when a check of that category and severity did not run. The check states are **Ran**, **Not run**, **Not selected**, **Needs the site database** and **Failed**. A check that did not run never shows "no findings".
 

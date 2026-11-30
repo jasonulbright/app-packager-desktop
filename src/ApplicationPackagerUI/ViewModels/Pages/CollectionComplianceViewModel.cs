@@ -43,8 +43,8 @@ public sealed partial class CollectionComplianceViewModel : ObservableObject
     public const string AllCategories = "All categories";
 
     public const string NotInUseMessage = "ConfigMgr is not in use. Select it under Systems in Use in Settings.";
-    public const string SiteCodeMessage = "Set the site code in Settings, ConfigMgr Site Settings.";
-    public const string SiteHint = " Check the site code and the SMS Provider in Settings, ConfigMgr Site Settings.";
+    public const string SiteCodeMessage = "Set the site code in Settings, ConfigMgr.";
+    public const string SiteHint = " Check the site code and the SMS Provider in Settings, ConfigMgr.";
     public const string AccessHint = " The ConfigMgr console role needs collection and query rights.";
     public const string LoadFailed = "The collections could not be read. The log has the details.";
     public const string DetailFailed = "The details of the collection could not be read. The log has the details.";
@@ -115,6 +115,14 @@ public sealed partial class CollectionComplianceViewModel : ObservableObject
     private int _generation;
     private int _listGeneration;
     private bool _writing;
+    private readonly object _writeHold = new();
+
+    // The site cannot change until the write ends, also one that goes on after its window closed.
+    private void SetWriting(bool value)
+    {
+        _writing = value;
+        ApplicationPackagerEngine.Services.SiteRunGuard.Set(_writeHold, value ? "a collection change is being written" : null);
+    }
     private bool _background;
     private CollectionPlan? _lastRunPlan;
     private IReadOnlyList<CollectionGridRow> _selectedRows = [];
@@ -740,7 +748,7 @@ public sealed partial class CollectionComplianceViewModel : ObservableObject
             if (_background) { StatusMessage = BackgroundRunText; report?.Invoke(BackgroundRunText); }
             return null;
         }
-        _writing = true;
+        SetWriting(true);
         _lastRunPlan = null;
         NotifyWriteCommands();
         var detached = false;
@@ -817,7 +825,7 @@ public sealed partial class CollectionComplianceViewModel : ObservableObject
         {
             if (!detached)
             {
-                _writing = false;
+                SetWriting(false);
                 NotifyWriteCommands();
             }
         }
@@ -843,7 +851,7 @@ public sealed partial class CollectionComplianceViewModel : ObservableObject
                 StatusMessage = BackgroundRunEndedText;
             }
             _background = false;
-            _writing = false;
+            SetWriting(false);
             NotifyWriteCommands();
         }
     }

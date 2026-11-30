@@ -10,9 +10,9 @@
       1. with one site the footer entry Import settings from another site is disabled;
       2. Add site AB1 makes AB1 active; the entry is enabled;
       3. the Import window lists the source CD2 and the checklist, with the defaults ticked and the environment values not ticked (image core-site-import);
-      4. a tick of File share root and Import: the DP group of AB1 (a conflict) is kept, the share root arrives, the SQL server (not ticked) does not,
+      4. a tick of Content share root (UNC) and Import: the DP group of AB1 (a conflict) is kept, the share root arrives, the SQL server (not ticked) does not,
          the site code and the provider of AB1 stay, the files of sites\CD2 are unchanged (SHA-256), the log imported-from.json holds the hashes;
-      5. Settings under AB1 shows the imported File Share Root;
+      5. Settings under AB1 shows the imported content share root;
       6. a second import has nothing to copy (Import disabled) and changes no file;
       7. the choice Replace for the conflict replaces the value and keeps a verified backup of the target file;
       8. no secret or token key reaches any file under sites.
@@ -113,7 +113,7 @@ foreach ($theme in $Themes) {
             Open-SiteMenu
             $imp = Need-Name 'Import settings from another site...' 'MenuItem' 8
             Check 'e2e-02 with one site the Import entry is disabled' (-not $imp.Current.IsEnabled) 'the entry is enabled'
-            [System.Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep 1
+            Send-ApdKeys '{ESC}'; Start-Sleep 1
         }
 
         # ---- Add site AB1 (new, empty)
@@ -140,22 +140,23 @@ foreach ($theme in $Themes) {
         Real-Click $imp2
         $null = Wait-El 'cmbImportSource' 15
         Start-Sleep 2
-        Step 'core-site-import' { Shot 'core-site-import' }
+        # An invented site fails its connection test, and the notice of that stays some seconds.
+        Step 'core-site-import' { Start-Sleep -Seconds 12; Shot 'core-site-import' }
         if ($isE2e) {
             $srcText = [string](Need-El 'cmbImportSource').Current.Name
             $sum = [string](Need-El 'txtImportSummary').Current.Name
             Check 'e2e-05 the window names the active site and the preview says the source is not changed' ($sum -match 'source site is not changed') "summary: '$sum'"
             $cdBefore = Hash-Tree $cd2
             $abBefore = (Get-FileHash $abSettings -Algorithm SHA256).Hash
-            # Tick File share root (off by default) and import.
-            $box = Row-Check 'File share root'
+            # Tick the content share root (off by default) and import.
+            $box = Row-Check 'Content share root (UNC)'
             Set-Check $box $true
             Start-Sleep 1
             Real-Click (Need-El 'btnImportSettings')
             Start-Sleep 4
             $t = Get-Content -LiteralPath $abSettings -Raw | ConvertFrom-Json
             Check 'e2e-06 the conflicting DP group of AB1 is kept' ($t.ContentDistribution.DpGroupName -eq 'AB1 Distribution Points') ('value: ' + $t.ContentDistribution.DpGroupName)
-            Check 'e2e-07 the ticked File Share Root arrived' ($t.FileShareRoot -eq '\\files.cd2.example.com\content$') ('value: ' + $t.FileShareRoot)
+            Check 'e2e-07 the ticked content share root arrived' ($t.FileShareRoot -eq '\\files.cd2.example.com\content$') ('value: ' + $t.FileShareRoot)
             Check 'e2e-08 the SQL server (not ticked) did not arrive' (-not $t.DiscoverySqlServer) ('value: ' + $t.DiscoverySqlServer)
             Check 'e2e-09 the site code and the provider of AB1 stay' (($t.SiteCode -eq 'AB1' -or -not $t.SiteCode) -and ($t.ProviderMachine -ne 'cm.cd2.example.com')) ('code ' + $t.SiteCode + ' provider ' + $t.ProviderMachine)
             Check 'e2e-10 the files of sites\CD2 are unchanged (SHA-256)' (Same-Tree $cdBefore (Hash-Tree $cd2)) 'a file of CD2 changed'
@@ -169,7 +170,7 @@ foreach ($theme in $Themes) {
             $tree = Find-El $null 'nav_configmgr' -Timeout 10
             if ($tree) { Real-Click $tree; Start-Sleep 2 }
             $shown = [string](Need-El 'txtFileShareRoot').GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value
-            Check 'e2e-13 Settings under AB1 shows the imported File Share Root' ($shown -eq '\\files.cd2.example.com\content$') "value: '$shown'"
+            Check 'e2e-13 Settings under AB1 shows the imported content share root' ($shown -eq '\\files.cd2.example.com\content$') "value: '$shown'"
 
             # ---- A second import has nothing to copy
             $afterFirst = Hash-Tree $ab1

@@ -13,7 +13,7 @@ This page explains how definitions work. Every field is in [Definition format](.
 - To learn what a row on the App Packager page reads and uses.
 - To add an application: see [Add from web](add-app.md), [Add from file](add-from-file.md), or the steps below.
 - To change a shipped definition: see [Replace a shipped definition](#replace-a-shipped-definition).
-- To find out why **Check Latest** returns an error for a row.
+- To find out why **Check latest** returns an error for a row.
 
 ## Requirements
 
@@ -42,13 +42,13 @@ The `Id` identifies a definition. The comparison ignores case.
 - A user definition with a new `Id` is a custom application.
 - If two user files have the same `Id`, the file that sorts first by name is used.
 
-App Packager Desktop also finds PS1 packager scripts named `package-*.ps1`. It looks in the folder under Settings, Packagers Folder, and in the `Packagers` folder beside the executable. No PS1 packager ships. A JSON definition replaces a PS1 packager with the same application name. The [Catalog](applications.md) marks these rows with the badge `PS1`.
+App Packager Desktop also finds PS1 packager scripts named `package-*.ps1`. It looks in the folder under Settings, Packagers Folder, and in the `Packagers` folder beside the executable. No PS1 packager ships. When **SMS Provider host** is set in Settings, the app passes it to a PS1 packager in the variable `APP_PACKAGER_CM_PROVIDER` for Stage and publish runs. When the setting is empty, the app does not set the variable, and a value that the app inherited stays. A JSON definition replaces a PS1 packager with the same application name. The [Catalog](applications.md) marks these rows with the badge `PS1`.
 
 ## What a definition controls
 
 | Action | Fields it reads |
 |---|---|
-| **Check Latest** | `VersionScraper`, `DisplayVersionOverride` |
+| **Check latest** | `VersionScraper`, `DisplayVersionOverride` |
 | **Check ConfigMgr** | `CMName` |
 | **Discover unmanaged software** | `ArpName`, `ArpVersion`, `ArpArch` |
 | **Check CVEs** | `Cpe`, `SecurityAdvisoryUrl` |
@@ -62,10 +62,10 @@ The `VersionScraper.Type` field names the scraper. The comparison ignores case. 
 
 | Type | Definitions | Method | Example |
 |---|---|---|---|
-| `HttpRegex` | 211 | Gets a page or an API answer and matches the version with a regular expression. | `putty.json` |
+| `HttpRegex` | 210 | Gets a page or an API answer and matches the version with a regular expression. | `putty.json` |
 | `JsonQuery` | 68 | Reads the version from a JSON API with a path expression. | `notepadplusplus.json` |
 | `FileVersion` | 30 | Downloads the installer and reads the version from its properties. | `amazondcv.json` |
-| `ChainedHttpRegex` | 8 | Follows a sequence of pages. Each page is matched with a regular expression. | `agentransack.json` |
+| `ChainedHttpRegex` | 9 | Follows a sequence of pages. Each page is matched with a regular expression. | `agentransack.json` |
 | `CdnCab` | 6 | Reads the Office CDN version descriptor. | `m365apps-x64.json` |
 | `DellCatalog` | 1 | Reads the Dell update catalog. | `dellcommandupdate.json` |
 | `HeadProbe` | 1 | Probes the download host for the newest build number. | `rvtools.json` |
@@ -82,7 +82,7 @@ How `Pattern` works for each type:
 
 The scraper first returns the raw version. The `VersionTransform` field then produces the display version. A transform is a chain of steps that you separate with `|`: `strip_prefix:X`, `insert_dot:N`, `replace:X:Y` and `regex_replace:pattern:replacement`. An empty replacement deletes the match. `DisplayVersionOverride` replaces the display version. Its value `{version}` gives the raw version back.
 
-In `DownloadUrl`, `{version}` is the raw version and `{display_version}` is the display version. A `DownloadUrlQuery` finds the address in the same answer. A found address replaces the `DownloadUrl` template. 78 shipped definitions have an empty `DownloadUrl`: the scraper finds the address, or the installer comes from the installer source folder.
+In `DownloadUrl`, `{version}` is the raw version and `{display_version}` is the display version. A `DownloadUrlQuery` finds the address in the same answer. A found address replaces the `DownloadUrl` template. 79 shipped definitions have an empty `DownloadUrl`: the scraper finds the address, or the installer comes from the installer source folder.
 
 104 of the 327 definitions read `api.github.com`. Without a token, GitHub permits 60 requests each hour. App Packager Desktop takes the token saved in Settings first, then `APP_PACKAGER_GITHUB_TOKEN`, `GITHUB_TOKEN`, `GH_TOKEN`, then `gh auth token`. Settings, GitHub API names the source in use.
 
@@ -93,9 +93,9 @@ The `Detection` field decides when ConfigMgr, Intune or WSUS counts the applicat
 | Type | Checks | Definitions | Example |
 |---|---|---|---|
 | `RegistryKeyValue` | A value under a registry key, compared with the version. | 216 | `7zip.json` |
-| `File` | The version of a file, or that the file exists. | 84 | `notepadplusplus.json` |
+| `File` | The version of a file, or that the file exists. | 83 | `notepadplusplus.json` |
 | `RegistryKey` | That a registry key exists. | 10 | `corretto-jdk8-x64.json` |
-| `Script` | That a script writes text to the output stream. | 8 | `tableaudesktop.json` |
+| `Script` | That a script writes text to the output stream. | 9 | `tableaudesktop.json` |
 | `Compound` | Several clauses that you join with `And` or `Or`. | 4 | `nomachine.json` |
 | `ArpEntry` | An Add/Remove Programs entry. The stage turns it into a script. | 5 | `aspnethostingbundle10.json` |
 
@@ -106,8 +106,8 @@ These counts come from the 327 files.
 | Item | Count |
 |---|---|
 | Vendors | 201 |
-| `InstallerType` | `EXE` 159, `MSI` 157, `ODT` 6, `MSIX` 4, `ZIP` 1 |
-| `InstallerFramework` | `NativeMSI` 151, `InnoSetup` 56, `NSIS` 40, `WixBurn` 25, `NativeEXE` 16, `Unknown` 13, `InstallShield` 9, `ODT` 6, `MSIX` 5, `Squirrel` 3, `ZIP` 2, `AdvancedInstaller` 1 |
+| `InstallerType` | `EXE` 158, `MSI` 157, `ODT` 6, `MSIX` 5, `ZIP` 1 |
+| `InstallerFramework` | `NativeMSI` 157, `InnoSetup` 56, `NSIS` 39, `WixBurn` 25, `Unknown` 13, `NativeEXE` 11, `InstallShield` 9, `ODT` 6, `MSIX` 5, `Squirrel` 3, `ZIP` 2, `AdvancedInstaller` 1 |
 | `Architecture` | `x64` 306, `x86` 20, `ARM64` 1 |
 | `InstallContext` `User` | 12 (the other definitions use the default `Machine`) |
 | `ArpName` pattern / `none` | 301 / 26 |
@@ -125,7 +125,7 @@ These counts come from the 327 files.
 3. Do not change the `Id`.
 4. Change the copy in a text editor.
 5. On the App Packager page, select the grid, then press F5.
-6. Check the row and select **Check Latest** to test the version source.
+6. Check the row and select **Check latest** to test the version source.
 
 ### Add a definition by hand
 

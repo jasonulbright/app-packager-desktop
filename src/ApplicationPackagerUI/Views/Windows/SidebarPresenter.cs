@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Documents;
 using System.Windows.Input;
@@ -153,6 +153,38 @@ public sealed class SidebarPresenter
         if (focused is not null && menu.Contains(focused) && !focused.IsKeyboardFocusWithin) focused.Focus();
     }
 
+    /// <summary>
+    /// Marks the entry whose window is open instead of the page behind it, until the result is disposed. A hidden entry is not in the list,
+    /// so then the page keeps its mark.
+    /// </summary>
+    public IDisposable MarkOpen(string id)
+    {
+        if (!_items.TryGetValue(id, out var item) || !_navigation.MenuItems.Contains(item)) return new Mark(() => { });
+        IEnumerable<NavigationViewItem> Entries() =>
+            _navigation.MenuItems.OfType<NavigationViewItem>().Concat(_navigation.FooterMenuItems.OfType<NavigationViewItem>());
+        var pages = Entries().Where(entry => entry.IsActive).ToList();
+        foreach (var page in pages) page.IsActive = false;
+        Controls.Mock.Mk.SetIsCurrent(item, true);
+        return new Mark(() =>
+        {
+            Controls.Mock.Mk.SetIsCurrent(item, false);
+            // A window can open another page before it closes (Stage of the Workbench does). That page is marked then, and no other one.
+            if (Entries().Any(entry => entry.IsActive)) return;
+            foreach (var page in pages) page.IsActive = true;
+        });
+    }
+
+    private sealed class Mark(Action undo) : IDisposable
+    {
+        private Action? _undo = undo;
+
+        public void Dispose()
+        {
+            _undo?.Invoke();
+            _undo = null;
+        }
+    }
+
     private NavigationViewItem Item(SidebarItemDefinition definition)
     {
         if (_items.TryGetValue(definition.Id, out var existing)) return existing;
@@ -165,6 +197,8 @@ public sealed class SidebarPresenter
             TargetPageTag = definition.Id,
             ToolTip = definition.Description ?? definition.Title
         };
+        item.SetResourceReference(FrameworkElement.StyleProperty, "Mk.NavItem");
+        ApplicationPackagerUI.Controls.Mock.Mk.SetIcon(item, MockIconOf(definition.Id));
         AutomationProperties.SetAutomationId(item, "nav-" + definition.Id);
         AutomationProperties.SetName(item, definition.Title);
         if (definition.Kind == SidebarItemKind.Page)
@@ -183,6 +217,25 @@ public sealed class SidebarPresenter
         _items[definition.Id] = item;
         return item;
     }
+
+    /// <summary>The glyph of the icon font that the mock draws for a sidebar entry.</summary>
+    public static string MockIconOf(string id) => id switch
+    {
+        SidebarIds.Packages => "box",
+        SidebarIds.AddApp => "globe",
+        SidebarIds.AddFile => "document_add",
+        SidebarIds.WsusUpdates => "arrow_sync",
+        SidebarIds.Workbench => "wrench",
+        SidebarIds.InstallerAnalysis => "box_search",
+        SidebarIds.DetectionTester => "beaker",
+        SidebarIds.DeploymentHelper => "rocket",
+        SidebarIds.PivotsScripts => "code",
+        SidebarIds.CollectionCompliance => "people_community",
+        SidebarIds.MaintenanceWindows => "calendar_clock",
+        SidebarIds.DpContentManager => "server",
+        SidebarIds.SiteHygiene => "broom",
+        _ => "box"
+    };
 
     private SidebarGroupCaption Caption(SidebarGroup group)
     {

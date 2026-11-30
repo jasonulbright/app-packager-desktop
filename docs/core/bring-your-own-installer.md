@@ -23,11 +23,11 @@ This page describes the bring-your-own applications that already exist, for exam
 
 ## Steps: stage and publish a bring-your-own application
 
-1. Select **Workbench** in the sidebar, or select **Open definition...** in the Workbench. Choose the application. Its **Source** is `Local file`.
+1. Select **Workbench** in the sidebar, or select **Open definition** in the Workbench. Choose the application. Its **Source** is `Local file`.
 2. Change the profile if you need to. See [Workbench](workbench.md).
-3. Select **Stage**. The Workbench stages the newest installer revision. The log shows `Stage: <name> <version> (source revision <n>, <file>)`.
+3. Select **Stage**. The Workbench stages the newest installer revision. The log shows `Stage: <name> <version> (source revision <n>, <file>)`. When the stage succeeds, the line under the grid reads `Staged <name>. Select the row, then select Review publish.`
 4. Choose the build in **Build**.
-5. Under **Publish to:**, select **ConfigMgr**, **Intune** or **WSUS**.
+5. Select **Review publish**. It publishes the selected build to the systems in Settings, Systems in Use. See [Workbench](workbench.md).
 
 A bring-your-own application has no row in the App Packager grid until a stage adds one.
 
@@ -60,7 +60,7 @@ The start argument `--analyze-drop <path>` opens the dialog **Installer drop** f
 
 | Button | Result |
 |---|---|
-| **Stage** | Stages the dropped installer. The row appears in the grid with the status `Staged`. Select the row and a publish button to continue. |
+| **Stage** | Stages the dropped installer. The row appears in the grid with the status `Staged`, already checked. The line under the grid reads `Staged <name>. Select the row, then select Review publish.` |
 | **Save as definition** | Writes a JSON definition in the user definitions folder. The definition has no download address and no version scraper. The app never overwrites an existing definition. |
 | **Save as Application** | Keeps the installer as source revision 1 of a bring-your-own application. It stages and deploys nothing. The log shows `Saved as application <id>. It appears in the workbench with manual updates; nothing was staged or deployed.` The dialog **Saved** asks whether to open the application in the Workbench. |
 | **Cancel** | Closes the dialog. The log shows `Drop cancelled.` |

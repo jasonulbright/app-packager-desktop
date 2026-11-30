@@ -13,6 +13,8 @@ public partial class TextPromptWindow
         DataContext = viewModel;
         InitializeComponent();
         if (!viewModel.Multiline) Height = 260;
+        // Enter takes a value of one line. In a box of several lines Enter starts a new line.
+        btnAccept.IsDefault = !viewModel.Multiline;
         viewModel.CloseRequested += (_, _) => Close();
         Loaded += (_, _) => txtValue.Focus();
     }

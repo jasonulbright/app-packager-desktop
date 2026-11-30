@@ -59,6 +59,12 @@ public sealed class DiscoveryRunner
 
     private readonly Func<bool> _settingsUnreadable;
 
+    /// <summary>
+    /// Runs after a scan of <see cref="RunAsync"/> returned a result, and again after the choice of the user was applied. The setup checklist
+    /// stores the result of the site with it. A failed or stopped scan does not run it.
+    /// </summary>
+    public Action<DiscoveryRunReport>? ResultHook { get; set; }
+
     public const string NotSavedMessage = "the settings could not be saved. Nothing changed.";
     public const string NoPromptMessage = "the prompt could not be shown. Nothing changed.";
     public const string NotRefreshedMessage = "the choice was saved, but the lists could not be refreshed. Select Catalog on the App Packager page to see them.";
@@ -73,7 +79,7 @@ public sealed class DiscoveryRunner
         var overrides = !string.IsNullOrWhiteSpace(settings.DiscoverySqlServer) && !string.IsNullOrWhiteSpace(settings.DiscoverySqlDatabase);
         var reason = !configMgr ? "ConfigMgr is " + PublishActionState.NotInUse
             : string.IsNullOrWhiteSpace(settings.SiteCode) && !overrides
-                ? "Set the site code, or the SQL server and database, in Settings, ConfigMgr Site Settings."
+                ? "Set the site code, or the SQL server and database, in Settings, ConfigMgr."
                 : "";
         return reason.Length == 0
             ? (true, "Find hidden apps that hardware inventory shows installed on devices and that have no ConfigMgr application")
@@ -163,7 +169,7 @@ public sealed class DiscoveryRunner
         catch (Exception ex)
         {
             // The type and the text name the cause; "unexpected error" alone gave the user nothing to check.
-            return new DiscoveryScanOutcome(null, $"the query failed with an unexpected error ({ex.GetType().Name}: {DiscoveryService.OneLine(ex.Message)}). Nothing changed. Check the SQL server and database in Settings, ConfigMgr Site Settings, and that Windows PowerShell 5.1 can run.");
+            return new DiscoveryScanOutcome(null, $"the query failed with an unexpected error ({ex.GetType().Name}: {DiscoveryService.OneLine(ex.Message)}). Nothing changed. Check the SQL server and database in Settings, ConfigMgr, and that Windows PowerShell 5.1 can run.");
         }
     }
 
@@ -202,6 +208,8 @@ public sealed class DiscoveryRunner
     {
         status("Reading Add/Remove Programs inventory from the ConfigMgr site database...");
         log(LogPrefix + "reading hardware inventory from the ConfigMgr site database.");
+        // The site that the scan reads, taken before the scan: the result belongs to it.
+        var site = ResultHook is null ? null : _load();
         var outcome = await ScanAsync(ct, allProducts);
         if (outcome.Result is not { } result)
         {
@@ -212,6 +220,15 @@ public sealed class DiscoveryRunner
 
         log(LogPrefix + result.StatusText);
         status(result.StatusText);
+
+        void Hook(DiscoveryAction? action)
+        {
+            if (site is null) return;
+            try { ResultHook?.Invoke(new DiscoveryRunReport(site.SiteCode, site.ProviderMachine, result.Candidates.Count, action)); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { log(LogPrefix + "the scan record of the site could not be saved."); }
+        }
+
+        Hook(null);
         if (result.Candidates.Count == 0) return null;
 
         void Report(string message)
@@ -242,6 +259,7 @@ public sealed class DiscoveryRunner
             return choice;
         }
         log(applied.LogLine);
+        Hook(choice.Action);
         try
         {
             if (applied.GridChanged) await reloadGrid();
@@ -283,7 +301,7 @@ public sealed class DiscoveryRunner
                 var count = DiscoveryPreferences.Dismiss(settings, choice.Ids);
                 _save(settings);
                 return new DiscoveryApplyOutcome(true, false,
-                    LogPrefix + $"{count} app(s) will not be offered again. Clear the list in Settings, ConfigMgr Site Settings.",
+                    LogPrefix + $"{count} app(s) will not be offered again. Clear the list in Settings, ConfigMgr.",
                     $"{count} app(s) will not be offered again.");
             }
             default:

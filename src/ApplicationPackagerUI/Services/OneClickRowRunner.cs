@@ -18,6 +18,8 @@ public interface IOneClickExecution
 {
     Task<string?> GetLatestVersionAsync(PackagerInfo row, CancellationToken ct);
     string VersionSource(PackagerInfo row);
+    /// <summary>The version of the local installer that the stage will take; null when the stage downloads.</summary>
+    string? LocalStageVersion(PackagerInfo row);
     PackagerExecutionService.OneClickBuildPlan? ResolveBuildPlan(PackagerInfo row);
     string? StagedManifestPath(PackagerInfo row, PackagerExecutionResult stage, RunSnapshot? snapshot);
     RunSnapshot? CreateRowSnapshot(PackagerInfo row, PackagerExecutionService.OneClickBuildPlan plan, string target, out string? refusal);
@@ -34,6 +36,8 @@ public sealed class OneClickExecution(PackagerExecutionService execution, IWsusP
     public Task<string?> GetLatestVersionAsync(PackagerInfo row, CancellationToken ct) => execution.GetLatestVersionAsync(row, ct);
 
     public string VersionSource(PackagerInfo row) => execution.VersionSource(row);
+
+    public string? LocalStageVersion(PackagerInfo row) => execution.LocalStageVersion(row);
 
     public PackagerExecutionService.OneClickBuildPlan? ResolveBuildPlan(PackagerInfo row) => execution.ResolveBuildPlan(row);
 
@@ -80,7 +84,7 @@ public sealed class OneClickRowRunner(IOneClickExecution execution, ISettingsRea
         var settings = settingsService.Load();
         var plan = execution.ResolveBuildPlan(p);
         var identity = ApplicationInventoryProjection.IdentityFor(p, plan);
-        var entry = projection.Entry(p, settings, plan);
+        var entry = projection.Entry(p, settings, plan, execution.LocalStageVersion(p) is not null);
         var lastKnown = item.PriorKnownVersion ?? entry?.LastKnownVersion ?? "";
         var operationId = Guid.NewGuid().ToString("N");
         var startedAt = DateTimeOffset.UtcNow;
@@ -92,6 +96,8 @@ public sealed class OneClickRowRunner(IOneClickExecution execution, ISettingsRea
             var action = OneClickActionNames.Normalize(options.Action);
             var stepLog = (string line) => log($"  {line}");
 
+            // The version that the plan window showed. The run publishes that version or nothing.
+            var planned = item.Version;
             item.Step = "checking " + p.Application;
             p.Status = "Checking latest...";
             log($"One Click: {p.Application} ({p.Script})");
@@ -140,7 +146,11 @@ public sealed class OneClickRowRunner(IOneClickExecution execution, ISettingsRea
                 InventoryOutcome.Succeeded, checkedAt, operationId));
             p.LatestVersion = latest;
             p.LastChecked = checkedAt.LocalDateTime;
-            item.Version = latest;
+            // The version that the stage will hold: the local installer's when the stage takes one, else the vendor's. It decides what
+            // each destination takes. The vendor version only decides whether there is an update.
+            var local = execution.LocalStageVersion(p);
+            var toPublish = local ?? latest;
+            item.Version = toPublish;
             log("Latest: " + latest);
             VersionChecked?.Invoke();
             var versionChanged = lastKnown.Length == 0 || !string.Equals(lastKnown, latest, StringComparison.OrdinalIgnoreCase);
@@ -152,12 +162,17 @@ public sealed class OneClickRowRunner(IOneClickExecution execution, ISettingsRea
                 return;
             }
 
-        var buildStale = plan is not null && BuildRecords.IsCurrent(plan.DataRoot, plan.ApplicationId, plan.ProfileId, latest,
+        var buildStale = plan is not null && BuildRecords.IsCurrent(plan.DataRoot, plan.ApplicationId, plan.ProfileId, toPublish,
             plan.ProfileRevision, settings.ScriptSigning.PolicyDigest) == false;
         var buildKey = plan is null ? "" : OneClickHistory.BuildKey(plan.ProfileId, plan.ProfileRevision, settings.ScriptSigning.PolicyDigest);
-        var decision = OneClickPlanner.Decide(action, item.Destinations.Names, entry, latest, p.CurrentVersion, options.Force, versionChanged, buildStale,
+        var decision = OneClickPlanner.Decide(action, item.Destinations.Names, entry, toPublish, p.CurrentVersion, options.Force, versionChanged, buildStale,
             staged: entry?.LastStaged is not null, item.NotReady, buildKey);
-        foreach (var (destination, cell) in decision.GuardResults) item.SetResult(destination, cell);
+        foreach (var (destination, cell) in decision.GuardResults)
+        {
+            item.SetResult(destination, cell);
+            item.Cells.Add(new(destination, cell.StartsWith("not supported", StringComparison.OrdinalIgnoreCase)
+                ? PublishDestinationKind.NotSupported : PublishDestinationKind.Skipped, "", cell));
+        }
 
         var reasons = decision.SkipReasons.ToList();
 
@@ -169,7 +184,18 @@ public sealed class OneClickRowRunner(IOneClickExecution execution, ISettingsRea
             return;
         }
         if (buildStale && !versionChanged && decision.PublishTo.Count == 0)
-            log($"One Click: {p.Application} {latest} restages: the last build differs in version, profile revision or signing policy. No destination takes a publish of it.");
+            log($"One Click: {p.Application} {toPublish} restages: the last build differs in version, profile revision or signing policy. No destination takes a publish of it.");
+
+        var publishes = action == OneClickActionNames.StageAndPackage && decision.PublishTo.Count > 0;
+        if (publishes && ReviewedVersion.Refusal(planned, toPublish) is not null)
+        {
+            var found = local is null ? $"the check now reads {latest}" : $"the installer source folder now holds {local}";
+            var changed = $"the plan showed {(planned.Length > 0 ? planned : "no version")} and {found}; open One Click again and review the plan";
+            p.Status = CveRowState.UpdateStatus(p);
+            log($"One Click: {p.Application} is not published: {changed}.");
+            Finish(item, OneClickOutcomes.Skipped, changed);
+            return;
+        }
 
         // One run snapshot serves the stage and every publish of this row.
         if (plan is null)
@@ -200,7 +226,14 @@ public sealed class OneClickRowRunner(IOneClickExecution execution, ISettingsRea
             p.Status = "Stage error";
             log($"Stage FAILED (exit {stage.ExitCode})");
             StdErr?.Invoke(stage.StdErr);
-            Finish(item, OneClickOutcomes.Failed, "stage failed");
+            Finish(item, OneClickOutcomes.Failed, StageFailedReason(stage.StdErr));
+            return;
+        }
+        if (publishes && StagedVersionRefusal(p, stage, snapshot, toPublish) is { } otherVersion)
+        {
+            p.Status = "Publish error";
+            log($"One Click: {p.Application}: {otherVersion}");
+            Finish(item, OneClickOutcomes.Failed, otherVersion);
             return;
         }
         p.Status = "Staged";
@@ -225,6 +258,9 @@ public sealed class OneClickRowRunner(IOneClickExecution execution, ISettingsRea
             var ok = false;
             var present = false;
             var destinationOutcome = InventoryOutcome.Failed;
+            // The cell of what the destination answered, set as soon as it answers: a later error must not hide a publish that happened.
+            PublishDestinationResult? answered = null;
+            var intune = false;
             try
             {
                 switch (destination)
@@ -234,6 +270,7 @@ public sealed class OneClickRowRunner(IOneClickExecution execution, ISettingsRea
                         var onExisting = OneClickOnExisting.Normalize(options.OnExisting) == OneClickOnExisting.Overwrite
                             ? OnExistingBehavior.Overwrite : OnExistingBehavior.Skip;
                         var result = await execution.PackageAsync(p, options.Comment, stepLog, onExisting, snapshot, PublishRunTargets.ConfigMgr, ct);
+                        answered = PublishDestinationResult.FromConfigMgr(result);
                         id = ApplicationName(result.StdOut);
                         if (result.Conflict is { } conflict)
                         {
@@ -259,10 +296,9 @@ public sealed class OneClickRowRunner(IOneClickExecution execution, ISettingsRea
                             cell = "published " + id;
                             if (destinationOutcome == InventoryOutcome.PublishedSupersedenceNotApplied)
                             {
-                                // The application is complete and the run did not fail: the row is published with a warning, and the
-                                // version stays pending for the supersedence-only pass of the next run.
+                                // The application is complete and the run did not fail: the row is published with a warning.
                                 cell = $"published {id}, supersedence not applied";
-                                reasons.Add("ConfigMgr: supersedence not applied, the next run applies it");
+                                reasons.Add("ConfigMgr: supersedence not applied");
                             }
                             (ciId, modelName) = (result.ConfigMgrCiId, result.ConfigMgrModelName);
                             // A warning of a run that succeeded (an icon that was not applied) goes to the history and the report.
@@ -274,13 +310,14 @@ public sealed class OneClickRowRunner(IOneClickExecution execution, ISettingsRea
                     case OneClickDestinations.Wsus:
                     {
                         var step = await execution.PublishWsusAsync(p, stage, snapshot, stepLog, ct);
+                        answered = PublishDestinationResult.FromWsus(step);
                         log("WSUS publish: " + step.Message);
                         var mapped = OneClickPlanner.WsusResult(step);
                         (cell, detail, id, ok, present) = (mapped.Cell, mapped.Detail, mapped.Id, mapped.Ok, mapped.AlreadyPresent);
                         destinationOutcome = step.Refused ? InventoryOutcome.Refused
                             : mapped.Ok && mapped.AlreadyPresent ? InventoryOutcome.AlreadyPresent
                             : mapped.Ok ? InventoryOutcome.Succeeded : InventoryOutcome.Failed;
-                        if (present) reasons.Add($"WSUS: {latest} already on the server");
+                        if (present) reasons.Add($"WSUS: {toPublish} already on the server");
                         if (step.Refused)
                         {
                             notSupported++;
@@ -291,6 +328,9 @@ public sealed class OneClickRowRunner(IOneClickExecution execution, ISettingsRea
                     default:
                     {
                         var result = await execution.PackageAsync(p, options.Comment, stepLog, OnExistingBehavior.Skip, snapshot, PublishRunTargets.IntuneOnly, ct);
+                        // The Intune cell keeps what the publish said: a supersedence that was not applied, or a destination that cannot take it.
+                        answered = PublishDestinationResult.FromIntune(result);
+                        intune = true;
                         IntuneNotes?.Invoke(p, result);
                         if (result.ExitCode == 0)
                         {
@@ -311,13 +351,22 @@ public sealed class OneClickRowRunner(IOneClickExecution execution, ISettingsRea
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
             {
-                RecordDestination(p, identity, settings, destination, latest, id, InventoryOutcome.Cancelled,
+                item.Cells.Add(answered ?? new(destination, PublishDestinationKind.Failed, "cancel", "The run stopped during this publish. Check the system."));
+                RecordDestination(p, identity, settings, destination, toPublish, id, InventoryOutcome.Cancelled,
                     detail.Length == 0 ? "Publish cancelled." : detail, snapshot.BuildId, operationId);
                 StopCanceled(item, p, publishedTo);
                 throw;
             }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                item.Cells.Add(answered ?? new(destination, PublishDestinationKind.Failed, "error", "The publish ended with an error. Check the system. " + ex.Message));
+                throw;
+            }
 
-            RecordDestination(p, identity, settings, destination, latest, id, destinationOutcome, detail, snapshot.BuildId, operationId, ciId, modelName);
+            // The cell is added before the history write, which can fail on its own.
+            item.Cells.Add(intune && answered is not null ? answered
+                : ResultCell(destination, destinationOutcome, detail.Length > 0 ? detail : cell, id));
+            RecordDestination(p, identity, settings, destination, toPublish, id, destinationOutcome, detail, snapshot.BuildId, operationId, ciId, modelName);
             item.SetResult(destination, cell, id, detail);
             if (ok)
             {
@@ -340,6 +389,28 @@ public sealed class OneClickRowRunner(IOneClickExecution execution, ISettingsRea
         }
     }
 
+    /// <summary>Why the stage is not the version that the run decided to publish; null when it is, or when no manifest exists (the publish then refuses).</summary>
+    private string? StagedVersionRefusal(PackagerInfo row, PackagerExecutionResult stage, RunSnapshot snapshot, string version)
+    {
+        if (execution.StagedManifestPath(row, stage, snapshot) is not { } path || !File.Exists(path)) return null;
+        try { return ReviewedVersion.Refusal(version, new ManifestService().Read(path).SoftwareVersion); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException)
+        {
+            return $"The stage manifest {path} cannot be read, so its version cannot be compared: {ex.Message} Nothing was published.";
+        }
+    }
+
+    /// <summary>The results cell of one destination, from the outcome that the history records.</summary>
+    public static PublishDestinationResult ResultCell(string destination, InventoryOutcome outcome, string message, string id) => outcome switch
+    {
+        InventoryOutcome.Succeeded or InventoryOutcome.AlreadyPresent => new(destination, PublishDestinationKind.Published, "", message, id),
+        InventoryOutcome.PublishedSupersedenceNotApplied => new(destination, PublishDestinationKind.Published, "", message, id) { Warning = true },
+        InventoryOutcome.Partial => new(destination, PublishDestinationKind.Failed, "content", message, id),
+        InventoryOutcome.Skipped or InventoryOutcome.Cancelled => new(destination, PublishDestinationKind.Skipped, "", message, id),
+        InventoryOutcome.Refused => new(destination, PublishDestinationKind.NotSupported, "", message, id),
+        _ => new(destination, PublishDestinationKind.Failed, "", message, id)
+    };
+
     /// <summary>Ends a canceled row with what it published; throws the cancellation.</summary>
     private static void StopCanceled(OneClickPlanItem item, PackagerInfo row, IReadOnlyList<string> publishedTo)
     {
@@ -349,6 +420,13 @@ public sealed class OneClickRowRunner(IOneClickExecution execution, ISettingsRea
                 ? "run canceled after publishing to " + string.Join(", ", publishedTo)
                 : "run canceled before any publish");
         throw new OperationCanceledException();
+    }
+
+    /// <summary>"stage failed: " and the first line of what the stage said, so the results give the reason and not only the step.</summary>
+    public static string StageFailedReason(string? stdErr)
+    {
+        var line = (stdErr ?? "").Split('\n').Select(l => l.Trim()).FirstOrDefault(l => l.Length > 0);
+        return line is null ? "stage failed" : "stage failed: " + line;
     }
 
     private static void Finish(OneClickPlanItem item, string outcome, string reason)

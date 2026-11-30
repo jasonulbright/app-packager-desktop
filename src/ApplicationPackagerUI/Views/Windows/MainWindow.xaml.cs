@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
@@ -15,6 +15,9 @@ public partial class MainWindow : IDialogHostWindow
     public ContentDialogHost DialogHost => RootContentDialog;
 
     private readonly IServiceProvider _serviceProvider;
+    private readonly SitePages _sitePages;
+    /// <summary>The type of the page that the window shows.</summary>
+    private Type? _shownPage;
     private readonly ISnackbarService _snackbarService;
     private readonly SidebarPresenter _sidebar;
 
@@ -24,20 +27,30 @@ public partial class MainWindow : IDialogHostWindow
         IServiceProvider serviceProvider,
         ISnackbarService snackbarService,
         IContentDialogService contentDialogService,
-        SidebarService sidebarService)
+        SidebarService sidebarService,
+        ContextStripViewModel? contextStrip = null)
     {
         _serviceProvider = serviceProvider;
         _snackbarService = snackbarService;
         DataContext = viewModel;
 
         InitializeComponent();
+        // A host that builds the window without the strip state (a test) shows an empty strip.
+        ContextStripHost.DataContext = contextStrip ?? new ContextStripViewModel();
 
         navigationService.SetNavigationControl(RootNavigation);
         snackbarService.SetSnackbarPresenter(SnackbarPresenter);
         contentDialogService.SetDialogHost(RootContentDialog);
-        RootNavigation.SetServiceProvider(serviceProvider);
+        // A provider with no site pages, as a window test builds it, serves every page itself.
+        _sitePages = serviceProvider.GetService<SitePages>() ?? new SitePages(serviceProvider, []);
+        RootNavigation.SetServiceProvider(_sitePages);
+        RootNavigation.Navigated += (_, e) => _shownPage = e.Page?.GetType();
         _sidebar = new SidebarPresenter(RootNavigation, sidebarService, item => item.Activate?.Invoke(_serviceProvider));
         sidebarService.Changed += OnSidebarChanged;
+
+        // The template of the navigation exists after the window loaded.
+        Loaded += (_, _) => Helpers.NavigationNames.Apply(RootNavigation);
+        Loaded += (_, _) => FollowStatus();
 
         // Pages set CanContentScroll to False, which disables the NavigationView's
         // DynamicScrollViewer; DataGrid and ScrollViewer controls scroll on the mouse wheel themselves.
@@ -45,14 +58,39 @@ public partial class MainWindow : IDialogHostWindow
 
     public Wpf.Ui.Controls.NavigationView GetNavigation() => RootNavigation;
 
+    /// <summary>Opens the Settings page, where the site, the host and the systems in use are set (the "Connections" button of the strip).</summary>
+    public void OpenConnections() => OpenSettingsPage("configmgr");
+
+    /// <summary>Opens Settings on one page of its tree, such as "oneclick".</summary>
+    public void OpenSettingsPage(string pageId)
+    {
+        _serviceProvider.GetRequiredService<Views.Pages.SettingsPage>().SelectPage(pageId);
+        RootNavigation.Navigate(typeof(Views.Pages.SettingsPage));
+        Activate();
+    }
+
+    /// <summary>Opens the Setup window (a step of the setup checklist, or More, Setup). It needs no stored setting.</summary>
+    public void OpenSetup()
+    {
+        var packages = _serviceProvider.GetRequiredService<ViewModels.Pages.PackagesViewModel>();
+        if (packages.IsOperationRunning) return;
+        var setup = _serviceProvider.GetRequiredService<SetupWindow>();
+        setup.Owner = this;
+        var saved = setup.ShowDialog() == true;
+        packages.OnSetupClosed(saved, setup.ViewModel.StopsTheChecklist(saved));
+    }
+
     /// <summary>Opens the Application Workbench on an application, or on the first one listed.</summary>
     public void OpenWorkbench(string? applicationId)
     {
         var workbench = _serviceProvider.GetRequiredService<WorkbenchWindow>();
         workbench.Owner = this;
         workbench.PreselectApplicationId = applicationId;
-        workbench.ShowDialog();
+        using (MarkSidebarEntry(SidebarIds.Workbench)) workbench.ShowDialog();
     }
+
+    /// <summary>Marks the sidebar entry of a window while it is open.</summary>
+    public IDisposable MarkSidebarEntry(string id) => _sidebar.MarkOpen(id);
 
     private void OnSidebarChanged(object? sender, SidebarChangedEventArgs e)
     {
@@ -213,17 +251,35 @@ public partial class MainWindow : IDialogHostWindow
         _snackbarService.Show("Site", message, appearance,
             new SymbolIcon(appearance == ControlAppearance.Success ? SymbolRegular.Checkmark24 : SymbolRegular.Warning24), TimeSpan.FromSeconds(6));
 
+    /// <summary>
+    /// Every tool page of the old site goes, with all it held. The page that the window shows is left and opened again, so it is built
+    /// new and reads the new site.
+    /// </summary>
+    private void RenewSitePages()
+    {
+        var shown = _shownPage;
+        _sitePages.Retire();
+        if (shown is null || !_sitePages.Holds(shown)) return;
+        RootNavigation.Navigate(typeof(Views.Pages.PackagesPage));
+        RootNavigation.Navigate(shown);
+    }
+
+    /// <summary>True for a window that stays open beside the main window and shows data or a plan of one site.</summary>
+    public static bool ShowsOneSite(Window window) => window is OneClickPlanWindow or CveWindow or CatalogWindow or ConvertFromCmWindow;
+
     /// <summary>After a switch every page that holds site data reads the new site again. Nothing is written.</summary>
     private void OnSiteChanged()
     {
         void Reload()
         {
+            // An open window that shows the site as it was closes. A switch is refused while any of them runs.
+            foreach (var window in System.Windows.Application.Current.Windows.OfType<Window>().Where(ShowsOneSite).ToList())
+                window.Close();
             _serviceProvider.GetRequiredService<ViewModels.Pages.SettingsViewModel>().ReloadFromStore();
             var packages = _serviceProvider.GetRequiredService<ViewModels.Pages.PackagesViewModel>();
-            ViewModels.Pages.PackagesViewModel.ClearSiteResults(packages.Packagers);
-            _serviceProvider.GetService<ViewModels.Pages.DeploymentHelperViewModel>()?.Shared.ClearForSiteChange();
-            _serviceProvider.GetService<ViewModels.Pages.ComplianceViewModel>()?.Shared.ClearForSiteChange();
-            _serviceProvider.GetService<ViewModels.Pages.DpContentManagerViewModel>()?.ClearForSiteChange();
+            packages.FollowSiteChange();
+            _serviceProvider.GetService<ViewModels.Windows.CatalogViewModel>()?.FollowSiteChange();
+            RenewSitePages();
             packages.LoadPackagersCommand.Execute(null);
         }
         if (Dispatcher.CheckAccess()) Reload();
@@ -249,46 +305,21 @@ public partial class MainWindow : IDialogHostWindow
             WindowState = WindowState.Maximized;
         RootNavigation.IsPaneOpen = settings.PaneOpen;
 
-        // Setup opens once the main window has rendered: opened from Loaded, it shows over
-        // an empty frame and the main window paints only after Setup closes.
-        if (FirstRunDecision.IsWizardDue(settings.FirstRunCompleted))
+        // The grid shows first. Setup never opens by itself: the setup checklist of the App Packager page opens it.
+        // The update check runs in the background after the first render and never blocks the app.
+        void StartUpdateCheck(object? sender, EventArgs args)
         {
-            void ShowSetup(object? sender, EventArgs args)
-            {
-                ContentRendered -= ShowSetup;
-                var setup = _serviceProvider.GetRequiredService<SetupWindow>();
-                setup.Owner = this;
-                setup.ShowDialog();
-                // The first-run scan asks first. It helps the user pick the applicable products; nothing runs on a No.
-                if (setup.DialogResult == true)
-                {
-                    var packages = _serviceProvider.GetRequiredService<ViewModels.Pages.PackagesViewModel>();
-                    if (packages.IsDiscoverAvailable
-                        && System.Windows.MessageBox.Show(this,
-                            "Scan the ConfigMgr site inventory now? The scan helps you pick the products that apply to your site. You can run it later in Settings, ConfigMgr Site Settings (Discover not selected).",
-                            "Discover unmanaged software", System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question) == System.Windows.MessageBoxResult.Yes)
-                        _ = packages.RunFirstRunDiscoveryAsync();
-                }
-            }
-            ContentRendered += ShowSetup;
+            ContentRendered -= StartUpdateCheck;
+            if (_serviceProvider.GetService<UpdateCoordinator>() is { } updates) _ = updates.RunStartupCheckAsync(this);
+            _ = Services.IconPackStartup.RunAsync();
         }
-        else
-        {
-            // The check runs in the background after the first render and never blocks the app.
-            void StartUpdateCheck(object? sender, EventArgs args)
-            {
-                ContentRendered -= StartUpdateCheck;
-                if (_serviceProvider.GetService<UpdateCoordinator>() is { } updates) _ = updates.RunStartupCheckAsync(this);
-                _ = Services.IconPackStartup.RunAsync();
-            }
-            ContentRendered += StartUpdateCheck;
-        }
+        ContentRendered += StartUpdateCheck;
 
         Closing += (_, _) =>
         {
             _serviceProvider.GetRequiredService<ViewModels.Pages.PackagesViewModel>().StopRun();
-            _serviceProvider.GetService<ViewModels.Pages.PivotsScriptsViewModel>()?.OnAppClosing();
-            _serviceProvider.GetService<ViewModels.Pages.SiteHygieneViewModel>()?.OnAppClosing();
+            _sitePages.Existing<ViewModels.Pages.PivotsScriptsViewModel>()?.OnAppClosing();
+            _sitePages.Existing<ViewModels.Pages.SiteHygieneViewModel>()?.OnAppClosing();
             var s = settingsService.Load();
             s.WindowMaximized = WindowState == WindowState.Maximized;
             if (WindowState == WindowState.Normal)

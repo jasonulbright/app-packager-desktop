@@ -152,7 +152,7 @@ A definition that [Add from file](../core/add-from-file.md) saves has this secti
 |---|---|---|---|
 | `Path` | string | The full path of the installer file that the analysis read. | `""` |
 | `Sha256` | string | The SHA-256 of the file in hexadecimal. The stage refuses a file with another hash. | `""` |
-| `Version` | string | The version that you reviewed. It names the staged folder and fills the version tokens. **Check Latest** shows it. | `""` |
+| `Version` | string | The version that you reviewed. It names the staged folder and fills the version tokens. **Check latest** shows it. | `""` |
 
 A definition stages from this section only when it has no `DownloadUrl`, no `VersionScraper.Url` and no `VersionScraper.DownloadUrlQuery`, and no `LocalSource`.
 
@@ -170,19 +170,24 @@ Example: `{ "Key": "BeyondCompareKeyFile", "FileName": "BC5Key.txt", "Label": "l
 
 ## ExtraFiles
 
-A list of files that Stage downloads beside an MSIX or MSIX bundle and hands to `Add-AppxProvisionedPackage`: a ZIP of dependency packages and a license file. Only an MSIX definition takes them, an imported feed cannot carry them, and each file needs a verified SHA-256 when `RequireHash` is `true`. A definition has at most one file of each kind. Shipped in `appinstaller.json`.
+A list of files that Stage downloads beside an MSIX or MSIX bundle: a ZIP of dependency packages and a license file, which the wrapper hands to `Add-AppxProvisionedPackage`, or a bootstrapper of the vendor, which installs the package. Only an MSIX definition takes them, an imported feed cannot carry them, and each file needs a verified SHA-256 when `RequireHash` is `true`. A definition has at most one file of each kind, and a bootstrapper is the only extra file of its definition. Shipped in `appinstaller.json` and `teams.json`.
 
 The install wrapper picks the dependency packages of the processor of the device from `Dependencies\<folder>` and gives them and the license to one call, which installs the dependencies before the package. A device with no folder for its processor stops with exit code 1. Without `ExtraFiles` the wrapper provisions the package with `-SkipLicense`.
 
+With a `Bootstrapper`, Stage keeps the file only when its Authenticode signature is valid and names the organization of `RequiredSigner`. The install wrapper checks the package signature, and the signature and organization of the bootstrapper, then runs the bootstrapper with `InstallArguments`. `{PackagePath}` becomes the full path of the package. The uninstall wrapper runs it with `UninstallArguments`, unless the definition has an `UninstallCommand`. The exit code of the bootstrapper is the result. `teams.json` runs `teamsbootstrapper.exe -p -o "<full path>"` and `teamsbootstrapper.exe -x`, as Microsoft documents in [Bulk deploy the Microsoft Teams client](https://learn.microsoft.com/microsoftteams/teams-client-bulk-install).
+
 | Field | Type | Meaning | Default |
 |---|---|---|---|
-| `Kind` | string | `License` or `DependencyArchive`. | `""` |
+| `Kind` | string | `License`, `DependencyArchive` or `Bootstrapper`. | `""` |
 | `DownloadUrl` | string | Address template. `{version}` is the raw version. | `""` |
 | `DownloadUrlQuery` | string or null | A regular expression over the version answer. The named group `url`, or group 1, is the address. For a file whose name the release does not repeat, such as a license file named with a GUID. | `null` |
 | `FileName` | string | Plain ASCII file name. The license keeps this name in the content folder. The archive is removed after the extraction. | `""` |
 | `Sha256` | string or null | Fixed SHA-256. It wins over `HashQuery`. | `null` |
 | `HashQuery` | string or null | A regular expression over the version answer. The named group `hash`, or group 1, is the SHA-256. | `null` |
 | `RequireHash` | bool | Stage refuses the file when no SHA-256 is known. | `false` |
+| `RequiredSigner` | string or null | `Bootstrapper` only, required: the organization that the signing certificate must name. | `null` |
+| `InstallArguments` | string list or null | `Bootstrapper` only, required: the arguments that install the package. One of them holds `{PackagePath}`. | `null` |
+| `UninstallArguments` | string list or null | `Bootstrapper` only, required: the arguments that remove the application. | `null` |
 | `ArchiveFolders` | string list or null | `DependencyArchive` only: the architecture folders of the ZIP to extract, for example `x64` and `arm64`. Each folder must hold at least one `.appx` or `.msix`. | `null` |
 
 Example: `{ "Kind": "License", "FileName": "License1.xml", "DownloadUrlQuery": "...", "HashQuery": "...", "RequireHash": true }`.

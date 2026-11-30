@@ -10,7 +10,7 @@ The unit tests are in `tests\ApplicationPackagerEngine.Tests`. Run one class:
 dotnet test tests\ApplicationPackagerEngine.Tests\ApplicationPackagerEngine.Tests.csproj --filter "FullyQualifiedName~IntuneWinToolPinTests"
 ```
 
-The full suite runs in the CI workflow (`ci.yml`). Tests that open windows take the focus of the computer. Run the full suite in CI or on a lab VM, not on a workstation that someone is using.
+The full suite runs in the CI workflow (`ci.yml`). A release needs a green full run on its commit. A manual run with a filter has a run name that starts with `[filtered]`, and the release check does not count it. Tests that open windows take the focus of the computer. Run the full suite in CI or on a lab VM, not on a workstation that someone is using.
 
 ## Intune content prep tool download
 
@@ -691,6 +691,22 @@ The icon of a button sat one pixel off the text of its label on some pages. The 
 `ButtonAlignmentTests` draws a button at 100, 125 and 150 percent display scale in both themes, in the Secondary and the Danger appearance, at four fractional positions. It measures the pixels. The offset between the glyph and the first capital letter of the text is at most one device pixel and is the same at every position. Two more tests pin the rounding of the windows, the pages and the button style.
 
 `tools/guide-capture/Probe-CancelAlignment.ps1` measures the pixels of the installed app in the interactive session of the lab user, under the capture lock, in Light and in Dark. It starts runs that show a Cancel button (Check Latest on the Packages page, a Site Hygiene scan, the read of Deployment Helper, DP Content Manager and Collection and Compliance, a Detection Tester run) and measures the Cancel button and the idle buttons of each page. Each button passes when the offset is at most half a device pixel. The run ends with `ALIGN-FAILS=<n>`. The session of the lab user keeps the display scale that it signed in with, so the render tests cover 125 and 150 percent.
+
+## Lab runs in the signed-in session
+
+`tools/lab-tests/Run-InSession.ps1` runs a command from a local folder in the session of the lab user that `-SessionId` names. It takes the capture lock, runs the command in a job object and removes only its own task, run folder and lock. It stops no process by name or id, and it never signs out, locks or disconnects a session. When the results cannot be copied, the run folder stays and the script prints its path. The window capture scripts send keyboard and mouse input only to windows of processes that the run started.
+
+The full suite in that session is `tools/lab-tests/Run-LabSuite.ps1`. The lab client has no `git` and no `pwsh`. The tests that need them, and the test that reads a source file at the path of the build computer, run again with portable copies of the two tools and with the `src` folder at that path for the length of the run.
+
+The first test run in a new run folder can open a Windows Firewall prompt for `testhost`. The prompt covers the desktop, and the capture scripts send no mouse input to it. Close it with Cancel. Windows keeps a firewall rule for each such path; remove the rules of a run folder that is gone.
+
+`tools/guide-capture/Probe-ReleaseE2E.ps1` is the release check of the installed app. It checks the first start, the first discovery scan after the site and the content folders are set, saved settings and bulk edit after a restart, Settings search, the column layout and the detail pane width after a restart, and the Logs window during a Stage. It publishes from the grid to ConfigMgr and WSUS, from the Workbench and from One Click. It publishes to WSUS only, and it retries a WSUS publish that failed. It opens the plan of Deployment Helper and makes no deployment. It removes nothing; it prints a `RECORD` line for each publish so that the caller removes what the run created. `-GridWithoutWsus` publishes from the grid to ConfigMgr only, for a client without the WSUS administration console.
+
+`tools/guide-capture/Probe-KeyboardPass.ps1` walks the pages and windows of the installed app with the keyboard. It reports each control that Tab does not reach and each control that has no name for a screen reader. It reports two editable lists, `Computer group` in WSUS Updates and `Application` in the Workbench: Tab reaches each of them through its text box. It does not open the publish results window, which shows only after a publish. It writes nothing to a site or to WSUS.
+
+`tools/guide-capture/RUNBOOK.md` gives the steps that make the guide images, their preconditions and the cleanup of the lab data.
+
+The display scales 125 and 150 percent need a new sign-in for each scale. The check with Narrator needs a person who listens. The scripts do not do these two checks.
 
 ## Lab harness scripts stop only their own processes (Q-140)
 

@@ -85,7 +85,7 @@ public sealed class PackagesSearchRenderTests
                     for (var i = 0; i < grid.Items.Count; i++)
                     {
                         var images = Descendants(Row(grid, i)).OfType<Image>()
-                            .Where(image => image.Parent is Grid g && AutomationProperties.GetAutomationId(g) == "PackagerIcon").ToList();
+                            .Where(image => image.Parent is Grid { Parent: Border mark } && AutomationProperties.GetAutomationId(mark) == "PackagerIcon").ToList();
                         var image = Assert.Single(images);
                         Assert.NotNull(image.Source);
                         Assert.True(image.ActualWidth > 0, $"{theme}: the icon of row {i} has no width.");
@@ -94,6 +94,19 @@ public sealed class PackagesSearchRenderTests
                     viewModel.SearchText = "";
                     Settle(window);
                     Assert.Equal(5, grid.Items.Count);
+
+                    // After a run, a search says what the grid shows but the line under the grid keeps how the run ended.
+                    const string ended = "Latest check complete. 5 of 5 checked.";
+                    // The view model of this test has no services, so the flag that the end of a run sets is set here.
+                    typeof(PackagesViewModel).GetField("_runEnded", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(viewModel, true);
+                    viewModel.StatusText = ended;
+                    viewModel.SearchText = "git";
+                    Settle(window);
+                    Assert.Equal("Showing 1 of 5 packager(s).", viewModel.StatusText);
+                    Assert.Equal(ended, viewModel.RunSummaryText);
+                    viewModel.SearchText = "";
+                    Settle(window);
+                    Assert.Equal(ended, viewModel.RunSummaryText);
                 }
                 finally { window.Close(); }
             });

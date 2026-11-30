@@ -12,11 +12,13 @@
     <AssemblyName>ApplicationPackagerUI</AssemblyName>
     <RootNamespace>ApplicationPackagerUI</RootNamespace>
     <RollForward>LatestMajor</RollForward>
-    <Version>2026.1125.65</Version>
+    <Version>2026.1130.66</Version>
   </PropertyGroup>
 
   <ItemGroup>
     <Resource Include="app.ico" />
+    <!-- Fluent System Icons (MIT), the icon font of the approved mock images. -->
+    <Resource Include="Assets\FluentSystemIcons.ttf" />
   </ItemGroup>
 
   <ItemGroup>

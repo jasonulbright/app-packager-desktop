@@ -58,6 +58,9 @@ public sealed partial class DeploymentShared(DeploymentPageServices services) : 
 
     [ObservableProperty] private string _statusMessage = "";
 
+    /// <summary>The site of the connection, as the foot of the Deploy tab names it; empty when no site code is set.</summary>
+    [ObservableProperty] private string _siteText = "";
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasConnectionMessage))]
     private string _connectionMessage = "";
@@ -96,7 +99,9 @@ public sealed partial class DeploymentShared(DeploymentPageServices services) : 
     /// <summary>The setting to change before the page can reach ConfigMgr, or null.</summary>
     public string? ConnectionProblem()
     {
-        var problem = CollectionComplianceViewModel.ConnectionProblem(Services.LoadSettings());
+        var settings = Services.LoadSettings();
+        SiteText = string.IsNullOrWhiteSpace(settings.SiteCode) ? "" : "Site " + settings.SiteCode.Trim();
+        var problem = CollectionComplianceViewModel.ConnectionProblem(settings);
         ConnectionMessage = problem ?? "";
         return problem;
     }
@@ -125,15 +130,6 @@ public sealed partial class DeploymentShared(DeploymentPageServices services) : 
     /// Releases the data of the visit and cancels its reads; a result that arrives later is
     /// discarded. The last plan stays, so its Undo is offered on the next visit.
     /// </summary>
-    /// <summary>A switch of site drops the plan, the undo and the results of the site that was active: an undo would run against the other site.</summary>
-    public void ClearForSiteChange()
-    {
-        LastPlan = null;
-        LastResults.Clear();
-        NotifyResults();
-        ResultSummary = "";
-    }
-
     public void Release()
     {
         Generation++;

@@ -162,8 +162,7 @@ public partial class PackagesViewModel
         {
             EndByoOperation();
         }
-        if (target == PublishRunTargets.WsusOnly) await PublishWsusRunAsync([row!], snapshot);
-        else await PackageAsync([row!], target, snapshot);
+        await PackageAsync([row!], snapshot);
     }
 
     /// <summary>The token of the Workbench stage in progress.</summary>
@@ -228,7 +227,7 @@ public partial class PackagesViewModel
         _executionService.RecordExternalStage(row,
             new PackagerExecutionResult { ExitCode = 0, StdOut = $"Staged to: {result.ContentPath}", OutLogPath = result.ManifestPath },
             snapshot, AddLogLine);
-        StatusText = $"Staged {plan.Manifest.AppName}. Select the row and Package to continue.";
+        StatusText = $"Staged {plan.Manifest.AppName}. Select the row, then select Review publish.";
         return row;
     }
 

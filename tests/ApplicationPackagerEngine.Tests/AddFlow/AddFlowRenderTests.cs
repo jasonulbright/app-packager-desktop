@@ -333,11 +333,29 @@ public sealed class AddFlowRenderTests : IDisposable
                     Assert.True(next.IsDefault, $"{stepWhere}: the forward button is not the default button.");
                     AssertNothingClipped(page, stepWhere);
                     AssertAutomationNames(page, stepWhere);
+
+                    // The step list names the current step, one only, and the form keeps its maximum width.
+                    var stepNames = Descendants(Id<StepList>(page, "lstAddWebSteps")).OfType<TextBlock>()
+                        .Select(AutomationProperties.GetName).Where(n => n.StartsWith("Step ", StringComparison.Ordinal)).ToList();
+                    Assert.Equal(AddAppViewModel.StepCount, stepNames.Count);
+                    var current = Assert.Single(stepNames, n => n.EndsWith(", current step", StringComparison.Ordinal));
+                    Assert.StartsWith($"Step {step} of {AddAppViewModel.StepCount}: ", current);
+                    var form = Id<ScrollViewer>(page, "scrollAddWeb");
+                    Assert.True(form.ActualWidth <= 840.5, $"{stepWhere}: the form is {form.ActualWidth:0} px wide.");
+                    if (step == 1)
+                    {
+                        foreach (var id in new[] { "txtAddWebVendor", "txtAddWebName", "txtAddWebCmName", "cboAddWebArchitecture", "txtAddWebVendorUrl" })
+                        {
+                            var field = Id<Control>(page, id);
+                            Assert.False(string.IsNullOrWhiteSpace(AutomationProperties.GetHelpText(field)), $"{stepWhere}: {id} has no help text.");
+                        }
+                        Assert.Equal("Next · Version source", Id<Button>(page, "btnAddWebNext").Content);
+                    }
                     if (step < AddAppViewModel.StepCount) viewModel.NextStepCommand.Execute(null);
                 }
 
                 Assert.True(Id<Border>(page, "pnlAddWebDetectionWarning").IsVisible);
-                var review = Id<Wpf.Ui.Controls.TextBox>(page, "txtAddWebReview");
+                var review = Id<TextBox>(page, "txtAddWebReview");
                 WholeLineKit.AssertWholeLines(review, where);
                 var split = Assert.IsType<Wpf.Ui.Controls.SplitButton>(Id<Button>(page, "btnAddWebSave"));
                 var menu = Assert.IsType<ContextMenu>(split.Flyout);
@@ -358,9 +376,9 @@ public sealed class AddFlowRenderTests : IDisposable
             var window = Host(page, 1440, 900);
             try
             {
-                var title = Id<TextBlock>(page, "txtAddWebHeader");
+                var title = Id<ApplicationPackagerUI.Controls.Mock.TrackedText>(page, "txtAddWebHeader");
                 Assert.Equal("Add from web", title.Text);
-                AssertTitleUsesThePrimaryTextBrush(window, title, $"Add from web title {theme}");
+                Assert.Equal(ColorOf(System.Windows.Application.Current.FindResource("MkTextBrush")), ColorOf(title.Foreground));
             }
             finally { window.Close(); }
         });
@@ -435,6 +453,7 @@ public sealed class AddFlowRenderTests : IDisposable
             window.Content = null;
             var host = new Window
             {
+                Resources = window.Resources,
                 Width = window.MinWidth,
                 Height = window.MinHeight,
                 WindowStyle = WindowStyle.None,
@@ -444,8 +463,8 @@ public sealed class AddFlowRenderTests : IDisposable
             Show(host);
             try
             {
-                var open = Id<Wpf.Ui.Controls.Button>(content, "btnOpenDefinition");
-                Assert.Equal("Open definition...", open.Content);
+                var open = Id<System.Windows.Controls.Button>(content, "btnOpenDefinition");
+                Assert.Equal("Open definition", open.Content);
                 var rename = (FrameworkElement)window.FindName("btnProfileRename");
                 var build = (FrameworkElement)window.FindName("cboBuild");
                 Rect Bounds(FrameworkElement e) => e.TransformToAncestor(host).TransformBounds(new Rect(e.RenderSize));

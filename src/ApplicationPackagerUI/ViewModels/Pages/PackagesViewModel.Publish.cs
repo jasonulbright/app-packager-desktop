@@ -17,19 +17,11 @@ namespace ApplicationPackagerUI.ViewModels.Pages;
 /// </summary>
 public partial class PackagesViewModel : IOneClickRunner, IPublishActionHost
 {
-    public static string PublishLabel(string target) => target switch
-    {
-        PublishRunTargets.IntuneOnly => "Publish to Intune",
-        PublishRunTargets.WsusOnly => "Publish to WSUS",
-        _ => "Publish to ConfigMgr"
-    };
-
     /// <summary>The grid status of a ConfigMgr or Intune run row.</summary>
     private static string RowStatus(string target, int exitCode) => PublishRunService.RowStatus(target, exitCode);
 
-    /// <summary>One publish run for the checked rows with the button's own destination; the saved deployment target plays no part.</summary>
-    private Task StartPublishRunAsync(string target) =>
-        target == PublishRunTargets.WsusOnly ? PublishWsusRunAsync() : PackageAsync(null, target, null);
+    /// <summary>Review publish: the review window first, then the run.</summary>
+    private Task PublishAllAsync() => PackageAsync(null, null);
 
     /// <summary>
     /// A WSUS-bound action needs a server and the administration API. Checked on the UI
@@ -40,7 +32,7 @@ public partial class PackagesViewModel : IOneClickRunner, IPublishActionHost
     {
         if (!settings.Wsus.IsConfigured)
         {
-            AddLogLine($"{action} requires a WSUS server. Open Settings, WSUS Publishing, to configure it.");
+            AddLogLine($"{action} requires a WSUS server. Open Settings, WSUS, to configure it.");
             StatusText = "WSUS server required.";
             return false;
         }
@@ -62,99 +54,15 @@ public partial class PackagesViewModel : IOneClickRunner, IPublishActionHost
         var settings = _settingsService.Load();
         if (!settings.Wsus.IsConfigured)
         {
-            AddLogLine("WSUS Updates needs a WSUS server. Open Settings, WSUS Publishing, to configure it.");
+            AddLogLine("WSUS Updates needs a WSUS server. Open Settings, WSUS, to configure it.");
             StatusText = "WSUS server required.";
+            // The sidebar entry is on every page, and the status line is on this page only.
+            _publishDialogs.ShowMessage("WSUS Server Required", "WSUS Updates needs a WSUS server. Open Settings, WSUS, to configure it.");
             return;
         }
         var api = WsusApiProbe.Probe();
         if (!api.Available) AddLogLine($"WSUS Updates is unavailable: {api.Reason}");
         _publishDialogs.ShowWsusUpdates(settings.Wsus);
-    }
-
-    /// <summary>
-    /// Publish to WSUS: each checked row is staged when it has no stage of its latest
-    /// version, then published through the WSUS publish service. A refusal leaves the
-    /// row at "not supported: &lt;codes&gt;"; the log and the status tooltip carry the full text.
-    /// </summary>
-    private async Task PublishWsusRunAsync(IReadOnlyList<PackagerInfo>? rows = null, RunSnapshot? workbenchSnapshot = null)
-    {
-        var settings = _settingsService.Load();
-        const string label = "Publish to WSUS";
-        if (PublishRunService.RunGate(PublishRunTargets.WsusOnly, settings) is { } blocked)
-        {
-            AddLogLine($"{label} blocked: {blocked}");
-            StatusText = "WSUS server required.";
-            return;
-        }
-        if (!ConfirmWsusPrerequisites(settings, "Publish")) return;
-
-        var selected = rows?.ToList() ?? SelectedPackagers.ToList();
-        if (selected.Count == 0) { ShowNoneSelected(label); return; }
-        selected = ConfirmLocalSourceFolders(selected);
-        if (selected.Count == 0) return;
-        foreach (var sentence in ApplicationPackagerEngine.Services.PublishPreflight.Lines(DeploymentTargets.WsusOnly))
-            AddLogLine("Before publish: " + sentence);
-
-        IsOperationRunning = true;
-        ShowProgress = true;
-        ProgressCurrent = 0;
-        ProgressTotal = selected.Count;
-        _operationCts = new CancellationTokenSource();
-        StatusText = "Publishing selected applications to WSUS...";
-        var tally = new PackagingRunTally();
-
-        try
-        {
-            for (var i = 0; i < selected.Count; i++)
-            {
-                if (_operationCts.IsCancellationRequested) { tally.MarkCancelled(); break; }
-                var p = selected[i];
-                ProgressCurrent = i + 1;
-                StatusText = ApplicationPackagerEngine.Models.RunProgress.Running("Publishing to WSUS", ProgressCurrent, ProgressTotal, p.Application);
-                AddLogLine($"Publish to WSUS: {p.Application} ({p.Script})");
-
-                try
-                {
-                    var run = await _publishRuns.PublishWsusRowAsync(p, workbenchSnapshot, AddLogLine, _operationCts.Token);
-                    if (run.StageFailed)
-                    {
-                        if (tally.RecordInterruptedOrFailed(_operationCts.Token)) { p.Status = "Cancelled"; break; }
-                        p.Status = "Publish error";
-                        AddLogLine($"Stage FAILED (exit {run.Stage.ExitCode})");
-                        LogStdErr(run.Stage.StdErr);
-                        continue;
-                    }
-
-                    var outcome = run.Outcome!;
-                    if (outcome.Kind == PublishRowOutcomeKind.Success) { tally.RecordSuccess(); p.IsSelected = false; }
-                    else if (outcome.Kind == PublishRowOutcomeKind.NotSupported) tally.RecordSkip();
-                    else tally.RecordFailure();
-                }
-                catch (OperationCanceledException ex)
-                {
-                    if (tally.RecordInterruptedOrFailed(_operationCts.Token)) { p.Status = "Cancelled"; break; }
-                    p.Status = "Publish error";
-                    AddLogLine($"ERROR: {ex.Message}");
-                }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException
-                                           or ArgumentException or System.Text.Json.JsonException)
-                {
-                    p.Status = "Publish error";
-                    tally.RecordFailure();
-                    AddLogLine($"ERROR: {ex.Message}");
-                }
-            }
-
-            tally.Finish(_operationCts.Token);
-            StatusText = RunEndLine(tally, "Publish to WSUS", ProgressTotal, "published");
-        }
-        finally
-        {
-            ShowProgress = false;
-            IsOperationRunning = false;
-            _operationCts?.Dispose();
-            _operationCts = null;
-        }
     }
 
     /// <summary>The folder of the One Click run reports.</summary>
@@ -186,10 +94,10 @@ public partial class PackagesViewModel : IOneClickRunner, IPublishActionHost
         var tracked = new HashSet<string>(settings.OneClick.TrackedApplications, StringComparer.OrdinalIgnoreCase);
         if (tracked.Count == 0)
         {
-            AddLogLine("No apps are tracked for One Click. Open Settings, One Click Settings, to configure.");
+            AddLogLine("No apps are tracked for One Click. Open Settings, One Click, to configure.");
             StatusText = "No apps tracked.";
             _publishDialogs.ShowMessage("One Click Not Configured",
-                "No apps are tracked yet.\n\nOpen Settings, One Click Settings, choose which applications to include, pick an action (Report only, Stage, or Stage and Publish) and the destinations, and save.");
+                "No apps are tracked yet.\n\nOpen Settings, One Click, choose which applications to include, pick an action (Report only, Stage, or Stage and Publish) and the destinations, and save.");
             return;
         }
         if (action != OneClickActions.Report && string.IsNullOrWhiteSpace(settings.DownloadRoot))
@@ -207,7 +115,8 @@ public partial class PackagesViewModel : IOneClickRunner, IPublishActionHost
         }
 
         // The history before the checks: the cadence, the last known version and the last publish of the plan are read from it, because the checks record a new check time and version.
-        var history = _inventoryProjection.History(rows, settings, _executionService.ResolveBuildPlan);
+        var history = _inventoryProjection.History(rows, settings, _executionService.ResolveBuildPlan,
+            p => _executionService.LocalStageVersion(p) is not null);
         if (!await OneClickPrechecks.RunAsync(rows, new OneClickChecks(this), AddLogLine))
         {
             AddLogLine("One Click: a check was cancelled, so no plan was made.");
@@ -216,23 +125,38 @@ public partial class PackagesViewModel : IOneClickRunner, IPublishActionHost
         }
 
         var consoleFound = ConfigMgrConsole.IsInstalled();
+        var sources = new OneClickPlanSources(_settingsService.Load, consoleFound, rows, _executionService.SupersedenceApplicationId);
         var context = new OneClickPlanContext
         {
             Apps = rows.Select(p => (new OneClickApp(p.Uid, p.Application, p.Vendor, p.LatestVersion, p.CurrentVersion)
-                { WsusNotSupported = p.WsusNotSupported }, (PackagerInfo?)p)).ToList(),
-            Settings = () => OneClickSettingsMap.PlanSettings(_settingsService.Load(), consoleFound),
+                { WsusNotSupported = p.WsusNotSupported, StageVersion = _executionService.LocalStageVersion(p) }, (PackagerInfo?)p)).ToList(),
+            Settings = sources.PlanSettings,
             History = history,
             Action = action,
             Force = settings.OneClick.ForceOnLaunch,
             OnExisting = settings.OneClick.OnExisting,
             Comment = Comment.Trim(),
+            SiteText = string.IsNullOrWhiteSpace(settings.SiteCode) ? "" : "ConfigMgr site " + settings.SiteCode.Trim(),
+            PlannedSite = SiteKeyOf(settings),
+            CurrentSite = () => SiteKeyOf(_settingsService.Load()),
+            SystemsText = SystemsLine(settings.Systems),
             ReportFolder = OneClickReportFolder,
             ConfirmLocalSources = selected => ConfirmLocalSourceFolders(selected.ToList()),
-            Log = AddLogLine
+            Log = AddLogLine,
+            Supersedes = sources.Supersedes
         };
         AddLogLine($"One Click: the checks are done, the plan opens for {rows.Count} application(s).");
         _publishDialogs.ShowOneClickPlan(new OneClickPlanViewModel(context, this));
         return;
+    }
+
+    /// <summary>"In use: ConfigMgr. Not in use: Intune, WSUS." from Settings, Systems in Use.</summary>
+    public static string SystemsLine(SystemsInUse? systems)
+    {
+        (string Name, bool On)[] all = [("ConfigMgr", systems?.ConfigMgr ?? false), ("Intune", systems?.Intune ?? false), ("WSUS", systems?.Wsus ?? false)];
+        var on = string.Join(", ", all.Where(s => s.On).Select(s => s.Name));
+        var off = string.Join(", ", all.Where(s => !s.On).Select(s => s.Name));
+        return "In use: " + (on.Length > 0 ? on : "none") + "." + (off.Length > 0 ? " Not in use: " + off + "." : "");
     }
 
     /// <summary>

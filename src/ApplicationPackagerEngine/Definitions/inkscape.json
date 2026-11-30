@@ -11,17 +11,27 @@
     "Cpe":  "cpe:2.3:a:inkscape:inkscape:*:*:*:*:*:*:*:*",
     "ArpName":  "Inkscape*",
     "InstallerType":  "MSI",
-    "InstallerFramework":  "InnoSetup",
+    "InstallerFramework":  "NativeMSI",
     "Acquisition":  {
 
                     },
     "VersionScraper":  {
-                           "Type":  "HttpRegex",
-                           "Url":  "https://gitlab.com/api/v4/projects/3472737/repository/tags?per_page=20",
-                           "Pattern":  "\"name\":\"INKSCAPE_(\\d+_\\d+(?:_\\d+)?)\"",
-                           "VersionTransform":  "replace:_:."
+                           "Type":  "ChainedHttpRegex",
+                           "Url":  "https://inkscape.org/release/",
+                           "Pattern":  "CHAINED",
+                           "DownloadUrlQuery":  "CHAINED",
+                           "Hops":  [
+                               {
+                                   "Pattern":  "/release/inkscape-(?<version>\\d+\\.\\d+(?:\\.\\d+)?)/"
+                               },
+                               {
+                                   "Url":  "https://inkscape.org/release/inkscape-{version}/windows/64-bit/msi/dl/",
+                                   "Pattern":  "href=\"(?<url>/gallery/item/\\d+/inkscape-[^\"]+?\\.msi)\""
+                               }
+                           ]
                        },
-    "DownloadUrl":  "https://media.inkscape.org/dl/resources/file/inkscape-{display_version}.msi",
+    "DownloadUrl":  "",
+    "InstallerFileName":  "inkscape-{version}.msi",
     "InstallArgs":  "/qn /norestart",
     "UninstallArgs":  "/x {ProductCode} /qn /norestart",
     "Detection":  {

@@ -13,6 +13,12 @@ public sealed class AppSettings
     /// <summary>Look up the latest GitHub release when the app starts. The manual check is always available.</summary>
     public bool CheckForUpdatesAtStartup { get; set; } = true;
 
+    /// <summary>
+    /// The application list shows the icons of the icon pack. Off: it shows two letters of the name, and the app does not download
+    /// or update the pack at startup. A staged application takes the icon of an installed pack with either value.
+    /// </summary>
+    public bool ShowPackIcons { get; set; } = true;
+
     public string SiteCode { get; set; } = "MCM";
 
     /// <summary>
@@ -78,6 +84,30 @@ public sealed class AppSettings
     public OneClickSettings OneClick { get; set; } = new();
 
     public string[] HiddenApplications { get; set; } = [];
+
+    /// <summary>
+    /// The hidden columns, by the names that a build from before <see cref="PackagesShownColumns"/> reads. This build reads the list once,
+    /// then keeps it in step with the shown columns.
+    /// </summary>
+    public string[] PackagesHiddenColumns { get; set; } = [];
+
+    /// <summary>The columns of the Packages grid that the Columns menu shows. Null until the first start stored the choice.</summary>
+    public string[]? PackagesShownColumns { get; set; }
+
+    /// <summary>The order, the widths and the sort of the Packages grid. Null until the operator changes one of them.</summary>
+    public ApplicationPackagerUI.Helpers.PackagesColumnLayout? PackagesGridLayout { get; set; }
+
+    /// <summary>The ids of the columns that the Application Settings grid shows, from its Columns menu. Null shows the default columns.</summary>
+    public string[]? ApplicationSettingsColumns { get; set; }
+
+    /// <summary>The order, the widths and the sort of the Application Settings grid; the columns it shows are in <see cref="ApplicationSettingsColumns"/>.</summary>
+    public ApplicationPackagerUI.Helpers.PackagesColumnLayout? ApplicationSettingsGridLayout { get; set; }
+
+    /// <summary>The detail pane of the Packages page is open. The pane starts closed in a window narrower than 1100 whatever this says.</summary>
+    public bool PackagesDetailPaneOpen { get; set; }
+
+    /// <summary>The width of the detail pane that the operator set with the splitter. The page limits it to the room beside the grid.</summary>
+    public double PackagesDetailPaneWidth { get; set; } = 350;
 
     /// <summary>Definition ids that Discover unmanaged software no longer offers. Disjoint from <see cref="DiscoveryEnabled"/>.</summary>
     public string[] DiscoveryDismissed { get; set; } = [];
@@ -213,6 +243,13 @@ public sealed class AppSettings
     /// an already-configured user never meets the setup window.
     /// </summary>
     public bool? FirstRunCompleted { get; set; }
+
+    /// <summary>
+    /// Where the first-start checklist is in its life: "Open", "Done" or "Dismissed". Null for an install that never got the checklist, which
+    /// includes every install that was set up before the checklist existed. The state of a step is never stored.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? SetupChecklist { get; set; }
 }
 
 public sealed class IntuneSettings

@@ -30,6 +30,28 @@ public sealed class ApplicationWork
     /// <summary>The definition identifier of each application in <see cref="ProfilePending"/>.</summary>
     public Dictionary<string, string> ProfileDefinition { get; } = new(StringComparer.OrdinalIgnoreCase);
 
+    private readonly Dictionary<string, string> _profileOriginals = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The pending profile fields that differ from the stored ones, as "application|field" and the new value.</summary>
+    public IEnumerable<KeyValuePair<string, string>> ProfileEdits()
+    {
+        foreach (var (applicationId, fields) in ProfilePending)
+            foreach (var (path, value) in fields)
+                if (ProfileText(value) != _profileOriginals.GetValueOrDefault(applicationId + "|" + path, ""))
+                    yield return new(applicationId + "|" + path, ProfileText(value));
+    }
+
+    /// <summary>Drops the pending profile fields: they were written, or the person discarded them.</summary>
+    public void ClearProfileEdits()
+    {
+        ProfilePending.Clear();
+        ProfileDefinition.Clear();
+        _profileOriginals.Clear();
+    }
+
+    /// <summary>An empty value and Inherit both mean that the field is not set.</summary>
+    private static string ProfileText(string value) => value == GridProfileFields.Inherit ? "" : value;
+
     /// <summary>The value of a profile field: the pending edit, else the stored one.</summary>
     public string ProfileValue(SupersedenceRow row, string path) =>
         ProfilePending.TryGetValue(row.ApplicationId, out var pending) && pending.TryGetValue(path, out var value) ? value : ProfileOf(row).Fields.GetValueOrDefault(path, "");
@@ -37,6 +59,7 @@ public sealed class ApplicationWork
     public bool SetProfileValue(SupersedenceRow row, string path, string value)
     {
         if (!GridProfileFields.IsValid(path, value)) return false;
+        _profileOriginals.TryAdd(row.ApplicationId + "|" + path, ProfileText(ProfileOf(row).Fields.GetValueOrDefault(path, "")));
         if (!ProfilePending.TryGetValue(row.ApplicationId, out var pending)) ProfilePending[row.ApplicationId] = pending = new(StringComparer.Ordinal);
         pending[path] = value;
         ProfileDefinition[row.ApplicationId] = row.DefinitionId;
@@ -65,7 +88,8 @@ public sealed class ApplicationColumn
     public required string AutomationName { get; init; }
 
     public required string Tooltip { get; init; }
-    public required int Width { get; init; }
+    /// <summary>The width of the column; the first five are the widths of the mock at 1930 px.</summary>
+    public required double Width { get; init; }
 
     /// <summary>The choices of the cell; null for a text cell.</summary>
     public IReadOnlyList<string>? Choices { get; init; }
@@ -94,6 +118,20 @@ public static class ApplicationColumns
     public static readonly IReadOnlyList<ApplicationColumn> All = Build();
 
     public static ApplicationColumn? Find(string? id) => All.FirstOrDefault(c => string.Equals(c.Id, id, StringComparison.Ordinal));
+
+    /// <summary>The columns that the grid shows: the saved choice, or the default columns when nothing is saved. An unknown id is dropped.</summary>
+    public static HashSet<string> VisibleIds(IEnumerable<string>? saved)
+    {
+        var chosen = saved?.ToHashSet(StringComparer.Ordinal);
+        return new HashSet<string>(All.Where(c => chosen?.Contains(c.Id) ?? c.DefaultVisible).Select(c => c.Id), StringComparer.Ordinal);
+    }
+
+    /// <summary>The saved form of the choice, in the order of the grid.</summary>
+    public static string[] ToSave(IReadOnlySet<string> visible) => All.Where(c => visible.Contains(c.Id)).Select(c => c.Id).ToArray();
+
+    /// <summary>The help of one cell: the application, the column, then the reason of a fixed field or what the column does.</summary>
+    public static string FieldHelp(SupersedenceRow row, ApplicationColumn column) =>
+        $"{row.Application}, {column.Header}: {row.Tips[column.Id] ?? column.Tooltip}";
 
     private static ApplicationColumn DestinationColumn(string id, string header, string system, Func<DestinationSet, bool> get, Action<DestinationSet, bool> set,
         Func<SupersedenceRow, string?> notApplicable) => new()
@@ -136,7 +174,7 @@ public static class ApplicationColumns
     [
         new ApplicationColumn
         {
-            Id = "source", Header = "Architecture", AutomationName = "Architecture of the application", Width = 150, DefaultVisible = true,
+            Id = "source", Header = "Architecture", AutomationName = "Architecture of the application", Width = 179, DefaultVisible = true,
             Choices = ApplicationGridSettings.ArchitectureChoices,
             Tooltip = "Select the architecture that the package targets. It is offered only for an application that has an architecture choice; the others show the fixed architecture.",
             Get = (w, r) => r.OffersArchitecture ? ApplicationGridSettings.ArchitectureOf(ApplicationGridSettings.Find(w.Conditions, r.DefinitionId)) : r.ArchitectureText,
@@ -145,7 +183,7 @@ public static class ApplicationColumns
         },
         new ApplicationColumn
         {
-            Id = "scope", Header = "Install scope", AutomationName = "Install scope of the application", Width = 165, DefaultVisible = true,
+            Id = "scope", Header = "Install scope", AutomationName = "Install scope of the application", Width = 145, DefaultVisible = true,
             Choices = ApplicationGridSettings.ScopeChoices,
             Tooltip = "Select System to install for all users or User to install for the signed-in user. It is offered only for an installer that supports both.",
             Get = (w, r) => r.OffersInstallScope ? ApplicationGridSettings.ScopeOf(ApplicationGridSettings.Find(w.Conditions, r.DefinitionId)) : "Per installer",
@@ -164,7 +202,7 @@ public static class ApplicationColumns
         },
         new ApplicationColumn
         {
-            Id = "supersedence", Header = "Supersedence", AutomationName = "Supersedence of the application", Width = 190, DefaultVisible = true,
+            Id = "supersedence", Header = "Supersedence", AutomationName = "Supersedence of the application", Width = 208, DefaultVisible = true,
             Choices = SupersedenceGrid.Choices,
             Tooltip = "Supersedence mode of this application. Follow the default uses the default mode above. Replace and uninstall needs the version rule Exact.",
             Get = (w, r) => SupersedenceGrid.ChoiceOf(w.Supersedence, r.ApplicationId),
@@ -172,7 +210,7 @@ public static class ApplicationColumns
         },
         new ApplicationColumn
         {
-            Id = "title", Header = "Version in title", AutomationName = "Version in the title of the application", Width = 190, DefaultVisible = true,
+            Id = "title", Header = "Version in title", AutomationName = "Version in the title of the application", Width = 188, DefaultVisible = true,
             Choices = ApplicationGridSettings.TitleChoices,
             Tooltip = "Include version adds the version to the Application name. No version removes it, so one Application carries every release. It is locked to Include version while supersedence is on.",
             Get = (w, r) => SupersedenceSettingsEditor.LocksVersionInTitle(w.Supersedence, r.ApplicationId)
@@ -185,7 +223,7 @@ public static class ApplicationColumns
         },
         new ApplicationColumn
         {
-            Id = "rule", Header = "Version rule", AutomationName = "Version rule of the application", Width = 195, DefaultVisible = true,
+            Id = "rule", Header = "Version rule", AutomationName = "Version rule of the application", Width = 188, DefaultVisible = true,
             Choices = SupersedenceGrid.RuleChoices,
             Tooltip = "Minimum is this version or newer. Exact is this version only (the detection operator equals). Follow the default uses the version rule above.",
             Get = (w, r) => SupersedenceGrid.RuleChoiceOf(w.Supersedence, r.ApplicationId),

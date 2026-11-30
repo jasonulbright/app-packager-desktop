@@ -86,6 +86,14 @@ function Test-SameProviderHost {
     return (($a -split '\.')[0] -eq ($b -split '\.')[0])
 }
 
+function Test-SiteDriveCode {
+    param([string]$Code)
+    $served = ''
+    try { $served = [string](Get-PSDrive -Name $Code -ErrorAction Stop).Connection.NamedValueDictionary['ConnectedSiteCode'] } catch { }
+    if ($served) { return ($served -eq $Code) }
+    return (@(Get-CMSite -SiteCode $Code -ErrorAction Stop).Count -gt 0)
+}
+
 function Invoke-SessionConnect {
     param([string]$Id, [object]$Request)
     $siteCode = [string](Get-SessionField $Request 'siteCode')
@@ -122,8 +130,7 @@ function Invoke-SessionConnect {
             New-PSDrive -Name $siteCode -PSProvider CMSite -Root $provider -Scope Global -ErrorAction Stop | Out-Null
         }
         Set-Location -Path ($siteCode + ':') -ErrorAction Stop
-        $site = @(Get-CMSite -SiteCode $siteCode -ErrorAction Stop)
-        if ($site.Count -eq 0) {
+        if (-not (Test-SiteDriveCode -Code $siteCode)) {
             Set-Location -Path $env:SystemRoot
             Write-SessionLine $Id 'error' ',"kind":"drive"'
             return

@@ -1,5 +1,10 @@
 name: ci
 
+# A manual run with a filter runs only some tests. Its run name starts with "[filtered]", and the release check
+# (tools/assert-ci-green.ps1) does not count it. gh run list returns the run name as displayTitle; it does not return
+# the inputs. Without a filter the value is empty, and GitHub then gives the run its default name.
+run-name: "${{ inputs.filter && format('[filtered] {0}', inputs.filter) || '' }}"
+
 on:
   push:
     branches:
@@ -11,7 +16,7 @@ on:
   workflow_dispatch:
     inputs:
       filter:
-        description: "Optional dotnet test filter (a fast run of some tests); empty runs everything"
+        description: "Optional dotnet test filter (a fast run of some tests, which does not count for a release); empty runs everything"
         required: false
         default: ""
 
@@ -92,10 +97,19 @@ jobs:
           TEST_FILTER: ${{ inputs.filter }}
           APD_DETECTION_TESTER_DIR: ${{ github.workspace }}\detection-tester-ref
           APD_GUIDE_CAPTURE_DIR: ${{ runner.temp }}/guide-images
+          APD_MEASUREMENTS_FILE: ${{ runner.temp }}/measurements.txt
         run: |
           if ($env:TEST_FILTER) { dotnet test tests/ApplicationPackagerEngine.Tests/ApplicationPackagerEngine.Tests.csproj --configuration Release --filter $env:TEST_FILTER --blame --blame-hang-timeout 8m --blame-hang-dump-type mini }
           # CI does not run TableauDownloadFallbackTests.
           else { dotnet test tests/ApplicationPackagerEngine.Tests/ApplicationPackagerEngine.Tests.csproj --configuration Release --filter "FullyQualifiedName!~TableauDownloadFallbackTests" --blame --blame-hang-timeout 8m --blame-hang-dump-type mini }
+
+      # The measured values that tests record, such as the row containers and the layout times of the Packages grid.
+      - name: Test measurements
+        if: always()
+        shell: pwsh
+        run: |
+          $file = Join-Path $env:RUNNER_TEMP 'measurements.txt'
+          if (Test-Path $file) { Get-Content $file } else { Write-Host 'No test recorded a measurement.' }
 
       - name: Guide images of the capture run
         if: always()

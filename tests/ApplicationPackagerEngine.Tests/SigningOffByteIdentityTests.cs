@@ -115,7 +115,19 @@ public sealed class SigningOffByteIdentityTests
     {
         Assert.Equal(deploymentTypes, script.Split(DefaultReboot).Length - 1);
         Assert.Single(FinalCiIdLines.Matches(script));
-        return FinalCiIdLines.Replace(script.Replace(DefaultReboot, ""), "");
+        return WithoutSiteCheck(FinalCiIdLines.Replace(script.Replace(DefaultReboot, ""), ""));
+    }
+
+    /// <summary>The preamble checks the site that the provider serves: the function, then one line that stops the script. Both are outside the recorded output.</summary>
+    private static string WithoutSiteCheck(string script)
+    {
+        var start = script.IndexOf(SiteDriveCheck.PowerShellFunction, StringComparison.Ordinal);
+        Assert.True(start >= 0, "The preamble holds no site check.");
+        // The check line follows the function at once, so nothing else can hide in what is left out.
+        var call = start + SiteDriveCheck.PowerShellFunction.Length + 2;
+        Assert.StartsWith("if (-not (Test-SiteDriveCode -Code ", script[call..], StringComparison.Ordinal);
+        var end = script.IndexOf("\r\n", call, StringComparison.Ordinal) + 2;
+        return script.Remove(start, end - start);
     }
 
     private static readonly MecmScriptSigningContext AllOff = new()

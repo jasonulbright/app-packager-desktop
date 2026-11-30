@@ -17,6 +17,9 @@ internal sealed class RingHarness : IDisposable
     private readonly DeploymentHarness _deployments;
     public DateTime UtcNow = DeploymentHarness.UtcNow;
 
+    /// <summary>The site code that the ring service reads for the connection; null as for a service that is given none.</summary>
+    public string? ConnectedSite { get; set; }
+
     /// <param name="waves">Further empty device collections MCMW0001, MCMW0002 and on, named "Wave 01 10%" and on.</param>
     public RingHarness(JsonObject? state = null, int waves = 0, Action<RingRun>? beforeSave = null)
     {
@@ -31,7 +34,7 @@ internal sealed class RingHarness : IDisposable
         foreach (var wave in Waves(waves)) _deployments.Collections.Rows.Add(DeploymentHarness.FakeCollections.Row(wave.CollectionId, wave.Name, false, 0));
         Plans = new RingPlanStore(() => Path.Combine(_deployments.Folder, "Rings"));
         Runs = new RingRunStore(() => Path.Combine(_deployments.Folder, "Rings", "runs"), utcNow: () => UtcNow, local: DeploymentHarness.Local, user: () => Account) { BeforeSave = beforeSave };
-        Service = new RingService(_deployments.Service, _deployments.Service, _deployments.Audit, Plans, Runs, utcNow: () => UtcNow, local: DeploymentHarness.Local);
+        Service = new RingService(_deployments.Service, _deployments.Service, _deployments.Audit, Plans, Runs, utcNow: () => UtcNow, local: DeploymentHarness.Local, siteCode: () => ConnectedSite);
     }
 
     public static IReadOnlyList<DeploymentCollection> Waves(int count) =>

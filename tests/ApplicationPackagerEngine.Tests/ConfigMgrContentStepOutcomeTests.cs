@@ -147,7 +147,9 @@ public sealed class ConfigMgrContentStepOutcomeTests
         var distribution = MecmTarget.BuildDistributionScript("Contoso App", "MCM", "All DPs", "HOST1");
         var deployment = MecmTarget.BuildTestCollectionDeploymentScript("Contoso App", "MCM", "Pilot", true, "HOST1", true);
 
-        string Body(string script) => script[(script.IndexOf("Set-Location 'MCM:'", StringComparison.Ordinal) + "Set-Location 'MCM:'".Length)..].TrimStart();
+        // The preamble ends with the check of the site that the provider serves.
+        const string preambleEnd = "-f 'MCM') }";
+        string Body(string script) => script[(script.IndexOf(preambleEnd, StringComparison.Ordinal) + preambleEnd.Length)..].TrimStart();
         Assert.Contains(Body(distribution), combined);
         Assert.Contains(Body(deployment), combined);
     }

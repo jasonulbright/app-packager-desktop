@@ -26,6 +26,8 @@ public static class DefinitionUnblock
         if (d.PostInstallScript is not null) items.Add(new("PostInstallScript", CodeKind.Script, d.PostInstallScript.Script));
         if (!string.IsNullOrWhiteSpace(d.UninstallCommand)) items.Add(new("UninstallCommand", CodeKind.Command, d.UninstallCommand));
         if (d.ExpandInstallArgs && !string.IsNullOrWhiteSpace(d.InstallArgs)) items.Add(new("InstallArgs with ExpandInstallArgs", CodeKind.Command, d.InstallArgs));
+        // Each of these can change what the stage downloads or runs, and the unblock window shows none of it.
+        if (d.InstallerTypeOverrides is { Count: > 0 }) items.Add(new("InstallerTypeOverrides", CodeKind.Permanent, ""));
         // The wrapper deletes the folder that ExtractDirName names and runs the program that InnerSetupPath names, as the system account: not a command to unblock.
         if (d.ExtractSetup is not null) items.Add(new("ExtractSetup (ExtractArgs)", CodeKind.Permanent, ""));
         if (d.BootstrapperLayout is not null) items.Add(new("BootstrapperLayout", CodeKind.Permanent, ""));
@@ -39,12 +41,27 @@ public static class DefinitionUnblock
         if (d.LocalSource is not null) items.Add(new("LocalSource", CodeKind.Permanent, ""));
         if (d.LocalInstaller is not null) items.Add(new("LocalInstaller", CodeKind.Permanent, ""));
         if (d.SideFiles is { Length: > 0 }) items.Add(new("SideFiles", CodeKind.Permanent, ""));
+        // An extra file can be a bootstrapper, a program that the feed chooses and that runs as the system.
+        if (d.ExtraFiles is { Length: > 0 }) items.Add(new("ExtraFiles", CodeKind.Permanent, ""));
+        if (!string.IsNullOrWhiteSpace(d.FallbackDownloadUrl)) items.Add(new("FallbackDownloadUrl", CodeKind.Permanent, ""));
         if (d.TargetSecret is not null) items.Add(new("TargetSecret", CodeKind.Permanent, ""));
         if (d.Odt is not null) items.Add(new("Odt", CodeKind.Permanent, ""));
         if (d.ZipPayload is not null) items.Add(new("ZipPayload", CodeKind.Permanent, ""));
         AddDetection(d.Detection, "Detection", items);
         foreach (var variant in d.PayloadVariants ?? []) AddDetection(variant.Detection, $"PayloadVariants[{variant.NameSuffix}].Detection", items);
         return items;
+    }
+
+    /// <summary>
+    /// Why a stored imported definition must not stage, or null. An import refuses code that can never be unblocked; an earlier build let
+    /// some of it through beside an unblocked script, so the stage looks again. Null for a definition that no feed supplied.
+    /// </summary>
+    public static string? StoredRefusal(AppDefinition d)
+    {
+        if (d.SourceOrigin != Models.Workbench.ApplicationOrigin.Imported) return null;
+        var never = Analyze(d).Where(i => i.Kind == CodeKind.Permanent).Select(i => i.Name).ToList();
+        return never.Count == 0 ? null
+            : $"{d.Application} is an imported definition that holds {string.Join(", ", never)}, which an import does not allow. Remove the feed or import it again.";
     }
 
     private static void AddDetection(DetectionConfig? detection, string where, List<CodeItem> items)

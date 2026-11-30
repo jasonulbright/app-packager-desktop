@@ -53,6 +53,10 @@ public class MecmQueryService(SettingsService settingsService)
         try { Set-Location "${SiteCode}:" -ErrorAction Stop } catch {
             Write-Output 'ERROR:SITE_DRIVE_FAILED'; exit 4
         }
+        """ + "\n" + SiteDriveCheck.PowerShellFunction + "\n" + """
+        $served = $false
+        try { $served = Test-SiteDriveCode -Code $SiteCode } catch { Write-Output 'ERROR:SITE_DRIVE_FAILED'; exit 4 }
+        if (-not $served) { Write-Output 'ERROR:SITE_CODE_MISMATCH'; exit 4 }
         """ + "\n" + MecmApplicationTitleRule.PowerShellFunctions + "\n" + """
         function Get-MecmTitleExtraWordCount {
             param([string]$CMName, [string]$Title)
@@ -165,7 +169,7 @@ public class MecmQueryService(SettingsService settingsService)
         return startInfo;
     }
 
-    public async Task<MecmQueryResult> QueryVersionAsync(string cmName, CancellationToken ct = default, string? arpName = null)
+    public virtual async Task<MecmQueryResult> QueryVersionAsync(string cmName, CancellationToken ct = default, string? arpName = null)
     {
         var settings = settingsService.Load();
 

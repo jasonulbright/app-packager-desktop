@@ -1,5 +1,74 @@
 # Changelog
 
+## [2026.1130.66] - 2026-11-30
+
+### Changed
+
+- Redesign the App Packager page with one action row and one filter row.
+- Replace the three publish buttons with one Review publish button.
+- Move reports and import commands into the More and Add or import menus.
+- Show the site and the state of each system above every page.
+- Restyle One Click, Workbench, Add from web, Settings and Deployment Helper.
+- Open the detail pane from the More menu or the row menu.
+- Type the administrative comment in the detail pane and check it in review.
+- Check the administrative comment of a One Click run in its plan.
+- Keep a failed row checked after a publish or a stage.
+- Stage an application that has no stage when you publish it.
+- Publish nothing of an application that does not stage.
+- Ask before Setup closes with unsaved changes.
+- Name the Review publish button in every message, tooltip, report and guide.
+- Write CVEs checked (UTC) and Absent from ConfigMgr everywhere.
+- Name the content share setting Content share root (UNC) everywhere.
+- Show a shorter column set on a new install.
+- Move the WinMerge definition to the x64 setup.
+- Install new Teams with the Microsoft bootstrapper.
+
+### Added
+
+- Add a publish review that lists every application and system before any write.
+- Add a second ConfigMgr read after you confirm a publish.
+- Add a results window that shows each application and system after a publish.
+- Add a retry of a failed ConfigMgr or WSUS destination.
+- Add the publish review to a publish to WSUS only.
+- Add a saved grid layout with columns, order, widths and sort.
+- Add a resizable detail pane with a menu of the row actions.
+- Add a first-start checklist and open Setup at any time from More.
+- Add an unsaved-changes line to Settings.
+- Add a list of earlier One Click runs.
+- Add a One Click settings button and the details of each planned change.
+- Add a search over every Settings page and field.
+- Add a setting that shows icons from the icon pack.
+- Add a Logs window and a run report.
+- Add links from the publish results to the history and the report.
+
+### Fixed
+
+- Publish to WSUS together with ConfigMgr or Intune in one run.
+- Keep every written system in the results of a cancelled or failed run.
+- Check the selected sealed build again before a Workbench publish writes it.
+- Publish only the version that the review or the One Click plan showed.
+- Read a missing version before the publish review.
+- Compare an application from a local installer with the version of that file.
+- Stage the WinMerge, Inkscape and new Teams definitions again.
+- Name the MSI framework in every MSI definition.
+- Ignore a framework name that an installer file cannot have.
+- Fix a security issue in definition import.
+- Show ConfigMgr as connected only after the site answered.
+- End the connected state of ConfigMgr after a failed site query.
+- Refuse a site code that the SMS Provider does not serve.
+- Record the site of a ring run, and refuse changes from another site.
+- Show what Refresh and reconcile says of a ring.
+- Keep nothing of the old site after you switch sites.
+- Keep saved One Click destinations when you open Setup again.
+- Give a PS1 packager the SMS Provider of Settings.
+- End a download that receives no data for 60 seconds.
+- Show the log file, not a stack trace, for an unexpected error.
+- Show the reason of a failed stage in the One Click results.
+- Reach every control with the keyboard and name it for screen readers.
+- Scroll to the last entry of the long column and Pivots menus.
+- Remove the empty space below the buttons of the small confirmation windows.
+- Keep the width of the Application column in Application Settings.
+
 ## [2026.1125.65] - 2026-11-25
 
 ### Fixed

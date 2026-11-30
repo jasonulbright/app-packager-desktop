@@ -17,7 +17,7 @@ Stage and publish runs of the Workbench use a saved profile. A run writes a buil
 
 - No site, tenant or server is needed to edit a profile.
 - A run from the Workbench needs the settings of its target. See [Publish to ConfigMgr](publish-to-configmgr.md), [Publish to Intune](publish-to-intune.md) and [WSUS publishing](wsus-publishing.md).
-- A **Stage** run needs **Download Root (local staging)** in Settings.
+- A **Stage** run needs **Download Root (local staging)** in Settings, Folders.
 
 ## Steps: change an application and stage it
 
@@ -26,18 +26,20 @@ Stage and publish runs of the Workbench use a saved profile. A run writes a buil
    - Double-click a row of the App Packager grid.
    - Right-click a row and select **Edit application...**.
    - Select **Open in Workbench** on the result panel of [Add from web](add-app.md) or [Add from file](add-from-file.md). The Workbench opens on the new definition.
-2. In **Application**, choose the application. You can type to search. The list holds catalog applications, user-authored definitions and scripts, and saved bring-your-own applications. To choose by source, select **Open definition...**. If the list is empty, the dialog `No applications were found. Load packagers or save a bring-your-own installer first.` opens.
+2. In **Application**, choose the application. You can type to search. The list holds catalog applications, user-authored definitions and scripts, and saved bring-your-own applications. To choose by source, select **Open definition**. If the list is empty, the dialog `No applications were found. Load packagers or save a bring-your-own installer first.` opens.
 3. In **Profile**, choose a profile. The profile **Packager default** is read-only.
 4. Select a section in the list on the left and change the fields.
-5. Select **Save**. On **Packager default**, the dialog **Profile** asks for a name (**Name for this profile**, default `Managed`). To keep the current profile and create another, select **Save as...** instead.
-6. Select **Validate**. The Workbench opens **Review & build** and shows the findings. Validation inspects the profile. It does not run anything.
+5. Select **Save**. On **Packager default**, the dialog **Profile** asks for a name (**Name for this profile**, default `Managed`). To keep the current profile and create another, select **Save as** instead.
+6. Select **Validate**. The Workbench opens **Review and build** and shows the findings. Validation inspects the profile. It does not run anything.
 7. Select **Stage**. The Workbench closes and the App Packager page runs the stage.
-8. Open the Workbench again. Choose the new build in **Build**. A sealed build exists only after a **Stage** that you start in the Workbench. A **Stage** that you start with the button on the App Packager page creates no sealed build, and **Build** then shows `No sealed builds`.
-9. Under **Publish to:**, select **ConfigMgr**, **Intune** or **WSUS**. The publish uses the build that **Build** shows.
+8. Open the Workbench again. Choose the new build in **Build**. A sealed build exists only after a **Stage** that you start in the Workbench. A **Stage** that you start on the App Packager page creates no sealed build, and **Build** then shows `No sealed builds`.
+9. Select **Review publish**. It publishes the build that **Build** shows to the systems in Settings, Systems in Use. The publish takes that sealed build and does not stage. The Workbench closes. The **Review publish** window opens with this one application and the version of that build. Select **Publish 1 application**. See [Review publish](stage-and-publish.md#review-publish). The review also opens when WSUS is the only system in use. The context strip at the top of the Workbench shows the site and its SMS Provider.
 
 If you have unsaved edits when you start a run, the app asks `Save the profile before this run? A run uses the saved profile revision.` Select **Save**, **Discard** or **Cancel**.
 
-If a finding of severity Blocking applies to the target, the dialog **Blocked** opens and the run does not start. If **Build** shows `No sealed builds` when you select a publish button, the dialog shows `No sealed build exists for this profile. Stage it first; Package consumes an exact build id, not the newest manifest on disk.`
+A save before the run keeps the build that you chose. When the saved profile does not have that build, for example after a save as a new profile, a message says that nothing was published.
+
+If a finding of severity Blocking applies to the run, the dialog **Blocked** opens and the run does not start. A Blocking finding that is only about Intune stops a publish to Intune without ConfigMgr. With ConfigMgr in the same publish, `DETECT-INTUNE-COMPOUND` also stops the run, and `VARIANT-INTUNE` stops it unless the sealed build holds the deployment types. A **Stage** with ConfigMgr in its target does not stop for an Intune finding. If **Build** shows `No sealed builds` when you select **Review publish**, the dialog shows `No sealed build exists for this profile. Stage it first. A publish takes an exact build id, not the newest manifest on disk.`
 
 ![The Application section of the Workbench](../images/core-workbench-application.png)
 
@@ -46,37 +48,47 @@ If a finding of severity Blocking applies to the target, the dialog **Blocked** 
 | Control | Function |
 |---|---|
 | **Application** | Application to edit. You can type to search. |
-| **Open definition...** | Opens the dialog **Open definition**. The list shows **Name**, **Publisher** and **Source** of each definition. The box **Filter by name or publisher** and the list of sources narrow the rows. The sources are `All sources`, `Local file` (made by [Add from file](add-from-file.md)), `Shipped` (included with the app) and `From web` (made by [Add from web](add-app.md)). **Open** (or a double-click) opens the definition. |
+| **Open definition** | Opens the dialog **Open definition**. The list shows **Name**, **Publisher** and **Source** of each definition. The box **Filter by name or publisher** and the list of sources narrow the rows. The sources are `All sources`, `Local file` (made by [Add from file](add-from-file.md)), `Shipped` (included with the app) and `From web` (made by [Add from web](add-app.md)). **Open** (or a double-click) opens the definition. |
 | **Profile** | Profile to edit. One profile is active for each application. |
 | **Rename** | Renames the selected custom profile. The packager default cannot be renamed. |
 | **Bundle** | Menu with **Export bundle...** and **Import bundle...**. |
 | **Build** | Sealed builds of the application and profile. A publish uses the selected build. |
-| `Content build`, `ConfigMgr`, `Intune` chips | Result of the last **Validate**: `Ready`, `Needs review`, `Unsupported` or `Not validated`. An Intune finding never changes the other two chips. |
+| **Details** | Shows in a narrow window only. It shows the side panel in place of the editor. Select a section to return to the editor. |
+| Validation line | Shows while the side panel is closed: the three validation results in one line. The line that says whether the profile has unsaved changes shows with it. |
 | **Use defaults** | Clears every override in the profile. The dialog **Use Defaults** asks first. Saved builds stay. |
-| **Save**, **Save as...** | Writes the profile. The message reads `Saved "<name>" at revision <n>. Existing builds are now stale relative to this profile; nothing was deployed.` |
+| **Save**, **Save as** | Writes the profile. The message reads `Saved "<name>" at revision <n>. Existing builds are now stale relative to this profile; nothing was deployed.` |
 | **Validate** | Shows the findings. |
 | **Stage** | Stages the application with the saved profile. |
-| **Publish to:** **ConfigMgr**, **Intune**, **WSUS** | Publishes the selected build. The tooltip of a disabled button names the missing setting. |
+| **Review publish** | Publishes the selected build to the systems in Settings, Systems in Use, after the publish review. It is disabled when no system is in use or a system in use is not ready. The tooltip gives the reason. |
 
 When the Workbench opens, it can find unsaved changes from an earlier session. The dialog **Recover Draft** asks `Unsaved changes to "<name>" were found from an earlier session. Recover them?`
 
+## The side panel
+
+The panel at the right of the editor has two parts, then the line that says whether the profile has unsaved changes. A wide window shows it. In a narrower window, select **Details** in the footer.
+
+| Part | Content |
+|---|---|
+| **Identity and source** | **Stable identity** and **Source provenance** of the application. |
+| **Validation** | The result of the last **Validate** for `Content build`, `ConfigMgr` and `Intune`: `Ready`, `Needs review` or `Unsupported`. Before a validation, each reads `not validated`. An Intune finding never changes the other two results. WSUS has no result. |
+
 ## Sections
 
-The sections **Install & uninstall**, **Detection** and **Timing & execution** have a **Reset section** button. It returns the section to the inherited values.
+The sections **Install and uninstall**, **Detection** and **Timing and execution** have a **Reset section** button. It returns the section to the inherited values.
 
 ### Application
 
-Fields: **Display name**, **Publisher**, **Description**, **Application title**, **Profile name**, **Stable identity**, **Source provenance**, **Icon**.
+Fields: **Display name**, **Publisher**, **Description**, **Application title**, **Profile name**, **Icon**. **Stable identity** and **Source provenance** are in the side panel.
 
 - **Application title** offers `Packager default`, `Include version` and `No version`. A title with the version creates one ConfigMgr application for each release. A title without the version updates the same application.
-- **Icon** has **Choose file...**, **Reset** and **Remove**. **Remove** publishes no icon.
+- **Icon** has **Choose file**, **Reset** and **Remove**. **Remove** publishes no icon.
 - The displayed title is separate from the stable identity. Renaming a profile never renames an existing site application. The output folder keeps the packager name.
 - For a bring-your-own application, the list **Installer source** and the button **Replace installer...** appear. **Replace installer...** takes an `.msi` or an `.exe` file. The dialog `Replace Installer` says: "A replacement installer must be an .msi or an .exe file. Add other installer types with Add from file." See [Bring your own installer](bring-your-own-installer.md).
 - A definition from [Add from file](add-from-file.md) is not a bring-your-own application. It has no **Installer source** list. To use another installer file, add the file again with **Add from file**.
 
-### Install & uninstall
+### Install and uninstall
 
-![The Install & uninstall section](../images/core-workbench-install.png)
+![The Install and uninstall section](../images/core-workbench-install.png)
 
 - **Editing** selects `Install` or `Uninstall`. The two are set apart.
 - **Mode** offers `Generated`, `Extend generated` and `Custom`.
@@ -103,9 +115,9 @@ Fields: **Display name**, **Publisher**, **Description**, **Application title**,
 - For `PowerShell`, the box holds the script. Intune reads the result from the script. Exit code 0 plus output on STDOUT means installed. Output on STDERR is a negative result. Exit 0 with no output means not installed.
 - The check box **Allow Intune to publish this rule as a converted detection script** is off by default. A native clause without an Intune mapping stays blocked until you select it.
 
-### Requirements & variants
+### Requirements and variants
 
-![The Requirements & variants section](../images/core-workbench-requirements.png)
+![The Requirements and variants section](../images/core-workbench-requirements.png)
 
 - **Requirement operations** list: columns **Operation**, **Rule id**, **Rule**, **Value**, **Applies to**. Choose a condition in the list above the grid and select **Add**, **Replace** or **Remove**. The conditions `min-disk-space` (free disk space in MB), `min-memory` (memory in MB) and `min-os-build` (lowest operating system build) take a whole number as the value and mean at least that value. The columns **Free disk space (MB)**, **Memory (MB)** and **OS build (minimum)** of Settings, Application Settings write the same operations.
 - **Variant split** stages one application with several deployment types. The list offers `None` and the splits that the packager declares.
@@ -113,9 +125,9 @@ Fields: **Display name**, **Publisher**, **Description**, **Application title**,
 - **Variant overrides** list: **Variant**, **Install command**, **Detection**, **Estimated**, **Maximum**.
 - **Site condition names**: **CPU architecture condition**, **OS language condition**, **VPN condition**, **VPN adapter patterns**. These names are shared by every application. The app saves them when a field loses focus. The OS language condition must already exist on the site.
 
-### Timing & execution
+### Timing and execution
 
-![The Timing & execution section](../images/core-workbench-timing.png)
+![The Timing and execution section](../images/core-workbench-timing.png)
 
 - **Use default estimated install duration** and **Use default maximum runtime** inherit the Settings values. Clear a check box to enter minutes.
 - ConfigMgr receives both values on the deployment type. The Intune publisher sends neither.
@@ -128,9 +140,9 @@ Fields: **Display name**, **Publisher**, **Description**, **Application title**,
 - **Custom source files** list: **Source**, **Destination**, **Size**, **SHA-256**, **Linked**. Buttons: **Add file...**, **Add folder...**, **Replace...**, **Remove**.
 - A bundled file travels inside the package content. It reaches the endpoint only when the install script copies it. Destinations are relative to the content root. A destination that leaves the content root is a Blocking finding.
 
-### Review & build
+### Review and build
 
-![The Review & build section](../images/core-workbench-review.png)
+![The Review and build section](../images/core-workbench-review.png)
 
 - **Default versus custom** lists each field that differs: **Field**, **Default**, **Custom**.
 - **Compatibility findings** lists **Severity** (`Blocking`, `Review`, `Info`), **Code** and **Message**.
@@ -176,7 +188,7 @@ The Workbench data folder is `%LOCALAPPDATA%\AppPackager\Workbench`. It holds `a
 ## Limits
 
 - A run from the Workbench closes the Workbench window. The work then runs in the main window.
-- The lab validated that hooks and custom script text reach the client, and that a publish from the footer creates the application.
+- The lab validated that hooks and custom script text reach the client, and that a publish from the footer creates the application. That check used an earlier footer with one button for each system.
 - Intune publishing is tested against simulated Graph responses only.
 - **Effective command**, the inherited detection rule and the **Resolved plan** can show `(needs staging)` after a Workbench **Stage** that sealed a build. The sealed build is real. Choose it in **Build** to publish it.
 - The Workbench is a window that stops the main window while it is open.

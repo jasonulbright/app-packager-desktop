@@ -16,7 +16,7 @@ None.
 
 ## Terms
 
-**Application (ConfigMgr).** The object that App Packager Desktop creates in ConfigMgr when you select **Publish to ConfigMgr**. It has deployment types.
+**Application (ConfigMgr).** The object that App Packager Desktop creates in ConfigMgr when you publish to ConfigMgr. It has deployment types.
 
 **ARP.** Add/Remove Programs. A definition names its ARP entry with the field `ArpName`. Discover unmanaged software uses this entry to match an application.
 
@@ -26,7 +26,7 @@ None.
 
 **Bring your own (BYO).** An application that has numbered installer revisions and no download script. **Save as Application** in the older **Installer drop** dialog creates it. [Add from file](../core/add-from-file.md) saves a definition instead.
 
-**Build.** The record of one stage run of an application and profile. The **Review & build** section of the Workbench lists earlier builds as **Prior builds**.
+**Build.** The record of one stage run of an application and profile. The **Review and build** section of the Workbench lists earlier builds as **Prior builds**.
 
 **Cadence.** The number of days that a version check stays fresh in One Click. **Default cadence (days)** in **Settings** sets the default.
 
@@ -38,7 +38,7 @@ None.
 
 **Configuration item (CI).** A ConfigMgr object that holds one or more settings. A baseline groups configuration items.
 
-**Content Prep Tool.** The Microsoft Win32 Content Prep Tool, `IntuneWinAppUtil.exe`. It builds the `.intunewin` file. **Settings**, **Detected Tools** shows if it is on this computer.
+**Content Prep Tool.** The Microsoft Win32 Content Prep Tool, `IntuneWinAppUtil.exe`. It builds the `.intunewin` file. **Settings**, **Tools** shows if it is on this computer.
 
 **CPE.** A product name for the CVE lookup. A definition names its product with the field `Cpe`.
 
@@ -52,7 +52,7 @@ None.
 
 **Deployment type.** A part of a ConfigMgr application. App Packager Desktop creates the deployment types when it publishes to ConfigMgr.
 
-**Destination.** A system that receives a published application: ConfigMgr, WSUS or Intune. **Default destinations** in **One Click Settings** sets the destinations of a tracked application.
+**Destination.** A system that receives a published application: ConfigMgr, WSUS or Intune. **Default destinations** on the **One Click** page of Settings sets the destinations of a tracked application.
 
 **Distribution point (DP).** A ConfigMgr server that holds content for clients. The DP Content Manager page lists distribution points and their content.
 
@@ -72,7 +72,7 @@ None.
 
 **NVD.** The NIST National Vulnerability Database. The CVE lookup asks the NVD API first. **NVD API key** in **Settings** is optional.
 
-**One Click.** A run that checks the applications that you track, then stages and publishes each application that has a new version. After you select **Run**, One Click asks no more questions. See [One Click](../core/one-click.md).
+**One Click.** A run that checks the applications that you track, then stages and publishes each application that has a new version. After you start the run, One Click asks no more questions. See [One Click](../core/one-click.md).
 
 **Packager.** One row of the **App Packager** grid. A packager is a JSON definition (badge `JSON`) or a PS1 packager script (badge `PS1`).
 
@@ -86,11 +86,11 @@ None.
 
 **Ring.** One step of a Rings plan. A ring names a device collection, a purpose, and the offsets for the available time and the deadline. A plan has 1 to 100 rings.
 
-**Run (rings).** A run turns one object and one ring plan into ordinary deployments, one for each ring. A run file keeps the sequence.
+**Run (rings).** A run turns one object and one ring plan into ordinary deployments, one for each ring. A run file keeps the sequence. It also records the site, and only that site can change the run.
 
-**Site code.** The three-character code of a ConfigMgr site. **Site Code** in **Settings** sets it.
+**Site code.** The three-character code of a ConfigMgr site. **Site code** in **Settings** sets it.
 
-**SMS Provider.** The ConfigMgr server role that the application connects to. **Site Server / SMS Provider Host** in **Settings** names the host.
+**SMS Provider.** The ConfigMgr server role that the application connects to. **SMS Provider host** in **Settings** names the host.
 
 **Stage.** Download the installer, check it, and write the content and the install scripts to the staging folder. The folder is `<Download Root>\<application name without spaces>-<architecture>\<version>`.
 
@@ -98,7 +98,7 @@ None.
 
 **Workbench.** The Workbench. It is the editor for one application, with profiles, bundles and builds. See [Workbench](../core/workbench.md).
 
-**WSUS.** Windows Server Update Services. **Publish to WSUS** publishes an installer as a locally published update.
+**WSUS.** Windows Server Update Services. A publish to WSUS publishes an installer as a locally published update.
 
 **`.intunewin`.** The package file that the Content Prep Tool builds for a Win32 app in Intune.
 

@@ -98,7 +98,7 @@ public sealed class SiteFooterTests
         Assert.Equal("Normal", (string?)footer.Attribute("FontStyle"));
         // The color is a theme brush, so the two themes differ only in color.
         Assert.StartsWith("{DynamicResource ", (string?)footer.Attribute("Foreground"));
-        // The footer is the last row of the window grid.
+        // The footer is the last row of the window grid: title bar, navigation (with the context strip at its top), status bar.
         var row = (string?)footer.Ancestors(Presentation + "Border").First().Attribute("Grid.Row");
         Assert.Equal("2", row);
     }

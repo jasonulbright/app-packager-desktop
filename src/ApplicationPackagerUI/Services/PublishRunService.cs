@@ -37,17 +37,60 @@ public sealed class PublishRunService(PackagerExecutionService executionService,
         PublishRowOutcome.For(target, exitCode, intune: exitCode == 0 ? IntuneRunOutcome.Published("", "") : null).Status;
 
     /// <summary>
+    /// True when a publish of the row must stage it first. A sealed Workbench build and a row with a staged manifest of its own are
+    /// staged. A PS1 packager reports its stage only from its own run, so a publish always stages it, as One Click does.
+    /// </summary>
+    public bool NeedsStage(PackagerInfo p, RunSnapshot? workbenchSnapshot) =>
+        workbenchSnapshot is null && p.StagedManifestPath is null
+        && (executionService.ExistingStageManifest(p) is not { } manifest || !executionService.StageFitsArchitectureSplit(p, manifest));
+
+    /// <summary>
+    /// The stage that a publish to <paramref name="target"/> makes for a row that has none. Failure is null when the publish can go on, and
+    /// else the reason why nothing of the row may be published: the stage failed, or it staged another version than the review showed.
+    /// A cancelled run throws.
+    /// </summary>
+    public async Task<(PackagerExecutionResult Stage, string? Failure)> StageForPublishAsync(PackagerInfo p, string target,
+        string? reviewedVersion, Dictionary<string, string>? settingsValues, Action<string> log, CancellationToken ct)
+    {
+        PackagerExecutionResult stage;
+        try
+        {
+            stage = await executionService.StageAsync(p, line => log($"  {line}"), ct, settingsValues, null, target);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException && !(ex is OperationCanceledException && ct.IsCancellationRequested))
+        {
+            stage = new PackagerExecutionResult { ExitCode = 1, StdErr = ex.Message };
+        }
+        // A cancelled stage can also come back as a failed result.
+        ct.ThrowIfCancellationRequested();
+        if (stage.ExitCode != 0)
+        {
+            var reason = stage.StdErr.Trim();
+            return (stage, reason.Length > 0 ? reason : $"The stage ended with exit code {stage.ExitCode}.");
+        }
+        return (stage, executionService.ReviewedStageRefusal(p, stage, null, reviewedVersion));
+    }
+
+    /// <summary>
     /// Publishes one row to WSUS. A Workbench snapshot names the sealed build the publish
     /// consumes; without one, the row's existing stage of its latest version is used, and
     /// the row is staged when it has none. A failed stage returns before the publish.
     /// </summary>
-    public async Task<WsusRowRun> PublishWsusRowAsync(PackagerInfo p, RunSnapshot? workbenchSnapshot, Action<string> log, CancellationToken ct)
+    /// <param name="reviewedVersion">The version that the publish review showed. A stage of another version is not published. Null for a run
+    /// with no review (the command line).</param>
+    /// <param name="madeStage">The stage that this run already made for the row, so it is not staged a second time.</param>
+    public async Task<WsusRowRun> PublishWsusRowAsync(PackagerInfo p, RunSnapshot? workbenchSnapshot, string? reviewedVersion,
+        Action<string> log, CancellationToken ct, PackagerExecutionResult? madeStage = null)
     {
         PackagerExecutionResult stage;
         if (workbenchSnapshot is not null)
         {
             // A Workbench publish consumes the sealed build its snapshot names.
             stage = new PackagerExecutionResult { ExitCode = 0 };
+        }
+        else if (madeStage is not null)
+        {
+            stage = madeStage;
         }
         else if (executionService.ExistingStageManifest(p) is { } existing)
         {
@@ -62,8 +105,12 @@ public sealed class PublishRunService(PackagerExecutionService executionService,
             if (stage.ExitCode != 0) return new WsusRowRun(stage, null, null);
         }
 
-        p.Status = "Publishing to WSUS...";
-        var step = await executionService.PublishWsusAsync(p, stage, workbenchSnapshot, wsusPublisher, line => log($"  {line}"), ct);
+        // Compared with the stage that the publish would read, whether it was found or made just now.
+        var refusal = executionService.ReviewedStageRefusal(p, stage, workbenchSnapshot, reviewedVersion);
+        if (refusal is null) p.Status = "Publishing to WSUS...";
+        var step = refusal is not null
+            ? new WsusStepResult(WsusStepStatus.Failed, refusal, [], [])
+            : await executionService.PublishWsusAsync(p, stage, workbenchSnapshot, wsusPublisher, line => log($"  {line}"), ct);
         var outcome = PublishRowOutcome.For(PublishRunTargets.WsusOnly, 0, wsus: step);
         p.Status = outcome.Status;
         p.StatusDetail = outcome.Detail.Length > 0 ? outcome.Detail : null;

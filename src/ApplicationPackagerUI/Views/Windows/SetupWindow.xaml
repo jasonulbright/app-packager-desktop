@@ -1,4 +1,4 @@
-<ui:FluentWindow
+﻿<ui:FluentWindow
     x:Class="ApplicationPackagerUI.Views.Windows.SetupWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -44,7 +44,7 @@
                 <StackPanel Visibility="{Binding CurrentStep, Converter={StaticResource StepVisibilityConverter}, ConverterParameter=1}">
                     <TextBlock Text="Welcome to App Packager Desktop" FontSize="20"
                                Foreground="{DynamicResource TextFillColorPrimaryBrush}" Margin="0,0,0,4" />
-                    <TextBlock Text="Select the systems you publish to, then fill in their settings. The App Packager page has a publish button for each system. Everything here can be changed later in Settings."
+                    <TextBlock Text="Select the systems you publish to, then fill in their settings. Review publish on the App Packager page publishes to the systems in use. Everything here can be changed later in Settings."
                                Style="{StaticResource HintText}" />
 
                     <TextBlock Text="Systems in Use" Style="{StaticResource FieldLabel}" />
@@ -75,35 +75,37 @@
                         <TextBlock Text="ConfigMgr" FontSize="14" Margin="0,0,0,8"
                                    Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
                         <TextBlock Text="Site Code" Style="{StaticResource FieldLabel}" />
-                        <ui:TextBox Text="{Binding SiteCode, UpdateSourceTrigger=PropertyChanged}"
-                                    PlaceholderText="MCM" Margin="0,0,0,12"
-                                    ToolTip="Enter the three-character site code of your ConfigMgr site." />
+                        <ui:TextBox AutomationProperties.Name="Site Code" Text="{Binding SiteCode, UpdateSourceTrigger=PropertyChanged}"
+                                    PlaceholderText="MCM" Margin="0,0,0,12" IsReadOnly="{Binding SiteCodeLocked, Mode=OneWay}"
+                                    ToolTip="Enter the three-character site code of your ConfigMgr site. When a site is active, use the site switcher at the lower right to add or change a site." />
 
                         <TextBlock Text="Site Server / SMS Provider" Style="{StaticResource FieldLabel}" />
-                        <ui:TextBox Text="{Binding ProviderMachine, UpdateSourceTrigger=PropertyChanged}"
+                        <ui:TextBox AutomationProperties.Name="Site Server / SMS Provider" Text="{Binding ProviderMachine, UpdateSourceTrigger=PropertyChanged}"
                                     PlaceholderText="Empty uses the local computer" Margin="0,0,0,12"
                                     ToolTip="Enter the name of the computer that hosts the SMS Provider. Leave it empty to use the local computer." />
 
-                        <TextBlock Text="File Share Root" Style="{StaticResource FieldLabel}" />
-                        <ui:TextBox Text="{Binding FileShareRoot, UpdateSourceTrigger=PropertyChanged}"
+                        <TextBlock Text="Content share root (UNC)" Style="{StaticResource FieldLabel}" />
+                        <ui:TextBox AutomationProperties.Name="Content share root (UNC)" Text="{Binding FileShareRoot, UpdateSourceTrigger=PropertyChanged}"
                                     PlaceholderText="\\fileserver\sccm$" Margin="0,0,0,12"
                                     ToolTip="Enter the UNC path of the content share where the app stores application content for ConfigMgr." />
-
-                        <TextBlock Text="Download Root" Style="{StaticResource FieldLabel}" />
-                        <ui:TextBox Text="{Binding DownloadRoot, UpdateSourceTrigger=PropertyChanged}" ToolTip="{Binding DownloadRoot}"
-                                    PlaceholderText="C:\temp\ap" Margin="0,0,0,12" />
                     </StackPanel>
+
+                    <!-- Every system stages installers, so this field is not part of the ConfigMgr fields. -->
+                    <TextBlock Text="Download Root" Style="{StaticResource FieldLabel}" />
+                    <ui:TextBox Text="{Binding DownloadRoot, UpdateSourceTrigger=PropertyChanged}" ToolTip="{Binding DownloadRoot}"
+                                PlaceholderText="C:\temp\ap" Margin="0,0,0,12" AutomationProperties.AutomationId="txtSetupDownloadRoot"
+                                AutomationProperties.Name="Download Root" />
 
                     <StackPanel Visibility="{Binding ShowIntuneFields, Converter={StaticResource BooleanToVisibilityConverter}}">
                         <TextBlock Text="Intune" FontSize="14" Margin="0,0,0,8"
                                    Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
                         <TextBlock Text="Tenant ID" Style="{StaticResource FieldLabel}" />
-                        <ui:TextBox Text="{Binding IntuneTenantId, UpdateSourceTrigger=PropertyChanged}"
+                        <ui:TextBox AutomationProperties.Name="Tenant ID" Text="{Binding IntuneTenantId, UpdateSourceTrigger=PropertyChanged}"
                                     PlaceholderText="contoso.onmicrosoft.com or a GUID" Margin="0,0,0,12"
                                     ToolTip="Enter the tenant ID or the primary domain of your Microsoft Entra tenant. The app uses it to sign in to Microsoft Graph." />
 
                         <TextBlock Text="Client ID" Style="{StaticResource FieldLabel}" />
-                        <ui:TextBox Text="{Binding IntuneClientId, UpdateSourceTrigger=PropertyChanged}"
+                        <ui:TextBox AutomationProperties.Name="Client ID" Text="{Binding IntuneClientId, UpdateSourceTrigger=PropertyChanged}"
                                     PlaceholderText="App registration (client) ID" Margin="0,0,0,12"
                                     ToolTip="Enter the application (client) ID of the Entra app registration that publishes to Intune." />
 
@@ -134,7 +136,7 @@
                         </StackPanel>
                     </StackPanel>
 
-                    <TextBlock Text="No system is selected. Save stores that, and the publish buttons stay disabled until a system is selected in Settings."
+                    <TextBlock Text="No system is selected. Save stores that, and Review publish stays disabled until a system is selected in Settings."
                                Style="{StaticResource HintText}"
                                Visibility="{Binding ShowNoFields, Converter={StaticResource BooleanToVisibilityConverter}}" />
                 </StackPanel>
@@ -147,13 +149,14 @@
             <DockPanel>
                 <CheckBox DockPanel.Dock="Left" Content="Don't show this again"
                           IsChecked="{Binding DontShowAgain}" VerticalAlignment="Center"
-                          ToolTip="Select to stop showing this window at startup when you select Skip. Nothing is configured." />
+                          ToolTip="Select to stop opening the setup checklist when you select Skip. Nothing is configured." />
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                     <ui:Button Content="Back" Icon="{ui:SymbolIcon ArrowLeft24}" Command="{Binding BackCommand}" Margin="0,0,8,0"
                                ToolTip="Returns to the selection of systems."
                                Visibility="{Binding CurrentStep, Converter={StaticResource StepVisibilityConverter}, ConverterParameter=2}" />
-                    <ui:Button Content="Skip" Command="{Binding SkipCommand}" Margin="0,0,8,0"
-                               ToolTip="Closes this window without saving. The window shows again at the next start unless you select Don't show this again." />
+                    <!-- Escape is Skip on both steps. With unsaved entries the window asks before it closes. -->
+                    <ui:Button Content="Skip" Command="{Binding SkipCommand}" Margin="0,0,8,0" IsCancel="True" AutomationProperties.AutomationId="btnSetupSkip"
+                               ToolTip="Closes this window without saving." />
                     <ui:Button Content="Next" Icon="{ui:SymbolIcon ArrowRight24}" Appearance="Primary" Command="{Binding NextCommand}"
                                ToolTip="Continues to the connection details of the selected systems."
                                Visibility="{Binding CurrentStep, Converter={StaticResource StepVisibilityConverter}, ConverterParameter=1}" />
@@ -163,5 +166,8 @@
                 </StackPanel>
             </DockPanel>
         </Border>
+
+        <!-- Below the title bar: a host over it takes the pointer from the close button. -->
+        <ui:ContentDialogHost x:Name="SetupDialogHost" Grid.Row="1" Grid.RowSpan="2" />
     </Grid>
 </ui:FluentWindow>

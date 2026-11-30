@@ -120,7 +120,7 @@ foreach ($theme in $Themes) {
         }
         Step 'core-site-footer' { Shot 'core-site-footer' }
 
-        # ---- The site menu (image) and the Settings values of AB1
+        # ---- The Settings values of AB1
         Open-Settings-ConfigMgr
         if ($isE2e) {
             $sql = Get-Text (Need-El 'txtDiscoverySqlServer')
@@ -129,11 +129,6 @@ foreach ($theme in $Themes) {
 
         # ---- 2. Add site CD2
         Open-SiteMenu
-        Step 'core-site-switcher-menu' {
-            $b = (Need-El 'btnSiteSwitcher').Current.BoundingRectangle
-            $scr = Get-ApdScreen
-            Shot 'core-site-switcher-menu' @([int]($scr.Width - 760), [int]($scr.Height - 400), 760, 400)
-        }
         $add = Need-Name 'Add site...' 'MenuItem' 8
         Real-Click $add
         $null = Wait-El 'txtAddSiteCode' 15
@@ -141,7 +136,8 @@ foreach ($theme in $Themes) {
         Set-ElText (Need-El 'txtAddSiteProvider') 'cm.cd2.example.com'
         Set-ElText (Need-El 'txtAddSiteLabel') 'Lab'
         Start-Sleep 1
-        Step 'core-site-add' { Shot 'core-site-add' }
+        # An invented site fails its connection test, and the notice of that stays some seconds.
+        Step 'core-site-add' { Start-Sleep -Seconds 12; Shot 'core-site-add' }
         Real-Click (Need-El 'btnAddSiteAccept')
         $footer2 = Wait-Footer 'Site CD2*'
         if ($isE2e) {
@@ -154,7 +150,7 @@ foreach ($theme in $Themes) {
             Set-ElText (Need-El 'txtDiscoverySqlServer') 'sql.cd2.example.com'
             Start-Sleep 1
             $save = Find-El $null 'btnSaveSettings' -Timeout 5
-            if (-not $save) { $save = Need-Name 'Save Settings' 'Button' 5 }
+            if (-not $save) { throw 'Settings shows no Save button' }
             Real-Click $save
             Start-Sleep 3
             $cd2Settings = Get-Content (Join-Path $data "Users\$sid\sites\CD2\settings.json") -Raw -ErrorAction SilentlyContinue
@@ -166,7 +162,7 @@ foreach ($theme in $Themes) {
             # The ring plans of CD2 do not list the plan of AB1.
             $null = Click-Nav 'Deployment Helper'; Start-Sleep 10
             Real-Click (Need-El 'tabRings'); Start-Sleep 6
-            $null = Scroll-ToId 'dgRingPlans'; $grid = Need-El 'dgRingPlans' 20
+            $null = Scroll-ToId 'dgRingPlans' -X 248; $grid = Need-El 'dgRingPlans' 20
             $names = @($grid.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition) | ForEach-Object { $_.Current.Name })
             Save-Shot (Join-Path $Run 'rings-under-CD2.png')
             $cd2Rings = @(Get-ChildItem (Join-Path (Join-Path $data "Users/$sid") "sites/CD2/deployments/rings") -Filter *.json -ErrorAction SilentlyContinue | ForEach-Object Name)
@@ -176,6 +172,24 @@ foreach ($theme in $Themes) {
         # ---- 4. Back to AB1
         Switch-To 'AB1 (cm.ab1.example.com)'
         $footer3 = Wait-Footer 'Site AB1*'
+        # The image of the site menu needs both sites, so it is made here and not before Add site.
+        # The notice of the failed connection test of the invented site must be gone before the menu opens.
+        Start-Sleep -Seconds 12
+        Step 'core-site-switcher-menu' {
+            $entry = $null
+            for ($try = 0; $try -lt 4 -and -not $entry; $try++) {
+                Start-Sleep 3
+                try { (Main-Window).SetFocus() } catch { $null = $_ }
+                Open-SiteMenu
+                $entry = Find-El $null -Name 'CD2 - Lab (cm.cd2.example.com)' -ControlType 'MenuItem' -Timeout 6
+                if (-not $entry) { Send-ApdKeys '{ESC}' }
+            }
+            if (-not $entry) { throw 'The site menu shows no entry of site CD2.' }
+            Start-Sleep 1
+            $scr = Get-ApdScreen
+            Shot 'core-site-switcher-menu' @([int]($scr.Width - 760), [int]($scr.Height - 400), 760, 400)
+            Send-ApdKeys '{ESC}'; Start-Sleep 1
+        }
         if ($isE2e) {
             Check 'e2e-12 footer shows AB1 after the switch back' ($footer3 -like 'Site AB1*cm.ab1.example.com') "footer: '$footer3'"
             Open-Settings-ConfigMgr
@@ -183,7 +197,7 @@ foreach ($theme in $Themes) {
             Check 'e2e-13 the values of AB1 return and nothing of CD2 shows' ($sql3 -eq 'sql.ab1.example.com') "value: '$sql3'"
             $null = Click-Nav 'Deployment Helper'; Start-Sleep 8
             Real-Click (Need-El 'tabRings'); Start-Sleep 5
-            $null = Scroll-ToId 'dgRingPlans'; $grid2 = Need-El 'dgRingPlans' 20
+            $null = Scroll-ToId 'dgRingPlans' -X 248; $grid2 = Need-El 'dgRingPlans' 20
             $names2 = @($grid2.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition) | ForEach-Object { $_.Current.Name })
             Save-Shot (Join-Path $Run 'rings-under-AB1.png')
             Check 'e2e-14 the ring plan folder of AB1 still holds its plan (screenshot rings-under-AB1.png)' (Test-Path (Join-Path (Join-Path $data "Users/$sid") "sites/AB1/deployments/rings/AB1-Pilot-Rings.json")) 'plan file missing'

@@ -268,7 +268,7 @@ public sealed class BuildRunner(
                     break;
                 default:
                     if (!settings.Wsus.IsConfigured)
-                        return "No WSUS server: pass --wsus-server or set the server in Settings, WSUS Publishing.";
+                        return "No WSUS server: pass --wsus-server or set the server in Settings, WSUS.";
                     try { settings.Wsus.Normalize(); }
                     catch (WsusSettingsException ex) { return ex.Message; }
                     var api = wsusProbe();
@@ -350,7 +350,7 @@ public sealed class BuildRunner(
         if (record is null)
             throw new BuildRefusal(_options.Version is null
                 ? WorkbenchBuildLauncher.NoSealedBuildMessage
-                : $"No sealed build of version '{_options.Version}' exists for this profile. Stage it first; Package consumes an exact build id, not the newest manifest on disk.");
+                : $"No sealed build of version '{_options.Version}' exists for this profile. Stage it first. A publish takes an exact build id, not the newest manifest on disk.");
 
         var buildId = WorkbenchJson.Get(record, "BuildId").Text ?? "";
         RefuseTimingOverride(buildId, record["Timing"]?.Deserialize<StageTiming>());
@@ -443,7 +443,8 @@ public sealed class BuildRunner(
         WsusRowRun run;
         try
         {
-            run = await publishRuns.PublishWsusRowAsync(row, snapshot, output.Info, ct);
+            // The command line has no publish review, so no version is compared.
+            run = await publishRuns.PublishWsusRowAsync(row, snapshot, null, output.Info, ct);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException
                                    or ArgumentException or JsonException)

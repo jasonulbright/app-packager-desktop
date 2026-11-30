@@ -13,6 +13,11 @@ public sealed class ConfigMgrNameLookupTests : IDisposable
 {
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "apkg-cmlookup-" + Guid.NewGuid().ToString("N"));
 
+    /// <summary>The site that the stand-in provider serves, and the site that its connection names; null for a connection that names none.</summary>
+    private string ServedSite { get; set; } = "TST";
+
+    private string? ConnectedSite { get; set; }
+
     public ConfigMgrNameLookupTests() => Directory.CreateDirectory(_dir);
 
     public void Dispose()
@@ -40,6 +45,11 @@ public sealed class ConfigMgrNameLookupTests : IDisposable
         var harness = Path.Combine(_dir, "harness.ps1");
         File.WriteAllText(harness, $$"""
             $global:Apps = @({{rows}})
+            function Get-CMSite {
+                param([string]$SiteCode, $ErrorAction)
+                if ($SiteCode -eq '{{ServedSite}}') { [pscustomobject]@{ SiteCode = $SiteCode } }
+            }
+            {{(ConnectedSite is null ? "" : $"function Get-PSDrive {{ param([string]$Name, $ErrorAction) [pscustomobject]@{{ Connection = [pscustomobject]@{{ NamedValueDictionary = @{{ ConnectedSiteCode = '{ConnectedSite}' }} }} }} }}")}}
             function Get-CMApplication {
                 param([string]$Name, $ErrorAction)
                 $pattern = New-Object System.Management.Automation.WildcardPattern($Name, [System.Management.Automation.WildcardOptions]::IgnoreCase)
@@ -103,6 +113,24 @@ public sealed class ConfigMgrNameLookupTests : IDisposable
         var other = Directory.CreateDirectory(Path.Combine(_dir, "cm02.example.test")).FullName;
         Assert.Equal("ERROR:SITE_DRIVE_FAILED", Lookup("Audacity", "unreachable", other, ("Audacity", "3.7.1")));
         Assert.Equal("ERROR:SITE_DRIVE_FAILED", Lookup("Audacity", "unreachable", null, ("Audacity", "3.7.1")));
+    }
+
+    [Theory]
+    [InlineData("MCM", null)]
+    [InlineData("TST", "MCM")]
+    public void ADriveWhoseProviderServesAnotherSiteFailsTheQuery(string served, string? connected)
+    {
+        (ServedSite, ConnectedSite) = (served, connected);
+
+        Assert.Equal("ERROR:SITE_CODE_MISMATCH", Lookup("Audacity", ("Audacity", "3.7.1")));
+    }
+
+    [Fact]
+    public void AConnectionThatNamesTheSiteNeedsNoSiteRead()
+    {
+        (ServedSite, ConnectedSite) = ("none", "tst");
+
+        Assert.Equal("FOUND|Audacity|3.7.1|1", Lookup("Audacity", ("Audacity", "3.7.1")));
     }
 
     [Fact]

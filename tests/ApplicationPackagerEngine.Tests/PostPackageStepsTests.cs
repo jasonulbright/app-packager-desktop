@@ -76,6 +76,7 @@ public class PostPackageStepsTests
             $env:SMS_ADMIN_UI_PATH = $env:TEMP
             function Import-Module { param($Name) }
             function Get-PSDrive { [CmdletBinding()] param($Name) return 'MCM' }
+            function Get-CMSite { [CmdletBinding()] param($SiteCode) [pscustomobject]@{ SiteCode = $SiteCode } }
             function Set-Location { param($Path) }
             function Start-CMContentDistribution {
                 [CmdletBinding()] param($ApplicationName, $DistributionPointGroupName)
@@ -138,6 +139,7 @@ public class PostPackageStepsTests
             $env:SMS_ADMIN_UI_PATH = $env:TEMP
             function Import-Module { param($Name) }
             function Get-PSDrive { [CmdletBinding()] param($Name) return 'MCM' }
+            function Get-CMSite { [CmdletBinding()] param($SiteCode) [pscustomobject]@{ SiteCode = $SiteCode } }
             function Set-Location { param($Path) }
             function Get-CMCollection {
                 [CmdletBinding()] param($CollectionType, $Name, [switch]$DisableWildcardHandling)

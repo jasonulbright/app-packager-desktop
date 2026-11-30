@@ -1,7 +1,7 @@
 {
     "Schema":  1,
     "Id":  "e1f2a3b4c5d60005",
-    "WsusSupport":  "No (DetectionNotMappable)",
+    "WsusSupport":  "No (InstallerTypeUnsupported|CustomInstall)",
     "IconSource":  "Installer",
     "Vendor":  "Microsoft",
     "Application":  "Microsoft Teams (new client)",
@@ -13,7 +13,7 @@
     "Cpe":  "cpe:2.3:a:microsoft:teams:*:*:*:*:*:*:*:*",
     "ArpName":  "none",
     "SecurityAdvisoryUrl":  "https://msrc.microsoft.com/update-guide",
-    "InstallerType":  "EXE",
+    "InstallerType":  "MSIX",
     "InstallerFramework":  "MSIX",
     "Acquisition":  {
 
@@ -25,13 +25,18 @@
                        },
     "DownloadUrl":  "https://go.microsoft.com/fwlink/?linkid=2196106",
     "InstallerFileName":  "MSTeams-x64-{version}.msix",
-    "InstallArgs":  "-p -o MSTeams-x64.msix",
-    "UninstallArgs":  "-x",
+    "ExtraFiles":  [
+                       {
+                           "Kind":  "Bootstrapper",
+                           "DownloadUrl":  "https://go.microsoft.com/fwlink/?linkid=2243204",
+                           "FileName":  "teamsbootstrapper.exe",
+                           "RequiredSigner":  "Microsoft Corporation",
+                           "InstallArguments":  [ "-p", "-o", "{PackagePath}" ],
+                           "UninstallArguments":  [ "-x" ]
+                       }
+                   ],
     "Detection":  {
-                      "Type":  "File",
-                      "FilePath":  "C:\\Program Files\\WindowsApps",
-                      "FileName":  "ms-teams.exe",
-                      "PropertyType":  "Existence",
+                      "Type":  "Script",
                       "Is64Bit":  true
                   },
     "RunningProcess":  [

@@ -17,15 +17,15 @@ public sealed class InstallerIdentificationService
 
     /// <summary>
     /// Identifies the installer framework for a given installer file.
-    /// If the definition already has InstallerFramework set, returns that.
-    /// Otherwise, inspects the file to determine the framework.
+    /// If the definition already has InstallerFramework set, returns that, unless
+    /// the file cannot be what it names. Otherwise, inspects the file to determine
+    /// the framework.
     /// </summary>
     public async Task<string> IdentifyAsync(string installerPath, string? knownFramework = null, CancellationToken ct = default)
     {
-        if (!string.IsNullOrEmpty(knownFramework) && knownFramework != "Unknown")
-            return knownFramework;
-
         var ext = Path.GetExtension(installerPath).ToLowerInvariant();
+        if (!string.IsNullOrEmpty(knownFramework) && knownFramework != "Unknown" && CanBe(knownFramework, ext))
+            return knownFramework;
 
         return ext switch
         {
@@ -36,6 +36,17 @@ public sealed class InstallerIdentificationService
             _ => "Unknown"
         };
     }
+
+    /// <summary>
+    /// False for a framework that names a package format the file does not have: reading MSI tables from an EXE, or a package
+    /// manifest from a file that is no package, ends the stage with an error. A definition of a user can name one.
+    /// </summary>
+    private static bool CanBe(string framework, string extension) => framework switch
+    {
+        "NativeMSI" => extension is ".msi" or ".msp",
+        "MSIX" => extension is ".msix" or ".appx" or ".msixbundle" or ".appxbundle",
+        _ => true
+    };
 
     /// <summary>
     /// Extracts detection-relevant metadata from an installer based on its framework.

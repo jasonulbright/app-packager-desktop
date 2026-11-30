@@ -115,6 +115,46 @@ public sealed class SidebarWindowTests
         });
     }
 
+    /// <summary>While the window of an entry is open, the sidebar marks that entry and not the page behind it; afterwards the page is marked again.</summary>
+    [Fact]
+    public void AnOpenWindowEntryTakesTheMarkOfThePageAndGivesItBack()
+    {
+        WithSidebar(h =>
+        {
+            h.Navigation.Navigate(typeof(AddAppPage));
+            StaTestHelper.Flush();
+            NavigationViewItem[] Items() => h.Navigation.MenuItems.OfType<NavigationViewItem>().ToArray();
+            string[] Marked() => Items().Where(i => i.IsActive || ApplicationPackagerUI.Controls.Mock.Mk.GetIsCurrent(i)).Select(i => (string)i.Tag).ToArray();
+            var before = Marked();
+            Assert.Equal(["b"], before);
+
+            using (h.Presenter.MarkOpen("w"))
+            {
+                Assert.Equal(["w"], Marked());
+                Assert.True(ApplicationPackagerUI.Controls.Mock.Mk.GetIsCurrent(h.Presenter.ItemFor("w")));
+            }
+            Assert.Equal(before, Marked());
+
+            // A window that opens another page before it closes leaves that page marked, and only that one.
+            using (h.Presenter.MarkOpen("w"))
+            {
+                h.Navigation.Navigate(typeof(PackagesPage));
+                StaTestHelper.Flush();
+            }
+            var after = Marked();
+            Assert.Single(after);
+            Assert.NotEqual(before, after);
+            h.Navigation.Navigate(typeof(AddAppPage));
+            StaTestHelper.Flush();
+            Assert.Equal(before, Marked());
+
+            // A hidden entry is not marked, and the page keeps its mark.
+            h.Service.Hide("w");
+            using (h.Presenter.MarkOpen("w")) Assert.Equal(before, Marked());
+            Assert.Equal(before, Marked());
+        });
+    }
+
     [Fact]
     public void PackagesStaysTheFirstItemAndTheStartPageWhateverTheSavedLayout()
     {

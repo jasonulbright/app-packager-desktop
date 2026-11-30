@@ -414,6 +414,12 @@ public sealed class WrapperGeneratorService
             install.Add("if ($sig.SignerCertificate.Thumbprint -ne $expected) { Write-Error \"MSIX signed by unexpected cert (got $($sig.SignerCertificate.Thumbprint), expected $expected)\"; Exit-Wrapper 3 }");
         }
 
+        if (extras?.Bootstrapper is { } setup)
+        {
+            WriteBootstrapperWrappers(outputPath, install, setup, uninstallCommand);
+            return;
+        }
+
         // The AppX cmdlets report most failures as non-terminating errors; without
         // -ErrorAction Stop the wrapper would reach Exit-Wrapper 0 after a failed install.
         if (provisioned && extras is { IsEmpty: false })
@@ -426,20 +432,7 @@ public sealed class WrapperGeneratorService
 
         if (!string.IsNullOrWhiteSpace(uninstallCommand))
         {
-            WriteWrappers(outputPath,
-                string.Join("\r\n", install),
-                string.Join("\r\n",
-                    ExitHelper,
-                    "$ErrorActionPreference = 'Stop'",
-                    "try {",
-                    "    " + uninstallCommand.Trim(),
-                    // A native command that fails sets $LASTEXITCODE and raises no error.
-                    "    if ($LASTEXITCODE) { Exit-Wrapper $LASTEXITCODE }",
-                    "} catch {",
-                    "    [Console]::Error.WriteLine('The uninstall command failed: ' + $_.Exception.Message)",
-                    "    Exit-Wrapper 1",
-                    "}",
-                    "Exit-Wrapper 0"));
+            WriteWrappers(outputPath, string.Join("\r\n", install), OwnUninstall(uninstallCommand));
             return;
         }
 
@@ -818,6 +811,68 @@ public sealed class WrapperGeneratorService
     /// </summary>
     private static string FormatPsArgs(IEnumerable<string> tokens, Func<string, string?>? expression = null) =>
         string.Join(", ", tokens.Select(t => expression?.Invoke(t) ?? $"'{EscapePsLiteral(t)}'"));
+
+    /// <summary>The uninstall script of a definition that names its own uninstall command.</summary>
+    private static string OwnUninstall(string uninstallCommand) => string.Join("\r\n",
+        ExitHelper,
+        "$ErrorActionPreference = 'Stop'",
+        "try {",
+        "    " + uninstallCommand.Trim(),
+        // A native command that fails sets $LASTEXITCODE and raises no error.
+        "    if ($LASTEXITCODE) { Exit-Wrapper $LASTEXITCODE }",
+        "} catch {",
+        "    [Console]::Error.WriteLine('The uninstall command failed: ' + $_.Exception.Message)",
+        "    Exit-Wrapper 1",
+        "}",
+        "Exit-Wrapper 0");
+
+    /// <summary>
+    /// The wrappers of a package that the vendor's bootstrapper installs. <paramref name="install"/> holds the lines that already check
+    /// the package. The bootstrapper takes the full path of the package, and its exit code is the result.
+    /// </summary>
+    private void WriteBootstrapperWrappers(string outputPath, List<string> install, MsixBootstrapper setup, string? uninstallCommand)
+    {
+        var file = EscapePsLiteral(setup.FileName);
+        string[] Locate() =>
+        [
+            $"$setupPath = Join-Path $PSScriptRoot '{file}'",
+            "if (-not (Test-Path -LiteralPath $setupPath)) { [Console]::Error.WriteLine(\"Bootstrapper not found: $setupPath\"); Exit-Wrapper 1 }",
+            "$setupSignature = Get-AuthenticodeSignature -LiteralPath $setupPath",
+            "if ($setupSignature.Status -ne 'Valid') { [Console]::Error.WriteLine(\"Bootstrapper signature not valid: $($setupSignature.Status)\"); Exit-Wrapper 2 }",
+            // One line for each attribute of the name, so text inside another attribute cannot pass for the organization. A value
+            // that holds a comma or another separator is written in quotes.
+            $"$signer = '{EscapePsLiteral(setup.RequiredSigner)}'",
+            "$attributes = @($setupSignature.SignerCertificate.SubjectName.Format($true) -split \"`r?`n\")",
+            "if (-not ($attributes -eq \"O=$signer\" -or $attributes -eq ('O=\"' + $signer + '\"'))) { [Console]::Error.WriteLine(\"Bootstrapper signed by another organization: $($setupSignature.SignerCertificate.Subject)\"); Exit-Wrapper 3 }"
+        ];
+        // An argument that holds the package path is quoted, because the path can hold spaces.
+        // Start-Process joins the list with spaces and adds no quotes, so an argument that holds a space or the path brings its own.
+        // Backslashes before the closing quote are doubled, or the last one would make the quote part of the argument.
+        static string BeforeQuote(string text) => text + new string('\\', text.Length - text.TrimEnd('\\').Length);
+        string Argument(string value)
+        {
+            if (value.Contains(ExtraFileService.PackagePathToken, StringComparison.Ordinal))
+            {
+                var parts = value.Split(ExtraFileService.PackagePathToken);
+                parts[^1] = BeforeQuote(parts[^1]);
+                return "('\"' + " + string.Join(" + $msixPath + ", parts.Select(p => "'" + EscapePsLiteral(p) + "'")) + " + '\"')";
+            }
+            return "'" + EscapePsLiteral(value.Any(char.IsWhiteSpace) && !value.Contains('"') ? "\"" + BeforeQuote(value) + "\"" : value) + "'";
+        }
+        string[] Run(IReadOnlyList<string> arguments) =>
+        [
+            $"$proc = Start-Process -FilePath $setupPath -ArgumentList @({string.Join(", ", arguments.Select(Argument))}) -Wait -PassThru -NoNewWindow",
+            "if (-not $proc) { Exit-Wrapper 1 }",
+            "Exit-Wrapper $proc.ExitCode"
+        ];
+
+        install.AddRange(Locate());
+        install.AddRange(Run(setup.InstallArguments));
+        var uninstall = string.IsNullOrWhiteSpace(uninstallCommand)
+            ? string.Join("\r\n", [ExitHelper, .. Locate(), .. Run(setup.UninstallArguments)])
+            : OwnUninstall(uninstallCommand);
+        WriteWrappers(outputPath, string.Join("\r\n", install), uninstall);
+    }
 
     private const string ExitHelper =
         "function Exit-Wrapper([int]$code) { $code | Out-File (Join-Path $PSScriptRoot 'exitcode.txt') -NoNewline; exit $code }";

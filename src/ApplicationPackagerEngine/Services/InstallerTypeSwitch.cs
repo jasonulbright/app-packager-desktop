@@ -26,7 +26,8 @@ public static class InstallerTypeSwitch
     /// <summary>The default type first, then the declared others; empty when the definition declares no other type.</summary>
     public static IReadOnlyList<string> Choices(AppDefinition def)
     {
-        if (def.InstallerTypeOverrides is not { Count: > 0 }) return [];
+        // A vendor feed cannot carry another installer type: the import never showed what it changes. A stored one offers no switch.
+        if (def.InstallerTypeOverrides is not { Count: > 0 } || def.SourceOrigin == Models.Workbench.ApplicationOrigin.Imported) return [];
         var own = Normalize(def.InstallerType);
         if (own is null) return [];
         var list = new List<string> { own };

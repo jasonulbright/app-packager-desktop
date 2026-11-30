@@ -48,7 +48,7 @@ public sealed class WorkbenchBuildLauncher(
     INavigationService navigationService) : IWorkbenchBuildLauncher
 {
     public const string NoSealedBuildMessage =
-        "No sealed build exists for this profile. Stage it first; Package consumes an exact build id, not the newest manifest on disk.";
+        "No sealed build exists for this profile. Stage it first. A publish takes an exact build id, not the newest manifest on disk.";
 
     public WorkbenchLaunchRefusal? Launch(WorkbenchBuildRequest request, Action beforeRun)
     {

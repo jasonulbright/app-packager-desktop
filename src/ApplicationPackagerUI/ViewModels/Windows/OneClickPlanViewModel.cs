@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.IO;
 using ApplicationPackagerEngine.Models;
 using ApplicationPackagerEngine.Services.OneClick;
@@ -27,6 +27,14 @@ public sealed record OneClickPlanContext
     public bool Force { get; init; }
     public string OnExisting { get; init; } = OneClickOnExisting.Skip;
     public string Comment { get; init; } = "";
+    /// <summary>"ConfigMgr site MCM"; empty when no site is set.</summary>
+    public string SiteText { get; init; } = "";
+    /// <summary>The site and provider that the plan was made for, as <see cref="CurrentSite"/> writes them.</summary>
+    public string PlannedSite { get; init; } = "";
+    /// <summary>The site and provider that the settings name now; null when the caller does not follow them.</summary>
+    public Func<string>? CurrentSite { get; init; }
+    /// <summary>"In use: ConfigMgr. Not in use: Intune, WSUS."</summary>
+    public string SystemsText { get; init; } = "";
     public required string ReportFolder { get; init; }
     public Func<DateTime> Clock { get; init; } = () => DateTime.Now;
     public string Operator { get; init; } = $"{Environment.UserDomainName}\\{Environment.UserName}";
@@ -34,6 +42,8 @@ public sealed record OneClickPlanContext
     /// <summary>Asks for missing local installer folders before Run; returns the rows that keep one.</summary>
     public Func<IReadOnlyList<PackagerInfo>, IReadOnlyList<PackagerInfo>>? ConfirmLocalSources { get; init; }
     public Action<string>? Log { get; init; }
+    /// <summary>True when the effective supersedence mode of the application is on; null when the caller does not say.</summary>
+    public Func<PackagerInfo, bool>? Supersedes { get; init; }
 }
 
 /// <summary>
@@ -44,7 +54,7 @@ public sealed record OneClickPlanContext
 public partial class OneClickPlanViewModel : ObservableObject
 {
     public const string HintText =
-        "Include and the destination boxes apply to this run only; One Click Settings holds the saved values. Run asks nothing after it starts.";
+        "Include and the destination boxes apply to this run only; Settings, One Click holds the saved values. Run asks nothing after it starts.";
 
     private readonly OneClickPlanContext _context;
     private readonly IOneClickRunner _runner;
@@ -68,7 +78,134 @@ public partial class OneClickPlanViewModel : ObservableObject
     [ObservableProperty] private bool _showResultIntune;
     [ObservableProperty] private string _reportPath = "";
 
+    // How the planner ends the reason of a row that was checked too short a time ago.
+    private const string CadenceReasonEnd = "-day cadence";
+
+    public const string SiteChangedText =
+        "The ConfigMgr site or its provider changed after this plan was made. Nothing was run. Close this window and select One Click again.";
+
     public string Action => _context.Action;
+
+    /// <summary>The comment that the run writes to each published application.</summary>
+    [ObservableProperty] private string _comment = "";
+
+    /// <summary>
+    /// True when a run that publishes opened with a comment: the window then shows it, so no old comment is published unseen.
+    /// </summary>
+    public bool ShowsComment { get; private set; }
+
+    /// <summary>
+    /// What the run risks, as text: first each distribution, deployment or approval, then the saved setting that overwrites without a question
+    /// and the supersedence question that can open during the run. Empty for a run with none of these.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowsHint))]
+    private string _riskText = "";
+
+    /// <summary>The tooltip of the risk text: each application with supersedence on, where the text gives only their count; else null.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasSupersededNames))]
+    private string? _riskDetail;
+
+    /// <summary>The names of the applications with supersedence on, where the risk text gives only their count; else empty.</summary>
+    [ObservableProperty] private string _supersededNames = "";
+
+    /// <summary>True after the operator opened that list of names.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SupersededNamesButtonText))]
+    private bool _showsSupersededNames;
+
+    public bool HasSupersededNames => RiskDetail is not null;
+
+    public string SupersededNamesButtonText => ShowsSupersededNames ? "Hide the application names" : "Show the application names";
+
+    [RelayCommand]
+    private void ToggleSupersededNames() => ShowsSupersededNames = !ShowsSupersededNames;
+
+    /// <summary>The most application names that the risk text spells out; a longer list gives its count.</summary>
+    public const int MostNamedApplications = 3;
+
+    /// <summary>The general note of a run that publishes; a warning takes its place.</summary>
+    public bool ShowsHint => IsPublishRun && RiskText.Length == 0;
+
+    /// <summary>The state of a run or of the written plan: "Nothing to run.", "Complete: …". Empty before Plan only or Run.</summary>
+    [ObservableProperty] private string _statusLine = "";
+
+    private string Risks(IReadOnlyList<OneClickPlanRow> included)
+    {
+        RiskDetail = null;
+        SupersededNames = "";
+        if (!IsPublishRun) return "";
+        var lines = new List<string>();
+        if (new[] { "distribute to ", "deploy to ", "approved for group " }.Any(w => ScopeText.Contains(w, StringComparison.Ordinal)))
+            lines.Add(ScopeText);
+        if (OneClickOnExisting.Normalize(_context.OnExisting) == OneClickOnExisting.Overwrite
+            && included.Any(r => r.PublishTo.Contains(OneClickDestinations.ConfigMgr)))
+            lines.Add("The saved One Click setting overwrites an existing ConfigMgr application. Run asks nothing about it after it starts.");
+        var superseded = included
+            .Where(r => r.PublishTo.Contains(OneClickDestinations.ConfigMgr) || r.PublishTo.Contains(OneClickDestinations.Intune))
+            .Where(r => _apps.TryGetValue(r.Key, out var app) && app.Row is { } row && _context.Supersedes?.Invoke(row) == true)
+            .Select(r => r.Application).ToList();
+        if (superseded.Count > 0)
+        {
+            var many = superseded.Count > MostNamedApplications;
+            if (many)
+            {
+                RiskDetail = "Supersedence is on for:" + Environment.NewLine + string.Join(Environment.NewLine, superseded);
+                SupersededNames = string.Join(", ", superseded);
+            }
+            var which = many ? $"{superseded.Count} applications" : string.Join(", ", superseded);
+            lines.Add($"Supersedence is on for {which}. The run can ask before it supersedes an older application.");
+        }
+        return string.Join(Environment.NewLine, lines);
+    }
+
+    /// <summary>"2 applications included, 1 not included. ConfigMgr site MCM."</summary>
+    [ObservableProperty] private string _headerText = "";
+
+    private string HeaderLine(int included, int total) =>
+        $"{included} {(included == 1 ? "application" : "applications")} included, {total - included} not included."
+        + (_context.SiteText.Length > 0 ? " " + _context.SiteText + "." : "");
+
+    /// <summary>The steps of the saved action, in order.</summary>
+    public string FlowText => Flow(_context.Action);
+
+    public string SystemsText => _context.SystemsText;
+
+    public static string Flow(string action) => OneClickActionNames.Normalize(action) switch
+    {
+        OneClickActionNames.Report => "Check Latest, then Check ConfigMgr, then Check CVEs",
+        OneClickActionNames.Stage => "Check Latest, then Check ConfigMgr, then Check CVEs, then Stage",
+        _ => "Check Latest, then Check ConfigMgr, then Check CVEs, then Stage, then Publish"
+    };
+
+    /// <summary>The first row of the run that failed; null when none did.</summary>
+    public OneClickPlanItem? FirstFailed => Rows.FirstOrDefault(r => r.Outcome == OneClickOutcomes.Failed || r.Cells.Any(c => c.Kind == PublishDestinationKind.Failed));
+
+    [ObservableProperty] private bool _hasFailure;
+
+    /// <summary>True when the finished run has a destination cell to show.</summary>
+    [ObservableProperty] private bool _hasResults;
+
+    private bool _runCanceled;
+    private List<string> _runSystems = [];
+
+    /// <summary>The results of the finished run for the shared results window: one row for each included application.</summary>
+    public PublishResultsViewModel BuildResults(Action<System.Windows.Window>? runHistory = null) => new(
+        Rows.Where(r => r.Include).Select(r => (r.Application, new PublishRowResult(r.Key, r.Version, r.Cells.ToList()))).ToList(),
+        _runCanceled, _runSystems)
+    {
+        ReportPath = ReportPath,
+        IsOneClick = true,
+        SiteCode = _context.PlannedSite.Split('|')[0],
+        RunNote = _context.Clock().ToString("d MMM yyyy, HH:mm", System.Globalization.CultureInfo.InvariantCulture),
+        Versions = Rows.Where(r => r.Include).GroupBy(r => r.Key).ToDictionary(g => g.Key, g => g.First().Version),
+        RowOf = uid => Rows.FirstOrDefault(r => r.Key == uid)?.Row,
+        ShowRunHistory = runHistory,
+    };
+
+    /// <summary>Raised after a run that has results, so the window can show them.</summary>
+    public event EventHandler? ResultsReady;
     public bool HasScope => ScopeText.Length > 0;
     public bool HasBlocking => BlockingText.Length > 0;
     public bool CanRun => !IsRunning && !IsRunView && Rows.Any(r => r.Include);
@@ -84,6 +221,8 @@ public partial class OneClickPlanViewModel : ObservableObject
         _context = context;
         _runner = runner;
         _force = context.Force;
+        _comment = context.Comment;
+        ShowsComment = IsPublishRun && context.Comment.Trim().Length > 0;
         _apps = context.Apps.ToDictionary(a => a.App.Key, StringComparer.OrdinalIgnoreCase);
         Refresh();
     }
@@ -91,6 +230,7 @@ public partial class OneClickPlanViewModel : ObservableObject
     partial void OnScopeTextChanged(string value) => OnPropertyChanged(nameof(HasScope));
     partial void OnBlockingTextChanged(string value) => OnPropertyChanged(nameof(HasBlocking));
     partial void OnReportPathChanged(string value) => OnPropertyChanged(nameof(CanOpenReport));
+    partial void OnStatusLineChanged(string value) => OnPropertyChanged(nameof(SavedActionNote));
     partial void OnForceChanged(bool value) => Refresh();
 
     partial void OnIsRunningChanged(bool value)
@@ -105,6 +245,7 @@ public partial class OneClickPlanViewModel : ObservableObject
 
     partial void OnIsRunViewChanged(bool value)
     {
+        OnPropertyChanged(nameof(SavedActionNote));
         OnPropertyChanged(nameof(CanRun));
         OnPropertyChanged(nameof(CanPlanOnly));
         RunCommand.NotifyCanExecuteChanged();
@@ -129,9 +270,8 @@ public partial class OneClickPlanViewModel : ObservableObject
     }
 
     /// <summary>The saved settings with this window's destination boxes in place of the saved ones.</summary>
-    private OneClickPlanSettings RunSettings()
+    private OneClickPlanSettings RunSettings(OneClickPlanSettings saved)
     {
-        var saved = _context.Settings();
         if (Rows.Count == 0) return saved;
         return saved with
         {
@@ -147,20 +287,25 @@ public partial class OneClickPlanViewModel : ObservableObject
         RefreshCount++;
         try
         {
-            var settings = RunSettings();
+            // One read of the saved settings for each replan.
+            var saved = _context.Settings();
+            var settings = RunSettings(saved);
             var plan = OneClickPlanner.Plan(_context.Apps.Select(a => a.App), settings, _context.History, _context.Action, Force, _context.Clock());
             var existing = Rows.ToDictionary(r => r.Key, StringComparer.OrdinalIgnoreCase);
             foreach (var p in plan)
             {
                 if (existing.TryGetValue(p.Key, out var item))
                 {
-                    item.Version = p.Version;
+                    item.Version = ShownVersion(p);
                     item.Planned = p.Planned;
                     item.Reason = p.Reason;
                     item.LastPublished = p.LastPublishedText;
                     item.PublishTo = p.PublishTo;
                     item.NotReady = p.NotReady;
                     if (!item.IncludeTouched) item.Include = p.Include;
+                    // The operator put back a row that the cadence left out, so the run checks it.
+                    else if (item.Include && !p.Include && p.Reason.EndsWith(CadenceReasonEnd, StringComparison.Ordinal))
+                        (item.Planned, item.Reason) = ("Check", "");
                     continue;
                 }
                 item = new OneClickPlanItem
@@ -169,7 +314,7 @@ public partial class OneClickPlanViewModel : ObservableObject
                     Application = p.Application,
                     Vendor = p.Vendor,
                     Row = _apps.TryGetValue(p.Key, out var app) ? app.Row : null,
-                    Version = p.Version,
+                    Version = ShownVersion(p),
                     PriorKnownVersion = _context.History.TryGetValue(p.Key, out var prior) ? prior.LastKnownVersion : null,
                     ConfigMgr = p.Destinations.ConfigMgr,
                     Wsus = p.Destinations.Wsus,
@@ -186,20 +331,40 @@ public partial class OneClickPlanViewModel : ObservableObject
             }
 
             var byKey = Rows.ToDictionary(r => r.Key, StringComparer.OrdinalIgnoreCase);
+            // The source is read from the saved settings: the run settings of this window give every row a selection of its own.
+            foreach (var item in Rows)
+            {
+                var (set, source) = OneClickPlanner.DestinationsFor(saved, item.Key);
+                var changed = set.ConfigMgr != item.ConfigMgr || set.Wsus != item.Wsus || set.Intune != item.Intune;
+                item.SourceText = ApplicationPackagerEngine.Models.ScopeText.Cell(changed ? ScopeSource.ChangedForRun : source == "Row" ? ScopeSource.SavedForApplication : ScopeSource.Default);
+            }
             bool Included(OneClickPlanRow r) => byKey.TryGetValue(r.Key, out var i) && i.Include;
+            foreach (var planned in plan)
+                if (byKey.TryGetValue(planned.Key, out var row))
+                    row.ChangeDetails = string.Join(Environment.NewLine, planned.PublishTo.Select(d => d + ": "
+                        + (d == OneClickDestinations.ConfigMgr && row.Row is { IsJsonDefined: false, StagedManifestPath: null }
+                            ? "the PS1 packager script decides distribution and deployment" : OneClickPlanner.Scope(d, settings.Scope))));
             var summary = OneClickPlanner.Summarize(plan, settings, _context.Action, Included);
             SummaryText = summary.Line;
+            HeaderText = HeaderLine(plan.Count(Included), plan.Count);
             ActionText = OneClickPlanner.ActionLine(_context.Action, _context.OnExisting);
             ScopeText = OneClickPlanner.ScopeLine(plan.Where(Included), settings.Scope);
             BlockingText = summary.Blocking.Count > 0 ? "Not ready: " + string.Join("; ", summary.Blocking) : "";
+            RiskText = Risks(plan.Where(Included).ToList());
+            StatusLine = "";
             OnPropertyChanged(nameof(CanRun));
             RunCommand.NotifyCanExecuteChanged();
+            RaisePresentation();
         }
         finally
         {
             _refreshing = false;
         }
     }
+
+    /// <summary>The version that the run would publish: of the local installer when the stage takes one.</summary>
+    private string ShownVersion(OneClickPlanRow row) =>
+        _apps.TryGetValue(row.Key, out var app) && app.App.StageVersion is { } local ? local : row.Version;
 
     /// <summary>Writes the report of the included rows: the plan before a run, the outcomes after it.</summary>
     public (string MarkdownPath, string JsonPath) WriteReport(DateTime ended, bool canceled, string label = "One Click report")
@@ -244,12 +409,20 @@ public partial class OneClickPlanViewModel : ObservableObject
     {
         _started = _context.Clock();
         var paths = WriteReport(_context.Clock(), false, "One Click plan");
-        SummaryText = "Plan written: " + paths.MarkdownPath;
+        SummaryText = StatusLine = "Plan written: " + paths.MarkdownPath;
     }
 
     [RelayCommand(CanExecute = nameof(CanRun))]
     private async Task RunAsync()
     {
+        // The plan names one site; the run reads the stored settings. They must be the same.
+        if (_context.CurrentSite is { } current && current() != _context.PlannedSite)
+        {
+            SummaryText = SiteChangedText;
+            BlockingText = SiteChangedText;
+            _context.Log?.Invoke("One Click: " + SiteChangedText);
+            return;
+        }
         var included = Rows.Where(r => r.Include).ToList();
         if (included.Count == 0) return;
 
@@ -268,9 +441,10 @@ public partial class OneClickPlanViewModel : ObservableObject
             }
             finally { _refreshing = false; }
             included = Rows.Where(r => r.Include).ToList();
+            HeaderText = HeaderLine(included.Count, Rows.Count);
             if (included.Count == 0)
             {
-                SummaryText = "Nothing to run.";
+                SummaryText = StatusLine = "Nothing to run.";
                 OnPropertyChanged(nameof(CanRun));
                 return;
             }
@@ -282,8 +456,13 @@ public partial class OneClickPlanViewModel : ObservableObject
         ShowResultConfigMgr = included.Any(r => r.ConfigMgr);
         ShowResultWsus = included.Any(r => r.Wsus);
         ShowResultIntune = included.Any(r => r.Intune);
-        foreach (var r in included) r.Step = "Pending";
-        SummaryText = $"Running: {included.Count} application(s)";
+        foreach (var r in included)
+        {
+            r.Step = "Pending";
+            r.Cells.Clear();
+        }
+        _runSystems = OneClickDestinations.All.Where(d => included.Any(r => r.Destinations.Has(d))).ToList();
+        SummaryText = StatusLine = $"Running: {included.Count} application(s)";
         _context.Log?.Invoke($"One Click: {included.Count} app(s), action={OneClickActionNames.Normalize(_context.Action)}{(Force ? ", force=on" : "")}");
 
         _runCts = new CancellationTokenSource();
@@ -291,7 +470,7 @@ public partial class OneClickPlanViewModel : ObservableObject
         string? stopped = null;
         try
         {
-            canceled = await _runner.RunAsync(included, new OneClickRunOptions(_context.Action, Force, _context.OnExisting, _context.Comment), _runCts.Token);
+            canceled = await _runner.RunAsync(included, new OneClickRunOptions(_context.Action, Force, _context.OnExisting, Comment.Trim()), _runCts.Token);
         }
         catch (OperationCanceledException)
         {
@@ -322,13 +501,23 @@ public partial class OneClickPlanViewModel : ObservableObject
             r.Reason = notStarted ? "run stopped before this application: " + stopped : "run stopped during this application: " + stopped;
         }
 
+        // An application that failed before a destination was tried (the check or the stage) counts as failed for that destination.
+        if (OneClickActionNames.Normalize(_context.Action) == OneClickActionNames.StageAndPackage)
+            foreach (var r in included.Where(r => r.Outcome == OneClickOutcomes.Failed))
+                foreach (var d in OneClickDestinations.All.Where(d => r.Destinations.Has(d) && r.Cells.All(c => c.Destination != d)))
+                    r.Cells.Add(new(d, PublishDestinationKind.Failed, "", "Not published: " + r.Reason));
+
         var paths = WriteReport(_context.Clock(), canceled);
         var published = Rows.Count(r => r.Outcome == OneClickOutcomes.Published);
         var failed = Rows.Count(r => r.Outcome == OneClickOutcomes.Failed);
         var superseded = Rows.Count(r => r.Outcome == OneClickOutcomes.Superseded);
         var label = stopped is not null ? $"Failed: {stopped}."
             : $"{(canceled ? "Canceled" : "Complete")}: {published} published, {failed} failed{(superseded > 0 ? $", {superseded} superseded" : "")}.";
-        SummaryText = $"{label} Report: {Path.GetFileName(paths.MarkdownPath)}";
+        SummaryText = StatusLine = $"{label} Report: {Path.GetFileName(paths.MarkdownPath)}";
+        _runCanceled = canceled;
+        HasFailure = FirstFailed is not null;
+        HasResults = included.Any(r => r.Cells.Count > 0);
+        if (HasResults) ResultsReady?.Invoke(this, EventArgs.Empty);
     }
 
     [RelayCommand(CanExecute = nameof(IsRunning))]

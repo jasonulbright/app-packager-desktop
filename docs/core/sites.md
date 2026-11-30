@@ -18,7 +18,11 @@ The tooltip of the footer says what it does. The footer is the only control that
 
 ### A switch is refused while a run is active
 
-The site cannot change while a check, Stage, publish or tool run is active. The footer then shows a message and the site stays. Wait until the run ends or cancel it, then switch the site. A switch writes nothing into the old site and nothing into the new site.
+The site cannot change while a check, Stage, publish, ConfigMgr conversion or tool run is active, also while **Pivots and Scripts** waits for the results of a run. A publish is active from the read before its review until its results close. The footer then shows a message and the site stays. Wait until the run ends or cancel it, then switch the site. A switch writes nothing into the old site and nothing into the new site.
+
+### What a switch closes and clears
+
+A switch clears the checked rows and the line under the grid of the App Packager page. It reads the publish buttons and the **Publishing** line of the detail pane again. It closes the **One Click**, **CVE**, **Catalog** and ConfigMgr conversion windows. **Export Check ConfigMgr Results** has nothing to export until the next check. Every tool page of the old site goes, with its lists, selections, plans, results and **Undo last change**. The page that shows opens again and reads the new site. An import into the active site does the same.
 
 ## Add a site
 
@@ -55,7 +59,7 @@ When you manage more than one site, you can copy the site-scoped settings of one
 | Kind | Settings | Ticked at first |
 |---|---|---|
 | Site option | Content distribution (DP group and test collection names), distribution overrides of single applications, the One Click destination flags, and the Site Hygiene options | Yes |
-| Environment value | File share root, WSUS server settings, Discovery SQL Server, Discovery SQL database, and the SMS Provider (server FQDN) | No |
+| Environment value | Content share root (UNC), WSUS server settings, Discovery SQL Server, Discovery SQL database, and the SMS Provider (server FQDN) | No |
 
 An environment value belongs to one environment and usually differs between sites. It is copied only when you tick it. The names of a DP group or a collection are copied as text. The next connect shows each name that the active site does not have, and the app clears nothing.
 
@@ -83,13 +87,13 @@ The file `imported-from.json` in the site folder records the last import: the so
 
 ## Change the site code in Settings
 
-The **Site Code** box of **Settings** is also a switch. When you enter another code and select **Save Settings**, the app switches to that site (or adds it, with the same question), then shows the settings of that site. Review them and save again if you changed anything. The values that you typed for the old site are not copied into the new site.
+The **Site code** box of **Settings** is also a switch. When you enter another code and select **Save settings**, the app switches to that site (or adds it, with the same question), then shows the settings of that site. Review them and save again if you changed anything. The values that you typed for the old site are not copied into the new site.
 
 ## What is per site and what is global
 
 | Per site | Global |
 |---|---|
-| Site code, SMS Provider, Discovery SQL Server and database, File Share Root | Theme, window size, sidebar, page filters |
+| Site code, SMS Provider, Discovery SQL Server and database, Content share root (UNC) | Theme, window size, sidebar, page filters |
 | Content distribution (DP group, test collection) and the per-application overrides | Packaging options and the per-application settings (installer values, conditions, command overrides, hidden applications) |
 | The destination flags of One Click | One Click tracked applications, cadence and action |
 | WSUS server and the Site Hygiene options | The Intune tenant and client ID |
@@ -107,7 +111,7 @@ The data of the sites is in `%LOCALAPPDATA%\AppPackagerData\sites\<site>\`, one 
 
 ## The first start of this version
 
-At the first start the app finds the site code that you saved in an earlier version. It copies the data of that site into `sites\<code>\`, checks the SHA-256 of each copy, and keeps the old files where they were. A copy that does not match stops the copy, and the old files stay in use. The footer then shows a message. The old files stay for at least one release. If you have not saved a site code yet, nothing is copied until you save one in the Setup window or in **Settings**.
+At the first start the app finds the site code that you saved in an earlier version. It copies the data of that site into `sites\<code>\`, checks the SHA-256 of each copy, and keeps the old files where they were. A copy that does not match stops the copy, and the old files stay in use. The footer then shows a message. The old files stay for at least one release. If you have not saved a site code yet, nothing is copied until you save one in the Setup window or in **Settings**. When a site is active, the **Site code** box of the Setup window is read only.
 
 ## The command line
 
@@ -129,7 +133,7 @@ A site file carries the settings of one site from one computer to another. It is
 2. Select the footer, then **Export site file...**.
 3. Choose where to save the file. The name proposes the site code and the date, for example `site-AB1-20261123.zip`.
 
-The file holds the same settings that **Import settings from another site** offers: the content distribution names, the distribution overrides, the One Click destination flags, the Site Hygiene options, and the environment values (file share root, WSUS server, Discovery SQL Server and database, SMS Provider). The environment values are in the file and are not ticked when you import.
+The file holds the same settings that **Import settings from another site** offers: the content distribution names, the distribution overrides, the One Click destination flags, the Site Hygiene options, and the environment values (content share root, WSUS server, Discovery SQL Server and database, SMS Provider). The environment values are in the file and are not ticked when you import.
 
 The file never holds a secret. The export is a list of allowed settings, not a list of excluded ones: a setting that the list does not name cannot enter the file. This includes the GitHub token, the Intune client secret, the NVD API key, the feed credentials, and every result, version, history, ring plan and audit record of the site. A value whose name looks like a secret is dropped even inside an allowed setting.
 

@@ -13,7 +13,7 @@
     "ArpName":  "Microsoft Edge",
     "SecurityAdvisoryUrl":  "https://msrc.microsoft.com/update-guide",
     "InstallerType":  "MSI",
-    "InstallerFramework":  "NativeEXE",
+    "InstallerFramework":  "NativeMSI",
     "Acquisition":  {
 
                     },

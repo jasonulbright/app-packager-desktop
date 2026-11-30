@@ -4,10 +4,19 @@ using ApplicationPackagerEngine.Models.Inventory;
 using ApplicationPackagerEngine.Models.Workbench;
 using ApplicationPackagerEngine.Services;
 using ApplicationPackagerUI.Controls;
+using ApplicationPackagerUI.Helpers;
 using ApplicationPackagerUI.Models;
 using ApplicationPackagerUI.Services;
+using ApplicationPackagerUI.ViewModels.Windows;
 
 namespace ApplicationPackagerUI.ViewModels.Pages;
+
+/// <summary>One entry of the status list over the grid.</summary>
+public sealed record StatusFilter(string Label, PackagesTabChoice Choice)
+{
+    // A screen reader reads the text of the item as the name of the list entry.
+    public override string ToString() => Label;
+}
 
 public partial class PackagesViewModel : ObservableObject
 {
@@ -24,15 +33,21 @@ public partial class PackagesViewModel : ObservableObject
     private readonly ApplicationPackagerEngine.Services.Wsus.IWsusPublisher _wsusPublisher;
     private readonly IPublishDialogs _publishDialogs;
     private readonly PublishRunService _publishRuns;
+    private readonly SiteStateService _siteState;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowSourceColumn))]
     private ObservableCollection<PackagerInfo> _packagers = [];
 
-    /// <summary>Refreshes the icon of every row (the icon pack was installed or updated in the background).</summary>
+    /// <summary>Refreshes the icon of every row (the icon pack was installed or updated, or the operator saved the icon setting).</summary>
     public void RefreshIcons()
     {
-        foreach (var row in Packagers) row.RefreshIcon();
+        var show = _settingsService?.Load().ShowPackIcons ?? true;
+        foreach (var row in Packagers)
+        {
+            row.ShowPackIcon = show;
+            row.RefreshIcon();
+        }
     }
 
     /// <summary>The Source column of the grid shows only while a row is an imported definition; it is empty for every other row.</summary>
@@ -41,8 +56,20 @@ public partial class PackagesViewModel : ObservableObject
     [ObservableProperty] private ObservableCollection<PackagerInfo> _filteredPackagers = [];
     [ObservableProperty] private string _searchText = "";
     [ObservableProperty] private string _comment = "";
-    [ObservableProperty] private string _logText = "";
-    [ObservableProperty] private string _statusText = "Ready.";
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(RunSummaryText))] private string _statusText = "Ready";
+
+    /// <summary>The bold words before the line under the grid: "Running" during a run, "Run complete" after a publish, else "Last check".</summary>
+    [ObservableProperty] private string _runSummaryTitle = "Last check";
+
+    /// <summary>The line under the grid: the progress of the run, or how the last one ended.</summary>
+    public string RunSummaryText => _statusIsGridCount && _keptRunLine is { } kept ? kept : StatusText == "Ready" ? "No check has run in this session." : StatusText;
+
+    // The search and the status list write what the grid shows into the status line. After a run, the line under the grid keeps how the run ended.
+    private bool _runEnded;
+    private bool _statusIsGridCount;
+    private string? _keptRunLine;
+
+    partial void OnStatusTextChanged(string value) => _statusIsGridCount = false;
     [ObservableProperty] private bool _isOperationRunning;
     [ObservableProperty] private bool _showDebugColumns;
     /// <summary>The bulk selection cycle behind the header check box (same rules as the PowerShell app).</summary>
@@ -71,15 +98,14 @@ public partial class PackagesViewModel : ObservableObject
     [ObservableProperty] private string _wsusUpdatesToolTip = "";
     /// <summary>The Intune note column shows only while Intune is a system in use.</summary>
     [ObservableProperty] private bool _showIntuneColumn;
+    /// <summary>The connection mark before the status line shows only while ConfigMgr is a system in use.</summary>
+    [ObservableProperty] private bool _showConfigMgrIndicator = true;
     private bool _skipMecmPreflight;
 
     public IAsyncRelayCommand LoadPackagersCommand { get; }
     public IAsyncRelayCommand CheckLatestCommand { get; }
     public IAsyncRelayCommand CheckMecmCommand { get; }
     public IAsyncRelayCommand StageCommand { get; }
-    public IAsyncRelayCommand PublishConfigMgrCommand { get; }
-    public IAsyncRelayCommand PublishIntuneCommand { get; }
-    public IAsyncRelayCommand PublishWsusCommand { get; }
     public IAsyncRelayCommand PublishAllCommand { get; }
     public IRelayCommand WsusUpdatesCommand { get; }
     public IAsyncRelayCommand OneClickCommand { get; }
@@ -107,8 +133,12 @@ public partial class PackagesViewModel : ObservableObject
         ApplicationInventoryProjection inventoryProjection,
         ApplicationPackagerEngine.Services.IDiscoveryService discovery,
         IDiscoveryPrompt discoveryPrompt,
-        IAddFileRoute addFileRoute)
+        IAddFileRoute addFileRoute,
+        SiteStateService siteState)
     {
+        // Made here, so the log belongs to the UI thread.
+        _logLines = new OperationLog();
+        _siteState = siteState;
         AddFileRoute = addFileRoute;
         _publishRuns = publishRuns;
         _dropAnalysisService = dropAnalysisService;
@@ -128,18 +158,43 @@ public partial class PackagesViewModel : ObservableObject
         CheckLatestCommand = new AsyncRelayCommand(CheckLatestAsync, CanRunOperation);
         CheckMecmCommand = new AsyncRelayCommand(CheckMecmAsync, CanRunCheckMecm);
         StageCommand = new AsyncRelayCommand(StageAsync, CanRunOperation);
-        PublishConfigMgrCommand = new AsyncRelayCommand(() => StartPublishRunAsync(PublishRunTargets.ConfigMgr), () => CanRunOperation() && IsPublishConfigMgrAvailable);
-        PublishIntuneCommand = new AsyncRelayCommand(() => StartPublishRunAsync(PublishRunTargets.IntuneOnly), () => CanRunOperation() && IsPublishIntuneAvailable);
-        PublishWsusCommand = new AsyncRelayCommand(() => StartPublishRunAsync(PublishRunTargets.WsusOnly), () => CanRunOperation() && IsPublishWsusAvailable);
-        PublishAllCommand = new AsyncRelayCommand(() => StartPublishRunAsync(_publishAllTarget), () => CanRunOperation() && IsPublishAllAvailable);
+        PublishAllCommand = new AsyncRelayCommand(PublishAllAsync, () => CanRunOperation() && IsPublishAllAvailable);
         WsusUpdatesCommand = new RelayCommand(OpenWsusUpdates, () => CanRunOperation() && IsWsusUpdatesAvailable);
         OneClickCommand = new AsyncRelayCommand(OneClickAsync, CanRunOperation);
         ImportFromUrlCommand = new RelayCommand(() => ImportFromUrlRequested?.Invoke(this, EventArgs.Empty), CanRunOperation);
+        // Before the checklist stores anything: the choice of columns depends on whether this is a new install.
+        MigrateColumns();
+        _isDetailPaneOpen = _settingsService.Load().PackagesDetailPaneOpen;
+        _detailPaneWidth = _settingsService.Load().PackagesDetailPaneWidth;
         InitializeDiscovery(discovery, discoveryPrompt);
+        Checklist = new SetupChecklistViewModel(_settingsService, _scanStore, () => _siteState.ConfigMgr, () => IsOperationRunning,
+            RunChecklistDiscoveryAsync, TestMecmConnectionAsync);
+        _siteState.Changed += () => OnUiThread(() => Checklist?.Refresh());
 
         RefreshPublishActionState();
 
         _ = InitializeAsync();
+    }
+
+    /// <summary>The first-start checklist of this page. Null only in a view model that a test builds without its constructor.</summary>
+    public SetupChecklistViewModel? Checklist { get; set; }
+
+    private static void OnUiThread(Action action)
+    {
+        var dispatcher = System.Windows.Application.Current?.Dispatcher;
+        if (dispatcher is null || dispatcher.CheckAccess()) action();
+        else dispatcher.BeginInvoke(action);
+    }
+
+    /// <summary>
+    /// The Setup window closed. A saved setup can name another site, so the connection is tested again. Skip with "Don't show this again"
+    /// also stops the checklist.
+    /// </summary>
+    public void OnSetupClosed(bool saved, bool dontShowAgain)
+    {
+        if (dontShowAgain) Checklist?.Dismiss();
+        else Checklist?.Refresh();
+        if (saved) _ = TestMecmConnectionAsync();
     }
 
     /// <summary>The settings the publish buttons depend on, as stored now.</summary>
@@ -159,6 +214,7 @@ public partial class PackagesViewModel : ObservableObject
         RefreshDiscoverState(settings);
 
         ShowIntuneColumn = readiness.Systems.Intune;
+        ShowConfigMgrIndicator = readiness.Systems.ConfigMgr;
         IsCheckMecmAvailable = state.CheckMecmEnabled;
         CheckMecmToolTip = state.CheckMecmToolTip;
         IsPublishConfigMgrAvailable = state.MecmEnabled;
@@ -167,12 +223,40 @@ public partial class PackagesViewModel : ObservableObject
         PublishIntuneToolTip = state.IntuneToolTip;
         IsPublishWsusAvailable = state.WsusEnabled;
         PublishWsusToolTip = state.WsusToolTip;
-        (IsPublishAllAvailable, PublishAllToolTip, _publishAllTarget) = PublishAllState.For(readiness.Systems);
+        (IsPublishAllAvailable, PublishAllToolTip, _publishAllTarget) = PublishAllState.For(readiness);
+        DetailPublishingText = PackagesDetail.PublishingText(readiness.Systems, readiness.SiteCode);
+        PublishScopeText = "Review publish: " + ScopeText.For(ScopeText.SetOf(readiness.Systems), ScopeSource.SystemsInUse, readiness.SiteCode);
         IsWsusUpdatesAvailable = state.WsusUpdatesEnabled;
         WsusUpdatesToolTip = state.WsusUpdatesToolTip;
         _skipMecmPreflight = state.SkipMecmPreflight;
 
         NotifyActionCommands();
+        Checklist?.Refresh();
+    }
+
+    /// <summary>Drops what the page holds of a site: the results on the rows and the rows of the last Check ConfigMgr, which Export writes.</summary>
+    public void ForgetSiteResults()
+    {
+        ClearSiteResults(Packagers ?? []);
+        // The answer of the site that is left proves nothing about the next one.
+        if (MecmConnectionStatus is "Connected" or "Failed") MecmConnectionStatus = "Unknown";
+        _lastCheckResult = [];
+        ExportCheckResultsCommand.NotifyCanExecuteChanged();
+    }
+
+    /// <summary>
+    /// The active site changed, or its settings changed on disk. Everything this page holds about the site is dropped, and every text,
+    /// button and tooltip that depends on the site is read again, before the list loads again.
+    /// </summary>
+    public void FollowSiteChange()
+    {
+        // A check box was set while the page named the other site: a publish must not take it along.
+        foreach (var p in Packagers ?? []) p.IsSelected = false;
+        ForgetSiteResults();
+        (_runEnded, _keptRunLine) = (false, null);
+        StatusText = "";
+        MecmConnectionStatus = "Unknown";
+        RefreshPublishActionState();
     }
 
     private void NotifyActionCommands()
@@ -182,9 +266,6 @@ public partial class PackagesViewModel : ObservableObject
         CheckMecmCommand.NotifyCanExecuteChanged();
         ExportCheckResultsCommand.NotifyCanExecuteChanged();
         StageCommand.NotifyCanExecuteChanged();
-        PublishConfigMgrCommand.NotifyCanExecuteChanged();
-        PublishIntuneCommand.NotifyCanExecuteChanged();
-        PublishWsusCommand.NotifyCanExecuteChanged();
         PublishAllCommand.NotifyCanExecuteChanged();
         WsusUpdatesCommand.NotifyCanExecuteChanged();
         OneClickCommand.NotifyCanExecuteChanged();
@@ -205,6 +286,14 @@ public partial class PackagesViewModel : ObservableObject
         await AnalyzeDroppedInstallerCommand.ExecuteAsync(pendingDrop);
     }
 
+    /// <summary>The marks of the grid and the name of the WSUS server for the review window.</summary>
+    private ViewModels.Windows.PublishReviewViewModel NameReview(ViewModels.Windows.PublishReviewViewModel review) =>
+        new(review.Plan, review.Comment, review.Changes)
+        {
+            RowOf = uid => Packagers.FirstOrDefault(p => p.Uid == uid),
+            WsusName = _settingsService.Load().Wsus.ServerName ?? "",
+        };
+
     private bool CanRunOperation() => !IsOperationRunning;
 
     /// <summary>Disabled rather than hidden when ConfigMgr is not ready: the tooltip states why.</summary>
@@ -212,55 +301,279 @@ public partial class PackagesViewModel : ObservableObject
 
     partial void OnIsOperationRunningChanged(bool value)
     {
-        if (value) _cancelRequested = false;
+        if (value)
+        {
+            _cancelRequested = false;
+            RunSummaryTitle = "Running";
+        }
+        else if (RunSummaryTitle == "Running") RunSummaryTitle = "Last check";
+        if (!value) _runEnded = true;
         ApplicationPackagerEngine.Services.SiteRunGuard.Set(this, value ? "a check, Stage or publish run is active" : null);
         NotifyActionCommands();
+        Checklist?.RefreshBusy();
     }
+
+    /// <summary>The connection test of this page goes to the shared state, so the strip on every page shows it.</summary>
+    partial void OnMecmConnectionStatusChanged(string value) => _siteState?.SetConfigMgrConnection(value switch
+    {
+        "Connected" => ConfigMgrConnectionState.Connected,
+        "Failed" => ConfigMgrConnectionState.Failed,
+        "Testing..." => ConfigMgrConnectionState.Testing,
+        _ => ConfigMgrConnectionState.Unknown
+    });
 
     private IEnumerable<PackagerInfo> SelectedPackagers =>
         Packagers.Where(p => p.IsSelected && p.IsRunnable);
 
+    /// <summary>The checked rows. A run acts on all of them, hidden by the search or the tab or not.</summary>
+    public int SelectedCount => SelectionCounts.Of(Packagers ?? [], FilteredPackagers ?? []).Selected;
+
+    /// <summary>The checked rows that the current search or tab hides.</summary>
+    public int HiddenSelectedCount => SelectionCounts.Of(Packagers ?? [], FilteredPackagers ?? []).Hidden;
+
+    /// <summary>The row counts of the status tabs, over every row.</summary>
+    public PackagesTabCounts TabCounts => PackagesTab.Count(Packagers ?? []);
+
+    public string TabAllText => $"All {TabCounts.All}";
+    public string TabUpdateText => $"Updates available {TabCounts.Update}";
+    public string TabNotFoundText => $"Absent from ConfigMgr {TabCounts.NotFound}";
+    public string TabNotCheckedText => $"Not checked {TabCounts.NotChecked}";
+
+    /// <summary>"12 selected" and, when the view hides some of them, "12 selected, 4 outside this view". A run acts on all of them.</summary>
+    public string SelectionText
+    {
+        get
+        {
+            var (selected, hidden) = SelectionCounts.Of(Packagers ?? [], FilteredPackagers ?? []);
+            return hidden > 0 ? $"{selected} selected, {hidden} outside this view" : $"{selected} selected";
+        }
+    }
+
+    /// <summary>"Review publish scope: ConfigMgr and WSUS (Settings, Systems in Use)".</summary>
+    [ObservableProperty] private string _publishScopeText = "";
+
+    /// <summary>The Publishing line of the detail pane: the systems that are on and off.</summary>
+    [ObservableProperty] private string _detailPublishingText = "";
+
+    /// <summary>The columns that the Columns menu shows, as saved.</summary>
+    public IReadOnlyList<string> ShownColumns => PackagesColumns.Shown(_settingsService?.Load().PackagesShownColumns);
+
+    /// <summary>Shows or hides one column and saves the choice.</summary>
+    public void SetColumnVisible(string header, bool visible)
+    {
+        var settings = _settingsService.Load();
+        PackagesColumns.Store(settings, PackagesColumns.With(settings.PackagesShownColumns, header, visible));
+        _settingsService.Save(settings);
+    }
+
+    /// <summary>The Compact view entry: the columns of a new install. The order, the widths and the sort stay.</summary>
+    public void ShowCompactColumns()
+    {
+        var settings = _settingsService.Load();
+        PackagesColumns.Store(settings, PackagesColumns.Compact);
+        _settingsService.Save(settings);
+    }
+
+    /// <summary>The first start with this setting stores which columns this install shows.</summary>
+    private void MigrateColumns()
+    {
+        var settings = _settingsService.Load();
+        // An unreadable file gives defaults, which look like a new install; nothing is stored over it.
+        if (_settingsService.IsFileUnreadable) return;
+        if (!PackagesColumns.Migrate(settings, newInstall: !_settingsService.FileExistedAtStart)) return;
+        try { _settingsService.Save(settings); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+    }
+
+    /// <summary>The saved order, widths and sort of the grid; null when the operator changed none.</summary>
+    public PackagesColumnLayout? ColumnLayout => PackagesColumns.ReadLayout(_settingsService?.Load().PackagesGridLayout);
+
+    public void SaveColumnLayout(PackagesColumnLayout layout)
+    {
+        if (_settingsService is null) return;
+        var settings = _settingsService.Load();
+        settings.PackagesGridLayout = PackagesColumns.StoredLayout(layout);
+        _settingsService.Save(settings);
+    }
+
+    /// <summary>The default of a new install: the compact columns, in the order and with the widths of the page, with no sort.</summary>
+    public void ResetColumns()
+    {
+        var settings = _settingsService.Load();
+        PackagesColumns.Store(settings, PackagesColumns.Compact);
+        settings.PackagesGridLayout = null;
+        _settingsService.Save(settings);
+    }
+
+    /// <summary>The header box: checked when every application is checked, a dash when some are, empty when none is.</summary>
+    public bool? CheckedPart => SelectedCount == 0 ? false : SelectedCount == (Packagers?.Count ?? 0) ? true : null;
+
+    public bool HasHiddenSelection => HiddenSelectedCount > 0;
+    public bool HasSelection => SelectedCount > 0;
+
+    /// <summary>The entries of the status list over the grid, as the mock names them.</summary>
+    public IReadOnlyList<StatusFilter> StatusFilters => AllStatusFilters;
+
+    private static readonly IReadOnlyList<StatusFilter> AllStatusFilters =
+    [
+        new("All applications", PackagesTabChoice.All),
+        new("Updates available", PackagesTabChoice.Update),
+        new("Absent from ConfigMgr", PackagesTabChoice.NotFound),
+        new("Up to date", PackagesTabChoice.UpToDate),
+        new("Not checked", PackagesTabChoice.NotChecked),
+        new("Checked applications", PackagesTabChoice.Selected)
+    ];
+
+    /// <summary>The tooltip of the status list: what it does and the count of each status over every application.</summary>
+    public string StatusFilterToolTip => $"Show every application, or one status. {TabAllText}, {TabUpdateText}, {TabNotFoundText}, {TabNotCheckedText}.";
+
+    /// <summary>The tab of the grid. A change filters the grid in place: the sort and the scroll position stay.</summary>
+    [ObservableProperty] private PackagesTabChoice _statusTab = PackagesTabChoice.All;
+
+    partial void OnStatusTabChanged(PackagesTabChoice value) => ApplyFilter();
+
     partial void OnSearchTextChanged(string value) => ApplyFilter();
 
-    private void ApplyFilter()
+    private bool _countsPending;
+
+    /// <summary>
+    /// A row changed its check, status or ConfigMgr version. The counts and the tab are refreshed once for a burst of changes (a Check run
+    /// changes every row), on the next dispatcher turn.
+    /// </summary>
+    private void OnRowChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if (string.IsNullOrWhiteSpace(SearchText))
+        if (e.PropertyName is not (nameof(PackagerInfo.Status) or nameof(PackagerInfo.CurrentVersion) or nameof(PackagerInfo.IsSelected))) return;
+        if (_countsPending) return;
+        _countsPending = true;
+        var dispatcher = System.Windows.Application.Current?.Dispatcher;
+        if (dispatcher is null) RefreshCounts();
+        else dispatcher.BeginInvoke(RefreshCounts, System.Windows.Threading.DispatcherPriority.Background);
+    }
+
+    /// <summary>Raises the change of every count and keeps the grid on its tab: a row that left the tab leaves the grid without a reload.</summary>
+    public void RefreshCounts()
+    {
+        _countsPending = false;
+        if (StatusTab != PackagesTabChoice.All) ApplyFilter(announce: false);
+        else RaiseCountChanges();
+    }
+
+    private void RaiseCountChanges()
+    {
+        OnPropertyChanged(nameof(TabCounts));
+        OnPropertyChanged(nameof(TabAllText));
+        OnPropertyChanged(nameof(TabUpdateText));
+        OnPropertyChanged(nameof(TabNotFoundText));
+        OnPropertyChanged(nameof(TabNotCheckedText));
+        OnPropertyChanged(nameof(StatusFilterToolTip));
+        OnPropertyChanged(nameof(SelectedCount));
+        OnPropertyChanged(nameof(CheckedPart));
+        OnPropertyChanged(nameof(HiddenSelectedCount));
+        OnPropertyChanged(nameof(SelectionText));
+        OnPropertyChanged(nameof(HasHiddenSelection));
+        OnPropertyChanged(nameof(HasSelection));
+    }
+
+    private ObservableCollection<PackagerInfo>? _watchedRows;
+    private readonly HashSet<PackagerInfo> _followedRows = [];
+
+    /// <summary>Follows the current list and its rows for the counts, rows added later too; the old list and its rows are let go.</summary>
+    private void WatchRows()
+    {
+        if (_watchedRows is not null) _watchedRows.CollectionChanged -= OnRowsChanged;
+        _watchedRows = Packagers;
+        _watchedRows.CollectionChanged += OnRowsChanged;
+        FollowRows();
+    }
+
+    private void OnRowsChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
+    {
+        FollowRows();
+        RefreshCounts();
+    }
+
+    private void FollowRows()
+    {
+        var now = new HashSet<PackagerInfo>(_watchedRows!);
+        foreach (var row in _followedRows.Where(r => !now.Contains(r)).ToList())
         {
-            FilteredPackagers = new ObservableCollection<PackagerInfo>(Packagers);
+            row.PropertyChanged -= OnRowChanged;
+            _followedRows.Remove(row);
         }
-        else
+        foreach (var row in now.Where(r => _followedRows.Add(r))) row.PropertyChanged += OnRowChanged;
+    }
+
+    /// <summary>Show only the checked rows (the "Show selected" link of the selection line).</summary>
+    [RelayCommand]
+    private void ShowSelected()
+    {
+        // The search would hide some of the checked rows again, so it is cleared.
+        SearchText = "";
+        StatusTab = PackagesTabChoice.Selected;
+    }
+
+    /// <summary>Uncheck every row, hidden ones included.</summary>
+    [RelayCommand]
+    private void ClearSelection()
+    {
+        foreach (var row in Packagers) row.IsSelected = false;
+        if (StatusTab == PackagesTabChoice.Selected) StatusTab = PackagesTabChoice.All;
+        OnPropertyChanged(nameof(HeaderSelection));
+        OnPropertyChanged(nameof(CheckedPart));
+    }
+
+    /// <param name="replace">True after a load: the grid gets a new list. Otherwise the list changes in place, so the sort and the scroll stay.</param>
+    /// <param name="announce">
+    /// True when the operator changed the search or the tab, or after a load: the status line says what the grid shows. A refresh after a row
+    /// changed does not write the status line, and during a run the line stays the progress of the run.
+    /// </param>
+    private void ApplyFilter(bool replace = false, bool announce = true)
+    {
+        var term = SearchText;
+        var tab = StatusTab;
+        var wanted = Packagers
+            .Where(p => (string.IsNullOrWhiteSpace(term) || PackagerSearch.Matches(p, term)) && PackagesTab.Matches(tab, p))
+            .ToList();
+        if (replace || FilteredPackagers is null) FilteredPackagers = new ObservableCollection<PackagerInfo>(wanted);
+        else ListSync.Sync(FilteredPackagers, wanted);
+        if (announce && !IsOperationRunning)
         {
-            var term = SearchText;
-            FilteredPackagers = new ObservableCollection<PackagerInfo>(
-                Packagers.Where(p => PackagerSearch.Matches(p, term)));
+            if (_runEnded && !_statusIsGridCount) _keptRunLine = StatusText;
+            StatusText = string.IsNullOrWhiteSpace(term) && tab == PackagesTabChoice.All
+                ? $"Loaded {Packagers.Count} packager(s). Ready."
+                : $"Showing {FilteredPackagers.Count} of {Packagers.Count} packager(s).";
+            _statusIsGridCount = true;
+            OnPropertyChanged(nameof(RunSummaryText));
         }
-        StatusText = string.IsNullOrWhiteSpace(SearchText)
-            ? $"Loaded {Packagers.Count} packager(s). Ready."
-            : $"Showing {FilteredPackagers.Count} of {Packagers.Count} packager(s).";
+        RaiseCountChanges();
     }
 
     /// <summary>One click on the header check box: none, every visible row, updates only, none.</summary>
     [RelayCommand]
     private void CycleSelection()
     {
-        _selection.Advance(Packagers, FilteredPackagers, AddLogLine);
+        _selection.Advance(FilteredPackagers, AddLogLine);
         OnPropertyChanged(nameof(HeaderSelection));
+        OnPropertyChanged(nameof(CheckedPart));
     }
 
     /// <summary>Ctrl+A: every visible row, or clear when every visible row is already the bulk selection.</summary>
     [RelayCommand]
     private void ToggleSelectAll()
     {
-        if (_selection.State == SelectionCycleState.All) _selection.Clear(Packagers, AddLogLine);
-        else _selection.SelectAllVisible(Packagers, FilteredPackagers, AddLogLine);
+        var visible = FilteredPackagers.Where(p => p.IsRunnable).ToList();
+        if (visible.Count > 0 && visible.All(p => p.IsSelected)) _selection.Clear(visible, AddLogLine);
+        else _selection.SelectAllVisible(FilteredPackagers, AddLogLine);
         OnPropertyChanged(nameof(HeaderSelection));
+        OnPropertyChanged(nameof(CheckedPart));
     }
 
     [RelayCommand]
     private void SelectUpdateAvailable()
     {
-        _selection.SelectUpdates(Packagers, FilteredPackagers, AddLogLine);
+        _selection.SelectUpdates(FilteredPackagers, AddLogLine);
         OnPropertyChanged(nameof(HeaderSelection));
+        OnPropertyChanged(nameof(CheckedPart));
     }
 
     [RelayCommand]
@@ -408,13 +721,43 @@ public partial class PackagesViewModel : ObservableObject
 
     private static bool _logInitialized;
 
+    private OperationLog? _logLines;
+
+    /// <summary>The newest log lines, for the Logs window.</summary>
+    public OperationLog LogLines => _logLines ??= new OperationLog();
+
+    /// <summary>The newest log line, which the page shows under the grid.</summary>
+    public string LastLogLine => LogLines.Last;
+
+    /// <summary>The kept lines as one text. A set replaces them.</summary>
+    public string LogText
+    {
+        get => LogLines.Text;
+        set
+        {
+            LogLines.Clear();
+            foreach (var line in value.Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries)) LogLines.Append(line);
+            OnPropertyChanged(nameof(LastLogLine));
+        }
+    }
+
+    /// <summary>The file that holds every line of this session.</summary>
+    public static string SessionLogFile => SessionLogPath;
+
     /// <summary>Writes one line to the operation log for work that runs outside this page.</summary>
     public void AppendLog(string message) => AddLogLine(message);
 
     private void AddLogLine(string message)
     {
+        // A download reports its progress on a pool thread. The bound log and the file writes stay on the thread of the log.
+        if (LogLines.OnAnotherThread)
+        {
+            LogLines.Owner!.BeginInvoke(() => AddLogLine(message));
+            return;
+        }
         var line = $"{DateTime.Now:yyyy-MM-dd HH:mm:ss}  {message}";
-        LogText = LogText.Length > 0 ? LogText + Environment.NewLine + line : line;
+        LogLines.Append(line);
+        OnPropertyChanged(nameof(LastLogLine));
 
         try
         {
@@ -455,13 +798,16 @@ public partial class PackagesViewModel : ObservableObject
             : $"Loading packagers from: {root}");
         var load = await ReadGridAsync(() => _discoveryService.DiscoverAsync(), () => _discoveryService.DiscoverAllAsync());
         var results = load.Rows;
+        var gone = SelectionKeeper.Restore(Packagers ?? [], results);
         if (results.Count == 0)
         {
             Packagers = [];
+            WatchRows();
             SearchText = "";
-            ApplyFilter();
+            ApplyFilter(replace: true);
             StatusText = load.StatusText ?? "";
             if (load.LogLine is not null) AddLogLine(load.LogLine);
+            if (gone.Count > 0) AddLogLine(SelectionKeeper.GoneLine(gone));
             return;
         }
 
@@ -471,15 +817,27 @@ public partial class PackagesViewModel : ObservableObject
             var vendor = _inventoryProjection.Vendor(p);
             p.LastChecked = vendor?.LastSucceededAt?.LocalDateTime;
             p.LatestVersion = vendor?.LatestVersion ?? "";
-            p.CurrentVersion = _inventoryProjection.Environment(p, settings)?.LatestObservedVersion ?? "";
+            var observed = _inventoryProjection.Environment(p, settings);
+            p.CurrentVersion = observed?.LatestObservedVersion ?? "";
             if (!string.IsNullOrEmpty(vendor?.LatestVersion)) p.Status = "Cached";
+            p.SiteCheckedAt = observed?.LatestObservedAt;
+            // The last completed ConfigMgr check found no application: the tab count survives a restart.
+            if (CveRowState.IsStoredNotFound(observed)) p.Status = PackagesTab.NotFoundStatus;
             ApplyStoredCveState(p, settings);
         }
 
+        foreach (var result in results) result.ShowPackIcon = settings.ShowPackIcons;
         Packagers = new ObservableCollection<PackagerInfo>(results);
+        WatchRows();
         SearchText = "";
-        ApplyFilter();
+        ApplyFilter(replace: true);
+        if (gone.Count > 0)
+        {
+            AddLogLine(SelectionKeeper.GoneLine(gone));
+            StatusText = SelectionKeeper.GoneLine(gone);
+        }
 
+        Checklist?.Refresh();
         _ = TestMecmConnectionAsync();
     }
 
@@ -527,7 +885,8 @@ public partial class PackagesViewModel : ObservableObject
             return;
         }
 
-        if (string.IsNullOrWhiteSpace(settings.SiteCode))
+        // No test of an example site code, so a new user gets no error for a site that was never entered.
+        if (string.IsNullOrWhiteSpace(settings.SiteCode) || SetupChecklistRules.IsExampleSite(settings))
         {
             MecmConnectionStatus = "Not configured";
             AddLogLine("ConfigMgr: Site code not configured. Open Settings.");
@@ -536,23 +895,51 @@ public partial class PackagesViewModel : ObservableObject
 
         MecmConnectionStatus = "Testing...";
         AddLogLine($"ConfigMgr: Testing connection to site {settings.SiteCode}...");
+        var asked = SiteKeyOf(settings);
+        bool Switched() => SiteKeyOf(_settingsService.Load()) != asked;
 
+        string failure;
         try
         {
-            // A query for an application that does not exist proves the connection when it returns, NotFound included.
+            // A query for an application that does not exist proves the connection when the site answers it, NotFound included. The
+            // query reports a timeout, a missing console or a refused site drive in its result and throws nothing.
             var result = await _mecmQueryService.QueryVersionAsync("__CONNECTION_TEST__", CancellationToken.None);
-            MecmConnectionStatus = "Connected";
-            AddLogLine($"ConfigMgr: Connected to site {settings.SiteCode}");
+            if (Switched()) return;
+            if (!result.Failed)
+            {
+                MecmConnectionStatus = "Connected";
+                AddLogLine($"ConfigMgr: Connected to site {settings.SiteCode}");
+                return;
+            }
+            failure = SiteQueryFailure.Words(result.FailureReason);
         }
         catch (Exception ex)
         {
-            MecmConnectionStatus = "Failed";
-            AddLogLine($"ConfigMgr: Connection failed — {ex.Message}");
-            _snackbarService.Show("ConfigMgr Connection",
-                $"Could not connect to site {settings.SiteCode}. Check Settings and ensure the Configuration Manager console is available.",
-                Wpf.Ui.Controls.ControlAppearance.Danger,
-                new SymbolIcon(SymbolRegular.Warning24), TimeSpan.FromSeconds(5));
+            if (Switched()) return;
+            failure = ex.Message;
         }
+
+        MecmConnectionStatus = "Failed";
+        AddLogLine($"ConfigMgr: Connection failed — {failure}");
+        // A view model that a test builds without its constructor has no snackbar.
+        _snackbarService?.Show("ConfigMgr Connection",
+            $"Could not connect to site {settings.SiteCode}. {failure}",
+            Wpf.Ui.Controls.ControlAppearance.Danger,
+            new SymbolIcon(SymbolRegular.Warning24), TimeSpan.FromSeconds(8));
+    }
+
+    /// <summary>The site that a query asks now. A save during a query changes it, and that answer is then of another site.</summary>
+    private string? QueriedSite() => _settingsService is { } settings ? SiteKeyOf(settings.Load()) : null;
+
+    /// <summary>
+    /// The connection state after a query of the site that a run made. An answer proves the connection. A failure that says the site
+    /// cannot be reached reads Failed. After any other failure nothing is proven, so an earlier "connected" does not stay.
+    /// </summary>
+    private void NoteSiteQuery(MecmQueryResult result)
+    {
+        if (!result.Failed) MecmConnectionStatus = "Connected";
+        else if (SiteQueryFailure.SiteNotReached(result.FailureReason)) MecmConnectionStatus = "Failed";
+        else if (MecmConnectionStatus == "Connected") MecmConnectionStatus = "Unknown";
     }
 
     private async Task CheckLatestAsync()
@@ -706,7 +1093,9 @@ public partial class PackagesViewModel : ObservableObject
                 {
                     _inventory.BeginOperation(new InventoryOperation(operationId, "CheckEnvironment", p.Uid,
                         ApplicationInventoryProjection.ReferenceFor(p), environment.Key, startedAt));
+                    var askedSite = QueriedSite();
                     var result = await _mecmQueryService.QueryVersionAsync(p.CMName, _operationCts.Token, p.ArpName);
+                    if (!_operationCts.IsCancellationRequested && QueriedSite() == askedSite) NoteSiteQuery(result);
 
                     // A query that never reached an answer establishes nothing, so the last
                     // known version stays put rather than being cleared as an absence.
@@ -757,8 +1146,9 @@ public partial class PackagesViewModel : ObservableObject
                     else
                     {
                         p.CurrentVersion = "";
-                        p.Status = "Not found in ConfigMgr";
-                        AddLogLine($"  Not found in ConfigMgr");
+                        p.SiteCheckedAt = DateTimeOffset.Now;
+                        p.Status = PackagesTab.NotFoundStatus;
+                        AddLogLine($"  Absent from ConfigMgr");
                     }
                 }
                 catch (OperationCanceledException ex)
@@ -815,8 +1205,7 @@ public partial class PackagesViewModel : ObservableObject
         }
         var profileName = ApplicationPackagerEngine.Services.Workbench.WorkbenchJson.AsText(snapshot.Profile["Name"]) ?? snapshot.ProfileId;
         AddLogLine($"Workbench {(package ? "Package" : "Stage")}: {row.Application} (profile {profileName}, revision {snapshot.ProfileRevision}, build {snapshot.BuildId})");
-        if (package && target == PublishRunTargets.WsusOnly) await PublishWsusRunAsync([row], snapshot);
-        else if (package) await PackageAsync([row], target, snapshot);
+        if (package) await PackageAsync([row], snapshot);
         else await RunStageAsync([row], snapshot);
     }
 
@@ -851,49 +1240,13 @@ public partial class PackagesViewModel : ObservableObject
 
                 try
                 {
-                    Dictionary<string, string>? settingsValues = null;
-
-                    // Config review dialog — show if app has InstallerSettings and review is required
-                    if (p.IsJsonDefined && !string.IsNullOrEmpty(p.DefinitionPath) && File.Exists(p.DefinitionPath))
+                    var (proceed, settingsValues) = await ReviewStageSettingsAsync(p, _operationCts.Token);
+                    if (!proceed)
                     {
-                        var defJson = await File.ReadAllTextAsync(p.DefinitionPath, _operationCts.Token);
-                        var def = System.Text.Json.JsonSerializer.Deserialize<ApplicationPackagerEngine.Models.AppDefinition>(defJson,
-                            new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true });
-
-                        var settings = _settingsService.Load();
-                        if (def?.InstallerSettings?.Length > 0 && (def.ReviewBeforeStage || !settings.SkipConfigReview))
-                        {
-                            // The dialog starts from the values saved under Settings; a skipped
-                            // dialog applies those same values through the execution service.
-                            var settingsPanel = new Controls.InstallerSettingsPanel
-                            {
-                                Store = settings.InstallerSettingValues.TryGetValue(def.Id, out var saved)
-                                    ? new Dictionary<string, string>(saved)
-                                    : new Dictionary<string, string>(),
-                                Parameters = def.InstallerSettings,
-                                MinWidth = 400
-                            };
-                            var dialog = new ContentDialog
-                            {
-                                Title = $"Configure: {p.Application}",
-                                Content = settingsPanel,
-                                PrimaryButtonText = "Continue",
-                                CloseButtonText = "Cancel",
-                                DefaultButton = ContentDialogButton.Primary
-                            };
-                            var dialogResult = await _contentDialogService.ShowAsync(dialog, _operationCts.Token);
-                            // A dialog dismissed because the operator cancelled the run is
-                            // a cancellation, not a decision to skip this application.
-                            _operationCts.Token.ThrowIfCancellationRequested();
-                            if (dialogResult != ContentDialogResult.Primary)
-                            {
-                                p.Status = "Skipped";
-                                tally.RecordSkip();
-                                AddLogLine($"  Skipped (config review cancelled)");
-                                continue;
-                            }
-                            settingsValues = new Dictionary<string, string>(settingsPanel.Values);
-                        }
+                        p.Status = "Skipped";
+                        tally.RecordSkip();
+                        AddLogLine($"  Skipped (config review cancelled)");
+                        continue;
                     }
 
                     var result = await _executionService.StageAsync(
@@ -913,7 +1266,6 @@ public partial class PackagesViewModel : ObservableObject
                             break;
                         }
                         p.Status = "Stage error";
-                        p.IsSelected = false;
                         _stageFailures[p] = result.StdErr;
                         if (StagingRootGuard.IsBlockedText(result.StdErr)) stagingBlock = result.StdErr;
                         AddLogLine($"Stage FAILED (exit {result.ExitCode})");
@@ -957,141 +1309,388 @@ public partial class PackagesViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Packages the selection, or the given rows, for one publish target: ConfigMgr or Intune only.
+    /// The review of the install settings before a stage, for an application that has them and asks for the review. Proceed is false when
+    /// the operator cancelled the review. Values is null when no review showed: the stage then takes the values saved under Settings.
     /// </summary>
-    private async Task PackageAsync(IReadOnlyList<PackagerInfo>? rows, string? targetOverride, RunSnapshot? snapshot)
+    private async Task<(bool Proceed, Dictionary<string, string>? Values)> ReviewStageSettingsAsync(PackagerInfo p, CancellationToken ct)
     {
-        // The comment and review dialogs await the operator; the flag is raised before them
+        if (!p.IsJsonDefined || string.IsNullOrEmpty(p.DefinitionPath) || !File.Exists(p.DefinitionPath)) return (true, null);
+        var defJson = await File.ReadAllTextAsync(p.DefinitionPath, ct);
+        var def = System.Text.Json.JsonSerializer.Deserialize<ApplicationPackagerEngine.Models.AppDefinition>(defJson,
+            new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+
+        var settings = _settingsService.Load();
+        if (def?.InstallerSettings is not { Length: > 0 } || (!def.ReviewBeforeStage && settings.SkipConfigReview)) return (true, null);
+
+        // The dialog starts from the values saved under Settings; a skipped
+        // dialog applies those same values through the execution service.
+        var settingsPanel = new Controls.InstallerSettingsPanel
+        {
+            Store = settings.InstallerSettingValues.TryGetValue(def.Id, out var saved)
+                ? new Dictionary<string, string>(saved)
+                : new Dictionary<string, string>(),
+            Parameters = def.InstallerSettings,
+            MinWidth = 400
+        };
+        var dialog = new ContentDialog
+        {
+            Title = $"Configure: {p.Application}",
+            Content = settingsPanel,
+            PrimaryButtonText = "Continue",
+            CloseButtonText = "Cancel",
+            DefaultButton = ContentDialogButton.Primary
+        };
+        var dialogResult = await _contentDialogService.ShowAsync(dialog, ct);
+        // A dialog dismissed because the operator cancelled the run is
+        // a cancellation, not a decision to skip this application.
+        ct.ThrowIfCancellationRequested();
+        return dialogResult == ContentDialogResult.Primary
+            ? (true, new Dictionary<string, string>(settingsPanel.Values))
+            : (false, null);
+    }
+
+    /// <summary>
+    /// Publishes the selection, or the given rows, to the systems in use: the publish review first, then the run.
+    /// </summary>
+    private async Task PackageAsync(IReadOnlyList<PackagerInfo>? rows, RunSnapshot? snapshot)
+    {
+        // The review and the prompts await the operator; the flag is raised before them
         // so no other operation starts while they are open.
         if (IsOperationRunning)
         {
             AddLogLine("Package skipped: another operation is running.");
             return;
         }
+        PublishStarting?.Invoke(this, EventArgs.Empty);
         IsOperationRunning = true;
-        try { await PackageCoreAsync(rows, targetOverride, snapshot); }
-        finally { IsOperationRunning = false; }
+        try
+        {
+            // The Workbench starts this run while it closes. The run yields first, so the review window opens after the Workbench is gone.
+            if (rows is not null) await Task.Yield();
+            await PackageCoreAsync(rows, snapshot);
+        }
+        finally
+        {
+            IsOperationRunning = false;
+            var review = _reviewAfterPublish;
+            _reviewAfterPublish = null;
+            RunSummaryTitle = "Run complete";
+            PublishEnded?.Invoke(this, new PublishEndedEventArgs(review));
+        }
     }
 
-    private async Task PackageCoreAsync(IReadOnlyList<PackagerInfo>? rows, string? targetOverride, RunSnapshot? snapshot)
+    /// <summary>A publish is about to open its review; the page notes the focused row and the scroll position.</summary>
+    public event EventHandler? PublishStarting;
+
+    /// <summary>The review closed with Back, or the run and its results ended; the page restores its place and the focus.</summary>
+    public event EventHandler<PublishEndedEventArgs>? PublishEnded;
+
+    private static string SiteKeyOf(AppSettings settings) =>
+        ApplicationPackagerEngine.Services.SiteIdentity.Key(settings.SiteCode, settings.ProviderMachine);
+
+    private async Task PackageCoreAsync(IReadOnlyList<PackagerInfo>? rows, RunSnapshot? snapshot)
+    {
+        // From the first read to the end of the results the site cannot change: the reads before the review leave the window usable.
+        var hold = new object();
+        ApplicationPackagerEngine.Services.SiteRunGuard.Set(hold, "a publish is being reviewed or run");
+        try { await PublishHeldAsync(rows, snapshot); }
+        finally { ApplicationPackagerEngine.Services.SiteRunGuard.Set(hold, null); }
+    }
+
+    private async Task PublishHeldAsync(IReadOnlyList<PackagerInfo>? rows, RunSnapshot? snapshot)
     {
         var settings = _settingsService.Load();
-        var target = targetOverride ?? PublishRunTargets.ConfigMgr;
-        var label = PublishLabel(target);
-
-        // The site gates apply only to a ConfigMgr run; an Intune-only run needs its
-        // credentials instead, so a console-less workstation can still publish.
-        var blocked = PublishRunService.RunGate(target, settings);
-
-        if (blocked is not null)
-        {
-            _snackbarService.Show(label, blocked,
-                Wpf.Ui.Controls.ControlAppearance.Danger, new SymbolIcon(SymbolRegular.Warning24), TimeSpan.FromSeconds(4));
-            AddLogLine($"{label} blocked: {blocked}");
-            return;
-        }
-
-        if (string.IsNullOrWhiteSpace(Comment))
-        {
-            var dialog = new ContentDialog
-            {
-                Title = "No Comment Provided",
-                Content = "Package without a work order / comment? The comment field will be empty in the ConfigMgr Application description.",
-                PrimaryButtonText = "Continue",
-                CloseButtonText = "Cancel",
-                DefaultButton = ContentDialogButton.Close
-            };
-            var result = await _contentDialogService.ShowAsync(dialog, CancellationToken.None);
-            if (result != ContentDialogResult.Primary)
-                return;
-        }
 
         var selected = rows?.ToList() ?? SelectedPackagers.ToList();
         if (selected.Count == 0) { ShowNoneSelected("Package"); return; }
-        selected = ConfirmLocalSourceFolders(selected);
-        if (selected.Count == 0) return;
-        // What this publish does and does not do, before anything starts.
-        foreach (var sentence in ApplicationPackagerEngine.Services.PublishPreflight.Lines(target))
-            AddLogLine("Before publish: " + sentence);
-        if (DeploymentTargets.PublishesToIntune(target) && !await ReviewIntuneCompatibilityAsync(selected, target))
+
+        // A Workbench run publishes one build: the sealed build of its snapshot, or the stage at the manifest path of a bring-your-own row.
+        // The review and the results name the version of that build, and the build is read again before each write.
+        string? sealedVersion = null;
+        string? pinnedBuildId = null;
+        Func<(string Version, string? Failure)>? readBuild = null;
+        // True when the build of the run is gone; the log then says why, and the run publishes nothing more.
+        bool BuildIsGone()
         {
-            AddLogLine("Intune review: run cancelled.");
+            if (readBuild?.Invoke().Failure is not { } failure) return false;
+            AddLogLine("Publish cancelled. " + failure);
+            StatusText = "Publish cancelled. Nothing was published.";
+            return true;
+        }
+        void ThrowIfBuildIsGone()
+        {
+            if (readBuild?.Invoke().Failure is { } failure) throw new InvalidOperationException(failure);
+        }
+        if (rows is not null && selected is [var workbenchRow])
+        {
+            if (workbenchRow.StagedManifestPath is { } stagedPath)
+            {
+                pinnedBuildId = WorkbenchRunSnapshots.StageAt(stagedPath, snapshot?.BuildId).BuildId;
+                var expected = snapshot?.BuildId ?? pinnedBuildId;
+                readBuild = () =>
+                {
+                    var stage = WorkbenchRunSnapshots.StageAt(stagedPath, expected);
+                    return (stage.Version, stage.Failure);
+                };
+            }
+            else if (snapshot is not null)
+            {
+                readBuild = () => WorkbenchRunSnapshots.SealedVersion(snapshot);
+            }
+            if (BuildIsGone()) return;
+            sealedVersion = readBuild?.Invoke().Version;
+        }
+
+        if (readBuild is null && !await ReadMissingVersionsAsync(selected))
+        {
+            StatusText = "Publish cancelled. Nothing was published.";
             return;
         }
 
+        // The review lists every checked application, the ones that the view hides too, and takes the comment of the run. It starts with the
+        // comment of the last confirmed review.
+        // The rows of a Workbench run are named by the caller, so none of them is hidden.
+        var shown = new HashSet<PackagerInfo>(rows ?? FilteredPackagers);
+        var plan = BuildPlan(selected.Select(p => PlanApp(p, settings, !shown.Contains(p),
+                string.IsNullOrEmpty(p.CurrentVersion) ? ConfigMgrFact.None : ConfigMgrFact.Found(p.CurrentVersion), sealedVersion)).ToList(), settings);
+        // A plan with nothing to write cannot be confirmed, so no read would follow it. A skip that rests on the last ConfigMgr check is
+        // read from the site before such a plan shows.
+        if (PublishPlanner.NeedsSiteRead(plan))
+        {
+            if (await RereadPlanAsync(plan, selected, readBuild) is not { } read)
+            {
+                StatusText = "Publish cancelled. Nothing was published.";
+                return;
+            }
+            plan = read;
+        }
+        var confirmed = await PublishReviewGate.ConfirmAsync(plan, Comment, _publishDialogs.ShowPublishReview,
+            shownPlan => RereadPlanAsync(shownPlan, selected, readBuild), AddLogLine,
+            comment => Comment = comment, NameReview);
+        if (confirmed is null)
+        {
+            StatusText = "Publish cancelled. Nothing was published.";
+            return;
+        }
+        var confirmedPlan = confirmed.Plan;
+        // The run writes to the systems that the confirmed plan lists, with the settings that the last read used.
+        settings = _settingsService.Load();
+        var target = new DestinationSet(
+            confirmedPlan.Systems.Contains(OneClickDestinations.ConfigMgr),
+            confirmedPlan.Systems.Contains(OneClickDestinations.Wsus),
+            confirmedPlan.Systems.Contains(OneClickDestinations.Intune)).ToTargetName();
+        var wsusOnly = target == PublishRunTargets.WsusOnly;
+        if (DeploymentTargets.PublishesToWsus(target) && !ConfirmWsusPrerequisites(settings, "Publish")) return;
+
+        selected = ConfirmLocalSourceFolders(selected);
+        if (selected.Count == 0)
+        {
+            StatusText = "Publish cancelled. Nothing was published.";
+            return;
+        }
+        // What this publish does and does not do, before anything starts.
+        foreach (var sentence in ApplicationPackagerEngine.Services.PublishPreflight.Lines(target))
+            AddLogLine("Before publish: " + sentence);
         IsOperationRunning = true;
         ShowProgress = true;
         ProgressCurrent = 0;
         ProgressTotal = selected.Count;
         _operationCts = new CancellationTokenSource();
-        // One confirmation for the run: "Remember" lasts until this run ends.
-        _executionService.SupersedenceConfirmation = new ApplicationPackagerEngine.Services.Supersedence.SupersedenceConfirmer(
-            Views.Windows.SupersedenceConfirmDialog.AskAsync, () => _operationCts?.Cancel());
-        StatusText = "Packaging selected applications...";
+
+        // The applications whose existing ConfigMgr application the operator overwrote: nothing of them was kept.
+        var overwritten = new HashSet<string>(StringComparer.Ordinal);
 
         // Per-run only: an apply-to-all answer dies with the loop and is never persisted.
         ConflictAnswer? runConflictAnswer = null;
 
 
         var tally = new ApplicationPackagerEngine.Models.PackagingRunTally();
+        var rowResults = new List<(string Uid, string Application, PublishRowResult Result)>();
 
         try
         {
+            // The review says "Stage and package". An application with no stage that the publish can use is staged here, before the Intune
+            // review reads the stages and before the first write. One that does not stage is not published.
+            var staging = await StageForRunAsync(selected, confirmedPlan, snapshot, target, tally, rowResults, _operationCts.Token);
+
+            // The Intune review covers the applications that this run publishes to Intune.
+            var toIntune = selected.Where(p => !staging.Stopped.Contains(p.Uid) && confirmedPlan.Rows.First(r => r.App.Uid == p.Uid).Cells
+                .Any(c => c.Destination == OneClickDestinations.Intune && c.Kind != PublishCellKind.Skip)).ToList();
+            if (!_operationCts.IsCancellationRequested && toIntune.Count > 0
+                && !await ReviewIntuneCompatibilityAsync(toIntune, target, snapshot, pinnedBuildId))
+            {
+                AddLogLine("Intune review: run cancelled.");
+                if (staging.Stopped.Count == 0)
+                {
+                    StatusText = "Publish cancelled. Nothing was published.";
+                    return;
+                }
+                // The results still open: they hold the reason of each application that did not stage.
+                _operationCts.Cancel();
+            }
+            // The stage and the dialogs above take time, so the build is read once more before the first write.
+            if (BuildIsGone()) return;
+
+            // One confirmation for the run: "Remember" lasts until this run ends.
+            _executionService.SupersedenceConfirmation = new ApplicationPackagerEngine.Services.Supersedence.SupersedenceConfirmer(
+                Views.Windows.SupersedenceConfirmDialog.AskAsync, () => _operationCts?.Cancel());
+            StatusText = wsusOnly ? "Publishing selected applications to WSUS..." : "Packaging selected applications...";
+
             for (var i = 0; i < selected.Count; i++)
             {
                 if (_operationCts.IsCancellationRequested) { tally.MarkCancelled(); break; }
 
                 var p = selected[i];
                 ProgressCurrent = i + 1;
-                StatusText = ApplicationPackagerEngine.Models.RunProgress.Running("Packaging", ProgressCurrent, ProgressTotal, p.Application);
-                p.Status = "Packaging...";
-                AddLogLine($"Package: {p.Application} ({p.Script})");
+                // The stage phase wrote the result of this one.
+                if (staging.Stopped.Contains(p.Uid)) continue;
+                StatusText = wsusOnly
+                    ? ApplicationPackagerEngine.Models.RunProgress.Running("Publishing to WSUS", ProgressCurrent, ProgressTotal, p.Application)
+                    : ApplicationPackagerEngine.Models.RunProgress.Running("Packaging", ProgressCurrent, ProgressTotal, p.Application);
+                p.Status = wsusOnly ? "Publishing to WSUS..." : "Packaging...";
+                AddLogLine($"{(wsusOnly ? "Publish to WSUS" : "Package")}: {p.Application} ({p.Script})");
 
                 try
                 {
-                    var result = await _executionService.PackageAsync(
-                        p, Comment, line => AddLogLine($"  {line}"), _operationCts.Token,
-                        targetOverride: target, snapshot: snapshot);
+                    var token = _operationCts.Token;
+                    // The version that the confirmed review showed for this application. No other version is published.
+                    var reviewed = confirmedPlan.Rows.First(r => r.App.Uid == p.Uid).App.Version;
+                    var conflictStop = false;
+                    var conflictKept = false;
 
-                    if (result.Conflict is not null)
+                    // ConfigMgr and Intune run through one package call. An existing application asks here.
+                    async Task<PackagerExecutionResult> PackageRowAsync(string packageTarget)
                     {
-                        var answer = runConflictAnswer ?? await AskExistingConflictAsync(result.Conflict);
+                        ThrowIfBuildIsGone();
+                        var packaged = await _executionService.PackageAsync(
+                            p, Comment, line => AddLogLine($"  {line}"), token,
+                            targetOverride: packageTarget, snapshot: snapshot, reviewedVersion: reviewed);
+                        if (packaged.Conflict is null) return packaged;
+
+                        var answer = runConflictAnswer ?? await AskExistingConflictAsync(packaged.Conflict);
                         if (answer.ApplyToAll && answer.Behavior != ConflictAnswer.CancelRemaining)
                             runConflictAnswer = answer;
 
                         if (answer.Behavior == ConflictAnswer.CancelRemaining)
                         {
-                            p.Status = "Skipped";
-                            tally.RecordSkip();
-                            AddLogLine($"Existing application kept: {result.Conflict.ApplicationName} v{result.Conflict.Version}. Remaining applications cancelled.");
-                            _operationCts.Cancel();
-                            break;
+                            conflictStop = true;
+                            AddLogLine($"Existing application kept: {packaged.Conflict.ApplicationName} v{packaged.Conflict.Version}. Remaining applications cancelled.");
+                            return packaged;
                         }
 
                         if (answer.Behavior == ConflictAnswer.Overwrite)
                         {
-                            AddLogLine($"Overwriting existing: {result.Conflict.ApplicationName} v{result.Conflict.Version}");
-                            result = await _executionService.PackageAsync(
-                                p, Comment, line => AddLogLine($"  {line}"), _operationCts.Token,
+                            // The conflict question waits for the operator. The first call may already have published to Intune, so its
+                            // result stays: a throw here would report that publish as failed.
+                            if (readBuild?.Invoke().Failure is { } gone)
+                            {
+                                conflictKept = true;
+                                AddLogLine($"Overwrite skipped: {gone} The existing application is kept: {packaged.Conflict.ApplicationName} v{packaged.Conflict.Version}");
+                                return packaged;
+                            }
+                            AddLogLine($"Overwriting existing: {packaged.Conflict.ApplicationName} v{packaged.Conflict.Version}");
+                            overwritten.Add(p.Uid);
+                            return await _executionService.PackageAsync(
+                                p, Comment, line => AddLogLine($"  {line}"), token,
                                 ApplicationPackagerEngine.Services.OnExistingBehavior.Overwrite,
-                                snapshot, target);
+                                snapshot, packageTarget, reviewedVersion: reviewed);
                         }
-                        else
-                        {
-                            p.Status = "Skipped";
-                            p.IsSelected = false;
-                            tally.RecordSkip();
-                            AddLogLine($"Existing application kept: {result.Conflict.ApplicationName} v{result.Conflict.Version}");
-                            continue;
-                        }
+
+                        conflictKept = true;
+                        AddLogLine($"Existing application kept: {packaged.Conflict.ApplicationName} v{packaged.Conflict.Version}");
+                        return packaged;
                     }
 
-                    if (result.ExitCode == 0)
+                    // Each destination of the target runs once; one that fails does not stop the next. A system that the confirmed review
+                    // lists as Skip is not written: its cell says why.
+                    var version = reviewed;
+                    var cells = new List<PublishDestinationResult>();
+                    var planRow = confirmedPlan.Rows.First(r => r.App.Uid == p.Uid);
+                    var held = planRow.Cells.Where(c => c.Kind == PublishCellKind.Skip)
+                        .Select(c => PublishDestinationResult.NotAttempted(c.Destination, PublishDestinationKind.Skipped, c.Text)).ToList();
+                    var written = DestinationSet.FromTarget(target);
+                    written = new DestinationSet(written.ConfigMgr && held.All(h => h.Destination != OneClickDestinations.ConfigMgr),
+                        written.Wsus && held.All(h => h.Destination != OneClickDestinations.Wsus),
+                        written.Intune && held.All(h => h.Destination != OneClickDestinations.Intune));
+                    if (!written.Any)
                     {
-                        p.Status = RowStatus(target, result.ExitCode);
+                        rowResults.Add((p.Uid, p.Application, new PublishRowResult(p.Uid, version, held)));
+                        p.Status = "Skipped";
                         p.IsSelected = false;
-                        tally.RecordSuccess();
-                        AddLogLine(PublishRunService.PackagedLine(result));
+                        tally.RecordSkip();
+                        AddLogLine("  Skipped: " + string.Join("; ", held.Select(h => h.Destination + ", " + h.Message)));
+                        continue;
+                    }
+                    foreach (var skip in held) AddLogLine($"  {skip.Destination}: {skip.Message}");
+                    var rowTarget = written.ToTargetName();
+                    var rowWsusOnly = rowTarget == PublishRunTargets.WsusOnly;
+                    PublishRowRun run;
+                    try
+                    {
+                        run = await PublishRowRunner.RunAsync(p.Uid, version, rowTarget, PackageRowAsync,
+                            () =>
+                            {
+                                ThrowIfBuildIsGone();
+                                return _publishRuns.PublishWsusRowAsync(p, snapshot, reviewed, AddLogLine, token, staging.Made.GetValueOrDefault(p.Uid));
+                            },
+                            AddLogLine, token, () => conflictStop, cells);
+                    }
+                    finally
+                    {
+                        rowResults.Add((p.Uid, p.Application, new PublishRowResult(p.Uid, version, [.. cells, .. held])));
+                    }
+                    var result = run.Package;
+                    var wsusStep = run.WsusStep;
+                    if (run.Wsus is { StageFailed: true } unstaged)
+                    {
+                        AddLogLine($"Stage FAILED (exit {unstaged.Stage.ExitCode})");
+                        LogStdErr(unstaged.Stage.StdErr);
+                    }
+
+                    if (conflictStop)
+                    {
+                        p.Status = "Skipped";
+                        tally.RecordSkip();
+                        _operationCts.Cancel();
+                        break;
+                    }
+
+                    if (conflictKept && run.Wsus is null && !run.WsusFailed)
+                    {
+                        p.Status = "Skipped";
+                        p.IsSelected = false;
+                        tally.RecordSkip();
+                        continue;
+                    }
+
+                    // A package call that threw has no result; its cells carry the error and the row failed.
+                    var packageThrew = result is null && PublishRowRunner.PackageTarget(rowTarget) is not null;
+                    var packageExit = packageThrew ? 1 : result?.ExitCode ?? 0;
+                    var wsusFailed = run.WsusFailed;
+                    var rowStatus = run.Wsus is null
+                        ? RowStatus(rowTarget, wsusFailed ? 1 : packageExit)
+                        : PublishRowOutcome.For(rowTarget, packageExit, conflictKept ? PackageRunEnd.Skipped : PackageRunEnd.Completed, wsusStep).Status;
+
+                    // WSUS alone cannot take this application: nothing reached a server, so the row is a skip and stays checked.
+                    if (rowWsusOnly && wsusStep?.Refused == true)
+                    {
+                        p.Status = rowStatus;
+                        tally.RecordSkip();
+                        continue;
+                    }
+
+                    if (packageExit == 0 && !wsusFailed)
+                    {
+                        p.Status = rowStatus;
+                        p.IsSelected = false;
+                        // The ConfigMgr application the operator kept is a skip, whatever WSUS did: nothing was packaged for it.
+                        if (conflictKept) tally.RecordSkip();
+                        else
+                        {
+                            tally.RecordSuccess();
+                            if (result is not null) AddLogLine(PublishRunService.PackagedLine(result));
+                        }
+                        if (wsusStep is not null) AddLogLine("WSUS publish: " + wsusStep.Message);
                     }
                     else
                     {
@@ -1099,22 +1698,27 @@ public partial class PackagesViewModel : ObservableObject
                         // comes back as an ordinary failed result. The caller's token is what
                         // tells the two apart.
                         var stopped = tally.RecordInterruptedOrFailed(_operationCts.Token);
-                        p.Status = stopped ? "Cancelled" : RowStatus(target, result.ExitCode);
+                        p.Status = stopped ? "Cancelled" : rowStatus;
+                        // A failed row stays checked, so the next run takes it again.
                         if (!stopped)
                         {
-                            p.IsSelected = false;
-                            AddLogLine($"Package FAILED (exit {result.ExitCode})");
-                            LogStdErr(result.StdErr);
+                            if (packageExit != 0)
+                            {
+                                AddLogLine($"Package FAILED (exit {packageExit})");
+                                if (result is not null) LogStdErr(result.StdErr);
+                            }
+                            if (wsusFailed)
+                                AddLogLine("WSUS publish FAILED: " + (wsusStep?.Message ?? run.Result.For(OneClickDestinations.Wsus)?.Message));
                         }
 
                         // Notes stand either way: a partially completed target may already
                         // have created the application or written content.
-                        LogIntuneNotes(p, result);
+                        if (result is not null) LogIntuneNotes(p, result);
                         if (stopped) break;
                         continue;
                     }
 
-                    LogIntuneNotes(p, result);
+                    if (result is not null) LogIntuneNotes(p, result);
                 }
                 catch (OperationCanceledException ex)
                 {
@@ -1138,13 +1742,289 @@ public partial class PackagesViewModel : ObservableObject
             // leaves the loop normally, so completion is not what happened.
             tally.Finish(_operationCts.Token);
             StatusText = PublishRunTargets.SkipsSite(target)
-                ? RunEndLine(tally, "Publish", ProgressTotal, "published")
+                ? RunEndLine(tally, wsusOnly ? "Publish to WSUS" : "Publish", ProgressTotal, "published")
                 : RunEndLine(tally, "Package", ProgressTotal, "packaged");
         }
         finally
         {
             ShowProgress = false;
             IsOperationRunning = false;
+            _operationCts?.Dispose();
+            _operationCts = null;
+        }
+
+        // The results window after the run: one cell for each application and system, from the facts of the run.
+        if (rowResults.Count > 0)
+        {
+            // Every application of the confirmed plan has a row; one that the run did not reach reads "Not run".
+            var all = confirmedPlan.Rows.Select(r =>
+            {
+                var done = rowResults.FindIndex(x => x.Uid == r.App.Uid);
+                return done >= 0
+                    ? (rowResults[done].Application, rowResults[done].Result)
+                    : (r.App.Application, new PublishRowResult(r.App.Uid, r.App.Version, []));
+            }).ToList();
+            // Only a definition run says what it asked for: a PS1 packager can deploy by its own script.
+            var withoutDeployment = confirmedPlan.Rows.Where(r => r.App.IntuneNotSupported.Length == 0
+                    && !r.App.ConfigMgrSteps.Contains("deploy to ", StringComparison.Ordinal))
+                .Select(r => r.App.Uid).ToHashSet(StringComparer.Ordinal);
+            await ShowResultsAsync(all, tally.Cancelled, confirmedPlan.Systems, new PublishRunBuild(selected, snapshot, sealedVersion, readBuild),
+                withoutDeployment, confirmedPlan.Rows.Select(r => r.App).ToList(), overwritten);
+        }
+    }
+
+    /// <summary>The stages that a publish run made, and the applications that the run must not publish.</summary>
+    private sealed record RunStaging(Dictionary<string, PackagerExecutionResult> Made, HashSet<string> Stopped);
+
+    /// <summary>
+    /// Stages each application of the run that has no stage the publish can use. An application that does not stage, or whose review of
+    /// the install settings the operator cancelled, gets its results here: each system says why nothing was published.
+    /// </summary>
+    private async Task<RunStaging> StageForRunAsync(IReadOnlyList<PackagerInfo> selected, PublishPlan plan, RunSnapshot? snapshot,
+        string target, ApplicationPackagerEngine.Models.PackagingRunTally tally,
+        List<(string Uid, string Application, PublishRowResult Result)> rowResults, CancellationToken token)
+    {
+        var staging = new RunStaging(new(StringComparer.Ordinal), new(StringComparer.Ordinal));
+        for (var i = 0; i < selected.Count && !token.IsCancellationRequested; i++)
+        {
+            var p = selected[i];
+            var row = plan.Rows.First(r => r.App.Uid == p.Uid);
+            // Nothing is staged for an application that the plan writes nowhere.
+            if (row.Cells.All(c => c.Kind != PublishCellKind.Create) || !_publishRuns.NeedsStage(p, snapshot)) continue;
+
+            ProgressCurrent = i + 1;
+            StatusText = ApplicationPackagerEngine.Models.RunProgress.Running("Staging", i + 1, selected.Count, p.Application);
+            p.Status = "Staging...";
+            AddLogLine($"Stage before publish: {p.Application} ({p.Script})");
+            var attempt = await StageBeforePublishAsync(p, target, row.App.Version, token);
+            if (attempt.Cancelled)
+            {
+                p.Status = "Cancelled";
+                break;
+            }
+            if (attempt.Failure is null)
+            {
+                staging.Made[p.Uid] = attempt.Stage!;
+                p.Status = "Staged";
+                continue;
+            }
+
+            staging.Stopped.Add(p.Uid);
+            var message = NotStagedMessage(attempt.Failure);
+            var cells = row.Cells.Select(c => c.Kind switch
+            {
+                PublishCellKind.Skip => PublishDestinationResult.NotAttempted(c.Destination, PublishDestinationKind.Skipped, c.Text),
+                PublishCellKind.NotSupported => PublishDestinationResult.NotAttempted(c.Destination, PublishDestinationKind.NotSupported, c.Text),
+                _ when attempt.ReviewCancelled => PublishDestinationResult.NotAttempted(c.Destination, PublishDestinationKind.Skipped, message),
+                _ => new PublishDestinationResult(c.Destination, PublishDestinationKind.Failed, "stage", message)
+            }).ToList();
+            rowResults.Add((p.Uid, p.Application, new PublishRowResult(p.Uid, row.App.Version, cells)));
+            if (attempt.ReviewCancelled)
+            {
+                p.Status = "Skipped";
+                tally.RecordSkip();
+            }
+            else
+            {
+                // A failed row stays checked, so the next run takes it again.
+                p.Status = "Stage error";
+                _stageFailures[p] = attempt.Failure;
+                tally.RecordFailure();
+                LogStdErr(attempt.Failure);
+            }
+            AddLogLine($"{p.Application}: {message}");
+        }
+        return staging;
+    }
+
+    private static string NotStagedMessage(string reason) => "Not staged, so nothing was published. " + reason;
+
+    /// <summary>One stage before a publish. Failure is null when the stage can be published.</summary>
+    private sealed record StageAttempt(PackagerExecutionResult? Stage, string? Failure, bool ReviewCancelled = false, bool Cancelled = false);
+
+    /// <summary>The review of the install settings, then the stage that a publish makes for a row that has none.</summary>
+    private async Task<StageAttempt> StageBeforePublishAsync(PackagerInfo p, string target, string version, CancellationToken token)
+    {
+        try
+        {
+            var (proceed, values) = await ReviewStageSettingsAsync(p, token);
+            if (!proceed) return new StageAttempt(null, "The review of the install settings was cancelled.", ReviewCancelled: true);
+            var (stage, failure) = await _publishRuns.StageForPublishAsync(p, target, version, values, AddLogLine, token);
+            return new StageAttempt(stage, failure);
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            return new StageAttempt(null, "The run was cancelled.", Cancelled: true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException
+                                   or InvalidOperationException or OperationCanceledException)
+        {
+            return new StageAttempt(null, ex.Message);
+        }
+    }
+
+    /// <summary>
+    /// Reads the version of each application that has none, as Check Latest does, so the review names the version that the run stages and
+    /// publishes. An application whose version cannot be read stays without one. False when the operator cancelled.
+    /// </summary>
+    private async Task<bool> ReadMissingVersionsAsync(IReadOnlyList<PackagerInfo> selected)
+    {
+        var missing = selected.Where(p => p.StagedManifestPath is null && VersionOf(p).Length == 0).ToList();
+        if (missing.Count == 0) return true;
+        _operationCts = new CancellationTokenSource();
+        var token = _operationCts.Token;
+        ShowProgress = true;
+        ProgressTotal = missing.Count;
+        try
+        {
+            for (var i = 0; i < missing.Count; i++)
+            {
+                if (token.IsCancellationRequested) return false;
+                var p = missing[i];
+                ProgressCurrent = i + 1;
+                StatusText = ApplicationPackagerEngine.Models.RunProgress.Running("Reading the version before publish", i + 1, missing.Count, p.Application);
+                try
+                {
+                    if (await _executionService.GetLatestVersionAsync(p, token) is { Length: > 0 } version)
+                    {
+                        p.LatestVersion = version;
+                        p.LastChecked = DateTime.Now;
+                    }
+                    else AddLogLine($"{p.Application}: the version could not be read.");
+                }
+                catch (OperationCanceledException) when (token.IsCancellationRequested) { return false; }
+                catch (Exception ex) when (ex is not OutOfMemoryException)
+                {
+                    AddLogLine($"{p.Application}: the version could not be read. {ex.Message}");
+                }
+            }
+            return true;
+        }
+        finally
+        {
+            ShowProgress = false;
+            _operationCts?.Dispose();
+            _operationCts = null;
+        }
+    }
+
+    /// <param name="retry">The one destination of a retry; empty for a publish to every system in use.</param>
+    private static PublishPlan BuildPlan(IReadOnlyList<PublishPlanApp> apps, AppSettings settings, string retry = "")
+    {
+        var systems = settings.Systems;
+        if (retry.Length > 0)
+            systems = new SystemsInUse
+            {
+                ConfigMgr = retry == OneClickDestinations.ConfigMgr && settings.Systems is { ConfigMgr: true },
+                Intune = retry == OneClickDestinations.Intune && settings.Systems is { Intune: true },
+                Wsus = retry == OneClickDestinations.Wsus && settings.Systems is { Wsus: true }
+            };
+        var plan = PublishPlanner.Plan(apps, systems, ReadinessOf(settings), skips: retry.Length == 0) with
+        {
+            Site = (settings.SiteCode ?? "").Trim() + "|" + (settings.ProviderMachine ?? "").Trim(),
+            RetryDestination = retry
+        };
+        return plan with { Cards = PublishCards.For(plan, settings) };
+    }
+
+    /// <summary>One application of the publish plan: the version the run publishes, what ConfigMgr does afterward, and what each system cannot take.</summary>
+    private PublishPlanApp PlanApp(PackagerInfo p, AppSettings settings, bool hidden, ConfigMgrFact site, string? sealedVersion = null)
+    {
+        var script = !p.IsJsonDefined && p.StagedManifestPath is null;
+        var steps = new List<string>();
+        if (!script)
+        {
+            var applicationId = _executionService.SupersedenceApplicationId(p);
+            var distribution = ContentDistributionResolver.For(settings, applicationId);
+            if (distribution.AutoDistribute && !string.IsNullOrWhiteSpace(distribution.DpGroupName))
+            {
+                steps.Add("distribute content to " + distribution.DpGroupName.Trim());
+                if (distribution.DeployToTestCollection && !string.IsNullOrWhiteSpace(distribution.TestCollectionName))
+                    steps.Add("deploy to " + distribution.TestCollectionName.Trim()
+                        + (distribution.CreateTestCollectionIfMissing ? " (the run creates the collection if it is missing)" : ""));
+            }
+            if (ApplicationPackagerEngine.Services.Supersedence.SupersedenceSettingsEditor.EffectiveMode(settings.Supersedence, applicationId)
+                != ApplicationPackagerEngine.Services.Supersedence.SupersedenceMode.Off)
+                steps.Add(PublishPlan.SupersedenceStep);
+        }
+        var version = sealedVersion ?? VersionOf(p);
+        // A view model that a test builds without its constructor has no history.
+        var build = _inventoryProjection is null ? null : _executionService.ResolveBuildPlan(p);
+        var history = _inventoryProjection?.Entry(p, settings, build, _executionService.LocalStageVersion(p) is not null);
+        var stale = build is not null && ApplicationPackagerEngine.Services.Workbench.BuildRecords.IsCurrent(build.DataRoot, build.ApplicationId,
+            build.ProfileId, version, build.ProfileRevision, settings.ScriptSigning.PolicyDigest) == false;
+        return new PublishPlanApp(p.Uid, p.Application, version, hidden)
+        {
+            History = history,
+            ConfigMgrIncomplete = _inventoryProjection?.ConfigMgrIncomplete(p, settings, version, build) == true,
+            BuildStale = stale,
+            BuildKey = build is null ? "" : ApplicationPackagerEngine.Services.OneClick.OneClickHistory.BuildKey(build.ProfileId, build.ProfileRevision,
+                settings.ScriptSigning.PolicyDigest),
+            Detection = PublishCards.DetectionOf(p),
+            Site = site,
+            CheckedAt = p.LastChecked,
+            ConfigMgrSteps = string.Join(", ", steps),
+            ScriptDecides = script,
+            IntuneNotSupported = script ? "a PS1 packager publishes to ConfigMgr only" : "",
+            WsusNotSupported = p.WsusNotSupported ?? ""
+        };
+    }
+
+    /// <summary>The version that a publish of the row uses: of the local installer when the stage takes one.</summary>
+    private string VersionOf(PackagerInfo p) =>
+        p.IsJsonDefined ? _executionService.RunVersion(p) : PackagerExecutionService.PublishVersion(p);
+
+    /// <summary>
+    /// The read before the first write (overhaul V1, phase 5b): the systems and their readiness from the stored settings, the version of each
+    /// application, and the ConfigMgr application of each one. One site query for each application when ConfigMgr is in the plan. Null when cancelled.
+    /// </summary>
+    private async Task<PublishPlan?> RereadPlanAsync(PublishPlan shown, IReadOnlyList<PackagerInfo> selected,
+        Func<(string Version, string? Failure)>? readBuild)
+    {
+        // A later stage into the same folder replaces a build. The run does not start for a build that is gone.
+        string? sealedVersion = null;
+        if (readBuild is not null)
+        {
+            var (version, failure) = readBuild();
+            if (failure is not null)
+            {
+                AddLogLine("Publish cancelled. " + failure);
+                return null;
+            }
+            sealedVersion = version;
+        }
+
+        var settings = _settingsService.Load();
+        var byUid = selected.ToDictionary(p => p.Uid, StringComparer.Ordinal);
+        var apps = shown.Rows.Select(r => PlanApp(byUid[r.App.Uid], settings, r.App.Hidden, r.App.Site, sealedVersion)).ToList();
+        var unread = BuildPlan(apps, settings, shown.RetryDestination);
+        // A blocked plan, or one with no ConfigMgr, keeps the ConfigMgr facts it was shown with.
+        if (unread.Blocked.Count > 0 || !unread.Systems.Contains(OneClickDestinations.ConfigMgr)) return unread;
+
+        _operationCts = new CancellationTokenSource();
+        var token = _operationCts.Token;
+        ShowProgress = true;
+        ProgressCurrent = 0;
+        ProgressTotal = apps.Count;
+        try
+        {
+            for (var i = 0; i < apps.Count; i++)
+            {
+                if (token.IsCancellationRequested) return null;
+                var p = byUid[apps[i].Uid];
+                ProgressCurrent = i + 1;
+                StatusText = ApplicationPackagerEngine.Models.RunProgress.Running("Reading ConfigMgr before publish", i + 1, apps.Count, p.Application);
+                if (await ReadConfigMgrFactAsync(p, token) is not { } fact) return null;
+                apps[i] = apps[i] with { Site = fact };
+            }
+            // The queries take time, and a Settings save during them must show. So the plan is built from the settings after the last query,
+            // with the facts that were read. A change of the site makes the plan differ, and the next confirm reads the new site.
+            var after = _settingsService.Load();
+            return BuildPlan(apps.Select(a => PlanApp(byUid[a.Uid], after, a.Hidden, a.Site, sealedVersion)).ToList(), after, shown.RetryDestination);
+        }
+        finally
+        {
+            ShowProgress = false;
             _operationCts?.Dispose();
             _operationCts = null;
         }
@@ -1221,6 +2101,92 @@ public partial class PackagesViewModel : ObservableObject
 
     /// <summary>The grid row the result panel of an add flow selects.</summary>
     [ObservableProperty] private PackagerInfo? _focusedPackager;
+
+    /// <summary>The row of the detail pane: the row that has the keyboard focus or the click in the grid.</summary>
+    [ObservableProperty] private PackagerInfo? _detailPackager;
+
+    /// <summary>"Staged 26.06" or "Not staged", read from the stage folder off the UI thread when the row changes.</summary>
+    [ObservableProperty] private string _detailStageText = PackagesDetail.NotStaged;
+
+    /// <summary>The lines of the detail pane.</summary>
+    public IReadOnlyList<DetailLine> DetailLines => DetailPackager is null ? [] : PackagesDetail.Lines(DetailPackager, DetailStageText);
+
+    /// <summary>The pane is open. The choice is saved.</summary>
+    [ObservableProperty] private bool _isDetailPaneOpen;
+
+    partial void OnIsDetailPaneOpenChanged(bool value)
+    {
+        if (_settingsService is null) return;
+        var settings = _settingsService.Load();
+        if (settings.PackagesDetailPaneOpen == value) return;
+        settings.PackagesDetailPaneOpen = value;
+        _settingsService.Save(settings);
+    }
+
+    /// <summary>The width of the open pane. The choice is saved.</summary>
+    [ObservableProperty] private double _detailPaneWidth = 350;
+
+    partial void OnDetailPaneWidthChanged(double value)
+    {
+        if (_settingsService is null) return;
+        var settings = _settingsService.Load();
+        if (Math.Abs(settings.PackagesDetailPaneWidth - value) < 0.5) return;
+        settings.PackagesDetailPaneWidth = value;
+        _settingsService.Save(settings);
+    }
+
+    private int _stageRead;
+
+    partial void OnDetailPackagerChanged(PackagerInfo? oldValue, PackagerInfo? newValue)
+    {
+        if (oldValue is not null) oldValue.PropertyChanged -= OnDetailRowChanged;
+        if (newValue is not null) newValue.PropertyChanged += OnDetailRowChanged;
+        // The stage text of the row that was shown before must not stand under the new row.
+        DetailStageText = newValue is null ? PackagesDetail.NotStaged : PackagesDetail.CheckingStage;
+        OnPropertyChanged(nameof(DetailLines));
+        ReadDetailStage();
+    }
+
+    /// <summary>The pane follows its row: a check, a stage or a publish changes the lines while the focus stays.</summary>
+    private void OnDetailRowChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(PackagerInfo.IsSelected)) return;
+        OnPropertyChanged(nameof(DetailLines));
+        if (e.PropertyName is nameof(PackagerInfo.Status) or nameof(PackagerInfo.StagedVersion) or nameof(PackagerInfo.LatestVersion)) ReadDetailStage();
+    }
+
+    /// <summary>Reads the stage folder of the shown row off the UI thread; only the answer of the newest read is shown.</summary>
+    private void ReadDetailStage()
+    {
+        var read = ++_stageRead;
+        if (DetailPackager is not { } row) return;
+        _ = Task.Run(() =>
+        {
+            try
+            {
+                var manifest = _executionService?.ExistingStageManifest(row);
+                // A dropped installer keeps its manifest in a folder that is not named by the version.
+                var version = row.StagedManifestPath is null ? PublishVersionOf(manifest) : row.StagedVersion ?? row.LatestVersion;
+                return PackagesDetail.StageText(manifest is not null, version);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return PackagesDetail.NotStaged; }
+        }).ContinueWith(t =>
+        {
+            void Show()
+            {
+                if (read != _stageRead) return;
+                DetailStageText = t.IsCompletedSuccessfully ? t.Result : PackagesDetail.NotStaged;
+                OnPropertyChanged(nameof(DetailLines));
+            }
+            var dispatcher = System.Windows.Application.Current?.Dispatcher;
+            if (dispatcher is null) Show();
+            else dispatcher.BeginInvoke(Show);
+        });
+    }
+
+    /// <summary>The version folder name of a stage manifest path: the manifest sits in the folder of its version.</summary>
+    private static string? PublishVersionOf(string? manifestPath) =>
+        manifestPath is null ? null : System.IO.Path.GetFileName(System.IO.Path.GetDirectoryName(manifestPath));
 
     /// <summary>Loads the grid again, clears the search and selects the row of the definition.</summary>
     public async Task SelectDefinitionAsync(string definitionId)
@@ -1393,7 +2359,7 @@ public partial class PackagesViewModel : ObservableObject
 
             AddLogLine($"Staged: {result.ContentPath}");
             AddDroppedPackagerRow(manifest, analysis, result.ManifestPath!);
-            StatusText = $"Staged {manifest.AppName}. Select the row and Package to continue.";
+            StatusText = $"Staged {manifest.AppName}. Select the row, then select Review publish.";
         }
         catch (Exception ex)
         {
@@ -1431,7 +2397,7 @@ public partial class PackagesViewModel : ObservableObject
         };
 
         Packagers.Add(row);
-        ApplyFilter();
+        ApplyFilter(replace: true);
     }
 
     private void SaveDroppedInstallerAsDefinition(
@@ -1521,20 +2487,27 @@ public partial class PackagesViewModel : ObservableObject
     /// and, when any finding blocks or needs a decision, in a dialog. A blocked application is
     /// refused by its own publish; Cancel stops the whole run. One Click logs and continues.
     /// </summary>
-    private async Task<bool> ReviewIntuneCompatibilityAsync(List<PackagerInfo> selected, string target)
+    private async Task<bool> ReviewIntuneCompatibilityAsync(List<PackagerInfo> selected, string target,
+        ApplicationPackagerEngine.Models.Workbench.RunSnapshot? snapshot, string? expectedBuildId)
     {
         var lines = new List<string>();
         var acceptable = new List<string>();
         foreach (var p in selected)
         {
-            var findings = _executionService.ReviewIntuneCompatibility(p);
-            if (findings is null) continue;
-            foreach (var f in findings)
+            var stage = _executionService.ReviewIntuneCompatibility(p, snapshot, expectedBuildId);
+            if (stage.Failure is not null)
+            {
+                AddLogLine($"Intune review: the build of {p.Application} cannot be read. {stage.Failure}");
+                return false;
+            }
+            if (stage.Findings is null) continue;
+            var reviewed = ReviewedStageName(p.Application, stage.Version, stage.BuildId);
+            foreach (var f in stage.Findings)
             {
                 if (f.CanAcceptDrop) acceptable.Add(f.DropKey!);
-                AddLogLine($"{p.Application}: {ApplicationPackagerEngine.Services.IntuneCompatibilityFindings.LogLine(f)}");
+                AddLogLine($"{reviewed}: {ApplicationPackagerEngine.Services.IntuneCompatibilityFindings.LogLine(f)}");
                 if (f.Severity != ApplicationPackagerEngine.Services.IntuneCompatibilityFindings.Info)
-                    lines.Add($"{p.Application}: [{f.Severity}] {f.Code} - {f.Message}");
+                    lines.Add($"{reviewed}: [{f.Severity}] {f.Code} - {f.Message}");
             }
         }
         if (lines.Count == 0) return true;
@@ -1580,6 +2553,10 @@ public partial class PackagesViewModel : ObservableObject
         return answer == ContentDialogResult.Primary;
     }
 
+    /// <summary>The name of a reviewed stage in the Intune review: the application, the version and the build id.</summary>
+    public static string ReviewedStageName(string application, string version, string buildId) =>
+        application + (version.Length > 0 ? " " + version : "") + (buildId.Length > 0 ? " (build " + buildId + ")" : "");
+
     private void ShowNoneSelected(string operation)
     {
         _snackbarService.Show(operation, "No packagers selected.",
@@ -1618,6 +2595,7 @@ public partial class PackagesViewModel : ObservableObject
     {
         foreach (var p in rows)
         {
+            p.SiteCheckedAt = null;
             p.CurrentVersion = "";
             p.Status = "Ready";
             CveRowState.Clear(p);

@@ -11,7 +11,7 @@
     "Cpe":  "cpe:2.3:a:voidtools:everything:*:*:*:*:*:*:*:*",
     "ArpName":  "Everything [0-9]*",
     "InstallerType":  "MSI",
-    "InstallerFramework":  "NativeEXE",
+    "InstallerFramework":  "NativeMSI",
     "Acquisition":  {
 
                     },

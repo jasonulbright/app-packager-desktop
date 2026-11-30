@@ -15,12 +15,25 @@ param(
     [Parameter(Mandatory)][string]$Run,
     [string[]]$Themes = @('Light', 'Dark'),
     [string]$AppFolder = $PSScriptRoot,
-    [switch]$SkipFixes
+    [switch]$SkipFixes,
+    # Image ids that the run leaves out. The first Live view holds the refresh that reads the whole site.
+    [string[]]$Skip = @(),
+    # Text that a Live view is filtered to, by image id; a view without an entry is not filtered.
+    [hashtable]$LiveFilters = @{},
+    # The copy of the record file of the seed script: only the recorded packages can be deleted.
+    [string]$RecordFile = (Join-Path $PSScriptRoot 'zzapd-records.local.json')
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'ApdUiDriver.ps1')
 . (Join-Path $PSScriptRoot 'GuideLib.ps1')
+. (Join-Path $PSScriptRoot 'PublishCleanup.ps1')
 Initialize-Run $Run
+# Steps that need an earlier one leave with it. The first Live view holds the refresh of every Live view, and the alert refreshes again; a plan window
+# of the picker is closed only by the plan step.
+$live = 'deployments', 'content', 'dps', 'clients', 'inactive', 'site-health' | ForEach-Object { "tools-site-hygiene-live-$_" }
+if ($Skip -contains 'tools-site-hygiene-live-deployments') { $Skip += @($live) + 'tools-site-hygiene-trends' + 'tools-site-hygiene-alerts' }
+if ($Skip -contains 'tools-site-hygiene-picker' -or $Skip -contains 'tools-site-hygiene-plan-fix') { $Skip += 'tools-site-hygiene-picker', 'tools-site-hygiene-plan-fix', 'tools-site-hygiene-history' }
+$script:SkipSteps = $Skip
 $exe = Join-Path $AppFolder 'ApplicationPackagerUI.exe'
 $ctItem = [System.Windows.Automation.ControlType]::DataItem
 
@@ -29,6 +42,12 @@ function Tab([string]$Id) { Real-Click (Need-El $Id); Start-Sleep 2 }
 function Wait-Window([string]$Id, [double]$Seconds = 30) { $e = Wait-El $Id $Seconds; if (-not $e) { throw "the window with $Id did not open" }; Start-Sleep 2; $e }
 function Combo([string]$Id, [string]$Like) { Select-Combo (Need-El $Id) $Like }
 function Cancel-Plan { $c = Find-El $null 'btnChangePlanCancel' -Timeout 5; if ($c) { Real-Click $c; Start-Sleep 2 } }
+
+# Filters the Live view of an image to its text, or clears the filter.
+function Show-LiveFilter([string]$Id) {
+    $box = Find-El $null 'txtLiveFilter' -Timeout 3
+    if ($box -and -not $box.Current.IsOffscreen -and $box.Current.IsEnabled) { Set-ElText $box ([string]$LiveFilters[$Id]); Start-Sleep 3 }
+}
 
 # Selects every visible row of the findings grid (the filter shows only the rows of the run).
 function Select-AllFindings {
@@ -51,6 +70,8 @@ function Confirm-Plan([int]$Seconds = 300) {
         $el = Find-El $null $box -Timeout 2
         if ($el -and -not $el.Current.IsOffscreen) { Set-Check $el $true }
     }
+    # Only the recorded packages of this theme are deleted: each row is the delete of one of them.
+    Assert-ChangePlanRows @($script:AllowedObjects | ForEach-Object { @{ Action = 'Delete package'; Object = '^' + [regex]::Escape($_) + '$' } })
     Real-Click (Need-El 'btnChangePlanConfirm')
     $close = $null
     $deadline = (Get-Date).AddSeconds($Seconds)
@@ -66,7 +87,33 @@ function Confirm-Plan([int]$Seconds = 300) {
     Real-Click $close; Start-Sleep 2
 }
 
+# Checked for every theme before the first one starts.
+$allowed = @{}
+if (-not $SkipFixes) {
+    Connect-GuideSite
+    foreach ($theme in $Themes) {
+        $names = @(1..3 | ForEach-Object { "ZZAPD Hygiene $theme $_" })
+        $allowed[$theme] = @(Get-GuideRecordedPackages $RecordFile $names "ZZAPD Hygiene $theme" | ForEach-Object { "Package $($_.Name) ($($_.Id))" })
+    }
+}
+
+# The offer to import needs a settings file of the retired Health Dashboard on this computer. A file that is there already is used as it is.
+# A file that the run writes is removed at the end, only while its content is the one that the run wrote.
+$suiteFolder = Join-Path $env:LOCALAPPDATA 'AppPackagerSuite'
+$prefsFolder = Join-Path $suiteFolder 'site-hygiene'
+$prefs = Join-Path $prefsFolder 'SiteHygiene.prefs.json'
+$madeFolders = @(@($suiteFolder, $prefsFolder) | Where-Object { -not (Test-Path -LiteralPath $_) })
+$madeHash = $null
+if (-not (Test-Path -LiteralPath $prefs)) {
+    New-Item -ItemType Directory -Force $prefsFolder | Out-Null
+    Set-Content -LiteralPath $prefs -Encoding Ascii -Value '{ "SqlTrustServerCertificate": true, "AutoRefreshMinutes": 15, "InactiveThresholdDays": 14, "AlertsEnabled": true, "AlertCompliancePct": 80 }'
+    $madeHash = (Get-FileHash -LiteralPath $prefs -Algorithm SHA256).Hash
+    "wrote the settings file of the retired dashboard for the import image: $prefs"
+}
+
+try {
 foreach ($theme in $Themes) {
+    $script:AllowedObjects = @($allowed[$theme])
     $data = Start-RunApp $exe $theme @{}
     try {
         $null = Click-Nav 'Site Hygiene'; Start-Sleep 5
@@ -80,23 +127,29 @@ foreach ($theme in $Themes) {
             $null = Wait-Window 'btnImportCancel'
             Shot 'tools-site-hygiene-import'
             Real-Click (Need-El 'btnImportCancel'); Start-Sleep 2
-            # Not now hides the offer, so the Live views show without the banner.
+        }
+        # ---- The Live views
+        # Not now hides the offer, so the Live views show without the banner.
+        try {
+            Tab 'tabHygieneLive'
             $no = Find-El $null 'btnImportNotNow' -Timeout 3
             if ($no) { Real-Click $no; Start-Sleep 2 }
         }
-        # ---- The Live views
+        catch { Hide-DeniedName "navigation: $($_.Exception.Message)" }
         Step 'tools-site-hygiene-live-deployments' {
             Real-Click (Need-El 'btnLiveRefresh')
             $deadline = (Get-Date).AddSeconds(300)
             do { Start-Sleep 5; $t = (Need-El 'txtHygieneLiveSummary').Current.Name; $busy = Find-El $null 'btnLiveCancel' -Timeout 1 } while ((Get-Date) -lt $deadline -and ($busy -and $busy.Current.IsEnabled))
-            "live summary: $t"
+            Hide-DeniedName "live summary: $t"
             Combo 'cboLiveView' 'Deployments*'; Start-Sleep 3
+            Show-LiveFilter 'tools-site-hygiene-live-deployments'
             Shot 'tools-site-hygiene-live-deployments'
         }
         foreach ($v in @(@('Content*', 'tools-site-hygiene-live-content'), @('Distribution*', 'tools-site-hygiene-live-dps'), @('Client Health*', 'tools-site-hygiene-live-clients'),
                          @('Inactive*', 'tools-site-hygiene-live-inactive'), @('Site Health*', 'tools-site-hygiene-live-site-health'), @('Trends*', 'tools-site-hygiene-trends'))) {
             Step $v[1] {
                 Combo 'cboLiveView' $v[0]; Start-Sleep 4
+                Show-LiveFilter $v[1]
                 Shot $v[1]
             }
         }
@@ -109,16 +162,21 @@ foreach ($theme in $Themes) {
                 do { Start-Sleep 5; $busy = Find-El $null 'btnLiveCancel' -Timeout 1 } while ((Get-Date) -lt $end -and ($busy -and $busy.Current.IsEnabled))
                 Start-Sleep 2
             }
-            foreach ($floor in '70*', '80*') {
-                Tab 'tabHygieneOptions'; Start-Sleep 2
-                $null = Scroll-ToId 'cboComplianceFloor'
-                Combo 'cboComplianceFloor' $floor; Start-Sleep 2
-                Tab 'tabHygieneLive'; Start-Sleep 2
-                Refresh-Live
+            # The first pair raises the alert when the compliance of the lab is from 70 to 79 percent; the second, wider pair when it is elsewhere in 50 to 98.
+            $banner = $null
+            foreach ($pair in @(@('70*', '80*'), @('50*', '99*'))) {
+                foreach ($floor in $pair) {
+                    Tab 'tabHygieneOptions'; Start-Sleep 2
+                    $null = Scroll-ToId 'cboComplianceFloor'
+                    Combo 'cboComplianceFloor' $floor; Start-Sleep 2
+                    Tab 'tabHygieneLive'; Start-Sleep 2
+                    Refresh-Live
+                }
+                $banner = Find-El $null 'txtAlertBanner' -Timeout 5
+                if ($banner -and -not $banner.Current.IsOffscreen) { break }
             }
-            $banner = Find-El $null 'txtAlertBanner' -Timeout 5
             if (-not $banner -or $banner.Current.IsOffscreen) { throw 'no alert was raised' }
-            "alert banner: $($banner.Current.Name)"
+            Hide-DeniedName "alert banner: $($banner.Current.Name)"
             Combo 'cboLiveView' 'Alerts*'; Start-Sleep 3
             Shot 'tools-site-hygiene-alerts'
         }
@@ -134,10 +192,9 @@ foreach ($theme in $Themes) {
                 $w = Main-Window
                 $w.SetFocus()
                 Tab 'tabHygieneFindings'
-                Real-Click (Need-El 'btnHygieneScan')
-                $deadline = (Get-Date).AddMinutes(8)
-                do { Start-Sleep 5; $text = (Need-El 'txtHygieneSummary').Current.Name } while ((Get-Date) -lt $deadline -and $text -notmatch 'finding')
-                "scan: $text"
+                $result = Invoke-ApdHygieneScan { Real-Click (Need-El 'btnHygieneScan') }
+                Hide-DeniedName "scan: $($result.Status) $($result.Summary)"
+                if (-not $result.Ended) { throw 'the scan did not end' }
                 Tab 'tabHygieneFindings'
             }
             $key = "ZZAPD Hygiene $theme"
@@ -177,4 +234,15 @@ foreach ($theme in $Themes) {
         }
     }
     finally { Stop-Apd }
+}
+}
+finally {
+    if ($madeHash -and (Test-Path -LiteralPath $prefs)) {
+        if ((Get-FileHash -LiteralPath $prefs -Algorithm SHA256).Hash -eq $madeHash) {
+            Remove-Item -LiteralPath $prefs -Force
+            foreach ($folder in @($prefsFolder, $suiteFolder)) { if ($madeFolders -contains $folder -and -not (Get-ChildItem -LiteralPath $folder -Force)) { Remove-Item -LiteralPath $folder -Force } }
+            'removed the settings file that the run wrote'
+        }
+        else { "LEFT: $prefs changed during the run" }
+    }
 }

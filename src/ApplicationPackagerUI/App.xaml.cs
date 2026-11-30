@@ -22,11 +22,17 @@ public partial class App : Application
         base.OnStartup(e);
 
         Helpers.LayoutRounding.Register();
+        Helpers.OpaqueWindowSurface.Register();
+        Helpers.TextSmoothing.Register();
+        Helpers.StillMenus.Register();
 
         DispatcherUnhandledException += (_, args) =>
         {
+            // The app log of the running app, or one of its own when the error came before the services.
+            var log = _host?.Services.GetService<ApplicationPackagerEngine.Services.Logging.IAppLog>()
+                ?? new ApplicationPackagerEngine.Services.Logging.AppLog();
             System.Windows.MessageBox.Show(
-                $"Error: {args.Exception.Message}\n\n{args.Exception.StackTrace?[..Math.Min(500, args.Exception.StackTrace?.Length ?? 0)]}",
+                Helpers.UnhandledError.Report(args.Exception, log),
                 "App Packager Desktop",
                 System.Windows.MessageBoxButton.OK,
                 System.Windows.MessageBoxImage.Warning);
@@ -62,6 +68,14 @@ public partial class App : Application
                 services.AddSingleton<IChangePlanDialogs, ChangePlanDialogs>();
 
                 services.AddSingleton<SiteManager>();
+                services.AddSingleton(sp =>
+                {
+                    var settings = sp.GetRequiredService<SettingsService>();
+                    var sites = sp.GetRequiredService<SiteManager>();
+                    return new SiteStateService(settings.Load, ApplicationPackagerEngine.Services.ConfigMgrConsole.IsInstalled,
+                        refresh => settings.OperatorSaved += _ => refresh(), refresh => sites.Changed += refresh);
+                });
+                services.AddSingleton<ContextStripViewModel>();
                 services.AddTransient<AddSiteWindow>();
                 services.AddTransient<ApplicationPackagerUI.ViewModels.Windows.AddSiteViewModel>();
                 services.AddSingleton<MainWindow>();
@@ -97,6 +111,10 @@ public partial class App : Application
                 services.AddDpContentManagerPage();
                 services.AddPivotsScriptsPage();
                 services.AddSiteHygienePage();
+
+                // The tool pages that hold data of a site are built from their registrations, once for each site.
+                var registrations = services.ToList();
+                services.AddSingleton(sp => new SitePages(sp, registrations));
 
                 services.AddHostedService<ApplicationHostService>();
             })
