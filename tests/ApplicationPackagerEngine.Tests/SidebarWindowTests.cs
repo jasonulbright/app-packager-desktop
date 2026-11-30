@@ -135,6 +135,19 @@ public sealed class SidebarWindowTests
             }
             Assert.Equal(before, Marked());
 
+            // A window that opens another page before it closes leaves that page marked, and only that one.
+            using (h.Presenter.MarkOpen("w"))
+            {
+                h.Navigation.Navigate(typeof(PackagesPage));
+                StaTestHelper.Flush();
+            }
+            var after = Marked();
+            Assert.Single(after);
+            Assert.NotEqual(before, after);
+            h.Navigation.Navigate(typeof(AddAppPage));
+            StaTestHelper.Flush();
+            Assert.Equal(before, Marked());
+
             // A hidden entry is not marked, and the page keeps its mark.
             h.Service.Hide("w");
             using (h.Presenter.MarkOpen("w")) Assert.Equal(before, Marked());

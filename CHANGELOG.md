@@ -10,7 +10,8 @@
 - Show the site and the state of each system above every page.
 - Restyle One Click, Workbench, Add from web, Settings and Deployment Helper.
 - Open the detail pane from the More menu or the row menu.
-- Move the administrative comment into the publish review and the One Click plan.
+- Type the administrative comment in the detail pane and check it in review.
+- Check the administrative comment of a One Click run in its plan.
 - Keep a failed row checked after a publish or a stage.
 - Stage an application that has no stage when you publish it.
 - Publish nothing of an application that does not stage.
@@ -36,6 +37,7 @@
 - Add a list of earlier One Click runs.
 - Add a One Click settings button and the details of each planned change.
 - Add a search over every Settings page and field.
+- Add a setting that shows icons from the icon pack.
 - Add a Logs window and a run report.
 - Add links from the publish results to the history and the report.
 
@@ -54,6 +56,7 @@
 - Keep an imported definition blocked when it has a second download address.
 - Keep an imported definition blocked when it overrides the installer type.
 - Show ConfigMgr as connected only after the site answered.
+- End the connected state of ConfigMgr after a failed site query.
 - Refuse a site code that the SMS Provider does not serve.
 - Record the site of a ring run, and refuse changes from another site.
 - Show what Refresh and reconcile says of a ring.
@@ -63,13 +66,8 @@
 - End a download that receives no data for 60 seconds.
 - Show the log file, not a stack trace, for an unexpected error.
 - Show the reason of a failed stage in the One Click results.
-- Show the published version of an application that was never checked.
-- Keep a result row on screen when its message is very long.
 - Reach every control with the keyboard and name it for screen readers.
-- Open the Settings search with Ctrl+F while the keyboard is outside the page.
 - Scroll to the last entry of the long column and Pivots menus.
-- Show whole selected names in the Settings list and the Workbench sections.
-- Keep Workbench section names in place and show their whole focus ring.
 - Remove the empty space below the buttons of the small confirmation windows.
 - Keep the width of the Application column in Application Settings.
 

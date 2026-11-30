@@ -160,13 +160,16 @@ public sealed class SidebarPresenter
     public IDisposable MarkOpen(string id)
     {
         if (!_items.TryGetValue(id, out var item) || !_navigation.MenuItems.Contains(item)) return new Mark(() => { });
-        var pages = _navigation.MenuItems.OfType<NavigationViewItem>().Concat(_navigation.FooterMenuItems.OfType<NavigationViewItem>())
-            .Where(entry => entry.IsActive).ToList();
+        IEnumerable<NavigationViewItem> Entries() =>
+            _navigation.MenuItems.OfType<NavigationViewItem>().Concat(_navigation.FooterMenuItems.OfType<NavigationViewItem>());
+        var pages = Entries().Where(entry => entry.IsActive).ToList();
         foreach (var page in pages) page.IsActive = false;
         Controls.Mock.Mk.SetIsCurrent(item, true);
         return new Mark(() =>
         {
             Controls.Mock.Mk.SetIsCurrent(item, false);
+            // A window can open another page before it closes (Stage of the Workbench does). That page is marked then, and no other one.
+            if (Entries().Any(entry => entry.IsActive)) return;
             foreach (var page in pages) page.IsActive = true;
         });
     }

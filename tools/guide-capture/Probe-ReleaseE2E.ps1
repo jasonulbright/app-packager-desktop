@@ -84,8 +84,9 @@ function Require([string]$Name, [bool]$Ok, [string]$Evidence = '') {
     if (-not $Ok) { throw "the step cannot go on after: $Name" }
 }
 function Snap([string]$Name) {
-    if (Test-DeniedNameShows) { Say "INFO screenshot $($script:StepName)-$Name not saved: a name that GUIDE_DENY_NAMES holds is on screen"; return }
-    try { Move-MouseAway; Save-Shot (Join-Path $Run (Join-Path 'images' "$($script:StepName)-$Name.png")) } catch { Say "INFO screenshot $Name failed: $($_.Exception.Message)" }
+    # An error of the name check also saves no image, and does not stop the run.
+    try {
+        if (Test-DeniedNameShows) { Say "INFO screenshot $($script:StepName)-$Name not saved: a name that GUIDE_DENY_NAMES holds is on screen"; return } Move-MouseAway; Save-Shot (Join-Path $Run (Join-Path 'images' "$($script:StepName)-$Name.png")) } catch { Say "INFO screenshot $Name failed: $($_.Exception.Message)" }
 }
 function Get-Text([string]$Id, [double]$Timeout = 5) { $e = Find-El $null $Id -Timeout $Timeout; if ($e) { [string]$e.Current.Name } else { '' } }
 function Real-Click($El) { if (-not $El) { throw 'the element to click was not found' }; Click-El $El; Start-Sleep -Milliseconds 800 }
@@ -547,14 +548,15 @@ $steps['wrong-site'] = {
     $full = Select-OnlyApplication $GridApp
     $mark = Get-LogMark $data
     $button = Find-El (Main-Window) 'btnCheckConfigMgr' -Timeout 10
-    if ($button -and $button.Current.IsEnabled) {
-        Real-Click $button
-        Wait-RunEnd (Main-Window) 600 'Check ConfigMgr with the wrong site code'
-    }
-    $seg = (Get-SessionLog $data)
+    Require 'Check ConfigMgr can be selected' ([bool]($button -and $button.Current.IsEnabled)) 'btnCheckConfigMgr'
+    Real-Click $button
+    Wait-RunEnd (Main-Window) 600 'Check ConfigMgr with the wrong site code'
+    # Only the lines of this check: the connection test of the start gives the same reason.
+    $seg = Get-LogSince $data $mark
     Show-Log $seg 'ConfigMgr|site code|ERROR'
-    Check 'the log gives the reason' ($seg -match 'The SMS Provider does not serve this site code' -or $seg -match 'SITE_CODE_MISMATCH') 'log lines above'
-    Check 'no application is reported as absent or present' (-not (Test-NotFoundLine (Get-LogSince $data $mark) $full)) 'no Absent from ConfigMgr line'
+    Check 'Check ConfigMgr ran for the application' ($seg -match [regex]::Escape("ConfigMgr: $full")) 'log lines above'
+    Check 'Check ConfigMgr gives the reason' ($seg -match 'The SMS Provider does not serve this site code' -or $seg -match 'SITE_CODE_MISMATCH') 'log lines above'
+    Check 'no application is reported as absent or present' (-not (Test-NotFoundLine $seg $full) -and $seg -notmatch 'match\(es\)') 'no Absent line and no match line'
     Check 'the strip still says that the connection failed' ([bool](Find-El $null -Name 'ConfigMgr connection failed' -Timeout 5)) 'ConfigMgr connection failed'
 }
 
@@ -573,10 +575,13 @@ $steps['winmerge'] = {
     try { $ok = Invoke-GuardedPublish { Click-Id 'btnPublishAll' } $full @('ConfigMgr') }
     finally { $record = Write-Record $data $mark $full $script:ReviewVersion }
     $seg = Get-LogSince $data $mark
-    $staged = [regex]::Match($seg, 'Staged: ')
+    # The stage of a publish logs these lines; "Staged: " belongs to the Stage button.
+    $started = [regex]::Match($seg, 'Stage before publish: ')
+    $staged = [regex]::Match($seg, 'Stage complete: ')
     $packaged = [regex]::Match($seg, 'Packaged: ')
-    Check 'the publish stages first, then packages' ($staged.Success -and $packaged.Success -and $staged.Index -lt $packaged.Index -and $seg -notmatch 'Stage FAILED') `
-        "Staged at $($staged.Index), Packaged at $($packaged.Index)"
+    Show-Log $seg 'Stage before publish|Stage complete|Packaged|Not staged'
+    Check 'the publish stages first, then packages' ($started.Success -and $staged.Success -and $packaged.Success -and $started.Index -lt $staged.Index -and
+        $staged.Index -lt $packaged.Index -and $seg -notmatch 'Not staged, so nothing was published') "stage started at $($started.Index), complete at $($staged.Index), packaged at $($packaged.Index)"
     Check 'the log says that this run created the ConfigMgr application' $record.Created "title '$($record.Title)', content '$($record.ContentPath)'"
     Snap 'grid-after'
 }
