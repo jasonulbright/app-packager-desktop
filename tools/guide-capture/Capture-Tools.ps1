@@ -20,6 +20,8 @@ param(
     # Text that the compliance lists are filtered to, so that they show only the entries of the images.
     [string]$ComplianceFilter = 'SMB',
     [string]$ApplyFilter = 'Zone 1',
+    # Text that the Auditing lists are filtered to.
+    [string]$AuditFilter = 'Contoso',
     [string]$SiteScriptFilter = 'ZZAPD',
     # Image ids that the run leaves out.
     [string[]]$Skip = @()
@@ -179,6 +181,7 @@ foreach ($theme in $Themes) {
         Step 'tools-compliance-drift' {
             Tab 'tabAuditing'; Start-Sleep 5
             Real-Click (Need-El 'btnAuditingRefresh'); Start-Sleep 8
+            Set-ElText (Need-El 'txtAuditingFilter') $AuditFilter; Start-Sleep 3
             Shot 'tools-compliance-drift'
         }
         Step 'tools-compliance-compliance' {
@@ -221,6 +224,23 @@ foreach ($theme in $Themes) {
             $null = Click-Nav 'DP Content Manager'; Start-Sleep 12
             $null = Pick-Row 'dgDps' '*CM01*'
             Start-Sleep 4
+            # The list of the content has no filter box. While it shows a name that no image may show, it is sorted by another column and scrolled to
+            # its top or end, until no element on screen holds such a name. Sorting and scrolling change the view only.
+            $isHeader = New-Object System.Windows.Automation.PropertyCondition ($script:AE::ControlTypeProperty), ([System.Windows.Automation.ControlType]::HeaderItem)
+            $clear = $false
+            foreach ($column in '', 'Content', 'Content', 'PackageID', 'PackageID', 'Last status', 'Last status', 'Type', 'Type', 'State', 'State') {
+                if ($column) {
+                    $header = @((Need-El 'dgDpPairs').FindAll($script:TS::Descendants, $isHeader) | Where-Object { $_.Current.Name -eq $column }) | Select-Object -First 1
+                    if (-not $header) { throw "The content list has no column '$column'." }
+                    Click-El $header; Start-Sleep 2
+                }
+                $scroll = (Need-El 'dgDpPairs').GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern)
+                foreach ($percent in 100, 0) {
+                    if ($scroll.Current.VerticallyScrollable) { $scroll.SetScrollPercent([System.Windows.Automation.ScrollPattern]::NoScroll, $percent); Start-Sleep 2 }
+                    if (-not (Test-DeniedNameShows)) { "the content list: sorted by '$column', scrolled to $percent percent"; $clear = $true; break }
+                }
+                if ($clear) { break }
+            }
             Shot 'tools-dp-content-dps'
         }
         Step 'tools-dp-content-plan-remove' {

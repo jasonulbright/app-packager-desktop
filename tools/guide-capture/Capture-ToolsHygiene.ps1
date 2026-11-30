@@ -18,6 +18,8 @@ param(
     [switch]$SkipFixes,
     # Image ids that the run leaves out. The first Live view holds the refresh that reads the whole site.
     [string[]]$Skip = @(),
+    # Text that a Live view is filtered to, by image id; a view without an entry is not filtered.
+    [hashtable]$LiveFilters = @{},
     # The copy of the record file of the seed script: only the recorded packages can be deleted.
     [string]$RecordFile = (Join-Path $PSScriptRoot 'zzapd-records.local.json')
 )
@@ -40,6 +42,12 @@ function Tab([string]$Id) { Real-Click (Need-El $Id); Start-Sleep 2 }
 function Wait-Window([string]$Id, [double]$Seconds = 30) { $e = Wait-El $Id $Seconds; if (-not $e) { throw "the window with $Id did not open" }; Start-Sleep 2; $e }
 function Combo([string]$Id, [string]$Like) { Select-Combo (Need-El $Id) $Like }
 function Cancel-Plan { $c = Find-El $null 'btnChangePlanCancel' -Timeout 5; if ($c) { Real-Click $c; Start-Sleep 2 } }
+
+# Filters the Live view of an image to its text, or clears the filter.
+function Show-LiveFilter([string]$Id) {
+    $box = Find-El $null 'txtLiveFilter' -Timeout 3
+    if ($box -and -not $box.Current.IsOffscreen -and $box.Current.IsEnabled) { Set-ElText $box ([string]$LiveFilters[$Id]); Start-Sleep 3 }
+}
 
 # Selects every visible row of the findings grid (the filter shows only the rows of the run).
 function Select-AllFindings {
@@ -134,12 +142,14 @@ foreach ($theme in $Themes) {
             do { Start-Sleep 5; $t = (Need-El 'txtHygieneLiveSummary').Current.Name; $busy = Find-El $null 'btnLiveCancel' -Timeout 1 } while ((Get-Date) -lt $deadline -and ($busy -and $busy.Current.IsEnabled))
             Hide-DeniedName "live summary: $t"
             Combo 'cboLiveView' 'Deployments*'; Start-Sleep 3
+            Show-LiveFilter 'tools-site-hygiene-live-deployments'
             Shot 'tools-site-hygiene-live-deployments'
         }
         foreach ($v in @(@('Content*', 'tools-site-hygiene-live-content'), @('Distribution*', 'tools-site-hygiene-live-dps'), @('Client Health*', 'tools-site-hygiene-live-clients'),
                          @('Inactive*', 'tools-site-hygiene-live-inactive'), @('Site Health*', 'tools-site-hygiene-live-site-health'), @('Trends*', 'tools-site-hygiene-trends'))) {
             Step $v[1] {
                 Combo 'cboLiveView' $v[0]; Start-Sleep 4
+                Show-LiveFilter $v[1]
                 Shot $v[1]
             }
         }
@@ -183,7 +193,7 @@ foreach ($theme in $Themes) {
                 $w.SetFocus()
                 Tab 'tabHygieneFindings'
                 $result = Invoke-ApdHygieneScan { Real-Click (Need-El 'btnHygieneScan') }
-                "scan: $($result.Status) $($result.Summary)"
+                Hide-DeniedName "scan: $($result.Status) $($result.Summary)"
                 if (-not $result.Ended) { throw 'the scan did not end' }
                 Tab 'tabHygieneFindings'
             }

@@ -19,6 +19,8 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'ApdUiDriver.ps1')
+# GuideLib gives the check of GUIDE_DENY_NAMES; the function Shot of this script replaces the one of GuideLib.
+. (Join-Path $PSScriptRoot 'GuideLib.ps1')
 
 $exe = Join-Path $AppFolder 'ApplicationPackagerUI.exe'
 $data = Join-Path $Run "data-$Theme"
@@ -30,6 +32,7 @@ Start-Transcript -Path (Join-Path $out ('run-' + $Theme + '.log')) -Force | Out-
 
 function Shot([string]$Id) {
     Move-MouseAway
+    if (Test-DeniedNameShows) { throw 'A name that GUIDE_DENY_NAMES holds is on screen. No image is saved.' }
     Save-Shot (Join-Path $out ($Id + '.png')) -MaskFooter
     "OK $Theme $Id"
 }
@@ -70,9 +73,9 @@ try {
     Start-Sleep -Seconds 4
     $scan = Find-El $null 'btnHygieneScan' -Timeout 20
     'scan button found: ' + [bool]$scan
-    if (-not $scan) { Get-ElList (Get-ApdWindows | Select-Object -First 1) 60 }
+    if (-not $scan) { Get-ElList (Get-ApdWindows | Select-Object -First 1) 60 | Where-Object { -not $env:GUIDE_DENY_NAMES -or $_ -notmatch $env:GUIDE_DENY_NAMES } }
     $result = Invoke-ApdHygieneScan { Invoke-El $scan }
-    "scan: $($result.Status) $($result.Summary)"
+    Hide-DeniedName "scan: $($result.Status) $($result.Summary)"
     if (-not $result.Ended) { throw 'The scan did not end.' }
 
     # Show blockers for the retired application that a task sequence installs and that another application depends on.

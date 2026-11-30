@@ -247,11 +247,12 @@ foreach ($theme in $Themes) {
                 continue
             }
             $result = Invoke-ApdHygieneScan { Click-El $scan }
-            "scan: $($result.Status) $($result.Summary)"
+            Hide-DeniedName "scan: $($result.Status) $($result.Summary)"
             if (-not $result.Ended) { "FAIL $theme : the scan did not end"; continue }
             Start-Sleep -Seconds 3
             # A selected finding shows its details and its fix text. Selecting a row changes nothing; no button of the findings is clicked.
             $finding = {
+                Set-ElText (Need-El 'txtFindingFilter') $ListFilter; Start-Sleep -Seconds 3
                 foreach ($index in 0..7) {
                     $null = Pick-First 'dgFindings' $index
                     $text = Find-El $null 'txtFixText' -Timeout 3
@@ -271,6 +272,8 @@ foreach ($theme in $Themes) {
                     $relations = {
                         Invoke-El (Need-El 'btnReadRelations')
                         Wait-State { @(Get-VisibleRows 'dgEdges').Count -ge 1 } 300 'the inventory lists a supersedence or dependency edge'
+                        Set-ElText (Need-El 'txtEdgeFilter') $ListFilter; Start-Sleep -Seconds 3
+                        Wait-State { @(Get-VisibleRows 'dgEdges').Count -ge 1 } 30 "the filtered list holds an edge of '$ListFilter'"
                         Start-Sleep -Seconds 3
                     }
                     Set-PageState $theme $id $relations
