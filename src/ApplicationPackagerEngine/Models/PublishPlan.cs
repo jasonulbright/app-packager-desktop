@@ -52,7 +52,7 @@ public sealed record PublishPlanApp(string Uid, string Application, string Versi
     /// <summary>The key of the build that this run would publish; empty when not known.</summary>
     public string BuildKey { get; init; } = "";
 
-    /// <summary>The folder that the content is published from; empty when the card names the File Share Root only.</summary>
+    /// <summary>The folder that the content is published from; empty when the card names the content share root only.</summary>
     public string ContentSource { get; init; } = "";
 
     /// <summary>The detection method of the definition, for the ConfigMgr card.</summary>

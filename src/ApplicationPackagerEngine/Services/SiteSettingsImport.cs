@@ -131,7 +131,7 @@ public static class SiteSettingsImport
             "The ConfigMgr flag depends on the site."),
         new("apd.hygiene-options", "Site Hygiene options", GroupNames, true, false, ["SiteHygiene", "SiteHygieneLive"],
             "Areas, pause, thresholds. Not the findings or suppressions of the source site."),
-        new("apd.share-root", "File share root", GroupEnvironment, false, true, ["FileShareRoot"],
+        new("apd.share-root", "Content share root (UNC)", GroupEnvironment, false, true, ["FileShareRoot"],
             "Differs by environment."),
         new("apd.wsus", "WSUS server settings", GroupEnvironment, false, true, ["Wsus"],
             "Differs by environment."),

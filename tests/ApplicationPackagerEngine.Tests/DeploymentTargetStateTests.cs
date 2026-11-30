@@ -77,7 +77,7 @@ public sealed class DeploymentTargetStateTests
             tenantId: "", clientId: "", hasClientSecret: false);
 
         Assert.NotNull(reason);
-        Assert.Contains("File Share Root", reason);
+        Assert.Contains("Content share root (UNC)", reason);
     }
 
     [Fact]

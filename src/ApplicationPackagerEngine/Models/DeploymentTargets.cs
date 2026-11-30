@@ -141,7 +141,7 @@ public static class DeploymentTargetGate
             if (string.IsNullOrWhiteSpace(siteCode))
                 return "Site Code is required. Open Settings.";
             if (string.IsNullOrWhiteSpace(fileShareRoot))
-                return "File Share Root is required. Open Settings.";
+                return "Content share root (UNC) is required. Open Settings.";
         }
 
         if (DeploymentTargets.PublishesToIntune(target))

@@ -29,6 +29,10 @@
 - Refuse a site code that the SMS Provider does not serve, for the connection state and for a publish.
 - Record the site in a ring run file. Another site cannot change that run.
 - Show what Refresh and reconcile says of a ring.
+- Name the content share setting Content share root (UNC) in Setup, in every message and in the guide.
+- Open the Settings search with Ctrl+F while the keyboard is outside the page.
+- Scroll the long menus of the Columns buttons and of the Pivots word list; their last entries were cut off.
+- Show the whole name of the selected entry in the Settings list and in the Workbench sections.
 - Keep the width of the Application column in Application Settings when you make it narrower.
 
 ### Added

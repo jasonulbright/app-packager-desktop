@@ -232,7 +232,7 @@ public sealed class ImportSiteSettingsWindowTests : IDisposable
             RenderKit.Settle(window);
 
             // A tick refreshes the preview in the window.
-                var box = checks.First(c => (string)System.Windows.Automation.AutomationProperties.GetName(c) == "File share root");
+                var box = checks.First(c => (string)System.Windows.Automation.AutomationProperties.GetName(c) == "Content share root (UNC)");
                 box.IsChecked = true;
                 RenderKit.Settle(window);
                 Assert.Equal("Will copy", vm.Rows.Single(r => r.Id == "apd.share-root").PlanText);

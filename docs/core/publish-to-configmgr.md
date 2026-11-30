@@ -63,8 +63,8 @@ The share folder depends on **Content Layout**:
 
 | Content Layout | Folder |
 |---|---|
-| `Nested - Applications\Vendor\App\Version` | `<File Share Root>\Applications\<Vendor>\<App>\<Version>` |
-| `Flat - Applications\Vendor-App-Version` | `<File Share Root>\Applications\<Vendor>-<App>-<Version>` |
+| `Nested - Applications\Vendor\App\Version` | `<Content share root>\Applications\<Vendor>\<App>\<Version>` |
+| `Flat - Applications\Vendor-App-Version` | `<Content share root>\Applications\<Vendor>-<App>-<Version>` |
 
 The requirements of the deployment type come from the Workbench profile (and from the saved conditions of an application without a profile). Each one is a global condition and a rule. The global conditions **Disk space** and **Total physical memory** are the built-in conditions of the site; the rules are `New-CMRequirementRuleFreeDiskSpaceValue` (system drive, at least the value in MB) and `New-CMRequirementRuleCommonValue` with the operator `GreaterEquals`. The requirement for the operating system build uses the global condition **APKG - Operating System Build**, a WQL condition on `Win32_OperatingSystem.Version` with the data type Version. The publish creates it when the site has none of that name, and the value is compared as `10.0.<build>`. The columns **Free disk space (MB)**, **Memory (MB)** and **OS build (minimum)** of Settings, Application Settings set these three requirements.
 
@@ -158,7 +158,7 @@ See [Settings reference](../reference/settings.md).
 | The review and the results have no **ConfigMgr** column. | **ConfigMgr** is not selected. | Select it under **Systems in Use**. Select **Save settings**. |
 | `This stage asks for the native MSIX deployment type of ConfigMgr, which App Packager no longer publishes. ...` | The manifest has the detection type `MSIX`: a stage from an older release, or a hand-written definition whose detection rule has the type `MSIX`. App Packager publishes an MSIX as a script deployment type. | Select **Stage** again. For a hand-written definition, change the detection rule to a registry key or a script rule first. |
 | `The application icon was not applied: <reason>` or `The application icon was not found: <path>` (in the detail of the ConfigMgr step in Operation History, and as `Application icon not applied` or `Application icon not found` in the log) | The application was created, but the site refused the icon or the icon file is not in the content folder. A missing icon does not stop the packaging, so the run counts as a success. | Check that the icon file is in the content folder and that the account can read it, then publish again with **Overwrite**, or set the icon in the console. |
-| `File Share Root is required. Open Settings to configure.` | The share root is empty. The tooltip of **Review publish** shows the reason, and the run checks it again. | Enter the share in Settings. |
+| `Content share root (UNC) is required. Open Settings to configure.` | The share root is empty. The tooltip of **Review publish** shows the reason, and the run checks it again. | Enter the share in Settings. |
 | `Stage manifest not found: <path>. Run Stage for <application> <version> first.` | The application has no staged content for the version. | Select **Stage**. |
 | `Content share not accessible: <path>` | The share is missing or your account cannot reach it. | Check the share path and your access. |
 | `Staged content does not match its manifest: <list>` | A staged file changed after Stage. | Stage again. |

@@ -84,8 +84,8 @@
                                     PlaceholderText="Empty uses the local computer" Margin="0,0,0,12"
                                     ToolTip="Enter the name of the computer that hosts the SMS Provider. Leave it empty to use the local computer." />
 
-                        <TextBlock Text="File Share Root" Style="{StaticResource FieldLabel}" />
-                        <ui:TextBox AutomationProperties.Name="File Share Root" Text="{Binding FileShareRoot, UpdateSourceTrigger=PropertyChanged}"
+                        <TextBlock Text="Content share root (UNC)" Style="{StaticResource FieldLabel}" />
+                        <ui:TextBox AutomationProperties.Name="Content share root (UNC)" Text="{Binding FileShareRoot, UpdateSourceTrigger=PropertyChanged}"
                                     PlaceholderText="\\fileserver\sccm$" Margin="0,0,0,12"
                                     ToolTip="Enter the UNC path of the content share where the app stores application content for ConfigMgr." />
                     </StackPanel>

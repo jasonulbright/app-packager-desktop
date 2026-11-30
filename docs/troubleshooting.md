@@ -41,7 +41,7 @@ A disabled **Review publish** button shows a tooltip. It starts with `Review pub
 | Publish requires a WSUS server. Open Settings, WSUS, to configure it. | A WSUS publish started without a server name. | Enter the server in **Settings**. |
 | The ConfigMgr Console is required. It is not detected on this workstation. | The environment variable `SMS_ADMIN_UI_PATH` is missing, or the module file is missing. | Install the Configuration Manager console on this computer. |
 | SiteCode is required. Open Settings to configure. | The site code is empty. | Enter the site code. |
-| File Share Root is required. Open Settings to configure. | The share root is empty. | Enter the UNC path under **Content share root (UNC)**. |
+| Content share root (UNC) is required. Open Settings to configure. | The share root is empty. | Enter the UNC path under **Content share root (UNC)**. |
 | SiteCode is required. Open Settings. | **Check ConfigMgr** ran with an empty site code. | Enter the site code. |
 | No packagers selected. | A button was selected and no row is checked. | Check at least one row. |
 

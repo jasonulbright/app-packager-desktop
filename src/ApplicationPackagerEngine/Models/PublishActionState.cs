@@ -102,7 +102,7 @@ public sealed record PublishActionState
                 if (string.IsNullOrWhiteSpace(readiness.SiteCode))
                     return "SiteCode is required. Open Settings to configure.";
                 if (string.IsNullOrWhiteSpace(readiness.FileShareRoot))
-                    return "File Share Root is required. Open Settings to configure.";
+                    return "Content share root (UNC) is required. Open Settings to configure.";
                 return null;
         }
     }

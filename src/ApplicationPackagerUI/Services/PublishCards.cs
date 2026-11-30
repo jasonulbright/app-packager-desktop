@@ -31,7 +31,7 @@ public static class PublishCards
         switch (system)
         {
             case OneClickDestinations.ConfigMgr:
-                lines.Add(new("Content source", string.IsNullOrWhiteSpace(settings.FileShareRoot) ? "File Share Root is not set." : settings.FileShareRoot.Trim()));
+                lines.Add(new("Content source", string.IsNullOrWhiteSpace(settings.FileShareRoot) ? "Content share root (UNC) is not set." : settings.FileShareRoot.Trim()));
                 lines.Add(new("Detection method", PerApplication(a => a.Detection.Length > 0 ? a.Detection : "set by the packager")));
                 lines.Add(new("Existing application", PerApplication(a => a.Site.Kind switch
                 {

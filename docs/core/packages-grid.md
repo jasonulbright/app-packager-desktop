@@ -84,7 +84,7 @@ A right-click selects the row and opens the menu. The first entry is **Show deta
 | **Edit application...** | Opens the [Workbench](workbench.md) for the row. A double-click on a row and **Open in Workbench** in the detail pane do the same. The sidebar entry **Workbench** opens it for the highlighted row. |
 | **Open Log Folder** | Opens the `Logs` folder in the **Download Root**. The folder holds the log files of the Stage and Publish runs. When the folder does not exist, a message says so and names the folder. |
 | **Open Staged Folder** | Opens the first folder in the **Download Root** whose name contains the file name of the definition without its extension. Opens the **Download Root** when no folder matches. |
-| **Open Network Share** | Opens the **File Share Root** in Explorer. |
+| **Open Network Share** | Opens the folder of **Content share root (UNC)** in Explorer. |
 | **Copy Latest Version** | Copies the **Latest version** value to the clipboard. |
 | **Open Vendor URL** | Opens the vendor URL of the definition in the default browser. |
 | **Show CVEs...** | Opens the CVE list of the row. |

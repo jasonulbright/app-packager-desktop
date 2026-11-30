@@ -205,7 +205,7 @@ There is one publish button. To publish to one system only, select only that sys
 |---|---|
 | `The ConfigMgr Console is required. It is not detected on this workstation.` | The ConfigMgr console is not installed on this computer. |
 | `SiteCode is required. Open Settings to configure.` | **Site code** is empty. |
-| `File Share Root is required. Open Settings to configure.` | **Content share root (UNC)** is empty. |
+| `Content share root (UNC) is required. Open Settings to configure.` | **Content share root (UNC)** is empty. |
 | `Publish requires Intune credentials. Open Settings, Intune, to configure Tenant ID, Client ID, and Client Secret.` | An Intune credential is missing. |
 | `Publish requires a WSUS server. Open Settings, WSUS, to configure it.` | The **WSUS server** box is empty. It is on the **WSUS** page of Settings. |
 

@@ -290,7 +290,7 @@ The Setup window does not open by itself. Open it with `Open Setup` in the menu 
 | UI label | Property | Effect |
 |---|---|---|
 | `Systems in Use` (`ConfigMgr`, `Intune`, `WSUS`) | `Systems.*` | As in the Systems in Use section above. |
-| ConfigMgr: `Site Code`, `Site Server / SMS Provider`, `File Share Root`, `Download Root` | `SiteCode`, `ProviderMachine`, `FileShareRoot`, `DownloadRoot` | As in ConfigMgr and Folders above. `Download Root` shows for every choice of systems. `Site Code` is read only while a site is active. |
+| ConfigMgr: `Site Code`, `Site Server / SMS Provider`, `Content share root (UNC)`, `Download Root` | `SiteCode`, `ProviderMachine`, `FileShareRoot`, `DownloadRoot` | As in ConfigMgr and Folders above. `Download Root` shows for every choice of systems. `Site Code` is read only while a site is active. |
 | Intune: `Tenant ID`, `Client ID`, `Client Secret` | `Intune.*` | As in Intune above. |
 | WSUS: `WSUS server`, `Port`, `Use SSL` | `Wsus.*` | As in WSUS above. |
 | `Don't show this again` | `FirstRunCompleted`, `SetupChecklist` | With `Skip`, marks the first run as completed and stops the setup checklist. With unsaved changes, the window asks `Save`, `Discard` or `Cancel` first. |

@@ -152,7 +152,7 @@ public static class OneClickPlanner
             !systems.ConfigMgr ? new(false, "ConfigMgr is not in use")
             : !readiness.ConsoleFound ? new(false, "ConfigMgr console not detected")
             : string.IsNullOrWhiteSpace(readiness.SiteCode) ? new(false, "site code not set")
-            : string.IsNullOrWhiteSpace(readiness.FileShareRoot) ? new(false, "file share root not set")
+            : string.IsNullOrWhiteSpace(readiness.FileShareRoot) ? new(false, "content share root not set")
             : OneClickReadiness.Yes;
         result[OneClickDestinations.Wsus] =
             !systems.Wsus ? new(false, "WSUS is not in use")

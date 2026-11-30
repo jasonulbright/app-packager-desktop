@@ -93,7 +93,7 @@ public sealed class PublishActionStateTests
         Assert.Null(PublishActionState.RunGate(PublishRunTargets.WsusOnly, noSite));
         Assert.Contains("ConfigMgr Console", PublishActionState.RunGate(PublishRunTargets.ConfigMgr, noSite));
         Assert.Contains("SiteCode", PublishActionState.RunGate(PublishRunTargets.ConfigMgr, noSite with { ConsoleFound = true }));
-        Assert.Contains("File Share Root", PublishActionState.RunGate(PublishRunTargets.ConfigMgr, noSite with { ConsoleFound = true, SiteCode = "MCM" }));
+        Assert.Contains("Content share root (UNC)", PublishActionState.RunGate(PublishRunTargets.ConfigMgr, noSite with { ConsoleFound = true, SiteCode = "MCM" }));
         Assert.Contains("WSUS server", PublishActionState.RunGate(PublishRunTargets.WsusOnly, noSite with { WsusServerName = "" }));
         Assert.Contains("Intune credentials", PublishActionState.RunGate(PublishRunTargets.IntuneOnly, noSite with { HasIntuneClientSecret = false }));
     }
