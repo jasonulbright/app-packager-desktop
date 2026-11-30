@@ -1,0 +1,60 @@
+using System.Windows;
+using System.Windows.Controls;
+using ApplicationPackagerEngine.Services.Supersedence;
+using ApplicationPackagerUI.ViewModels.Windows;
+using ApplicationPackagerUI.Views.Windows;
+using Wpf.Ui.Appearance;
+using static ApplicationPackagerEngine.Tests.Compliance.RenderKit;
+
+namespace ApplicationPackagerEngine.Tests;
+
+/// <summary>The windows that take their height from their content are as high as the content: no empty strip below the buttons and no stretched middle.</summary>
+[Collection(ProcessEnvironmentCollection.Name)]
+public sealed class ConfirmationWindowHeightTests
+{
+    private const string Long = "Remove the deployment of Contoso Viewer 4.2 to the collection All Workstations of the site? Devices that have not "
+        + "installed it yet will not get it, and the deployment cannot be restored with its history after this.";
+
+    private static readonly Dictionary<string, Func<Window>> Windows = new()
+    {
+        ["supersedence"] = () => new SupersedenceConfirmWindow(new SupersedencePrompt("Contoso Viewer 4.2", "4.2", "Contoso Viewer 4.1", "4.1", false)),
+        ["supersedence-uninstall"] = () => new SupersedenceConfirmWindow(new SupersedencePrompt("Contoso Viewer 4.2", "4.2", "Contoso Viewer 4.1", "4.1", true)),
+        ["removal"] = () => new RemovalConfirmWindow(Long),
+        ["removal-short"] = () => new RemovalConfirmWindow("Remove the deployment?"),
+        ["staging-allowance"] = () => new StagingAllowanceWindow(@"C:\temp", "Other accounts of this computer can write to this folder."),
+        ["wsus-password"] = () => new WsusPasswordWindow("Enter the password of the signing certificate."),
+        ["hygiene-import"] = () => new HygieneImportWindow(new HygieneImportViewModel("The import copies these values.", "Folder: C:\\temp\\old\nMetrics history: 42 rows."))
+    };
+
+    public static TheoryData<string, ApplicationTheme> Cases()
+    {
+        var data = new TheoryData<string, ApplicationTheme>();
+        foreach (var name in Windows.Keys)
+        {
+            data.Add(name, ApplicationTheme.Light);
+            data.Add(name, ApplicationTheme.Dark);
+        }
+        return data;
+    }
+
+    [Theory]
+    [MemberData(nameof(Cases))]
+    public void TheWindowIsAsHighAsItsContent(string name, ApplicationTheme theme)
+    {
+        WithApplication(theme, () =>
+        {
+            var window = Windows[name]();
+            Show(window);
+            try
+            {
+                Settle(window);
+                Settle(window);
+                var root = Assert.IsType<Grid>(window.Content);
+                var needed = root.Children.OfType<FrameworkElement>().GroupBy(Grid.GetRow).Sum(row => row.Max(e => e.DesiredSize.Height));
+                Assert.True(Math.Abs(window.ActualHeight - needed) <= 1.5,
+                    $"{name}, {theme}: the window is {window.ActualHeight:0.#} px high and its content needs {needed:0.#} px (the content area has {root.ActualHeight:0.#} px).");
+            }
+            finally { window.Close(); }
+        });
+    }
+}

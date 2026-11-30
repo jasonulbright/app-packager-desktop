@@ -84,6 +84,54 @@ public sealed class ClippedColumnAndRowTests
         }
     }
 
+    /// <summary>
+    /// Every section label starts at the same place, selected or not. The selected label, in its heavier text, stays whole and clear of the keyboard
+    /// focus ring, which lies inside the entry.
+    /// </summary>
+    [Theory]
+    [InlineData(ApplicationTheme.Light)]
+    [InlineData(ApplicationTheme.Dark)]
+    public void NoSectionLabelMovesWithTheSelectionAndTheSelectedOneIsWhole(ApplicationTheme theme)
+    {
+        WithApplication(theme, () =>
+        {
+            var viewModel = new WorkbenchWindowViewModel(null!, null!, null!, null!);
+            var host = WorkbenchHost(viewModel, 1370, 730, out var window);
+            Show(host);
+            try
+            {
+                Settle(host);
+                var list = (System.Windows.Controls.ListBox)window.FindName("lstSections");
+                Assert.True(list.Items.Count >= 7, $"The list has {list.Items.Count} sections.");
+                var starts = new List<string>();
+                var first = double.NaN;
+                for (var i = 0; i < list.Items.Count; i++)
+                {
+                    var (unselected, _, _, _) = Label(list, host, (i + 1) % list.Items.Count, i);
+                    var (selected, right, entry, text) = Label(list, host, i, i);
+                    if (double.IsNaN(first)) first = unselected;
+                    starts.Add($"{text}: {unselected:0.#} unselected, {selected:0.#} selected, ends at {right:0.#} of {entry:0.#}");
+                    Assert.True(Math.Abs(selected - unselected) < 0.5 && Math.Abs(unselected - first) < 0.5,
+                        $"{theme}: a label moves. {string.Join("; ", starts)}");
+                    // The ring of the selected entry is at most 1.5 px thick, inside the entry.
+                    Assert.True(right <= entry - 1.5, $"{theme}: '{text}' reaches the focus ring. {starts[^1]}");
+                }
+            }
+            finally { host.Close(); }
+        });
+
+        static (double Start, double Right, double Entry, string Text) Label(System.Windows.Controls.ListBox list, Window host, int selected, int measured)
+        {
+            list.SelectedIndex = selected;
+            Settle(host);
+            var item = (ListBoxItem)list.ItemContainerGenerator.ContainerFromIndex(measured);
+            var text = Descendants(item).OfType<TextBlock>().Single();
+            AssertWholeText(text, item, item.ActualWidth, $"section {text.Text}, selected {selected == measured}");
+            var start = text.TransformToAncestor(item).Transform(new Point(0, 0)).X;
+            return (start, start + TextWidth(text), item.ActualWidth, text.Text);
+        }
+    }
+
     private static Window WorkbenchHost(WorkbenchWindowViewModel viewModel, double width, double height, out WorkbenchWindow window)
     {
         window = (WorkbenchWindow)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(WorkbenchWindow));
