@@ -39,7 +39,7 @@ Select a column header to sort the grid. Drag a column header to move the column
 
 The columns **CVEs**, **Max CVSS**, **In latest** and **Max EPSS** sort by number. The CVE columns are explained in [CVE lookup](cve-lookup.md).
 
-![The grid scrolled to the CVE columns](../images/core-packages-cve-columns.png)
+![The grid with the CVE columns](../images/core-packages-cve-columns.png)
 
 The check box in the first column and the highlighted row are two states. The check box marks a row for an operation. The highlighted row is the row you selected. The detail pane, **Edit application...** and the other context menu entries act on the highlighted row.
 

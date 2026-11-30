@@ -32,7 +32,7 @@ Every change shows a plan first. Nothing changes until you read the plan, select
 3. View the count, for example "16 entries" or "3 of 16 entries".
 4. Select a row. Select `Details` to show or hide the details beside the list.
 
-![The Catalog tab with 16 entries and the details of one entry](../images/tools-compliance-catalog.png)
+![The Catalog tab filtered to two of its 16 entries, with the details of one entry](../images/tools-compliance-catalog.png)
 
 The grid has the columns `Name`, `Subcategory`, `Severity`, `Status` and `Version`. The details show: Description; ID and version; Severity and status; Operating systems; Remediation ("Supported" or "Not supported; detection only"); "Restart needed for settings to take effect"; Registry values; Creates configuration items; Creates baselines; Needs; CVEs; Plugin IDs; References; Parameters.
 
