@@ -31,7 +31,10 @@ function New-RunStaging([string]$DataRoot) {
 # screen matches it, no image is saved. UI Automation does not list every drawn text, so the images of such a run are read again before they are used.
 function Test-DeniedNameShows {
     if (-not $env:GUIDE_DENY_NAMES) { return $false }
-    foreach ($w in @(Get-ApdWindows)) {
+    $windows = @(Get-ApdWindows)
+    # Without a window of the app the screen cannot be read, so nothing is saved.
+    if (-not $windows) { return $true }
+    foreach ($w in $windows) {
         foreach ($e in $w.FindAll($script:TS::Descendants, [System.Windows.Automation.Condition]::TrueCondition)) {
             try {
                 if ($e.Current.IsOffscreen) { continue }
@@ -40,6 +43,12 @@ function Test-DeniedNameShows {
         }
     }
     $false
+}
+
+# A line that carries text of the screen or of an error: it is not written when it holds a name that GUIDE_DENY_NAMES matches.
+function Hide-DeniedName([string]$Line) {
+    if ($env:GUIDE_DENY_NAMES -and $Line -match $env:GUIDE_DENY_NAMES) { return '(a line with a name that GUIDE_DENY_NAMES holds is not written)' }
+    $Line
 }
 
 # Saves the work area as <Run>\images\<theme>\<id>.png.
@@ -56,10 +65,10 @@ function Step([string]$Id, [scriptblock]$Body) {
     if ($script:SkipSteps -contains $Id) { "SKIPPED $($script:GuideTheme) $Id"; return }
     try { & $Body }
     catch {
-        "FAIL $($script:GuideTheme) ${Id}: $($_.Exception.Message)"
+        Hide-DeniedName "FAIL $($script:GuideTheme) ${Id}: $($_.Exception.Message)"
         # With GUIDE_DENY_NAMES the screen of a failed step is not saved and no line that matches is written.
         if (-not $env:GUIDE_DENY_NAMES) { try { Move-MouseAway; Save-Shot (Join-Path $script:GuideRun (Join-Path 'fail' ($script:GuideTheme.ToLower() + '-' + $Id + '.png'))) } catch { } }
-        try { foreach ($w in (Get-ApdWindows)) { '  WINDOW ' + $w.Current.Name; Get-ElList $w 60 | Where-Object { -not $env:GUIDE_DENY_NAMES -or $_ -notmatch $env:GUIDE_DENY_NAMES } | ForEach-Object { '    ' + $_ } } } catch { }
+        try { foreach ($w in (Get-ApdWindows)) { Hide-DeniedName ('  WINDOW ' + $w.Current.Name); Get-ElList $w 60 | Where-Object { -not $env:GUIDE_DENY_NAMES -or $_ -notmatch $env:GUIDE_DENY_NAMES } | ForEach-Object { '    ' + $_ } } } catch { }
         try { Close-OtherWindows } catch { }
     }
 }

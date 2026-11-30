@@ -291,7 +291,7 @@ foreach ($theme in $Themes) {
                 $undo = Need-El 'btnRingUndo'
             }
             if (-not $undo.Current.IsEnabled) {
-                foreach ($id in 'txtRingRunCount', 'txtRingPromoteReason', 'txtRingRunsMessage', 'txtRingLockMessage', 'txtRingRunProblems', 'txtRingCountsNote') { $t = Find-El $null $id -Timeout 1; if ($t) { "  $($id): $($t.Current.Name)" } }
+                foreach ($id in 'txtRingRunCount', 'txtRingPromoteReason', 'txtRingRunsMessage', 'txtRingLockMessage', 'txtRingRunProblems', 'txtRingCountsNote') { $t = Find-El $null $id -Timeout 1; if ($t) { Hide-DeniedName "  $($id): $($t.Current.Name)" } }
                 "  run rows in view: $(@(Get-VisibleRows 'dgRingRuns').Count)"
                 throw 'Undo run stays disabled.'
             }

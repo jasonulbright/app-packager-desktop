@@ -77,7 +77,7 @@ function Set-PageState([string]$Theme, [string]$Id, [scriptblock]$State) {
     $script:StateOk = $false
     try { & $State; $script:StateOk = $true }
     catch {
-        "FAIL $Theme ${Id}: $($_.Exception.Message)"
+        Hide-DeniedName "FAIL $Theme ${Id}: $($_.Exception.Message)"
         if ($env:GUIDE_DENY_NAMES) { return }
         try { Move-MouseAway; Save-Shot (Join-Path $Run (Join-Path 'fail' ($Theme.ToLower() + '-' + $Id + '.png'))) } catch { $null = $_ }
     }
@@ -205,7 +205,7 @@ foreach ($theme in $Themes) {
             }
             foreach ($id in $tabs.Keys) {
                 # The guide image of the Inner Installers tab shows a bundle with its breadcrumb; Capture-Tools makes it.
-                if ($id -eq 'tools-installer-analysis-inner') { continue }
+                if ($id -eq 'tools-installer-analysis-inner' -or $Skip -contains $id) { continue }
                 if (-not (Open-Tab $tabs[$id])) { "REFUSED $id.png: no tab $($tabs[$id])"; continue }
                 Start-Sleep -Seconds 3
                 if ($states.ContainsKey($id)) { Set-PageState $theme $id $states[$id]; if (-not $script:StateOk) { continue } }
@@ -261,6 +261,7 @@ foreach ($theme in $Themes) {
             if ($script:StateOk) { Move-MouseAway; Shot (Join-Path $dir 'tools-site-hygiene-findings.png') }
             $tabs = [ordered]@{ 'tools-site-hygiene-relationships' = 'tabHygieneRelations'; 'tools-site-hygiene-summary' = 'tabHygieneSummary'; 'tools-site-hygiene-history' = 'tabHygieneHistory'; 'tools-site-hygiene-options' = 'tabHygieneOptions' }
             foreach ($id in $tabs.Keys) {
+                if ($Skip -contains $id) { "SKIPPED $theme $id"; continue }
                 if (-not (Open-Tab $tabs[$id])) { "REFUSED $id.png: no tab $($tabs[$id])"; continue }
                 Start-Sleep -Seconds 5
                 if ($id -eq 'tools-site-hygiene-relationships') {

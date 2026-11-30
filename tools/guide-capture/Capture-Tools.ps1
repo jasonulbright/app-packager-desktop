@@ -28,11 +28,18 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'ApdUiDriver.ps1')
 . (Join-Path $PSScriptRoot 'GuideLib.ps1')
 Initialize-Run $Run
+# A step that needs what the step before it selected or opened leaves with it. The plan step is the one that closes the deploy window.
+foreach ($pair in @(@('tools-collections-editor', 'tools-collections-remove-plan'), @('tools-maintenance-windows-editor', 'tools-maintenance-windows-plan'),
+                    @('tools-compliance-catalog', 'tools-compliance-deploy'), @('tools-compliance-deploy', 'tools-compliance-plan'))) {
+    if ($Skip -contains $pair[0]) { $Skip += $pair[1] }
+}
 $script:SkipSteps = $Skip
 $exe = Join-Path $AppFolder 'ApplicationPackagerUI.exe'
 
 function Real-Click($El) { Click-El $El; Start-Sleep -Milliseconds 800 }
 function Tab([string]$Id) { Real-Click (Need-El $Id); Start-Sleep 2 }
+# Navigation between steps. When it fails, the steps after it fail by themselves.
+function Go([scriptblock]$Body) { try { & $Body } catch { Hide-DeniedName "navigation: $($_.Exception.Message)" } }
 # Clicks the first visible element below the scope (a grid or a list) whose name matches.
 function Combo([string]$Id, [string[]]$Likes) {
     $c = Need-El $Id
@@ -66,8 +73,8 @@ foreach ($theme in $Themes) {
     $data = Start-RunApp $exe $theme @{ Systems = @{ ConfigMgr = $true; Intune = $false; Wsus = $false } }
     try {
         # ---- Detection Tester
+        Go { $null = Click-Nav 'Detection Tester'; Start-Sleep 3 }
         Step 'tools-detection-tester-registry' {
-            $null = Click-Nav 'Detection Tester'; Start-Sleep 3
             Combo 'cboHive' @('HKLM*', '*LOCAL_MACHINE*')
             Set-ElText (Need-El 'txtKeyPath') 'SOFTWARE\Microsoft\Windows NT\CurrentVersion'
             Set-ElText (Need-El 'txtValueName') 'CurrentBuildNumber'
@@ -89,8 +96,8 @@ foreach ($theme in $Themes) {
         }
 
         # ---- Collection and Compliance: collections
+        Go { $null = Click-Nav 'Collection and Compliance'; Start-Sleep 12 }
         Step 'tools-collections-editor' {
-            $null = Click-Nav 'Collection and Compliance'; Start-Sleep 12
             # Pick-Row takes only a row on screen, so the grid is filtered to the collection.
             Set-ElText (Need-El 'txtCollectionFilter') $Collection; Start-Sleep 3
             $null = Pick-Row 'dgCollections' "*$Collection*"
@@ -107,8 +114,8 @@ foreach ($theme in $Themes) {
         }
 
         # ---- Collection and Compliance: compliance
+        Go { Real-Click (Need-El 'rbSectionCompliance'); Start-Sleep 8 }
         Step 'tools-compliance-catalog' {
-            Real-Click (Need-El 'rbSectionCompliance'); Start-Sleep 8
             Tab 'tabCatalog'
             Set-ElText (Need-El 'txtCatalogFilter') $ComplianceFilter; Start-Sleep 2
             $null = Pick-Row 'dgCatalog' '*SMB Signing Required*'
@@ -148,6 +155,8 @@ foreach ($theme in $Themes) {
             $c = Find-El $null 'btnDeployCancel' -Timeout 3
             if ($c) { Real-Click $c; Start-Sleep 2 }
         }
+        # A deploy window that is still open (its plan step is left out or failed) is closed before the next step.
+        Go { $c = Find-El $null 'btnDeployCancel' -Timeout 2; if ($c) { Real-Click $c; Start-Sleep 2 } }
         Step 'tools-compliance-editor' {
             Tab 'tabEditor'; Start-Sleep 3
             Set-ElText (Need-El 'txtEditorFilter') $ComplianceFilter; Start-Sleep 2
@@ -178,8 +187,8 @@ foreach ($theme in $Themes) {
         }
 
         # ---- Maintenance Windows
+        Go { $null = Click-Nav 'Maintenance Windows'; Start-Sleep 12 }
         Step 'tools-maintenance-windows-editor' {
-            $null = Click-Nav 'Maintenance Windows'; Start-Sleep 12
             Set-ElText (Need-El 'txtWindowFilter') 'ZZAPD'; Start-Sleep 3
             $null = Pick-Row 'dgWindows' "*$MaintenanceWindow*"
             Real-Click (Need-El 'btnEditWindow')
@@ -230,8 +239,8 @@ foreach ($theme in $Themes) {
         }
 
         # ---- Pivots and Scripts
+        Go { $null = Click-Nav 'Pivots and Scripts'; Start-Sleep 6 }
         Step 'tools-pivots-options' {
-            $null = Click-Nav 'Pivots and Scripts'; Start-Sleep 6
             Tab 'tabPivotsOptions'
             Real-Click (Need-El 'btnTestConnection'); Start-Sleep 8
             Shot 'tools-pivots-options'

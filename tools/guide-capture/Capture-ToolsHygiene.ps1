@@ -26,6 +26,11 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'GuideLib.ps1')
 . (Join-Path $PSScriptRoot 'PublishCleanup.ps1')
 Initialize-Run $Run
+# Steps that need an earlier one leave with it. The first Live view holds the refresh of every Live view, and the alert refreshes again; a plan window
+# of the picker is closed only by the plan step.
+$live = 'deployments', 'content', 'dps', 'clients', 'inactive', 'site-health' | ForEach-Object { "tools-site-hygiene-live-$_" }
+if ($Skip -contains 'tools-site-hygiene-live-deployments') { $Skip += @($live) + 'tools-site-hygiene-trends' + 'tools-site-hygiene-alerts' }
+if ($Skip -contains 'tools-site-hygiene-picker' -or $Skip -contains 'tools-site-hygiene-plan-fix') { $Skip += 'tools-site-hygiene-picker', 'tools-site-hygiene-plan-fix', 'tools-site-hygiene-history' }
 $script:SkipSteps = $Skip
 $exe = Join-Path $AppFolder 'ApplicationPackagerUI.exe'
 $ctItem = [System.Windows.Automation.ControlType]::DataItem
@@ -119,6 +124,7 @@ foreach ($theme in $Themes) {
             if ($no) { Real-Click $no; Start-Sleep 2 }
         }
         # ---- The Live views
+        try { Tab 'tabHygieneLive' } catch { "navigation: the Live tab did not open" }
         Step 'tools-site-hygiene-live-deployments' {
             Real-Click (Need-El 'btnLiveRefresh')
             $deadline = (Get-Date).AddSeconds(300)

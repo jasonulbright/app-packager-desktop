@@ -208,13 +208,13 @@
                                         <Setter Property="Foreground" Value="{DynamicResource MkTextBrush}" />
                                         <Setter Property="AutomationProperties.Name" Value="{Binding}" />
                                         <Setter Property="FocusVisualStyle">
-                                            <!-- The ring of Mk.Focus around the fill, which ends 5 px before the end of the entry. -->
+                                            <!-- The ring of Mk.Focus on the edge of the fill, which ends 5 px before the end of the entry. It stays inside the entry: the list cuts off what lies outside. -->
                                             <Setter.Value>
                                                 <Style>
                                                     <Setter Property="Control.Template">
                                                         <Setter.Value>
                                                             <ControlTemplate>
-                                                                <Rectangle Margin="-3,-3,2,-3" Stroke="{DynamicResource MkAccentBrush}" StrokeThickness="2" RadiusX="7.5" RadiusY="7.5" />
+                                                                <Rectangle Margin="0,0,5,0" Stroke="{DynamicResource MkAccentBrush}" StrokeThickness="2" RadiusX="5" RadiusY="5" />
                                                             </ControlTemplate>
                                                         </Setter.Value>
                                                     </Setter>
@@ -249,12 +249,34 @@
                                                                 <Condition Binding="{Binding}" Value="Requirements and variants" />
                                                             </MultiDataTrigger.Conditions>
                                                             <Setter TargetName="Chrome" Property="Margin" Value="0" />
-                                                            <Setter TargetName="Body" Property="Margin" Value="10,0,0,0" />
+                                                            <Setter TargetName="Body" Property="Margin" Value="9,0,0,0" />
                                                         </MultiDataTrigger>
                                                     </ControlTemplate.Triggers>
                                                 </ControlTemplate>
                                             </Setter.Value>
                                         </Setter>
+                                        <Style.Triggers>
+                                            <!-- The selected longest name has the fill over the whole entry; the ring goes around that fill. -->
+                                            <MultiDataTrigger>
+                                                <MultiDataTrigger.Conditions>
+                                                    <Condition Binding="{Binding RelativeSource={RelativeSource Self}, Path=IsSelected}" Value="True" />
+                                                    <Condition Binding="{Binding}" Value="Requirements and variants" />
+                                                </MultiDataTrigger.Conditions>
+                                                <Setter Property="FocusVisualStyle">
+                                                    <Setter.Value>
+                                                        <Style>
+                                                            <Setter Property="Control.Template">
+                                                                <Setter.Value>
+                                                                    <ControlTemplate>
+                                                                        <Rectangle Stroke="{DynamicResource MkAccentBrush}" StrokeThickness="1.5" RadiusX="5" RadiusY="5" />
+                                                                    </ControlTemplate>
+                                                                </Setter.Value>
+                                                            </Setter>
+                                                        </Style>
+                                                    </Setter.Value>
+                                                </Setter>
+                                            </MultiDataTrigger>
+                                        </Style.Triggers>
                                     </Style>
                                 </ListBox.ItemContainerStyle>
                             </ListBox>

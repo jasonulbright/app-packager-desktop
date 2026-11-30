@@ -71,7 +71,7 @@ Copy-Item $rec "$cap\zzapd-records.local.json" -Force
 
 No capture needs a member in `ZZAPD Workstations`. The collection has no member and its maintenance window is disabled. The images therefore show 0 members in the remove plan and a disabled window, also in the window list and the coverage view.
 
-`Test-GuideLabData.ps1` changes nothing. Its `existing:` lines name data that no script creates: the compliance baselines (CMCO-CANARY and the Contoso baselines with the states Current, Behind and Untagged), the configuration item `SMB Signing Required (client)`, the deployments of the Live views and the content `ConfigMgr Client Health`. If one is missing, the images in 2.8 that show it cannot be made as the old image shows them.
+`Test-GuideLabData.ps1` changes nothing. Its `existing:` lines name data that no script creates: the compliance baselines (the Contoso baselines with the states Current, Behind and Untagged; the lines leave out the baselines of other work), the configuration item `SMB Signing Required (client)`, the deployments of the Live views and the content `ConfigMgr Client Health`. If one is missing, the images in 2.8 that show it cannot be made as the old image shows them.
 
 | Step | Creates | Needed by |
 |---|---|---|
@@ -106,8 +106,9 @@ Later seed steps run just before the captures that need them (sections 3 to 6).
 
 ### A site with objects that no image may show
 
-- Set `$env:GUIDE_DENY_NAMES` inside the command of a run to a pattern of their names. No image is saved while an element on screen matches it, a failed step saves no screen, and no log line that matches is written. UI Automation does not list every drawn text: read each image before you use it.
-- `Capture-Tools.ps1`, `Capture-Scenarios.ps1` and `Capture-ToolsHygiene.ps1` take `-Skip <image ids>`. Leave out each view whose selection or action takes in such an object: a distribution point that lists all its content (tools-dp-content-dps), the reads of every baseline (tools-compliance-drift, tools-compliance-compliance), the site scan (tools-site-hygiene-findings and the images after it) and Refresh all of the Live views.
+- Only `Capture-Tools.ps1`, `Capture-Scenarios.ps1`, `Capture-ToolsDeploy.ps1`, `Capture-ToolsHygiene.ps1`, `Capture-ToolsDp.ps1`, `Capture-Pivots.ps1` and the app windows of `Capture-CoreWindows.ps1` have this protection. The other scripts and the probes save without the check.
+- Set `$env:GUIDE_DENY_NAMES` inside the command of such a run to a pattern of the names, without `^` or `$`. No image is saved while an element of an app window matches it, or while no app window is there. A failed step saves no screen, and its failure lines and element lists leave out a line that matches. The browser of the CVE report is not checked, and UI Automation does not list every drawn text: read each image before you use it.
+- `Capture-Tools.ps1`, `Capture-Scenarios.ps1` and `Capture-ToolsHygiene.ps1` take `-Skip <image ids>`. Leave out each view whose selection or action takes in such an object: a distribution point that lists all its content (tools-dp-content-dps), the reads of every baseline (tools-compliance-drift, tools-compliance-compliance), the site scan (`Capture-Scenarios.ps1`: tools-site-hygiene-findings, -relationships, -summary and -history; `Capture-ToolsHygiene.ps1`: the switch `-SkipFixes`) and Refresh all of the Live views (`Capture-ToolsHygiene.ps1`: tools-site-hygiene-live-deployments, which also leaves out the other Live views, the trends and the alerts).
 - `Capture-Scenarios.ps1` filters the lists to `-ListFilter` (default `ZZAPD`). The Coverage grid has no text filter: `-CoverageFolder auto` selects the first folder that fills it with no matching name.
 - With no selected baseline, the Live tab lists every baseline deployment. `Capture-Tools.ps1` selects a baseline of the filtered list, or hides the deployments.
 

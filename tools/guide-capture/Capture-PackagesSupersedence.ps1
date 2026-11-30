@@ -86,7 +86,8 @@ function Check-Row($w, [string]$Name) {
     # The filtered grid holds the one row of the name.
     $named = @($grid.FindAll($script:TS::Descendants, [System.Windows.Automation.Condition]::TrueCondition) | Where-Object { $_.Current.Name -like "$Name*" })
     if ($boxes.Count -ne 1 -or -not $named) {
-        Get-ElList $grid 40
+        # Written as warnings: the caller discards the output of the function.
+        Get-ElList $grid 40 | Where-Object { -not $env:GUIDE_DENY_NAMES -or $_ -notmatch $env:GUIDE_DENY_NAMES } | ForEach-Object { Write-Warning $_ }
         throw "The grid, filtered to '$Name', shows $($boxes.Count) rows and $($named.Count) elements with that name."
     }
     if ($boxes[0].GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Current.ToggleState -ne 'On') { Real-Click $boxes[0] }
