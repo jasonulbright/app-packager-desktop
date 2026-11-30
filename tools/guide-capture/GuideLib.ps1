@@ -65,7 +65,7 @@ function Step([string]$Id, [scriptblock]$Body) {
     if ($script:SkipSteps -contains $Id) { "SKIPPED $($script:GuideTheme) $Id"; return }
     try { & $Body }
     catch {
-        Hide-DeniedName "FAIL $($script:GuideTheme) ${Id}: $($_.Exception.Message)"
+        "FAIL $($script:GuideTheme) ${Id}: $(Hide-DeniedName $_.Exception.Message)"
         # With GUIDE_DENY_NAMES the screen of a failed step is not saved and no line that matches is written.
         if (-not $env:GUIDE_DENY_NAMES) { try { Move-MouseAway; Save-Shot (Join-Path $script:GuideRun (Join-Path 'fail' ($script:GuideTheme.ToLower() + '-' + $Id + '.png'))) } catch { } }
         try { foreach ($w in (Get-ApdWindows)) { Hide-DeniedName ('  WINDOW ' + $w.Current.Name); Get-ElList $w 60 | Where-Object { -not $env:GUIDE_DENY_NAMES -or $_ -notmatch $env:GUIDE_DENY_NAMES } | ForEach-Object { '    ' + $_ } } } catch { }

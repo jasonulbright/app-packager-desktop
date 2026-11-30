@@ -119,17 +119,20 @@ foreach ($theme in $Themes) {
             $null = Wait-Window 'btnImportCancel'
             Shot 'tools-site-hygiene-import'
             Real-Click (Need-El 'btnImportCancel'); Start-Sleep 2
-            # Not now hides the offer, so the Live views show without the banner.
+        }
+        # ---- The Live views
+        # Not now hides the offer, so the Live views show without the banner.
+        try {
+            Tab 'tabHygieneLive'
             $no = Find-El $null 'btnImportNotNow' -Timeout 3
             if ($no) { Real-Click $no; Start-Sleep 2 }
         }
-        # ---- The Live views
-        try { Tab 'tabHygieneLive' } catch { "navigation: the Live tab did not open" }
+        catch { Hide-DeniedName "navigation: $($_.Exception.Message)" }
         Step 'tools-site-hygiene-live-deployments' {
             Real-Click (Need-El 'btnLiveRefresh')
             $deadline = (Get-Date).AddSeconds(300)
             do { Start-Sleep 5; $t = (Need-El 'txtHygieneLiveSummary').Current.Name; $busy = Find-El $null 'btnLiveCancel' -Timeout 1 } while ((Get-Date) -lt $deadline -and ($busy -and $busy.Current.IsEnabled))
-            "live summary: $t"
+            Hide-DeniedName "live summary: $t"
             Combo 'cboLiveView' 'Deployments*'; Start-Sleep 3
             Shot 'tools-site-hygiene-live-deployments'
         }
@@ -163,7 +166,7 @@ foreach ($theme in $Themes) {
                 if ($banner -and -not $banner.Current.IsOffscreen) { break }
             }
             if (-not $banner -or $banner.Current.IsOffscreen) { throw 'no alert was raised' }
-            "alert banner: $($banner.Current.Name)"
+            Hide-DeniedName "alert banner: $($banner.Current.Name)"
             Combo 'cboLiveView' 'Alerts*'; Start-Sleep 3
             Shot 'tools-site-hygiene-alerts'
         }

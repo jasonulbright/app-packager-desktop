@@ -77,7 +77,7 @@ function Set-PageState([string]$Theme, [string]$Id, [scriptblock]$State) {
     $script:StateOk = $false
     try { & $State; $script:StateOk = $true }
     catch {
-        Hide-DeniedName "FAIL $Theme ${Id}: $($_.Exception.Message)"
+        "FAIL $Theme ${Id}: $(Hide-DeniedName $_.Exception.Message)"
         if ($env:GUIDE_DENY_NAMES) { return }
         try { Move-MouseAway; Save-Shot (Join-Path $Run (Join-Path 'fail' ($Theme.ToLower() + '-' + $Id + '.png'))) } catch { $null = $_ }
     }
@@ -227,8 +227,10 @@ foreach ($theme in $Themes) {
                 $isText = New-Object System.Windows.Automation.PropertyCondition ($script:AE::ControlTypeProperty), ([System.Windows.Automation.ControlType]::Text)
                 Wait-State { @(Get-VisibleRows 'dgRegistry' | ForEach-Object { $_.FindAll($script:TS::Descendants, $isText) } | Where-Object { $_.Current.Name -like 'NSIS*' }).Count -ge 1 } 60 'a registry write of the NSIS script'
             }
-            Set-PageState $theme 'tools-installer-analysis-registry' $registry
-            if ($script:StateOk) { Move-MouseAway; Shot (Join-Path $dir 'tools-installer-analysis-registry.png') }
+            if ($Skip -notcontains 'tools-installer-analysis-registry') {
+                Set-PageState $theme 'tools-installer-analysis-registry' $registry
+                if ($script:StateOk) { Move-MouseAway; Shot (Join-Path $dir 'tools-installer-analysis-registry.png') }
+            }
         }
         if ($Scenario -eq 'SiteHygiene') {
             # Scan reads the site (CM01); the findings and the other tabs are shown after it.
