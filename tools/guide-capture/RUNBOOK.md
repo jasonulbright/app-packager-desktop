@@ -104,6 +104,13 @@ Later seed steps run just before the captures that need them (sections 3 to 6).
 | 2.16 | `update` `& .\Capture-UpdateAndCli.ps1 -Part Update -Run $w`, with `-Folder $old` | folder of 0.2; internet; GitHub rate limit not reached. The installer is downloaded to a run folder and never started. | core-update-available, core-update-ready |
 | 2.17 | `cli` `& .\Capture-UpdateAndCli.ps1 -Part Cli -Run $w -AppFolder $PWD.Path` | final build | core-cli-help |
 
+### A site with objects that no image may show
+
+- Set `$env:GUIDE_DENY_NAMES` inside the command of a run to a pattern of their names. No image is saved while an element on screen matches it, a failed step saves no screen, and no log line that matches is written. UI Automation does not list every drawn text: read each image before you use it.
+- `Capture-Tools.ps1`, `Capture-Scenarios.ps1` and `Capture-ToolsHygiene.ps1` take `-Skip <image ids>`. Leave out each view whose selection or action takes in such an object: a distribution point that lists all its content (tools-dp-content-dps), the reads of every baseline (tools-compliance-drift, tools-compliance-compliance), the site scan (tools-site-hygiene-findings and the images after it) and Refresh all of the Live views.
+- `Capture-Scenarios.ps1` filters the lists to `-ListFilter` (default `ZZAPD`). The Coverage grid has no text filter: `-CoverageFolder auto` selects the first folder that fills it with no matching name.
+- With no selected baseline, the Live tab lists every baseline deployment. `Capture-Tools.ps1` selects a baseline of the filtered list, or hides the deployments.
+
 ## 3. Captures that write to the site and undo it in the same run
 
 Before each confirmation, the scripts of sections 3 to 5 read the action and the object of every row of the change plan. The two cells must also agree with the name of the row. Each row must be an expected change, else nothing is confirmed.

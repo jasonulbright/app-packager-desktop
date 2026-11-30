@@ -80,17 +80,16 @@ function Real-Click($El) { Click-El $El; Start-Sleep -Milliseconds 700 }
 # The Everything or WizTree row: filter the grid by the name, and check the row.
 function Check-Row($w, [string]$Name) {
     Set-ElText (Find-El $w 'txtAppPackagerSearch') $Name
-    Start-Sleep 2
-    $cell = Find-El $w -Name $Name -ControlType 'Custom' -Timeout 15
-    if (-not $cell) { $cell = Find-El $w -Name "$Name (x64)" -ControlType 'Custom' -Timeout 5 }
-    if (-not $cell) { throw "The grid has no row named '$Name'." }
-    Click-El $cell; Start-Sleep 1
     $grid = Find-El $w 'PackagerGrid'
-    foreach ($box in (Get-ApdRowBoxes $grid)) {
-        $toggle = $box.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern)
-        if ($toggle.Current.ToggleState -ne 'On') { Real-Click $box }
+    $deadline = (Get-Date).AddSeconds(30)
+    do { Start-Sleep 2; $boxes = @(Get-ApdRowBoxes $grid) } while (-not $boxes -and (Get-Date) -lt $deadline)
+    # The filtered grid holds the one row of the name.
+    $named = @($grid.FindAll($script:TS::Descendants, [System.Windows.Automation.Condition]::TrueCondition) | Where-Object { $_.Current.Name -like "$Name*" })
+    if ($boxes.Count -ne 1 -or -not $named) {
+        Get-ElList $grid 40
+        throw "The grid, filtered to '$Name', shows $($boxes.Count) rows and $($named.Count) elements with that name."
     }
-    $cell
+    if ($boxes[0].GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Current.ToggleState -ne 'On') { Real-Click $boxes[0] }
 }
 
 # Stage the applications with the command-line build into the data folder (the grid finds the stage).

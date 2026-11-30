@@ -16,12 +16,19 @@ param(
     [string[]]$Themes = @('Light', 'Dark'),
     [string]$AppFolder = $PSScriptRoot,
     [string]$Collection = 'ZZAPD Workstations',
-    [string]$MaintenanceWindow = 'ZZAPD monthly patch window'
+    [string]$MaintenanceWindow = 'ZZAPD monthly patch window',
+    # Text that the compliance lists are filtered to, so that they show only the entries of the images.
+    [string]$ComplianceFilter = 'SMB',
+    [string]$ApplyFilter = 'Zone 1',
+    [string]$SiteScriptFilter = 'ZZAPD',
+    # Image ids that the run leaves out.
+    [string[]]$Skip = @()
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'ApdUiDriver.ps1')
 . (Join-Path $PSScriptRoot 'GuideLib.ps1')
 Initialize-Run $Run
+$script:SkipSteps = $Skip
 $exe = Join-Path $AppFolder 'ApplicationPackagerUI.exe'
 
 function Real-Click($El) { Click-El $El; Start-Sleep -Milliseconds 800 }
@@ -103,6 +110,7 @@ foreach ($theme in $Themes) {
         Step 'tools-compliance-catalog' {
             Real-Click (Need-El 'rbSectionCompliance'); Start-Sleep 8
             Tab 'tabCatalog'
+            Set-ElText (Need-El 'txtCatalogFilter') $ComplianceFilter; Start-Sleep 2
             $null = Pick-Row 'dgCatalog' '*SMB Signing Required*'
             Start-Sleep 2
             Shot 'tools-compliance-catalog'
@@ -142,6 +150,7 @@ foreach ($theme in $Themes) {
         }
         Step 'tools-compliance-editor' {
             Tab 'tabEditor'; Start-Sleep 3
+            Set-ElText (Need-El 'txtEditorFilter') $ComplianceFilter; Start-Sleep 2
             $null = Pick-Row 'lstEditorItems' '*SMB Signing Required*'
             Start-Sleep 3
             $null = Pick-First 'dgSettings'
@@ -152,6 +161,10 @@ foreach ($theme in $Themes) {
         }
         Step 'tools-compliance-live' {
             Tab 'tabLive'; Start-Sleep 8
+            Set-ElText (Need-El 'txtLiveFilter') $ComplianceFilter; Start-Sleep 3
+            # With no baseline selected the lower grid lists every deployment of the site: select a baseline of the filtered list, or hide the deployments.
+            if (@(Get-VisibleRows 'dgLiveBaselines').Count) { $null = Pick-First 'dgLiveBaselines' } else { Set-Check (Need-El 'chkLiveDeployments') $false }
+            Start-Sleep 2
             Shot 'tools-compliance-live'
         }
         Step 'tools-compliance-drift' {
@@ -167,6 +180,7 @@ foreach ($theme in $Themes) {
         # ---- Maintenance Windows
         Step 'tools-maintenance-windows-editor' {
             $null = Click-Nav 'Maintenance Windows'; Start-Sleep 12
+            Set-ElText (Need-El 'txtWindowFilter') 'ZZAPD'; Start-Sleep 3
             $null = Pick-Row 'dgWindows' "*$MaintenanceWindow*"
             Real-Click (Need-El 'btnEditWindow')
             $null = Wait-Window 'btnEditorSave'
@@ -184,6 +198,7 @@ foreach ($theme in $Themes) {
             $null = Pick-First 'dgTemplates'
             Real-Click (Need-El 'btnApplyTemplate')
             $null = Wait-Window 'btnApplyShowPlan'
+            Set-ElText (Need-El 'txtApplyFilter') $ApplyFilter; Start-Sleep 3
             # Two collections ticked: the first two rows of the list.
             $boxes = @((Need-El 'dgApplyTargets').FindAll($script:TS::Descendants, (New-Object System.Windows.Automation.PropertyCondition ($script:AE::ControlTypeProperty), ([System.Windows.Automation.ControlType]::CheckBox))) | Where-Object { -not $_.Current.IsOffscreen })
             foreach ($b in ($boxes | Select-Object -First 2)) { Set-Check $b $true }
@@ -200,7 +215,9 @@ foreach ($theme in $Themes) {
             Shot 'tools-dp-content-dps'
         }
         Step 'tools-dp-content-plan-remove' {
+            $null = Click-Nav 'DP Content Manager'; Start-Sleep 12
             Tab 'tabContent'; Start-Sleep 3
+            Set-ElText (Need-El 'txtContentFilter') 'ConfigMgr Client Health'; Start-Sleep 3
             $null = Pick-Row 'dgContent' '*ConfigMgr Client Health*'
             Real-Click (Need-El 'btnRemoveFromDp')
             # The pair window first: check every pair of the content, then continue to the plan.
@@ -222,6 +239,7 @@ foreach ($theme in $Themes) {
         Step 'tools-pivots-site-scripts' {
             Tab 'tabSiteScripts'; Start-Sleep 3
             Real-Click (Need-El 'btnRefreshSiteScripts'); Start-Sleep 6
+            Set-ElText (Need-El 'txtSiteScriptFilter') $SiteScriptFilter; Start-Sleep 2
             Shot 'tools-pivots-site-scripts'
         }
 

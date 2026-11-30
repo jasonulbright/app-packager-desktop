@@ -16,6 +16,8 @@ param(
     [string[]]$Themes = @('Light', 'Dark'),
     [string]$AppFolder = $PSScriptRoot,
     [switch]$SkipFixes,
+    # Image ids that the run leaves out. The first Live view holds the refresh that reads the whole site.
+    [string[]]$Skip = @(),
     # The copy of the record file of the seed script: only the recorded packages can be deleted.
     [string]$RecordFile = (Join-Path $PSScriptRoot 'zzapd-records.local.json')
 )
@@ -24,6 +26,7 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'GuideLib.ps1')
 . (Join-Path $PSScriptRoot 'PublishCleanup.ps1')
 Initialize-Run $Run
+$script:SkipSteps = $Skip
 $exe = Join-Path $AppFolder 'ApplicationPackagerUI.exe'
 $ctItem = [System.Windows.Automation.ControlType]::DataItem
 

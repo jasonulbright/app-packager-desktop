@@ -207,6 +207,8 @@ foreach ($theme in $Themes) {
         # ---- Rings
         Step 'tools-deployment-rings-plan-editor' {
             Tab 'tabRings'; Start-Sleep 6
+            # The page behind the plan window lists the objects of the site: it shows only the application of the run.
+            Set-ElText (Need-El 'txtRingObjectFilter') $Application; Start-Sleep 2
             Invoke-El (Need-El 'btnRingPlanNew'); Start-Sleep 1
             $null = Wait-Window 'btnRingPlanSave'
             Set-ElText (Need-El 'txtRingPlanName') 'Guide rings'
@@ -259,17 +261,41 @@ foreach ($theme in $Themes) {
             Refresh-Rings
             # The run list is below the form and the result of the plan: scroll it into view, select the open run, then show the run and its rings.
             # The page scrolls above the pinned action bar; the run list is the last card, so scroll to the end of the page.
-            [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point 1000, 400
-            for ($i = 0; $i -lt 40; $i++) { Send-ApdWheel ([uint32]4294967176); Start-Sleep -Milliseconds 150 }
+            # The scroll pattern of the tab, because the wheel stops at a grid under the pointer.
+            $scroll = (Need-El 'scrollRingsTab').GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern)
+            $scroll.SetScrollPercent([System.Windows.Automation.ScrollPattern]::NoScroll, 100)
             Start-Sleep 2
-            try { $null = Pick-First 'dgRingRuns' 0 15 } catch { "no run row to select: $($_.Exception.Message)" }
+            $null = Pick-First 'dgRingRuns' 0 15
             Start-Sleep 2
+            # The rings of the selected run stand below the list.
+            # Scrolls back until the buttons above the list are whole in the image, with the list and the rings below them.
+            $top = (Need-El 'scrollRingsTab').Current.BoundingRectangle.Top
+            for ($percent = 100; $percent -ge 0; $percent--) {
+                $scroll.SetScrollPercent([System.Windows.Automation.ScrollPattern]::NoScroll, $percent)
+                Start-Sleep -Milliseconds 150
+                $undoButton = (Need-El 'btnRingUndo').Current
+                if (-not $undoButton.IsOffscreen -and $undoButton.BoundingRectangle.Top -ge $top + 44) { break }
+            }
+            Start-Sleep 2
+            "run rows in view: $(@(Get-VisibleRows 'dgRingRuns').Count), scrolled to $percent percent"
             Shot 'tools-deployment-rings-open-runs'
         }
         Step 'tools-deployment-rings-undo-run' {
             if (-not $script:RingRunMade) { throw 'Not run: no ring run was confirmed in this theme, so there is nothing to undo.' }
             $script:PlanRules = $ringUndoRules
-            Invoke-El (Need-El 'btnRingUndo'); Start-Sleep 1
+            $undo = Need-El 'btnRingUndo'
+            $end = (Get-Date).AddSeconds(90)
+            while (-not $undo.Current.IsEnabled -and (Get-Date) -lt $end) {
+                try { $null = Pick-First 'dgRingRuns' 0 5 } catch { $null = $_ }
+                Start-Sleep 3
+                $undo = Need-El 'btnRingUndo'
+            }
+            if (-not $undo.Current.IsEnabled) {
+                foreach ($id in 'txtRingRunCount', 'txtRingPromoteReason', 'txtRingRunsMessage', 'txtRingLockMessage', 'txtRingRunProblems', 'txtRingCountsNote') { $t = Find-El $null $id -Timeout 1; if ($t) { "  $($id): $($t.Current.Name)" } }
+                "  run rows in view: $(@(Get-VisibleRows 'dgRingRuns').Count)"
+                throw 'Undo run stays disabled.'
+            }
+            Invoke-El $undo; Start-Sleep 1
             $null = Wait-Window 'btnChangePlanCancel' 60
             Finish-Plan; Start-Sleep 3
         }

@@ -26,7 +26,13 @@ param(
     [string]$TemplateParameter = 'Software Name',
     [string]$TemplateValue = '7-Zip',
     [string]$SavedQuery = 'All Systems with Hardware Inventory Collected',
-    [string]$Content = 'Configuration Manager Client Package'
+    [string]$Content = 'Configuration Manager Client Package',
+    # Text that the collection and maintenance window lists are filtered to, so that they show only the entries of the images.
+    [string]$ListFilter = 'ZZAPD',
+    # The folder that the Coverage grid is filtered to; it has no text filter. Empty leaves the folder filter as it is.
+    [string]$CoverageFolder = '',
+    # Image ids that the run leaves out. 'tools-site-hygiene-findings' also leaves out the scan of the SiteHygiene scenario.
+    [string[]]$Skip = @()
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'ApdUiDriver.ps1')
@@ -57,6 +63,7 @@ function Shot($path, [double]$minimumInk = 0.01) {
     $g = [System.Drawing.Graphics]::FromImage($bmp)
     $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
     $g.Dispose()
+    if (Test-DeniedNameShows) { $bmp.Dispose(); "FAIL $(Split-Path $path -Leaf): a name that GUIDE_DENY_NAMES holds is on screen. No image is saved."; return }
     $ink = BodyInk $bmp
     if ($ink -lt $minimumInk) { "REFUSED $(Split-Path $path -Leaf): the body has ink $([math]::Round($ink, 4)), like an empty page" }
     else { $bmp.Save($path, [System.Drawing.Imaging.ImageFormat]::Png); "OK $(Split-Path $path -Leaf) ink $([math]::Round($ink, 4))" }
@@ -71,6 +78,7 @@ function Set-PageState([string]$Theme, [string]$Id, [scriptblock]$State) {
     try { & $State; $script:StateOk = $true }
     catch {
         "FAIL $Theme ${Id}: $($_.Exception.Message)"
+        if ($env:GUIDE_DENY_NAMES) { return }
         try { Move-MouseAway; Save-Shot (Join-Path $Run (Join-Path 'fail' ($Theme.ToLower() + '-' + $Id + '.png'))) } catch { $null = $_ }
     }
 }
@@ -92,10 +100,38 @@ $states = @{
         Wait-State { $h = Find-El $null 'txtHash' -Timeout 2; $h -and -not $h.Current.IsOffscreen -and (Get-ElValue $h) -match '[0-9A-Fa-f]{64}' } 120 'the SHA-256 box holds a hash'
     }
     'tools-maintenance-windows-list' = {
+        Set-ElText (Need-El 'txtWindowFilter') $ListFilter; Start-Sleep -Seconds 3
         $null = Pick-First 'dgWindows'
         Wait-State { $l = Find-El $null 'lstProperties' -Timeout 2; $l -and -not $l.Current.IsOffscreen -and @($l.FindAll($script:TS::Descendants, [System.Windows.Automation.Condition]::TrueCondition)).Count -gt 2 } 30 'the properties of the selected window'
     }
+    'tools-collections-list' = {
+        Set-ElText (Need-El 'txtCollectionFilter') $ListFilter; Start-Sleep -Seconds 3
+        $null = Pick-Row 'dgCollections' "*$ListFilter*"
+        Start-Sleep -Seconds 3
+    }
+    'tools-maintenance-windows-coverage' = {
+        if (-not $CoverageFolder) { return }
+        if ($CoverageFolder -ne 'auto') { Select-Combo (Need-El 'cboCoverageFolder') $CoverageFolder; Start-Sleep -Seconds 3; return }
+        # The first folder whose collections fill the grid and show no name that GUIDE_DENY_NAMES holds.
+        $combo = Need-El 'cboCoverageFolder'
+        $expand = $combo.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern)
+        $isEntry = New-Object System.Windows.Automation.PropertyCondition ($script:AE::ControlTypeProperty), ([System.Windows.Automation.ControlType]::ListItem)
+        $expand.Expand(); Start-Sleep -Milliseconds 800
+        $entries = @($combo.FindAll($script:TS::Descendants, $isEntry)).Count
+        $expand.Collapse(); Start-Sleep -Milliseconds 500
+        # Entry 0 is "All folders".
+        for ($i = 1; $i -lt $entries; $i++) {
+            $expand.Expand(); Start-Sleep -Milliseconds 600
+            @($combo.FindAll($script:TS::Descendants, $isEntry))[$i].GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+            Start-Sleep -Milliseconds 600
+            try { $expand.Collapse() } catch { $null = $_ }
+            Start-Sleep -Seconds 2
+            if (@(Get-VisibleRows 'dgCoverage').Count -ge 3 -and -not (Test-DeniedNameShows)) { "coverage: folder entry $i of $entries"; return }
+        }
+        throw "None of the $($entries - 1) folder entries fills the coverage grid without a name that the run must not show."
+    }
     'tools-dp-content-content' = {
+        Set-ElText (Need-El 'txtContentFilter') $Content; Start-Sleep -Seconds 3
         $null = Pick-Row 'dgContent' "*$Content*" 60
         Wait-State { @(Get-VisibleRows 'dgContentPairs').Count -ge 1 } 60 "the lower grid holds a distribution point of '$Content'"
     }
@@ -200,6 +236,14 @@ foreach ($theme in $Themes) {
             Start-Sleep -Seconds 4
             $scan = Find-El $null 'btnHygieneScan' -Timeout 20
             if (-not $scan) { "FAIL $theme : no btnHygieneScan"; continue }
+            if ($Skip -contains 'tools-site-hygiene-findings') {
+                if ($Skip -notcontains 'tools-site-hygiene-options') {
+                    if (-not (Open-Tab 'tabHygieneOptions')) { 'REFUSED tools-site-hygiene-options.png: no tab tabHygieneOptions'; continue }
+                    Start-Sleep -Seconds 5; Move-MouseAway
+                    Shot (Join-Path $dir 'tools-site-hygiene-options.png')
+                }
+                continue
+            }
             $result = Invoke-ApdHygieneScan { Click-El $scan }
             "scan: $($result.Status) $($result.Summary)"
             if (-not $result.Ended) { "FAIL $theme : the scan did not end"; continue }
@@ -249,6 +293,7 @@ foreach ($theme in $Themes) {
                 if (-not (Click-Nav $page.Nav)) { "FAIL $theme : the sidebar has no $($page.Nav) entry"; continue }
                 Start-Sleep -Seconds $page.Wait
                 foreach ($tab in $page.Tabs) {
+                    if ($Skip -contains $tab[0]) { "SKIPPED $theme $($tab[0])"; continue }
                     if ($tab[1]) {
                         if (-not (Open-Tab $tab[1])) { "REFUSED $($tab[0]).png: no tab $($tab[1])"; continue }
                         Start-Sleep -Seconds 6

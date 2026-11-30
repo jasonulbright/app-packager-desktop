@@ -9,6 +9,8 @@
     The images are <Run>\images\<theme>\<id>.png (the work area, 1920 x 1032). Every file of a run lives in the run folder.
 #>
 $script:GuideRun = $null
+# The steps that a run leaves out (-Skip of a capture script).
+$script:SkipSteps = @()
 $script:GuideTheme = 'Light'
 $script:Sid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
 
@@ -25,9 +27,25 @@ function New-RunStaging([string]$DataRoot) {
     $staging
 }
 
+# A lab site can hold objects that no image may show. The environment variable GUIDE_DENY_NAMES holds a pattern of their names: when an element on
+# screen matches it, no image is saved. UI Automation does not list every drawn text, so the images of such a run are read again before they are used.
+function Test-DeniedNameShows {
+    if (-not $env:GUIDE_DENY_NAMES) { return $false }
+    foreach ($w in @(Get-ApdWindows)) {
+        foreach ($e in $w.FindAll($script:TS::Descendants, [System.Windows.Automation.Condition]::TrueCondition)) {
+            try {
+                if ($e.Current.IsOffscreen) { continue }
+                if ($e.Current.Name -match $env:GUIDE_DENY_NAMES -or (Get-ElValue $e) -match $env:GUIDE_DENY_NAMES) { return $true }
+            } catch [System.Windows.Automation.ElementNotAvailableException] { }
+        }
+    }
+    $false
+}
+
 # Saves the work area as <Run>\images\<theme>\<id>.png.
 function Shot([string]$Id, [int[]]$Rect) {
     Move-MouseAway
+    if (Test-DeniedNameShows) { throw 'A name that GUIDE_DENY_NAMES holds is on screen. No image is saved.' }
     $path = Join-Path $script:GuideRun (Join-Path 'images' (Join-Path $script:GuideTheme.ToLower() ($Id + '.png')))
     if ($Rect) { Save-Shot $path $Rect } else { Save-Shot $path }
     "OK $($script:GuideTheme) $Id"
@@ -35,11 +53,13 @@ function Shot([string]$Id, [int[]]$Rect) {
 
 # Runs one step. A step that fails writes FAIL with the reason and the elements that the screen holds, and the run goes on.
 function Step([string]$Id, [scriptblock]$Body) {
+    if ($script:SkipSteps -contains $Id) { "SKIPPED $($script:GuideTheme) $Id"; return }
     try { & $Body }
     catch {
         "FAIL $($script:GuideTheme) ${Id}: $($_.Exception.Message)"
-        try { Move-MouseAway; Save-Shot (Join-Path $script:GuideRun (Join-Path 'fail' ($script:GuideTheme.ToLower() + '-' + $Id + '.png'))) } catch { }
-        try { foreach ($w in (Get-ApdWindows)) { '  WINDOW ' + $w.Current.Name; Get-ElList $w 60 | ForEach-Object { '    ' + $_ } } } catch { }
+        # With GUIDE_DENY_NAMES the screen of a failed step is not saved and no line that matches is written.
+        if (-not $env:GUIDE_DENY_NAMES) { try { Move-MouseAway; Save-Shot (Join-Path $script:GuideRun (Join-Path 'fail' ($script:GuideTheme.ToLower() + '-' + $Id + '.png'))) } catch { } }
+        try { foreach ($w in (Get-ApdWindows)) { '  WINDOW ' + $w.Current.Name; Get-ElList $w 60 | Where-Object { -not $env:GUIDE_DENY_NAMES -or $_ -notmatch $env:GUIDE_DENY_NAMES } | ForEach-Object { '    ' + $_ } } } catch { }
         try { Close-OtherWindows } catch { }
     }
 }
