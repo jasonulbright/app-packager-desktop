@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
-    The release end-to-end check of the installed app in its real window: first start, the first discovery scan, saved settings, the Settings search, saved
-    columns, the detail pane, the Logs window during a Stage, a publish from the grid to ConfigMgr and WSUS, a publish from the Workbench, a One Click run, a
+    The release end-to-end check of the installed app in its real window: first start, the first discovery scan, the unsaved question of Setup, a wrong
+    site code, saved settings, the Settings search, saved columns, the detail pane, the Logs window during a Stage, a publish from the grid to ConfigMgr and WSUS, a publish from the Workbench, a One Click run, a
     publish to WSUS only, a retry of a failed WSUS publish, and the deploy plan of the Deployment Helper. Every step says PASS or FAIL with what it read. The
     last line is "E2E-FAILS=<n>" and the exit code is 0.
 
@@ -10,20 +10,22 @@
         .\Probe-ReleaseE2E.ps1 -Run <new folder> -AppFolder "$env:LOCALAPPDATA\Programs\App Packager Desktop"
 
     What must be true before the run (the script cannot prove all of it):
-      - the site MCM on cm01.contoso.com holds no application of -GridApp, -WorkbenchApp or -OneClickApp (each ConfigMgr publish step also runs
+      - the site MCM on cm01.contoso.com holds no application of -GridApp, -UnstagedApp, -WorkbenchApp or -OneClickApp (each ConfigMgr publish step also runs
         Check ConfigMgr first and does not publish unless the log says "Absent from ConfigMgr");
       - the WSUS server holds no unexpired update of any version of -GridApp, -WsusApp or -RetryApp (a new publish supersedes the older updates);
       - the port -WsusBadPort of the WSUS server is closed (the step retry checks it);
       - the collection -Collection exists and has no member;
       - no release newer than the installed build is on GitHub (an update window would open by itself);
-      - the lab client reaches the vendor download sites.
+      - the lab client reaches the vendor download sites;
+      - the site serves no site code -WrongSiteCode (the step wrong-site publishes nothing).
+    A site that holds objects that no image may show: set GUIDE_DENY_NAMES to a pattern of their names; a screenshot with a match is not saved.
 
-    Step names for -Only: first-start, first-scan, settings, settings-search, columns, detail-pane, logs, grid-publish, workbench-publish, one-click, wsus-only,
-    retry, deployment-helper. Each step has a data folder of its own under -Run. deployment-helper needs the application of -GridApp on the site, so it follows
-    grid-publish (also in an earlier run). first-scan, settings-search, columns, detail-pane and logs write nothing to the site or to WSUS.
+    Step names for -Only: first-start, first-scan, setup, wrong-site, settings, settings-search, columns, detail-pane, logs, grid-publish, winmerge,
+    workbench-publish, one-click, wsus-only, retry, deployment-helper. Each step has a data folder of its own under -Run. deployment-helper needs the application of -GridApp on the site, so it follows
+    grid-publish (also in an earlier run). first-scan, setup, wrong-site, settings-search, columns, detail-pane and logs write nothing to the site or to WSUS.
 
-    What the run writes: grid-publish creates one application on the site, its content on the file share and one WSUS update; workbench-publish and one-click
-    each create one application and its content; wsus-only and retry each publish one WSUS update. The run removes none of them. For each publish it prints
+    What the run writes: grid-publish creates one application on the site, its content on the file share and one WSUS update; winmerge (a publish with no
+    stage before it), workbench-publish and one-click each create one application and its content; wsus-only and retry each publish one WSUS update. The run removes none of them. For each publish it prints
     lines that start with RECORD: the title, the version, the content path, the CI_ID and ModelName and the WSUS update id, as the log of the run gives them.
     It deletes no file and no folder. It sends keys and mouse input only to windows of the app that it started. Before every confirm of a publish review it
     checks that the review lists exactly the one application and exactly the expected systems, each with its create action; else it selects Back.
@@ -41,6 +43,9 @@ param(
     [string]$GridApp = 'WizTree',
     [string]$WorkbenchApp = 'Everything',
     [string]$OneClickApp = 'WinSCP',
+    # The application of the step winmerge, which is published without a stage before it.
+    [string]$UnstagedApp = 'WinMerge',
+    [string]$WrongSiteCode = 'XYZ',
     # Applications with WSUS support, for the steps wsus-only and retry; the step logs stages -LogsApp and publishes nothing.
     [string]$WsusApp = 'KeePass',
     [string]$RetryApp = 'CMake',
@@ -60,7 +65,7 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'ApdUiDriver.ps1')
 . (Join-Path $PSScriptRoot 'GuideLib.ps1')
 
-$stepNames = 'first-start', 'first-scan', 'settings', 'settings-search', 'columns', 'detail-pane', 'logs', 'grid-publish', 'workbench-publish', 'one-click', 'wsus-only', 'retry', 'deployment-helper'
+$stepNames = 'first-start', 'first-scan', 'setup', 'wrong-site', 'settings', 'settings-search', 'columns', 'detail-pane', 'logs', 'grid-publish', 'winmerge', 'workbench-publish', 'one-click', 'wsus-only', 'retry', 'deployment-helper'
 $script:Fails = 0
 $script:Records = New-Object System.Collections.Generic.List[string]
 $script:StepName = ''
@@ -79,6 +84,7 @@ function Require([string]$Name, [bool]$Ok, [string]$Evidence = '') {
     if (-not $Ok) { throw "the step cannot go on after: $Name" }
 }
 function Snap([string]$Name) {
+    if (Test-DeniedNameShows) { Say "INFO screenshot $($script:StepName)-$Name not saved: a name that GUIDE_DENY_NAMES holds is on screen"; return }
     try { Move-MouseAway; Save-Shot (Join-Path $Run (Join-Path 'images' "$($script:StepName)-$Name.png")) } catch { Say "INFO screenshot $Name failed: $($_.Exception.Message)" }
 }
 function Get-Text([string]$Id, [double]$Timeout = 5) { $e = Find-El $null $Id -Timeout $Timeout; if ($e) { [string]$e.Current.Name } else { '' } }
@@ -476,6 +482,105 @@ $steps['first-scan'] = {
     Snap 'after-scan'
 }
 
+# ---------------- Setup: no way out drops a typed value without the question
+$steps['setup'] = {
+    $data = New-StepData 'setup'
+    $settings = New-Settings $data $false
+    $before = [string]$settings.DownloadRoot
+    $other = New-RunStaging (Join-Path $data 'second')
+    Start-StepApp $data $settings
+    $question = 'Setup has unsaved changes. Save them before closing?'
+    function Open-SetupDetails {
+        Open-ApdMenuItem (Main-Window) 'btnMore' 'miSetup'
+        Require 'Setup opens' ([bool](Wait-El 'btnSetupSkip' 20)) 'btnSetupSkip'
+        $next = Find-El $null -Name 'Next' -ControlType 'Button' -Timeout 3
+        if ($next -and -not $next.Current.IsOffscreen) { Real-Click $next }
+        Require 'Setup shows the connection details' ([bool](Wait-El 'txtSetupDownloadRoot' 10)) 'txtSetupDownloadRoot'
+    }
+    function Setup-IsOpen { [bool](Find-El $null 'btnSetupSkip' -Timeout 2) }
+    function Question-Shows { [bool](Find-El $null -Name $question -Timeout 8) }
+    function Typed { [string](Need-El 'txtSetupDownloadRoot').GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value }
+
+    Open-SetupDetails
+    Check 'Setup names the content share setting as Settings does' ([bool](Find-El $null -Name 'Content share root (UNC)' -Timeout 5)) 'Content share root (UNC)'
+    Set-ElText (Need-El 'txtSetupDownloadRoot') $other
+    Start-Sleep -Seconds 1
+    Click-Id 'btnSetupSkip' 5
+    Require 'Skip with a typed value asks first' (Question-Shows) $question
+    Snap 'question'
+    Click-Id 'CloseButton' 5
+    Start-Sleep -Seconds 2
+    Check 'Cancel keeps Setup open with the typed value' ((Setup-IsOpen) -and (Typed) -ceq $other) "open: $(Setup-IsOpen)"
+    Send-ApdKeys '{ESC}'
+    Require 'Escape with a typed value asks first' (Question-Shows) $question
+    Click-Id 'SecondaryButton' 5
+    Start-Sleep -Seconds 3
+    Check 'Discard closes Setup' (-not (Setup-IsOpen)) 'btnSetupSkip is gone'
+    $saved = [string](Get-UserSettings $data).DownloadRoot
+    Check 'Discard stores nothing' ($saved -ceq $before) "DownloadRoot='$saved'"
+
+    Open-SetupDetails
+    Set-ElText (Need-El 'txtSetupDownloadRoot') $other
+    Start-Sleep -Seconds 1
+    $window = Find-ApdWindow '*Setup*'
+    if ($window) { $null = Close-ApdWindow '*Setup*' } else { Send-ApdCloseKey '*Setup*' }
+    Require 'the close button with a typed value asks first' (Question-Shows) $question
+    Click-Id 'PrimaryButton' 5
+    Start-Sleep -Seconds 4
+    Check 'Save closes Setup' (-not (Setup-IsOpen)) 'btnSetupSkip is gone'
+    $saved = [string](Get-UserSettings $data).DownloadRoot
+    Check 'Save stores the typed value' ($saved -ceq $other) "DownloadRoot='$saved'"
+    Close-AppNormally
+}
+
+# ---------------- a site code that the SMS Provider does not serve
+$steps['wrong-site'] = {
+    $data = New-StepData 'wrong-site'
+    $settings = New-Settings $data $false
+    $settings.SiteCode = $WrongSiteCode
+    Start-StepApp $data $settings
+    $failed = Wait-Until { [bool](Find-El $null -Name 'ConfigMgr connection failed' -Timeout 1) } 240 'the connection test with the wrong site code'
+    Check "the context strip says that the connection failed with the site code $WrongSiteCode" $failed 'ConfigMgr connection failed'
+    Check 'nothing says that ConfigMgr is connected' (-not (Find-El $null -Name 'ConfigMgr connected' -Timeout 2)) "no 'ConfigMgr connected'"
+    Say "  context strip: $(Get-Text 'txtStripSite') $(Get-Text 'txtStripHost')"
+    Snap 'strip'
+    $full = Select-OnlyApplication $GridApp
+    $mark = Get-LogMark $data
+    $button = Find-El (Main-Window) 'btnCheckConfigMgr' -Timeout 10
+    if ($button -and $button.Current.IsEnabled) {
+        Real-Click $button
+        Wait-RunEnd (Main-Window) 600 'Check ConfigMgr with the wrong site code'
+    }
+    $seg = (Get-SessionLog $data)
+    Show-Log $seg 'ConfigMgr|site code|ERROR'
+    Check 'the log gives the reason' ($seg -match 'The SMS Provider does not serve this site code' -or $seg -match 'SITE_CODE_MISMATCH') 'log lines above'
+    Check 'no application is reported as absent or present' (-not (Test-NotFoundLine (Get-LogSince $data $mark) $full)) 'no Absent from ConfigMgr line'
+    Check 'the strip still says that the connection failed' ([bool](Find-El $null -Name 'ConfigMgr connection failed' -Timeout 5)) 'ConfigMgr connection failed'
+}
+
+# ---------------- a publish of an application that has no stage (WinMerge, whose definition changed)
+$steps['winmerge'] = {
+    $data = New-StepData 'winmerge'
+    Start-StepApp $data (New-Settings $data $false)
+    $full = Select-OnlyApplication $UnstagedApp
+    Invoke-CheckLatest $data $full
+    Assert-NotOnSite $data $full
+    $manifests = @(Get-ChildItem -LiteralPath $data -Recurse -File -Filter 'stage-manifest.json' -ErrorAction SilentlyContinue)
+    Require 'the application has no stage before the publish' ($manifests.Count -eq 0) "$($manifests.Count) stage manifest(s)"
+    $count = Get-Text 'txtSelectionCount'
+    Require 'exactly one application is checked before Review publish' ($count -ceq '1 selected') "txtSelectionCount='$count'"
+    $mark = Get-LogMark $data
+    try { $ok = Invoke-GuardedPublish { Click-Id 'btnPublishAll' } $full @('ConfigMgr') }
+    finally { $record = Write-Record $data $mark $full $script:ReviewVersion }
+    $seg = Get-LogSince $data $mark
+    $staged = [regex]::Match($seg, 'Staged: ')
+    $packaged = [regex]::Match($seg, 'Packaged: ')
+    Check 'the publish stages first, then packages' ($staged.Success -and $packaged.Success -and $staged.Index -lt $packaged.Index -and $seg -notmatch 'Stage FAILED') `
+        "Staged at $($staged.Index), Packaged at $($packaged.Index)"
+    Check 'the log says that this run created the ConfigMgr application' $record.Created "title '$($record.Title)', content '$($record.ContentPath)'"
+    Snap 'grid-after'
+}
+
 # The text that a combo box shows.
 function Get-ComboText($Combo) {
     $p = $null
@@ -795,9 +900,9 @@ $steps['grid-publish'] = {
     $full = Select-OnlyApplication $GridApp
     Invoke-StageFromGrid $data $full
     $count = Get-Text 'txtSelectionCount'
-    Require 'exactly one application is checked before Publish All' ($count -ceq '1 selected') "txtSelectionCount='$count'"
+    Require 'exactly one application is checked before Review publish' ($count -ceq '1 selected') "txtSelectionCount='$count'"
     $publish = Find-El (Main-Window) 'btnPublishAll' -Timeout 10
-    Require 'Publish All is enabled' ($publish -and $publish.Current.IsEnabled) "help: $($publish.Current.HelpText)"
+    Require 'Review publish is enabled' ($publish -and $publish.Current.IsEnabled) "help: $($publish.Current.HelpText)"
     $mark = Get-LogMark $data
     try {
         # ConfigMgr is in the plan and the comment is not empty, so the review shows the comment box.
@@ -965,7 +1070,7 @@ $steps['wsus-only'] = {
     $full = Select-OnlyApplication $WsusApp
     Invoke-CheckLatest $data $full
     $publish = Find-El (Main-Window) 'btnPublishAll' -Timeout 10
-    Require 'Publish All is enabled' ($publish -and $publish.Current.IsEnabled) "help: $($publish.Current.HelpText)"
+    Require 'Review publish is enabled' ($publish -and $publish.Current.IsEnabled) "help: $($publish.Current.HelpText)"
 
     # Back first: the review shows for WSUS alone, and Back writes nothing.
     $mark = Get-LogMark $data
