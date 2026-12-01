@@ -118,7 +118,46 @@ public static class GitHubAuth
     private static string? Sanitize(string token)
         => token.AsSpan().IndexOfAny('"', '\r', '\n') >= 0 ? null : token;
 
-    private static string? ReadGhCliToken() => ReadCliToken("gh", "auth token", 10_000);
+    private static string? ReadGhCliToken() =>
+        FindGitHubCli(Environment.GetEnvironmentVariable, MachineAndUserPath, File.Exists) is { } gh ? ReadCliToken(gh, "auth token", 10_000) : null;
+
+    /// <summary>
+    /// The path of gh.exe, or null. The order is the order of the PowerShell app: the PATH of this process, the machine and user PATH
+    /// of the registry, then the folders where the installers of the GitHub CLI put it. A program that a shortcut or a launcher
+    /// started can hold a PATH that lacks the folder, because an installer changes the PATH of new sessions only.
+    /// </summary>
+    internal static string? FindGitHubCli(Func<string, string?> readEnv, Func<IEnumerable<string>> registryPaths, Func<string, bool> exists)
+    {
+        static IEnumerable<string> Split(string? path) =>
+            (path ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(Environment.ExpandEnvironmentVariables);
+
+        IEnumerable<string> Folders()
+        {
+            foreach (var folder in Split(readEnv("PATH"))) yield return folder;
+            foreach (var path in registryPaths())
+                foreach (var folder in Split(path)) yield return folder;
+            foreach (var (root, below) in new[]
+                     {
+                         ("ProgramFiles", "GitHub CLI"), ("ProgramFiles(x86)", "GitHub CLI"), ("LOCALAPPDATA", @"Programs\GitHub CLI"),
+                         ("LOCALAPPDATA", @"Microsoft\WinGet\Links"), ("USERPROFILE", @"scoop\shims")
+                     })
+                if (readEnv(root) is { Length: > 0 } value) yield return Path.Combine(value, below);
+        }
+
+        // A relative entry would name a program in whatever folder the app was started from.
+        return Folders().Where(Path.IsPathFullyQualified).Select(folder => Path.Combine(folder, "gh.exe")).FirstOrDefault(exists);
+    }
+
+    private static IEnumerable<string> MachineAndUserPath()
+    {
+        foreach (var target in new[] { EnvironmentVariableTarget.Machine, EnvironmentVariableTarget.User })
+        {
+            string? value;
+            try { value = Environment.GetEnvironmentVariable("Path", target); }
+            catch (Exception ex) when (ex is System.Security.SecurityException or IOException) { value = null; }
+            if (value is not null) yield return value;
+        }
+    }
 
     /// <summary>
     /// Runs the CLI and returns its output when it ends with success inside the time limit. The output
