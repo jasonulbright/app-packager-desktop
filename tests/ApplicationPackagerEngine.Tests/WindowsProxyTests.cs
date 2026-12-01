@@ -3,7 +3,7 @@ using ApplicationPackagerEngine.Services;
 
 namespace ApplicationPackagerEngine.Tests;
 
-[Collection("WindowsProxy")]
+[Collection(ProcessEnvironmentCollection.Name)]
 public sealed class WindowsProxyTests : IDisposable
 {
     private readonly Func<Uri, Uri?> _resolve = WindowsProxy.Resolve;
@@ -22,11 +22,10 @@ public sealed class WindowsProxyTests : IDisposable
     }
 
     [Fact]
-    public void TheWindowsProxyGoesToCurlWithTheSignInOfTheUser()
+    public void TheWindowsProxyGoesToCurlWithNoSignIn()
     {
         Use("http://proxy.example:8080/");
-        Assert.Equal(["--proxy", "http://proxy.example:8080", "--proxy-anyauth", "--proxy-user", ":"],
-            WindowsProxy.ArgumentsFor("https://api.github.com/rate_limit", []));
+        Assert.Equal(["--proxy", "http://proxy.example:8080"], WindowsProxy.ArgumentsFor("https://api.github.com/rate_limit", []));
         var start = CurlProcess.BuildStartInfo(["--silent"], "https://api.github.com/rate_limit", readConfigFromStdin: false);
         Assert.Contains("--proxy", start.ArgumentList);
         Assert.Equal("https://api.github.com/rate_limit", start.ArgumentList[^1]);
@@ -48,6 +47,10 @@ public sealed class WindowsProxyTests : IDisposable
         Use("http://proxy.example:8080");
         Assert.Empty(WindowsProxy.ArgumentsFor("https://api.github.com/", ["--proxy", "http://other.example:1"]));
     }
+
+    [Fact]
+    public void TheCurlErrorTextShowsNoProxyPassword() =>
+        Assert.DoesNotContain("pa/ss", GitHubApiStatusService.CurlFailure(5, "curl: (5) Unsupported proxy syntax in 'http://user:pa/ss@proxy:8080'"));
 
     [Fact]
     public void AFailedStatusRequestSaysWhatCurlSaid()

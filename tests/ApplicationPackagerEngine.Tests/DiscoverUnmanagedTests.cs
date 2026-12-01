@@ -757,6 +757,22 @@ public sealed class DiscoveryRunnerTests
         Assert.Equal("Found 2 supported apps installed on devices. Enable console view?", shown.PromptText);
     }
 
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public async Task AChoiceCountsAsAppliedOnlyWhenItWasSavedAndShown(bool reloadFails, bool applied)
+    {
+        var service = new FakeDiscoveryService { Answer = (_, _) => Task.FromResult(TwoCandidates()) };
+        var prompt = new FakeDiscoveryPrompt(vm => vm.EnableAllCommand.Execute(null));
+        var r = new Recorder();
+        var runner = Runner(service, new InMemorySettings(Configured()));
+
+        await runner.RunAsync(prompt, r.Log.Add, r.Status.Add,
+            () => reloadFails ? throw new InvalidOperationException("busy") : Task.CompletedTask, () => { }, CancellationToken.None);
+
+        Assert.Equal(applied, runner.LastChoiceApplied);
+    }
+
     [Fact]
     public async Task EnableAllEnablesEveryOfferedApplication()
     {

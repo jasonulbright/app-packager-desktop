@@ -198,6 +198,9 @@ public sealed class DiscoveryRunner
         catch (Exception ex) { return new DiscoveryScanOutcome(null, $"the test failed with an unexpected error ({ex.GetType().Name}: {DiscoveryService.OneLine(ex.Message)})."); }
     }
 
+    /// <summary>True when the last run of <see cref="RunAsync"/> saved the choice and showed it. A failed save or refresh leaves it false.</summary>
+    public bool LastChoiceApplied { get; private set; }
+
     /// <summary>
     /// The whole action: scan, prompt when there are candidates, apply the choice, reload the
     /// grid when an application became visible. Awaited from the UI thread, the prompt and the
@@ -207,6 +210,7 @@ public sealed class DiscoveryRunner
     public async Task<DiscoveryChoice?> RunAsync(IDiscoveryPrompt prompt, Action<string> log, Action<string> status,
         Func<Task> reloadGrid, Action settingsChanged, CancellationToken ct, bool allProducts = false)
     {
+        LastChoiceApplied = false;
         status("Reading Add/Remove Programs inventory from the ConfigMgr site database...");
         log(LogPrefix + "reading hardware inventory from the ConfigMgr site database.");
         // The site that the scan reads, taken before the scan: the result belongs to it.
@@ -274,6 +278,7 @@ public sealed class DiscoveryRunner
             return choice;
         }
         status(applied.StatusLine);
+        LastChoiceApplied = true;
         return choice;
     }
 

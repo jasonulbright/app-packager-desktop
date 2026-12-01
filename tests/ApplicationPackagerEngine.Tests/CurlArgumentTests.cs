@@ -9,6 +9,7 @@ namespace ApplicationPackagerEngine.Tests;
 /// --url. A URL that could end its argument or read as an option is refused
 /// before curl starts, so it cannot add an output file or a switch.
 /// </summary>
+[Collection(ProcessEnvironmentCollection.Name)]
 public sealed class CurlArgumentTests : IDisposable
 {
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "packr-curl-args-" + Guid.NewGuid().ToString("N"));
@@ -102,14 +103,18 @@ public sealed class CurlArgumentTests : IDisposable
     [Fact]
     public void EveryValueIsItsOwnArgumentAndTheUrlFollowsUrlSwitch()
     {
+        // The list is exact, so the test compares it on a computer with a Windows proxy as the arguments of a user who chose one.
+        var chosen = WindowsProxy.UserChoseProxy();
         var info = CurlProcess.BuildStartInfo(
             ["-L", .. CurlHeaders.Arguments(["Referer: https://a.example/x y"]), "-o", @"C:\dir with space\it's.exe"],
             "https://vendor.example/setup.exe?a=1&b=2", readConfigFromStdin: true);
 
         Assert.Equal("", info.Arguments);
+        var proxy = WindowsProxy.ArgumentsFor("https://vendor.example/setup.exe?a=1&b=2", []);
+        Assert.True(!chosen || proxy.Count == 0);
         Assert.Equal(
             ["-L", "--compressed", "-H", "Referer: https://a.example/x y", "-o", @"C:\dir with space\it's.exe",
-             "--globoff", "-K", "-", "--url", "https://vendor.example/setup.exe?a=1&b=2"],
+             .. proxy, "--globoff", "-K", "-", "--url", "https://vendor.example/setup.exe?a=1&b=2"],
             info.ArgumentList);
     }
 

@@ -107,7 +107,7 @@ public partial class PackagesViewModel
                 () => HiddenApplicationsChanged?.Invoke(this, EventArgs.Empty),
                 _operationCts.Token,
                 allProducts);
-            CheckDiscoveredRows(choice);
+            if (_discoveryRunner.LastChoiceApplied) CheckDiscoveredRows(choice);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

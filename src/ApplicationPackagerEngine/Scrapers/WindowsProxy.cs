@@ -2,8 +2,8 @@ namespace ApplicationPackagerEngine.Scrapers;
 
 /// <summary>
 /// Gives curl.exe the proxy that Windows is set to use for an address, a proxy script included. curl takes a proxy from its options, its
-/// config file and the proxy environment variables. When the user gave it none of these, the request gets the Windows proxy, with the
-/// sign-in of the current Windows user.
+/// config file and the proxy environment variables. When the user gave it none of these, the request gets the address of the Windows
+/// proxy. No Windows sign-in goes to the proxy, because any proxy that Windows finds on a network could ask for it.
 /// </summary>
 internal static class WindowsProxy
 {
@@ -21,8 +21,7 @@ internal static class WindowsProxy
         if (!Uri.TryCreate(url, UriKind.Absolute, out var address) || address.IsLoopback || UserChoseProxy()) return [];
         var proxy = Resolve(address);
         if (proxy is null || proxy == address || proxy.Scheme is not ("http" or "https")) return [];
-        // "-U :" with --proxy-anyauth makes curl sign in to the proxy as the current Windows user when the proxy asks.
-        return ["--proxy", proxy.GetLeftPart(UriPartial.Authority), "--proxy-anyauth", "--proxy-user", ":"];
+        return ["--proxy", proxy.GetLeftPart(UriPartial.Authority)];
     }
 
     private static Uri? SystemProxy(Uri address)
@@ -41,14 +40,19 @@ internal static class WindowsProxy
     private static bool HasUserProxy()
     {
         if (Variables.Any(v => !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(v)))) return true;
+        // An imported definition runs curl with -q, which reads no config file.
+        if (ImportedRunScope.Active) return false;
         var folders = new[]
         {
             Environment.GetEnvironmentVariable("CURL_HOME"),
+            Environment.GetEnvironmentVariable("HOME"),
+            Environment.GetEnvironmentVariable("XDG_CONFIG_HOME"),
             Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData)
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+            Environment.GetFolderPath(Environment.SpecialFolder.System)
         };
         return folders.Where(f => !string.IsNullOrWhiteSpace(f))
-            .SelectMany(f => new[] { Path.Combine(f!, ".curlrc"), Path.Combine(f!, "_curlrc") })
+            .SelectMany(f => new[] { ".curlrc", "_curlrc", "curlrc" }.Select(name => Path.Combine(f!, name)))
             .Any(NamesProxy);
     }
 
@@ -59,7 +63,9 @@ internal static class WindowsProxy
             return File.Exists(file) && File.ReadLines(file).Any(line =>
             {
                 var text = line.TrimStart().TrimStart('-');
-                return text.StartsWith("proxy", StringComparison.OrdinalIgnoreCase) || text.StartsWith("x ", StringComparison.Ordinal);
+                return text.StartsWith("proxy", StringComparison.OrdinalIgnoreCase) || text.StartsWith("preproxy", StringComparison.OrdinalIgnoreCase)
+                    || text.StartsWith("socks", StringComparison.OrdinalIgnoreCase) || text.StartsWith("noproxy", StringComparison.OrdinalIgnoreCase)
+                    || (line.TrimStart().StartsWith("-x", StringComparison.Ordinal));
             });
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

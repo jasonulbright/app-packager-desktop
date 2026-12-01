@@ -72,11 +72,11 @@ The **Discovery SQL Server** box takes `name`, `name,port` or `name\instance`. T
 
 When you select **Enable selected** or **Don't ask again for selected** and no row is checked, the prompt stays open and changes nothing. The note line shows `Check at least one app, or select Enable all.` or `Check the apps to leave out of later discoveries. Nothing changed.`
 
-After **Enable selected** or **Enable all**, the log shows `<N> app(s) added to the grid. Show or hide them with Catalog on the App Packager page.` Enabling an application only shows its row. Select **Check ConfigMgr** to see its real state.
+After **Enable selected** or **Enable all**, the log shows `<N> app(s) added to the grid. Show or hide them with Catalog on the App Packager page.` Enabling an application shows its row and checks it. Select **Check ConfigMgr** to see its real state.
 
 ### Scan from the setup checklist
 
-The step **Discover unmanaged software** of the [setup checklist](../getting-started.md#the-setup-checklist) runs the same scan. **Scan Site Inventory** (or **Scan Again**) reads the applications that the Catalog hides, or every application when the Catalog hides none. The prompt opens with every found application checked. You still select the button. The app keeps the time of the scan, the number of matched products and your choice for each site, in `discovery-scan.json`. **Skip Scan** completes the step for the site without a scan. The scan does not start by itself.
+The step **Discover unmanaged software** of the [setup checklist](../getting-started.md#the-setup-checklist) runs the same scan. **Scan Site Inventory** (or **Scan Again**) reads the applications that the Catalog hides, or every application when the Catalog hides none. The scan of every application is the same as **Discover all**, so it also offers applications that have a ConfigMgr application. The prompt opens with every found application checked. You still select the button. The app keeps the time of the scan, the number of matched products and your choice for each site, in `discovery-scan.json`. **Skip Scan** completes the step for the site without a scan. The scan does not start by itself.
 
 ### Offer the dismissed applications again
 
@@ -92,7 +92,8 @@ The step **Discover unmanaged software** of the [setup checklist](../getting-sta
 - Discover reads these database views: `v_GS_ADD_REMOVE_PROGRAMS`, `v_GS_ADD_REMOVE_PROGRAMS_64`, `v_Applications` and `v_ConfigurationItems`. It reads two columns of the inventory, the display name and the version.
 - Some applications share one name with a sibling: Citrix Workspace CR and LTSR, QGIS and QGIS LTR, NVIDIA GeForce and RTX Enterprise, and the Microsoft 365 Apps x64 and x86 editions with Project and Visio. Discover cannot tell which variant a client runs. It offers one application of each group and never offers its siblings.
 - An application counts as managed when a current ConfigMgr application title starts with its ConfigMgr name, and the rest is a version or a detail in parentheses. A title with another installer method (EXE or MSI) or another architecture does not count. **Check ConfigMgr** uses the same rule.
-- Discover offers an application only when it is hidden, not dismissed, has an `ArpName` other than `none`, and matches at least one inventory row (name, and version and architecture when the definition has them).
+- Discover offers an application only when it has an `ArpName` other than `none` and matches at least one inventory row (name, and version and architecture when the definition has them). **Discover not selected** also requires that the application is hidden, not dismissed and has no ConfigMgr application.
+- Downloads and version checks use the proxy that Windows uses, with no Windows sign-in to the proxy. A proxy variable such as `HTTPS_PROXY` or a proxy line in a curl config file replaces the Windows proxy. The first address of a request selects the proxy.
 
 ## Options and settings
 
