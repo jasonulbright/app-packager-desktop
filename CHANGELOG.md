@@ -7,6 +7,8 @@
 - List applications that already have a ConfigMgr application in Discover all.
 - Show In grid and In ConfigMgr in the Discover all prompt.
 - Check the enabled applications in the grid after a discovery.
+- Send downloads and version checks through the Windows proxy settings.
+- Show the curl error when the GitHub status check fails.
 
 ## [2026.1130.66] - 2026-11-30
 

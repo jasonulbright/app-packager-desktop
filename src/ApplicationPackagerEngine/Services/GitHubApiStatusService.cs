@@ -1,5 +1,6 @@
 using System.Text.Json;
 using ApplicationPackagerEngine.Scrapers;
+using ApplicationPackagerEngine.Services.VendorImport;
 
 namespace ApplicationPackagerEngine.Services;
 
@@ -142,11 +143,23 @@ public static class GitHubApiStatusService
         using var process = CurlProcess.Start(
             ["-L", "--silent", "--show-error", "--max-time", "20", "-A", "app-packager-desktop"], url);
         var stdoutTask = process.StandardOutput.ReadToEndAsync(ct);
+        var stderrTask = process.StandardError.ReadToEndAsync(ct);
         if (!await RunChildProcesses.WaitOrKillAsync(process, TimeSpan.FromSeconds(25), ct))
         {
-            return null;
+            throw new InvalidOperationException("api.github.com did not answer in 25 seconds");
         }
         var stdout = await stdoutTask;
-        return process.ExitCode == 0 && !string.IsNullOrWhiteSpace(stdout) ? stdout : null;
+        var stderr = await stderrTask;
+        if (process.ExitCode != 0) throw new InvalidOperationException(CurlFailure(process.ExitCode, stderr));
+        return string.IsNullOrWhiteSpace(stdout) ? null : stdout;
+    }
+
+    /// <summary>The text of a failed curl run: what curl said, so that a proxy, a certificate and a blocked address read differently.</summary>
+    internal static string CurlFailure(int exitCode, string? stderr)
+    {
+        var said = DiscoveryService.OneLine(SecretRedactor.WithoutQueries(stderr ?? "")).Trim();
+        return said.Length > 0
+            ? $"api.github.com could not be reached. {said}"
+            : $"api.github.com could not be reached. curl ended with exit code {exitCode}.";
     }
 }
