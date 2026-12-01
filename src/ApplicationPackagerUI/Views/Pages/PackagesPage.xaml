@@ -198,7 +198,7 @@
             </Grid.ColumnDefinitions>
             <WrapPanel Margin="0,0,0,-8" VerticalAlignment="Top">
                 <TextBox x:Name="SearchBox" Style="{StaticResource Mk.Search}" mk:Mk.TextDrop="-1" mk:Mk.Placeholder="Search applications" VerticalAlignment="Center" Margin="0,0,0,8"
-                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged, Delay=250}"
                          AutomationProperties.AutomationId="txtAppPackagerSearch" AutomationProperties.Name="Search applications"
                          ToolTip="Enter part of an application name, vendor or CMName to show only the matching applications." />
                 <!-- It holds the line at 35 px also on the first start, which hides the glyph and the status list. -->

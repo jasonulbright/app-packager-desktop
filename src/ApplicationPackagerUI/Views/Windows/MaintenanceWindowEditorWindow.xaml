@@ -46,7 +46,7 @@
                 <StackPanel Grid.Column="0">
                     <StackPanel Visibility="{Binding IsWindow, Converter={StaticResource EditorVisibility}}" AutomationProperties.AutomationId="pnlEditorCollection">
                         <TextBlock Text="Collection" Style="{StaticResource EditorLabel}" Margin="0,0,0,4" />
-                        <ui:TextBox Text="{Binding CollectionFilter, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Filter by name, ID or folder"
+                        <ui:TextBox Text="{Binding CollectionFilter, UpdateSourceTrigger=PropertyChanged, Delay=250}" PlaceholderText="Filter by name, ID or folder"
                                     Icon="{ui:SymbolIcon Search24}" IsEnabled="{Binding CanPickCollection}" Margin="0,0,0,4"
                                     ToolTip="Show only the collections in the list whose name, ID or folder contains this text."
                                     AutomationProperties.Name="Collection filter" AutomationProperties.AutomationId="txtCollectionFilter" />

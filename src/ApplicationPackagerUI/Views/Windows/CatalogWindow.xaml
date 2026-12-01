@@ -34,7 +34,7 @@
             <controls:PageHeader Grid.Row="0" Title="Catalog" Icon="Library24" Description="{Binding CountText}" TitleAutomationId="txtCatalogTitle" />
 
             <ui:TextBox x:Name="txtCatalogSearch" Grid.Row="1" Margin="0,0,0,8"
-                        Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                        Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged, Delay=250}"
                         PlaceholderText="Search applications and vendors..."
                         Icon="{ui:SymbolIcon Search24}"
                         AutomationProperties.AutomationId="txtCatalogSearch"

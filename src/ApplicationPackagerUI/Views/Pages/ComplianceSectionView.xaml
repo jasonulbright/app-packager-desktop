@@ -129,10 +129,10 @@
                         <TextBlock Text="{Binding CatalogMessage}" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
                     </Border>
                     <WrapPanel Grid.Row="1" Margin="0,0,0,4">
-                        <ui:TextBox Text="{Binding TextFilter, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Filter by name, ID, description or registry value"
+                        <ui:TextBox Text="{Binding TextFilter, UpdateSourceTrigger=PropertyChanged, Delay=250}" PlaceholderText="Filter by name, ID, description or registry value"
                                     ToolTip="Show only the catalog entries whose name, ID, description or registry value contains this text."
                                     Icon="{ui:SymbolIcon Search24}" MinWidth="300" Margin="0,0,8,8" AutomationProperties.Name="Filter" AutomationProperties.AutomationId="txtCatalogFilter" />
-                        <ui:TextBox Text="{Binding ReferenceFilter, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="CVE or plugin ID" Width="170" Margin="0,0,8,8"
+                        <ui:TextBox Text="{Binding ReferenceFilter, UpdateSourceTrigger=PropertyChanged, Delay=250}" PlaceholderText="CVE or plugin ID" Width="170" Margin="0,0,8,8"
                                     ToolTip="Enter a CVE or a plugin ID to show only the catalog entries that list it."
                                     AutomationProperties.Name="CVE or plugin ID" AutomationProperties.AutomationId="txtCatalogReference" />
                         <ComboBox ItemsSource="{Binding Subcategories}" SelectedItem="{Binding SubcategoryFilter}" MinWidth="150" Margin="0,0,8,8"
@@ -200,7 +200,7 @@
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
                     <WrapPanel Grid.Row="0" Margin="0,0,0,4">
-                        <ui:TextBox Text="{Binding TextFilter, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Filter by name, ID or catalog ID" Icon="{ui:SymbolIcon Search24}"
+                        <ui:TextBox Text="{Binding TextFilter, UpdateSourceTrigger=PropertyChanged, Delay=250}" PlaceholderText="Filter by name, ID or catalog ID" Icon="{ui:SymbolIcon Search24}"
                                     ToolTip="Show only the configuration items and baselines whose name, ID or catalog ID contains this text."
                                     MinWidth="280" Margin="0,0,8,8" AutomationProperties.Name="Filter" AutomationProperties.AutomationId="txtLiveFilter" />
                         <ui:Button Content="Refresh" Icon="{ui:SymbolIcon ArrowSync24}" Command="{Binding RefreshCommand}" Style="{StaticResource ToolButton}"
@@ -308,7 +308,7 @@
                         <ColumnDefinition Width="2*" MinWidth="340" />
                     </Grid.ColumnDefinitions>
                     <DockPanel Grid.Column="0">
-                        <ui:TextBox DockPanel.Dock="Top" Text="{Binding ItemFilter, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Filter by name or ID"
+                        <ui:TextBox DockPanel.Dock="Top" Text="{Binding ItemFilter, UpdateSourceTrigger=PropertyChanged, Delay=250}" PlaceholderText="Filter by name or ID"
                                     ToolTip="Show only the configuration items whose name or ID contains this text."
                                     Icon="{ui:SymbolIcon Search24}" Margin="0,0,0,8" AutomationProperties.Name="Configuration item filter" AutomationProperties.AutomationId="txtEditorFilter" />
                         <ListBox x:Name="lstEditorItems" ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}" ItemContainerStyle="{StaticResource SelectableListItem}"
@@ -380,7 +380,7 @@
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
                     <WrapPanel Grid.Row="0" Margin="0,0,0,4">
-                        <ui:TextBox Text="{Binding TextFilter, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Filter by baseline, collection or catalog ID"
+                        <ui:TextBox Text="{Binding TextFilter, UpdateSourceTrigger=PropertyChanged, Delay=250}" PlaceholderText="Filter by baseline, collection or catalog ID"
                                     ToolTip="Show only the rows whose baseline, collection or catalog ID contains this text."
                                     Icon="{ui:SymbolIcon Search24}" MinWidth="280" Margin="0,0,8,8" AutomationProperties.Name="Filter" AutomationProperties.AutomationId="txtAuditingFilter" />
                         <ComboBox ItemsSource="{Binding DriftStates}" SelectedValue="{Binding DriftState}" SelectedValuePath="Value" DisplayMemberPath="Text" MinWidth="140" Margin="0,0,8,8"

@@ -32,7 +32,7 @@
                 <ColumnDefinition Width="12" />
                 <ColumnDefinition Width="Auto" MinWidth="150" />
             </Grid.ColumnDefinitions>
-            <ui:TextBox x:Name="txtFilter" Grid.Column="0" Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}" ClearButtonEnabled="False"
+            <ui:TextBox x:Name="txtFilter" Grid.Column="0" Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged, Delay=250}" ClearButtonEnabled="False"
                         PlaceholderText="Filter by name or publisher" Icon="{ui:SymbolIcon Search24}"
                         AutomationProperties.Name="Filter by name or publisher" AutomationProperties.AutomationId="txtOpenDefinitionFilter" ToolTip="Enter part of a name or publisher to show only the matching definitions." />
             <ComboBox Grid.Column="2" ItemsSource="{Binding SourceOptions}" SelectedItem="{Binding SelectedSource}"
