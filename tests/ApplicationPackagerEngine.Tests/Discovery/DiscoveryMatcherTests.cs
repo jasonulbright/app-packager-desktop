@@ -43,6 +43,19 @@ public class DiscoveryMatcherTests
     }
 
     [Fact]
+    public void AScanThatIncludesManagedApplicationsKeepsThemAndSaysSo()
+    {
+        var snapshot = Snapshot(Rows(), "7-Zip");
+        var packagers = DiscoveryMatcher.Prepare(
+            [Packager("7z", "7-Zip", "7-Zip *"), Packager("npp", "Notepad++", "Notepad++*")], ["7z", "npp"], []);
+
+        Assert.Equal("npp", Assert.Single(DiscoveryMatcher.FindCandidates(snapshot, packagers)).Id);
+
+        var all = DiscoveryMatcher.FindCandidates(snapshot, packagers, includeManaged: true);
+        Assert.Equal([("7z", true), ("npp", false)], all.Select(c => (c.Id, c.InConfigMgr)));
+    }
+
+    [Fact]
     public void AWildcardMatchesIgnoringCase() =>
         Assert.Equal("npp", Assert.Single(Find(Snapshot(Rows()), [Packager("npp", "Notepad++", "NOTEPAD++*")], ["npp"])).Id);
 
@@ -199,7 +212,7 @@ public class DiscoveryMatcherTests
     [Fact]
     public void DiscoveryCarriesNoClientKeyNoClientCountAndNoClientTotal()
     {
-        Assert.Equal(["Id", "CMName", "Vendor", "Application"], typeof(DiscoveryCandidate).GetProperties().Select(p => p.Name));
+        Assert.Equal(["Id", "CMName", "Vendor", "Application", "InConfigMgr"], typeof(DiscoveryCandidate).GetProperties().Select(p => p.Name));
         Assert.Equal(["Candidates", "StatusText"], typeof(DiscoveryResult).GetProperties().Select(p => p.Name));
         Assert.Equal(["DisplayName", "Version", "Architecture"], typeof(InventoryRow).GetProperties().Select(p => p.Name));
         Assert.Equal(["Rows", "Applications"], typeof(InventorySnapshot).GetProperties().Select(p => p.Name));

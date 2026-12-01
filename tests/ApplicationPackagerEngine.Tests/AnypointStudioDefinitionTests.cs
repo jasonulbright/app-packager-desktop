@@ -2,6 +2,7 @@ using System.IO.Compression;
 using ApplicationPackagerEngine.Models;
 using ApplicationPackagerEngine.Scrapers;
 using ApplicationPackagerEngine.Services;
+using ApplicationPackagerEngine.Services.Workbench;
 
 namespace ApplicationPackagerEngine.Tests;
 
@@ -185,27 +186,6 @@ public sealed class AnypointStudioDefinitionTests : IDisposable
         Assert.True(File.Exists(Path.Combine(output, "install.bat")));
     }
 
-    [Fact]
-    public void TheIconComesFromTheLauncherInsideTheZip()
-    {
-        var stage = Path.Combine(_dir, "stage");
-        Directory.CreateDirectory(stage);
-        var launcher = File.ReadAllBytes(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"));
-        using (var zip = ZipFile.Open(Path.Combine(stage, "AnypointStudio-7.28.0-win64.zip"), ZipArchiveMode.Create))
-        {
-            using var stream = zip.CreateEntry("AnypointStudio/AnypointStudio.exe").Open();
-            stream.Write(launcher);
-        }
-        var def = DefinitionFixture.Load("anypointstudio.json");
-        def.SourcePath = Path.Combine(_dir, "Definitions", "anypointstudio.json");
-        var manifest = new StageManifest { InstallerFile = "AnypointStudio-7.28.0-win64.zip" };
-
-        IconExtractionService.StageIcon(def, stage, manifest);
-
-        Assert.Equal("app-icon.ico", manifest.Icon);
-        Assert.True(File.Exists(Path.Combine(stage, "app-icon.ico")));
-    }
-
     private static StagingService Service() =>
         new(new ScraperRegistry(), new DownloadService(), new MsiInspectionService(),
             new WrapperGeneratorService(), new ManifestService());
@@ -245,5 +225,53 @@ public sealed class AnypointStudioDefinitionTests : IDisposable
 
         Assert.False(result.Success);
         Assert.Contains("carries no SHA256", result.ErrorMessage);
+    }
+}
+
+/// <summary>
+/// The icon of the stage. An icon pack entry of the signed-in user wins over the launcher in the ZIP, so the
+/// test points the data folders of the app at an empty folder of its own: the result does not depend on the
+/// user profile of the computer that runs it.
+/// </summary>
+[Collection(ProcessEnvironmentCollection.Name)]
+public sealed class AnypointStudioIconTests : IDisposable
+{
+    private readonly string _dir = Path.Combine(Path.GetTempPath(), "packr-anypoint-icon-" + Guid.NewGuid().ToString("N"));
+    private readonly string? _savedDataRoot = Environment.GetEnvironmentVariable(AppDataPaths.DataRootVariable);
+    private readonly string? _savedWorkbenchRoot = Environment.GetEnvironmentVariable(WorkbenchPaths.DataRootVariable);
+
+    public AnypointStudioIconTests()
+    {
+        Directory.CreateDirectory(_dir);
+        Environment.SetEnvironmentVariable(AppDataPaths.DataRootVariable, Path.Combine(_dir, "data"));
+        Environment.SetEnvironmentVariable(WorkbenchPaths.DataRootVariable, null);
+    }
+
+    public void Dispose()
+    {
+        Environment.SetEnvironmentVariable(AppDataPaths.DataRootVariable, _savedDataRoot);
+        Environment.SetEnvironmentVariable(WorkbenchPaths.DataRootVariable, _savedWorkbenchRoot);
+        try { Directory.Delete(_dir, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+    }
+
+    [Fact]
+    public void TheIconComesFromTheLauncherInsideTheZip()
+    {
+        var stage = Path.Combine(_dir, "stage");
+        Directory.CreateDirectory(stage);
+        var launcher = File.ReadAllBytes(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"));
+        using (var zip = ZipFile.Open(Path.Combine(stage, "AnypointStudio-7.28.0-win64.zip"), ZipArchiveMode.Create))
+        {
+            using var stream = zip.CreateEntry("AnypointStudio/AnypointStudio.exe").Open();
+            stream.Write(launcher);
+        }
+        var def = DefinitionFixture.Load("anypointstudio.json");
+        def.SourcePath = Path.Combine(_dir, "Definitions", "anypointstudio.json");
+        var manifest = new StageManifest { InstallerFile = "AnypointStudio-7.28.0-win64.zip" };
+
+        IconExtractionService.StageIcon(def, stage, manifest);
+
+        Assert.Equal("app-icon.ico", manifest.Icon);
+        Assert.True(File.Exists(Path.Combine(stage, "app-icon.ico")));
     }
 }

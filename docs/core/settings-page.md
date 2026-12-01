@@ -88,7 +88,7 @@ The page has the groups **Site** and **Discover unmanaged software**. Below them
 | **Discovery SQL Server** | Empty | The SQL Server instance of the site database. Empty means the value from the SMS Provider. Windows authentication only. |
 | **Discovery database** | Empty | The database name. Empty means `CM_` and the site code. |
 | **Encrypt the connection**, **Trust server certificate**, **Test connection** | Cleared | The connection to the site database. To show them, right-click the group and select **Discovery connection options**. They also show after a scan or a test, and while one of the two check boxes is selected. See [Discover unmanaged software](discover-unmanaged-software.md). |
-| **Discover not selected**, **Discover all** | Not applicable | Scan the site inventory for applications that the catalog can package. **Discover not selected** scans only the applications that are cleared in the Catalog and were not dismissed. **Discover all** scans every application. A scan changes nothing until you choose in the prompt. The setup checklist also offers the scan. |
+| **Discover not selected**, **Discover all** | Not applicable | Scan the site inventory for applications that the catalog can package. **Discover not selected** scans only the applications that are cleared in the Catalog and were not dismissed. **Discover all** scans every application, also applications that have a ConfigMgr application. A scan changes nothing until you choose in the prompt. The setup checklist also offers the scan. |
 | **Not offered by Discover**, **Clear list** | Empty list | Applications that Discover unmanaged software no longer offers. **Clear list** takes effect on **Save settings**. |
 
 ![The ConfigMgr page of Settings](../images/core-settings-configmgr.png)
@@ -275,6 +275,7 @@ The section shows the application name, the version, and the text "MIT License. 
 - A settings file that cannot be read gives the defaults. Nothing is written to that file until you select **Save settings**. The save first keeps the unreadable file as `settings.json.unreadable-<timestamp>`.
 - A staging root that is still the old default `C:\temp\ap` moves one time to the per-user folder. A notice states this.
 - The setting **Deployment Target** for Intune has no control. It stores the name of the target that matches **Default destinations** on the **One Click** page, for example `IntuneAndWSUS`. The names are in the [command-line build](command-line-build.md#targets) table. If no default destination is selected, the setting keeps `ConfigMgr`, and the saved **Default destinations** decide what a run publishes to. A stored value that is empty takes the saved **Default destinations**. If none are saved, the app uses `ConfigMgr`, the default of this setting, and shows a notice. A value that is not a valid name publishes to no destination, and the log lists the valid names.
+- Downloads and version checks use the proxy that Windows uses. The app sends no Windows sign-in to the proxy, so a proxy that requires a sign-in refuses the request. A proxy variable such as `HTTPS_PROXY`, or a proxy line in a curl config file, replaces the Windows proxy; the sign-in for such a proxy comes from that setting. The first address of a request selects the proxy.
 
 ## Troubleshooting
 

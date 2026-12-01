@@ -61,10 +61,13 @@ internal static class DiscoveryMatcher
 
     /// <summary>
     /// The candidates: a packager that matches at least one row (name pattern, optional
-    /// version pattern, optional inventory view) and whose CMName has no current ConfigMgr
-    /// Application by <see cref="MecmApplicationTitleRule.IsManaged"/>. Sorted by CMName.
+    /// version pattern, optional inventory view). Without <paramref name="includeManaged"/>, a
+    /// packager whose CMName has a current ConfigMgr Application by
+    /// <see cref="MecmApplicationTitleRule.IsManaged"/> is left out; with it, the packager stays
+    /// and the candidate says so. Sorted by CMName.
     /// </summary>
-    public static IReadOnlyList<DiscoveryCandidate> FindCandidates(InventorySnapshot snapshot, IReadOnlyList<MatchablePackager> packagers)
+    public static IReadOnlyList<DiscoveryCandidate> FindCandidates(InventorySnapshot snapshot, IReadOnlyList<MatchablePackager> packagers,
+        bool includeManaged = false)
     {
         var rows = snapshot.Rows.Where(r => !string.IsNullOrWhiteSpace(r.DisplayName)).ToList();
         if (rows.Count == 0) return [];
@@ -75,7 +78,8 @@ internal static class DiscoveryMatcher
         {
             var p = m.Packager;
             var cmName = p.CMName?.Trim() ?? "";
-            if (cmName.Length > 0 && MecmApplicationTitleRule.IsManaged(cmName, applications)) continue;
+            var managed = cmName.Length > 0 && MecmApplicationTitleRule.IsManaged(cmName, applications);
+            if (managed && !includeManaged) continue;
 
             var matched = false;
             try
@@ -94,7 +98,7 @@ internal static class DiscoveryMatcher
                 throw new DiscoveryException($"Matching the definition for {Label(p)} against inventory took too long. Check its ArpName and ArpVersion patterns.");
             }
             if (!matched) continue;
-            candidates.Add(new DiscoveryCandidate(p.Id.Trim(), cmName, p.Vendor ?? "", p.Application ?? ""));
+            candidates.Add(new DiscoveryCandidate(p.Id.Trim(), cmName, p.Vendor ?? "", p.Application ?? "", managed));
         }
         return candidates.OrderBy(c => c.CMName, StringComparer.OrdinalIgnoreCase).ThenBy(c => c.Id, StringComparer.Ordinal).ToList();
     }

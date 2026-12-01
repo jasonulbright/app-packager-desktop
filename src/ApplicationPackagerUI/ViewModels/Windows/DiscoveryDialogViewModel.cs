@@ -25,6 +25,12 @@ public sealed partial class DiscoveryCandidateRow : ObservableObject
     public required string Id { get; init; }
     public required string Name { get; init; }
     public required string Vendor { get; init; }
+
+    /// <summary>Yes or No. Only Discover all shows the column.</summary>
+    public string InGrid { get; init; } = "";
+
+    /// <summary>Yes or No. Only Discover all shows the column.</summary>
+    public string InConfigMgr { get; init; } = "";
 }
 
 /// <summary>
@@ -41,6 +47,15 @@ public sealed partial class DiscoveryDialogViewModel : ObservableObject
     public string PromptText { get; }
     public string StatusText { get; }
 
+    /// <summary>Discover all: every match, with its grid and ConfigMgr state. The prompt offers no dismissal then.</summary>
+    public bool ShowStates { get; }
+
+    public bool OffersDismiss => !ShowStates;
+
+    public const string NotSelectedHelp = "Each app is hidden in Catalog on the App Packager page, has no ConfigMgr application, and shows in hardware inventory by name and version. Enabled apps join the App Packager grid, checked for the next action.";
+    public const string AllHelp = "Each app matches a catalog definition and shows in hardware inventory. In grid shows whether the grid already lists the app. In ConfigMgr shows whether a current ConfigMgr application exists. Enabled apps are checked in the App Packager grid for the next action.";
+    public string HelpText => ShowStates ? AllHelp : NotSelectedHelp;
+
     /// <summary>False when the status line only repeats the count that the prompt already shows.</summary>
     public bool HasStatus => StatusText.Length > 0;
 
@@ -55,17 +70,22 @@ public sealed partial class DiscoveryDialogViewModel : ObservableObject
     /// <summary>Raised when a button settles the choice; the window closes on it.</summary>
     public event EventHandler? CloseRequested;
 
-    public DiscoveryDialogViewModel(IEnumerable<DiscoveryCandidate> candidates, string statusText)
+    /// <param name="hiddenIds">The definitions that the grid hides. A value shows the Discover all form of the prompt.</param>
+    public DiscoveryDialogViewModel(IEnumerable<DiscoveryCandidate> candidates, string statusText, IReadOnlyCollection<string>? hiddenIds = null)
     {
+        ShowStates = hiddenIds is not null;
+        var hidden = new HashSet<string>(hiddenIds ?? [], StringComparer.OrdinalIgnoreCase);
         Rows = new ObservableCollection<DiscoveryCandidateRow>(candidates
             .OrderBy(c => c.CMName, StringComparer.OrdinalIgnoreCase)
             .Select(c => new DiscoveryCandidateRow
             {
                 Id = c.Id,
                 Name = string.IsNullOrWhiteSpace(c.Application) ? c.CMName : c.Application,
-                Vendor = c.Vendor
+                Vendor = c.Vendor,
+                InGrid = hidden.Contains(c.Id) ? "No" : "Yes",
+                InConfigMgr = c.InConfigMgr ? "Yes" : "No"
             }));
-        PromptText = PromptFor(Rows.Count);
+        PromptText = ShowStates ? AllPromptFor(Rows.Count) : PromptFor(Rows.Count);
         StatusText = string.Equals(statusText, DiscoveredLine(Rows.Count), StringComparison.Ordinal) ? "" : statusText ?? "";
     }
 
@@ -74,6 +94,9 @@ public sealed partial class DiscoveryDialogViewModel : ObservableObject
 
     public static string PromptFor(int count) =>
         $"Discovered {count} {(count == 1 ? "app" : "apps")}. Enable console view?";
+
+    public static string AllPromptFor(int count) =>
+        $"Found {count} supported {(count == 1 ? "app" : "apps")} installed on devices. Enable console view?";
 
     [RelayCommand]
     private void EnableSelected() => Settle(DiscoveryAction.EnableSelected, CheckedIds(), NothingCheckedToEnable);

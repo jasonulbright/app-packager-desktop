@@ -1,5 +1,16 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- List applications that already have a ConfigMgr application in Discover all.
+- Show In grid and In ConfigMgr in the Discover all prompt.
+- Check the enabled applications in the grid after a discovery.
+- Send downloads and version checks to the proxy that Windows uses.
+- Show the curl error when the GitHub status check fails.
+- Find the GitHub CLI sign-in in the same places as the PowerShell app.
+
 ## [2026.1130.66] - 2026-11-30
 
 ### Changed

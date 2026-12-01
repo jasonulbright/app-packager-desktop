@@ -126,7 +126,9 @@ public static class CurlProcess
         };
         // The curl config files of the user (_curlrc) can carry a credential: an imported definition reads none (-q must be the first argument).
         if (ImportedRunScope.Active) startInfo.ArgumentList.Add("-q");
-        foreach (var option in options) startInfo.ArgumentList.Add(option);
+        var given = options.ToList();
+        foreach (var option in given) startInfo.ArgumentList.Add(option);
+        foreach (var option in WindowsProxy.ArgumentsFor(url, given)) startInfo.ArgumentList.Add(option);
         // A request that an imported definition causes cannot be downgraded to HTTP by a redirect after the static check of its address.
         if (ImportedRunScope.Active)
         {

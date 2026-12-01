@@ -35,7 +35,7 @@
                        AutomationProperties.AutomationId="txtDiscoverStatus" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                        Visibility="{Binding HasStatus, Converter={StaticResource BooleanToVisibilityConverter}}" />
             <TextBlock FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                       Text="Each app is hidden in Catalog on the App Packager page, has no ConfigMgr application, and shows in hardware inventory by name and version. Enabled apps join the App Packager grid for Check, Stage and Publish." />
+                       Text="{Binding HelpText}" />
             <TextBlock x:Name="txtNote" Text="{Binding NoteText}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0"
                        AutomationProperties.AutomationId="txtDiscoverNote" Foreground="{DynamicResource SystemFillColorCautionBrush}"
                        Visibility="{Binding HasNote, Converter={StaticResource BooleanToVisibilityConverter}}" />
@@ -92,6 +92,10 @@
                         </Style>
                     </DataGridTextColumn.ElementStyle>
                 </DataGridTextColumn>
+                <DataGridTextColumn x:Name="colInGrid" Header="In grid" Binding="{Binding InGrid}" Width="80" MinWidth="70" IsReadOnly="True"
+                                    Visibility="Collapsed" ElementStyle="{StaticResource DensityTextCell}" />
+                <DataGridTextColumn x:Name="colInConfigMgr" Header="In ConfigMgr" Binding="{Binding InConfigMgr}" Width="120" MinWidth="110" IsReadOnly="True"
+                                    Visibility="Collapsed" ElementStyle="{StaticResource DensityTextCell}" />
             </DataGrid.Columns>
         </DataGrid>
 
@@ -107,6 +111,7 @@
                            Command="{Binding NotNowCommand}" AutomationProperties.AutomationId="btnNotNow"
                            ToolTip="Close without a change. The next discovery offers these apps again." />
                 <ui:Button x:Name="btnDismiss" Content="_Don't ask again for selected" MinWidth="200"
+                           Visibility="{Binding OffersDismiss, Converter={StaticResource BooleanToVisibilityConverter}}"
                            Command="{Binding DismissSelectedCommand}" AutomationProperties.AutomationId="btnDismiss"
                            ToolTip="Keep the checked apps hidden and leave them out of later discoveries. Clear the list in Settings, ConfigMgr." />
             </WrapPanel>

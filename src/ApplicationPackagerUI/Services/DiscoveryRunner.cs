@@ -82,7 +82,7 @@ public sealed class DiscoveryRunner
                 ? "Set the site code, or the SQL server and database, in Settings, ConfigMgr."
                 : "";
         return reason.Length == 0
-            ? (true, "Find hidden apps that hardware inventory shows installed on devices and that have no ConfigMgr application")
+            ? (true, "Find catalog apps that hardware inventory shows installed on devices")
             : (false, LogPrefix + reason);
     }
 
@@ -146,7 +146,8 @@ public sealed class DiscoveryRunner
                 allProducts ? [] : settings.DiscoveryDismissed ?? [],
                 (int)Math.Ceiling(TimeLimit.TotalSeconds),
                 settings.SiteHygieneLive?.EncryptSql ?? false,
-                settings.SiteHygieneLive?.TrustSqlCertificate ?? false);
+                settings.SiteHygieneLive?.TrustSqlCertificate ?? false,
+                IncludeManaged: allProducts);
 
             var token = linked.Token;
             var result = await Task.Run(() => _service.ScanAsync(request, token), token).WaitAsync(token);
@@ -197,6 +198,9 @@ public sealed class DiscoveryRunner
         catch (Exception ex) { return new DiscoveryScanOutcome(null, $"the test failed with an unexpected error ({ex.GetType().Name}: {DiscoveryService.OneLine(ex.Message)})."); }
     }
 
+    /// <summary>True when the last run of <see cref="RunAsync"/> saved the choice and showed it. A failed save or refresh leaves it false.</summary>
+    public bool LastChoiceApplied { get; private set; }
+
     /// <summary>
     /// The whole action: scan, prompt when there are candidates, apply the choice, reload the
     /// grid when an application became visible. Awaited from the UI thread, the prompt and the
@@ -206,6 +210,7 @@ public sealed class DiscoveryRunner
     public async Task<DiscoveryChoice?> RunAsync(IDiscoveryPrompt prompt, Action<string> log, Action<string> status,
         Func<Task> reloadGrid, Action settingsChanged, CancellationToken ct, bool allProducts = false)
     {
+        LastChoiceApplied = false;
         status("Reading Add/Remove Programs inventory from the ConfigMgr site database...");
         log(LogPrefix + "reading hardware inventory from the ConfigMgr site database.");
         // The site that the scan reads, taken before the scan: the result belongs to it.
@@ -240,7 +245,9 @@ public sealed class DiscoveryRunner
         DiscoveryChoice choice;
         try
         {
-            choice = prompt.Show(new DiscoveryDialogViewModel(result.Candidates, result.StatusText));
+            choice = prompt.Show(allProducts
+                ? new DiscoveryDialogViewModel(result.Candidates, result.StatusText, _load().HiddenApplications ?? [])
+                : new DiscoveryDialogViewModel(result.Candidates, result.StatusText));
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -271,6 +278,7 @@ public sealed class DiscoveryRunner
             return choice;
         }
         status(applied.StatusLine);
+        LastChoiceApplied = true;
         return choice;
     }
 
