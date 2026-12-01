@@ -275,6 +275,7 @@ The section shows the application name, the version, and the text "MIT License. 
 - A settings file that cannot be read gives the defaults. Nothing is written to that file until you select **Save settings**. The save first keeps the unreadable file as `settings.json.unreadable-<timestamp>`.
 - A staging root that is still the old default `C:\temp\ap` moves one time to the per-user folder. A notice states this.
 - The setting **Deployment Target** for Intune has no control. It stores the name of the target that matches **Default destinations** on the **One Click** page, for example `IntuneAndWSUS`. The names are in the [command-line build](command-line-build.md#targets) table. If no default destination is selected, the setting keeps `ConfigMgr`, and the saved **Default destinations** decide what a run publishes to. A stored value that is empty takes the saved **Default destinations**. If none are saved, the app uses `ConfigMgr`, the default of this setting, and shows a notice. A value that is not a valid name publishes to no destination, and the log lists the valid names.
+- Downloads and version checks use the proxy that Windows uses. The app sends no Windows sign-in to the proxy, so a proxy that requires a sign-in refuses the request. A proxy variable such as `HTTPS_PROXY`, or a proxy line in a curl config file, replaces the Windows proxy; the sign-in for such a proxy comes from that setting. The first address of a request selects the proxy.
 
 ## Troubleshooting
 
@@ -293,7 +294,3 @@ See [Troubleshooting](../troubleshooting.md) and [error messages](../reference/e
 - [Microsoft Graph permissions reference](https://learn.microsoft.com/graph/permissions-reference): Lists the Graph permissions that each API needs.
 - [Fundamentals of role-based administration for Configuration Manager](https://learn.microsoft.com/intune/configmgr/core/understand/fundamentals-of-role-based-administration): Explains security roles, security scopes and collections for administrative users.
 - [Plan for the SMS Provider](https://learn.microsoft.com/intune/configmgr/core/plan-design/hierarchy/plan-for-the-sms-provider): Explains the SMS Provider role.
-
-## Proxy
-
-Downloads and version checks use the proxy that Windows uses. The app sends no Windows sign-in to the proxy, so a proxy that requires a sign-in refuses the request. A proxy variable such as `HTTPS_PROXY`, or a proxy line in a curl config file, replaces the Windows proxy; the sign-in for such a proxy comes from that setting. The first address of a request selects the proxy.
