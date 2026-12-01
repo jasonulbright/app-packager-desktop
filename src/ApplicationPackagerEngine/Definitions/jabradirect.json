@@ -24,7 +24,7 @@
       "User-Agent: Mozilla/5.0"
     ]
   },
-  "DownloadUrl": "https://jabraxpressonlineprdstor.blob.core.windows.net/jdo/JabraDirectSetup.exe",
+  "DownloadUrl": "https://jabraxpressonlineprod.blob.core.windows.net/jdo/JabraDirectSetup.exe",
   "InstallerFileName": "JabraDirectSetup.exe",
   "ExpectedPayloadVersion": "{version}",
   "InstallArgs": "/install /quiet /norestart",
