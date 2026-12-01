@@ -212,7 +212,7 @@ public class DiscoveryMatcherTests
     [Fact]
     public void DiscoveryCarriesNoClientKeyNoClientCountAndNoClientTotal()
     {
-        Assert.Equal(["Id", "CMName", "Vendor", "Application"], typeof(DiscoveryCandidate).GetProperties().Select(p => p.Name));
+        Assert.Equal(["Id", "CMName", "Vendor", "Application", "InConfigMgr"], typeof(DiscoveryCandidate).GetProperties().Select(p => p.Name));
         Assert.Equal(["Candidates", "StatusText"], typeof(DiscoveryResult).GetProperties().Select(p => p.Name));
         Assert.Equal(["DisplayName", "Version", "Architecture"], typeof(InventoryRow).GetProperties().Select(p => p.Name));
         Assert.Equal(["Rows", "Applications"], typeof(InventorySnapshot).GetProperties().Select(p => p.Name));
