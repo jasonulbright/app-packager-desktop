@@ -64,7 +64,7 @@ internal static class WindowsProxy
             {
                 var text = line.TrimStart().TrimStart('-');
                 return text.StartsWith("proxy", StringComparison.OrdinalIgnoreCase) || text.StartsWith("preproxy", StringComparison.OrdinalIgnoreCase)
-                    || text.StartsWith("socks", StringComparison.OrdinalIgnoreCase) || text.StartsWith("noproxy", StringComparison.OrdinalIgnoreCase)
+                    || text.StartsWith("socks", StringComparison.OrdinalIgnoreCase)
                     || (line.TrimStart().StartsWith("-x", StringComparison.Ordinal));
             });
         }

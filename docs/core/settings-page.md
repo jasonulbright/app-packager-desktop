@@ -293,3 +293,7 @@ See [Troubleshooting](../troubleshooting.md) and [error messages](../reference/e
 - [Microsoft Graph permissions reference](https://learn.microsoft.com/graph/permissions-reference): Lists the Graph permissions that each API needs.
 - [Fundamentals of role-based administration for Configuration Manager](https://learn.microsoft.com/intune/configmgr/core/understand/fundamentals-of-role-based-administration): Explains security roles, security scopes and collections for administrative users.
 - [Plan for the SMS Provider](https://learn.microsoft.com/intune/configmgr/core/plan-design/hierarchy/plan-for-the-sms-provider): Explains the SMS Provider role.
+
+## Proxy
+
+Downloads and version checks use the proxy that Windows uses. The app sends no Windows sign-in to the proxy, so a proxy that requires a sign-in refuses the request. A proxy variable such as `HTTPS_PROXY`, or a proxy line in a curl config file, replaces the Windows proxy; the sign-in for such a proxy comes from that setting. The first address of a request selects the proxy.

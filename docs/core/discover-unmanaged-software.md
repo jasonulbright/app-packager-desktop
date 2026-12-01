@@ -93,7 +93,6 @@ The step **Discover unmanaged software** of the [setup checklist](../getting-sta
 - Some applications share one name with a sibling: Citrix Workspace CR and LTSR, QGIS and QGIS LTR, NVIDIA GeForce and RTX Enterprise, and the Microsoft 365 Apps x64 and x86 editions with Project and Visio. Discover cannot tell which variant a client runs. It offers one application of each group and never offers its siblings.
 - An application counts as managed when a current ConfigMgr application title starts with its ConfigMgr name, and the rest is a version or a detail in parentheses. A title with another installer method (EXE or MSI) or another architecture does not count. **Check ConfigMgr** uses the same rule.
 - Discover offers an application only when it has an `ArpName` other than `none` and matches at least one inventory row (name, and version and architecture when the definition has them). **Discover not selected** also requires that the application is hidden, not dismissed and has no ConfigMgr application.
-- Downloads and version checks use the proxy that Windows uses, with no Windows sign-in to the proxy. A proxy variable such as `HTTPS_PROXY` or a proxy line in a curl config file replaces the Windows proxy. The first address of a request selects the proxy.
 
 ## Options and settings
 
