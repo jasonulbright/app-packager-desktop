@@ -2,9 +2,12 @@
 
 ## What it does
 
-**Discover unmanaged software** finds applications that your clients have installed and that ConfigMgr does not manage. It reads the Add/Remove Programs inventory in the ConfigMgr site database. It offers an application when the inventory has its name (and its version, when the definition names one) and the site has no ConfigMgr application for it.
+**Discover** reads the Add/Remove Programs inventory in the ConfigMgr site database and matches it against the catalog. It offers an application when the inventory has its name (and its version, when the definition names one). It has two buttons:
 
-An application that you accept appears in the App Packager grid. You can then use **Check latest**, **Check ConfigMgr**, **Stage** and **Review publish** on it.
+- **Discover not selected** offers only applications that the Catalog hides, that you did not dismiss, and that have no ConfigMgr application.
+- **Discover all** offers every match: also applications that the grid already lists, that you dismissed, or that already have a ConfigMgr application.
+
+An application that you accept appears in the App Packager grid with a check mark. You can then use **Check latest**, **Check ConfigMgr**, **Stage** and **Review publish** on it.
 
 Discover reads application names and versions only. It reads no device name, no device identifier, no device count and no publisher. It shows no count of devices.
 
@@ -12,7 +15,8 @@ Discover reads application names and versions only. It reads no device name, no 
 
 - Use Discover to find the software that the inventory lists and that nobody has packaged for ConfigMgr yet.
 - Use it after hardware inventory ran on new clients.
-- Discover considers only applications that are hidden in the [Catalog](applications.md). Hide the applications that you want Discover to consider.
+- Use **Discover all** to select every installed application that the catalog supports, packaged or not.
+- **Discover not selected** considers only applications that are hidden in the [Catalog](applications.md).
 
 ## Requirements
 
@@ -47,13 +51,13 @@ The **Discovery SQL Server** box takes `name`, `name,port` or `name\instance`. T
 
 ### Find the applications
 
-1. Select **App Packager** in the sidebar. Select **Catalog**. Clear the check box of each application that Discover must consider. Select **Save**.
+1. For **Discover not selected** only: select **App Packager** in the sidebar. Select **Catalog**. Clear the check box of each application that Discover must consider. Select **Save**.
 2. Close the Catalog.
-3. Select **Settings**, then **ConfigMgr**. Select **Discover not selected** to scan only the applications that you cleared in the Catalog and did not dismiss. Select **Discover all** to scan every application, also the applications that you selected or dismissed.
+3. Select **Settings**, then **ConfigMgr**. Select **Discover not selected** to scan only the applications that you cleared in the Catalog and did not dismiss. Select **Discover all** to scan every application, also the applications that you selected or dismissed and the applications that have a ConfigMgr application.
 4. Wait for the scan. The text under the two buttons shows `Reading Add/Remove Programs inventory from the ConfigMgr site database...`. Select **Cancel** on the App Packager page to stop the scan.
 5. View the text under the buttons and the log. They show the number of applications that Discover found, for example `Discovered 3 apps.`, or the error that ended the scan.
-6. If Discover found applications, read the prompt. The prompt title is **Discover unmanaged software**. The text is `Discovered <N> apps. Enable console view?`.
-7. Check the applications in the list. The columns are **Application** and **Vendor**, with a check box in front. The list is sorted by the ConfigMgr name of the application. Press Space to check or clear the selected row.
+6. If Discover found applications, read the prompt. The prompt title is **Discover unmanaged software**. The text is `Discovered <N> apps. Enable console view?`. After **Discover all**, the text is `Found <N> supported apps installed on devices. Enable console view?`.
+7. Check the applications in the list. The columns are **Application** and **Vendor**, with a check box in front. After **Discover all**, the columns **In grid** and **In ConfigMgr** also show. The list is sorted by the ConfigMgr name of the application. Press Space to check or clear the selected row.
 
 ![The Discover unmanaged software prompt with the list of applications](../images/core-discover-prompt.png)
 
@@ -61,10 +65,10 @@ The **Discovery SQL Server** box takes `name`, `name,port` or `name\instance`. T
 
 | Button | Effect |
 |---|---|
-| **Enable selected** | Shows the checked applications in the App Packager grid. |
-| **Enable all** | Shows every application of the list in the App Packager grid. |
+| **Enable selected** | Shows the checked applications in the App Packager grid and checks their rows. |
+| **Enable all** | Shows every application of the list in the App Packager grid and checks their rows. |
 | **Not now** | Closes the prompt and changes nothing. The next scan offers the applications again. |
-| **Don't ask again for selected** | Keeps the checked applications hidden. Later scans leave them out. |
+| **Don't ask again for selected** | Keeps the checked applications hidden. Later scans leave them out. The prompt of **Discover all** does not have this button. |
 
 When you select **Enable selected** or **Don't ask again for selected** and no row is checked, the prompt stays open and changes nothing. The note line shows `Check at least one app, or select Enable all.` or `Check the apps to leave out of later discoveries. Nothing changed.`
 

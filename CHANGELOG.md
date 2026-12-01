@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- List applications that already have a ConfigMgr application in Discover all.
+- Show In grid and In ConfigMgr in the Discover all prompt.
+- Check the enabled applications in the grid after a discovery.
+
 ## [2026.1130.66] - 2026-11-30
 
 ### Changed

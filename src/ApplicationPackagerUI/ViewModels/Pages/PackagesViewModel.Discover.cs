@@ -99,7 +99,7 @@ public partial class PackagesViewModel
         _discoveryCts = _operationCts;
         try
         {
-            await _discoveryRunner.RunAsync(
+            var choice = await _discoveryRunner.RunAsync(
                 new ScanEndPrompt(this, _discoveryPrompt, preselect),
                 AddLogLine,
                 text => { StatusText = text; DiscoverStatus = text; },
@@ -107,6 +107,7 @@ public partial class PackagesViewModel
                 () => HiddenApplicationsChanged?.Invoke(this, EventArgs.Empty),
                 _operationCts.Token,
                 allProducts);
+            CheckDiscoveredRows(choice);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -119,6 +120,20 @@ public partial class PackagesViewModel
             EndDiscoveryOperation();
             Checklist?.Refresh();
         }
+    }
+
+    /// <summary>The apps that the user enabled get a check mark in the grid, so the next check or Stage takes them with no further selection.</summary>
+    private void CheckDiscoveredRows(ViewModels.Windows.DiscoveryChoice? choice)
+    {
+        if (choice?.Action is not (ViewModels.Windows.DiscoveryAction.EnableSelected or ViewModels.Windows.DiscoveryAction.EnableAll)) return;
+        var ids = new HashSet<string>(choice.Ids, StringComparer.OrdinalIgnoreCase);
+        var count = 0;
+        foreach (var row in Packagers)
+            if (ids.Contains(row.Uid)) { row.IsSelected = true; count++; }
+        if (count == 0) return;
+        StatusText = $"{count} app(s) checked in the grid.";
+        DiscoverStatus = StatusText;
+        AddLogLine(DiscoveryRunner.LogPrefix + StatusText);
     }
 
     private void EndDiscoveryOperation()

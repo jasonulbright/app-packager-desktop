@@ -82,7 +82,7 @@ public sealed class DiscoveryRunner
                 ? "Set the site code, or the SQL server and database, in Settings, ConfigMgr."
                 : "";
         return reason.Length == 0
-            ? (true, "Find hidden apps that hardware inventory shows installed on devices and that have no ConfigMgr application")
+            ? (true, "Find catalog apps that hardware inventory shows installed on devices")
             : (false, LogPrefix + reason);
     }
 
@@ -146,7 +146,8 @@ public sealed class DiscoveryRunner
                 allProducts ? [] : settings.DiscoveryDismissed ?? [],
                 (int)Math.Ceiling(TimeLimit.TotalSeconds),
                 settings.SiteHygieneLive?.EncryptSql ?? false,
-                settings.SiteHygieneLive?.TrustSqlCertificate ?? false);
+                settings.SiteHygieneLive?.TrustSqlCertificate ?? false,
+                IncludeManaged: allProducts);
 
             var token = linked.Token;
             var result = await Task.Run(() => _service.ScanAsync(request, token), token).WaitAsync(token);
@@ -240,7 +241,9 @@ public sealed class DiscoveryRunner
         DiscoveryChoice choice;
         try
         {
-            choice = prompt.Show(new DiscoveryDialogViewModel(result.Candidates, result.StatusText));
+            choice = prompt.Show(allProducts
+                ? new DiscoveryDialogViewModel(result.Candidates, result.StatusText, _load().HiddenApplications ?? [])
+                : new DiscoveryDialogViewModel(result.Candidates, result.StatusText));
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

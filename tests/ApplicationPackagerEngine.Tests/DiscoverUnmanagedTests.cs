@@ -725,6 +725,38 @@ public sealed class DiscoveryRunnerTests
         Assert.False(prompt.Shown.HasStatus);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task OnlyDiscoverAllAsksForManagedApplicationsAndShowsTheStates(bool allProducts)
+    {
+        var store = new InMemorySettings(Configured());
+        DiscoveryRequest? sent = null;
+        var service = new FakeDiscoveryService
+        {
+            Answer = (request, _) =>
+            {
+                sent = request;
+                return Task.FromResult(new DiscoveryResult(
+                    [new DiscoveryCandidate("grepwin", "grepWin", "Stefan Kueng", "grepWin", InConfigMgr: true),
+                     new DiscoveryCandidate("shown", "Shown", "Vendor", "Shown")], "Discovered 2 apps."));
+            }
+        };
+        var prompt = new FakeDiscoveryPrompt(vm => vm.NotNowCommand.Execute(null));
+        var r = new Recorder();
+
+        await Runner(service, store).RunAsync(prompt, r.Log.Add, r.Status.Add, () => Task.CompletedTask, () => { }, CancellationToken.None, allProducts);
+
+        Assert.Equal(allProducts, sent!.IncludeManaged);
+        var shown = prompt.Shown!;
+        Assert.Equal(allProducts, shown.ShowStates);
+        Assert.Equal(!allProducts, shown.OffersDismiss);
+        if (!allProducts) return;
+        Assert.Equal(["No", "Yes"], shown.Rows.Select(x => x.InGrid));
+        Assert.Equal(["Yes", "No"], shown.Rows.Select(x => x.InConfigMgr));
+        Assert.Equal("Found 2 supported apps installed on devices. Enable console view?", shown.PromptText);
+    }
+
     [Fact]
     public async Task EnableAllEnablesEveryOfferedApplication()
     {

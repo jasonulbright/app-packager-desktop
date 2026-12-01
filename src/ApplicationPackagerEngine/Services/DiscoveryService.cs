@@ -73,7 +73,7 @@ public sealed partial class DiscoveryService : IDiscoveryService
             var snapshot = await ReadSnapshotAsync(target, timeout, limit.Token).ConfigureAwait(false);
             if (request.TestOnly)
                 return new DiscoveryResult([], $"Connected to SQL Server {target.Server}, database {target.Database}. The account can read the inventory views.");
-            var candidates = DiscoveryMatcher.FindCandidates(snapshot, packagers);
+            var candidates = DiscoveryMatcher.FindCandidates(snapshot, packagers, request.IncludeManaged);
             var status = DiscoveryMatcher.StatusText(snapshot, candidates.Count, _time.GetLocalNow().DateTime);
             return new DiscoveryResult(candidates, status);
         }
