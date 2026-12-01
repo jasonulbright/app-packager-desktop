@@ -10,6 +10,7 @@
 - Send downloads and version checks to the proxy that Windows uses.
 - Show the curl error when the GitHub status check fails.
 - Find the GitHub CLI sign-in in the same places as the PowerShell app.
+- Download Jabra Direct from the current Jabra address; the old address no longer exists.
 
 ## [2026.1130.66] - 2026-11-30
 
