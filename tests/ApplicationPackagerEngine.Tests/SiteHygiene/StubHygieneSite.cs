@@ -138,6 +138,25 @@ internal sealed class StubHygieneSite : IConfigMgrSession
         }
         $global:DriveRoot = [string](V $state 'Provider' 'CM01')
         function global:Get-Location { [pscustomobject]@{ Drive = [pscustomobject]@{ Name = 'MCM'; Root = $global:DriveRoot }; Provider = [pscustomobject]@{ Name = 'CMSite' } } }
+        # The administrative users and the security roles of the site. Without the option ScopeUsers the account of the test process is an
+        # administrative user with the All scope and the role Full Administrator. The option holds users as { LogonName, Permissions }, where
+        # the LogonName "$me" is the account of the test process. The roles list the operations as the lab site returns them: the
+        # application object type is 31 and bit 0 is Read.
+        $global:Roles = @{ SMS0001R = @(@{ T = 31; G = 0x30022C17 }); SMS0002R = @(@{ T = 31; G = 0x10000001 }); SMS0004R = @(@{ T = 6; G = 0x307D4417 }); SMS0009R = @(@{ T = 31; G = 0x30022C17 }); SMS0010R = @(@{ T = 31; G = -1 }); SMS0011R = @(@{ T = 31; G = -2 }) }
+        function global:Get-CMAdministrativeUser { [CmdletBinding()] param()
+            $global:Log.Add('Get-CMAdministrativeUser')
+            Test-Fail 'cmd:Get-CMAdministrativeUser'
+            $me = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
+            $configured = V $state.Options 'ScopeUsers' $null
+            if ($null -eq $configured) { return [pscustomobject]@{ LogonName = $me; Permissions = @([pscustomobject]@{ CategoryID = 'SMS00ALL'; CategoryName = 'All'; CategoryTypeID = 29; RoleID = 'SMS0001R'; RoleName = 'Full Administrator' }) } }
+            foreach ($u in @($configured)) { [pscustomobject]@{ LogonName = $(if ([string]$u.LogonName -eq '$me') { $me } else { [string]$u.LogonName }); Permissions = @($u.Permissions) } }
+        }
+        function global:Get-CMSecurityRole { [CmdletBinding()] param([string]$Id)
+            $global:Log.Add('Get-CMSecurityRole:' + $Id)
+            Test-Fail 'cmd:Get-CMSecurityRole'
+            if (-not $global:Roles.ContainsKey($Id)) { throw "No role $Id" }
+            [pscustomobject]@{ Operations = @($global:Roles[$Id] | ForEach-Object { [pscustomobject]@{ ObjectTypeID = $_.T; GrantedOperations = $_.G } }) }
+        }
         function global:Invoke-CMWmiQuery {
             [CmdletBinding()] param([string]$Query, [string]$Option)
             if ($Query -notmatch '^SELECT (.+?) FROM (\w+)(?: WHERE (.+))?$') { throw "Unknown query: $Query" }

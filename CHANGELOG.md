@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- Keep a missing application from counting as deleted in SUP-01 for a limited security scope.
+- Refuse the SUP-01 fix unless the All scope comes with an application read role.
+- Report SUP-01 and DEP-01 as Info, without a fix, for a limited security scope.
+- Add the Not Visible status for references the account cannot see.
+- Rename the dependency status Missing Content to No Content Reported.
+
 ## [2026.1202.69] - 2026-12-02
 
 ### Fixed

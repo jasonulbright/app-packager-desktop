@@ -324,6 +324,12 @@ public sealed partial class SiteHygieneService
             return (new HygieneTargetOutcome(t, HygieneResults.Skipped, SkippedPrefix + ConnectionChanged), ConnectionChanged);
         }
         var (status, failure) = applied.Applied.FirstOrDefault();
+        if (status == "in-use" && kind == HygieneFixKind.ClearBrokenSupersedence && failure == "scope-limited")
+        {
+            var limit = applied.AppliedDetails.FirstOrDefault() ?? "";
+            _log?.Warning(LogArea, $"{kind} was not run. {ObjectText(t)}. Blocked by: the account is not confirmed to see every application. {limit}");
+            return (new HygieneTargetOutcome(t, HygieneResults.Skipped, SkippedPrefix + $"a missing application is not proof that it was deleted: {limit} Nothing was changed."), "");
+        }
         if (status == "in-use" && kind == HygieneFixKind.ClearBrokenSupersedence && failure == "deployed")
         {
             _log?.Warning(LogArea, $"{kind} was not run. {ObjectText(t)}. Blocked by: the application is retired and has a deployment.");

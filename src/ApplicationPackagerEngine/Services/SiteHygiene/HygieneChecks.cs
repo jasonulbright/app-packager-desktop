@@ -55,6 +55,12 @@ internal static class HygieneSets
     public const string AppDeployments = "AppDeployments";
 
     /// <summary>
+    /// One row: Limit (empty when the account sees every application, else the reason it may not) and Account. An account with a limited
+    /// security scope gets no error for an application outside its scope: the query returns nothing, which looks like a deleted application.
+    /// </summary>
+    public const string AccountScope = "AccountScope";
+
+    /// <summary>
     /// Each supersedence rule of each application: ApplicationModelName, DeploymentTypeLogicalName, DeploymentTypeName, RuleId,
     /// ReferencedModelName. It is read from the application definition, because the site removes the relation row of a
     /// supersedence when the superseded application is deleted, so a reference to a deleted application is only in the definition.

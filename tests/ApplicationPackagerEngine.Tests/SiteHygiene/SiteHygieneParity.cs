@@ -34,8 +34,12 @@ internal static class SiteHygieneParity
         var read = new HygieneSiteRead { SiteCode = "MCM" };
         foreach (var set in HygieneChecks.Families.SelectMany(f => f.Requires).Distinct())
             read.Tables[set] = new HygieneTable(set, []) { State = HygieneSetStates.Read };
-        return read;
+        return read.WithAccountScope();
     }
+
+    /// <summary>The answer of the scope read: an empty Limit when the account sees every application, else the reason it may not.</summary>
+    public static HygieneSiteRead WithAccountScope(this HygieneSiteRead read, string limit = "") =>
+        read.Put(HygieneSets.AccountScope, ["Limit", "Account"], [limit, "CONTOSO\\scanner"]);
 
     public static HygieneSiteRead Put(this HygieneSiteRead read, string set, string[] columns, params string[][] rows)
     {
