@@ -167,7 +167,7 @@
                                             <TextBlock DockPanel.Dock="Right" Text="{Binding ObjectCount}" Style="{StaticResource Note}" VerticalAlignment="Center" Margin="8,2,0,0" AutomationProperties.AutomationId="txtObjectCount" />
                                             <TextBlock Text="{Binding ObjectHeader}" Style="{StaticResource Mk.H3}" />
                                         </DockPanel>
-                                        <TextBox Style="{StaticResource Mk.Search}" mk:Mk.IconDrop="-1" HorizontalAlignment="Left" Text="{Binding ObjectFilter, UpdateSourceTrigger=PropertyChanged}"
+                                        <TextBox Style="{StaticResource Mk.Search}" mk:Mk.IconDrop="-1" HorizontalAlignment="Left" Text="{Binding ObjectFilter, UpdateSourceTrigger=PropertyChanged, Delay=250}"
                                                  mk:Mk.Placeholder="Filter by name, version or ID" AutomationProperties.Name="Object filter"
                                                  ToolTip="Enter text to show only the objects whose name, version or ID contains it." AutomationProperties.AutomationId="txtObjectFilter" />
                                     </StackPanel>
@@ -197,7 +197,7 @@
                                             <TextBlock DockPanel.Dock="Right" Text="{Binding CollectionCount}" Style="{StaticResource Note}" VerticalAlignment="Center" Margin="8,2,0,0" AutomationProperties.AutomationId="txtCollectionCount" />
                                             <TextBlock Text="Device collection" Style="{StaticResource Mk.H3}" />
                                         </DockPanel>
-                                        <TextBox Style="{StaticResource Mk.Search}" mk:Mk.IconDrop="-1" HorizontalAlignment="Left" Text="{Binding CollectionFilter, UpdateSourceTrigger=PropertyChanged}"
+                                        <TextBox Style="{StaticResource Mk.Search}" mk:Mk.IconDrop="-1" HorizontalAlignment="Left" Text="{Binding CollectionFilter, UpdateSourceTrigger=PropertyChanged, Delay=250}"
                                                  mk:Mk.Placeholder="Filter by name, ID or folder" AutomationProperties.Name="Collection filter"
                                                  ToolTip="Enter text to show only the Device Collections whose name, ID or folder path contains it." AutomationProperties.AutomationId="txtCollectionFilter" />
                                     </StackPanel>
@@ -523,7 +523,7 @@
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
                         <WrapPanel Grid.Row="0" Margin="0,0,0,4">
-                            <TextBox Style="{StaticResource Mk.Search}" Text="{Binding TextFilter, UpdateSourceTrigger=PropertyChanged}" mk:Mk.Placeholder="Filter by object, collection, deployment ID or user"
+                            <TextBox Style="{StaticResource Mk.Search}" Text="{Binding TextFilter, UpdateSourceTrigger=PropertyChanged, Delay=250}" mk:Mk.Placeholder="Filter by object, collection, deployment ID or user"
                                         MinWidth="300" Margin="0,0,8,8" AutomationProperties.Name="History filter" ToolTip="Enter text to show only the audit records whose object, collection, deployment ID, user, result, plan, ring or run contains it." AutomationProperties.AutomationId="txtHistoryFilter" />
                             <ComboBox ItemsSource="{Binding Events}" SelectedItem="{Binding EventFilter}" MinWidth="120" Margin="0,0,8,8"
                                       AutomationProperties.Name="Event" ToolTip="Select an event to show only the audit records of that event, or select all." AutomationProperties.AutomationId="cboHistoryEvent" />

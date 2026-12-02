@@ -85,7 +85,7 @@
                     </Grid.RowDefinitions>
 
                     <WrapPanel Grid.Row="0" Margin="0,0,0,8">
-                        <ui:TextBox Text="{Binding TextFilter, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Filter by collection, window or schedule"
+                        <ui:TextBox Text="{Binding TextFilter, UpdateSourceTrigger=PropertyChanged, Delay=250}" PlaceholderText="Filter by collection, window or schedule"
                                     Icon="{ui:SymbolIcon Search24}" MinWidth="280" Margin="0,0,8,8"
                                     ToolTip="Show only the rows whose collection, window or schedule contains this text."
                                     AutomationProperties.Name="Filter" AutomationProperties.AutomationId="txtWindowFilter" />

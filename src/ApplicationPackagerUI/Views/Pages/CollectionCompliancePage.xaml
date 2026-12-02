@@ -157,7 +157,7 @@
                     </Grid.RowDefinitions>
 
                     <WrapPanel Grid.Row="0" x:Name="pnlCollectionFilters" Margin="0,0,0,4">
-                        <ui:TextBox Text="{Binding TextFilter, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Filter by name, ID, comment or limiting collection"
+                        <ui:TextBox Text="{Binding TextFilter, UpdateSourceTrigger=PropertyChanged, Delay=250}" PlaceholderText="Filter by name, ID, comment or limiting collection"
                                     Icon="{ui:SymbolIcon Search24}" MinWidth="300" Margin="0,0,8,8"
                                     ToolTip="Show only the collections whose name, ID, comment or limiting collection contains this text."
                                     AutomationProperties.Name="Filter" AutomationProperties.AutomationId="txtCollectionFilter" />
@@ -375,7 +375,7 @@
                     </Grid.ColumnDefinitions>
 
                     <DockPanel Grid.Column="0">
-                        <ui:TextBox DockPanel.Dock="Top" Text="{Binding WqlFilter, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Filter by name or ID"
+                        <ui:TextBox DockPanel.Dock="Top" Text="{Binding WqlFilter, UpdateSourceTrigger=PropertyChanged, Delay=250}" PlaceholderText="Filter by name or ID"
                                     ToolTip="Show only the collections in the tree whose name or ID contains this text."
                                     Icon="{ui:SymbolIcon Search24}" Margin="0,0,0,8" AutomationProperties.Name="Collection filter" AutomationProperties.AutomationId="txtWqlFilter" />
                         <TreeView x:Name="treeWqlCollections" ItemsSource="{Binding WqlTree}" SelectedItemChanged="OnWqlTreeSelectionChanged"

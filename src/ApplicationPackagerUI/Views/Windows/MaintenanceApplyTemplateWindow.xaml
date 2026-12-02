@@ -48,7 +48,7 @@
         </StackPanel>
 
         <WrapPanel Grid.Row="2" Margin="16,0,16,8">
-            <ui:TextBox Text="{Binding Filter, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Filter by name, ID or folder" Icon="{ui:SymbolIcon Search24}"
+            <ui:TextBox Text="{Binding Filter, UpdateSourceTrigger=PropertyChanged, Delay=250}" PlaceholderText="Filter by name, ID or folder" Icon="{ui:SymbolIcon Search24}"
                         ToolTip="Show only the collections whose name, ID or folder contains this text."
                         MinWidth="260" Margin="0,0,8,0" AutomationProperties.Name="Collection filter" AutomationProperties.AutomationId="txtApplyFilter" />
             <CheckBox Content="Only collections without a window" IsChecked="{Binding OnlyWithoutWindow}" Margin="0,0,8,0" VerticalAlignment="Center"

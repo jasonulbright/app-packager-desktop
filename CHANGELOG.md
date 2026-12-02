@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- Wait until typing stops before a search box filters its list.
+
 ## [2026.1201.67] - 2026-12-01
 
 ### Fixed

@@ -47,7 +47,7 @@
             <TextBlock Text="{Binding Intro}" TextWrapping="Wrap" FontSize="14" Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                        AutomationProperties.AutomationId="txtHygienePickIntro" />
             <WrapPanel Margin="0,8,0,0">
-                <ui:TextBox ToolTip="Enter text to show only the findings that contain it." x:Name="txtHygienePickFilter" KeyboardNavigation.TabIndex="4" Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Filter by check, object or evidence"
+                <ui:TextBox ToolTip="Enter text to show only the findings that contain it." x:Name="txtHygienePickFilter" KeyboardNavigation.TabIndex="4" Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged, Delay=250}" PlaceholderText="Filter by check, object or evidence"
                             Icon="{ui:SymbolIcon Search24}" MinWidth="280" Margin="0,0,8,8" AutomationProperties.Name="Finding filter" AutomationProperties.AutomationId="txtHygienePickFilter" />
                 <ui:Button ToolTip="Selects every finding that the filter shows." KeyboardNavigation.TabIndex="1" Content="Check shown" Command="{Binding CheckShownCommand}" Margin="0,0,8,8" AutomationProperties.AutomationId="btnHygienePickCheckShown" />
                 <ui:Button KeyboardNavigation.TabIndex="2" Content="Clear" Command="{Binding ClearCommand}" Margin="0,0,8,8" ToolTip="Clears every object, also the objects the filter hides."

@@ -899,7 +899,7 @@
                                     <WrapPanel Margin="0,0,-8,0" MinHeight="34">
                                         <Grid Margin="0,0,8,0">
                                             <TextBox Style="{StaticResource Mk.Search}" mk:Mk.Icon="{x:Null}" mk:Mk.TextDrop="-1" mk:Mk.Placeholder="Search applications" AutomationProperties.Name="Search applications"
-                                                     Text="{Binding ApplicationFilter, UpdateSourceTrigger=PropertyChanged}"
+                                                     Text="{Binding ApplicationFilter, UpdateSourceTrigger=PropertyChanged, Delay=250}"
                                                      AutomationProperties.AutomationId="txtApplicationFilter"
                                                      ToolTip="Type part of an application name or of a vendor name. The grid shows the matching applications, and Filtered applications means these rows." />
                                             <mk:Ico Glyph="search" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10,8,0,0" IsHitTestVisible="False"

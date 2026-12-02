@@ -41,7 +41,7 @@
         <DockPanel Grid.Row="1" Margin="16,0,16,8">
             <TextBlock DockPanel.Dock="Right" Text="{Binding Count}" VerticalAlignment="Center" Margin="8,0,0,0" FontSize="12"
                        Foreground="{DynamicResource TextFillColorSecondaryBrush}" AutomationProperties.AutomationId="txtPickerCount" />
-            <ui:TextBox x:Name="txtFilter" Text="{Binding Filter, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Filter by name, ID or folder" Icon="{ui:SymbolIcon Search24}"
+            <ui:TextBox x:Name="txtFilter" Text="{Binding Filter, UpdateSourceTrigger=PropertyChanged, Delay=250}" PlaceholderText="Filter by name, ID or folder" Icon="{ui:SymbolIcon Search24}"
                         ToolTip="Enter text to show only the Device Collections whose name, ID or folder path contains it."
                         AutomationProperties.Name="Collection filter" AutomationProperties.AutomationId="txtPickerFilter" />
         </DockPanel>

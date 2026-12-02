@@ -382,7 +382,7 @@
                         <CheckBox DockPanel.Dock="Right" Content="Show system components" IsChecked="{Binding ShowSystemComponents}"
                                   VerticalAlignment="Center" Margin="12,0,0,0" AutomationProperties.AutomationId="chkShowSystemComponents"
                                   ToolTip="List the entries that Windows marks as system components (SystemComponent=1)." />
-                        <ui:TextBox Text="{Binding ApplicationFilter, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Filter by name, publisher or version"
+                        <ui:TextBox Text="{Binding ApplicationFilter, UpdateSourceTrigger=PropertyChanged, Delay=250}" PlaceholderText="Filter by name, publisher or version"
                                     Icon="{ui:SymbolIcon Search24}" ToolTip="Enter text to show only the applications whose name, publisher or version contains it."
                                     AutomationProperties.Name="Filter" AutomationProperties.AutomationId="txtApplicationFilter" />
                     </DockPanel>

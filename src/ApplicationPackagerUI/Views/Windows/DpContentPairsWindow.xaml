@@ -47,7 +47,7 @@
             <TextBlock Text="{Binding Intro}" TextWrapping="Wrap" FontSize="14" Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                        AutomationProperties.AutomationId="txtPairsIntro" />
             <WrapPanel Margin="0,8,0,0">
-                <ui:TextBox x:Name="txtPairsFilter" KeyboardNavigation.TabIndex="4" Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Filter by content, PackageID, DP or state" Icon="{ui:SymbolIcon Search24}"
+                <ui:TextBox x:Name="txtPairsFilter" KeyboardNavigation.TabIndex="4" Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged, Delay=250}" PlaceholderText="Filter by content, PackageID, DP or state" Icon="{ui:SymbolIcon Search24}"
                             ToolTip="Shows only the pairs whose content, PackageID, DP or state matches this text."
                             MinWidth="280" Margin="0,0,8,8" AutomationProperties.Name="Pair filter" AutomationProperties.AutomationId="txtPairsFilter" />
                 <ui:Button KeyboardNavigation.TabIndex="1" Content="Check shown" Command="{Binding CheckShownCommand}" Margin="0,0,8,8" ToolTip="Checks every pair that the filter shows."
