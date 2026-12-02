@@ -259,6 +259,18 @@ public sealed class DesktopRuntimeScriptTests
     }
 
     [Fact]
+    public void TheInstallerFindsAnInstalledRuntimeBeforeItStartsPowerShell()
+    {
+        // PowerShell in Constrained Language Mode cannot run the script, so a computer that has the runtime must not need it.
+        var nsi = File.ReadAllText(RepoFile("installer", "AppPackagerDesktop.nsi"));
+        Assert.Contains(@"SOFTWARE\dotnet\Setup\InstalledVersions\x64\sharedfx\Microsoft.WindowsDesktop.App", nsi);
+        Assert.Contains(@"shared\Microsoft.WindowsDesktop.App", nsi);
+        var check = Regex.Match(nsi, @"^\s*Call CheckDesktopRuntime\r?$", RegexOptions.Multiline);
+        var run = nsi.IndexOf("nsExec::ExecToLog 'powershell.exe", StringComparison.Ordinal);
+        Assert.True(check.Success && run > check.Index, "The native runtime check must come before the PowerShell call.");
+    }
+
+    [Fact]
     public void BothExecutablesImportTheRuntimeMinimumAndTheReleaseIsNotSelfContained()
     {
         foreach (var project in new[] { "ApplicationPackagerUI", "ApplicationPackagerBuild" })

@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- Find an installed .NET runtime without PowerShell for Constrained Language Mode (thanks /u/jrodsf).
+
 ## [2026.1201.68] - 2026-12-01
 
 ### Fixed
