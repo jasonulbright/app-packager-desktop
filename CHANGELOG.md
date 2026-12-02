@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [2026.1201.68] - 2026-12-01
 
 ### Fixed
 

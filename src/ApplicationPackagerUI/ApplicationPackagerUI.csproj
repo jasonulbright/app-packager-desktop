@@ -12,7 +12,7 @@
     <AssemblyName>ApplicationPackagerUI</AssemblyName>
     <RootNamespace>ApplicationPackagerUI</RootNamespace>
     <RollForward>LatestMajor</RollForward>
-    <Version>2026.1201.67</Version>
+    <Version>2026.1201.68</Version>
   </PropertyGroup>
 
   <ItemGroup>
