@@ -11,7 +11,6 @@ Unicode true
 !include "LogicLib.nsh"
 !include "WordFunc.nsh"
 !insertmacro VersionCompare
-!insertmacro WordFind
 
 !ifndef VERSION
   !error "VERSION is required, e.g. /DVERSION=2.2.0"
@@ -105,16 +104,48 @@ SectionEnd
 ; PowerShell in Constrained Language Mode cannot run that script, and the installer must not then conclude that the runtime
 ; is missing. A pre-release (a name with a hyphen) does not count.
 Function CheckDesktopRuntimeVersion
-  ; $R2 is the version that the caller found. A name with a hyphen is a pre-release: the search for the first part of
-  ; the name sets the error flag only when there is no hyphen.
-  ClearErrors
-  ${WordFind} "$R2" "-" "E+1" $R3
-  ${If} ${Errors}
+  ; $R2 is the name that the caller found. A runtime name has exactly three numeric parts, such as 10.0.15, the way the
+  ; application host reads it. A pre-release (10.0.15-rc.1), a name of four parts and any other text do not count.
+  Push $R5
+  Push $R6
+  Push $R7
+  Push $R8
+  StrCpy $R5 0
+  StrCpy $R6 0
+  StrCpy $R7 ""
+  StrCpy $R8 1
+  ${Do}
+    StrCpy $R3 $R2 1 $R5
+    ${If} $R3 == ""
+      ${Break}
+    ${EndIf}
+    ${If} $R3 == "."
+      ${If} $R7 == ""
+      ${OrIf} $R7 == "."
+        StrCpy $R8 0
+      ${EndIf}
+      IntOp $R6 $R6 + 1
+    ${ElseIf} $R3 S< "0"
+    ${OrIf} $R3 S> "9"
+      StrCpy $R8 0
+    ${EndIf}
+    StrCpy $R7 $R3
+    IntOp $R5 $R5 + 1
+  ${Loop}
+  ${If} $R7 == "."
+  ${OrIf} $R6 != 2
+    StrCpy $R8 0
+  ${EndIf}
+  ${If} $R8 == 1
     ${VersionCompare} "$R2" "${RUNTIME_MIN}" $R3
     ${If} $R3 != 2
       StrCpy $R0 1
     ${EndIf}
   ${EndIf}
+  Pop $R8
+  Pop $R7
+  Pop $R6
+  Pop $R5
 FunctionEnd
 
 ; The folder names under <root>\shared\Microsoft.WindowsDesktop.App. The root is on the stack.
@@ -126,7 +157,10 @@ Function CheckDesktopRuntimeFolder
     ${DoWhile} $R2 != ""
       ${If} $R2 != "."
       ${AndIf} $R2 != ".."
-        Call CheckDesktopRuntimeVersion
+        ; A runtime is a folder: a file with a version as its name does not count.
+        ${If} ${FileExists} "$R4\shared\Microsoft.WindowsDesktop.App\$R2\*.*"
+          Call CheckDesktopRuntimeVersion
+        ${EndIf}
       ${EndIf}
       FindNext $R5 $R2
     ${Loop}
