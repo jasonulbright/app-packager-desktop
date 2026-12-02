@@ -344,6 +344,7 @@ public static class PowerShellOptionsImport
         Add(Rule.Text("ContentDistribution.TestCollectionName", s => s.ContentDistribution.TestCollectionName, (s, v) => s.ContentDistribution.TestCollectionName = v.Trim()));
         Add(Rule.Bool("ContentDistribution.TestCollectionIsUser", s => s.ContentDistribution.TestCollectionIsUser, (s, v) => s.ContentDistribution.TestCollectionIsUser = v));
         Add(Rule.Bool("ContentDistribution.CreateTestCollectionIfMissing", s => s.ContentDistribution.CreateTestCollectionIfMissing, (s, v) => s.ContentDistribution.CreateTestCollectionIfMissing = v));
+        Add(Rule.Bool("ContentDistribution.VerifyShareContent", s => s.ContentDistribution.VerifyShareContent, (s, v) => s.ContentDistribution.VerifyShareContent = v));
 
         Add(Rule.Choice("Intune.DeploymentTarget", [.. DeploymentTargets.Names],
             s => s.Intune.DeploymentTarget, (s, v) => s.Intune.DeploymentTarget = v,

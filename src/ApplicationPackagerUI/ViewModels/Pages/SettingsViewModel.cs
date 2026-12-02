@@ -154,6 +154,7 @@ public partial class SettingsViewModel : ObservableObject, ISettingsReload
     [ObservableProperty] private string _testCollectionName = "";
     [ObservableProperty] private bool _testCollectionIsUser;
     [ObservableProperty] private bool _createTestCollectionIfMissing;
+    [ObservableProperty] private bool _verifyShareContent;
 
     /// <summary>The test deployment needs distributed content, so its fields follow the auto-distribute switch.</summary>
     public bool TestDeploymentAvailable => AutoDistribute;
@@ -984,6 +985,7 @@ public partial class SettingsViewModel : ObservableObject, ISettingsReload
         TestCollectionName = s.ContentDistribution.TestCollectionName;
         TestCollectionIsUser = s.ContentDistribution.TestCollectionIsUser;
         CreateTestCollectionIfMissing = s.ContentDistribution.CreateTestCollectionIfMissing;
+        VerifyShareContent = s.ContentDistribution.VerifyShareContent;
 
         var systems = s.Systems ?? new SystemsInUse();
         UseConfigMgr = systems.ConfigMgr;
@@ -1104,6 +1106,7 @@ public partial class SettingsViewModel : ObservableObject, ISettingsReload
             TestCollectionName = TestCollectionName.Trim(),
             TestCollectionIsUser = TestCollectionIsUser,
             CreateTestCollectionIfMissing = CreateTestCollectionIfMissing,
+            VerifyShareContent = VerifyShareContent,
         };
 
         s.Systems = new SystemsInUse { ConfigMgr = UseConfigMgr, Intune = UseIntune, Wsus = UseWsus };

@@ -181,6 +181,7 @@ public partial class SettingsViewModel
         Put(nameof(TestCollectionName), Trimmed(TestCollectionName));
         Put(nameof(TestCollectionIsUser), TestCollectionIsUser);
         Put(nameof(CreateTestCollectionIfMissing), CreateTestCollectionIfMissing);
+        Put(nameof(VerifyShareContent), VerifyShareContent);
 
         Put(nameof(UseConfigMgr), UseConfigMgr);
         Put(nameof(UseIntune), UseIntune);

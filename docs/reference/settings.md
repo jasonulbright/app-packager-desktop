@@ -96,6 +96,7 @@ These settings apply to a publish to ConfigMgr. See [Stage and publish](../core/
 | `Test collection` | `ContentDistribution.TestCollectionName` | empty | The literal collection name. Wildcard matching is off. |
 | `Use a user collection` | `ContentDistribution.TestCollectionIsUser` | off | Uses a user collection instead of a device collection. It does not change the install context. |
 | `Create the collection if it does not exist` | `ContentDistribution.CreateTestCollectionIfMissing` | off | Creates an empty collection limited to All Users (`SMS00002`) or All Systems (`SMS00001`). |
+| `Verify the content on the file share with SHA-256 after the copy` | `ContentDistribution.VerifyShareContent` | off | Reads each file on the share once, after the copy and before the application is created, and compares its SHA-256 with the stage manifest. A mismatch fails the publish and names the file. With the setting off, the copy compares length and last write time, and the check of the share compares names and lengths. Nothing on the share is read. |
 
 ## One Click
 

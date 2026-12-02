@@ -105,7 +105,7 @@ Every destination uses **Download Root (local staging)** and **Packagers Folder*
 
 ### Post Packaging
 
-Both steps are optional. They run after the ConfigMgr application exists. All controls are cleared at first.
+The two steps for distribution are optional. They run after the ConfigMgr application exists. The check of the content on the share runs before it. All controls are cleared at first.
 
 | Control | Effect |
 |---|---|
@@ -115,6 +115,7 @@ Both steps are optional. They run after the ConfigMgr application exists. All co
 | **Use a user collection** | Targets users. Cleared means a device collection. This does not change the install context. |
 | **Test collection** | The collection name. The match is literal. |
 | **Create the collection if it does not exist** | Creates an empty collection, limited to All Users or All Systems. Add pilot members in ConfigMgr. |
+| **Verify the content on the file share with SHA-256 after the copy** | Reads each file on the content share once, after the copy and before the application is created, and compares its SHA-256 with the stage manifest. The log shows one line with the size for each file of 1 MiB or more, and one line for the smaller files. A file that differs fails the publish, and the message names it. A manifest entry without a SHA-256 is not read, and the log warns. The check is slower for large packages. With the box cleared, the publish compares file names, sizes and last write times, and reads no file on the share. |
 
 The controls for the test deployment are disabled until **Distribute content after Package** is selected. See [Deployment behavior](../deployment-behavior.md).
 

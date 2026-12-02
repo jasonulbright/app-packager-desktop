@@ -775,7 +775,7 @@
             <ScrollViewer x:Name="page_postpackaging" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
                 <StackPanel Margin="0,0,0,8" MaxWidth="960" HorizontalAlignment="Left">
                                 <mk:TrackedText Text="Post Packaging" Style="{StaticResource SectionHeader}" />
-                                <TextBlock Text="Optional steps once the ConfigMgr application exists. Content goes to a distribution point group first; the test deployment is created only after that distribution is targeted."
+                                <TextBlock Text="Optional steps that follow the copy of the content and the creation of the ConfigMgr application. Content goes to a distribution point group first; the test deployment is created only after that distribution is targeted."
                                            Foreground="{DynamicResource MkMutedBrush}" Margin="0,0,0,8" TextWrapping="Wrap" />
 
                                 <CheckBox Content="Distribute content after Package" IsChecked="{Binding AutoDistribute}" Margin="0,0,0,8"
@@ -803,6 +803,11 @@
                                 <CheckBox Content="Create the collection if it does not exist" IsChecked="{Binding CreateTestCollectionIfMissing}"
                                           IsEnabled="{Binding TestDeploymentAvailable}" helpers:SettingsSearchHints.Unavailable="Content goes to a distribution point group first; the test deployment is created only after that distribution is targeted." Margin="0,0,0,8"
                                           ToolTip="A missing collection starts empty, limited to All Users for a user collection or All Systems for a device collection. Add pilot members in ConfigMgr." />
+
+                                <CheckBox Content="Verify the content on the file share with SHA-256 after the copy" IsChecked="{Binding VerifyShareContent}" Margin="0,0,0,8"
+                                          helpers:SettingsSearchHints.Keywords="hash checksum integrity"
+                                          AutomationProperties.AutomationId="chkVerifyShareContent"
+                                          ToolTip="Reads each share file once and compares its SHA-256 with the manifest. Slower for large packages." />
                 </StackPanel>
             </ScrollViewer>
             <ScrollViewer x:Name="page_supersedence" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" ScrollChanged="Supersedence_ScrollChanged">

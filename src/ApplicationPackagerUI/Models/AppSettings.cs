@@ -348,7 +348,8 @@ public static class ContentDistributionResolver
         {
             AutoDistribute = site.AutoDistribute, DpGroupName = site.DpGroupName, DeployToTestCollection = site.DeployToTestCollection,
             TestCollectionName = site.TestCollectionName, TestCollectionIsUser = site.TestCollectionIsUser,
-            CreateTestCollectionIfMissing = site.CreateTestCollectionIfMissing
+            CreateTestCollectionIfMissing = site.CreateTestCollectionIfMissing,
+            VerifyShareContent = site.VerifyShareContent
         };
         if (string.IsNullOrWhiteSpace(applicationId) || settings.DistributionOverrides is null) return copy;
         var key = settings.DistributionOverrides.Keys.FirstOrDefault(k => string.Equals(k.Trim(), applicationId.Trim(), StringComparison.OrdinalIgnoreCase));
@@ -376,6 +377,9 @@ public sealed class ContentDistributionSettings
     public string TestCollectionName { get; set; } = "";
     public bool TestCollectionIsUser { get; set; }
     public bool CreateTestCollectionIfMissing { get; set; }
+
+    /// <summary>True: the publish reads each file on the content share once after the copy and compares its SHA-256 with the stage manifest. False: it compares names, lengths and last write times only.</summary>
+    public bool VerifyShareContent { get; set; }
 }
 
 /// <summary>

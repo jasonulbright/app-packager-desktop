@@ -47,7 +47,8 @@ public sealed partial class MecmTarget
         string? applicationTitle = null,
         MecmScriptSigningContext? scriptSigning = null,
         Workbench.ProfileContentScope? contentScope = null,
-        DeploymentTypeContentOptions? contentOptions = null)
+        DeploymentTypeContentOptions? contentOptions = null,
+        bool verifyShareContent = false)
     {
         try
         {
@@ -129,13 +130,14 @@ public sealed partial class MecmTarget
 
             var sync = ContentSyncService.Sync(stagedContentPath, networkContentPath, manifest, onProgress, ct);
             if (sync.UsedSourceHashes)
-                onProgress?.Invoke("Content integrity: manifest carries no FileHashes; compared against the staged files.");
+                onProgress?.Invoke("Content integrity: manifest carries no FileHashes; the share was compared with the staged files by length and last write time.");
             onProgress?.Invoke(
                 $"Content synchronized: {sync.Copied.Count} copied, {sync.Refreshed.Count} refreshed, {sync.Unchanged.Count} unchanged.");
 
             // Verified before the application is created or updated, so CM never points
-            // a deployment type at content that does not match the manifest.
-            var networkProblems = ContentSyncService.Verify(networkContentPath, manifest);
+            // a deployment type at content that does not match the manifest. The share is read
+            // here only when the setting asks for the SHA-256 check; otherwise names and lengths.
+            var networkProblems = ContentSyncService.VerifyShare(networkContentPath, manifest, verifyShareContent, onProgress, ct);
             if (networkProblems.Count > 0)
                 return new PackagingResult
                 {
@@ -143,7 +145,12 @@ public sealed partial class MecmTarget
                     ErrorMessage = $"Network content verification failed: {string.Join("; ", networkProblems)}"
                 };
             if (manifest.FileHashes is { Length: > 0 })
-                onProgress?.Invoke($"Content integrity verified: {manifest.FileHashes.Length} file(s).");
+            {
+                var hashed = manifest.FileHashes.Count(h => !string.IsNullOrWhiteSpace(h?.RelativePath) && !string.IsNullOrWhiteSpace(h.Sha256));
+                onProgress?.Invoke(verifyShareContent
+                    ? $"Content integrity verified: {hashed} file(s) (SHA-256)."
+                    : $"Content integrity verified: {manifest.FileHashes.Length} file(s).");
+            }
 
             onProgress?.Invoke("Connecting to ConfigMgr...");
             // An MSIX is a script deployment type like every other product: the stage wraps it

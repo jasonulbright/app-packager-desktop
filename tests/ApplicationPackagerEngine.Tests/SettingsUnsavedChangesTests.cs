@@ -113,6 +113,7 @@ public sealed class SettingsUnsavedChangesTests : IDisposable
         ["TestCollectionName"] = v => v.TestCollectionName = "Pilot",
         ["TestCollectionIsUser"] = v => v.TestCollectionIsUser = !v.TestCollectionIsUser,
         ["CreateTestCollectionIfMissing"] = v => v.CreateTestCollectionIfMissing = !v.CreateTestCollectionIfMissing,
+        ["VerifyShareContent"] = v => v.VerifyShareContent = !v.VerifyShareContent,
         ["UseIntune"] = v => v.UseIntune = !v.UseIntune,
         ["Wsus.ServerName"] = v => v.Wsus.ServerName = "wsus01.contoso.com",
         ["Wsus.Port"] = v => v.Wsus.Port = "9000",

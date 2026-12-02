@@ -44,6 +44,10 @@ public sealed class ContentSyncTests : IDisposable
         File.WriteAllText(path, content);
     }
 
+    /// <summary>Gives the file on the share a last write time that differs from the staged source by more than the tolerance.</summary>
+    private void AgeNetwork(string relativePath) =>
+        File.SetLastWriteTimeUtc(Path.Combine(Network, relativePath), DateTime.UtcNow.AddMinutes(-10));
+
     private string ReadNetwork(string relativePath) =>
         File.ReadAllText(Path.Combine(Network, relativePath));
 
@@ -60,6 +64,7 @@ public sealed class ContentSyncTests : IDisposable
     {
         WriteLocal("install.ps1", "Start-Process -FilePath 'setup.exe' -ArgumentList '/S'");
         WriteNetwork("install.ps1", "Start-Process -FilePath 'setup.exe'");
+        File.SetLastWriteTimeUtc(Path.Combine(Network, "install.ps1"), File.GetLastWriteTimeUtc(Path.Combine(Local, "install.ps1")));
         var manifest = ManifestForLocal();
 
         var result = ContentSyncService.Sync(Local, Network, manifest);
@@ -75,6 +80,7 @@ public sealed class ContentSyncTests : IDisposable
     {
         WriteLocal("payload.exe", "same bytes");
         WriteNetwork("payload.exe", "same bytes");
+        File.SetLastWriteTimeUtc(Path.Combine(Network, "payload.exe"), File.GetLastWriteTimeUtc(Path.Combine(Local, "payload.exe")));
         var stamp = File.GetLastWriteTimeUtc(Path.Combine(Network, "payload.exe"));
         var manifest = ManifestForLocal();
 
@@ -112,14 +118,15 @@ public sealed class ContentSyncTests : IDisposable
     }
 
     /// <summary>
-    /// A pre-v3 stage carries no FileHashes. The comparison falls back to hashing the
-    /// staged file, so re-staging still refreshes a changed wrapper.
+    /// A pre-v3 stage carries no FileHashes. The comparison does not need them: it looks at
+    /// the length and the last write time, so re-staging still refreshes a changed wrapper.
     /// </summary>
     [Fact]
     public void ALegacyManifestWithNoHashesStillRefreshes()
     {
         WriteLocal("install.ps1", "new body");
         WriteNetwork("install.ps1", "old body");
+        AgeNetwork("install.ps1");
         var legacy = new StageManifest { AppName = "Legacy", SoftwareVersion = "1.0.0", FileHashes = null };
 
         var result = ContentSyncService.Sync(Local, Network, legacy);
@@ -134,6 +141,7 @@ public sealed class ContentSyncTests : IDisposable
     {
         WriteLocal("install.ps1", "same");
         WriteNetwork("install.ps1", "same");
+        File.SetLastWriteTimeUtc(Path.Combine(Network, "install.ps1"), File.GetLastWriteTimeUtc(Path.Combine(Local, "install.ps1")));
         var legacy = new StageManifest { AppName = "Legacy", SoftwareVersion = "1.0.0" };
 
         var result = ContentSyncService.Sync(Local, Network, legacy);
