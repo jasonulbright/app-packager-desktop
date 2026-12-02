@@ -86,6 +86,8 @@ In `DownloadUrl`, `{version}` is the raw version and `{display_version}` is the 
 
 104 of the 327 definitions read `api.github.com`. Without a token, GitHub permits 60 requests each hour. App Packager Desktop takes the token saved in Settings first, then `APP_PACKAGER_GITHUB_TOKEN`, `GITHUB_TOKEN`, `GH_TOKEN`, then `gh auth token`. Settings, GitHub API names the source in use.
 
+A `VersionScraper.Url` of the form `https://api.github.com/repos/<owner>/<repo>/releases/latest` is read as the list `releases?per_page=30`. The check drops drafts and pre-releases and uses the newest published release that the `Pattern` matches. For a `Pattern` that names an installer file, that is the newest release that carries the file. `PayloadHashQuery` and `DownloadUrlQuery` read the same release. A definition that already names a list or a tag address is read as it is. The request goes to GitHub with the headers `User-Agent: AppPackagerDesktop/<version>`, `Accept`, `X-GitHub-Api-Version`, `Cache-Control: no-cache` and `Pragma: no-cache`.
+
 ## Detection types
 
 The `Detection` field decides when ConfigMgr, Intune or WSUS counts the application as installed.
@@ -149,6 +151,7 @@ These counts come from the 327 files.
 | `ERROR: No scraper registered for type '<type>'` | `VersionScraper.Type` is not one of the seven types. | Use a type from the table. |
 | `Refused download URL '<url>': it is not an absolute http or https URL.` | A definition holds a download address that is not an absolute http or https address. | Correct the definition. |
 | `ERROR: Could not determine latest version for <application>` | The scraper found no version. | Check `Url` and `Pattern`. Use **Test Scrape** on [Add from web](add-app.md) to test the same values. |
+| `<sentence> host <host>; HTTP <status>; proxy <host:port> or no proxy; curl exit <n>; ...` | A version check failed. The line names the status, the host, the proxy, the curl exit code, the content type and, for an answer that is not JSON, its first 120 characters. A block page or a sign-in page of a proxy shows in that text. | Check the sentence. A proxy that answers 403 or 407 needs a rule for the host, or clear **Send downloads and version checks through the Windows proxy** in Settings. |
 | `GitHub API rate limit reached for <url> ...` | The scraper reads `api.github.com` without a token. | Save a token in Settings, set `GITHUB_TOKEN`, or sign in with the GitHub CLI. |
 | A definition is missing from the grid. | The file is not valid JSON, has an empty `Id`, or is hidden. | Check the file. Check the [Catalog](applications.md). |
 

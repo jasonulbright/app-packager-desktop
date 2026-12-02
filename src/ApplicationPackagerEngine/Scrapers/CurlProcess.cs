@@ -127,6 +127,8 @@ public static class CurlProcess
         // The curl config files of the user (_curlrc) can carry a credential: an imported definition reads none (-q must be the first argument).
         if (ImportedRunScope.Active) startInfo.ArgumentList.Add("-q");
         var given = options.ToList();
+        // A request to the GitHub API names the program, asks for the GitHub media type and asks the caches for a fresh answer.
+        if (GitHubAuth.AppliesTo(url) || GitHubReleases.IsApi(url)) given = GitHubApiHeaders.Apply(given);
         foreach (var option in given) startInfo.ArgumentList.Add(option);
         foreach (var option in WindowsProxy.ArgumentsFor(url, given)) startInfo.ArgumentList.Add(option);
         // A request that an imported definition causes cannot be downgraded to HTTP by a redirect after the static check of its address.

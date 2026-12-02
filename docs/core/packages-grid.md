@@ -61,7 +61,7 @@ The color of the status text follows the value. Green: **Staged**, **Packaged**,
 | **Update available** | The ConfigMgr version is older than the vendor version. After a CVE lookup the text is `Update available (N CVEs, M in KEV)`. |
 | **ConfigMgr version retrieved** | ConfigMgr has the application, and no vendor version is known. |
 | **Absent from ConfigMgr** | ConfigMgr answered, and the application is not there. |
-| **Error** | **Check latest** found no version or failed, or **Check ConfigMgr** failed. The log holds the reason. |
+| **Error** | **Check latest** found no version or failed, or **Check ConfigMgr** failed. The log holds the reason, and the tooltip of a failed **Check latest** shows it. |
 | **Cancelled** | You cancelled the operation while the row was working. |
 | **Staging...**, **Staged** | **Stage** is working, or **Stage** succeeded. |
 | **Stage error** | **Stage** ended with an exit code other than 0. The row stays checked. |
@@ -72,7 +72,7 @@ The color of the status text follows the value. Green: **Staged**, **Packaged**,
 | **Published (updates only)**, **Already on the server (updates only)**, and the same with **, warning** | The WSUS publish succeeded, the WSUS update for this version existed already, or a follow-up step gave a warning. A WSUS update applies only where the detection finds an older version of the application, so WSUS cannot give a first install of it. |
 | `not supported: <codes>` | WSUS refused the application. See [WSUS publishing](wsus-publishing.md). |
 
-A WSUS run that follows a ConfigMgr publish adds a suffix such as `, WSUS not supported`, `, WSUS failed` or `, WSUS warning`. The One Click statuses are in [One Click](one-click.md). **Check latest** sets no tooltip. A WSUS publish sets the tooltip text of the **Status** cell. The spelling **Canceled** (one l) also appears in a publish status. It comes from the internal name of the outcome.
+A WSUS run that follows a ConfigMgr publish adds a suffix such as `, WSUS not supported`, `, WSUS failed` or `, WSUS warning`. The One Click statuses are in [One Click](one-click.md). A failed **Check latest** sets the tooltip text of the **Status** cell to the reason. A WSUS publish sets the tooltip text of the **Status** cell. The spelling **Canceled** (one l) also appears in a publish status. It comes from the internal name of the outcome.
 
 ## Row context menu
 

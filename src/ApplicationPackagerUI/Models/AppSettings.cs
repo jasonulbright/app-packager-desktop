@@ -19,6 +19,12 @@ public sealed class AppSettings
     /// </summary>
     public bool ShowPackIcons { get; set; } = true;
 
+    /// <summary>
+    /// Downloads and version checks go through the proxy that Windows uses. Off: curl runs without the Windows proxy; a proxy of the
+    /// environment or of a curl config file still applies.
+    /// </summary>
+    public bool UseWindowsProxy { get; set; } = true;
+
     public string SiteCode { get; set; } = "MCM";
 
     /// <summary>

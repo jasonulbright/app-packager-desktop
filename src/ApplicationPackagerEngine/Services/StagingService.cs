@@ -151,22 +151,51 @@ public sealed class StagingService
         if (string.IsNullOrWhiteSpace(config.PayloadHashQuery)) return null;
         if (string.IsNullOrWhiteSpace(config.Url)) return null;
 
-        return ExtractFeedHash(await FetchFeedAsync(config, ct), config, version);
+        return ExtractFeedHash(await FetchFeedAsync(config, version, ct), config, version);
     }
 
-    private static async Task<string> FetchFeedAsync(VersionScraperConfig config, CancellationToken ct)
+    private static async Task<string> FetchFeedAsync(VersionScraperConfig config, string? version, CancellationToken ct)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Get, config.Url);
+        // releases/latest names the one release that GitHub chose; the feed is the release that the version check chose from the list.
+        var listUrl = Scrapers.GitHubReleases.ListUrlFor(config.Url);
+        using var request = new HttpRequestMessage(HttpMethod.Get, listUrl ?? config.Url);
         var headers = (config.RequestHeaders ?? []).Select(Scrapers.CurlHeaders.Split).ToList();
-        if (!config.NoUserAgent && !headers.Any(h => h.Name.Equals("User-Agent", StringComparison.OrdinalIgnoreCase)))
+        var github = Scrapers.GitHubReleases.IsApi(config.Url);
+        var ownAgent = headers.Any(h => h.Name.Equals("User-Agent", StringComparison.OrdinalIgnoreCase));
+        if (github && !ownAgent)
+            request.Headers.TryAddWithoutValidation("User-Agent", Scrapers.GitHubApiHeaders.UserAgent);
+        else if (!github && !config.NoUserAgent && !ownAgent)
             request.Headers.TryAddWithoutValidation("User-Agent", HashFeedUserAgent);
+        if (github)
+            foreach (var (name, value) in Scrapers.GitHubApiHeaders.Defaults)
+                if (!headers.Any(h => h.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
+                    request.Headers.TryAddWithoutValidation(name, value);
         foreach (var (name, value) in headers)
             request.Headers.TryAddWithoutValidation(name, value);
 
         using var response = await HashFeedClient.SendAsync(request, ct);
-        response.EnsureSuccessStatusCode();
-        return await response.Content.ReadAsStringAsync(ct);
+        var body = await response.Content.ReadAsStringAsync(ct);
+        if (!response.IsSuccessStatusCode)
+        {
+            var head = $"HTTP/1.1 {(int)response.StatusCode} {response.ReasonPhrase}\r\ncontent-type: {response.Content.Headers.ContentType}\r\n"
+                + (response.Headers.TryGetValues("x-ratelimit-remaining", out var left) ? $"x-ratelimit-remaining: {left.FirstOrDefault()}\r\n" : "");
+            throw new Scrapers.FetchFailedException(Scrapers.FetchFailure.Describe(new Scrapers.FetchFailure.Response(request.RequestUri!.ToString(), 0, "", head, body, "")));
+        }
+        return listUrl is null ? body : Scrapers.GitHubReleases.ChooseText(body, config.Url, ReleaseTest(config, null), version is null ? null : ReleaseTest(config, version));
     }
+
+    /// <summary>A test of one release text: it gives a version by the Pattern of the definition, and, with a version, the same one.</summary>
+    private static Func<string, bool> ReleaseTest(VersionScraperConfig config, string? version) => text =>
+    {
+        string? found;
+        if (config.Type.Equals("JsonQuery", StringComparison.OrdinalIgnoreCase))
+        {
+            using var doc = System.Text.Json.JsonDocument.Parse(text);
+            found = Scrapers.JsonQueryScraper.EvaluateQuery(doc.RootElement, config.Pattern);
+        }
+        else found = Scrapers.HttpRegexScraper.ExtractVersion(text, config.Pattern, config.SelectHighestVersion);
+        return found is not null && (version is null || found.Equals(version, StringComparison.OrdinalIgnoreCase));
+    };
 
     /// <summary>
     /// Resolves the build number the version feed publishes for the staged
@@ -178,7 +207,7 @@ public sealed class StagingService
         if (string.IsNullOrWhiteSpace(config.BuildQuery)) return null;
         if (string.IsNullOrWhiteSpace(config.Url)) return null;
 
-        return ExtractFeedBuild(await FetchFeedAsync(config, ct), config, version);
+        return ExtractFeedBuild(await FetchFeedAsync(config, version, ct), config, version);
     }
 
     /// <summary>
@@ -821,7 +850,7 @@ public sealed class StagingService
             if (def.ExtraFiles is { Length: > 0 })
             {
                 var feed = def.ExtraFiles.Any(f => !string.IsNullOrWhiteSpace(f.DownloadUrlQuery) || !string.IsNullOrWhiteSpace(f.HashQuery))
-                    ? await FetchFeedAsync(def.VersionScraper, ct)
+                    ? await FetchFeedAsync(def.VersionScraper, rawVersion, ct)
                     : null;
                 await ExtraFileService.StageAsync(def, contentPath, feed, rawVersion,
                     (url, path, token) => _downloadService.DownloadAsync(url, path, onProgress: onProgress, ct: token, headers: def.VersionScraper.RequestHeaders),

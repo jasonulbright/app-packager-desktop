@@ -40,15 +40,16 @@ public sealed class GitHubRateLimitTests
     }
 
     [Fact]
-    public async Task AnOrdinaryForbiddenAnswerStaysANoVersionResult()
+    public async Task AnOrdinaryForbiddenAnswerIsNamedWithItsStatusAndItsPage()
     {
         using var server = new LoopbackFileServer(new Dictionary<string, byte[]>(),
             new Dictionary<string, (string, byte[])> { ["page"] = ("HTTP/1.1 403 Forbidden\r\nContent-Type: text/html", Encoding.UTF8.GetBytes("<html>denied</html>")) });
 
-        var version = await new ScraperRegistry().GetLatestVersionAsync(
-            new VersionScraperConfig { Type = "HttpRegex", Url = server.Url("page"), Pattern = "v([\\d.]+)" });
+        var ex = await Assert.ThrowsAsync<FetchFailedException>(() => new ScraperRegistry().GetLatestVersionAsync(
+            new VersionScraperConfig { Type = "HttpRegex", Url = server.Url("page"), Pattern = "v([\\d.]+)" }));
 
-        Assert.Null(version);
+        Assert.Contains("HTTP 403 Forbidden", ex.Message);
+        Assert.Contains("the answer starts \"<html>denied</html>\"", ex.Message);
     }
 
     [Fact]

@@ -1026,12 +1026,14 @@ public partial class PackagesViewModel : ObservableObject
                     // A timeout inside the service throws the same type; that is this item
                     // failing, not the operator stopping the batch.
                     p.Status = "Error";
+                    p.StatusDetail = ex.Message;
                     PersistVendorCheck(p, operationId, source, null, InventoryOutcome.Failed, ex.Message);
                     AddLogLine($"ERROR: {ex.Message}");
                 }
                 catch (Exception ex)
                 {
                     p.Status = "Error";
+                    p.StatusDetail = ex.Message;
                     tally.RecordFailure();
                     PersistVendorCheck(p, operationId, source, null, InventoryOutcome.Failed, ex.Message);
                     AddLogLine($"ERROR: {ex.Message}");

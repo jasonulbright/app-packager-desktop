@@ -38,19 +38,8 @@ public sealed class JsonQueryScraper : IVersionScraper
         if (string.IsNullOrWhiteSpace(config.Url) || string.IsNullOrWhiteSpace(config.Pattern))
             return null;
 
-        var json = await FetchJsonAsync(config.Url, config.NoUserAgent, ct, CurlHeaders.Arguments(config.RequestHeaders));
-        if (json is null) return null;
-
-        try
-        {
-            using var doc = JsonDocument.Parse(json);
-            var result = EvaluateQuery(doc.RootElement, config.Pattern);
-            return result;
-        }
-        catch
-        {
-            return null;
-        }
+        var (version, _) = await ResolveAsync(config, ct, withDownloadUrl: false);
+        return version;
     }
 
     /// <summary>
@@ -62,19 +51,57 @@ public sealed class JsonQueryScraper : IVersionScraper
         if (string.IsNullOrWhiteSpace(config.Url) || string.IsNullOrWhiteSpace(config.Pattern))
             return (null, null);
 
-        var json = await FetchJsonAsync(config.Url, config.NoUserAgent, ct, CurlHeaders.Arguments(config.RequestHeaders));
-        if (json is null) return (null, null);
+        return await ResolveAsync(config, ct, withDownloadUrl: true);
+    }
+
+    /// <summary>
+    /// One request, one release: for a releases/latest address of the GitHub API the list is read and the query runs on each published release,
+    /// newest first, until one gives a value; the download query then runs on that same release.
+    /// </summary>
+    private static async Task<(string? Version, string? DownloadUrl)> ResolveAsync(VersionScraperConfig config, CancellationToken ct, bool withDownloadUrl)
+    {
+        var listUrl = GitHubReleases.ListUrlFor(config.Url);
+        var fetched = await FetchJsonAsync(listUrl ?? config.Url, config.NoUserAgent, ct, CurlHeaders.Arguments(config.RequestHeaders));
+        // The error answer of the GitHub API is JSON that no query reads, so every non-2xx answer of it is a failure.
+        if (fetched.Failure is not null && (fetched.ExitCode != 0 || GitHubReleases.IsApi(config.Url))) throw new FetchFailedException(fetched.Failure);
+        if (fetched.Content is null)
+        {
+            if (fetched.Failure is not null) throw new FetchFailedException(fetched.Failure);
+            return (null, null);
+        }
 
         try
         {
-            using var doc = JsonDocument.Parse(json);
+            if (listUrl is not null)
+            {
+                using var list = GitHubReleases.ParseList(fetched.Content, config.Url);
+                var published = GitHubReleases.Published(list.RootElement);
+                if (published.Count == 0)
+                    throw new FetchFailedException($"The newest {list.RootElement.GetArrayLength()} releases of {GitHubReleases.RepositoryOf(config.Url)} are all drafts or pre-releases.");
+                foreach (var release in published)
+                {
+                    if (EvaluateQuery(release, config.Pattern) is not { } found) continue;
+                    var url = withDownloadUrl && !string.IsNullOrEmpty(config.DownloadUrlQuery) ? EvaluateQuery(release, config.DownloadUrlQuery) : null;
+                    return (found, url);
+                }
+                throw new FetchFailedException(
+                    $"None of the {published.Count} newest published releases of {GitHubReleases.RepositoryOf(config.Url)} gives a value for the query {FetchFailure.OneLine(config.Pattern, 60)}.");
+            }
+
+            using var doc = JsonDocument.Parse(fetched.Content);
             var version = EvaluateQuery(doc.RootElement, config.Pattern);
+            if (version is null && fetched.Failure is not null) throw new FetchFailedException(fetched.Failure);
             string? downloadUrl = null;
-            if (!string.IsNullOrEmpty(config.DownloadUrlQuery))
+            if (withDownloadUrl && !string.IsNullOrEmpty(config.DownloadUrlQuery))
                 downloadUrl = EvaluateQuery(doc.RootElement, config.DownloadUrlQuery);
             return (version, downloadUrl);
         }
-        catch
+        catch (JsonException)
+        {
+            throw new FetchFailedException(fetched.Failure
+                ?? $"The answer from {(Uri.TryCreate(config.Url, UriKind.Absolute, out var uri) ? uri.Host : "the host")} is not JSON; it starts \"{FetchFailure.OneLine(fetched.Content, 120)}\".");
+        }
+        catch (Exception ex) when (ex is not (FetchFailedException or OperationCanceledException))
         {
             return (null, null);
         }
@@ -274,25 +301,12 @@ public sealed class JsonQueryScraper : IVersionScraper
     private record MaxVersionAccess(string Field) : IArrayAccess;
     private record FilterCondition(string Key, string Value, bool IsNegated);
 
-    private static async Task<string?> FetchJsonAsync(string url, bool noUserAgent, CancellationToken ct, IReadOnlyList<string>? headers = null)
+    private static Task<CurlFetch.Result> FetchJsonAsync(string url, bool noUserAgent, CancellationToken ct, IReadOnlyList<string>? headers = null)
     {
         // Some feeds sit behind a wall that answers an HTML error page to a
         // browser User-Agent and the JSON to curl's own.
         string[] ua = noUserAgent ? [] : ["-A", UserAgent];
 
-        var headerFile = GitHubRateLimit.NewHeaderFile();
-        using var process = CurlProcess.Start(
-            ["-L", "--silent", "--show-error", "--max-time", "25", .. GitHubRateLimit.HeaderArguments(headerFile), .. ua, .. headers ?? []], url);
-
-        var stdoutTask = process.StandardOutput.ReadToEndAsync(ct);
-        if (!await RunChildProcesses.WaitOrKillAsync(process, TimeSpan.FromSeconds(30), ct))
-        {
-            try { File.Delete(headerFile); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
-            return null;
-        }
-
-        var stdout = await stdoutTask;
-        GitHubRateLimit.ThrowIfRefused(url, headerFile, stdout);
-        return process.ExitCode == 0 && !string.IsNullOrWhiteSpace(stdout) ? stdout : null;
+        return CurlFetch.GetAsync(["-L", "--silent", "--show-error", "--max-time", "25", .. ua, .. headers ?? []], url, TimeSpan.FromSeconds(30), ct);
     }
 }

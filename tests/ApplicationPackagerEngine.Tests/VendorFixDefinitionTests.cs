@@ -322,9 +322,11 @@ public sealed class VendorFixDefinitionTests : IDisposable
         using (var server = new LoopbackFileServer(new Dictionary<string, byte[]>())) url = server.Url("download");
         var config = new VersionScraperConfig { Type = "HttpRegex", Url = url, Pattern = "(\\d+)" };
 
-        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => new HttpRegexScraper().GetLatestVersionAsync(config));
+        var ex = await Assert.ThrowsAsync<FetchFailedException>(() => new HttpRegexScraper().GetLatestVersionAsync(config));
 
-        Assert.Equal($"Failed to fetch {url} (curl exit 7).", ex.Message);
+        Assert.StartsWith("The connection to the server or the proxy failed", ex.Message);
+        Assert.Contains("host 127.0.0.1", ex.Message);
+        Assert.Contains("curl exit 7", ex.Message);
     }
 
     // Firefox ESR and Liberica JDK 21
