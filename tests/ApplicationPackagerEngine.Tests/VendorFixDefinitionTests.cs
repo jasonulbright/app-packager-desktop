@@ -11,7 +11,7 @@ namespace ApplicationPackagerEngine.Tests;
 /// <summary>
 /// Definitions whose detection, uninstall or version source a vendor change made wrong:
 /// CCleaner, CutePDF Writer, Jabra Direct, Windows Admin Center, UltraVNC, Unity Hub,
-/// LibreOffice, SMath Studio, Firefox ESR and Liberica JDK 21. Page and feed text is
+/// AxCrypt, LibreOffice, SMath Studio, Firefox ESR and Liberica JDK 21. Page and feed text is
 /// served from a loopback socket; nothing leaves the machine.
 /// </summary>
 public sealed class VendorFixDefinitionTests : IDisposable
@@ -252,56 +252,64 @@ public sealed class VendorFixDefinitionTests : IDisposable
     // Unity Hub
 
     [Theory]
-    [InlineData("version: 3.22.2\nfiles:\n  - url: 3.22.2/UnityHubSetup-3.22.2-x64.exe\n    sha512: AAAA\n    size: 1\n  - url: 3.22.2/UnityHubSetup-3.22.2-arm64.exe\n    sha512: BBBB\n    size: 1\nreleaseDate: 2026-10-02T20:18:59.543Z\n",
-        "3.22.2", "3.22.2/UnityHubSetup-3.22.2-x64.exe")]
-    [InlineData("version: 3.22.2\r\nfiles:\r\n  - url: 3.22.2/UnityHubSetup-3.22.2-x64.exe\r\n", "3.22.2", "3.22.2/UnityHubSetup-3.22.2-x64.exe")]
-    public async Task UnityHubReadsTheX64InstallerFromTheFilesListOfTheFeed(string feed, string version, string? path)
+    [InlineData("version: 4.0.2\nfiles:\n  - url: 4.0.2/UnityHubSetup-4.0.2-x64-msix-converter.exe\n    sha512: AAAA\n    size: 1\npath: 4.0.2/UnityHubSetup-4.0.2-x64-msix-converter.exe\n", "4.0.2")]
+    [InlineData("version: 4.1.0\r\nfiles:\r\n  - url: UnityHubSetup-4.1.0-x64-msix-converter.exe\r\n", "4.1.0")]
+    public async Task UnityHubReadsTheVersionLineOfTheFeed(string feed, string version)
     {
         var scraper = DefinitionFixture.Load("unityhub.json").VersionScraper;
-        using var server = new LoopbackFileServer(new Dictionary<string, byte[]> { ["hub/prod/latest.yml"] = Encoding.UTF8.GetBytes(feed) });
-        var config = new VersionScraperConfig
-        {
-            Type = scraper.Type, Url = server.Url("hub/prod/latest.yml"), Pattern = scraper.Pattern, DownloadUrlQuery = scraper.DownloadUrlQuery,
-            NotFoundMessage = scraper.NotFoundMessage
-        };
+        using var server = new LoopbackFileServer(new Dictionary<string, byte[]> { ["latest.yml"] = Encoding.UTF8.GetBytes(feed) });
+        var config = new VersionScraperConfig { Type = scraper.Type, Url = server.Url("latest.yml"), Pattern = scraper.Pattern };
 
-        var (foundVersion, url) = await new HttpRegexScraper().GetVersionAndDownloadUrlAsync(config);
-
-        Assert.Equal(version, foundVersion);
-        Assert.Equal(path, url);
-        Assert.Equal("https://public-cdn.cloud.unity3d.com/hub/prod/{version}/UnityHubSetup-{version}-x64.exe", DefinitionFixture.Load("unityhub.json").DownloadUrl);
+        Assert.Equal(version, await new HttpRegexScraper().GetLatestVersionAsync(config));
     }
 
     [Fact]
-    public async Task UnityHubNamesTheVendorFactWhenTheFeedOffersNoSetupProgram()
+    public void UnityHubPackagesTheMsixOfTheVendorAndNeverTheConverterProgram()
     {
-        var scraper = DefinitionFixture.Load("unityhub.json").VersionScraper;
-        using var server = new LoopbackFileServer(new Dictionary<string, byte[]>
-        {
-            ["latest.yml"] = "version: 4.0.2\nfiles:\n  - url: 4.0.2/UnityHubSetup-4.0.2-x64-msix-converter.exe\npath: 4.0.2/UnityHubSetup-4.0.2-x64-msix-converter.exe\n"u8.ToArray()
-        });
-        var config = new VersionScraperConfig
-        {
-            Type = scraper.Type, Url = server.Url("latest.yml"), Pattern = scraper.Pattern, NotFoundMessage = scraper.NotFoundMessage
-        };
+        var def = DefinitionFixture.Load("unityhub.json");
 
-        var ex = await Assert.ThrowsAsync<FetchFailedException>(() => new HttpRegexScraper().GetLatestVersionAsync(config));
-
-        Assert.Contains("MSIX converter", ex.Message);
+        Assert.Equal("https://public-cdn.cloud.unity3d.com/hub/prod/{version}/UnityHubSetup-{version}-x64.msix", def.DownloadUrl);
+        Assert.Equal("UnityHubSetup-{version}-x64.msix", def.InstallerFileName);
+        Assert.Equal("MSIX", def.InstallerType);
+        Assert.Equal("MSIX", def.InstallerFramework);
+        Assert.True(def.RequireValidSignature);
+        Assert.Equal("Script", def.Detection.Type);
+        Assert.Equal("none", def.ArpName);
+        Assert.Equal("No (InstallerTypeUnsupported|CustomInstall)", def.WsusSupport);
+        Assert.Null(def.UninstallCommand);
+        Assert.Null(def.VersionScraper.DownloadUrlQuery);
+        Assert.Equal(("4edbaf982bbb8d1f", "Unity Hub", "Unity Hub", "Unity Technologies"), (def.Id, def.CMName, def.AppName, def.Vendor));
+        Assert.Contains(def.StageNotes!, n => n.Contains("19043"));
+        Assert.Contains(def.StageNotes!, n => n.Contains("does not remove Unity Hub 3"));
     }
 
+    // AxCrypt
+
     [Fact]
-    public async Task AxCryptRefusesTheStageAndNamesTheReason()
+    public void AxCryptPackagesTheVendorMsixWithTheWindowsAppRuntimeFrameworkPackage()
     {
         var def = DefinitionFixture.Load("axcrypt.json");
-        var service = new StagingService(new ScraperRegistry(), new DownloadService(), new MsiInspectionService(),
-            new WrapperGeneratorService(), new ManifestService());
 
-        var result = await service.StageAsync(def, Path.Combine(Path.GetTempPath(), "apkg-axcrypt-" + Guid.NewGuid().ToString("N")));
+        Assert.Equal("MSIX", def.InstallerType);
+        Assert.Equal("https://downloader1.axcrypt.net/windows/axcrypt-3-appsetup-win_x64.msix", def.DownloadUrl);
+        Assert.Equal(("FileVersion", "MsixManifest"), (def.VersionScraper.Type, def.VersionScraper.Pattern));
+        Assert.True(def.RequireValidSignature);
+        Assert.Equal("Script", def.Detection.Type);
+        Assert.Equal(("97d112568329fa00", "AxCrypt", "AxCrypt {version}", "AxCrypt AB"), (def.Id, def.CMName, def.AppName, def.Publisher));
+        var runtime = Assert.Single(def.ExtraFiles!);
+        Assert.Equal(ExtraFileService.DependencyArchive, runtime.Kind);
+        Assert.Equal("https://aka.ms/windowsappsdk/1.7/1.7.260224002/Microsoft.WindowsAppRuntime.Redist.1.7.zip", runtime.DownloadUrl);
+        Assert.Equal("C6E2D4C7D1E73899CC666093930E09349D288AA52DA1B6357A1F4917692F8D39", runtime.Sha256);
+        Assert.True(runtime.RequireHash);
+        Assert.Equal("MSIX/win10-{folder}", runtime.ArchivePath);
+        Assert.Equal(["Microsoft.WindowsAppRuntime.1.7.msix"], Assert.IsType<string[]>(runtime.ArchiveFiles));
 
-        Assert.False(result.Success);
-        Assert.Contains("system account", result.ErrorMessage);
-        Assert.StartsWith("https://downloader1.axcrypt.net/", def.DownloadUrl);
+        var folder = Path.Combine(_dir, "axcrypt");
+        Directory.CreateDirectory(folder);
+        new WrapperGeneratorService().GenerateMsixWrappers(folder, def.InstallerFileName!, "AABB", true, null, null, ExtraFileService.Describe(def));
+        var install = File.ReadAllText(Path.Combine(folder, "install.ps1"));
+        Assert.Contains("-DependencyPackagePath $dependencies -SkipLicense", install);
+        Assert.Contains("'AMD64' { 'x64' }", install);
     }
 
     // LibreOffice

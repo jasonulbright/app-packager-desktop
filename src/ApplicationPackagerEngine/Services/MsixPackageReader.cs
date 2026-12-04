@@ -24,6 +24,12 @@ public sealed class MsixIdentity
     public string? DisplayName { get; init; }
 }
 
+/// <summary>A framework package that a manifest declares in a PackageDependency element.</summary>
+public sealed record MsixDependency(string Name, string MinVersion, string Publisher, bool Optional);
+
+/// <summary>The framework dependencies of one application package, with the architecture of that package.</summary>
+public sealed record MsixPackageDependencies(string Architecture, IReadOnlyList<MsixDependency> Dependencies);
+
 /// <summary>Signature facts read from an MSIX/APPX AppxSignature.p7x.</summary>
 public sealed class MsixSignature
 {
@@ -106,11 +112,7 @@ public sealed class MsixPackageReader
         entry ??= zip.GetEntry(BundleManifestEntry)
             ?? throw new InvalidOperationException($"{ManifestEntry} not found in MSIX: {Path.GetFileName(path)}");
 
-        XDocument doc;
-        using (var stream = entry.Open())
-        using (var reader = System.Xml.XmlReader.Create(stream, new System.Xml.XmlReaderSettings { DtdProcessing = System.Xml.DtdProcessing.Prohibit, XmlResolver = null }))
-            doc = XDocument.Load(reader);
-        var root = doc.Root ?? throw new InvalidOperationException("MSIX manifest is empty.");
+        var root = LoadManifest(entry);
 
         var identity = root.Elements().FirstOrDefault(e => e.Name.LocalName == "Identity")
             ?? throw new InvalidOperationException("MSIX manifest has no Identity element.");
@@ -139,6 +141,74 @@ public sealed class MsixPackageReader
             DisplayName = string.IsNullOrWhiteSpace(displayName) ? null : displayName
         };
     }
+
+    /// <summary>
+    /// The framework dependencies of a package, or of the application packages of a bundle whose architecture
+    /// <paramref name="wanted"/> accepts. An application package that the bundle lists but does not hold is left out and
+    /// reported to <paramref name="onMissing"/>.
+    /// </summary>
+    public IReadOnlyList<MsixPackageDependencies> ReadDependencies(string path, Func<string, bool> wanted, Action<string>? onMissing = null)
+    {
+        ValidateContainer(path);
+        using var zip = ZipFile.OpenRead(path);
+        if (zip.GetEntry(ManifestEntry) is { } own)
+        {
+            var root = LoadManifest(own);
+            var identity = root.Elements().FirstOrDefault(e => e.Name.LocalName == "Identity");
+            return [new MsixPackageDependencies((string?)identity?.Attribute("ProcessorArchitecture") ?? "", Dependencies(root))];
+        }
+
+        var bundle = LoadManifest(zip.GetEntry(BundleManifestEntry)
+            ?? throw new InvalidOperationException($"{ManifestEntry} not found in MSIX: {Path.GetFileName(path)}"));
+        var found = new List<MsixPackageDependencies>();
+        foreach (var package in bundle.Elements().FirstOrDefault(e => e.Name.LocalName == "Packages")?.Elements()
+                     .Where(p => p.Name.LocalName == "Package"
+                         && ((string?)p.Attribute("Type") ?? "application").Equals("application", StringComparison.OrdinalIgnoreCase)) ?? [])
+        {
+            var architecture = ((string?)package.Attribute("Architecture") ?? "neutral").Trim();
+            if (!wanted(architecture)) continue;
+            var name = (string?)package.Attribute("FileName") ?? "";
+            var entry = zip.GetEntry(name) ?? zip.GetEntry(Uri.EscapeDataString(name));
+            if (entry is null)
+            {
+                onMissing?.Invoke(name);
+                continue;
+            }
+            var copy = Path.Combine(Path.GetTempPath(), "apkg-bundled-" + Guid.NewGuid().ToString("N") + ".msix");
+            try
+            {
+                entry.ExtractToFile(copy);
+                ValidateContainer(copy);
+                using var inner = ZipFile.OpenRead(copy);
+                var manifest = inner.GetEntry(ManifestEntry)
+                    ?? throw new InvalidOperationException($"{ManifestEntry} not found in {name} of {Path.GetFileName(path)}.");
+                found.Add(new MsixPackageDependencies(architecture, Dependencies(LoadManifest(manifest))));
+            }
+            finally
+            {
+                try { File.Delete(copy); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            }
+        }
+        return found;
+    }
+
+    private static XElement LoadManifest(ZipArchiveEntry entry)
+    {
+        using var stream = entry.Open();
+        using var reader = System.Xml.XmlReader.Create(stream, new System.Xml.XmlReaderSettings { DtdProcessing = System.Xml.DtdProcessing.Prohibit, XmlResolver = null });
+        return XDocument.Load(reader).Root ?? throw new InvalidOperationException("MSIX manifest is empty.");
+    }
+
+    private static IReadOnlyList<MsixDependency> Dependencies(XElement root) =>
+        root.Elements().FirstOrDefault(e => e.Name.LocalName == "Dependencies")?.Elements()
+            .Where(e => e.Name.LocalName == "PackageDependency")
+            .Select(e => new MsixDependency(
+                (string?)e.Attribute("Name") ?? "",
+                (string?)e.Attribute("MinVersion") ?? "",
+                (string?)e.Attribute("Publisher") ?? "",
+                e.Attributes().Any(a => a.Name.LocalName == "Optional" && a.Value.Trim() is "true" or "1")))
+            .Where(d => d.Name.Length > 0)
+            .ToList() ?? [];
 
     /// <summary>
     /// The distinct architectures of the application packages of a bundle manifest, in document order. A package

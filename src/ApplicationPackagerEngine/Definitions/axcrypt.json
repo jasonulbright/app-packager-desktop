@@ -1,36 +1,55 @@
 {
   "Schema": 1,
   "Id": "97d112568329fa00",
-  "WsusSupport": "Yes",
+  "WsusSupport": "No (InstallerTypeUnsupported|CustomInstall)",
     "IconSource":  "Installer",
   "Vendor": "AxCrypt",
   "Application": "AxCrypt",
   "StageFolderName": "AxCrypt (x64)",
   "CMName": "AxCrypt",
+  "AppName": "AxCrypt {version}",
+  "Publisher": "AxCrypt AB",
   "Architecture": "x64",
   "VendorUrl": "https://www.axcrypt.net/",
   "Cpe": "cpe:2.3:a:axcrypt:axcrypt:*:*:*:*:*:*:*:*",
-  "ArpName": "AxCrypt*",
-  "InstallerType": "MSI",
-  "StageRefusal": "AxCrypt cannot be packaged from the vendor MSI. The MSI runs Add-AppxPackage during the install, which Windows refuses for the system account (error 1722, exit 1603), so a deployment of it fails.",
-  "InstallerFramework": "NativeMSI",
+  "ArpName": "none",
+  "InstallerType": "MSIX",
+  "InstallerFramework": "MSIX",
   "Acquisition": {},
   "VersionScraper": {
     "Type": "FileVersion",
-    "Url": "https://downloader1.axcrypt.net/windows/axcrypt-3-appsetup-win_x64.msi",
-    "Pattern": "MsiProductVersion"
+    "Url": "https://downloader1.axcrypt.net/windows/axcrypt-3-appsetup-win_x64.msix",
+    "Pattern": "MsixManifest"
   },
-  "DownloadUrl": "https://downloader1.axcrypt.net/windows/axcrypt-3-appsetup-win_x64.msi",
-  "InstallerFileName": "axcrypt-3-appsetup-win_x64.msi",
-  "InstallArgs": "/qn /norestart",
-  "UninstallArgs": "/x {ProductCode} /qn /norestart",
+  "DownloadUrl": "https://downloader1.axcrypt.net/windows/axcrypt-3-appsetup-win_x64.msix",
+  "InstallerFileName": "axcrypt-3-appsetup-win_x64.msix",
+  "RequireValidSignature": true,
+  "InstallArgs": "",
+  "UninstallArgs": "",
+  "ExtraFiles": [
+    {
+      "Kind": "DependencyArchive",
+      "DownloadUrl": "https://aka.ms/windowsappsdk/1.7/1.7.260224002/Microsoft.WindowsAppRuntime.Redist.1.7.zip",
+      "FileName": "Microsoft.WindowsAppRuntime.Redist.1.7.zip",
+      "Sha256": "C6E2D4C7D1E73899CC666093930E09349D288AA52DA1B6357A1F4917692F8D39",
+      "RequireHash": true,
+      "ArchiveFolders": [
+        "x64"
+      ],
+      "ArchivePath": "MSIX/win10-{folder}",
+      "ArchiveFiles": [
+        "Microsoft.WindowsAppRuntime.1.7.msix"
+      ]
+    }
+  ],
+  "StageNotes": [
+    "AxCrypt needs Windows 10 version 1809 (build 17763) or later.",
+    "AxCrypt needs the Windows App Runtime 1.7. The package carries that framework package and provisions it with AxCrypt.",
+    "The uninstall removes AxCrypt and leaves the Windows App Runtime on the device.",
+    "The stage downloads the Windows App Runtime redistributable archive (310 MB) and keeps one file of it."
+  ],
   "Detection": {
-    "Type": "RegistryKeyValue",
-    "RegistryHive": "HKLM",
-    "RegistryKeyTemplate": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\{ProductCode}",
-    "ValueName": "DisplayVersion",
-    "PropertyType": "Version",
-    "Operator": "GreaterEquals",
+    "Type": "Script",
     "Is64Bit": true
   },
   "RunningProcess": [

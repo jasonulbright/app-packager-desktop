@@ -326,10 +326,12 @@
       "Vendor": "AxCrypt",
       "App": "AxCrypt",
       "CMName": "AxCrypt",
-      "StageKind": "installer",
-      "StageNames": [],
+      "StageKind": "template",
+      "StageNames": [
+        "AxCrypt {version}"
+      ],
       "StageExpressions": [
-        "\"AxCrypt $productVersionRaw\""
+        "\"AxCrypt $version\""
       ]
     },
     {

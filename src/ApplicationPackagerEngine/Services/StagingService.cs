@@ -376,9 +376,6 @@ public sealed class StagingService
         if (VendorImport.DefinitionUnblock.StoredRefusal(def) is { } storedRefusal)
             return new StagingResult { Success = false, ErrorMessage = storedRefusal };
 
-        if (!string.IsNullOrWhiteSpace(def.StageRefusal))
-            return new StagingResult { Success = false, ErrorMessage = def.StageRefusal };
-
         if (FlowConflict(def) is { } conflict)
             return new StagingResult { Success = false, ErrorMessage = conflict };
 
@@ -845,6 +842,9 @@ public sealed class StagingService
                     (url, path, token) => _downloadService.DownloadAsync(url, path, onProgress: onProgress, ct: token, headers: def.VersionScraper.RequestHeaders),
                     onProgress, (path, hash) => finalizer.RecordVerifiedPayload(path, hash), ct);
             }
+            // A bootstrapper of the vendor installs the package and what the package needs.
+            if (msixPackage is { Provisioned: true } && ExtraFileService.Describe(def).Bootstrapper is null)
+                MsixDependencyGuard.Check(installerPath, contentPath, def.Architecture, onProgress);
             foreach (var note in def.StageNotes ?? [])
                 onProgress?.Invoke($"Note: {note}");
             var sideFileNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);

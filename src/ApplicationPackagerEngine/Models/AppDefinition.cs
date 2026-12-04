@@ -36,9 +36,6 @@ public sealed class AppDefinition
     /// <summary>The vendor folder on the content share, where it is not the publisher: the definitions of one vendor share one folder.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? VendorFolder { get; set; }
-    /// <summary>Why the vendor installer cannot be packaged. Set, the stage stops with this text before any download.</summary>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public string? StageRefusal { get; set; }
     /// <summary>Publishers that earlier releases of this definition published under. Supersedence finds their applications too.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string[]? EarlierPublishers { get; set; }
@@ -567,6 +564,7 @@ public sealed class SideFileConfig
 /// One file downloaded beside an MSIX package: its license, or a ZIP of its dependency packages.
 /// A dependency ZIP holds one folder per processor architecture; the stage extracts the packages
 /// of the folders in <see cref="ArchiveFolders"/> to Dependencies\&lt;folder&gt; and drops the ZIP.
+/// <see cref="ArchivePath"/> and <see cref="ArchiveFiles"/> take named packages from a deeper folder.
 /// </summary>
 public sealed class ExtraFileConfig
 {
@@ -605,6 +603,17 @@ public sealed class ExtraFileConfig
 
     /// <summary>DependencyArchive only: the architecture folders of the ZIP to extract, for example x64 and arm64.</summary>
     public string[]? ArchiveFolders { get; set; }
+
+    /// <summary>
+    /// DependencyArchive only: the folder of the ZIP that holds the packages of one architecture, with '/' between the
+    /// parts. {folder} is the entry of <see cref="ArchiveFolders"/>. Empty: the top-level folder of that name.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ArchivePath { get; set; }
+
+    /// <summary>DependencyArchive only: the package files to take from that folder. Empty: every .appx and .msix file in it.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string[]? ArchiveFiles { get; set; }
 }
 
 /// <summary>Where a target keeps the secret it generated.</summary>

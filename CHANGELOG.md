@@ -41,8 +41,9 @@
 - Pick the newest Opera and Krita releases.
 - Read the CodeMeter version from the installer and keep four Corretto 8 parts.
 - Download Microsoft ODBC Driver 18 from the current link and refuse another version.
-- Check AxCrypt again, and stop its stage because the vendor MSI fails.
-- Say why Unity Hub has no setup program to package.
+- Package AxCrypt from the vendor MSIX, together with Windows App Runtime 1.7.
+- Package Unity Hub from the vendor MSIX, with script detection.
+- Stop a stage when an MSIX package lacks a framework package it needs.
 - Detect FreeCAD through the uninstall key that its installer writes.
 - Publish all Tableau products as Salesforce, with one content share folder.
 - Supersede Tableau applications published under the earlier publisher.

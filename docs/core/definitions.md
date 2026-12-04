@@ -96,10 +96,10 @@ The `Detection` field decides when ConfigMgr, Intune or WSUS counts the applicat
 
 | Type | Checks | Definitions | Example |
 |---|---|---|---|
-| `RegistryKeyValue` | A value under a registry key, compared with the version. | 216 | `7zip.json` |
-| `File` | The version of a file, or that the file exists. | 83 | `notepadplusplus.json` |
+| `RegistryKeyValue` | A value under a registry key, compared with the version. | 215 | `7zip.json` |
+| `File` | The version of a file, or that the file exists. | 82 | `notepadplusplus.json` |
 | `RegistryKey` | That a registry key exists. | 10 | `corretto-jdk8-x64.json` |
-| `Script` | That a script writes text to the output stream. | 9 | `tableaudesktop.json` |
+| `Script` | That a script writes text to the output stream. | 11 | `tableaudesktop.json` |
 | `Compound` | Several clauses that you join with `And` or `Or`. | 4 | `nomachine.json` |
 | `ArpEntry` | An Add/Remove Programs entry. The stage turns it into a script. | 5 | `aspnethostingbundle10.json` |
 
@@ -110,13 +110,13 @@ These counts come from the 327 files.
 | Item | Count |
 |---|---|
 | Vendors | 200 |
-| `InstallerType` | `EXE` 158, `MSI` 157, `ODT` 6, `MSIX` 5, `ZIP` 1 |
-| `InstallerFramework` | `NativeMSI` 157, `InnoSetup` 56, `NSIS` 39, `WixBurn` 25, `Unknown` 13, `NativeEXE` 11, `InstallShield` 9, `ODT` 6, `MSIX` 5, `Squirrel` 3, `ZIP` 2, `AdvancedInstaller` 1 |
+| `InstallerType` | `EXE` 157, `MSI` 156, `MSIX` 7, `ODT` 6, `ZIP` 1 |
+| `InstallerFramework` | `NativeMSI` 156, `InnoSetup` 56, `NSIS` 38, `WixBurn` 25, `Unknown` 13, `NativeEXE` 11, `InstallShield` 9, `MSIX` 7, `ODT` 6, `Squirrel` 3, `ZIP` 2, `AdvancedInstaller` 1 |
 | `Architecture` | `x64` 306, `x86` 20, `ARM64` 1 |
 | `InstallContext` `User` | 12 (the other definitions use the default `Machine`) |
-| `ArpName` pattern / `none` | 301 / 26 |
+| `ArpName` pattern / `none` | 299 / 28 |
 | `Cpe` | 302 |
-| `WsusSupport` `Yes` / `No (...)` | 258 / 69 |
+| `WsusSupport` `Yes` / `No (...)` | 256 / 71 |
 | `IconSource` | `Installer` 242, `None` 35, `External` 37. 13 definitions declare no value, which counts as `None`. |
 | `InstallerSettings` | 14 |
 

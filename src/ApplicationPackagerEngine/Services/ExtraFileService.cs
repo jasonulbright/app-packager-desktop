@@ -28,6 +28,9 @@ public static class ExtraFileService
     public const string DependencyArchive = "DependencyArchive";
     public const string Bootstrapper = "Bootstrapper";
 
+    /// <summary>The word in <see cref="ExtraFileConfig.ArchivePath"/> that stands for the architecture folder.</summary>
+    public const string FolderToken = "{folder}";
+
     /// <summary>The word in an argument of a bootstrapper that stands for the full path of the package.</summary>
     public const string PackagePathToken = "{PackagePath}";
 
@@ -83,6 +86,17 @@ public static class ExtraFileService
                     throw new InvalidOperationException($"{def.Application}: the dependency archive {file.FileName} names no architecture folder.");
                 if (file.ArchiveFolders.Any(f => !Regex.IsMatch(f ?? "", "^[A-Za-z0-9]+$")))
                     throw new InvalidOperationException($"{def.Application}: an architecture folder of {file.FileName} is not letters and digits.");
+                if (!string.IsNullOrEmpty(file.ArchivePath))
+                {
+                    var parts = file.ArchivePath.Replace(FolderToken, "x64", StringComparison.Ordinal).Split('/');
+                    if (parts.Any(p => !Regex.IsMatch(p, @"^[A-Za-z0-9._-]+$") || p.Trim('.').Length == 0))
+                        throw new InvalidOperationException($"{def.Application}: the folder path '{file.ArchivePath}' of {file.FileName} is not folder names with '/' between them.");
+                    if (file.ArchiveFolders.Length > 1 && !file.ArchivePath.Contains(FolderToken, StringComparison.Ordinal))
+                        throw new InvalidOperationException($"{def.Application}: the folder path of {file.FileName} does not name {FolderToken}, so every architecture would take the same files.");
+                }
+                if (file.ArchiveFiles is { } wanted && (wanted.Length == 0 || wanted.Any(n => string.IsNullOrWhiteSpace(n)
+                        || n.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || !PackageExtensions.Contains(Path.GetExtension(n), StringComparer.OrdinalIgnoreCase))))
+                    throw new InvalidOperationException($"{def.Application}: the files of {file.FileName} are not .appx or .msix file names.");
             }
         }
     }
@@ -128,11 +142,14 @@ public static class ExtraFileService
     }
 
     /// <summary>
-    /// Extracts the dependency packages of each folder to destination\&lt;folder&gt;. Only .appx and .msix entries of the named
-    /// folders are taken. A folder without a package, and an entry that would land outside the destination, refuse the stage.
+    /// Extracts the dependency packages of each folder to destination\&lt;folder&gt;. Only .appx and .msix entries directly in
+    /// the folder of the ZIP are taken: the folder of that name, or <paramref name="archivePath"/> with {folder} replaced.
+    /// With <paramref name="fileNames"/>, only those files are taken and each of them must be there. A folder without a
+    /// package, and an entry that would land outside the destination, refuse the stage.
     /// Returns the relative paths (folder\file) that were written.
     /// </summary>
-    public static IReadOnlyList<string> ExtractDependencies(string zipPath, IEnumerable<string> folders, string destination)
+    public static IReadOnlyList<string> ExtractDependencies(string zipPath, IEnumerable<string> folders, string destination,
+        string? archivePath = null, IReadOnlyList<string>? fileNames = null)
     {
         var written = new List<string>();
         var root = Path.GetFullPath(destination).TrimEnd('\\') + "\\";
@@ -140,14 +157,18 @@ public static class ExtraFileService
         foreach (var folder in folders)
         {
             var count = 0;
+            var source = string.IsNullOrEmpty(archivePath) ? folder : archivePath.Replace(FolderToken, folder, StringComparison.Ordinal);
+            var prefix = source + "/";
+            var taken = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var entry in zip.Entries)
             {
                 var name = entry.FullName.Replace('\\', '/');
-                var slash = name.IndexOf('/');
-                if (slash <= 0 || !name[..slash].Equals(folder, StringComparison.OrdinalIgnoreCase)) continue;
-                var rest = name[(slash + 1)..];
+                if (!name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) continue;
+                var rest = name[prefix.Length..];
                 if (rest.Length == 0 || rest.Contains('/')) continue;
                 if (!PackageExtensions.Contains(Path.GetExtension(rest), StringComparer.OrdinalIgnoreCase)) continue;
+                if (fileNames is { Count: > 0 } && !fileNames.Contains(rest, StringComparer.OrdinalIgnoreCase)) continue;
+                taken.Add(rest);
                 var target = Path.GetFullPath(Path.Combine(destination, folder, rest));
                 if (!target.StartsWith(root, StringComparison.OrdinalIgnoreCase))
                     throw new InvalidOperationException($"A dependency entry extracts outside the stage folder: {entry.FullName}");
@@ -156,8 +177,11 @@ public static class ExtraFileService
                 written.Add($"{folder}\\{rest}");
                 count++;
             }
+            var missing = fileNames?.Where(n => !taken.Contains(n)).ToList() ?? [];
+            if (missing.Count > 0)
+                throw new InvalidOperationException($"The dependency archive {Path.GetFileName(zipPath)} holds no {string.Join(", ", missing)} in the folder {source}.");
             if (count == 0)
-                throw new InvalidOperationException($"The dependency archive {Path.GetFileName(zipPath)} holds no package in the folder {folder}.");
+                throw new InvalidOperationException($"The dependency archive {Path.GetFileName(zipPath)} holds no package in the folder {source}.");
         }
         return written;
     }
@@ -204,7 +228,8 @@ public static class ExtraFileService
             {
                 try
                 {
-                    var written = ExtractDependencies(path, file.ArchiveFolders!, Path.Combine(contentPath, MsixExtras.DependenciesFolder));
+                    var written = ExtractDependencies(path, file.ArchiveFolders!, Path.Combine(contentPath, MsixExtras.DependenciesFolder),
+                        file.ArchivePath, file.ArchiveFiles);
                     foreach (var item in written) onProgress?.Invoke($"Dependency staged: {item}");
                 }
                 finally
