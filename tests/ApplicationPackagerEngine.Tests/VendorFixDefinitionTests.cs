@@ -355,7 +355,7 @@ public sealed class VendorFixDefinitionTests : IDisposable
     }
 
     [Fact]
-    public async Task LibericaJdk21KeepsTheBuildSuffixAsTheVendorPrintsIt()
+    public async Task LibericaJdk21RecordsTheProductVersionOfItsWindowsInstaller()
     {
         var def = DefinitionFixture.Load("liberica-jdk21.json");
         var feed = "[{\"filename\":\"bellsoft-jdk21.0.12+10-windows-amd64.msi\",\"downloadUrl\":\"https://example.invalid/a.msi\",\"version\":\"21.0.12+10\"}," +
@@ -364,16 +364,16 @@ public sealed class VendorFixDefinitionTests : IDisposable
         var config = new VersionScraperConfig
         {
             Type = def.VersionScraper.Type, Url = server.Url("releases"), Pattern = def.VersionScraper.Pattern,
-            DownloadUrlQuery = def.VersionScraper.DownloadUrlQuery
+            DownloadUrlQuery = def.VersionScraper.DownloadUrlQuery, VersionTransform = def.VersionScraper.VersionTransform
         };
 
         var (raw, display) = await new ScraperRegistry().GetLatestVersionWithTransformAsync(config);
 
         Assert.Equal("21.0.12.1+1", raw);
-        Assert.Equal("21.0.12.1+1", display);
+        Assert.Equal("21.0.12.10001", display);
         Assert.Null(def.DisplayVersionOverride);
-        Assert.Equal("21.0.12.1+1", ApplicationPackagerUI.Services.PackagerExecutionService.VersionLine(display + "\r\n"));
-        Assert.Equal(0, VersionCompare.Compare("21.0.12.1.1", display));
+        Assert.Equal("21.0.12.10001", ApplicationPackagerUI.Services.PackagerExecutionService.VersionLine(display + "\r\n"));
+        Assert.Equal(0, VersionCompare.Compare("21.0.12.1+1", display));
     }
 
     // WSUS

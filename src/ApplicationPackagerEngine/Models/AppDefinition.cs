@@ -372,6 +372,7 @@ public sealed class VersionScraperConfig
     /// Optional post-capture version transform. Applied after regex extraction.
     /// Supported transforms (chain with |):
     ///   insert_dot:N  — insert dot at position N ("2600" → "26.00")
+    ///   jdk_msi_version — a JDK release as its Windows installer writes it ("21.0.13+10" to "21.0.13.10")
     ///   replace:X:Y   — replace X with Y ("4_31" → "4.31")
     ///   strip_prefix:X — remove leading X ("v1.2.3" → "1.2.3")
     /// </summary>

@@ -734,6 +734,7 @@ public sealed class StagingService
                 // A mode-applied detection already comes from the installer's own branch.
                 ArpDetectionKeyAssertion.CheckStage(detection, def.Detection, installerPath, installArgs, onProgress);
             }
+            detection = DetectionVersionGuard.Apply(detection, isMsiPayload ? productCode : null, isMsiPayload ? productVersion : null, onProgress);
 
             onProgress?.Invoke("Generating install/uninstall wrappers...");
             finalizer.PrepareStageRoot(contentPath);
@@ -1110,7 +1111,8 @@ public sealed class StagingService
         var installArgs = variantTokens.Apply(variant.InstallArgs) ?? "";
         var uninstallArgs = variantTokens.Apply(variant.UninstallArgs) ?? "";
         var uninstallCommand = variantTokens.Apply(variant.UninstallCommand);
-        var detection = BuildDetection(variantDefinition, null, displayVersion, rawVersion, tokens: variantTokens);
+        var detection = DetectionVersionGuard.Apply(
+            BuildDetection(variantDefinition, null, displayVersion, rawVersion, tokens: variantTokens), null, null, onProgress);
 
         RemoveOptionalVariantFiles(variantPath, new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
@@ -1804,7 +1806,9 @@ public sealed class StagingService
             finalizer.PrepareStageRoot(contentPath);
             finalizer.Wrappers(_wrapperService).GenerateBootstrapperLayoutWrappers(contentPath, layout);
 
-            var detection = BuildDetection(def, msiProps.ProductCode, msiProps.ProductVersion, msiProps.ProductVersion);
+            var detection = DetectionVersionGuard.Apply(
+                BuildDetection(def, msiProps.ProductCode, msiProps.ProductVersion, msiProps.ProductVersion),
+                msiProps.ProductCode, msiProps.ProductVersion, onProgress);
 
             var manifestPath = Path.Combine(contentPath, "stage-manifest.json");
             var manifest = new StageManifest
@@ -2058,8 +2062,9 @@ public sealed class StagingService
             if (string.IsNullOrEmpty(version))
                 return new StagingResult { Success = false, ErrorMessage = "Could not determine latest version" };
 
-            // CdnCab scraper strips "16.0." prefix — restore it for ODT
+            // A version that was typed or recorded without the "16.0." prefix of Office gets it back.
             var fullVersion = version.Contains('.') && !version.StartsWith("16.") ? $"16.0.{version}" : version;
+            version = fullVersion;
 
             onProgress?.Invoke($"Version: {version}");
 
@@ -2147,7 +2152,7 @@ public sealed class StagingService
             await File.WriteAllTextAsync(Path.Combine(contentPath, "uninstall.bat"), uninstallBat, System.Text.Encoding.ASCII, ct);
             onProgress?.Invoke("Generated install/uninstall wrappers.");
 
-            var detection = BuildDetection(def, null, version);
+            var detection = DetectionVersionGuard.Apply(BuildDetection(def, null, version), null, version, onProgress, payloadOwnsFiles: true);
             var manifestPath = Path.Combine(contentPath, "stage-manifest.json");
             var publisher = def.Vendor;
             var manifest = new StageManifest

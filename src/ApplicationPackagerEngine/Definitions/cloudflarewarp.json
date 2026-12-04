@@ -18,7 +18,8 @@
   "VersionScraper": {
     "Type": "HttpRegex",
     "Url": "https://downloads.cloudflareclient.com/v1/download/windows/ga",
-    "Pattern": "REDIR:/windows/version/(\\d+(?:\\.\\d+)+)"
+    "Pattern": "REDIR:/windows/version/(\\d+(?:\\.\\d+)+)",
+    "VersionTransform": "regex_replace:^20(\\d\\d)\\.:$1."
   },
   "DownloadUrl": "https://downloads.cloudflareclient.com/v1/download/windows/version/{version}",
   "InstallerFileName": "Cloudflare_WARP_{version}.msi",

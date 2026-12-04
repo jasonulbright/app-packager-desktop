@@ -19,6 +19,12 @@
 - Send an honest User-Agent and no-cache headers to the GitHub API.
 - Name the status, host, proxy and curl error when a version check fails.
 - Show the reason of a failed Check latest in the status tooltip.
+- Keep 16.0 in Microsoft 365 Apps, Project and Visio versions and detection.
+- Record the MSI version for Temurin, Liberica 21, Aspera Connect and Cloudflare WARP.
+- Read the full Agent Ransack version from the MSI in the vendor archive.
+- Compare the installer ProductVersion for Synology Drive, Zoom, OpenVPN and grepWin.
+- Correct or refuse a Version detection rule that the payload can never meet.
+- Compare versions that earlier releases recorded in a shorter form.
 
 ## [2026.1202.69] - 2026-12-02
 

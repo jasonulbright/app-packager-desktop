@@ -16,9 +16,9 @@
   "InstallerFramework": "NativeMSI",
   "Acquisition": {},
   "VersionScraper": {
-    "Type": "ChainedHttpRegex",
+    "Type": "FileVersion",
     "Url": "https://www.mythicsoft.com/agentransack/download/",
-    "Pattern": "CHAINED",
+    "Pattern": "ZipMsiProductVersion",
     "DownloadUrlQuery": "CHAINED",
     "Hops": [
       {
