@@ -5,9 +5,9 @@ namespace ApplicationPackagerEngine.Tests;
 
 /// <summary>
 /// The embedded ConfigMgr version lookup runs in Windows PowerShell against a stand-in
-/// Get-CMApplication and a file-system drive named for the site: the exact title wins,
-/// then "&lt;CMName&gt;*" filtered to release details after CMName, and among several the
-/// highest version, a bare number padded to N.0.
+/// Get-CMApplication and a file-system drive named for the site: the exact title and the
+/// titles that add release details to CMName compete by version, read by number; at the same
+/// version the exact title wins.
 /// </summary>
 public sealed class ConfigMgrNameLookupTests : IDisposable
 {
@@ -153,9 +153,31 @@ public sealed class ConfigMgrNameLookupTests : IDisposable
     public void ReleaseDetailsAfterCMNameStillMatch() =>
         Assert.Equal("FOUND|Git 2.47.1 (x64)|2.47.1|1", Lookup("Git", ("Git 2.47.1 (x64)", "2.47.1"), ("Git Extensions 4.3", "4.3")));
 
+    [Theory]
+    [InlineData("3.7.9", "3.7.9")]
+    [InlineData("3.8", "3.7.9")]
+    public void TheExactTitleWinsAtTheSameOrAHigherVersion(string named, string titled) =>
+        Assert.Equal($"FOUND|Audacity|{named}|2", Lookup("Audacity", ("Audacity", named), ($"Audacity - {titled}", titled)));
+
     [Fact]
-    public void TheExactTitleWins() =>
-        Assert.Equal("FOUND|Audacity|3.7.1|1", Lookup("Audacity", ("Audacity", "3.7.1"), ("Audacity - 3.7.9", "3.7.9")));
+    public void ANewerVersionedTitleIsNotHiddenByTheExactTitle() =>
+        Assert.Equal("FOUND|Python 3.15.2 (64-bit)|3.15.2|3|tier=name; chose 'Python 3.15.2 (64-bit)'; other matches: Python; Python 3.9.13 (64-bit)",
+            Lookup("Python", ("Python", "3.7.4"), ("Python 3.9.13 (64-bit)", "3.9.13"), ("Python 3.15.2 (64-bit)", "3.15.2")));
+
+    [Fact]
+    public void ATitleWithAnotherWordDoesNotCompeteWithTheExactTitle() =>
+        Assert.Equal("FOUND|PowerShell 7|7.5.0|1", Lookup("PowerShell 7", ("PowerShell 7", "7.5.0"), ("PowerShell 7 (Devolutions)", "7.6.2")));
+
+    [Theory]
+    [InlineData("3.7.4", "3.9.13", "3.15.2", "3.15.2")]
+    [InlineData("3.15.2", "3.7.4", "3.9.13", "3.15.2")]
+    [InlineData("3.7.4", "3.9.13", "3.15.2-x64", "3.15.2-x64")]
+    [InlineData("3.7.4", "3.9.13", "3.15.2.0.1", "3.15.2.0.1")]
+    [InlineData("3.15", "3.15.0.1", "3.7.4.9", "3.15.0.1")]
+    [InlineData("3.7.4", "3.9.13esr", "3.15.2+7", "3.15.2+7")]
+    [InlineData("v3.7.4", "v3.9.13", "v3.15.2", "v3.15.2")]
+    public void TheNewestVersionIsReadByNumber(string a, string b, string c, string newest) =>
+        Assert.Equal(newest, Lookup("Python", ("Python (x64) a", a), ("Python (x64) b", b), ("Python (x64) c", c)).Split('|')[2]);
 
     [Fact]
     public void TheHighestVersionWinsAndABareNumberIsPadded() =>

@@ -8,6 +8,7 @@ public sealed class DeploymentObjectRow(DeployableObject obj)
     public DeployableObject Object { get; } = obj;
     public string Name => Object.Name;
     public string Version => Object.Type == DeploymentObjectType.SoftwareUpdateGroup ? DeploymentText.Count(Object.UpdateCount, "update") : Object.Version;
+    public Services.VersionSortKey VersionOrder => new(Version);
     public string Id => Object.Id;
     public string Packaged => Object.PackagedByProduct ? "Yes" : "\u2014";
 

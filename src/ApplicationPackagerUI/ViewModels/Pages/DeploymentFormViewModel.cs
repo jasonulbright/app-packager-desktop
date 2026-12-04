@@ -472,7 +472,7 @@ public sealed partial class DeploymentFormViewModel : DeploymentTabViewModel
         var selectedId = SelectedObject?.Object.Id;
         var text = ObjectFilter.Trim();
         var wanted = _objects.Where(o => text.Length == 0 || Contains(o.Name, text) || Contains(o.Id, text) || Contains(o.Version, text))
-            .OrderBy(o => o.Name, StringComparer.OrdinalIgnoreCase).ThenBy(o => o.Version, StringComparer.OrdinalIgnoreCase).ToList();
+            .OrderBy(o => o.Name, StringComparer.OrdinalIgnoreCase).ThenBy(o => o.Version, ApplicationPackagerUI.Services.VersionOrder.Instance).ToList();
         var keep = Objects.Where(r => wanted.Contains(r.Object)).ToDictionary(r => r.Object);
         Replace(Objects, wanted.Select(o => keep.TryGetValue(o, out var row) ? row : new DeploymentObjectRow(o)).ToList());
         if (SelectedObject is not null && !Objects.Contains(SelectedObject))

@@ -35,6 +35,11 @@ public static class WsusApiProbe
         return new WsusApiStatus(false, "", "", NotInstalledMessage);
     }
 
+    /// <summary>Assembly cache folders ("v4.0_10.0.1.2__token") by the assembly version in the name, newest first.</summary>
+    internal static IEnumerable<string> NewestFirst(IEnumerable<string> folders) =>
+        folders.OrderByDescending(f => VersionCompare.Comparable(Path.GetFileName(f).Split("__")[0].Split('_')[^1]))
+            .ThenByDescending(f => f, StringComparer.OrdinalIgnoreCase);
+
     /// <summary>The assembly cache folders first, then %ProgramW6432%\Update Services\Api.</summary>
     public static IEnumerable<string> Candidates()
     {
@@ -48,7 +53,7 @@ public static class WsusApiProbe
             string[] versions;
             try { versions = Directory.Exists(cache) ? Directory.GetDirectories(cache) : []; }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { versions = []; }
-            foreach (var folder in versions.OrderByDescending(f => f, StringComparer.OrdinalIgnoreCase))
+            foreach (var folder in NewestFirst(versions))
                 yield return Path.Combine(folder, AssemblyFileName);
         }
         var programFiles = Environment.GetEnvironmentVariable("ProgramW6432");

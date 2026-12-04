@@ -20,6 +20,7 @@
 - Name the status, host, proxy and curl error when a version check fails.
 - Show the reason of a failed Check latest in the status tooltip.
 - Publish to ConfigMgr when the console saved one site twice.
+- Show the newest ConfigMgr version and sort version columns by number.
 
 ## [2026.1202.69] - 2026-12-02
 

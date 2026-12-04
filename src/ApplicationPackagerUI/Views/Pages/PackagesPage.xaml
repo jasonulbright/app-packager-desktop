@@ -352,9 +352,9 @@
                 <DataGridTextColumn Header="Vendor" Binding="{Binding Vendor}" Width="328*" MinWidth="100" IsReadOnly="True" ElementStyle="{StaticResource TrimCell}" />
                 <DataGridTextColumn x:Name="ColSource" Header="Source" Binding="{Binding SourceLabel}" Width="170" MinWidth="90" IsReadOnly="True" ElementStyle="{StaticResource TrimCell}"
                                     Visibility="Collapsed" />
-                <DataGridTextColumn Header="ConfigMgr version" Binding="{Binding CurrentVersion, Converter={StaticResource Cell}, ConverterParameter=Dash}" SortMemberPath="CurrentVersion"
+                <DataGridTextColumn Header="ConfigMgr version" Binding="{Binding CurrentVersion, Converter={StaticResource Cell}, ConverterParameter=Dash}" SortMemberPath="CurrentVersionOrder"
                                     Width="208*" MinWidth="140" IsReadOnly="True" ElementStyle="{StaticResource TrimCell}" />
-                <DataGridTextColumn Header="Latest version" Binding="{Binding LatestVersion, Converter={StaticResource Cell}, ConverterParameter=Dash}" SortMemberPath="LatestVersion"
+                <DataGridTextColumn Header="Latest version" Binding="{Binding LatestVersion, Converter={StaticResource Cell}, ConverterParameter=Dash}" SortMemberPath="LatestVersionOrder"
                                     Width="169*" MinWidth="116" IsReadOnly="True" ElementStyle="{StaticResource TrimCell}" />
 
                 <DataGridTemplateColumn Header="Status" Width="313*" MinWidth="170" SortMemberPath="Status" IsReadOnly="True">
