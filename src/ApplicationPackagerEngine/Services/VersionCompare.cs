@@ -9,7 +9,7 @@ namespace ApplicationPackagerEngine.Services;
 /// as "31" reads as 31.0. Every part B carries is compared and a part A lacks counts as
 /// zero, so "8.9.8.1" after "8.9.8" is an update. Parts A carries beyond B are not
 /// compared: an MSI that appends an internal build number ("26.2.2.2") equals the
-/// vendor's "26.2.2".
+/// vendor's "26.2.2". Earlier forms of a version (<see cref="EarlierVersionForms"/>) are put in the form of the other side first.
 /// </summary>
 public static partial class VersionCompare
 {
@@ -45,6 +45,7 @@ public static partial class VersionCompare
 
     private static int Compare(string? a, string? b, bool strict)
     {
+        (a, b) = EarlierVersionForms.Align(a, b);
         if (!Version.TryParse(Normalize(a), out var va) || !Version.TryParse(Normalize(b), out var vb)) return 0;
 
         var count = strict ? 4 : vb.Revision >= 0 ? 4 : vb.Build >= 0 ? 3 : 2;

@@ -4,6 +4,7 @@
   "WsusSupport": "Yes",
     "IconSource":  "None",
   "Vendor": "Microsoft",
+  "VendorFolder": "Microsoft",
   "Application": "Azure PowerShell (Az module, x64)",
   "StageFolderName": "Azure PowerShell (x64)",
   "CMName": "Azure PowerShell",

@@ -4,6 +4,7 @@
     "WsusSupport":  "Yes",
     "IconSource":  "External",
     "Vendor":  "Microsoft",
+    "VendorFolder": "Microsoft",
     "Application":  "Microsoft OLE DB Driver 19 for SQL Server (x64)",
     "StageFolderName":  "Microsoft OLE DB Driver 19 (x64)",
     "CMName":  "Microsoft OLE DB Driver 19 for SQL Server",

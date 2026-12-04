@@ -12,6 +12,7 @@ namespace ApplicationPackagerEngine.Scrapers;
 ///   "FileVersion"       — FileVersionInfo.FileVersion (EXE)
 ///   "ProductVersion"    — FileVersionInfo.ProductVersion (EXE/bootstrapper)
 ///   "MsiProductVersion" — MSI ProductVersion property via COM
+///   "ZipMsiProductVersion" — the same property of the one MSI inside a ZIP
 ///
 /// Downloaded files are cached in the per-user data folder, under
 /// AppDataPaths.Root\FileVersionCache (APP_PACKAGER_DATA_ROOT moves it), so that
@@ -123,6 +124,7 @@ public sealed class FileVersionScraper : IVersionScraper
             "FILEVERSION" => ReadExeVersion(cachedPath, useFileVersion: true),
             "PRODUCTVERSION" => ReadExeVersion(cachedPath, useFileVersion: false),
             "MSIPRODUCTVERSION" => ReadMsiVersion(cachedPath),
+            "ZIPMSIPRODUCTVERSION" => ReadZippedMsiVersion(cachedPath),
             "MSIXMANIFEST" => ReadMsixManifestVersion(cachedPath),
             _ => ReadExeVersion(cachedPath, useFileVersion: false)
         };
@@ -181,8 +183,14 @@ public sealed class FileVersionScraper : IVersionScraper
         if (string.IsNullOrWhiteSpace(version) && info.FileMajorPart > 0)
             version = $"{info.FileMajorPart}.{info.FileMinorPart}.{info.FileBuildPart}";
 
-        return version ?? "";
+        return DottedVersion(version ?? "");
     }
+
+    /// <summary>A version resource written with commas ("12, 3, 5143, 0") as the dotted version; other text as it is.</summary>
+    public static string DottedVersion(string version) =>
+        System.Text.RegularExpressions.Regex.IsMatch(version.Trim(), @"^\d+(\s*,\s*\d+)+$")
+            ? System.Text.RegularExpressions.Regex.Replace(version.Trim(), @"\s*,\s*", ".")
+            : version;
 
     /// <summary>
     /// The four fixed-block version parts as a dotted string. An unset block
@@ -214,6 +222,30 @@ public sealed class FileVersionScraper : IVersionScraper
         catch
         {
             return "";
+        }
+    }
+
+    /// <summary>The ProductVersion of the one MSI inside a ZIP; empty when the ZIP holds none or more than one.</summary>
+    private static string ReadZippedMsiVersion(string zipPath)
+    {
+        var copy = $"{zipPath}.{Guid.NewGuid():N}.msi";
+        try
+        {
+            using (var zip = ZipFile.OpenRead(zipPath))
+            {
+                var entries = zip.Entries.Where(e => e.Name.EndsWith(".msi", StringComparison.OrdinalIgnoreCase)).ToList();
+                if (entries.Count != 1) return "";
+                entries[0].ExtractToFile(copy);
+            }
+            return ReadMsiVersion(copy);
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
+        {
+            return "";
+        }
+        finally
+        {
+            TryDelete(copy);
         }
     }
 

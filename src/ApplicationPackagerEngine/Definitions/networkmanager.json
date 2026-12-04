@@ -17,10 +17,10 @@
   "VersionScraper": {
     "Type": "HttpRegex",
     "Url": "https://api.github.com/repos/BornToBeRoot/NETworkManager/releases/latest",
-    "Pattern": "\"name\":\\s*\"NETworkManager_(\\d+(?:\\.\\d+)+)_Setup\\.msi\"",
-    "DownloadUrlQuery": "\"(https://[^\"]*/NETworkManager_[^\"]*_Setup\\.msi)\""
+    "Pattern": "\"name\":\\s*\"NETworkManager_(\\d+(?:\\.\\d+)+)_Setup(?:_win-x64)?\\.msi\"",
+    "DownloadUrlQuery": "\"browser_download_url\":\\s*\"(https://[^\"]*/NETworkManager_{version}_Setup(?:_win-x64)?\\.msi)\""
   },
-  "DownloadUrl": "https://github.com/BornToBeRoot/NETworkManager/releases/download/{version}/NETworkManager_{version}_Setup.msi",
+  "DownloadUrl": "",
   "InstallArgs": "/qn /norestart",
   "UninstallArgs": "/x {ProductCode} /qn /norestart",
   "Detection": {
@@ -28,6 +28,7 @@
     "RegistryHive": "HKLM",
     "RegistryKeyTemplate": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\{ProductCode}",
     "ValueName": "DisplayVersion",
+    "ExpectedValue": "{ProductVersion}",
     "PropertyType": "Version",
     "Operator": "GreaterEquals",
     "Is64Bit": true

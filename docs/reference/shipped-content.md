@@ -29,9 +29,9 @@ The folder `src\ApplicationPackagerEngine\Definitions` holds 327 definition file
 
 | Property | Count of definitions |
 |---|---|
-| Version scraper `HttpRegex` | 210 |
-| Version scraper `JsonQuery` | 68 |
-| Version scraper `FileVersion` | 30 |
+| Version scraper `HttpRegex` | 209 |
+| Version scraper `JsonQuery` | 67 |
+| Version scraper `FileVersion` | 32 |
 | Version scraper `ChainedHttpRegex` | 9 |
 | Version scraper `CdnCab` | 6 |
 | Version scraper `DellCatalog` | 1 |

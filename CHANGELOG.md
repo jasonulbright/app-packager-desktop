@@ -21,6 +21,27 @@
 - Show the reason of a failed Check latest in the status tooltip.
 - Publish to ConfigMgr when the console saved one site twice.
 - Show the newest ConfigMgr version and sort version columns by number.
+- Keep 16.0 in Microsoft 365 Apps, Project and Visio versions and detection.
+- Record the MSI version for Temurin, Liberica 21, Aspera Connect and Cloudflare WARP.
+- Read the full Agent Ransack version from the MSI in the vendor archive.
+- Compare the installer ProductVersion for Synology Drive, Zoom, OpenVPN and grepWin.
+- Correct or refuse a Version detection rule that the payload can never meet.
+- Compare versions that earlier releases recorded in a shorter form.
+- Download renamed Bitwarden, KeePassXC, NETworkManager, PowerToys and Yubico files again.
+- Resolve the newest FreeCAD, KeePassXC, NETworkManager and Yubico Authenticator releases.
+- Find WebStorm releases with four version numbers.
+- Take Blender and ownCloud from the newest folder that holds a Windows installer.
+- Take the newest stable UltraVNC release and skip development builds.
+- Pick the newest Opera and Krita releases.
+- Read the CodeMeter version from the installer and keep four Corretto 8 parts.
+- Download Microsoft ODBC Driver 18 from the current link and refuse another version.
+- Check AxCrypt again, and stop its stage because the vendor MSI fails.
+- Say why Unity Hub has no setup program to package.
+- Detect FreeCAD through the uninstall key that its installer writes.
+- Publish all Tableau products as Salesforce, with one content share folder.
+- Supersede Tableau applications published under the earlier publisher.
+- Use one content share folder each for Microsoft, Google, Cisco, Dell and Citrix.
+- Put AWS SAM CLI and KDiff3 into their vendor's shared content folder.
 
 ## [2026.1202.69] - 2026-12-02
 

@@ -4,6 +4,7 @@
     "WsusSupport":  "No (DetectionNotMappable)",
     "IconSource":  "None",
     "Vendor":  "Microsoft",
+    "VendorFolder": "Microsoft",
     "Application":  ".NET 8 Desktop Runtime (x86)",
     "CMName":  ".NET 8 Desktop Runtime (x86)",
     "Architecture":  "x86",

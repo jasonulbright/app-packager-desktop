@@ -16,11 +16,23 @@
   "InstallerFramework": "NativeMSI",
   "Acquisition": {},
   "VersionScraper": {
-    "Type": "HttpRegex",
-    "Url": "https://download.owncloud.com/desktop/ownCloud/stable/latest/win/",
-    "Pattern": "(?s).*href=\"\\./ownCloud-(\\d+\\.\\d+\\.\\d+\\.\\d+)\\.x64\\.msi\""
+    "Type": "ChainedHttpRegex",
+    "Url": "https://download.owncloud.com/desktop/ownCloud/stable/",
+    "Pattern": "CHAINED",
+    "DownloadUrlQuery": "CHAINED",
+    "Hops": [
+      {
+        "Pattern": "href=\"\\./(?<capture>\\d+\\.\\d+\\.\\d+\\.\\d+)/\"",
+        "SelectHighestVersion": true,
+        "FallBackToLowerMatch": true
+      },
+      {
+        "Url": "{capture}/win/",
+        "Pattern": "href=\"\\./(?<url>ownCloud-(?<version>\\d+\\.\\d+\\.\\d+\\.\\d+)\\.x64\\.msi)\""
+      }
+    ]
   },
-  "DownloadUrl": "https://download.owncloud.com/desktop/ownCloud/stable/latest/win/ownCloud-{version}.x64.msi",
+  "DownloadUrl": "",
   "InstallArgs": "/qn /norestart",
   "UninstallArgs": "/x {ProductCode} /qn /norestart",
   "Detection": {

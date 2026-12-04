@@ -62,10 +62,10 @@ The `VersionScraper.Type` field names the scraper. The comparison ignores case. 
 
 | Type | Definitions | Method | Example |
 |---|---|---|---|
-| `HttpRegex` | 210 | Gets a page or an API answer and matches the version with a regular expression. | `putty.json` |
-| `JsonQuery` | 68 | Reads the version from a JSON API with a path expression. | `notepadplusplus.json` |
-| `FileVersion` | 30 | Downloads the installer and reads the version from its properties. | `amazondcv.json` |
-| `ChainedHttpRegex` | 9 | Follows a sequence of pages. Each page is matched with a regular expression. | `agentransack.json` |
+| `HttpRegex` | 209 | Gets a page or an API answer and matches the version with a regular expression. | `putty.json` |
+| `JsonQuery` | 67 | Reads the version from a JSON API with a path expression. | `notepadplusplus.json` |
+| `FileVersion` | 32 | Downloads the installer and reads the version from its properties. | `amazondcv.json` |
+| `ChainedHttpRegex` | 9 | Follows a sequence of pages. Each page is matched with a regular expression. | `blender.json` |
 | `CdnCab` | 6 | Reads the Office CDN version descriptor. | `m365apps-x64.json` |
 | `DellCatalog` | 1 | Reads the Dell update catalog. | `dellcommandupdate.json` |
 | `HeadProbe` | 1 | Probes the download host for the newest build number. | `rvtools.json` |
@@ -75,14 +75,16 @@ How `Pattern` works for each type:
 
 - `HttpRegex`: a regular expression. Group 1 holds the version. The special value `LAST_MODIFIED` reads the Last-Modified header of the page as a date version (`sysinternals.json`). The prefix `REDIR:` matches the expression against the final address after the redirects, not against the page (`azurecli.json`).
 - `JsonQuery`: a path. `name` reads a property. `[N]` reads an array item. `[?key=value]` reads the first item where the key equals the value. `[?key!=value]` reads the first item where it does not. `[?k1=v1,k2=v2]` needs all conditions. `[max:field]` reads the item with the highest version in the field. Example: `[?name=studio,version=latest,os=windows].source` in `anypointstudio.json`.
-- `FileVersion`: `FileVersion`, `ProductVersion`, `MsiProductVersion` or `MsixManifest`. Any other value reads `ProductVersion`.
+- `FileVersion`: `FileVersion`, `ProductVersion`, `MsiProductVersion`, `ZipMsiProductVersion` (the one MSI inside a ZIP) or `MsixManifest`. Any other value reads `ProductVersion`.
 - `ChainedHttpRegex`: the value `CHAINED`. The hops hold the expressions. Each hop fetches a page and applies its expression. The capture goes into the address of the next hop as `{capture}`. The named groups `version` and `url` hold the result.
 - `CdnCab`: `I640Version` for the 64-bit version or `I320Version` for the 32-bit version. `Url` is the channel `.cab` file of the Office CDN.
 - `HeadProbe`: the oldest version that the walk may start from. `Url` holds `{version}`. The walk goes up from this version while the host serves the file.
 
-The scraper first returns the raw version. The `VersionTransform` field then produces the display version. A transform is a chain of steps that you separate with `|`: `strip_prefix:X`, `insert_dot:N`, `replace:X:Y` and `regex_replace:pattern:replacement`. An empty replacement deletes the match. `DisplayVersionOverride` replaces the display version. Its value `{version}` gives the raw version back.
+The scraper first returns the raw version. The `VersionTransform` field then produces the display version. A transform is a chain of steps that you separate with `|`: `strip_prefix:X`, `insert_dot:N`, `replace:X:Y` and `regex_replace:pattern:replacement`. An empty replacement deletes the match. The step `jdk_msi_version` writes a JDK release as its Windows installer does: `21.0.13+10` gives `21.0.13.10`.
 
-In `DownloadUrl`, `{version}` is the raw version and `{display_version}` is the display version. A `DownloadUrlQuery` finds the address in the same answer. A found address replaces the `DownloadUrl` template. 79 shipped definitions have an empty `DownloadUrl`: the scraper finds the address, or the installer comes from the installer source folder.
+The stage checks every Version detection rule. A rule on the `DisplayVersion` of the MSI product that is greater than the ProductVersion, or is no version, takes the ProductVersion. Elsewhere a value that is no version stops the stage. `DisplayVersionOverride` replaces the display version. Its value `{version}` gives the raw version back.
+
+In `DownloadUrl`, `{version}` is the raw version and `{display_version}` is the display version. A `DownloadUrlQuery` finds the address in the same answer. A found address replaces the `DownloadUrl` template. 84 shipped definitions have an empty `DownloadUrl`: the scraper finds the address, or the installer comes from the installer source folder.
 
 104 of the 327 definitions read `api.github.com`. Without a token, GitHub permits 60 requests each hour. App Packager Desktop takes the token saved in Settings first, then `APP_PACKAGER_GITHUB_TOKEN`, `GITHUB_TOKEN`, `GH_TOKEN`, then `gh auth token`. Settings, GitHub API names the source in use.
 
@@ -107,7 +109,7 @@ These counts come from the 327 files.
 
 | Item | Count |
 |---|---|
-| Vendors | 201 |
+| Vendors | 200 |
 | `InstallerType` | `EXE` 158, `MSI` 157, `ODT` 6, `MSIX` 5, `ZIP` 1 |
 | `InstallerFramework` | `NativeMSI` 157, `InnoSetup` 56, `NSIS` 39, `WixBurn` 25, `Unknown` 13, `NativeEXE` 11, `InstallShield` 9, `ODT` 6, `MSIX` 5, `Squirrel` 3, `ZIP` 2, `AdvancedInstaller` 1 |
 | `Architecture` | `x64` 306, `x86` 20, `ARM64` 1 |

@@ -4,6 +4,7 @@
     "WsusSupport":  "No (DetectionNotMappable)",
     "IconSource":  "None",
     "Vendor":  "Microsoft",
+    "VendorFolder": "Microsoft",
     "Application":  ".NET 11 Desktop Runtime (x64)",
     "CMName":  ".NET 11 Desktop Runtime",
     "Architecture":  "x64",

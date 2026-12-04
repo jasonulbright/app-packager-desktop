@@ -393,6 +393,9 @@ public sealed class StagingService
         if (VendorImport.DefinitionUnblock.StoredRefusal(def) is { } storedRefusal)
             return new StagingResult { Success = false, ErrorMessage = storedRefusal };
 
+        if (!string.IsNullOrWhiteSpace(def.StageRefusal))
+            return new StagingResult { Success = false, ErrorMessage = def.StageRefusal };
+
         if (FlowConflict(def) is { } conflict)
             return new StagingResult { Success = false, ErrorMessage = conflict };
 
@@ -734,6 +737,7 @@ public sealed class StagingService
                 // A mode-applied detection already comes from the installer's own branch.
                 ArpDetectionKeyAssertion.CheckStage(detection, def.Detection, installerPath, installArgs, onProgress);
             }
+            detection = DetectionVersionGuard.Apply(detection, isMsiPayload ? productCode : null, isMsiPayload ? productVersion : null, onProgress);
 
             onProgress?.Invoke("Generating install/uninstall wrappers...");
             finalizer.PrepareStageRoot(contentPath);
@@ -822,6 +826,8 @@ public sealed class StagingService
                 AppName = cmAppName,
                 DisplayName = cmDisplayName,
                 Publisher = publisher,
+                VendorFolder = def.VendorFolder,
+                EarlierPublishers = def.EarlierPublishers,
                 SoftwareVersion = cmVersion,
                 InstallerFile = installerFileName,
                 InstallerType = def.InstallerType,
@@ -1110,7 +1116,8 @@ public sealed class StagingService
         var installArgs = variantTokens.Apply(variant.InstallArgs) ?? "";
         var uninstallArgs = variantTokens.Apply(variant.UninstallArgs) ?? "";
         var uninstallCommand = variantTokens.Apply(variant.UninstallCommand);
-        var detection = BuildDetection(variantDefinition, null, displayVersion, rawVersion, tokens: variantTokens);
+        var detection = DetectionVersionGuard.Apply(
+            BuildDetection(variantDefinition, null, displayVersion, rawVersion, tokens: variantTokens), null, null, onProgress);
 
         RemoveOptionalVariantFiles(variantPath, new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
@@ -1795,16 +1802,18 @@ public sealed class StagingService
             onProgress?.Invoke($"ProductVersion: {msiProps.ProductVersion}");
             onProgress?.Invoke($"ProductCode: {msiProps.ProductCode}");
 
-            var publisher = !string.IsNullOrWhiteSpace(msiProps.Manufacturer) &&
-                            msiProps.Manufacturer.IndexOfAny(Path.GetInvalidFileNameChars()) < 0
-                ? msiProps.Manufacturer
-                : def.Vendor;
+            var publisher = DeclaredPublisher(def)
+                ?? (!string.IsNullOrWhiteSpace(msiProps.Manufacturer) && msiProps.Manufacturer.IndexOfAny(Path.GetInvalidFileNameChars()) < 0
+                    ? msiProps.Manufacturer
+                    : def.Vendor);
 
             onProgress?.Invoke("Generating install/uninstall wrappers...");
             finalizer.PrepareStageRoot(contentPath);
             finalizer.Wrappers(_wrapperService).GenerateBootstrapperLayoutWrappers(contentPath, layout);
 
-            var detection = BuildDetection(def, msiProps.ProductCode, msiProps.ProductVersion, msiProps.ProductVersion);
+            var detection = DetectionVersionGuard.Apply(
+                BuildDetection(def, msiProps.ProductCode, msiProps.ProductVersion, msiProps.ProductVersion),
+                msiProps.ProductCode, msiProps.ProductVersion, onProgress);
 
             var manifestPath = Path.Combine(contentPath, "stage-manifest.json");
             var manifest = new StageManifest
@@ -1813,6 +1822,8 @@ public sealed class StagingService
                 AppName = TitleNaming.FallbackAppName(def, version),
                 DisplayName = TitleNaming.FallbackDisplayName(def),
                 Publisher = publisher,
+                VendorFolder = def.VendorFolder,
+                EarlierPublishers = def.EarlierPublishers,
                 SoftwareVersion = version,
                 InstallerFile = bootstrapperFileName,
                 InstallerType = "EXE",
@@ -2058,8 +2069,9 @@ public sealed class StagingService
             if (string.IsNullOrEmpty(version))
                 return new StagingResult { Success = false, ErrorMessage = "Could not determine latest version" };
 
-            // CdnCab scraper strips "16.0." prefix — restore it for ODT
+            // A version that was typed or recorded without the "16.0." prefix of Office gets it back.
             var fullVersion = version.Contains('.') && !version.StartsWith("16.") ? $"16.0.{version}" : version;
+            version = fullVersion;
 
             onProgress?.Invoke($"Version: {version}");
 
@@ -2147,15 +2159,17 @@ public sealed class StagingService
             await File.WriteAllTextAsync(Path.Combine(contentPath, "uninstall.bat"), uninstallBat, System.Text.Encoding.ASCII, ct);
             onProgress?.Invoke("Generated install/uninstall wrappers.");
 
-            var detection = BuildDetection(def, null, version);
+            var detection = DetectionVersionGuard.Apply(BuildDetection(def, null, version), null, version, onProgress, payloadOwnsFiles: true);
             var manifestPath = Path.Combine(contentPath, "stage-manifest.json");
-            var publisher = def.Vendor;
+            var publisher = DeclaredPublisher(def) ?? def.Vendor;
             var manifest = new StageManifest
             {
                 ApplicationId = CatalogApplicationId(def),
                 AppName = TitleNaming.FallbackAppName(def, version),
                 DisplayName = TitleNaming.FallbackDisplayName(def),
                 Publisher = publisher,
+                VendorFolder = def.VendorFolder,
+                EarlierPublishers = def.EarlierPublishers,
                 SoftwareVersion = version,
                 InstallerFile = "setup.exe",
                 InstallerType = "ODT",
@@ -2601,7 +2615,7 @@ public sealed class StagingService
         var trustMetadataName = fixedName is null && installerMetadata is not null
             && IsProductNamePlausible(installerMetadata, def);
         var name = fixedName ?? (trustMetadataName ? installerMetadata!.ProductName : null);
-        if (fixedName is not null) publisher = string.IsNullOrWhiteSpace(def.Publisher) ? def.Vendor : def.Publisher.Trim();
+        publisher = DeclaredPublisher(def) ?? (fixedName is null ? publisher : def.Vendor);
         if (installerMetadata?.ProductName is { Length: > 0 } && !trustMetadataName)
             onProgress?.Invoke($"Installer metadata names '{installerMetadata.ProductName}' ({installerMetadata.MetadataSource}); keeping the definition's name.");
         if (installerMetadata?.ProductVersion is { Length: > 0 } metadataVersion
@@ -2613,6 +2627,10 @@ public sealed class StagingService
             publisher,
             displayVersion);
     }
+
+    /// <summary>The Publisher of the definition, which wins over the publisher an installer names; null when it declares none.</summary>
+    private static string? DeclaredPublisher(AppDefinition def) =>
+        string.IsNullOrWhiteSpace(def.Publisher) ? null : def.Publisher.Trim();
 
     /// <summary>True when the definition's detection, commands or arguments resolve a {ProductCode} token.</summary>
     public static bool ReferencesProductCode(AppDefinition def)

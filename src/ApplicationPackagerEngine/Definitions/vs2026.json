@@ -3,6 +3,7 @@
     "Id":  "a1b2c3d4e5f60007",
     "WsusSupport":  "Yes",
     "Vendor":  "Microsoft",
+    "VendorFolder": "Microsoft",
     "Application":  "Visual Studio 2026 Enterprise (x64)",
     "CMName":  "Visual Studio 2026 Enterprise",
     "Architecture":  "x64",

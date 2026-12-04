@@ -4,6 +4,7 @@
     "WsusSupport":  "Yes",
     "IconSource":  "Installer",
     "Vendor":  "Microsoft",
+    "VendorFolder": "Microsoft",
     "Application":  "PowerShell 7 LTS (MSI)",
     "StageFolderName":  "PowerShell 7 (x64)",
     "CMName":  "PowerShell 7",

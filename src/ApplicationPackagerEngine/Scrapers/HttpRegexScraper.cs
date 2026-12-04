@@ -80,6 +80,7 @@ public class HttpRegexScraper : IVersionScraper
             : await NewestServedVersionAsync(content, pattern, config.ServedUrlTemplate, ct, ua, headers);
         // A page that answered with an error status and holds no version: the status is the reason.
         if (version is null && failure is not null) throw new FetchFailedException(failure);
+        if (version is null && !string.IsNullOrWhiteSpace(config.NotFoundMessage)) throw new FetchFailedException(config.NotFoundMessage);
 
         string? downloadUrl = null;
         if (!string.IsNullOrEmpty(config.DownloadUrlQuery))

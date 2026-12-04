@@ -28,8 +28,20 @@ public sealed class AppDefinition
     /// a machine with 7-Zip can read.
     /// </summary>
     public string? AppName { get; set; }
-    /// <summary>The staged publisher when <see cref="AppName"/> is set; Vendor otherwise.</summary>
+    /// <summary>
+    /// The staged publisher. Set, it wins over the publisher an installer names, on every stage path. Absent, a definition with
+    /// <see cref="AppName"/> stages under Vendor, and any other under the publisher of its installer.
+    /// </summary>
     public string? Publisher { get; set; }
+    /// <summary>The vendor folder on the content share, where it is not the publisher: the definitions of one vendor share one folder.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? VendorFolder { get; set; }
+    /// <summary>Why the vendor installer cannot be packaged. Set, the stage stops with this text before any download.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? StageRefusal { get; set; }
+    /// <summary>Publishers that earlier releases of this definition published under. Supersedence finds their applications too.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string[]? EarlierPublishers { get; set; }
     /// <summary>
     /// The name that the stage folder, the installer file name and the uninstall name match were built from before the
     /// grid title followed the PowerShell app (2026-11-24). A stage that exists keeps its folder, so the folder does not
@@ -372,6 +384,7 @@ public sealed class VersionScraperConfig
     /// Optional post-capture version transform. Applied after regex extraction.
     /// Supported transforms (chain with |):
     ///   insert_dot:N  — insert dot at position N ("2600" → "26.00")
+    ///   jdk_msi_version — a JDK release as its Windows installer writes it ("21.0.13+10" to "21.0.13.10")
     ///   replace:X:Y   — replace X with Y ("4_31" → "4.31")
     ///   strip_prefix:X — remove leading X ("v1.2.3" → "1.2.3")
     /// </summary>
@@ -410,6 +423,13 @@ public sealed class VersionScraperConfig
     /// Some vendors (e.g., Adobe) block requests with browser User-Agents from server IPs.
     /// </summary>
     public bool NoUserAgent { get; set; }
+
+    /// <summary>
+    /// HttpRegex: what Check Latest and the stage report when Pattern matches nothing, for a vendor that stopped publishing
+    /// what the pattern reads. Absent, the report names no reason.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? NotFoundMessage { get; set; }
 
     /// <summary>
     /// When true, HttpRegex collects every Pattern match and returns the highest
@@ -663,6 +683,13 @@ public sealed class ScraperHop
     /// highest version wins.
     /// </summary>
     public bool SelectHighestVersion { get; set; }
+
+    /// <summary>
+    /// With SelectHighestVersion: when a later hop finds nothing behind the highest match (a release
+    /// folder that has no Windows installer), the crawl continues with the next lower match.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool FallBackToLowerMatch { get; set; }
 }
 
 /// <summary>

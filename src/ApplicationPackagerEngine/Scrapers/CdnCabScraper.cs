@@ -60,11 +60,8 @@ public sealed class CdnCabScraper : IVersionScraper
                 _ => available.Attribute("I640Version")
             };
 
+            // The full version ("16.0.20527.20194") is the version that Office reports and the detection compares.
             var version = versionAttr?.Value;
-
-            // Strip "16.0." prefix — display version is just the build portion
-            if (version is not null && version.StartsWith("16.0."))
-                version = version["16.0.".Length..];
 
             return string.IsNullOrWhiteSpace(version) ? null : version;
         }

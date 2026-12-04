@@ -22,15 +22,15 @@
     "DownloadUrlQuery": "CHAINED",
     "Hops": [
       {
-        "Pattern": "href=\"(?<capture>/downloads/ultravnc/\\d+-ultravnc-(?<version>\\d+-\\d+-\\d+-\\d+)\\.html)\"",
+        "Pattern": "href=\"(?<capture>/downloads/ultravnc/\\d+-ultravnc-(?<version>\\d+-\\d+-\\d+-\\d+)\\.html)\">\\s*UltraVNC\\s+\\d+(?:\\.\\d+)+\\s*<",
         "SelectHighestVersion": true
       },
       {
         "Url": "{capture}",
-        "Pattern": "href=\"/(?:all|component/jdownloads)/summary/(?<capture>3-setup/\\d+-ultravnc-\\d+-x64-setup\\.html(?:\\?Itemid=\\d+)?)\""
+        "Pattern": "href=\"/(?:all|component/jdownloads)/summary/(?<capture>(?:3-setup/)?\\d+-ultravnc-(?:\\d+|\\d+(?:-\\d+){3})-x64-(?:setup|installer)\\.html(?:\\?Itemid=\\d+)?)\""
       },
       {
-        "Url": "https://uvnc.com/component/jdownloads/send/{capture}",
+        "Url": "https://uvnc.com/all/send/0/{capture}",
         "Pattern": "href='(?<url>https?://[^']*UltraVNC[^']*_x64_Setup\\.exe)'"
       }
     ]

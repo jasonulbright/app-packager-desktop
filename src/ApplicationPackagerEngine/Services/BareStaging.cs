@@ -20,7 +20,7 @@ public sealed class BareStaging
     {
         try
         {
-            var vendorFolder = MecmTarget.SanitizeFolderNamePublic(manifest.Publisher);
+            var vendorFolder = MecmTarget.SanitizeFolderNamePublic(manifest.VendorFolder ?? manifest.Publisher);
             var appFolder = manifest.DisplayName ?? manifest.AppName;
             var networkContentPath = Models.ContentLayouts.ContentPath(
                 fileServerPath, Models.ContentLayouts.Nested, vendorFolder, appFolder, manifest.SoftwareVersion);

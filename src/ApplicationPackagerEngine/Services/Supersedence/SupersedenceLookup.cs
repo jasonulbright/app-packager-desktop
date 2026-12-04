@@ -47,9 +47,9 @@ public static class SupersedenceLookup
         foreach (var app in applications)
         {
             if (string.Equals(app.Title, newTitle, StringComparison.OrdinalIgnoreCase)) continue;
-            if (key is not null && !VendorKey.Same(key.Publisher, app.Publisher)) continue;
+            if (key is not null && !key.MatchesPublisher(app.Publisher)) continue;
             if (newArchitecture is not null && TitleArchitecture.Of(app.Title) is { } other && other != newArchitecture) continue;
-            if (!Version.TryParse(VersionCompare.Normalize(app.SoftwareVersion), out var parsed))
+            if (!Version.TryParse(VersionCompare.Normalize(EarlierVersionForms.Align(app.SoftwareVersion, newVersion).A), out var parsed))
             { notes.Add($"The version '{app.SoftwareVersion}' of '{app.Title}' cannot be read, so it was skipped."); continue; }
             if (VersionCompare.CompareStrict(app.SoftwareVersion, newVersion) >= 0)
             {

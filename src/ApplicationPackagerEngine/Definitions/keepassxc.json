@@ -18,9 +18,10 @@
   "VersionScraper": {
     "Type": "HttpRegex",
     "Url": "https://api.github.com/repos/keepassxreboot/keepassxc/releases/latest",
-    "Pattern": "\"name\":\\s*\"KeePassXC-(\\d+(?:\\.\\d+)+)-Win64\\.msi\""
+    "Pattern": "\"name\":\\s*\"KeePassXC-(\\d+(?:\\.\\d+)+)-(?:Win64|x64)\\.msi\"",
+    "DownloadUrlQuery": "\"browser_download_url\":\\s*\"(https://[^\"]*/KeePassXC-{version}-(?:Win64|x64)\\.msi)\""
   },
-  "DownloadUrl": "https://github.com/keepassxreboot/keepassxc/releases/download/{version}/KeePassXC-{version}-Win64.msi",
+  "DownloadUrl": "",
   "InstallArgs": "/qn /norestart ALLUSERS=1",
   "UninstallArgs": "/x {ProductCode} /qn /norestart",
   "Detection": {

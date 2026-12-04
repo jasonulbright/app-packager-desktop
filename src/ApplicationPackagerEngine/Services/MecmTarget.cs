@@ -62,7 +62,7 @@ public sealed partial class MecmTarget
             var appName = string.IsNullOrWhiteSpace(applicationTitle) ? manifest.AppName : applicationTitle;
             var version = manifest.SoftwareVersion;
             var publisher = manifest.Publisher;
-            var vendorFolder = SanitizeFolderName(publisher);
+            var vendorFolder = SanitizeFolderName(manifest.VendorFolder ?? publisher);
             var appFolder = manifest.DisplayName ?? manifest.AppName;
             // Two profiles of one application at one version never share a network folder.
             var versionFolder = (contentScope ?? Workbench.ProfileContentScope.Default).ScopedVersionFolder(version);

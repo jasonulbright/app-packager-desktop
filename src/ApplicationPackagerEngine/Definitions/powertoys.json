@@ -18,13 +18,13 @@
     "Acquisition":  {
 
                     },
-    "VersionScraper":  {
-                           "Type":  "JsonQuery",
-                           "Url":  "https://api.github.com/repos/microsoft/PowerToys/releases/latest",
-                           "Pattern":  "tag_name",
-                           "VersionTransform":  "strip_prefix:v"
-                       },
-    "DownloadUrl":  "https://github.com/microsoft/PowerToys/releases/download/v{display_version}/PowerToysSetup-{display_version}-x64.exe",
+    "VersionScraper": {
+    "Type": "HttpRegex",
+    "Url": "https://api.github.com/repos/microsoft/PowerToys/releases/latest",
+    "Pattern": "\"tag_name\":\\s*\"v(\\d+(?:\\.\\d+)+)\"",
+    "DownloadUrlQuery": "\"browser_download_url\":\\s*\"(https://[^\"]*/PowerToysSetup-[\\d.]+-x64\\.exe)\""
+  },
+  "DownloadUrl": "",
     "InstallArgs":  "/install /quiet /norestart",
     "UninstallArgs":  "/uninstall /quiet /norestart",
     "Detection":  {

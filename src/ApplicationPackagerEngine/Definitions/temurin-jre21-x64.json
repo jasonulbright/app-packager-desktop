@@ -21,7 +21,7 @@
                            "Type":  "JsonQuery",
                            "Url":  "https://api.adoptium.net/v3/assets/latest/21/hotspot?architecture=x64\u0026image_type=jre\u0026os=windows",
                            "Pattern":  "[0].version.semver",
-                           "VersionTransform":  "regex_replace:[\\.-]\\d*\\.?LTS$",
+                           "VersionTransform":  "regex_replace:[\\.-]\\d*\\.?LTS$|jdk_msi_version",
                            "DownloadUrlQuery":  "[0].binary.installer.link"
                        },
     "DownloadUrl":  "",

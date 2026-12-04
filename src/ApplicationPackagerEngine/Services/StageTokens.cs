@@ -41,6 +41,9 @@ public sealed partial class StageTokens
     [GeneratedRegex(@"\{version_part:(\d)\}", RegexOptions.IgnoreCase)]
     private static partial Regex VersionPartToken();
 
+    [GeneratedRegex(@"\{version_parts_joined:(\d)\}", RegexOptions.IgnoreCase)]
+    private static partial Regex VersionPartsJoinedToken();
+
     [GeneratedRegex(@"^\d+(\.\d+)*")]
     private static partial Regex NumericPrefix();
 
@@ -50,7 +53,8 @@ public sealed partial class StageTokens
     /// <summary>
     /// Resolves only the version-part tokens. Each one is computed from
     /// <paramref name="version"/>: {version_parts:N} is the first N dotted
-    /// parts with missing parts as 0, {version_part:N} the Nth part.
+    /// parts with missing parts as 0, {version_parts_joined:N} the same parts
+    /// without the dots, {version_part:N} the Nth part.
     /// </summary>
     public static string? ApplyVersionParts(string? text, string version)
     {
@@ -75,6 +79,12 @@ public sealed partial class StageTokens
             var count = int.Parse(m.Groups[1].Value);
             if (count < 1) throw new InvalidOperationException($"{m.Value} needs a count of 1 or more.");
             return string.Join(".", Enumerable.Range(0, count).Select(i => i < parts.Length ? parts[i] : "0"));
+        });
+        text = VersionPartsJoinedToken().Replace(text, m =>
+        {
+            var count = int.Parse(m.Groups[1].Value);
+            if (count < 1) throw new InvalidOperationException($"{m.Value} needs a count of 1 or more.");
+            return string.Concat(Enumerable.Range(0, count).Select(i => i < parts.Length ? parts[i] : "0"));
         });
         return VersionPartToken().Replace(text, m =>
         {
