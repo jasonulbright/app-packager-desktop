@@ -2,7 +2,7 @@
   "Schema": 1,
   "Id": "4edbaf982bbb8d1f",
   "WsusSupport": "No (InstallerTypeUnsupported|CustomInstall)",
-    "IconSource":  "Installer",
+    "IconSource":  "External",
   "Vendor": "Unity Technologies",
   "Application": "Unity Hub",
   "StageFolderName": "Unity Hub (x64)",

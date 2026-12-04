@@ -117,7 +117,7 @@ These counts come from the 327 files.
 | `ArpName` pattern / `none` | 299 / 28 |
 | `Cpe` | 302 |
 | `WsusSupport` `Yes` / `No (...)` | 256 / 71 |
-| `IconSource` | `Installer` 242, `None` 35, `External` 37. 13 definitions declare no value, which counts as `None`. |
+| `IconSource` | `Installer` 240, `None` 35, `External` 39. 13 definitions declare no value, which counts as `None`. |
 | `InstallerSettings` | 14 |
 
 ## Steps

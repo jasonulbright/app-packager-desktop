@@ -167,6 +167,24 @@ public sealed class MsixDependencyGuardTests : IDisposable
     }
 
     [Fact]
+    public void ABundledPackageInAFolderOfTheBundleIsChecked()
+    {
+        var path = Path.Combine(_content, "app.msixbundle");
+        using (var zip = ZipFile.Open(path, ZipArchiveMode.Create))
+        {
+            using (var writer = new StreamWriter(zip.CreateEntry("AppxMetadata/AppxBundleManifest.xml").Open(), Encoding.UTF8))
+                writer.Write("<?xml version=\"1.0\" encoding=\"utf-8\"?><Bundle xmlns=\"http://schemas.microsoft.com/appx/2013/bundle\" SchemaVersion=\"5.0\">"
+                    + "<Identity Name=\"Contoso.App\" Publisher=\"CN=Contoso\" Version=\"1.0.0.0\"/><Packages>"
+                    + "<Package Type=\"application\" Version=\"1.0.0.0\" Architecture=\"x64\" FileName=\"AppxMetadata\\Stub\\app_x64_stub.msix\" Offset=\"0\" Size=\"1\"/></Packages></Bundle>");
+            var inner = Package(Path.Combine(_dir, "inner", "stub.msix"), Manifest("Contoso.App", "1.0.0.0", "x64", Needs(Runtime, "8000.616.304.0")));
+            zip.CreateEntryFromFile(inner, "AppxMetadata/Stub/app_x64_stub.msix");
+        }
+
+        Assert.Throws<InvalidOperationException>(() => Check(path));
+        Assert.DoesNotContain(_log, l => l.Contains("does not hold"));
+    }
+
+    [Fact]
     public void ABundleThatDoesNotHoldAListedPackageSaysSo()
     {
         var path = Path.Combine(_content, "app.msixbundle");

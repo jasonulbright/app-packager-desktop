@@ -168,7 +168,8 @@ public sealed class MsixPackageReader
             var architecture = ((string?)package.Attribute("Architecture") ?? "neutral").Trim();
             if (!wanted(architecture)) continue;
             var name = (string?)package.Attribute("FileName") ?? "";
-            var entry = zip.GetEntry(name) ?? zip.GetEntry(Uri.EscapeDataString(name));
+            // A bundle manifest writes a folder with a backslash; the ZIP entry has a slash.
+            var entry = zip.GetEntry(name.Replace('\\', '/')) ?? zip.GetEntry(Uri.EscapeDataString(name));
             if (entry is null)
             {
                 onMissing?.Invoke(name);

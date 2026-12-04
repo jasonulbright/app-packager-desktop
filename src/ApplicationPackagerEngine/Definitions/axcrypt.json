@@ -2,7 +2,7 @@
   "Schema": 1,
   "Id": "97d112568329fa00",
   "WsusSupport": "No (InstallerTypeUnsupported|CustomInstall)",
-    "IconSource":  "Installer",
+    "IconSource":  "External",
   "Vendor": "AxCrypt",
   "Application": "AxCrypt",
   "StageFolderName": "AxCrypt (x64)",

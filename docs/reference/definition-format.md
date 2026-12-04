@@ -75,7 +75,7 @@ A text editor. The file is JSON with the extension `.json`.
 | `CitrixSwitchStream` | string or null | `Current` or `LTSR`. The install arguments come from the Citrix Workspace switch settings of that stream, not from `InstallArgs`. | `null` | 4; `"LTSR"` in `citrixworkspace-ltsr-x64.json` |
 | `DisplayVersionOverride` | string or null | Replaces the display version in the UI, in folder names and in detection. `{version}` is the raw version. | `null` | 4; `"{version}"` in `blender.json` |
 | `ReviewBeforeStage` | bool | When `true`, **Stage** always shows the **Configure** dialog, whatever the setting **Skip the review dialog before staging and use the saved values** says. | `false` | 2; `mariadb-server.json` |
-| `IconSource` | string or null | Source of the application icon: `Installer` extracts it from the staged payload. `External` copies `Definitions\Icons\<Id>.ico` or `.png`. `None` stages no icon. Absent is `None`. | `null` | 310 (242 `Installer`, 37 `External`, 31 `None`) |
+| `IconSource` | string or null | Source of the application icon: `Installer` extracts it from the staged payload. `External` copies `Definitions\Icons\<Id>.ico` or `.png`. `None` stages no icon. Absent is `None`. | `null` | 310 (240 `Installer`, 39 `External`, 31 `None`) |
 | `StageNotes` | string list or null | Lines that the stage log shows for limits of the package that no setting changes, for example a single-user MSIX. | `null` | 7; `powershell7msix.json` |
 | `Icon`, `IconFormat` | string or null | No code reads these fields. | `null` | 0 |
 
