@@ -52,6 +52,9 @@ public static class MsixDependencyGuard
             : [];
 
         var problems = new List<string>();
+        // A bundle can hold several packages of one architecture that name the same dependency.
+        var said = new HashSet<string>(StringComparer.Ordinal);
+        void Say(string line) { if (said.Add(line)) onProgress?.Invoke(line); }
         foreach (var package in packages)
         {
             foreach (var needed in package.Dependencies.Where(d => !d.Optional))
@@ -65,11 +68,11 @@ public static class MsixDependencyGuard
                 var what = $"{needed.Name} {needed.MinVersion} ({package.Architecture})";
                 var enough = same.FirstOrDefault(s => Version.TryParse(s.Version, out var v) && v >= minimum);
                 if (enough is not null)
-                    onProgress?.Invoke($"MSIX dependency staged       : {needed.Name} {enough.Version} ({enough.ProcessorArchitecture}), needs {needed.MinVersion}");
+                    Say($"MSIX dependency staged       : {needed.Name} {enough.Version} ({enough.ProcessorArchitecture}), needs {needed.MinVersion}");
                 else if (same.Count > 0)
                     problems.Add($"{what}: the content folder has only version {string.Join(", ", same.Select(s => s.Version))}");
                 else if (ShipsWithWindows(needed.Name))
-                    onProgress?.Invoke($"MSIX dependency of Windows   : {what} is not in the content folder; the device must have it.");
+                    Say($"MSIX dependency of Windows   : {what} is not in the content folder; the device must have it.");
                 else
                     problems.Add($"{what}: not in the content folder");
             }
