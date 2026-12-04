@@ -274,9 +274,9 @@ PowerShell 7 comes in three definitions, one for each release channel of Microso
 | Rocket.Chat | Rocket.Chat Desktop (x64) | x64 | MSI |
 | Rony Shapiro | Password Safe (x64) | x64 | MSI |
 | Salesforce | Salesforce CLI (x64) | x64 | EXE |
-| Salesforce (Tableau) | Tableau Desktop (x64) | x64 | EXE |
-| Salesforce (Tableau) | Tableau Prep Builder (x64) | x64 | EXE |
-| Salesforce (Tableau) | Tableau Reader (x64) | x64 | EXE |
+| Salesforce | Tableau Desktop (x64) | x64 | EXE |
+| Salesforce | Tableau Prep Builder (x64) | x64 | EXE |
+| Salesforce | Tableau Reader (x64) | x64 | EXE |
 | Scooter Software | Beyond Compare 5 (x64) | x64 | EXE |
 | ShareX Team | ShareX (x64) | x64 | EXE |
 | Signal Ridge Labs | Spectra PDF (x64) | x64 | EXE |
