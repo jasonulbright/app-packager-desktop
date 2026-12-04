@@ -62,10 +62,10 @@ The `VersionScraper.Type` field names the scraper. The comparison ignores case. 
 
 | Type | Definitions | Method | Example |
 |---|---|---|---|
-| `HttpRegex` | 210 | Gets a page or an API answer and matches the version with a regular expression. | `putty.json` |
-| `JsonQuery` | 68 | Reads the version from a JSON API with a path expression. | `notepadplusplus.json` |
-| `FileVersion` | 30 | Downloads the installer and reads the version from its properties. | `amazondcv.json` |
-| `ChainedHttpRegex` | 9 | Follows a sequence of pages. Each page is matched with a regular expression. | `agentransack.json` |
+| `HttpRegex` | 209 | Gets a page or an API answer and matches the version with a regular expression. | `putty.json` |
+| `JsonQuery` | 67 | Reads the version from a JSON API with a path expression. | `notepadplusplus.json` |
+| `FileVersion` | 32 | Downloads the installer and reads the version from its properties. | `amazondcv.json` |
+| `ChainedHttpRegex` | 9 | Follows a sequence of pages. Each page is matched with a regular expression. | `blender.json` |
 | `CdnCab` | 6 | Reads the Office CDN version descriptor. | `m365apps-x64.json` |
 | `DellCatalog` | 1 | Reads the Dell update catalog. | `dellcommandupdate.json` |
 | `HeadProbe` | 1 | Probes the download host for the newest build number. | `rvtools.json` |
@@ -84,7 +84,7 @@ The scraper first returns the raw version. The `VersionTransform` field then pro
 
 The stage checks every Version detection rule. A rule on the `DisplayVersion` of the MSI product that is greater than the ProductVersion, or is no version, takes the ProductVersion. Elsewhere a value that is no version stops the stage. `DisplayVersionOverride` replaces the display version. Its value `{version}` gives the raw version back.
 
-In `DownloadUrl`, `{version}` is the raw version and `{display_version}` is the display version. A `DownloadUrlQuery` finds the address in the same answer. A found address replaces the `DownloadUrl` template. 79 shipped definitions have an empty `DownloadUrl`: the scraper finds the address, or the installer comes from the installer source folder.
+In `DownloadUrl`, `{version}` is the raw version and `{display_version}` is the display version. A `DownloadUrlQuery` finds the address in the same answer. A found address replaces the `DownloadUrl` template. 84 shipped definitions have an empty `DownloadUrl`: the scraper finds the address, or the installer comes from the installer source folder.
 
 104 of the 327 definitions read `api.github.com`. Without a token, GitHub permits 60 requests each hour. App Packager Desktop takes the token saved in Settings first, then `APP_PACKAGER_GITHUB_TOKEN`, `GITHUB_TOKEN`, `GH_TOKEN`, then `gh auth token`. Settings, GitHub API names the source in use.
 
@@ -109,7 +109,7 @@ These counts come from the 327 files.
 
 | Item | Count |
 |---|---|
-| Vendors | 201 |
+| Vendors | 200 |
 | `InstallerType` | `EXE` 158, `MSI` 157, `ODT` 6, `MSIX` 5, `ZIP` 1 |
 | `InstallerFramework` | `NativeMSI` 157, `InnoSetup` 56, `NSIS` 39, `WixBurn` 25, `Unknown` 13, `NativeEXE` 11, `InstallShield` 9, `ODT` 6, `MSIX` 5, `Squirrel` 3, `ZIP` 2, `AdvancedInstaller` 1 |
 | `Architecture` | `x64` 306, `x86` 20, `ARM64` 1 |
