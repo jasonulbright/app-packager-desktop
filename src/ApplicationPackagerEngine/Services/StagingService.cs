@@ -393,6 +393,9 @@ public sealed class StagingService
         if (VendorImport.DefinitionUnblock.StoredRefusal(def) is { } storedRefusal)
             return new StagingResult { Success = false, ErrorMessage = storedRefusal };
 
+        if (!string.IsNullOrWhiteSpace(def.StageRefusal))
+            return new StagingResult { Success = false, ErrorMessage = def.StageRefusal };
+
         if (FlowConflict(def) is { } conflict)
             return new StagingResult { Success = false, ErrorMessage = conflict };
 

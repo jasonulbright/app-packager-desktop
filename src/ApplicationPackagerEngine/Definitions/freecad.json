@@ -28,7 +28,7 @@
   "Detection": {
     "Type": "RegistryKeyValue",
     "RegistryHive": "HKLM",
-    "RegistryKeyTemplate": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\FreeCAD{version}",
+    "RegistryKeyTemplate": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\FreeCAD{version_parts_joined:3}",
     "ValueName": "DisplayVersion",
     "PropertyType": "Version",
     "Operator": "GreaterEquals",

@@ -46,6 +46,16 @@ public sealed class MovedDownloadDefinitionTests
         Assert.Equal(address, Regex.Match(release, query).Groups[1].Value);
     }
 
+    [Theory]
+    [InlineData("26.3", "FreeCAD2630")]
+    [InlineData("1.1.4", "FreeCAD114")]
+    public void TheFreeCadRuleNamesTheUninstallKeyOfItsInstaller(string version, string key)
+    {
+        var staged = ApplicationPackagerEngine.Services.StagingService.BuildDetection(DefinitionFixture.Load("freecad.json"), null, version);
+
+        Assert.EndsWith(@"\Uninstall\" + key, staged.RegistryKeyRelative);
+    }
+
     [Fact]
     public void BitwardenDownloadsTheRenamedCommercialInstaller()
     {

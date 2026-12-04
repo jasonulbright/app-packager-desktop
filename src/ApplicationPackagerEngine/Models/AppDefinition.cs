@@ -36,6 +36,9 @@ public sealed class AppDefinition
     /// <summary>The vendor folder on the content share, where it is not the publisher: the definitions of one vendor share one folder.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? VendorFolder { get; set; }
+    /// <summary>Why the vendor installer cannot be packaged. Set, the stage stops with this text before any download.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? StageRefusal { get; set; }
     /// <summary>Publishers that earlier releases of this definition published under. Supersedence finds their applications too.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string[]? EarlierPublishers { get; set; }
@@ -420,6 +423,13 @@ public sealed class VersionScraperConfig
     /// Some vendors (e.g., Adobe) block requests with browser User-Agents from server IPs.
     /// </summary>
     public bool NoUserAgent { get; set; }
+
+    /// <summary>
+    /// HttpRegex: what Check Latest and the stage report when Pattern matches nothing, for a vendor that stopped publishing
+    /// what the pattern reads. Absent, the report names no reason.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? NotFoundMessage { get; set; }
 
     /// <summary>
     /// When true, HttpRegex collects every Pattern match and returns the highest

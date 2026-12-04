@@ -105,7 +105,8 @@ public sealed class OneVendorOneFolderTests : IDisposable
         };
         var key = SupersedenceKey.For(manifest)!;
 
-        foreach (var publisher in manifest.EarlierPublishers!.Append("Salesforce"))
+        // "Salesforce, Inc" is the publisher the Tableau installer names.
+        foreach (var publisher in manifest.EarlierPublishers!.Append("Salesforce").Append("Salesforce, Inc"))
         {
             var result = SupersedenceLookup.Choose(
                 [new LineApplication("old", "Tableau Prep Builder - 2026.1.0", "2026.1.0", false, [], publisher)],

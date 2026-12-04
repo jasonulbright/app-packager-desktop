@@ -35,6 +35,7 @@ A text editor. The file is JSON with the extension `.json`.
 | `AppName` | string or null | Name of the staged application. `{version}` is the staged version. When set, the name and the publisher do not come from metadata of an extracted EXE. | `null` | 8; `"Microsoft .NET {version} - Windows Server Hosting"` in `aspnethostingbundle10.json` |
 | `Publisher` | string or null | Publisher of the staged application. Set, it wins over the publisher an installer names. Absent, a definition with `AppName` uses `Vendor`, and any other uses the publisher of its installer. | `null` | 10; `"Microsoft Corporation"` |
 | `VendorFolder` | string or null | Vendor folder on the content share where it is not the publisher, so that the definitions of one vendor share one folder. | `null` | 27; `"Microsoft"` in `msoledb.json` |
+| `StageRefusal` | string or null | Why the vendor installer cannot be packaged. Set, the stage stops with this text before any download. | `null` | 1; `axcrypt.json` |
 | `EarlierPublishers` | list of strings or null | Publishers that earlier releases of the definition published under. Supersedence finds their applications too. | `null` | 3; `["Salesforce (Tableau)"]` |
 | `Architecture` | string | Architecture of the installer: `x64`, `x86` or `ARM64`. | `"x64"` | 327 (306 `x64`, 20 `x86`, 1 `ARM64`) |
 | `VendorUrl` | string | Web site of the vendor. The context menu entry **Open Vendor URL** opens it. | `""` | 327 |
@@ -86,7 +87,7 @@ A text editor. The file is JSON with the extension `.json`.
 | `PayloadSha256` | string or null | Pinned SHA-256 of the payload. Stage refuses a payload with another hash. Use it only for a fixed address whose content does not change. | `null` | 0 |
 | `PayloadSha256Url` | string or null | Address of a vendor checksum file with lines `<hash> [*]<file name>`. `{download_url}` is the payload address. `{version}` is the scraped version. | `null` | 12; `"{download_url}.sha256sum.txt"` in `ms-openjdk17-msi.json` |
 | `RequirePayloadHash` | bool | When `true`, Stage refuses a payload for which no SHA-256 was found. | `false` | 7; `7zip.json` |
-| `ExpectedPayloadVersion` | string or null | The version that the payload must report: the MSI `ProductVersion`, or the `FileVersion` of an EXE. Takes `{version}`, `{version_parts:N}` and `{version_part:N}`. It guards an address without a version that can serve an older build. | `null` | 4; `"{version}"` in `rtools.json` |
+| `ExpectedPayloadVersion` | string or null | The version that the payload must report: the MSI `ProductVersion`, or the `FileVersion` of an EXE. Takes `{version}`, `{version_parts:N}`, `{version_parts_joined:N}` and `{version_part:N}`. It guards an address without a version that can serve an older build. | `null` | 4; `"{version}"` in `rtools.json` |
 | `RequireValidSignature` | bool | When `true`, a downloaded payload needs a valid Authenticode signature. A local-source installer is always checked. | `false` | 9; `tableaudesktop.json` |
 
 ### Nested sections
@@ -121,6 +122,7 @@ These fields hold an object or a list. The page [Definition format: sections](de
 | `PayloadHashQuery` | string or null | A capture of the payload SHA-256 from the same answer. `HttpRegex`: an expression whose named group `hash`, or group 1, holds the hash. `JsonQuery`: a path to the hash. | `null` | 10; `7zip.json` |
 | `NoUserAgent` | bool | When `true`, the request has no User-Agent header. | `false` | 3; `adobereader.json` |
 | `SelectHighestVersion` | bool | `HttpRegex` only. Takes the highest version of all matches, not the first match. | `false` | 56; `dbvisualizer.json` |
+| `NotFoundMessage` | string or null | `HttpRegex` only. The text that Check Latest and the stage report when `Pattern` matches nothing. | `null` | 1; `unityhub.json` |
 | `ServedUrlTemplate` | string or null | `HttpRegex` only. An address with `{version}`. App Packager Desktop tries the matches from the highest version down. The first version whose address answers a one-byte range request with 200 or 206 is the version. | `null` | 1; `libreoffice.json` |
 | `FetchRetries` | number | `HttpRegex` only. How many times curl repeats a page fetch that timed out or answered 5xx. 0 fetches once. | `0` | 1; `2` in `smathstudio.json` |
 | `FetchMaxTimeSeconds` | number | `HttpRegex` only. Time limit of one fetch attempt, in seconds. 0 uses the default of 25 seconds. | `0` | 1; `20` in `smathstudio.json` |
@@ -164,7 +166,7 @@ Example (`rtools.json`, two hops):
 | `FileName` | string or null | `File` | Name of the file. | `null` |
 | `PropertyType` | string or null | `RegistryKeyValue`, `File` | `Version`, `String`, `Existence` or an integer type (`Integer`, `Int`, `Int32`, `Int64`, `DWORD`, `QWORD`). For a file, `Size` (the value is in bytes), `DateModified` and `DateCreated` (a date with a UTC offset, for example `2025-03-01T10:00:00Z`) also work. When absent, stage uses `String` for a registry value and `Version` for a file. | `null` |
 | `Is64Bit` | bool | Registry, `File` | `true` reads the 64-bit view. `false` reads the 32-bit view. | `true` |
-| `ExpectedValue` | string or null | `RegistryKeyValue`, `File` | The value to compare, instead of the scraped version. Takes `{version}`, `{version_parts:N}`, `{version_part:N}`, `{ProductVersion}` and `{HeaderDisplayVersion}`. | `null` |
+| `ExpectedValue` | string or null | `RegistryKeyValue`, `File` | The value to compare, instead of the scraped version. Takes `{version}`, `{version_parts:N}`, `{version_parts_joined:N}`, `{version_part:N}`, `{ProductVersion}` and `{HeaderDisplayVersion}`. | `null` |
 | `ScriptLanguage` | string or null | `Script` | `PowerShell`, `VBScript` or `JavaScript`. | `null` (PowerShell) |
 | `ScriptText` | string or null | `Script` | Script body. `{version}` is replaced at stage. | `null` |
 | `Connector` | string or null | `Compound` | `And` or `Or`. Ignored when `GroupSizes` is set. | `null` (And) |

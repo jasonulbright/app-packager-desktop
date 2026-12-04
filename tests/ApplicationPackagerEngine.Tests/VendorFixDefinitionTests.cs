@@ -255,14 +255,14 @@ public sealed class VendorFixDefinitionTests : IDisposable
     [InlineData("version: 3.22.2\nfiles:\n  - url: 3.22.2/UnityHubSetup-3.22.2-x64.exe\n    sha512: AAAA\n    size: 1\n  - url: 3.22.2/UnityHubSetup-3.22.2-arm64.exe\n    sha512: BBBB\n    size: 1\nreleaseDate: 2026-10-02T20:18:59.543Z\n",
         "3.22.2", "3.22.2/UnityHubSetup-3.22.2-x64.exe")]
     [InlineData("version: 3.22.2\r\nfiles:\r\n  - url: 3.22.2/UnityHubSetup-3.22.2-x64.exe\r\n", "3.22.2", "3.22.2/UnityHubSetup-3.22.2-x64.exe")]
-    [InlineData("version: 3.22.2\nfiles:\n  - url: 3.22.2/UnityHubSetup-3.22.2-arm64.exe\n", "3.22.2", null)]
     public async Task UnityHubReadsTheX64InstallerFromTheFilesListOfTheFeed(string feed, string version, string? path)
     {
         var scraper = DefinitionFixture.Load("unityhub.json").VersionScraper;
         using var server = new LoopbackFileServer(new Dictionary<string, byte[]> { ["hub/prod/latest.yml"] = Encoding.UTF8.GetBytes(feed) });
         var config = new VersionScraperConfig
         {
-            Type = scraper.Type, Url = server.Url("hub/prod/latest.yml"), Pattern = scraper.Pattern, DownloadUrlQuery = scraper.DownloadUrlQuery
+            Type = scraper.Type, Url = server.Url("hub/prod/latest.yml"), Pattern = scraper.Pattern, DownloadUrlQuery = scraper.DownloadUrlQuery,
+            NotFoundMessage = scraper.NotFoundMessage
         };
 
         var (foundVersion, url) = await new HttpRegexScraper().GetVersionAndDownloadUrlAsync(config);
@@ -270,6 +270,38 @@ public sealed class VendorFixDefinitionTests : IDisposable
         Assert.Equal(version, foundVersion);
         Assert.Equal(path, url);
         Assert.Equal("https://public-cdn.cloud.unity3d.com/hub/prod/{version}/UnityHubSetup-{version}-x64.exe", DefinitionFixture.Load("unityhub.json").DownloadUrl);
+    }
+
+    [Fact]
+    public async Task UnityHubNamesTheVendorFactWhenTheFeedOffersNoSetupProgram()
+    {
+        var scraper = DefinitionFixture.Load("unityhub.json").VersionScraper;
+        using var server = new LoopbackFileServer(new Dictionary<string, byte[]>
+        {
+            ["latest.yml"] = "version: 4.0.2\nfiles:\n  - url: 4.0.2/UnityHubSetup-4.0.2-x64-msix-converter.exe\npath: 4.0.2/UnityHubSetup-4.0.2-x64-msix-converter.exe\n"u8.ToArray()
+        });
+        var config = new VersionScraperConfig
+        {
+            Type = scraper.Type, Url = server.Url("latest.yml"), Pattern = scraper.Pattern, NotFoundMessage = scraper.NotFoundMessage
+        };
+
+        var ex = await Assert.ThrowsAsync<FetchFailedException>(() => new HttpRegexScraper().GetLatestVersionAsync(config));
+
+        Assert.Contains("MSIX converter", ex.Message);
+    }
+
+    [Fact]
+    public async Task AxCryptRefusesTheStageAndNamesTheReason()
+    {
+        var def = DefinitionFixture.Load("axcrypt.json");
+        var service = new StagingService(new ScraperRegistry(), new DownloadService(), new MsiInspectionService(),
+            new WrapperGeneratorService(), new ManifestService());
+
+        var result = await service.StageAsync(def, Path.Combine(Path.GetTempPath(), "apkg-axcrypt-" + Guid.NewGuid().ToString("N")));
+
+        Assert.False(result.Success);
+        Assert.Contains("system account", result.ErrorMessage);
+        Assert.StartsWith("https://downloader1.axcrypt.net/", def.DownloadUrl);
     }
 
     // LibreOffice

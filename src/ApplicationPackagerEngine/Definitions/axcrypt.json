@@ -12,14 +12,15 @@
   "Cpe": "cpe:2.3:a:axcrypt:axcrypt:*:*:*:*:*:*:*:*",
   "ArpName": "AxCrypt*",
   "InstallerType": "MSI",
+  "StageRefusal": "AxCrypt cannot be packaged from the vendor MSI. The MSI runs Add-AppxPackage during the install, which Windows refuses for the system account (error 1722, exit 1603), so a deployment of it fails.",
   "InstallerFramework": "NativeMSI",
   "Acquisition": {},
   "VersionScraper": {
     "Type": "FileVersion",
-    "Url": "https://downloader.axcrypt.net/windows/axcrypt-3-appsetup-win_x64.msi",
+    "Url": "https://downloader1.axcrypt.net/windows/axcrypt-3-appsetup-win_x64.msi",
     "Pattern": "MsiProductVersion"
   },
-  "DownloadUrl": "https://downloader.axcrypt.net/windows/axcrypt-3-appsetup-win_x64.msi",
+  "DownloadUrl": "https://downloader1.axcrypt.net/windows/axcrypt-3-appsetup-win_x64.msi",
   "InstallerFileName": "axcrypt-3-appsetup-win_x64.msi",
   "InstallArgs": "/qn /norestart",
   "UninstallArgs": "/x {ProductCode} /qn /norestart",
