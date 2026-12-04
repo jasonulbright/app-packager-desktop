@@ -1198,27 +1198,13 @@ public sealed partial class MecmTarget
     internal static void AppendCmPreamble(StringBuilder sb, string siteCode, string? providerMachine = null)
     {
         sb.AppendLine("$ErrorActionPreference = 'Stop'");
-        sb.AppendLine("$cmModule = Join-Path $env:SMS_ADMIN_UI_PATH '..\\ConfigurationManager.psd1'");
-        sb.AppendLine("if (Test-Path $cmModule) { Import-Module $cmModule }");
-        sb.AppendLine("else { Import-Module ConfigurationManager }");
-        sb.AppendLine($"if (-not (Get-PSDrive -Name '{Esc(siteCode)}' -ErrorAction SilentlyContinue)) {{");
-        sb.AppendLine($"    New-PSDrive -Name '{Esc(siteCode)}' -PSProvider CMSite -Root {CmSiteRoot(providerMachine)} | Out-Null");
-        sb.AppendLine("}");
+        ConfigMgrModule.AppendImport(sb);
+        ConfigMgrModule.AppendSiteDrive(sb, siteCode, providerMachine);
         sb.AppendLine($"Set-Location '{Esc(siteCode)}:'");
         // No publish step may write through a drive whose provider serves another site.
         sb.AppendLine(SiteDriveCheck.PowerShellFunction);
         sb.AppendLine($"if (-not (Test-SiteDriveCode -Code '{Esc(siteCode)}')) {{ throw ('The SMS Provider does not serve site {{0}}. Check the site code and the SMS Provider in Settings.' -f '{Esc(siteCode)}') }}");
     }
-
-    /// <summary>
-    /// The CMSite drive root. $env:COMPUTERNAME only reaches the site when
-    /// the console host is itself the SMS provider, so a configured
-    /// provider host replaces it.
-    /// </summary>
-    private static string CmSiteRoot(string? providerMachine) =>
-        string.IsNullOrWhiteSpace(providerMachine)
-            ? "$env:COMPUTERNAME"
-            : $"'{Esc(providerMachine.Trim())}'";
 
     /// <summary>
     /// Emits the repair that clears task-sequence eligibility on an existing

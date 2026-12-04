@@ -115,7 +115,29 @@ public sealed class SigningOffByteIdentityTests
     {
         Assert.Equal(deploymentTypes, script.Split(DefaultReboot).Length - 1);
         Assert.Single(FinalCiIdLines.Matches(script));
-        return WithoutSiteCheck(FinalCiIdLines.Replace(script.Replace(DefaultReboot, ""), ""));
+        return WithRecordedImport(WithoutSiteCheck(FinalCiIdLines.Replace(script.Replace(DefaultReboot, ""), "")));
+    }
+
+    /// <summary>
+    /// The preamble imports the module past its own drive errors and checks the drive of the provider. The recorded output
+    /// holds the plain import and drive lines, so the exact current block is put back to them.
+    /// </summary>
+    private static string WithRecordedImport(string script)
+    {
+        const string site = "P01";
+        var provider = script.Contains("-Right 'cm01.contoso.com'", StringComparison.Ordinal) ? "cm01.contoso.com" : null;
+        var current = new StringBuilder();
+        ConfigMgrModule.AppendImport(current);
+        ConfigMgrModule.AppendSiteDrive(current, site, provider);
+        Assert.Contains(current.ToString(), script);
+        var recorded = string.Join("\r\n",
+            @"$cmModule = Join-Path $env:SMS_ADMIN_UI_PATH '..\ConfigurationManager.psd1'",
+            "if (Test-Path $cmModule) { Import-Module $cmModule }",
+            "else { Import-Module ConfigurationManager }",
+            $"if (-not (Get-PSDrive -Name '{site}' -ErrorAction SilentlyContinue)) {{",
+            $"    New-PSDrive -Name '{site}' -PSProvider CMSite -Root {(provider is null ? "$env:COMPUTERNAME" : $"'{provider}'")} | Out-Null",
+            "}") + "\r\n";
+        return script.Replace(current.ToString(), recorded);
     }
 
     /// <summary>The preamble checks the site that the provider serves: the function, then one line that stops the script. Both are outside the recorded output.</summary>

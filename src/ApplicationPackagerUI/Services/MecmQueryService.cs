@@ -19,7 +19,7 @@ public class MecmQueryService(SettingsService settingsService)
             try {
                 if ($env:SMS_ADMIN_UI_PATH) {
                     $cmModule = Join-Path (Split-Path $env:SMS_ADMIN_UI_PATH) 'ConfigurationManager.psd1'
-                    if (Test-Path -LiteralPath $cmModule) { Import-Module $cmModule -Force -ErrorAction Stop }
+                    if (Test-Path -LiteralPath $cmModule) { Import-Module $cmModule -Force -ErrorAction SilentlyContinue }
                 }
             } catch {}
         }

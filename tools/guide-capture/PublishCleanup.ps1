@@ -21,7 +21,8 @@ function Connect-GuideSite([string]$SiteCode = 'MCM', [string]$Server = 'cm01.co
     if (-not $ui) { throw 'The ConfigMgr console is not installed on this computer.' }
     $module = @((Join-Path $ui 'ConfigurationManager.psd1'), (Join-Path (Split-Path $ui -Parent) 'ConfigurationManager.psd1')) | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
     if (-not $module) { throw "No ConfigurationManager.psd1 beside $ui." }
-    Import-Module $module -ErrorAction Stop -Global
+    Import-Module $module -ErrorAction SilentlyContinue -Global
+    if (-not (Get-Command -Name Get-CMApplication -ErrorAction SilentlyContinue)) { throw 'The ConfigurationManager PowerShell module did not load.' }
     if (-not (Get-PSDrive -Name $SiteCode -ErrorAction SilentlyContinue)) { $null = New-PSDrive -Name $SiteCode -PSProvider CMSite -Root $Server -Scope Global -ErrorAction Stop }
 }
 

@@ -56,7 +56,7 @@ $ErrorActionPreference = 'Stop'
 $modulePath = Join-Path (Split-Path $ENV:SMS_ADMIN_UI_PATH -Parent) "ConfigurationManager.psd1"
 if (-not (Get-Module ConfigurationManager -ErrorAction SilentlyContinue)) {
     if (Test-Path $modulePath) {
-        Import-Module $modulePath
+        Import-Module $modulePath -ErrorAction SilentlyContinue
     }
     else {
         throw "ConfigurationManager module not found. Run this from a computer with the Configuration Manager console installed."
@@ -65,7 +65,21 @@ if (-not (Get-Module ConfigurationManager -ErrorAction SilentlyContinue)) {
 
 $OriginalLocation = Get-Location
 
-if (-not (Get-PSDrive -Name $SiteCode -PSProvider CMSite -ErrorAction SilentlyContinue)) {
+if (-not (Get-Command -Name Get-CMApplication -ErrorAction SilentlyContinue)) {
+    throw 'The ConfigurationManager PowerShell module did not load.'
+}
+$drive = Get-PSDrive -Name $SiteCode -PSProvider CMSite -ErrorAction SilentlyContinue
+if ($drive -and $drive.Root -and $SiteServer) {
+    $have = ([string]$drive.Root).Trim().TrimEnd('\')
+    $want = $SiteServer.Trim().TrimEnd('\')
+    # The short and the fully qualified name of one host are the same provider.
+    $same = $have -eq $want -or ($have.Contains('.') -ne $want.Contains('.') -and ($have -split '\.')[0] -eq ($want -split '\.')[0])
+    if (-not $same) {
+        Remove-PSDrive -Name $SiteCode -Force
+        $drive = $null
+    }
+}
+if (-not $drive) {
     New-PSDrive -Name $SiteCode -PSProvider CMSite -Root $SiteServer | Out-Null
 }
 Set-Location "${SiteCode}:"

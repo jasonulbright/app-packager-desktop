@@ -75,6 +75,7 @@ public class PostPackageStepsTests
         var standIns = $$"""
             $env:SMS_ADMIN_UI_PATH = $env:TEMP
             function Import-Module { param($Name) }
+            function Get-CMApplication { }
             function Get-PSDrive { [CmdletBinding()] param($Name) return 'MCM' }
             function Get-CMSite { [CmdletBinding()] param($SiteCode) [pscustomobject]@{ SiteCode = $SiteCode } }
             function Set-Location { param($Path) }
@@ -138,6 +139,7 @@ public class PostPackageStepsTests
         var standIns = $$"""
             $env:SMS_ADMIN_UI_PATH = $env:TEMP
             function Import-Module { param($Name) }
+            function Get-CMApplication { }
             function Get-PSDrive { [CmdletBinding()] param($Name) return 'MCM' }
             function Get-CMSite { [CmdletBinding()] param($SiteCode) [pscustomobject]@{ SiteCode = $SiteCode } }
             function Set-Location { param($Path) }
