@@ -135,6 +135,30 @@ public sealed class GitHubReleaseListTests : IDisposable
     }
 
     [Fact]
+    public async Task AReleaseOfAnotherComponentIsNotAWinMergeRelease()
+    {
+        var list = List(Release("v2.16.60.2", "2026-11-27T10:00:00Z", []), Release("Merge7z2409.0", "2024-12-05T10:00:00Z", []));
+        using var server = Serve("repos/WinMerge/winmerge/releases", Json(list));
+        var config = DefinitionFixture.Load("winmerge.json").VersionScraper;
+        config.Url = server.Url("repos/WinMerge/winmerge/releases/latest");
+
+        Assert.Equal("2.16.60.2", await new HttpRegexScraper().GetLatestVersionAsync(config));
+    }
+
+    [Fact]
+    public async Task UnderscoredReleaseNumbersAreOrderedByNumber()
+    {
+        var list = List(
+            Release("v1.9.1", "2026-12-03T10:00:00Z", ["OpenWebStart_windows-x64_1_9_1.exe"]),
+            Release("v1.14.1", "2026-11-15T10:00:00Z", ["OpenWebStart_windows-x64_1_14_1.exe"]));
+        using var server = Serve("repos/karakun/OpenWebStart/releases", Json(list));
+        var config = DefinitionFixture.Load("openwebstart.json").VersionScraper;
+        config.Url = server.Url("repos/karakun/OpenWebStart/releases/latest");
+
+        Assert.Equal("1_14_1", await new HttpRegexScraper().GetLatestVersionAsync(config));
+    }
+
+    [Fact]
     public void ThePublicationDateOnlyBreaksATieOfVersions()
     {
         var releases = new[] { ("first", "2.0.0"), ("second", "2.0"), ("third", "1.9"), ("word", "nightly") };

@@ -62,8 +62,8 @@ The `VersionScraper.Type` field names the scraper. The comparison ignores case. 
 
 | Type | Definitions | Method | Example |
 |---|---|---|---|
-| `HttpRegex` | 209 | Gets a page or an API answer and matches the version with a regular expression. | `putty.json` |
-| `JsonQuery` | 67 | Reads the version from a JSON API with a path expression. | `notepadplusplus.json` |
+| `HttpRegex` | 210 | Gets a page or an API answer and matches the version with a regular expression. | `putty.json` |
+| `JsonQuery` | 66 | Reads the version from a JSON API with a path expression. | `notepadplusplus.json` |
 | `FileVersion` | 32 | Downloads the installer and reads the version from its properties. | `amazondcv.json` |
 | `ChainedHttpRegex` | 9 | Follows a sequence of pages. Each page is matched with a regular expression. | `blender.json` |
 | `CdnCab` | 6 | Reads the Office CDN version descriptor. | `m365apps-x64.json` |
@@ -88,7 +88,7 @@ In `DownloadUrl`, `{version}` is the raw version and `{display_version}` is the 
 
 104 of the 327 definitions read `api.github.com`. Without a token, GitHub permits 60 requests each hour. App Packager Desktop takes the token saved in Settings first, then `APP_PACKAGER_GITHUB_TOKEN`, `GITHUB_TOKEN`, `GH_TOKEN`, then `gh auth token`. Settings, GitHub API names the source in use.
 
-A `VersionScraper.Url` of the form `https://api.github.com/repos/<owner>/<repo>/releases/latest` is read as the list `releases?per_page=30`. The check drops drafts and pre-releases and uses the newest published release that the `Pattern` matches. For a `Pattern` that names an installer file, that is the newest release that carries the file. `PayloadHashQuery` and `DownloadUrlQuery` read the same release. A definition that already names a list or a tag address is read as it is. The request goes to GitHub with the headers `User-Agent: AppPackagerDesktop/<version>`, `Accept`, `X-GitHub-Api-Version`, `Cache-Control: no-cache` and `Pragma: no-cache`.
+A `VersionScraper.Url` of the form `https://api.github.com/repos/<owner>/<repo>/releases/latest` is read as the list `releases?per_page=30`. The check drops drafts and pre-releases and uses the published release with the highest version that the `Pattern` reads; the publication date only breaks a tie. For a `Pattern` that names an installer file, only the releases that carry the file count. `PayloadHashQuery` and `DownloadUrlQuery` read the same release. A definition that already names a list or a tag address is read as it is. The request goes to GitHub with the headers `User-Agent: AppPackagerDesktop/<version>`, `Accept`, `X-GitHub-Api-Version`, `Cache-Control: no-cache` and `Pragma: no-cache`.
 
 ## Detection types
 

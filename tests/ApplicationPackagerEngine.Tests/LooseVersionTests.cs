@@ -18,6 +18,8 @@ public class LooseVersionTests
     [InlineData("4.2.0-20058", "4.2.0-19999")]
     [InlineData("11,0,32,1", "11,0,32")]        // comma-separated parts
     [InlineData("475", "474")]
+    [InlineData("1_14_1", "1_9_1")]             // underscore-separated parts
+    [InlineData("3_10_0", "3_6_2")]
     [InlineData("21.0.12+10", "21.0.12+9")]
     public void CompareTo_HigherIsGreater(string higher, string lower)
     {

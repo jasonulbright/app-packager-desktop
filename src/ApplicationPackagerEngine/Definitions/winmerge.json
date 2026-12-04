@@ -18,10 +18,9 @@
 
                     },
     "VersionScraper":  {
-                           "Type":  "JsonQuery",
+                           "Type":  "HttpRegex",
                            "Url":  "https://api.github.com/repos/WinMerge/winmerge/releases/latest",
-                           "Pattern":  "tag_name",
-                           "VersionTransform":  "strip_prefix:v"
+                           "Pattern":  "\"tag_name\":\\s*\"v(\\d+(?:\\.\\d+)+)\""
                        },
     "DownloadUrl":  "https://github.com/WinMerge/winmerge/releases/download/v{display_version}/WinMerge-{display_version}-x64-Setup.exe",
     "InstallArgs":  "/VERYSILENT /NORESTART",

@@ -14,7 +14,7 @@
 - Report SUP-01 and DEP-01 as Info, without a fix, for a limited security scope.
 - Add the Not Visible status for references the account cannot see.
 - Rename the dependency status Missing Content to No Content Reported.
-- Use the newest published GitHub release that carries the Windows installer.
+- Use the highest published GitHub release version that carries the Windows installer.
 - Skip drafts and pre-releases in GitHub version checks.
 - Send an honest User-Agent and no-cache headers to the GitHub API.
 - Name the status, host, proxy and curl error when a version check fails.
@@ -28,7 +28,7 @@
 - Correct or refuse a Version detection rule that the payload can never meet.
 - Compare versions that earlier releases recorded in a shorter form.
 - Pick the newest ConfigMgr version when a site holds old and new forms.
-- Take the highest GitHub release version, not the newest publication date.
+- Order underscored OpenWebStart versions and skip the Merge7z releases of WinMerge.
 - Report a failed listing page instead of falling back to an older release.
 - Hide a proxy password that holds a slash in error messages.
 - Apply the Windows proxy setting to payload hash and build lookups.

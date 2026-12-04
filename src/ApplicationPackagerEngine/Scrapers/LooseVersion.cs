@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 namespace ApplicationPackagerEngine.Scrapers;
 
 /// <summary>
-/// Comparable form of a vendor version string. Handles 2-4 (or more) dotted
+/// Comparable form of a vendor version string. Handles 2-4 (or more) dotted or underscored
 /// parts, alphabetic part suffixes ("6.90a"), build metadata after '+'
 /// ("21.0.12.1+1") and prerelease tails after '-' ("2.0.0-rc1").
 ///
@@ -40,6 +40,8 @@ public sealed class LooseVersion : IComparable<LooseVersion>
         var start = work.IndexOfAny("0123456789".ToCharArray());
         if (start < 0) return null;
         work = work[start..];
+        // Some vendors separate the parts with '_' ("1_14_1"); between digits it is a part separator.
+        work = Regex.Replace(work, @"(?<=\d)_(?=\d)", ".");
 
         var build = Array.Empty<long>();
         var plus = work.IndexOf('+');
