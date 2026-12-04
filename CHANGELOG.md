@@ -25,6 +25,14 @@
 - Compare the installer ProductVersion for Synology Drive, Zoom, OpenVPN and grepWin.
 - Correct or refuse a Version detection rule that the payload can never meet.
 - Compare versions that earlier releases recorded in a shorter form.
+- Download renamed Bitwarden, KeePassXC, NETworkManager, PowerToys and Yubico files again.
+- Resolve the newest FreeCAD, KeePassXC, NETworkManager and Yubico Authenticator releases.
+- Find WebStorm releases with four version numbers.
+- Take Blender and ownCloud from the newest folder that holds a Windows installer.
+- Take the newest stable UltraVNC release and skip development builds.
+- Pick the newest Opera and Krita releases.
+- Read the CodeMeter version from the installer and keep four Corretto 8 parts.
+- Download Microsoft ODBC Driver 18 from the current link and refuse another version.
 
 ## [2026.1202.69] - 2026-12-02
 

@@ -18,7 +18,7 @@
   "VersionScraper": {
     "Type": "HttpRegex",
     "Url": "https://data.services.jetbrains.com/products/releases?code=WS&latest=true&type=release",
-    "Pattern": "\"version\":\"(\\d+\\.\\d+(?:\\.\\d+)?)\"",
+    "Pattern": "\"version\":\"(\\d+(?:\\.\\d+){1,3})\"",
     "DownloadUrlQuery": "\"link\":\"(https://download\\.jetbrains\\.com/webstorm/WebStorm-[^\"]*\\.exe)\""
   },
   "DownloadUrl": "https://download.jetbrains.com/webstorm/WebStorm-{version}.exe",

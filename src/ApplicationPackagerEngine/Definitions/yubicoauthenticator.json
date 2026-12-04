@@ -18,10 +18,10 @@
   "VersionScraper": {
     "Type": "HttpRegex",
     "Url": "https://api.github.com/repos/Yubico/yubioath-flutter/releases/latest",
-    "Pattern": "\"name\":\\s*\"yubico-authenticator-(\\d+(?:\\.\\d+)+)-win64\\.msi\"",
-    "DownloadUrlQuery": "\"browser_download_url\":\\s*\"([^\"]*yubico-authenticator-\\d+(?:\\.\\d+)+-win64\\.msi)\""
+    "Pattern": "\"name\":\\s*\"yubico-authenticator-(\\d+(?:\\.\\d+)+)-win(?:64|-x64)\\.msi\"",
+    "DownloadUrlQuery": "\"browser_download_url\":\\s*\"([^\"]*yubico-authenticator-\\d+(?:\\.\\d+)+-win(?:64|-x64)\\.msi)\""
   },
-  "DownloadUrl": "https://github.com/Yubico/yubioath-flutter/releases/download/{version}/yubico-authenticator-{version}-win64.msi",
+  "DownloadUrl": "https://github.com/Yubico/yubioath-flutter/releases/download/{version}/yubico-authenticator-{version}-win-x64.msi",
   "InstallArgs": "/qn /norestart ALLUSERS=1",
   "UninstallArgs": "/x {ProductCode} /qn /norestart",
   "Detection": {

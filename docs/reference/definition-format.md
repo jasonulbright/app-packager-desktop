@@ -33,7 +33,9 @@ A text editor. The file is JSON with the extension `.json`.
 | `Application` | string | Application name with the bitness. | `""` | 327; `"PuTTY (x64)"` |
 | `CMName` | string | Name that **Check ConfigMgr** uses to find the application in ConfigMgr. | `""` | 327; `"PuTTY"` |
 | `AppName` | string or null | Name of the staged application. `{version}` is the staged version. When set, the name and the publisher do not come from metadata of an extracted EXE. | `null` | 8; `"Microsoft .NET {version} - Windows Server Hosting"` in `aspnethostingbundle10.json` |
-| `Publisher` | string or null | Publisher of the staged application when `AppName` is set. Without it the value of `Vendor` is used. | `null` | 8; `"Microsoft Corporation"` |
+| `Publisher` | string or null | Publisher of the staged application. Set, it wins over the publisher an installer names. Absent, a definition with `AppName` uses `Vendor`, and any other uses the publisher of its installer. | `null` | 10; `"Microsoft Corporation"` |
+| `VendorFolder` | string or null | Vendor folder on the content share where it is not the publisher, so that the definitions of one vendor share one folder. | `null` | 27; `"Microsoft"` in `msoledb.json` |
+| `EarlierPublishers` | list of strings or null | Publishers that earlier releases of the definition published under. Supersedence finds their applications too. | `null` | 3; `["Salesforce (Tableau)"]` |
 | `Architecture` | string | Architecture of the installer: `x64`, `x86` or `ARM64`. | `"x64"` | 327 (306 `x64`, 20 `x86`, 1 `ARM64`) |
 | `VendorUrl` | string | Web site of the vendor. The context menu entry **Open Vendor URL** opens it. | `""` | 327 |
 | `WsusSupport` | string or null | Whether WSUS can take the default build: `Yes`, or `No (Code)` with the blocking refusal codes joined by `\|`. The One Click plan shows a declared refusal before a run. Absent declares nothing. | `null` | 327; `"No (PerUserInstall\|CustomInstall)"` in `githubdesktop.json` |
@@ -136,6 +138,7 @@ With a pause of 5 seconds between retries, one `HttpRegex` fetch ends after at m
 | `Url` | string or null | Address template. `{capture}` is the capture of the previous hop. `{capture0}` to `{captureN}` are earlier captures. `{version}` is the version captured so far. Omit it in the first hop to use `VersionScraper.Url`. A relative value resolves against the previous address. | `null` |
 | `Pattern` | string | Expression for the content. The capture that moves on is the named group `capture`, or group 1. The named groups `version` and `url` hold the version and the download address. A later hop replaces an earlier value. | `""` |
 | `SelectHighestVersion` | bool | Collects all matches and takes the highest capture. | `false` |
+| `FallBackToLowerMatch` | bool | With `SelectHighestVersion`: when a later hop finds nothing behind the highest match, the crawl continues with the next lower match. | `false` |
 
 Example (`rtools.json`, two hops):
 

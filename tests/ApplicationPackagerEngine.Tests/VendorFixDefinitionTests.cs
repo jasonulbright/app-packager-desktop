@@ -228,6 +228,8 @@ public sealed class VendorFixDefinitionTests : IDisposable
     [InlineData("<a href=\"/component/jdownloads/summary/3-setup/508-ultravnc-1830-x64-setup.html?Itemid=101\">x64</a>", "3-setup/508-ultravnc-1830-x64-setup.html?Itemid=101")]
     [InlineData("<a href=\"/all/summary/3-setup/506-ultravnc-1830-x86-setup.html\">x86</a><a href=\"/all/summary/3-setup/509-ultravnc-1830-msi-x64.html\">msi</a>", null)]
     [InlineData("<a href=\"https://example.test/all/summary/3-setup/508-ultravnc-1830-x64-setup.html\">x64</a>", null)]
+    [InlineData("<a href=\"/all/summary/521-ultravnc-1-8-3-2-x64-msi.html\">msi</a><a href=\"/all/summary/522-ultravnc-1-8-3-2-x64-installer.html\">x64</a>", "522-ultravnc-1-8-3-2-x64-installer.html")]
+    [InlineData("<a href=\"/all/summary/524-ultravnc-1-8-4-4-dev-x64-installer.html\">x64</a>", null)]
     [InlineData("", null)]
     public void UltraVncReadsTheX64SetupEntryFromEitherLinkForm(string html, string? expected)
     {
@@ -235,6 +237,16 @@ public sealed class VendorFixDefinitionTests : IDisposable
         var match = System.Text.RegularExpressions.Regex.Match(html, pattern);
 
         Assert.Equal(expected, match.Success ? match.Groups["capture"].Value : null);
+    }
+
+    [Theory]
+    [InlineData("<a href=\"/downloads/ultravnc/175-ultravnc-1-8-3-2.html\">\n        UltraVNC 1.8.3.2        </a>", "1-8-3-2")]
+    [InlineData("<a href=\"/downloads/ultravnc/176-ultravnc-1-8-4-4.html\">\n        UltraVNC 1.8.4.4-dev        </a>", null)]
+    public void UltraVncPassesOverADevelopmentBuildInTheReleaseList(string html, string? expected)
+    {
+        var match = System.Text.RegularExpressions.Regex.Match(html, DefinitionFixture.Load("ultravnc.json").VersionScraper.Hops![0].Pattern);
+
+        Assert.Equal(expected, match.Success ? match.Groups["version"].Value : null);
     }
 
     // Unity Hub

@@ -28,8 +28,17 @@ public sealed class AppDefinition
     /// a machine with 7-Zip can read.
     /// </summary>
     public string? AppName { get; set; }
-    /// <summary>The staged publisher when <see cref="AppName"/> is set; Vendor otherwise.</summary>
+    /// <summary>
+    /// The staged publisher. Set, it wins over the publisher an installer names, on every stage path. Absent, a definition with
+    /// <see cref="AppName"/> stages under Vendor, and any other under the publisher of its installer.
+    /// </summary>
     public string? Publisher { get; set; }
+    /// <summary>The vendor folder on the content share, where it is not the publisher: the definitions of one vendor share one folder.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? VendorFolder { get; set; }
+    /// <summary>Publishers that earlier releases of this definition published under. Supersedence finds their applications too.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string[]? EarlierPublishers { get; set; }
     /// <summary>
     /// The name that the stage folder, the installer file name and the uninstall name match were built from before the
     /// grid title followed the PowerShell app (2026-11-24). A stage that exists keeps its folder, so the folder does not
@@ -664,6 +673,13 @@ public sealed class ScraperHop
     /// highest version wins.
     /// </summary>
     public bool SelectHighestVersion { get; set; }
+
+    /// <summary>
+    /// With SelectHighestVersion: when a later hop finds nothing behind the highest match (a release
+    /// folder that has no Windows installer), the crawl continues with the next lower match.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool FallBackToLowerMatch { get; set; }
 }
 
 /// <summary>

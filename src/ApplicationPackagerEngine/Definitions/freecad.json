@@ -19,7 +19,7 @@
   "VersionScraper": {
     "Type": "HttpRegex",
     "Url": "https://api.github.com/repos/FreeCAD/FreeCAD/releases/latest",
-    "Pattern": "\"name\":\\s*\"FreeCAD_(\\d+\\.\\d+\\.\\d+)-Windows-x86_64-[^\"]*installer\\.exe\"",
+    "Pattern": "\"name\":\\s*\"FreeCAD_(\\d+\\.\\d+(?:\\.\\d+)?)-Windows-x86_64-[^\"]*installer\\.exe\"",
     "DownloadUrlQuery": "\"browser_download_url\":\\s*\"([^\"]+-Windows-x86_64-[^\"]*installer\\.exe)\""
   },
   "DownloadUrl": "https://github.com/FreeCAD/FreeCAD/releases/download/{version}/FreeCAD_{version}-Windows-x86_64-installer.exe",
