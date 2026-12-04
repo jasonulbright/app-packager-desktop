@@ -26,16 +26,23 @@ public static partial class GitHubRateLimit
     /// Reads and deletes the header file, and throws when the response is a GitHub
     /// rate-limit refusal. A missing or unreadable header file is no refusal.
     /// </summary>
-    public static void ThrowIfRefused(string url, string headerFile, string? body)
+    public static void ThrowIfRefused(string url, string headerFile, string? body) => ThrowIfRefusedText(url, ReadHeaders(headerFile), body);
+
+    /// <summary>Throws when the header text of a response is a GitHub rate-limit refusal.</summary>
+    public static void ThrowIfRefusedText(string url, string headerText, string? body)
     {
-        string headers;
-        try { headers = File.Exists(headerFile) ? File.ReadAllText(headerFile) : ""; }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { headers = ""; }
+        if (Refusal(url, headerText, body) is { } message) throw new InvalidOperationException(message);
+    }
+
+    /// <summary>Reads and deletes a curl -D header file. A missing or unreadable file gives an empty text.</summary>
+    public static string ReadHeaders(string headerFile)
+    {
+        try { return File.Exists(headerFile) ? File.ReadAllText(headerFile) : ""; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return ""; }
         finally
         {
             try { File.Delete(headerFile); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
         }
-        if (Refusal(url, headers, body) is { } message) throw new InvalidOperationException(message);
     }
 
     /// <summary>The refusal message, or null when the response is not a GitHub rate-limit refusal.</summary>

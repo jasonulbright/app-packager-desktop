@@ -380,6 +380,69 @@ function Read-DependencyRules {
     Write-Set 'DependencyRules' $DependencyColumns $rows.ToArray() $rows.Count
 }
 
+# ---- Account scope: is a missing application proof that it was deleted? ------------------------
+
+# True when a security role grants the Read operation on applications. A role lists its operations as pairs of an object type and
+# a bit mask: the application object type is 31 and bit 0 is Read. A role that cannot be read throws, so the caller does not guess.
+function Test-RoleReadsApplication {
+    param([string]$RoleId)
+    Wait-Pace
+    $script:Queries++
+    $role = @(Get-CMSecurityRole -Id $RoleId -ErrorAction Stop) | Select-Object -First 1
+    if ($null -eq $role) { throw 'not-found' }
+    foreach ($op in @(Get-Prop $role 'Operations')) {
+        if ($null -eq $op) { continue }
+        # Int64 holds every value of a 32-bit mask, whatever its sign, so the cast cannot throw.
+        $granted = [int64](Get-Prop $op 'GrantedOperations')
+        if ([int](Get-Prop $op 'ObjectTypeID') -eq 31 -and (($granted -band 1) -eq 1)) { return $true }
+    }
+    return $false
+}
+
+# An account with a limited security scope gets no error for an application outside its scope: the query returns nothing, which
+# looks the same as a deleted application. Returns an empty text when the administrative user of the account, or a group it belongs
+# to, holds the All scope with a role that can read applications; else the reason that it may not. The All scope with a role that
+# cannot read applications, for example Asset Manager, does not count. A lookup that fails gives a reason too, never an empty text.
+# The provider's error text stays out of the reason: it names the kind of failure only.
+function Get-ScopeLimit {
+    $names = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::OrdinalIgnoreCase)
+    $users = @()
+    try {
+        $identity = [System.Security.Principal.WindowsIdentity]::GetCurrent()
+        [void]$names.Add([string]$identity.Name)
+        foreach ($group in @($identity.Groups)) {
+            try { [void]$names.Add([string]$group.Translate([System.Security.Principal.NTAccount]).Value) } catch { $null = $_ }
+        }
+        Wait-Pace
+        $script:Queries++
+        $users = @(Get-CMAdministrativeUser -ErrorAction Stop)
+    }
+    catch { return ('The security scopes of the account could not be read ({0}).' -f (Get-FailureKind $_)) }
+    $mine = @($users | Where-Object { $null -ne $_ -and $names.Contains([string](Get-Prop $_ 'LogonName')) })
+    if ($mine.Count -eq 0) { return 'The administrative user of the account was not found in the site, so its security scopes are not known.' }
+    # Each permission pairs a role with a security scope (CategoryTypeID 29; a collection has another type).
+    $pairs = @($mine | ForEach-Object { @(Get-Prop $_ 'Permissions') } | Where-Object { $null -ne $_ -and [int](Get-Prop $_ 'CategoryTypeID') -eq 29 })
+    $roleReads = @{}
+    foreach ($pair in $pairs) {
+        if ([string](Get-Prop $pair 'CategoryID') -ne 'SMS00ALL') { continue }
+        $roleId = [string](Get-Prop $pair 'RoleID')
+        if (-not $roleReads.ContainsKey($roleId)) {
+            try { $roleReads[$roleId] = Test-RoleReadsApplication $roleId }
+            catch { return ('The roles of the account could not be read ({0}).' -f (Get-FailureKind $_)) }
+        }
+        if ($roleReads[$roleId]) { return '' }
+    }
+    $scopes = @($pairs | ForEach-Object { '{0} with {1}' -f [string](Get-Prop $_ 'CategoryName'), [string](Get-Prop $_ 'RoleName') } | Sort-Object -Unique)
+    return ('The account has a limited security scope, or the All scope only with roles that cannot read applications ({0}).' -f ($scopes -join ', '))
+}
+
+function Read-AccountScope {
+    $limit = [string](Get-ScopeLimit)
+    $rows = New-Object System.Collections.Generic.List[object]
+    $rows.Add([string[]]@($limit, [string][System.Security.Principal.WindowsIdentity]::GetCurrent().Name))
+    Write-Set 'AccountScope' @('Limit', 'Account') $rows.ToArray() 1
+}
+
 # ---- Set table ------------------------------------------------------------------------------
 
 $Simple = [ordered]@{
@@ -439,6 +502,7 @@ function Invoke-Read {
                 'MaintenanceWindows' { Read-MaintenanceWindows }
                 'TsAppDefinitions' { Read-TsAppDefinitions }
                 'SupersedenceRules' { Read-SupersedenceRules }
+                'AccountScope' { Read-AccountScope }
                 'TsSteps' { Read-TsSteps }
                 default {
                     if (-not $Simple.Contains($name)) { [pscustomobject]@{ Kind = 'Set'; Set = $name; State = 'Unknown' }; continue }
@@ -583,6 +647,7 @@ function Invoke-State {
                 }
             }
             'ClearBrokenSupersedence' {
+                Read-AccountScope
                 if ($models.Count -gt 0) {
                     Write-Facts 'Applications' 'SMS_Application' $Simple.Applications[1] "IsLatest = 1 AND ($(Get-OrList 'ModelName' $models))"
                     Read-SupersedenceRules -Complete
@@ -1057,8 +1122,12 @@ function Invoke-Apply {
         if ($Kind -eq 'ClearBrokenSupersedence') {
             $reference = [string]$t.ReferencedModel
             if ($id -notmatch $ModelPattern -or $reference -notmatch $ModelPattern -or $reference -notlike '*/Application_*') { throw 'invalid' }
-            # The reference counts as broken only while the referenced application is gone.
-            if ($null -ne (@(Get-CMApplication -ModelName $reference -ErrorAction Stop) | Select-Object -First 1)) { $use = 'supersedence-target' }
+            # A missing application is proof of a deletion only when the account sees every application: the scope is asked again here, in the
+            # same command as the write. A query that fails throws, so it is never taken as a deleted application. The reference counts as
+            # broken only while the referenced application is gone.
+            $limit = [string](Get-ScopeLimit)
+            if ($limit) { $use = 'scope-limited'; $out.Detail = $limit }
+            elseif ($null -ne (@(Get-CMApplication -ModelName $reference -ErrorAction Stop) | Select-Object -First 1)) { $use = 'supersedence-target' }
             else {
                 # A retired application is reinstated for a moment to change it, so it is not changed while it has a deployment.
                 $self = @(Get-CMApplication -ModelName $id -ErrorAction Stop) | Select-Object -First 1

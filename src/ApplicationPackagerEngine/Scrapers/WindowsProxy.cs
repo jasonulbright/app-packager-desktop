@@ -5,9 +5,12 @@ namespace ApplicationPackagerEngine.Scrapers;
 /// config file and the proxy environment variables. When the user gave it none of these, the request gets the address of the Windows
 /// proxy. No Windows sign-in goes to the proxy, because any proxy that Windows finds on a network could ask for it.
 /// </summary>
-internal static class WindowsProxy
+public static class WindowsProxy
 {
     private static readonly string[] Variables = ["HTTPS_PROXY", "HTTP_PROXY", "ALL_PROXY"];
+
+    /// <summary>Whether requests go to the Windows proxy. The application sets it from the setting of the user; the default is on. With it off, curl runs without the Windows proxy.</summary>
+    public static Func<bool> Enabled { get; set; } = () => true;
 
     /// <summary>The proxy that Windows uses for an address, or null for a direct connection. Tests replace it.</summary>
     internal static Func<Uri, Uri?> Resolve { get; set; } = SystemProxy;
@@ -17,7 +20,7 @@ internal static class WindowsProxy
 
     internal static IReadOnlyList<string> ArgumentsFor(string url, IReadOnlyList<string> options)
     {
-        if (options.Any(o => o is "-x" or "--proxy" or "--noproxy")) return [];
+        if (!Enabled() || options.Any(o => o is "-x" or "--proxy" or "--noproxy")) return [];
         if (!Uri.TryCreate(url, UriKind.Absolute, out var address) || address.IsLoopback || UserChoseProxy()) return [];
         var proxy = Resolve(address);
         if (proxy is null || proxy == address || proxy.Scheme is not ("http" or "https")) return [];

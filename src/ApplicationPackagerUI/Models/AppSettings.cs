@@ -19,6 +19,12 @@ public sealed class AppSettings
     /// </summary>
     public bool ShowPackIcons { get; set; } = true;
 
+    /// <summary>
+    /// Downloads and version checks go through the proxy that Windows uses. Off: curl runs without the Windows proxy; a proxy of the
+    /// environment or of a curl config file still applies.
+    /// </summary>
+    public bool UseWindowsProxy { get; set; } = true;
+
     public string SiteCode { get; set; } = "MCM";
 
     /// <summary>
@@ -348,7 +354,8 @@ public static class ContentDistributionResolver
         {
             AutoDistribute = site.AutoDistribute, DpGroupName = site.DpGroupName, DeployToTestCollection = site.DeployToTestCollection,
             TestCollectionName = site.TestCollectionName, TestCollectionIsUser = site.TestCollectionIsUser,
-            CreateTestCollectionIfMissing = site.CreateTestCollectionIfMissing
+            CreateTestCollectionIfMissing = site.CreateTestCollectionIfMissing,
+            VerifyShareContent = site.VerifyShareContent
         };
         if (string.IsNullOrWhiteSpace(applicationId) || settings.DistributionOverrides is null) return copy;
         var key = settings.DistributionOverrides.Keys.FirstOrDefault(k => string.Equals(k.Trim(), applicationId.Trim(), StringComparison.OrdinalIgnoreCase));
@@ -376,6 +383,9 @@ public sealed class ContentDistributionSettings
     public string TestCollectionName { get; set; } = "";
     public bool TestCollectionIsUser { get; set; }
     public bool CreateTestCollectionIfMissing { get; set; }
+
+    /// <summary>True: the publish reads each file on the content share once after the copy and compares its SHA-256 with the stage manifest. False: it compares names, lengths and last write times only.</summary>
+    public bool VerifyShareContent { get; set; }
 }
 
 /// <summary>

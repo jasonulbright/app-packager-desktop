@@ -16,9 +16,10 @@
   "InstallerFramework": "WixBurn",
   "Acquisition": {},
   "VersionScraper": {
-    "Type": "ChainedHttpRegex",
+    "Type": "FileVersion",
     "Url": "https://www.wibu.com/us/support/user/user-software.html",
     "DownloadUrlQuery": "CHAINED",
+    "Pattern": "FileVersion",
     "Hops": [
       {
         "Pattern": "<optgroup[^>]*label=\"Windows 64-bit\"[^>]*>\\s*<option\\s+value=\"(?<capture>\\d+)\"[^>]*>\\s*Version\\s+(?<version>\\d+\\.\\d+[a-z]?)"

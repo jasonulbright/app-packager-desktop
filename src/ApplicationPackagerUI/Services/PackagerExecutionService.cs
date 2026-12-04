@@ -886,7 +886,8 @@ public class PackagerExecutionService(
                     applicationTitle: applicationTitle,
                     scriptSigning: MecmScriptSigningContext.FromManifest(manifest, signingPolicy),
                     contentScope: ProfileContentScope.ForManifest(manifest),
-                    contentOptions: ContentOptions(settings, Report));
+                    contentOptions: ContentOptions(settings, Report),
+                    verifyShareContent: settings.ContentDistribution.VerifyShareContent);
 
                 mecmResult = result;
                 mecmSucceeded = result.Success;
@@ -1361,7 +1362,8 @@ public class PackagerExecutionService(
                 scriptSigning: MecmScriptSigningContext.FromManifest(manifest, signingPolicy),
                 contentScope: ProfileContentScope.ForManifest(manifest),
                 contentOptions: ContentOptions(settings, Report),
-                applicationTitle: applicationTitle);
+                applicationTitle: applicationTitle,
+                verifyShareContent: settings.ContentDistribution.VerifyShareContent);
 
             mecmResult = result;
             mecmSucceeded = result.Success;

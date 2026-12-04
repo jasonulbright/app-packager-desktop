@@ -19,7 +19,7 @@ public class MecmQueryService(SettingsService settingsService)
             try {
                 if ($env:SMS_ADMIN_UI_PATH) {
                     $cmModule = Join-Path (Split-Path $env:SMS_ADMIN_UI_PATH) 'ConfigurationManager.psd1'
-                    if (Test-Path -LiteralPath $cmModule) { Import-Module $cmModule -Force -ErrorAction Stop }
+                    if (Test-Path -LiteralPath $cmModule) { Import-Module $cmModule -Force -ErrorAction SilentlyContinue }
                 }
             } catch {}
         }
@@ -57,7 +57,12 @@ public class MecmQueryService(SettingsService settingsService)
         $served = $false
         try { $served = Test-SiteDriveCode -Code $SiteCode } catch { Write-Output 'ERROR:SITE_DRIVE_FAILED'; exit 4 }
         if (-not $served) { Write-Output 'ERROR:SITE_CODE_MISMATCH'; exit 4 }
-        """ + "\n" + MecmApplicationTitleRule.PowerShellFunctions + "\n" + """
+        """ + "\n" + MecmApplicationTitleRule.PowerShellFunctions + "\n" + VersionCompare.PowerShellFunction + "\n" + EarlierVersionForms.PowerShellFunction + "\n" + """
+        # Each run of digits padded to one width, so that text order reads "3.15" after "3.7".
+        function Get-MecmNumberOrderKey {
+            param([AllowEmptyString()][string]$Text)
+            return [regex]::Replace([string]$Text, '\d+', [System.Text.RegularExpressions.MatchEvaluator] { param($m) $m.Value.PadLeft(20, '0') })
+        }
         function Get-MecmTitleExtraWordCount {
             param([string]$CMName, [string]$Title)
             $lead = $CMName.Trim()
@@ -78,12 +83,19 @@ public class MecmQueryService(SettingsService settingsService)
         }
         $tier = 'rule'
         try {
-            $apps = @(Get-CMApplication -Name $CMName -ErrorAction Stop)
-            if (-not $apps -or $apps.Count -eq 0) {
-                # The wildcard between the words also returns a title that carries the version mid-name.
-                $apps = @(Get-CMApplication -Name (Get-MecmApplicationNamePattern -CMName $CMName) -ErrorAction Stop | Where-Object {
+            $named = @(Get-CMApplication -Name $CMName -ErrorAction Stop)
+            # The wildcard between the words also returns a title that carries the version mid-name.
+            $titled = @(Get-CMApplication -Name (Get-MecmApplicationNamePattern -CMName $CMName) -ErrorAction Stop | Where-Object {
+                    $title = if ($_.LocalizedDisplayName) { [string]$_.LocalizedDisplayName } else { [string]$_.Name }
+                    Test-MecmApplicationTitle -CMName $CMName -Title $title
+                })
+            if ($named.Count -eq 0) { $apps = $titled }
+            else {
+                # An application named exactly CMName does not hide a newer one whose title adds release details only.
+                $tier = 'name'
+                $apps = $named + @($titled | Where-Object {
                         $title = if ($_.LocalizedDisplayName) { [string]$_.LocalizedDisplayName } else { [string]$_.Name }
-                        Test-MecmApplicationTitle -CMName $CMName -Title $title
+                        $title -ne $CMName -and (Get-MecmTitleExtraWordCount -CMName $CMName -Title $title) -eq 0
                     })
             }
             if (-not $apps -or $apps.Count -eq 0) {
@@ -118,20 +130,22 @@ public class MecmQueryService(SettingsService settingsService)
         if (-not $apps -or $apps.Count -eq 0) {
             Write-Output 'NOT_FOUND'; exit 0
         }
-        $exact = $apps | Where-Object { $_.LocalizedDisplayName -eq $CMName -or $_.Name -eq $CMName }
-        if ($exact -and @($exact).Count -gt 0) { $chosen = @($exact)[0] }
-        else {
-            # Best fit: the title with the fewest words after CMName that are not release details ("PowerShell 7-x64" before
-            # "PowerShell 7 (Devolutions)"); then the newest version. The PowerShell app picks the same way.
-            $scored = @($apps | ForEach-Object {
-                    $title = if ($_.LocalizedDisplayName) { [string]$_.LocalizedDisplayName } else { [string]$_.Name }
-                    $ver = try { [version]([string]$_.SoftwareVersion -replace '^(\d+)$', '$1.0') } catch { [version]'0.0' }
-                    [pscustomobject]@{ App = $_; Title = $title; Extra = (Get-MecmTitleExtraWordCount -CMName $CMName -Title $title); Ver = $ver }
-                })
-            $chosen = ($scored | Sort-Object @{ Expression = 'Extra'; Descending = $false }, @{ Expression = 'Ver'; Descending = $true }, @{ Expression = 'Title'; Descending = $true } | Select-Object -First 1).App
-        }
+        # Best fit: the title with the fewest words after CMName that are not release details ("PowerShell 7-x64" before
+        # "PowerShell 7 (Devolutions)"); then the newest version; at the same version the application named exactly CMName.
+        # A version that an earlier release recorded in another form is ranked in the form the other applications show.
+        $versions = [string[]]@($apps | ForEach-Object { [string]$_.SoftwareVersion })
+        $scored = @($apps | ForEach-Object {
+                $title = if ($_.LocalizedDisplayName) { [string]$_.LocalizedDisplayName } else { [string]$_.Name }
+                $exact = $_.LocalizedDisplayName -eq $CMName -or $_.Name -eq $CMName
+                $version = ConvertTo-CanonicalVersion ([string]$_.SoftwareVersion) $versions
+                [pscustomobject]@{ App = $_; Exact = [int]$exact
+                    Extra = $(if ($exact) { 0 } else { Get-MecmTitleExtraWordCount -CMName $CMName -Title $title })
+                    Ver = (ConvertTo-ComparableVersion $version)
+                    VerText = (Get-MecmNumberOrderKey $version); Title = (Get-MecmNumberOrderKey $title) }
+            })
+        $chosen = ($scored | Sort-Object @{ Expression = 'Extra'; Descending = $false }, @{ Expression = 'Ver'; Descending = $true }, @{ Expression = 'Exact'; Descending = $true }, @{ Expression = 'VerText'; Descending = $true }, @{ Expression = 'Title'; Descending = $true } | Select-Object -First 1).App
         $note = ''
-        if ($tier -in 'prefix','arp') {
+        if ($tier -in 'prefix','arp' -or ($tier -eq 'name' -and [string]$chosen.LocalizedDisplayName -ne $CMName)) {
             $others = @($apps | Where-Object { [string]$_.LocalizedDisplayName -ne [string]$chosen.LocalizedDisplayName } | ForEach-Object { ([string]$_.LocalizedDisplayName) -replace '[|;]', ' ' })
             $note = "tier=$tier; chose '$((([string]$chosen.LocalizedDisplayName) -replace '[|;]', ' '))'" + $(if ($others.Count) { "; other matches: " + ($others -join '; ') } else { '' })
         }

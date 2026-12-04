@@ -134,8 +134,6 @@ public sealed class StagingService
                 $"Payload architecture is '{actual}', expected '{expected}': {Path.GetFileName(path)}");
     }
 
-    private static readonly HttpClient HashFeedClient = new() { Timeout = TimeSpan.FromSeconds(60) };
-
     private const string HashFeedUserAgent =
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36";
 
@@ -151,22 +149,36 @@ public sealed class StagingService
         if (string.IsNullOrWhiteSpace(config.PayloadHashQuery)) return null;
         if (string.IsNullOrWhiteSpace(config.Url)) return null;
 
-        return ExtractFeedHash(await FetchFeedAsync(config, ct), config, version);
+        return ExtractFeedHash(await FetchFeedAsync(config, version, ct), config, version);
     }
 
-    private static async Task<string> FetchFeedAsync(VersionScraperConfig config, CancellationToken ct)
+    private static async Task<string> FetchFeedAsync(VersionScraperConfig config, string? version, CancellationToken ct)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Get, config.Url);
-        var headers = (config.RequestHeaders ?? []).Select(Scrapers.CurlHeaders.Split).ToList();
-        if (!config.NoUserAgent && !headers.Any(h => h.Name.Equals("User-Agent", StringComparison.OrdinalIgnoreCase)))
-            request.Headers.TryAddWithoutValidation("User-Agent", HashFeedUserAgent);
-        foreach (var (name, value) in headers)
-            request.Headers.TryAddWithoutValidation(name, value);
-
-        using var response = await HashFeedClient.SendAsync(request, ct);
-        response.EnsureSuccessStatusCode();
-        return await response.Content.ReadAsStringAsync(ct);
+        // releases/latest names the one release that GitHub chose; the feed is the release that the version check chose from the list.
+        var listUrl = Scrapers.GitHubReleases.ListUrlFor(config.Url);
+        // curl, as for every other lookup, so that the proxy setting and the GitHub token and headers apply to this request too.
+        var ownAgent = (config.RequestHeaders ?? []).Any(h => Scrapers.CurlHeaders.Split(h).Name.Equals("User-Agent", StringComparison.OrdinalIgnoreCase));
+        string[] agent = config.NoUserAgent || ownAgent ? [] : ["-A", HashFeedUserAgent];
+        var fetched = await Scrapers.CurlFetch.GetAsync(
+            ["-L", "--silent", "--show-error", "--max-time", "60", .. agent, .. Scrapers.CurlHeaders.Arguments(config.RequestHeaders)],
+            listUrl ?? config.Url, TimeSpan.FromSeconds(65), ct);
+        if (fetched.Failure is not null || fetched.Content is not { } body)
+            throw new Scrapers.FetchFailedException(fetched.Failure ?? "The version feed gave no answer.");
+        return listUrl is null ? body : Scrapers.GitHubReleases.ChooseText(body, config.Url, ReleaseVersion(config), version is null ? null : ReleaseTest(config, version));
     }
+
+    /// <summary>The version that one release text gives by the Pattern of the definition, or null.</summary>
+    private static Func<string, string?> ReleaseVersion(VersionScraperConfig config) => text =>
+    {
+        if (!config.Type.Equals("JsonQuery", StringComparison.OrdinalIgnoreCase))
+            return Scrapers.HttpRegexScraper.ExtractVersion(text, config.Pattern, config.SelectHighestVersion);
+        using var doc = System.Text.Json.JsonDocument.Parse(text);
+        return Scrapers.JsonQueryScraper.EvaluateQuery(doc.RootElement, config.Pattern);
+    };
+
+    /// <summary>True for a release text that gives exactly this version.</summary>
+    private static Func<string, bool> ReleaseTest(VersionScraperConfig config, string version) =>
+        text => ReleaseVersion(config)(text) is { } found && found.Equals(version, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// Resolves the build number the version feed publishes for the staged
@@ -178,7 +190,7 @@ public sealed class StagingService
         if (string.IsNullOrWhiteSpace(config.BuildQuery)) return null;
         if (string.IsNullOrWhiteSpace(config.Url)) return null;
 
-        return ExtractFeedBuild(await FetchFeedAsync(config, ct), config, version);
+        return ExtractFeedBuild(await FetchFeedAsync(config, version, ct), config, version);
     }
 
     /// <summary>
@@ -363,6 +375,9 @@ public sealed class StagingService
 
         if (VendorImport.DefinitionUnblock.StoredRefusal(def) is { } storedRefusal)
             return new StagingResult { Success = false, ErrorMessage = storedRefusal };
+
+        if (!string.IsNullOrWhiteSpace(def.StageRefusal))
+            return new StagingResult { Success = false, ErrorMessage = def.StageRefusal };
 
         if (FlowConflict(def) is { } conflict)
             return new StagingResult { Success = false, ErrorMessage = conflict };
@@ -705,6 +720,7 @@ public sealed class StagingService
                 // A mode-applied detection already comes from the installer's own branch.
                 ArpDetectionKeyAssertion.CheckStage(detection, def.Detection, installerPath, installArgs, onProgress);
             }
+            detection = DetectionVersionGuard.Apply(detection, isMsiPayload ? productCode : null, isMsiPayload ? productVersion : null, onProgress);
 
             onProgress?.Invoke("Generating install/uninstall wrappers...");
             finalizer.PrepareStageRoot(contentPath);
@@ -793,6 +809,8 @@ public sealed class StagingService
                 AppName = cmAppName,
                 DisplayName = cmDisplayName,
                 Publisher = publisher,
+                VendorFolder = def.VendorFolder,
+                EarlierPublishers = def.EarlierPublishers,
                 SoftwareVersion = cmVersion,
                 InstallerFile = installerFileName,
                 InstallerType = def.InstallerType,
@@ -821,7 +839,7 @@ public sealed class StagingService
             if (def.ExtraFiles is { Length: > 0 })
             {
                 var feed = def.ExtraFiles.Any(f => !string.IsNullOrWhiteSpace(f.DownloadUrlQuery) || !string.IsNullOrWhiteSpace(f.HashQuery))
-                    ? await FetchFeedAsync(def.VersionScraper, ct)
+                    ? await FetchFeedAsync(def.VersionScraper, rawVersion, ct)
                     : null;
                 await ExtraFileService.StageAsync(def, contentPath, feed, rawVersion,
                     (url, path, token) => _downloadService.DownloadAsync(url, path, onProgress: onProgress, ct: token, headers: def.VersionScraper.RequestHeaders),
@@ -1081,7 +1099,8 @@ public sealed class StagingService
         var installArgs = variantTokens.Apply(variant.InstallArgs) ?? "";
         var uninstallArgs = variantTokens.Apply(variant.UninstallArgs) ?? "";
         var uninstallCommand = variantTokens.Apply(variant.UninstallCommand);
-        var detection = BuildDetection(variantDefinition, null, displayVersion, rawVersion, tokens: variantTokens);
+        var detection = DetectionVersionGuard.Apply(
+            BuildDetection(variantDefinition, null, displayVersion, rawVersion, tokens: variantTokens), null, null, onProgress);
 
         RemoveOptionalVariantFiles(variantPath, new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
@@ -1766,16 +1785,18 @@ public sealed class StagingService
             onProgress?.Invoke($"ProductVersion: {msiProps.ProductVersion}");
             onProgress?.Invoke($"ProductCode: {msiProps.ProductCode}");
 
-            var publisher = !string.IsNullOrWhiteSpace(msiProps.Manufacturer) &&
-                            msiProps.Manufacturer.IndexOfAny(Path.GetInvalidFileNameChars()) < 0
-                ? msiProps.Manufacturer
-                : def.Vendor;
+            var publisher = DeclaredPublisher(def)
+                ?? (!string.IsNullOrWhiteSpace(msiProps.Manufacturer) && msiProps.Manufacturer.IndexOfAny(Path.GetInvalidFileNameChars()) < 0
+                    ? msiProps.Manufacturer
+                    : def.Vendor);
 
             onProgress?.Invoke("Generating install/uninstall wrappers...");
             finalizer.PrepareStageRoot(contentPath);
             finalizer.Wrappers(_wrapperService).GenerateBootstrapperLayoutWrappers(contentPath, layout);
 
-            var detection = BuildDetection(def, msiProps.ProductCode, msiProps.ProductVersion, msiProps.ProductVersion);
+            var detection = DetectionVersionGuard.Apply(
+                BuildDetection(def, msiProps.ProductCode, msiProps.ProductVersion, msiProps.ProductVersion),
+                msiProps.ProductCode, msiProps.ProductVersion, onProgress);
 
             var manifestPath = Path.Combine(contentPath, "stage-manifest.json");
             var manifest = new StageManifest
@@ -1784,6 +1805,8 @@ public sealed class StagingService
                 AppName = TitleNaming.FallbackAppName(def, version),
                 DisplayName = TitleNaming.FallbackDisplayName(def),
                 Publisher = publisher,
+                VendorFolder = def.VendorFolder,
+                EarlierPublishers = def.EarlierPublishers,
                 SoftwareVersion = version,
                 InstallerFile = bootstrapperFileName,
                 InstallerType = "EXE",
@@ -2029,8 +2052,9 @@ public sealed class StagingService
             if (string.IsNullOrEmpty(version))
                 return new StagingResult { Success = false, ErrorMessage = "Could not determine latest version" };
 
-            // CdnCab scraper strips "16.0." prefix — restore it for ODT
+            // A version that was typed or recorded without the "16.0." prefix of Office gets it back.
             var fullVersion = version.Contains('.') && !version.StartsWith("16.") ? $"16.0.{version}" : version;
+            version = fullVersion;
 
             onProgress?.Invoke($"Version: {version}");
 
@@ -2118,15 +2142,17 @@ public sealed class StagingService
             await File.WriteAllTextAsync(Path.Combine(contentPath, "uninstall.bat"), uninstallBat, System.Text.Encoding.ASCII, ct);
             onProgress?.Invoke("Generated install/uninstall wrappers.");
 
-            var detection = BuildDetection(def, null, version);
+            var detection = DetectionVersionGuard.Apply(BuildDetection(def, null, version), null, version, onProgress, payloadOwnsFiles: true);
             var manifestPath = Path.Combine(contentPath, "stage-manifest.json");
-            var publisher = def.Vendor;
+            var publisher = DeclaredPublisher(def) ?? def.Vendor;
             var manifest = new StageManifest
             {
                 ApplicationId = CatalogApplicationId(def),
                 AppName = TitleNaming.FallbackAppName(def, version),
                 DisplayName = TitleNaming.FallbackDisplayName(def),
                 Publisher = publisher,
+                VendorFolder = def.VendorFolder,
+                EarlierPublishers = def.EarlierPublishers,
                 SoftwareVersion = version,
                 InstallerFile = "setup.exe",
                 InstallerType = "ODT",
@@ -2572,7 +2598,7 @@ public sealed class StagingService
         var trustMetadataName = fixedName is null && installerMetadata is not null
             && IsProductNamePlausible(installerMetadata, def);
         var name = fixedName ?? (trustMetadataName ? installerMetadata!.ProductName : null);
-        if (fixedName is not null) publisher = string.IsNullOrWhiteSpace(def.Publisher) ? def.Vendor : def.Publisher.Trim();
+        publisher = DeclaredPublisher(def) ?? (fixedName is null ? publisher : def.Vendor);
         if (installerMetadata?.ProductName is { Length: > 0 } && !trustMetadataName)
             onProgress?.Invoke($"Installer metadata names '{installerMetadata.ProductName}' ({installerMetadata.MetadataSource}); keeping the definition's name.");
         if (installerMetadata?.ProductVersion is { Length: > 0 } metadataVersion
@@ -2584,6 +2610,10 @@ public sealed class StagingService
             publisher,
             displayVersion);
     }
+
+    /// <summary>The Publisher of the definition, which wins over the publisher an installer names; null when it declares none.</summary>
+    private static string? DeclaredPublisher(AppDefinition def) =>
+        string.IsNullOrWhiteSpace(def.Publisher) ? null : def.Publisher.Trim();
 
     /// <summary>True when the definition's detection, commands or arguments resolve a {ProductCode} token.</summary>
     public static bool ReferencesProductCode(AppDefinition def)

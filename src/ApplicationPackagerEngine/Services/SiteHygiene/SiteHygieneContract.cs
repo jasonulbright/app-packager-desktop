@@ -319,7 +319,7 @@ public sealed record HygieneOutcome(HygieneChange Change, bool Succeeded, string
 /// <param name="Kind">Supersedes or DependsOn; see <see cref="RelationKinds"/>.</param>
 /// <param name="FromKey">The ModelName of the source application.</param>
 /// <param name="ToKey">The ModelName the rule references; the target may not exist.</param>
-/// <param name="Health">Healthy, Orphaned, Expired Target, Disabled Source, Disabled Target, Missing Content or Circular.</param>
+/// <param name="Health">Healthy, Orphaned, Not Visible, Expired Target, Disabled Source, Disabled Target, No Content Reported or Circular.</param>
 public sealed record RelationEdge(string FromKey, string FromName, string ToKey, string ToName, string Kind, string Health)
 {
     public string FromDeploymentType { get; init; } = "";
@@ -346,10 +346,13 @@ public static class RelationHealth
 {
     public const string Healthy = "Healthy";
     public const string Orphaned = "Orphaned";
+
+    /// <summary>The target is not in the list and the account is not confirmed to see every application, so it is not known to be deleted.</summary>
+    public const string NotVisible = "Not Visible";
     public const string ExpiredTarget = "Expired Target";
     public const string DisabledSource = "Disabled Source";
     public const string DisabledTarget = "Disabled Target";
-    public const string MissingContent = "Missing Content";
+    public const string NoContentReported = "No Content Reported";
     public const string Circular = "Circular";
 }
 

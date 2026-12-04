@@ -114,6 +114,7 @@ public static partial class WsusIdentity
     /// </summary>
     public static int? CompareVersion(string? left, string? right)
     {
+        (left, right) = EarlierVersionForms.Align(left, right);
         var a = NumericRun().Matches(left ?? "").Select(m => m.Value.TrimStart('0')).ToList();
         var b = NumericRun().Matches(right ?? "").Select(m => m.Value.TrimStart('0')).ToList();
         if (a.Count == 0 || b.Count == 0) return null;

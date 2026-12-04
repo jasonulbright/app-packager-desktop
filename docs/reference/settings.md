@@ -96,6 +96,7 @@ These settings apply to a publish to ConfigMgr. See [Stage and publish](../core/
 | `Test collection` | `ContentDistribution.TestCollectionName` | empty | The literal collection name. Wildcard matching is off. |
 | `Use a user collection` | `ContentDistribution.TestCollectionIsUser` | off | Uses a user collection instead of a device collection. It does not change the install context. |
 | `Create the collection if it does not exist` | `ContentDistribution.CreateTestCollectionIfMissing` | off | Creates an empty collection limited to All Users (`SMS00002`) or All Systems (`SMS00001`). |
+| `Verify the content on the file share with SHA-256 after the copy` | `ContentDistribution.VerifyShareContent` | off | Reads each file on the share once, after the copy and before the application is created, and compares its SHA-256 with the stage manifest. A mismatch fails the publish and names the file. With the setting off, the copy compares length and last write time, and the check of the share compares names and lengths. Nothing on the share is read. |
 
 ## One Click
 
@@ -128,6 +129,7 @@ This section shows the state of three tools. It stores no setting.
 | UI label | Property | Default | Effect |
 |---|---|---|---|
 | `Show icons from the icon pack` | `ShowPackIcons` | `true` | On: the application list shows the icons of the icon pack. Off: it shows two letters of each name, and the app does not download or update the pack when it starts. A staged application takes the icon of an installed pack with either value. |
+| `Send downloads and version checks through the Windows proxy` | `UseWindowsProxy` | `true` | On: curl gets the proxy that Windows uses. Off: curl runs without it. A proxy variable such as `HTTPS_PROXY` or a proxy line in a curl config file applies with either value. |
 
 The controls in this table store no setting.
 

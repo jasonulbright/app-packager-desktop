@@ -4,6 +4,7 @@
   "WsusSupport": "Yes",
     "IconSource":  "Installer",
   "Vendor": "Dell Inc.",
+  "VendorFolder": "Dell",
   "Application": "Dell Command Update",
   "StageFolderName": "Dell Command Update (x64)",
   "CMName": "Dell Command Update",

@@ -18,7 +18,8 @@
   "VersionScraper": {
     "Type": "HttpRegex",
     "Url": "https://public-cdn.cloud.unity3d.com/hub/prod/latest.yml",
-    "Pattern": "(?m)^version:\\s*(\\d+(?:\\.\\d+)+)\\s*$",
+    "Pattern": "(?m)^\\s*-?\\s*url:\\s*\\S*UnityHubSetup-(\\d+(?:\\.\\d+)+)-x64\\.exe\\s*$",
+    "NotFoundMessage": "Unity publishes no x64 setup program for the newest Unity Hub: its update feed latest.yml names only an MSIX converter. Download a setup program by hand and use Add from file.",
     "DownloadUrlQuery": "(?m)^\\s*-?\\s*url:\\s*(\\S+x64\\.exe)\\s*$"
   },
   "DownloadUrl": "https://public-cdn.cloud.unity3d.com/hub/prod/{version}/UnityHubSetup-{version}-x64.exe",

@@ -4,6 +4,7 @@
   "WsusSupport": "Yes",
     "IconSource":  "Installer",
   "Vendor": "Google",
+  "VendorFolder": "Google",
   "Application": "Google Chrome",
   "CMName": "Google Chrome",
   "Architecture": "x64",

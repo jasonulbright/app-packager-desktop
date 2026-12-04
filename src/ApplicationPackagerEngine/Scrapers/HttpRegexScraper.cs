@@ -53,14 +53,34 @@ public class HttpRegexScraper : IVersionScraper
 
         var ua = config.NoUserAgent ? null : UserAgent;
         var headers = CurlHeaders.Arguments(config.RequestHeaders);
-        var content = isRedirectMode
-            ? await FetchRedirectUrlAsync(config.Url, ct, ua, headers)
-            : await FetchViaIwrAsync(config.Url, ct, ua, headers, config.FetchRetries, config.FetchMaxTimeSeconds, nameFailure: true);
-        if (content is null) return (null, null);
+        string? content;
+        string? failure = null;
+        if (isRedirectMode)
+            content = await FetchRedirectUrlAsync(config.Url, ct, ua, headers);
+        else
+        {
+            // releases/latest names the one release that GitHub chose; the list lets the highest published version that carries the asset win.
+            var listUrl = GitHubReleases.ListUrlFor(config.Url);
+            var fetched = await FetchAsync(listUrl ?? config.Url, ct, ua, headers, config.FetchRetries, config.FetchMaxTimeSeconds);
+            // The error answer of the GitHub API is JSON that no version pattern reads, so every non-2xx answer of it is a failure.
+            if (fetched.Failure is not null && (fetched.ExitCode != 0 || GitHubReleases.IsApi(config.Url))) throw new FetchFailedException(fetched.Failure);
+            content = fetched.Content;
+            failure = fetched.Failure;
+            if (content is not null && listUrl is not null)
+                content = GitHubReleases.ChooseText(content, config.Url, GitHubReleases.PatternVersion(pattern, config.SelectHighestVersion));
+        }
+        if (content is null)
+        {
+            if (failure is not null) throw new FetchFailedException(failure);
+            return (null, null);
+        }
 
         var version = string.IsNullOrWhiteSpace(config.ServedUrlTemplate) || isRedirectMode
             ? ExtractVersion(content, pattern, config.SelectHighestVersion)
             : await NewestServedVersionAsync(content, pattern, config.ServedUrlTemplate, ct, ua, headers);
+        // A page that answered with an error status and holds no version: the status is the reason.
+        if (version is null && failure is not null) throw new FetchFailedException(failure);
+        if (version is null && !string.IsNullOrWhiteSpace(config.NotFoundMessage)) throw new FetchFailedException(config.NotFoundMessage);
 
         string? downloadUrl = null;
         if (!string.IsNullOrEmpty(config.DownloadUrlQuery))
@@ -197,24 +217,20 @@ public class HttpRegexScraper : IVersionScraper
     protected static async Task<string?> FetchViaIwrAsync(string url, CancellationToken ct, string? userAgent = null, IReadOnlyList<string>? headers = null,
         int retries = 0, int maxTimeSeconds = 0, bool nameFailure = false)
     {
-        // curl.exe follows a 308 redirect, which Invoke-WebRequest under Windows PowerShell 5.1 does not.
-        var headerFile = GitHubRateLimit.NewHeaderFile();
-        using var process = CurlProcess.Start(
-            ["-L", "--silent", "--show-error", .. FetchLimitArguments(retries, maxTimeSeconds), .. GitHubRateLimit.HeaderArguments(headerFile), .. UserAgentArguments(userAgent), .. headers ?? []], url);
-
-        var stdoutTask = process.StandardOutput.ReadToEndAsync(ct);
-        if (!await RunChildProcesses.WaitOrKillAsync(process, FetchBound(retries, maxTimeSeconds), ct))
-        {
-            try { File.Delete(headerFile); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
-            return null;
-        }
-
-        var stdout = await stdoutTask;
-        GitHubRateLimit.ThrowIfRefused(url, headerFile, stdout);
-        if (process.ExitCode != 0 && nameFailure)
-            throw new InvalidOperationException($"Failed to fetch {SecretRedactor.WithoutQueries(url)} (curl exit {process.ExitCode}).");
-        return process.ExitCode == 0 && !string.IsNullOrWhiteSpace(stdout) ? stdout : null;
+        var result = await FetchAsync(url, ct, userAgent, headers, retries, maxTimeSeconds);
+        if (result.ExitCode != 0 && nameFailure && result.Failure is not null) throw new FetchFailedException(result.Failure);
+        return result.Content;
     }
+
+    /// <summary>One page fetch for a scraper that must tell the failures apart.</summary>
+    protected static Task<CurlFetch.Result> FetchPageAsync(string url, CancellationToken ct, string? userAgent, IReadOnlyList<string> headers) =>
+        FetchAsync(url, ct, userAgent, headers, 0, 0);
+
+    /// <summary>One page fetch that keeps the status, the curl exit code and the failure text. curl.exe follows a 308 redirect, which Invoke-WebRequest under Windows PowerShell 5.1 does not.</summary>
+    private static Task<CurlFetch.Result> FetchAsync(string url, CancellationToken ct, string? userAgent, IReadOnlyList<string>? headers, int retries, int maxTimeSeconds) =>
+        CurlFetch.GetAsync(
+            ["-L", "--silent", "--show-error", .. FetchLimitArguments(retries, maxTimeSeconds), .. UserAgentArguments(userAgent), .. headers ?? []],
+            url, FetchBound(retries, maxTimeSeconds), ct);
 
     /// <summary>
     /// Performs a HEAD request and converts the Last-Modified header to a date-based version (YYYY.M.D).

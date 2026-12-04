@@ -407,6 +407,7 @@ internal static class HygieneFixRules
     {
         var model = P(f, HygieneFixParameters.ModelName);
         var reference = P(f, HygieneFixParameters.ReferencedModel);
+        if (HygieneChecks.ScopeLimit(s) is { } limit) return HygieneEvaluation.No($"a missing application is not proof that it was deleted: {limit} Nothing was changed.");
         if (Latest(s, model) is not { } app) return HygieneEvaluation.No("the application no longer exists.");
         if (Latest(s, reference) is not null) return HygieneEvaluation.No("the referenced application exists again, so the reference is no longer broken.");
         var rules = s.Table(SupersedenceRules).Records

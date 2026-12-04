@@ -27,7 +27,8 @@ internal static class SiteHygieneFixtures
         new[] { "cm01-native-read.jsonl", "cm01-native-read-tssteps.jsonl" }.SelectMany(f => File.ReadAllLines(Path.Combine(Folder, f)))
             .Where(l => l.Trim().Length > 0).Select(l => JsonDocument.Parse(l).RootElement.Clone()).ToList();
 
-    public static HygieneSiteRead NativeRead() => HygieneSiteRead.Parse(NativeOutput());
+    /// <summary>The CM01 rows, with the answer of the scope read that the capture predates: the account sees every application.</summary>
+    public static HygieneSiteRead NativeRead() => HygieneSiteRead.Parse(NativeOutput()).WithAccountScope();
 
     public sealed record SourceFinding(string CheckId, string Severity, string ObjectType, string ObjectId, string ObjectName, string FixScript);
 

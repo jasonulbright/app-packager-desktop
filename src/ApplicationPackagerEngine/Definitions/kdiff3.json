@@ -4,6 +4,7 @@
   "WsusSupport": "Yes",
     "IconSource":  "Installer",
   "Vendor": "KDE e.V.",
+  "VendorFolder": "KDE",
   "Application": "KDiff3",
   "StageFolderName": "KDiff3 (x64)",
   "CMName": "KDiff3",

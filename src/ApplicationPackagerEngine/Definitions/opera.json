@@ -20,6 +20,7 @@
                     },
     "VersionScraper":  {
                            "Type":  "HttpRegex",
+                           "SelectHighestVersion":  true,
                            "Url":  "https://get.geo.opera.com/pub/opera/desktop/",
                            "Pattern":  "href=\"(\\d+\\.\\d+\\.\\d+\\.\\d+)/\""
                        },

@@ -30,6 +30,7 @@ public partial class SettingsViewModel : ObservableObject, ISettingsReload
     [ObservableProperty] private string _packagersRoot = "";
     [ObservableProperty] private bool _checkForUpdatesAtStartup = true;
     [ObservableProperty] private bool _showPackIcons = true;
+    [ObservableProperty] private bool _useWindowsProxy = true;
 
     [ObservableProperty] private double? _estimatedRuntimeMins = 15;
     [ObservableProperty] private double? _maximumRuntimeMins = 30;
@@ -154,6 +155,7 @@ public partial class SettingsViewModel : ObservableObject, ISettingsReload
     [ObservableProperty] private string _testCollectionName = "";
     [ObservableProperty] private bool _testCollectionIsUser;
     [ObservableProperty] private bool _createTestCollectionIfMissing;
+    [ObservableProperty] private bool _verifyShareContent;
 
     /// <summary>The test deployment needs distributed content, so its fields follow the auto-distribute switch.</summary>
     public bool TestDeploymentAvailable => AutoDistribute;
@@ -961,6 +963,7 @@ public partial class SettingsViewModel : ObservableObject, ISettingsReload
         CompanyName = s.CompanyName;
         CheckForUpdatesAtStartup = s.CheckForUpdatesAtStartup;
         ShowPackIcons = s.ShowPackIcons;
+        UseWindowsProxy = s.UseWindowsProxy;
         SiteCode = s.SiteCode;
         ProviderMachine = s.ProviderMachine;
         Discovery.Load(s);
@@ -984,6 +987,7 @@ public partial class SettingsViewModel : ObservableObject, ISettingsReload
         TestCollectionName = s.ContentDistribution.TestCollectionName;
         TestCollectionIsUser = s.ContentDistribution.TestCollectionIsUser;
         CreateTestCollectionIfMissing = s.ContentDistribution.CreateTestCollectionIfMissing;
+        VerifyShareContent = s.ContentDistribution.VerifyShareContent;
 
         var systems = s.Systems ?? new SystemsInUse();
         UseConfigMgr = systems.ConfigMgr;
@@ -1079,6 +1083,7 @@ public partial class SettingsViewModel : ObservableObject, ISettingsReload
         s.CompanyName = CompanyName;
         s.CheckForUpdatesAtStartup = CheckForUpdatesAtStartup;
         s.ShowPackIcons = ShowPackIcons;
+        s.UseWindowsProxy = UseWindowsProxy;
         s.SiteCode = SiteCode;
         s.ProviderMachine = ProviderMachine.Trim();
         Discovery.ApplyTo(s);
@@ -1104,6 +1109,7 @@ public partial class SettingsViewModel : ObservableObject, ISettingsReload
             TestCollectionName = TestCollectionName.Trim(),
             TestCollectionIsUser = TestCollectionIsUser,
             CreateTestCollectionIfMissing = CreateTestCollectionIfMissing,
+            VerifyShareContent = VerifyShareContent,
         };
 
         s.Systems = new SystemsInUse { ConfigMgr = UseConfigMgr, Intune = UseIntune, Wsus = UseWsus };

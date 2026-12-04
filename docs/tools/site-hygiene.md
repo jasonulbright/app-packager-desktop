@@ -106,7 +106,7 @@ A delete that the site refuses names what blocks it: the applications that super
 
 ## Relationships, Summary and History
 
-**Relationships.** Select **Read relationships**. The page reads every supersedence and dependency between applications. **Cancel** stops the read. The **Inventory** list has the columns **Kind**, **From**, **To** and **Health**. Filter it by text or by kind (**All**, **Supersedes**, **Depends on**). The **Tree** list shows the chains, marks a circular chain, and works from the keyboard.
+**Relationships.** Select **Read relationships**. The page reads every supersedence and dependency between applications. **Cancel** stops the read. The **Inventory** list has the columns **Kind**, **From**, **To** and **Health**. Filter it by text or by kind (**All**, **Supersedes**, **Depends on**). The **Tree** list shows the chains, every loop and every separate chain, marks a circular chain, and works from the keyboard. **Health** is Healthy, Orphaned, Not Visible, Expired Target, Disabled Source, Disabled Target, No Content Reported or Circular. **Not Visible** means that the target is not in the list and the account is not confirmed to have the All security scope with a role that can read applications, so the page does not know that the application was deleted. For the same reason, a supersedence rule (SUP-01) or a dependency (DEP-01) that names such an application is an **Info** finding without a fix, and the SUP-01 fix runs only for an account with the All security scope and a role that can read applications.
 
 ![The Relationships tab filtered to one dependency edge whose target is retired](../images/tools-site-hygiene-relationships.png)
 

@@ -47,7 +47,8 @@ public sealed partial class MecmTarget
         string? applicationTitle = null,
         MecmScriptSigningContext? scriptSigning = null,
         Workbench.ProfileContentScope? contentScope = null,
-        DeploymentTypeContentOptions? contentOptions = null)
+        DeploymentTypeContentOptions? contentOptions = null,
+        bool verifyShareContent = false)
     {
         try
         {
@@ -61,7 +62,7 @@ public sealed partial class MecmTarget
             var appName = string.IsNullOrWhiteSpace(applicationTitle) ? manifest.AppName : applicationTitle;
             var version = manifest.SoftwareVersion;
             var publisher = manifest.Publisher;
-            var vendorFolder = SanitizeFolderName(publisher);
+            var vendorFolder = SanitizeFolderName(manifest.VendorFolder ?? publisher);
             var appFolder = manifest.DisplayName ?? manifest.AppName;
             // Two profiles of one application at one version never share a network folder.
             var versionFolder = (contentScope ?? Workbench.ProfileContentScope.Default).ScopedVersionFolder(version);
@@ -129,13 +130,14 @@ public sealed partial class MecmTarget
 
             var sync = ContentSyncService.Sync(stagedContentPath, networkContentPath, manifest, onProgress, ct);
             if (sync.UsedSourceHashes)
-                onProgress?.Invoke("Content integrity: manifest carries no FileHashes; compared against the staged files.");
+                onProgress?.Invoke("Content integrity: manifest carries no FileHashes; the share was compared with the staged files by length and last write time.");
             onProgress?.Invoke(
                 $"Content synchronized: {sync.Copied.Count} copied, {sync.Refreshed.Count} refreshed, {sync.Unchanged.Count} unchanged.");
 
             // Verified before the application is created or updated, so CM never points
-            // a deployment type at content that does not match the manifest.
-            var networkProblems = ContentSyncService.Verify(networkContentPath, manifest);
+            // a deployment type at content that does not match the manifest. The share is read
+            // here only when the setting asks for the SHA-256 check; otherwise names and lengths.
+            var networkProblems = ContentSyncService.VerifyShare(networkContentPath, manifest, verifyShareContent, onProgress, ct);
             if (networkProblems.Count > 0)
                 return new PackagingResult
                 {
@@ -143,7 +145,12 @@ public sealed partial class MecmTarget
                     ErrorMessage = $"Network content verification failed: {string.Join("; ", networkProblems)}"
                 };
             if (manifest.FileHashes is { Length: > 0 })
-                onProgress?.Invoke($"Content integrity verified: {manifest.FileHashes.Length} file(s).");
+            {
+                var hashed = manifest.FileHashes.Count(h => !string.IsNullOrWhiteSpace(h?.RelativePath) && !string.IsNullOrWhiteSpace(h.Sha256));
+                onProgress?.Invoke(verifyShareContent
+                    ? $"Content integrity verified: {hashed} file(s) (SHA-256)."
+                    : $"Content integrity verified: {manifest.FileHashes.Length} file(s).");
+            }
 
             onProgress?.Invoke("Connecting to ConfigMgr...");
             // An MSIX is a script deployment type like every other product: the stage wraps it
@@ -1191,27 +1198,13 @@ public sealed partial class MecmTarget
     internal static void AppendCmPreamble(StringBuilder sb, string siteCode, string? providerMachine = null)
     {
         sb.AppendLine("$ErrorActionPreference = 'Stop'");
-        sb.AppendLine("$cmModule = Join-Path $env:SMS_ADMIN_UI_PATH '..\\ConfigurationManager.psd1'");
-        sb.AppendLine("if (Test-Path $cmModule) { Import-Module $cmModule }");
-        sb.AppendLine("else { Import-Module ConfigurationManager }");
-        sb.AppendLine($"if (-not (Get-PSDrive -Name '{Esc(siteCode)}' -ErrorAction SilentlyContinue)) {{");
-        sb.AppendLine($"    New-PSDrive -Name '{Esc(siteCode)}' -PSProvider CMSite -Root {CmSiteRoot(providerMachine)} | Out-Null");
-        sb.AppendLine("}");
+        ConfigMgrModule.AppendImport(sb);
+        ConfigMgrModule.AppendSiteDrive(sb, siteCode, providerMachine);
         sb.AppendLine($"Set-Location '{Esc(siteCode)}:'");
         // No publish step may write through a drive whose provider serves another site.
         sb.AppendLine(SiteDriveCheck.PowerShellFunction);
         sb.AppendLine($"if (-not (Test-SiteDriveCode -Code '{Esc(siteCode)}')) {{ throw ('The SMS Provider does not serve site {{0}}. Check the site code and the SMS Provider in Settings.' -f '{Esc(siteCode)}') }}");
     }
-
-    /// <summary>
-    /// The CMSite drive root. $env:COMPUTERNAME only reaches the site when
-    /// the console host is itself the SMS provider, so a configured
-    /// provider host replaces it.
-    /// </summary>
-    private static string CmSiteRoot(string? providerMachine) =>
-        string.IsNullOrWhiteSpace(providerMachine)
-            ? "$env:COMPUTERNAME"
-            : $"'{Esc(providerMachine.Trim())}'";
 
     /// <summary>
     /// Emits the repair that clears task-sequence eligibility on an existing

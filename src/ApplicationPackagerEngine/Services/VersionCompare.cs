@@ -9,7 +9,7 @@ namespace ApplicationPackagerEngine.Services;
 /// as "31" reads as 31.0. Every part B carries is compared and a part A lacks counts as
 /// zero, so "8.9.8.1" after "8.9.8" is an update. Parts A carries beyond B are not
 /// compared: an MSI that appends an internal build number ("26.2.2.2") equals the
-/// vendor's "26.2.2".
+/// vendor's "26.2.2". Earlier forms of a version (<see cref="EarlierVersionForms"/>) are put in the form of the other side first.
 /// </summary>
 public static partial class VersionCompare
 {
@@ -45,6 +45,7 @@ public static partial class VersionCompare
 
     private static int Compare(string? a, string? b, bool strict)
     {
+        (a, b) = EarlierVersionForms.Align(a, b);
         if (!Version.TryParse(Normalize(a), out var va) || !Version.TryParse(Normalize(b), out var vb)) return 0;
 
         var count = strict ? 4 : vb.Revision >= 0 ? 4 : vb.Build >= 0 ? 3 : 2;
@@ -57,6 +58,27 @@ public static partial class VersionCompare
         }
         return 0;
     }
+
+    /// <summary>The four parts of <see cref="Normalize"/>, a missing part as zero; null when the value is no version.</summary>
+    public static Version? Comparable(string? value) =>
+        Version.TryParse(Normalize(value), out var v) ? new Version(v.Major, v.Minor, Math.Max(v.Build, 0), Math.Max(v.Revision, 0)) : null;
+
+    /// <summary>
+    /// ConvertTo-ComparableVersion, the same reading as <see cref="Comparable"/> for a Windows PowerShell 5.1 query;
+    /// a value that is no version reads as 0.0.0.0, below every version.
+    /// </summary>
+    public const string PowerShellFunction = """
+        function ConvertTo-ComparableVersion {
+            param([AllowEmptyString()][string]$Value)
+            $text = ([string]$Value).Trim() -replace '[+-].*$', ''
+            $text = $text -replace '[A-Za-z]+$', ''
+            $text = $text -replace '^((\d+\.){3}\d+)\..*$', '$1'
+            $text = $text -replace '^(\d+)$', '$1.0'
+            $v = $null
+            if (-not [version]::TryParse($text, [ref]$v)) { return New-Object System.Version -ArgumentList 0, 0, 0, 0 }
+            return New-Object System.Version -ArgumentList $v.Major, $v.Minor, ([math]::Max($v.Build, 0)), ([math]::Max($v.Revision, 0))
+        }
+        """;
 
     /// <summary>True when System.Version parses the value once a bare number is padded.</summary>
     public static bool TryParse(string? value, out Version version) =>

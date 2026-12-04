@@ -11,11 +11,14 @@ internal static partial class HygieneChecks
 
     internal static string[] RelationSets => [AppRelations, AppDependencies, Applications, AppRevisions, DeploymentTypes];
 
+    /// <summary>The sets one read of the relationships takes: <see cref="RelationSets"/> and the scope read. A failed scope read leaves the page working: the answer is then "not read".</summary>
+    internal static string[] RelationReadSets => [.. RelationSets, AccountScope];
+
     private static void AddRelationships(List<HygieneCheckFamily> list)
     {
         list.Add(new(["SUP-02", "SUP-03", "SUP-04", "DEP-01", "DEP-02", "DEP-03", "DEP-04", "DEP-05", "REL-01"], ["AppRelationships"], RelationSets, RelationshipChecks));
         // SUP-01 reads the application definitions: the site removes the relation row of a supersedence when the superseded application is deleted.
-        list.Add(new(["SUP-01"], ["AppRelationships"], [Applications, SupersedenceRules], BrokenSupersedence));
+        list.Add(new(["SUP-01"], ["AppRelationships"], [Applications, SupersedenceRules, AccountScope], BrokenSupersedence));
         list.Add(new(["APP-04"], ["AppRelationships"], [DeploymentTypes, AppContent, Applications], ContentPathChecks)
         {
             OptionGate = c => c.ProbeResults is null ? "The content source probe is off. Switch it on in Options to probe each path over the network." : null,
@@ -41,11 +44,25 @@ internal static partial class HygieneChecks
             }, StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
+    /// Null when the account is confirmed to see every application; else the reason it may not. A set that was not read or has no row
+    /// counts as not confirmed, so a missing application is never reported as deleted on a guess.
+    /// </summary>
+    internal static string? ScopeLimit(HygieneSiteRead data)
+    {
+        var table = data.Table(AccountScope);
+        if (table.State != HygieneSetStates.Read || table.Rows.Count == 0) return "The security scopes of the account were not read.";
+        var limit = table.Records.First().S("Limit").Trim();
+        return limit.Length == 0 ? null : limit;
+    }
+
+    /// <summary>
     /// SUP-01: a supersedence rule that points at an application that is not in the site. One finding for each application and deleted
-    /// application, with the deployment types that hold a rule. The fix removes the rules from the application definition.
+    /// application, with the deployment types that hold a rule. The fix removes the rules from the application definition. An account
+    /// that is not confirmed to see every application gets an Info finding without a fix: the application may be outside its scope.
     /// </summary>
     private static IEnumerable<HygieneFinding> BrokenSupersedence(HygieneContext c)
     {
+        var limit = ScopeLimit(c.Data);
         var apps = AppsByModel(c.Data);
         var broken = c.Rows(SupersedenceRules)
             .Where(r => r.S("ApplicationModelName").Length > 0 && r.S("ReferencedModelName").Length > 0 && !apps.ContainsKey(r.S("ReferencedModelName")))
@@ -55,6 +72,14 @@ internal static partial class HygieneChecks
         {
             var fromName = apps.TryGetValue(g.Key.From, out var fa) ? fa.Name : g.Key.From;
             var types = string.Join(", ", g.Select(r => r.S("DeploymentTypeName")).Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase).Take(15).Select(t => $"'{t}'"));
+            if (limit is not null)
+            {
+                yield return F("SUP-01", "Supersedence", g.Key.From + "|" + g.Key.To, $"'{fromName}' -> 'Unknown ({g.Key.To})'",
+                    $"Supersedence on deployment type {types} references {g.Key.To}, which this account cannot find in the site. {limit} The application may exist outside what the account sees, so it is not reported as deleted.",
+                    "Scan again with an account that has the All security scope and a role that can read applications. No fix is offered for this finding.",
+                    guidance: $"Scan again with an account that has the All security scope before any change to '{fromName}'.", severity: HygieneSeverity.Info);
+                continue;
+            }
             yield return F("SUP-01", "Supersedence", g.Key.From + "|" + g.Key.To, $"'{fromName}' -> 'Unknown ({g.Key.To})'",
                 $"Supersedence on deployment type {types} references {g.Key.To}, which no longer exists in the site.",
                 "Remove the broken supersedence reference. A broken reference can make the evaluation of other deployments fail on clients.",
@@ -113,6 +138,7 @@ internal static partial class HygieneChecks
     {
         var apps = AppsByModel(c.Data);
         var edges = AppEdges(c.Data);
+        var limit = ScopeLimit(c.Data);
         var keys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var findings = new List<HygieneFinding>();
         void Add(HygieneFinding f) { if (keys.Add(f.Key)) findings.Add(f); }
@@ -145,6 +171,14 @@ internal static partial class HygieneChecks
                 guidance: $"Console: review the supersedence chain starting at '{e.FromName}' and remove the looping reference"));
         foreach (var e in dep)
         {
+            if (!e.ToExists && limit is not null)
+            {
+                Add(F("DEP-01", "Dependency", Key(e), Pair(e),
+                    $"Dependency on deployment type '{e.FromDt}' references {e.ToKey}, which this account cannot find in the site. {limit} The application may exist outside what the account sees, so it is not reported as deleted.",
+                    "Scan again with an account that has the All security scope and a role that can read applications.",
+                    guidance: $"Scan again with an account that has the All security scope before any change to '{e.FromName}'.", severity: HygieneSeverity.Info));
+                continue;
+            }
             if (!e.ToExists)
             {
                 Add(F("DEP-01", "Dependency", Key(e), Pair(e),
@@ -231,6 +265,7 @@ internal static partial class HygieneChecks
     {
         var apps = AppsByModel(data);
         var edges = AppEdges(data);
+        var limited = ScopeLimit(data) is not null;
         var circular = CircularEdges(edges.Where(e => e.Kind == RelationKinds.Supersedes)).Concat(CircularEdges(edges.Where(e => e.Kind == RelationKinds.DependsOn))).ToHashSet();
         var supAdj = Adjacency(edges.Where(e => e.Kind == RelationKinds.Supersedes && e.ToExists).Select(e => new CollectionEdge(e.FromModel, e.ToKey, "")));
         var depth = LongestChains(supAdj);
@@ -239,11 +274,11 @@ internal static partial class HygieneChecks
         {
             apps.TryGetValue(e.FromModel, out var from);
             var to = e.ToExists ? apps[e.ToKey] : null;
-            var health = !e.ToExists ? RelationHealth.Orphaned
+            var health = !e.ToExists ? (limited ? RelationHealth.NotVisible : RelationHealth.Orphaned)
                 : to!.IsExpired ? RelationHealth.ExpiredTarget
                 : e.Kind == RelationKinds.Supersedes && from is { IsEnabled: false } ? RelationHealth.DisabledSource
                 : e.Kind == RelationKinds.DependsOn && !to.IsEnabled ? RelationHealth.DisabledTarget
-                : e.Kind == RelationKinds.DependsOn && !to.HasContent ? RelationHealth.MissingContent
+                : e.Kind == RelationKinds.DependsOn && !to.HasContent ? RelationHealth.NoContentReported
                 : RelationHealth.Healthy;
             var isCircular = circular.Contains(e);
             if (isCircular && health == RelationHealth.Healthy) health = RelationHealth.Circular;

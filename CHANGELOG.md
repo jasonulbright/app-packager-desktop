@@ -1,5 +1,54 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- Add the setting Verify the content on the file share with SHA-256, off by default.
+- Add the setting to send downloads and version checks through the Windows proxy.
+
+### Fixed
+
+- Keep a missing application from counting as deleted in SUP-01 for a limited security scope.
+- Refuse the SUP-01 fix unless the All scope comes with an application read role.
+- Report SUP-01 and DEP-01 as Info, without a fix, for a limited security scope.
+- Add the Not Visible status for references the account cannot see.
+- Rename the dependency status Missing Content to No Content Reported.
+- Use the highest published GitHub release version that carries the Windows installer.
+- Skip drafts and pre-releases in GitHub version checks.
+- Send an honest User-Agent and no-cache headers to the GitHub API.
+- Name the status, host, proxy and curl error when a version check fails.
+- Show the reason of a failed Check latest in the status tooltip.
+- Publish to ConfigMgr when the console saved one site twice.
+- Show the newest ConfigMgr version and sort version columns by number.
+- Keep 16.0 in Microsoft 365 Apps, Project and Visio versions and detection.
+- Record the MSI version for Temurin, Liberica 21, Aspera Connect and Cloudflare WARP.
+- Read the full Agent Ransack version from the MSI in the vendor archive.
+- Compare the installer ProductVersion for Synology Drive, Zoom, OpenVPN and grepWin.
+- Correct or refuse a Version detection rule that the payload can never meet.
+- Compare versions that earlier releases recorded in a shorter form.
+- Pick the newest ConfigMgr version when a site holds old and new forms.
+- Order underscored OpenWebStart versions and skip the Merge7z releases of WinMerge.
+- Report a failed listing page instead of falling back to an older release.
+- Hide a proxy password that holds a slash in error messages.
+- Apply the Windows proxy setting to payload hash and build lookups.
+- Rank old and new version forms correctly in ConfigMgr, Intune and WSUS supersedence.
+- Download renamed Bitwarden, KeePassXC, NETworkManager, PowerToys and Yubico files again.
+- Resolve the newest FreeCAD, KeePassXC, NETworkManager and Yubico Authenticator releases.
+- Find WebStorm releases with four version numbers.
+- Take Blender and ownCloud from the newest folder that holds a Windows installer.
+- Take the newest stable UltraVNC release and skip development builds.
+- Pick the newest Opera and Krita releases.
+- Read the CodeMeter version from the installer and keep four Corretto 8 parts.
+- Download Microsoft ODBC Driver 18 from the current link and refuse another version.
+- Check AxCrypt again, and stop its stage because the vendor MSI fails.
+- Say why Unity Hub has no setup program to package.
+- Detect FreeCAD through the uninstall key that its installer writes.
+- Publish all Tableau products as Salesforce, with one content share folder.
+- Supersede Tableau applications published under the earlier publisher.
+- Use one content share folder each for Microsoft, Google, Cisco, Dell and Citrix.
+- Put AWS SAM CLI and KDiff3 into their vendor's shared content folder.
+
 ## [2026.1202.69] - 2026-12-02
 
 ### Fixed

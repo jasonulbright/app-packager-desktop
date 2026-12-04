@@ -23,7 +23,8 @@ param(
 )
 $ErrorActionPreference = 'Continue'
 if (-not (Test-Path $ResultsCsv)) { Write-Warning "No results list at $ResultsCsv, nothing to remove."; return }
-Import-Module "$($env:SMS_ADMIN_UI_PATH)\..\ConfigurationManager.psd1" -ErrorAction Stop
+Import-Module "$($env:SMS_ADMIN_UI_PATH)\..\ConfigurationManager.psd1" -ErrorAction SilentlyContinue
+if (-not (Get-Command -Name Get-CMApplication -ErrorAction SilentlyContinue)) { throw 'The ConfigurationManager PowerShell module did not load.' }
 if (-not (Get-PSDrive -Name $SiteCode -ErrorAction SilentlyContinue)) { New-PSDrive -Name $SiteCode -PSProvider CMSite -Root 'cm01.contoso.com' | Out-Null }
 Push-Location "${SiteCode}:"
 try {

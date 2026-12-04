@@ -16,13 +16,24 @@
   "InstallerFramework": "NativeMSI",
   "Acquisition": {},
   "VersionScraper": {
-    "Type": "HttpRegex",
-    "Url": "https://www.blender.org/download/",
-    "Pattern": "blender-(\\d+\\.\\d+\\.\\d+)-windows-x64\\.msi",
-    "VersionTransform": "regex_replace:\\.\\d+$:"
+    "Type": "ChainedHttpRegex",
+    "Url": "https://download.blender.org/release/",
+    "Pattern": "CHAINED",
+    "DownloadUrlQuery": "CHAINED",
+    "Hops": [
+      {
+        "Pattern": "href=\"Blender(?<capture>\\d+\\.\\d+)/\"",
+        "SelectHighestVersion": true,
+        "FallBackToLowerMatch": true
+      },
+      {
+        "Url": "Blender{capture}/",
+        "Pattern": "href=\"(?<url>blender-(?<version>\\d+\\.\\d+\\.\\d+)-windows-x64\\.msi)\"",
+        "SelectHighestVersion": true
+      }
+    ]
   },
-  "DownloadUrl": "https://download.blender.org/release/Blender{display_version}/blender-{version}-windows-x64.msi",
-  "DisplayVersionOverride": "{version}",
+  "DownloadUrl": "",
   "InstallArgs": "/qn /norestart",
   "UninstallArgs": "/x {ProductCode} /qn /norestart",
   "Detection": {

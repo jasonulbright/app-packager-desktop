@@ -18,7 +18,8 @@
     "Type": "JsonQuery",
     "Url": "https://api.bell-sw.com/v1/liberica/releases?version-feature=21&version-modifier=latest&os=windows&arch=x86&bitness=64&package-type=msi&bundle-type=jdk&release-type=lts&installation-type=installer&fields=version,downloadUrl,filename,updateVersion,patchVersion,buildVersion",
     "Pattern": "[max:version].version",
-    "DownloadUrlQuery": "[max:version].downloadUrl"
+    "DownloadUrlQuery": "[max:version].downloadUrl",
+    "VersionTransform": "jdk_msi_version"
   },
   "DownloadUrl": "",
   "InstallArgs": "/qn /norestart",

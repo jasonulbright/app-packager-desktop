@@ -8,6 +8,8 @@ public partial class PackagerInfo : ObservableObject, IPackagerExecutionRequest
     [ObservableProperty] private bool _isSelected;
     [ObservableProperty] private string _currentVersion = "";
     [ObservableProperty] private string _latestVersion = "";
+    public Services.VersionSortKey CurrentVersionOrder => new(CurrentVersion);
+    public Services.VersionSortKey LatestVersionOrder => new(LatestVersion);
     [ObservableProperty] private string _status = "Ready";
     /// <summary>The full text behind a short status, shown as the status tooltip; null when the status says it all.</summary>
     [ObservableProperty] private string? _statusDetail;

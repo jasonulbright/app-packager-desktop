@@ -158,7 +158,7 @@ public sealed class SiteHygieneRelationshipTests
         Assert.Equal("SHL-App-New DT", sup.FromDeploymentType);
         Assert.All(inventory.Edges.Where(e => e.Kind == RelationKinds.DependsOn), e =>
         {
-            Assert.Equal(RelationHealth.MissingContent, e.Health);
+            Assert.Equal(RelationHealth.NoContentReported, e.Health);
             Assert.Equal("Required", e.DependencyState);
         });
         Assert.Equal(["SHL-App-New"], HygieneRelationTree.Roots(inventory, RelationKinds.Supersedes).Select(k => inventory.Apps[k].Name));
@@ -174,7 +174,8 @@ public sealed class SiteHygieneRelationshipTests
             .Put("AppRelations", Rel, ["1", "11", "2", "21", "15"], ["2", "21", "3", "31", "15"], ["3", "31", "1", "11", "15"]);
         var inventory = HygieneChecks.Inventory(read);
         Assert.All(inventory.Edges, e => Assert.Equal(RelationHealth.Circular, e.Health));
-        Assert.Equal(3, HygieneRelationTree.Roots(inventory, RelationKinds.Supersedes).Count);
+        // One tree lists the whole loop: the other applications of the loop are below its first one.
+        Assert.Equal(["A"], HygieneRelationTree.Roots(inventory, RelationKinds.Supersedes).Select(k => inventory.Apps[k].Name));
         Assert.All(inventory.Edges, e => Assert.InRange(e.ChainDepth, 0, 3));
     }
 }

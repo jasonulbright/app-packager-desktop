@@ -18,7 +18,8 @@
 #>
 param([string]$Prefix = 'SHT2')
 $ErrorActionPreference = 'Stop'
-Import-Module "$($env:SMS_ADMIN_UI_PATH)\..\ConfigurationManager.psd1"
+Import-Module "$($env:SMS_ADMIN_UI_PATH)\..\ConfigurationManager.psd1" -ErrorAction SilentlyContinue
+if (-not (Get-Command -Name Get-CMApplication -ErrorAction SilentlyContinue)) { throw 'The ConfigurationManager PowerShell module did not load.' }
 $code = (Get-CimInstance -Namespace root\sms -ClassName SMS_ProviderLocation).SiteCode
 if (-not (Get-PSDrive $code -ErrorAction SilentlyContinue)) { New-PSDrive -Name $code -PSProvider CMSite -Root ([System.Net.Dns]::GetHostEntry('').HostName) | Out-Null }
 Set-Location "${code}:"

@@ -18,8 +18,9 @@
   "VersionScraper": {
     "Type": "HttpRegex",
     "SelectHighestVersion": true,
-    "Url": "https://krita.org/en/download/",
-    "Pattern": "krita-x64-(\\d+(?:\\.\\d+)+)-setup\\.exe"
+    "Url": "https://download.kde.org/stable/krita/",
+    "Pattern": "href=\"(\\d+(?:\\.\\d+)+)/\"",
+    "ServedUrlTemplate": "https://download.kde.org/stable/krita/{version}/krita-x64-{version}-setup.exe"
   },
   "DownloadUrl": "https://download.kde.org/stable/krita/{version}/krita-x64-{version}-setup.exe",
   "InstallArgs": "/S",

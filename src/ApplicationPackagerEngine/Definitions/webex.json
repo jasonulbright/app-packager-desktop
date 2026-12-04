@@ -4,6 +4,7 @@
     "WsusSupport":  "Yes",
     "IconSource":  "Installer",
     "Vendor":  "Cisco",
+    "VendorFolder": "Cisco",
     "Application":  "Cisco Webex (x64)",
     "CMName":  "Webex",
     "Architecture":  "x64",

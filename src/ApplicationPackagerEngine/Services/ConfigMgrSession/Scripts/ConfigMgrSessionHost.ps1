@@ -102,13 +102,14 @@ function Invoke-SessionConnect {
     if (-not $provider) { $provider = $env:COMPUTERNAME }
 
     if (-not (Get-Command -Name Get-CMSite -ErrorAction SilentlyContinue)) {
+        # A second saved console connection to one site makes the import report a drive that exists; the module still loads.
         try {
             if ($modulePath -and (Test-Path -LiteralPath $modulePath)) {
-                Import-Module -Name $modulePath -Global -ErrorAction Stop
+                Import-Module -Name $modulePath -Global -ErrorAction SilentlyContinue
             } elseif ($env:SMS_ADMIN_UI_PATH -and (Test-Path -LiteralPath (Join-Path (Split-Path $env:SMS_ADMIN_UI_PATH) 'ConfigurationManager.psd1'))) {
-                Import-Module -Name (Join-Path (Split-Path $env:SMS_ADMIN_UI_PATH) 'ConfigurationManager.psd1') -Global -ErrorAction Stop
+                Import-Module -Name (Join-Path (Split-Path $env:SMS_ADMIN_UI_PATH) 'ConfigurationManager.psd1') -Global -ErrorAction SilentlyContinue
             } else {
-                Import-Module -Name ConfigurationManager -Global -ErrorAction Stop
+                Import-Module -Name ConfigurationManager -Global -ErrorAction SilentlyContinue
             }
         } catch {
             Write-SessionLine $Id 'error' ',"kind":"module"'

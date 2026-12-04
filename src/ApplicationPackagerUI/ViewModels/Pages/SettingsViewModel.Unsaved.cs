@@ -154,6 +154,7 @@ public partial class SettingsViewModel
         Put(nameof(CompanyName), CompanyName);
         Put(nameof(CheckForUpdatesAtStartup), CheckForUpdatesAtStartup);
         Put(nameof(ShowPackIcons), ShowPackIcons);
+        Put(nameof(UseWindowsProxy), UseWindowsProxy);
         Put(nameof(CurrentTheme), CurrentTheme);
         Put(nameof(SiteCode), SiteCode);
         Put(nameof(ProviderMachine), Trimmed(ProviderMachine));
@@ -181,6 +182,7 @@ public partial class SettingsViewModel
         Put(nameof(TestCollectionName), Trimmed(TestCollectionName));
         Put(nameof(TestCollectionIsUser), TestCollectionIsUser);
         Put(nameof(CreateTestCollectionIfMissing), CreateTestCollectionIfMissing);
+        Put(nameof(VerifyShareContent), VerifyShareContent);
 
         Put(nameof(UseConfigMgr), UseConfigMgr);
         Put(nameof(UseIntune), UseIntune);

@@ -64,7 +64,8 @@ public sealed class SiteHygieneScanTests
         // and the application definition of each application for its supersedence rules).
         var applications = h.Site.Class("SMS_Application").Where(r => r!["IsLatest"]!.GetValue<bool>()).Select(r => (string?)r!["ModelName"] ?? "").Where(m => System.Text.RegularExpressions.Regex.IsMatch(m, "^ScopeId_[A-Za-z0-9-]+/Application_[A-Za-z0-9-]+$")).Distinct(StringComparer.OrdinalIgnoreCase).Count();
         // The read of the supersedence rules has no list query: the caller names the applications.
-        Assert.Equal(sets.Count - 1 + 7 + 4 + 1 + 1 + applications, result.QueryCount);
+        // The scope read is one query for the administrative users and one for each role that holds the All scope (the stub account has one).
+        Assert.Equal(sets.Count - 1 + 7 + 4 + 1 + 1 + applications + 1, result.QueryCount);
         Assert.Equal(7, h.Site.Log.Count(l => l.StartsWith("Get-CMCollection:", StringComparison.Ordinal)));
         Assert.Equal(1 + applications, h.Site.Log.Count(l => l.StartsWith("Get-CMApplication:", StringComparison.Ordinal)));
     }

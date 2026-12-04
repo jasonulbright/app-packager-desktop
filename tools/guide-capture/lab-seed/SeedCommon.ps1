@@ -18,7 +18,8 @@ function New-GuideSiteSession([string]$Target, [string]$SiteCode, [string]$Provi
         Invoke-Command -Session $session -ScriptBlock {
             param($code, $provider)
             $ErrorActionPreference = 'Stop'
-            Import-Module (Join-Path (Split-Path $env:SMS_ADMIN_UI_PATH) 'ConfigurationManager.psd1')
+            Import-Module (Join-Path (Split-Path $env:SMS_ADMIN_UI_PATH) 'ConfigurationManager.psd1') -ErrorAction SilentlyContinue
+            if (-not (Get-Command -Name Get-CMApplication -ErrorAction SilentlyContinue)) { throw 'The ConfigurationManager PowerShell module did not load.' }
             if (-not (Get-PSDrive -Name $code -ErrorAction SilentlyContinue)) { $null = New-PSDrive -Name $code -PSProvider CMSite -Root $provider }
             Set-Location "${code}:"
         } -ArgumentList $SiteCode, $Provider

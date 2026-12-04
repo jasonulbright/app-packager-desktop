@@ -18,7 +18,8 @@
     "Type": "HttpRegex",
     "Url": "https://www.ibm.com/aspera/connect/",
     "Pattern": "ibm-aspera-connect_(\\d+(?:\\.\\d+)+)[^\"/]*_win32_AMD64\\.msi",
-    "DownloadUrlQuery": "(https?://[^\"]*?ibm-aspera-connect_\\d+(?:\\.\\d+)+[^\"/]*_win32_AMD64\\.msi)"
+    "DownloadUrlQuery": "(https?://[^\"]*?ibm-aspera-connect_\\d+(?:\\.\\d+)+[^\"/]*_win32_AMD64\\.msi)",
+    "VersionTransform": "regex_replace:^(\\d+\\.\\d+\\.\\d+)\\.\\d+$:$1"
   },
   "DownloadUrl": "https://d3gcli72yxqn2z.cloudfront.net/downloads/connect/latest/bin/ibm-aspera-connect_{version}_win32_AMD64.msi",
   "InstallArgs": "/qn /norestart ALLUSERS=1 MSIINSTALLPERUSER=",

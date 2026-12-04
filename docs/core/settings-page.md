@@ -105,7 +105,7 @@ Every destination uses **Download Root (local staging)** and **Packagers Folder*
 
 ### Post Packaging
 
-Both steps are optional. They run after the ConfigMgr application exists. All controls are cleared at first.
+The two steps for distribution are optional. They run after the ConfigMgr application exists. The check of the content on the share runs before it. All controls are cleared at first.
 
 | Control | Effect |
 |---|---|
@@ -115,6 +115,7 @@ Both steps are optional. They run after the ConfigMgr application exists. All co
 | **Use a user collection** | Targets users. Cleared means a device collection. This does not change the install context. |
 | **Test collection** | The collection name. The match is literal. |
 | **Create the collection if it does not exist** | Creates an empty collection, limited to All Users or All Systems. Add pilot members in ConfigMgr. |
+| **Verify the content on the file share with SHA-256 after the copy** | Reads each file on the content share once, after the copy and before the application is created, and compares its SHA-256 with the stage manifest. The log shows one line with the size for each file of 1 MiB or more, and one line for the smaller files. A file that differs fails the publish, and the message names it. A manifest entry without a SHA-256 is not read, and the log warns. The check is slower for large packages. With the box cleared, the publish compares file names, sizes and last write times, and reads no file on the share. |
 
 The controls for the test deployment are disabled until **Distribute content after Package** is selected. See [Deployment behavior](../deployment-behavior.md).
 
@@ -175,6 +176,8 @@ See [One Click](one-click.md). The page has **Action on update** (**Report only*
 - **Install from file...** and **Download icon pack** install application icons. The download checks a SHA-256 value.
 - **Show icons from the icon pack** switches the application list between the pack icons and two letters of each name. While it is off, the app does not download or update the pack when it starts.
 - **Refresh** under **GitHub API** shows the one status line of the GitHub sign-in: the source of the token (`Signed in via GitHub CLI as <account>`, `Token saved in settings as <account>`, `Environment variable GITHUB_TOKEN as <account>`), or `Not authenticated: 60 requests per hour`, with the requests that are left. A token that GitHub refuses shows `Token rejected (401)`. The **GitHub token** box below it says which source provides the token now; a token that you save there wins over the environment and the GitHub CLI. Any token raises the limit from 60 to 5,000 requests each hour.
+
+- **Send downloads and version checks through the Windows proxy** (on by default) gives curl the proxy that Windows uses, a proxy script included. The app sends no Windows sign-in to that proxy. Clear the box to call curl without the Windows proxy, as the app did before release 2026.1201.67. A proxy variable such as `HTTPS_PROXY`, or a proxy line in a curl config file, wins with either value. Select **Save settings** to store the choice.
 
 ![The GitHub API page with the status line and the token box](../images/core-settings-github-api.png)
 
@@ -275,7 +278,7 @@ The section shows the application name, the version, and the text "MIT License. 
 - A settings file that cannot be read gives the defaults. Nothing is written to that file until you select **Save settings**. The save first keeps the unreadable file as `settings.json.unreadable-<timestamp>`.
 - A staging root that is still the old default `C:\temp\ap` moves one time to the per-user folder. A notice states this.
 - The setting **Deployment Target** for Intune has no control. It stores the name of the target that matches **Default destinations** on the **One Click** page, for example `IntuneAndWSUS`. The names are in the [command-line build](command-line-build.md#targets) table. If no default destination is selected, the setting keeps `ConfigMgr`, and the saved **Default destinations** decide what a run publishes to. A stored value that is empty takes the saved **Default destinations**. If none are saved, the app uses `ConfigMgr`, the default of this setting, and shows a notice. A value that is not a valid name publishes to no destination, and the log lists the valid names.
-- Downloads and version checks use the proxy that Windows uses. The app sends no Windows sign-in to the proxy, so a proxy that requires a sign-in refuses the request. A proxy variable such as `HTTPS_PROXY`, or a proxy line in a curl config file, replaces the Windows proxy; the sign-in for such a proxy comes from that setting. The first address of a request selects the proxy.
+- Downloads and version checks use the proxy that Windows uses, unless you clear **Send downloads and version checks through the Windows proxy** under **GitHub API**. The app sends no Windows sign-in to the proxy, so a proxy that requires a sign-in refuses the request. A proxy variable such as `HTTPS_PROXY`, or a proxy line in a curl config file, replaces the Windows proxy; the sign-in for such a proxy comes from that setting. The first address of a request selects the proxy.
 
 ## Troubleshooting
 

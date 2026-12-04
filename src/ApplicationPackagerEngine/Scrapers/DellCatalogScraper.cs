@@ -59,7 +59,7 @@ public sealed class DellCatalogScraper : HttpRegexScraper
 
             return (best.Value.Version, $"{CatalogBaseUrl}/{best.Value.Path.Replace('\\', '/')}");
         }
-        catch
+        catch (Exception ex) when (ex is not FetchFailedException)
         {
             return (null, null);
         }
@@ -169,10 +169,11 @@ public sealed class DellCatalogScraper : HttpRegexScraper
 
     private static async Task<bool> DownloadAsync(string url, string outFile, CancellationToken ct)
     {
-        using var process = CurlProcess.Start(
-            ["-L", "--silent", "--show-error", "--max-time", "180", "-A", UserAgent, "-o", outFile], url);
-        var exitCode = await WaitAsync(process, TimeSpan.FromMinutes(4), ct);
-        return exitCode == 0 && File.Exists(outFile) && new FileInfo(outFile).Length > 0;
+        var result = await CurlFetch.GetAsync(
+            ["-L", "--silent", "--show-error", "--max-time", "180", "-A", UserAgent, "-o", outFile], url, TimeSpan.FromMinutes(4), ct);
+        if (result.ExitCode != 0 || !(result.Status is null || FetchFailure.IsSuccess(result.Status)))
+            throw new FetchFailedException(result.Failure ?? $"The download of the Dell catalog failed (curl exit {result.ExitCode}).");
+        return File.Exists(outFile) && new FileInfo(outFile).Length > 0;
     }
 
     private static async Task<int> RunAsync(string fileName, string arguments, TimeSpan timeout, CancellationToken ct)

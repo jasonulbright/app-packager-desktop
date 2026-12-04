@@ -224,6 +224,7 @@ public sealed partial class SiteHygieneService : ISiteHygieneService
         HygieneSets.CollectionDetails => "collection schedule details",
         HygieneSets.AppDependencies => "application dependencies",
         HygieneSets.AppRelations => "application relations",
+        HygieneSets.AccountScope => "security scopes of the account",
         HygieneSets.AppContent => "application content sources",
         HygieneSets.CollectionEvalFull => "full evaluation timings",
         HygieneSets.CollectionEvalIncremental => "incremental evaluation timings",

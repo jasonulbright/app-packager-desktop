@@ -52,8 +52,8 @@ For each checked row, in this order:
 2. It looks for an application with the same title on the site. The result decides the existing-application answer.
 3. It checks the staged content against `stage-manifest.json`.
 4. It checks that the share folder holds no file that the manifest does not list.
-5. It copies the content to the share. The copy compares SHA-256 and overwrites a changed file. The log shows `Content synchronized: <n> copied, <n> refreshed, <n> unchanged.`
-6. It checks the copy on the share against the manifest.
+5. It copies the content to the share. The copy compares the length and the last write time of each file and overwrites a file that differs. The copy keeps the last write time of the source. The log shows `Content synchronized: <n> copied, <n> refreshed, <n> unchanged.`
+6. It checks the copy on the share against the manifest. Each file must be there with its length. With **Verify the content on the file share with SHA-256 after the copy** selected, the check also reads each file once and compares its SHA-256. The log shows one line for each file of 1 MiB or more, and a mismatch fails the publish with the path of the file.
 7. It connects to the site (`Connecting to ConfigMgr...`) and creates the application and its deployment types. The log shows `Packaged: <application name>`.
 8. It runs the Post Packaging steps that Settings turns on.
 
@@ -137,6 +137,7 @@ A successful distribution request means that ConfigMgr accepted the content. The
 | Use a user collection | off | Targets users instead of devices. |
 | Test collection | empty | Exact collection name. |
 | Create the collection if it does not exist | off | Creates an empty collection. |
+| Verify the content on the file share with SHA-256 after the copy | off | Reads each share file once and compares its SHA-256 with the manifest. Slower for large packages. |
 
 A per-application choice in the [Workbench](workbench.md) overrides the application title settings. The app does not rename an existing application.
 

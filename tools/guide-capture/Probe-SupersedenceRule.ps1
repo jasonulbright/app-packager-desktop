@@ -53,7 +53,8 @@ function Status-Text($w) { Get-ApdStatusText $w }
 
 # ---- the site, through the ConfigMgr console module
 $module = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Configuration Manager\AdminConsole\bin\ConfigurationManager.psd1'
-Import-Module $module -ErrorAction Stop
+Import-Module $module -ErrorAction SilentlyContinue
+if (-not (Get-Command -Name Get-CMApplication -ErrorAction SilentlyContinue)) { throw 'The ConfigurationManager PowerShell module did not load.' }
 if (-not (Get-PSDrive -Name $SiteCode -ErrorAction SilentlyContinue)) { $null = New-PSDrive -Name $SiteCode -PSProvider CMSite -Root $Provider }
 $home0 = Get-Location
 Set-Location "${SiteCode}:"
