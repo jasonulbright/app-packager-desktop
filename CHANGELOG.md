@@ -28,6 +28,10 @@
 - Correct or refuse a Version detection rule that the payload can never meet.
 - Compare versions that earlier releases recorded in a shorter form.
 - Pick the newest ConfigMgr version when a site holds old and new forms.
+- Take the highest GitHub release version, not the newest publication date.
+- Report a failed listing page instead of falling back to an older release.
+- Hide a proxy password that holds a slash in error messages.
+- Apply the Windows proxy setting to payload hash and build lookups.
 - Rank old and new version forms correctly in ConfigMgr, Intune and WSUS supersedence.
 - Download renamed Bitwarden, KeePassXC, NETworkManager, PowerToys and Yubico files again.
 - Resolve the newest FreeCAD, KeePassXC, NETworkManager and Yubico Authenticator releases.

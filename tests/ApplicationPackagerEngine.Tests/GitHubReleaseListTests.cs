@@ -106,6 +106,89 @@ public sealed class GitHubReleaseListTests : IDisposable
         Assert.StartsWith("GET /repos/usebruno/bruno/releases?per_page=30 ", request);
     }
 
+    [Theory]
+    [InlineData("cmake.json", "Kitware/CMake", "cmake-{0}-windows-x86_64.msi", "4.4.3", "4.3.5", "4.2.8")]
+    [InlineData("mattermost.json", "mattermost/desktop", "mattermost-desktop-{0}-win-x64.msi", "6.4.0", "6.2.6", "5.13.8")]
+    public async Task AMaintenanceReleaseOfAnOlderLinePublishedLaterDoesNotWin(
+        string file, string repository, string asset, string newest, string backport, string older)
+    {
+        Dictionary<string, object?> Line(string version, string published, string hash) =>
+            Release("v" + version, published, [string.Format(asset, version)], hash: hash);
+        var list = List(
+            Line(older, "2026-12-03T10:00:00Z", OlderBrunoHash),
+            Line(backport, "2026-12-02T10:00:00Z", OlderBrunoHash),
+            Line(newest, "2026-11-01T10:00:00Z", BrunoHash));
+        using var server = Serve($"repos/{repository}/releases", Json(list));
+        var config = DefinitionFixture.Load(file).VersionScraper;
+        config.Url = server.Url($"repos/{repository}/releases/latest");
+        config.PayloadHashQuery = "\"digest\":\\s*\"sha256:(?<hash>[0-9a-f]{64})\"";
+        config.BuildQuery = "\"tag_name\":\\s*\"v(?<build>[\\d.]+)\"";
+
+        var (version, url) = await new HttpRegexScraper().GetVersionAndDownloadUrlAsync(config);
+
+        Assert.Equal(newest, version);
+        if (url is not null) Assert.Contains(newest, url);
+        // The hash and the build come from the release of that version, and without a version from the highest one.
+        foreach (var asked in new[] { version, null })
+            Assert.Contains(BrunoHash, await StagingService.ResolveFeedHashAsync(config, asked));
+        Assert.Equal(newest, await StagingService.ResolveFeedBuildAsync(config, version!));
+    }
+
+    [Fact]
+    public void ThePublicationDateOnlyBreaksATieOfVersions()
+    {
+        var releases = new[] { ("first", "2.0.0"), ("second", "2.0"), ("third", "1.9"), ("word", "nightly") };
+
+        Assert.Equal("first", GitHubReleases.Highest(releases, r => r.Item2)!.Value.Release.Item1);
+        Assert.Equal("third", GitHubReleases.Highest(releases.Skip(2).Reverse(), r => r.Item2)!.Value.Release.Item1);
+        Assert.Equal("word", GitHubReleases.Highest(releases.Skip(3), r => r.Item2)!.Value.Release.Item1);
+        Assert.Null(GitHubReleases.Highest(releases, _ => null));
+    }
+
+    [Fact]
+    public async Task ThePayloadHashLookupFollowsTheWindowsProxySetting()
+    {
+        using var proxy = new LoopbackFileServer(new Dictionary<string, byte[]>());
+        var resolve = WindowsProxy.Resolve;
+        var enabled = WindowsProxy.Enabled;
+        WindowsProxy.Resolve = _ => new Uri(proxy.BaseUrl);
+        try
+        {
+            var config = new VersionScraperConfig { Type = "HttpRegex", Url = "http://feed.invalid/hash.txt", Pattern = "(\\d+)", PayloadHashQuery = "([0-9a-f]{64})" };
+
+            WindowsProxy.Enabled = () => false;
+            await Assert.ThrowsAsync<FetchFailedException>(() => StagingService.ResolveFeedHashAsync(config, "1"));
+            Assert.Empty(proxy.Requests);
+
+            WindowsProxy.Enabled = () => true;
+            await Assert.ThrowsAsync<FetchFailedException>(() => StagingService.ResolveFeedHashAsync(config, "1"));
+            Assert.Contains("feed.invalid", Assert.Single(proxy.Requests));
+        }
+        finally { (WindowsProxy.Resolve, WindowsProxy.Enabled) = (resolve, enabled); }
+    }
+
+    [Theory]
+    [InlineData("curl: (5) Unsupported proxy syntax in 'http://user:12/ab@proxy.example.test:8080'")]
+    [InlineData("curl: (5) Could not resolve proxy: http://user:pa/ss?word@proxy.example.test:8080")]
+    public void AProxyPasswordWithASlashDoesNotShow(string stderr)
+    {
+        var line = FetchFailure.OneLine(stderr, 300);
+
+        Assert.DoesNotContain("user", line);
+        Assert.DoesNotContain("ab@", line);
+        Assert.DoesNotContain("word", line);
+        Assert.Contains("***@proxy.example.test:8080", line);
+    }
+
+    [Theory]
+    [InlineData("http://user:12/ab@proxy.example.test:8080")]
+    [InlineData("user:12/ab@proxy.example.test:8080")]
+    [InlineData("http://user:pa@ss@proxy.example.test:8080")]
+    public void TheProxyNameHoldsTheHostAndThePortOnly(string proxy)
+    {
+        Assert.Equal("proxy.example.test:8080", FetchFailure.HostPort(proxy));
+    }
+
     [Fact]
     public async Task TheDownloadAddressComesFromTheChosenReleaseAndNotFromAnotherOne()
     {

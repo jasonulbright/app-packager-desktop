@@ -59,7 +59,7 @@ public class HttpRegexScraper : IVersionScraper
             content = await FetchRedirectUrlAsync(config.Url, ct, ua, headers);
         else
         {
-            // releases/latest names the one release that GitHub chose; the list lets the newest published release that carries the asset win.
+            // releases/latest names the one release that GitHub chose; the list lets the highest published version that carries the asset win.
             var listUrl = GitHubReleases.ListUrlFor(config.Url);
             var fetched = await FetchAsync(listUrl ?? config.Url, ct, ua, headers, config.FetchRetries, config.FetchMaxTimeSeconds);
             // The error answer of the GitHub API is JSON that no version pattern reads, so every non-2xx answer of it is a failure.
@@ -67,7 +67,7 @@ public class HttpRegexScraper : IVersionScraper
             content = fetched.Content;
             failure = fetched.Failure;
             if (content is not null && listUrl is not null)
-                content = GitHubReleases.ChooseText(content, config.Url, GitHubReleases.PatternTest(pattern));
+                content = GitHubReleases.ChooseText(content, config.Url, GitHubReleases.PatternVersion(pattern, config.SelectHighestVersion));
         }
         if (content is null)
         {
@@ -221,6 +221,10 @@ public class HttpRegexScraper : IVersionScraper
         if (result.ExitCode != 0 && nameFailure && result.Failure is not null) throw new FetchFailedException(result.Failure);
         return result.Content;
     }
+
+    /// <summary>One page fetch for a scraper that must tell the failures apart.</summary>
+    protected static Task<CurlFetch.Result> FetchPageAsync(string url, CancellationToken ct, string? userAgent, IReadOnlyList<string> headers) =>
+        FetchAsync(url, ct, userAgent, headers, 0, 0);
 
     /// <summary>One page fetch that keeps the status, the curl exit code and the failure text. curl.exe follows a 308 redirect, which Invoke-WebRequest under Windows PowerShell 5.1 does not.</summary>
     private static Task<CurlFetch.Result> FetchAsync(string url, CancellationToken ct, string? userAgent, IReadOnlyList<string>? headers, int retries, int maxTimeSeconds) =>

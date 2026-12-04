@@ -134,8 +134,6 @@ public sealed class StagingService
                 $"Payload architecture is '{actual}', expected '{expected}': {Path.GetFileName(path)}");
     }
 
-    private static readonly HttpClient HashFeedClient = new() { Timeout = TimeSpan.FromSeconds(60) };
-
     private const string HashFeedUserAgent =
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36";
 
@@ -158,44 +156,29 @@ public sealed class StagingService
     {
         // releases/latest names the one release that GitHub chose; the feed is the release that the version check chose from the list.
         var listUrl = Scrapers.GitHubReleases.ListUrlFor(config.Url);
-        using var request = new HttpRequestMessage(HttpMethod.Get, listUrl ?? config.Url);
-        var headers = (config.RequestHeaders ?? []).Select(Scrapers.CurlHeaders.Split).ToList();
-        var github = Scrapers.GitHubReleases.IsApi(config.Url);
-        var ownAgent = headers.Any(h => h.Name.Equals("User-Agent", StringComparison.OrdinalIgnoreCase));
-        if (github && !ownAgent)
-            request.Headers.TryAddWithoutValidation("User-Agent", Scrapers.GitHubApiHeaders.UserAgent);
-        else if (!github && !config.NoUserAgent && !ownAgent)
-            request.Headers.TryAddWithoutValidation("User-Agent", HashFeedUserAgent);
-        if (github)
-            foreach (var (name, value) in Scrapers.GitHubApiHeaders.Defaults)
-                if (!headers.Any(h => h.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
-                    request.Headers.TryAddWithoutValidation(name, value);
-        foreach (var (name, value) in headers)
-            request.Headers.TryAddWithoutValidation(name, value);
-
-        using var response = await HashFeedClient.SendAsync(request, ct);
-        var body = await response.Content.ReadAsStringAsync(ct);
-        if (!response.IsSuccessStatusCode)
-        {
-            var head = $"HTTP/1.1 {(int)response.StatusCode} {response.ReasonPhrase}\r\ncontent-type: {response.Content.Headers.ContentType}\r\n"
-                + (response.Headers.TryGetValues("x-ratelimit-remaining", out var left) ? $"x-ratelimit-remaining: {left.FirstOrDefault()}\r\n" : "");
-            throw new Scrapers.FetchFailedException(Scrapers.FetchFailure.Describe(new Scrapers.FetchFailure.Response(request.RequestUri!.ToString(), 0, "", head, body, "")));
-        }
-        return listUrl is null ? body : Scrapers.GitHubReleases.ChooseText(body, config.Url, ReleaseTest(config, null), version is null ? null : ReleaseTest(config, version));
+        // curl, as for every other lookup, so that the proxy setting and the GitHub token and headers apply to this request too.
+        var ownAgent = (config.RequestHeaders ?? []).Any(h => Scrapers.CurlHeaders.Split(h).Name.Equals("User-Agent", StringComparison.OrdinalIgnoreCase));
+        string[] agent = config.NoUserAgent || ownAgent ? [] : ["-A", HashFeedUserAgent];
+        var fetched = await Scrapers.CurlFetch.GetAsync(
+            ["-L", "--silent", "--show-error", "--max-time", "60", .. agent, .. Scrapers.CurlHeaders.Arguments(config.RequestHeaders)],
+            listUrl ?? config.Url, TimeSpan.FromSeconds(65), ct);
+        if (fetched.Failure is not null || fetched.Content is not { } body)
+            throw new Scrapers.FetchFailedException(fetched.Failure ?? "The version feed gave no answer.");
+        return listUrl is null ? body : Scrapers.GitHubReleases.ChooseText(body, config.Url, ReleaseVersion(config), version is null ? null : ReleaseTest(config, version));
     }
 
-    /// <summary>A test of one release text: it gives a version by the Pattern of the definition, and, with a version, the same one.</summary>
-    private static Func<string, bool> ReleaseTest(VersionScraperConfig config, string? version) => text =>
+    /// <summary>The version that one release text gives by the Pattern of the definition, or null.</summary>
+    private static Func<string, string?> ReleaseVersion(VersionScraperConfig config) => text =>
     {
-        string? found;
-        if (config.Type.Equals("JsonQuery", StringComparison.OrdinalIgnoreCase))
-        {
-            using var doc = System.Text.Json.JsonDocument.Parse(text);
-            found = Scrapers.JsonQueryScraper.EvaluateQuery(doc.RootElement, config.Pattern);
-        }
-        else found = Scrapers.HttpRegexScraper.ExtractVersion(text, config.Pattern, config.SelectHighestVersion);
-        return found is not null && (version is null || found.Equals(version, StringComparison.OrdinalIgnoreCase));
+        if (!config.Type.Equals("JsonQuery", StringComparison.OrdinalIgnoreCase))
+            return Scrapers.HttpRegexScraper.ExtractVersion(text, config.Pattern, config.SelectHighestVersion);
+        using var doc = System.Text.Json.JsonDocument.Parse(text);
+        return Scrapers.JsonQueryScraper.EvaluateQuery(doc.RootElement, config.Pattern);
     };
+
+    /// <summary>True for a release text that gives exactly this version.</summary>
+    private static Func<string, bool> ReleaseTest(VersionScraperConfig config, string version) =>
+        text => ReleaseVersion(config)(text) is { } found && found.Equals(version, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// Resolves the build number the version feed publishes for the staged

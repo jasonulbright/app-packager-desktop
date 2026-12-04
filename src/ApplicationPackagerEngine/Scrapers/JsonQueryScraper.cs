@@ -55,8 +55,8 @@ public sealed class JsonQueryScraper : IVersionScraper
     }
 
     /// <summary>
-    /// One request, one release: for a releases/latest address of the GitHub API the list is read and the query runs on each published release,
-    /// newest first, until one gives a value; the download query then runs on that same release.
+    /// One request, one release: for a releases/latest address of the GitHub API the list is read and the query runs on each published
+    /// release; the highest value wins, and the download query then runs on that same release.
     /// </summary>
     private static async Task<(string? Version, string? DownloadUrl)> ResolveAsync(VersionScraperConfig config, CancellationToken ct, bool withDownloadUrl)
     {
@@ -78,11 +78,10 @@ public sealed class JsonQueryScraper : IVersionScraper
                 var published = GitHubReleases.Published(list.RootElement);
                 if (published.Count == 0)
                     throw new FetchFailedException($"The newest {list.RootElement.GetArrayLength()} releases of {GitHubReleases.RepositoryOf(config.Url)} are all drafts or pre-releases.");
-                foreach (var release in published)
+                if (GitHubReleases.Highest(published, release => EvaluateQuery(release, config.Pattern)) is { } chosen)
                 {
-                    if (EvaluateQuery(release, config.Pattern) is not { } found) continue;
-                    var url = withDownloadUrl && !string.IsNullOrEmpty(config.DownloadUrlQuery) ? EvaluateQuery(release, config.DownloadUrlQuery) : null;
-                    return (found, url);
+                    var url = withDownloadUrl && !string.IsNullOrEmpty(config.DownloadUrlQuery) ? EvaluateQuery(chosen.Release, config.DownloadUrlQuery) : null;
+                    return (chosen.Version, url);
                 }
                 throw new FetchFailedException(
                     $"None of the {published.Count} newest published releases of {GitHubReleases.RepositoryOf(config.Url)} gives a value for the query {FetchFailure.OneLine(config.Pattern, 60)}.");

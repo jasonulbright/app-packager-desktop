@@ -38,6 +38,7 @@ public sealed class ChainedHttpRegexScraper : HttpRegexScraper
 
         var ua = config.NoUserAgent ? null : UserAgent;
         var headers = CurlHeaders.Arguments(config.RequestHeaders);
+        var fallsBack = config.Hops.Any(h => h.FallBackToLowerMatch);
 
         return await RunHopAsync(new CrawlState([], [], null, null, null, null), 0) ?? (null, null);
 
@@ -58,7 +59,7 @@ public sealed class ChainedHttpRegexScraper : HttpRegexScraper
             if (ImportedRunScope.Active)
                 GuardCrossHost(template, url, relativeTemplate, state.Url, state.Captures, state.Hosts, state.Version, state.VersionHost);
 
-            var content = await FetchViaIwrAsync(url, ct, ua, headers);
+            var content = fallsBack ? await ListingPageAsync(url, ct, ua, headers) : await FetchViaIwrAsync(url, ct, ua, headers);
             if (content is null) return null;
 
             foreach (var match in CandidateMatches(content, hop))
@@ -77,6 +78,19 @@ public sealed class ChainedHttpRegexScraper : HttpRegexScraper
             }
             return null;
         }
+    }
+
+    /// <summary>
+    /// A page of a crawl that can fall back to a lower folder: the body of an answer, or null for 404, a folder that is not there.
+    /// Any other failure throws, because an older release must not stand in for a newer one that the server did not hand out.
+    /// </summary>
+    private static async Task<string?> ListingPageAsync(string url, CancellationToken ct, string? userAgent, IReadOnlyList<string> headers)
+    {
+        var page = await FetchPageAsync(url, ct, userAgent, headers);
+        if (page.ExitCode == 0 && page.Status == 404) return null;
+        if (page.ExitCode != 0 || (page.Status is { } status && !FetchFailure.IsSuccess(status)))
+            throw new FetchFailedException(page.Failure ?? $"The page {url} could not be read.");
+        return page.Content ?? "";
     }
 
     private sealed record CrawlState(IReadOnlyList<string> Captures, IReadOnlyList<string> Hosts, string? Url,

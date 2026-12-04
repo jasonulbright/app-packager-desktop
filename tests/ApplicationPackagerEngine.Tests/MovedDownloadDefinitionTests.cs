@@ -87,6 +87,48 @@ public sealed class MovedDownloadDefinitionTests
         Assert.Equal(server.Url("list/" + folder + installer), url);
     }
 
+    [Theory]
+    [InlineData(500)]
+    [InlineData(503)]
+    [InlineData(403)]
+    [InlineData(0)]
+    public async Task AFailedPageOfTheNewestFolderIsReportedAndNoOlderReleaseStandsIn(int status)
+    {
+        var scraper = DefinitionFixture.Load("blender.json").VersionScraper;
+        var responses = new Dictionary<string, (string, byte[])>();
+        if (status != 0) responses["list/Blender5.4/"] = ($"HTTP/1.1 {status} Failed", "<html>failed</html>"u8.ToArray());
+        using var server = new LoopbackFileServer(new Dictionary<string, byte[]>
+        {
+            ["list/"] = "<a href=\"Blender5.3/\">5.3</a><a href=\"Blender5.4/\">5.4</a>"u8.ToArray(),
+            ["list/Blender5.3/"] = "<a href=\"blender-5.3.0-windows-x64.msi\">a</a>"u8.ToArray()
+        }, responses);
+        var hops = scraper.Hops!.Select(h => new ScraperHop
+        {
+            Url = h.Url, Pattern = h.Pattern, SelectHighestVersion = h.SelectHighestVersion, FallBackToLowerMatch = h.FallBackToLowerMatch
+        }).ToList();
+        // Port 1 refuses the connection: curl itself fails.
+        if (status == 0) hops[1].Url = "http://127.0.0.1:1/Blender{capture}/";
+        var config = new VersionScraperConfig { Type = scraper.Type, Url = server.Url("list/"), Pattern = scraper.Pattern, Hops = hops };
+
+        var ex = await Assert.ThrowsAsync<FetchFailedException>(() => new ChainedHttpRegexScraper().GetLatestVersionAsync(config));
+
+        if (status != 0) Assert.Contains(status.ToString(), ex.Message);
+    }
+
+    [Fact]
+    public async Task AFolderThatAnswers404FallsBackToTheLowerOne()
+    {
+        var scraper = DefinitionFixture.Load("blender.json").VersionScraper;
+        using var server = new LoopbackFileServer(new Dictionary<string, byte[]>
+        {
+            ["list/"] = "<a href=\"Blender5.3/\">5.3</a><a href=\"Blender5.4/\">5.4</a>"u8.ToArray(),
+            ["list/Blender5.3/"] = "<a href=\"blender-5.3.0-windows-x64.msi\">a</a>"u8.ToArray()
+        });
+        var config = new VersionScraperConfig { Type = scraper.Type, Url = server.Url("list/"), Pattern = scraper.Pattern, Hops = scraper.Hops };
+
+        Assert.Equal("5.3.0", await new ChainedHttpRegexScraper().GetLatestVersionAsync(config));
+    }
+
     [Fact]
     public async Task OperaTakesTheHighestReleaseOfTheListing()
     {

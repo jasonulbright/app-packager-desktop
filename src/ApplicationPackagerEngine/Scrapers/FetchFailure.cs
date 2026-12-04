@@ -17,6 +17,9 @@ public static partial class FetchFailure
 {
     private const int PreviewLength = 120;
 
+    [GeneratedRegex(@"(?<=://|')[^'\s]*@")]
+    private static partial Regex SignInPart();
+
     [GeneratedRegex(@"^HTTP/\S+\s+(?<status>\d{3})(?:\s+(?<reason>[^\r\n]*))?", RegexOptions.Multiline)]
     private static partial Regex StatusLine();
 
@@ -130,11 +133,16 @@ public static partial class FetchFailure
     /// <summary>host:port of a proxy address, with no sign-in part.</summary>
     public static string HostPort(string proxy)
     {
-        var text = proxy.Contains("://", StringComparison.Ordinal) ? proxy : "http://" + proxy;
+        var scheme = proxy.IndexOf("://", StringComparison.Ordinal);
+        var rest = scheme >= 0 ? proxy[(scheme + 3)..] : proxy;
+        // Everything up to the last '@' is the sign-in part. It goes before the address is parsed: a password that starts with digits and
+        // a '/' would otherwise read as the host and the port, with the user name as the host.
+        var at = rest.LastIndexOf('@');
+        if (at >= 0) rest = rest[(at + 1)..];
+        var text = (scheme >= 0 ? proxy[..(scheme + 3)] : "http://") + rest;
         if (Uri.TryCreate(text, UriKind.Absolute, out var uri) && uri.Host.Length > 0)
             return uri.IsDefaultPort ? uri.Host : $"{uri.Host}:{uri.Port}";
-        var at = proxy.LastIndexOf('@');
-        return OneLine(at >= 0 ? proxy[(at + 1)..] : proxy, 60);
+        return OneLine(rest, 60);
     }
 
     /// <summary>True when the content type says JSON or the body starts like JSON.</summary>
@@ -149,7 +157,8 @@ public static partial class FetchFailure
     public static string OneLine(string? text, int length, bool keepQuotes = false)
     {
         if (string.IsNullOrWhiteSpace(text)) return "";
-        var safe = Regex.Replace(SecretRedactor.Redact(SecretRedactor.WithoutQueries(text)), @"(?<=://|')[^'\s/]*@", "***@");
+        // The sign-in part of an address goes first: a password can hold '/' or '?', which the later steps read as the path or the query.
+        var safe = SecretRedactor.Redact(SecretRedactor.WithoutQueries(SignInPart().Replace(text, "***@")));
         var builder = new StringBuilder();
         var space = false;
         foreach (var c in safe)
