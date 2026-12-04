@@ -179,6 +179,29 @@ public sealed class ConfigMgrNameLookupTests : IDisposable
     public void TheNewestVersionIsReadByNumber(string a, string b, string c, string newest) =>
         Assert.Equal(newest, Lookup("Python", ("Python (x64) a", a), ("Python (x64) b", b), ("Python (x64) c", c)).Split('|')[2]);
 
+    [Theory]
+    [InlineData("20527.20194", "16.0.20600.20000", "16.0.20600.20000")]
+    [InlineData("20700.20000", "16.0.20600.20000", "20700.20000")]
+    [InlineData("3569", "9.3.3600.1", "9.3.3600.1")]
+    [InlineData("3700", "9.3.3600.1", "3700")]
+    [InlineData("2026.9.4083.0", "26.10.1200.0", "26.10.1200.0")]
+    [InlineData("2025.12.900.0", "26.1.100.0", "26.1.100.0")]
+    [InlineData("2026.11.100.0", "26.9.4083.0", "2026.11.100.0")]
+    [InlineData("21.0.13+100000002", "21.0.13.10", "21.0.13+100000002")]
+    [InlineData("21.0.13+10", "21.0.13.10002", "21.0.13.10002")]
+    [InlineData("21.0.12+100000002", "21.0.13.10", "21.0.13.10")]
+    [InlineData("21.0.13.1+5", "21.0.13.10", "21.0.13.1+5")]
+    public void TheNewestVersionIsChosenAcrossOldAndNewForms(string first, string second, string newest)
+    {
+        foreach (var (a, b) in new[] { (first, second), (second, first) })
+            Assert.Equal(newest, Lookup("Sample", ("Sample (x64) a", a), ("Sample (x64) b", b)).Split('|')[2]);
+    }
+
+    [Fact]
+    public void OldFormsOfOneJdkReleaseRankAgainstEachOtherWhenANewFormIsPresent() =>
+        Assert.Equal("21.0.12+100000002", Lookup("Sample", ("Sample (x64) a", "21.0.12+10"), ("Sample (x64) b", "21.0.12+100000002"),
+            ("Sample (x64) c", "21.0.11.10")).Split('|')[2]);
+
     [Fact]
     public void TheHighestVersionWinsAndABareNumberIsPadded() =>
         Assert.Equal("FOUND|NetBeans - 31|31|2", Lookup("NetBeans", ("NetBeans - 30", "30"), ("NetBeans - 31", "31")));

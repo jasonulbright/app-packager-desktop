@@ -173,6 +173,59 @@ public sealed class InstalledVersionFormTests
         Assert.Equal(expected, VersionCompare.Compare(held, latest));
     }
 
+    [Theory]
+    [InlineData("16.0.20600.20000", "20527.20194")]
+    [InlineData("9.3.3600.1", "3569")]
+    [InlineData("26.10.1200.0", "2026.9.4083.0")]
+    [InlineData("21.0.13.10002", "21.0.13+10")]
+    [InlineData("21.0.12+100000002", "21.0.12.10")]
+    public void SupersedencePicksTheNewestOlderVersionAcrossForms(string newer, string older)
+    {
+        LineApplication App(string id, string version) => new(id, "Sample - " + id, version, false, []);
+        var packaged = newer.StartsWith("16.", StringComparison.Ordinal) ? "16.0.30000.20000"
+            : newer.StartsWith("9.", StringComparison.Ordinal) ? "9.4.4000.1"
+            : newer.StartsWith("26.", StringComparison.Ordinal) ? "26.11.100.0" : "21.0.14.7";
+
+        foreach (var applications in new[] { new[] { App("newer", newer), App("older", older) }, [App("older", older), App("newer", newer)] })
+            Assert.Equal("newer", SupersedenceLookup.Choose(applications, "Sample - packaged", packaged).Old!.CiId);
+    }
+
+    [Theory]
+    [InlineData("3569", "9.3.3569.1", 0)]
+    [InlineData("3568", "9.3.3569.1", -1)]
+    [InlineData("20527.20194", "16.0.20600.20000", -1)]
+    [InlineData("21.0.13+100000002", "21.0.13.10002", 0)]
+    public void WsusSupersedenceReadsTheEarlierForms(string published, string packaged, int expected)
+    {
+        Assert.Equal(expected, ApplicationPackagerEngine.Services.Wsus.WsusIdentity.CompareVersion(published, packaged));
+    }
+
+    [Fact]
+    public void TheWindowsPowerShellReadingEqualsTheComparison()
+    {
+        string[] values = ["20527.20194", "16.0.20600.20000", "3569", "3700", "9.3.3569.1", "9.4.3600.1", "2026.9.4083.0", "26.10.1200.0",
+            "2025.12.900.0", "2022.1.0.0", "2026.7.0", "21.0.13+100000002", "21.0.13+10", "21.0.13.1+5", "21.0.13.0.3+5", "21.0.13.10",
+            "8.0.514+1", "8.0.514.1", "31", "20.2.30.0", "v1.2.3", "unknown", ""];
+        var script = Path.Combine(Path.GetTempPath(), "apkg-forms-" + Guid.NewGuid().ToString("N") + ".ps1");
+        var list = "@(" + string.Join(",", values.Select(x => $"'{x}'")) + ")";
+        File.WriteAllText(script, EarlierVersionForms.PowerShellFunction + Environment.NewLine
+            + $"$all = [string[]]{list}" + Environment.NewLine
+            + "foreach ($v in $all) { 'set:' + (ConvertTo-CanonicalVersion $v $all); foreach ($o in $all) { 'pair:' + (ConvertTo-CanonicalVersion $v @($o)) } }");
+        try
+        {
+            var start = new System.Diagnostics.ProcessStartInfo("powershell.exe") { RedirectStandardOutput = true, UseShellExecute = false, CreateNoWindow = true };
+            foreach (var a in new[] { "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", script }) start.ArgumentList.Add(a);
+            using var process = System.Diagnostics.Process.Start(start)!;
+            var lines = process.StandardOutput.ReadToEnd().Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(l => l.Trim());
+            process.WaitForExit();
+
+            var expected = values.SelectMany(x => values.Select(o => "pair:" + EarlierVersionForms.Canonical(x, [o]))
+                .Prepend("set:" + EarlierVersionForms.Canonical(x, values)));
+            Assert.Equal(expected, lines);
+        }
+        finally { File.Delete(script); }
+    }
+
     [Fact]
     public void SupersedenceRanksBuildsOfBothOfficeForms()
     {

@@ -57,7 +57,7 @@ public class MecmQueryService(SettingsService settingsService)
         $served = $false
         try { $served = Test-SiteDriveCode -Code $SiteCode } catch { Write-Output 'ERROR:SITE_DRIVE_FAILED'; exit 4 }
         if (-not $served) { Write-Output 'ERROR:SITE_CODE_MISMATCH'; exit 4 }
-        """ + "\n" + MecmApplicationTitleRule.PowerShellFunctions + "\n" + VersionCompare.PowerShellFunction + "\n" + """
+        """ + "\n" + MecmApplicationTitleRule.PowerShellFunctions + "\n" + VersionCompare.PowerShellFunction + "\n" + EarlierVersionForms.PowerShellFunction + "\n" + """
         # Each run of digits padded to one width, so that text order reads "3.15" after "3.7".
         function Get-MecmNumberOrderKey {
             param([AllowEmptyString()][string]$Text)
@@ -132,13 +132,16 @@ public class MecmQueryService(SettingsService settingsService)
         }
         # Best fit: the title with the fewest words after CMName that are not release details ("PowerShell 7-x64" before
         # "PowerShell 7 (Devolutions)"); then the newest version; at the same version the application named exactly CMName.
+        # A version that an earlier release recorded in another form is ranked in the form the other applications show.
+        $versions = [string[]]@($apps | ForEach-Object { [string]$_.SoftwareVersion })
         $scored = @($apps | ForEach-Object {
                 $title = if ($_.LocalizedDisplayName) { [string]$_.LocalizedDisplayName } else { [string]$_.Name }
                 $exact = $_.LocalizedDisplayName -eq $CMName -or $_.Name -eq $CMName
+                $version = ConvertTo-CanonicalVersion ([string]$_.SoftwareVersion) $versions
                 [pscustomobject]@{ App = $_; Exact = [int]$exact
                     Extra = $(if ($exact) { 0 } else { Get-MecmTitleExtraWordCount -CMName $CMName -Title $title })
-                    Ver = (ConvertTo-ComparableVersion ([string]$_.SoftwareVersion))
-                    VerText = (Get-MecmNumberOrderKey ([string]$_.SoftwareVersion)); Title = (Get-MecmNumberOrderKey $title) }
+                    Ver = (ConvertTo-ComparableVersion $version)
+                    VerText = (Get-MecmNumberOrderKey $version); Title = (Get-MecmNumberOrderKey $title) }
             })
         $chosen = ($scored | Sort-Object @{ Expression = 'Extra'; Descending = $false }, @{ Expression = 'Ver'; Descending = $true }, @{ Expression = 'Exact'; Descending = $true }, @{ Expression = 'VerText'; Descending = $true }, @{ Expression = 'Title'; Descending = $true } | Select-Object -First 1).App
         $note = ''

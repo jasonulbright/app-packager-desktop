@@ -27,6 +27,8 @@
 - Compare the installer ProductVersion for Synology Drive, Zoom, OpenVPN and grepWin.
 - Correct or refuse a Version detection rule that the payload can never meet.
 - Compare versions that earlier releases recorded in a shorter form.
+- Pick the newest ConfigMgr version when a site holds old and new forms.
+- Rank old and new version forms correctly in ConfigMgr, Intune and WSUS supersedence.
 - Download renamed Bitwarden, KeePassXC, NETworkManager, PowerToys and Yubico files again.
 - Resolve the newest FreeCAD, KeePassXC, NETworkManager and Yubico Authenticator releases.
 - Find WebStorm releases with four version numbers.

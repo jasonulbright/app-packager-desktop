@@ -108,6 +108,9 @@ public sealed class ScraperRegistry
     /// <summary>The transform step that turns a JDK release version into the ProductVersion of its Windows installer.</summary>
     public const string JdkMsiVersionStep = "jdk_msi_version";
 
+    /// <summary>A JDK release: three numbers, an optional patch number, and the build after '+'.</summary>
+    public const string JdkMsiPattern = @"^(\d+\.\d+\.\d+)(?:\.(\d{1,4}))?\+(\d{1,9})$";
+
     /// <summary>
     /// "21.0.13+10" gives "21.0.13.10". The fourth part is patch * 10000 + build: the patch is the fourth number before '+'
     /// ("21.0.13.1+5" gives "21.0.13.10005") or the part of the build above 100000000 ("21.0.13+100000002" gives
@@ -115,7 +118,7 @@ public sealed class ScraperRegistry
     /// </summary>
     public static string JdkMsiVersion(string version)
     {
-        var match = System.Text.RegularExpressions.Regex.Match(version.Trim(), @"^(\d+\.\d+\.\d+)(?:\.(\d{1,4}))?\+(\d{1,9})$");
+        var match = System.Text.RegularExpressions.Regex.Match(version.Trim(), JdkMsiPattern);
         if (!match.Success) return version;
         var build = long.Parse(match.Groups[3].Value, System.Globalization.CultureInfo.InvariantCulture);
         var patch = match.Groups[2].Success ? long.Parse(match.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture) : 0;
