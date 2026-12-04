@@ -4,6 +4,7 @@
   "WsusSupport": "Yes",
   "IconSource": "Installer",
   "Vendor": "Cloud Software Group",
+  "VendorFolder": "Citrix",
   "Application": "Citrix Workspace app for Windows (LTSR ARM64)",
   "StageFolderName": "Citrix Workspace LTSR (ARM64)",
   "CMName": "Citrix Workspace LTSR ARM64",

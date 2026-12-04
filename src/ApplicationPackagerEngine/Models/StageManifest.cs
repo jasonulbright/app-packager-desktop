@@ -18,6 +18,12 @@ public sealed class StageManifest
     public string AppName { get; set; } = "";
     public string? DisplayName { get; set; }
     public string Publisher { get; set; } = "";
+    /// <summary>The vendor folder on the content share; absent, the publisher names it.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? VendorFolder { get; set; }
+    /// <summary>Publishers that earlier releases published the application under, for the supersedence lookup.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string[]? EarlierPublishers { get; set; }
     public string SoftwareVersion { get; set; } = "";
     public string InstallerFile { get; set; } = "";
     public string InstallerType { get; set; } = "MSI";

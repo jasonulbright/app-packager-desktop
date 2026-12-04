@@ -4,6 +4,7 @@
   "WsusSupport": "Yes",
     "IconSource":  "Installer",
   "Vendor": "Citrix (Cloud Software Group)",
+  "VendorFolder": "Citrix",
   "Application": "Citrix Workspace app for Windows (Current Release)",
   "StageFolderName": "Citrix Workspace (CR) (x64)",
   "CMName": "Citrix Workspace CR",

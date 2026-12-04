@@ -4,6 +4,7 @@
   "WsusSupport": "Yes",
   "IconSource": "None",
   "Vendor": "Microsoft",
+  "VendorFolder": "Microsoft",
   "Application": "ASP.NET 9 Server Hosting Bundle (x64)",
   "CMName": "Microsoft .NET 9",
   "AppName": "Microsoft .NET {version} - Windows Server Hosting",

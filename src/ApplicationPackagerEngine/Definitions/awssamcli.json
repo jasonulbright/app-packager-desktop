@@ -4,6 +4,7 @@
   "WsusSupport": "Yes",
     "IconSource":  "None",
   "Vendor": "Amazon Web Services",
+  "VendorFolder": "Amazon Web Services",
   "Application": "AWS SAM CLI",
   "StageFolderName": "AWS SAM CLI (x64)",
   "CMName": "AWS SAM CLI",

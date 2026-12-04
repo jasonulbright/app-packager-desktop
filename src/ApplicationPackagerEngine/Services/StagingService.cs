@@ -823,6 +823,8 @@ public sealed class StagingService
                 AppName = cmAppName,
                 DisplayName = cmDisplayName,
                 Publisher = publisher,
+                VendorFolder = def.VendorFolder,
+                EarlierPublishers = def.EarlierPublishers,
                 SoftwareVersion = cmVersion,
                 InstallerFile = installerFileName,
                 InstallerType = def.InstallerType,
@@ -1797,10 +1799,10 @@ public sealed class StagingService
             onProgress?.Invoke($"ProductVersion: {msiProps.ProductVersion}");
             onProgress?.Invoke($"ProductCode: {msiProps.ProductCode}");
 
-            var publisher = !string.IsNullOrWhiteSpace(msiProps.Manufacturer) &&
-                            msiProps.Manufacturer.IndexOfAny(Path.GetInvalidFileNameChars()) < 0
-                ? msiProps.Manufacturer
-                : def.Vendor;
+            var publisher = DeclaredPublisher(def)
+                ?? (!string.IsNullOrWhiteSpace(msiProps.Manufacturer) && msiProps.Manufacturer.IndexOfAny(Path.GetInvalidFileNameChars()) < 0
+                    ? msiProps.Manufacturer
+                    : def.Vendor);
 
             onProgress?.Invoke("Generating install/uninstall wrappers...");
             finalizer.PrepareStageRoot(contentPath);
@@ -1817,6 +1819,8 @@ public sealed class StagingService
                 AppName = TitleNaming.FallbackAppName(def, version),
                 DisplayName = TitleNaming.FallbackDisplayName(def),
                 Publisher = publisher,
+                VendorFolder = def.VendorFolder,
+                EarlierPublishers = def.EarlierPublishers,
                 SoftwareVersion = version,
                 InstallerFile = bootstrapperFileName,
                 InstallerType = "EXE",
@@ -2154,13 +2158,15 @@ public sealed class StagingService
 
             var detection = DetectionVersionGuard.Apply(BuildDetection(def, null, version), null, version, onProgress, payloadOwnsFiles: true);
             var manifestPath = Path.Combine(contentPath, "stage-manifest.json");
-            var publisher = def.Vendor;
+            var publisher = DeclaredPublisher(def) ?? def.Vendor;
             var manifest = new StageManifest
             {
                 ApplicationId = CatalogApplicationId(def),
                 AppName = TitleNaming.FallbackAppName(def, version),
                 DisplayName = TitleNaming.FallbackDisplayName(def),
                 Publisher = publisher,
+                VendorFolder = def.VendorFolder,
+                EarlierPublishers = def.EarlierPublishers,
                 SoftwareVersion = version,
                 InstallerFile = "setup.exe",
                 InstallerType = "ODT",
@@ -2606,7 +2612,7 @@ public sealed class StagingService
         var trustMetadataName = fixedName is null && installerMetadata is not null
             && IsProductNamePlausible(installerMetadata, def);
         var name = fixedName ?? (trustMetadataName ? installerMetadata!.ProductName : null);
-        if (fixedName is not null) publisher = string.IsNullOrWhiteSpace(def.Publisher) ? def.Vendor : def.Publisher.Trim();
+        publisher = DeclaredPublisher(def) ?? (fixedName is null ? publisher : def.Vendor);
         if (installerMetadata?.ProductName is { Length: > 0 } && !trustMetadataName)
             onProgress?.Invoke($"Installer metadata names '{installerMetadata.ProductName}' ({installerMetadata.MetadataSource}); keeping the definition's name.");
         if (installerMetadata?.ProductVersion is { Length: > 0 } metadataVersion
@@ -2618,6 +2624,10 @@ public sealed class StagingService
             publisher,
             displayVersion);
     }
+
+    /// <summary>The Publisher of the definition, which wins over the publisher an installer names; null when it declares none.</summary>
+    private static string? DeclaredPublisher(AppDefinition def) =>
+        string.IsNullOrWhiteSpace(def.Publisher) ? null : def.Publisher.Trim();
 
     /// <summary>True when the definition's detection, commands or arguments resolve a {ProductCode} token.</summary>
     public static bool ReferencesProductCode(AppDefinition def)

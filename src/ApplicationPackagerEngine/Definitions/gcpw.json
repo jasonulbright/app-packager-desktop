@@ -4,6 +4,7 @@
   "WsusSupport": "Yes",
     "IconSource":  "Installer",
   "Vendor": "Google",
+  "VendorFolder": "Google",
   "Application": "Google Credential Provider for Windows",
   "StageFolderName": "Google Credential Provider for Windows (x64)",
   "CMName": "Google Credential Provider for Windows",

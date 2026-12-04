@@ -4,6 +4,7 @@
   "WsusSupport": "Yes",
     "IconSource":  "Installer",
   "Vendor": "Google",
+  "VendorFolder": "Google",
   "Application": "Chrome Remote Desktop Host",
   "StageFolderName": "Chrome Remote Desktop Host (x64)",
   "CMName": "Chrome Remote Desktop Host",

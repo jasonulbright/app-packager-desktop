@@ -4,6 +4,7 @@
     "WsusSupport":  "No (CustomInstall)",
     "IconSource":  "None",
     "Vendor":  "Microsoft",
+    "VendorFolder": "Microsoft",
     "Application":  "Microsoft Visual C++ v14 Redistributable (x86)",
     "StageFolderName":  "Visual C++ v14 Redistributable (x86)",
     "CMName":  "Microsoft Visual C++ v14 Redistributable (x86)",
