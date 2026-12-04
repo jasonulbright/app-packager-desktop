@@ -6,8 +6,8 @@ namespace ApplicationPackagerEngine.Services;
 public sealed partial class SiteHygieneService
 {
     /// <summary>
-    /// One script run with five bulk queries: the direct relations, the dependency flags, the applications
-    /// (latest and older revisions) and the deployment types. No application definition is read.
+    /// One script run: the direct relations, the dependency flags, the applications (latest and older revisions),
+    /// the deployment types and the security scope of the account. No application definition is read.
     /// </summary>
     public async Task<RelationInventory> LoadRelationsAsync(CancellationToken ct)
     {
@@ -33,6 +33,11 @@ public sealed partial class SiteHygieneService
         {
             var note = "The list is cut: " + string.Join(", ", bad.Select(s => $"{Label(s)} ({N(read.Tables[s].Rows.Count)} of {N(read.Tables[s].Total)})")) + " were read in part, so edges and health can be missing or wrong.";
             inventory = inventory with { Truncated = true, Note = note };
+        }
+        if (!read.IsRead(HygieneSets.AccountScope))
+        {
+            var unread = "The security scopes of the account were not read, so a missing application shows as Not Visible.";
+            inventory = inventory with { Note = string.IsNullOrEmpty(inventory.Note) ? unread : inventory.Note + " " + unread };
         }
         _log?.Info(LogArea, $"Relationships: {N(inventory.Edges.Count)} edges, {N(read.Queries)} queries.");
         return inventory;
