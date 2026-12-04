@@ -4,6 +4,9 @@
 
 ### Added
 
+- Add the setting Verify the content on the file share with SHA-256, off by default.
+- Add the setting to send downloads and version checks through the Windows proxy.
+
 ### Fixed
 
 - Keep a missing application from counting as deleted in SUP-01 for a limited security scope.
