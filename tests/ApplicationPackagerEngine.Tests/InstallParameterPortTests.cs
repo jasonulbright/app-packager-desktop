@@ -76,6 +76,26 @@ public class InstallParameterPortTests
         Assert.Equal(@"C:\Program Files\Microsoft SQL Server Management Studio 22\Release\Common7\IDE", detection.FilePath);
     }
 
+    [Theory]
+    [InlineData("(empty)")]
+    [InlineData("")]
+    public void Ssms_AnEmptyInstallPathReadsTheDefaultPath(string emptyKey)
+    {
+        // A definition of the user can still name the empty value with an empty property name.
+        var def = DefinitionFixture.Load("ssms.json");
+        var path = def.InstallerSettings!.Single(p => p.Key == "InstallPath");
+        var table = path.ValueMaps!["Detect"];
+        var root = table[StagingService.EmptyValueKey];
+        table.Clear();
+        table[emptyKey] = root;
+        var values = new Dictionary<string, string> { ["InstallPath"] = "" };
+
+        Assert.Equal(
+            @"""C:\Program Files\Microsoft SQL Server Management Studio 22\Release""",
+            StagingService.ApplySettingTokens(@"""{setting:InstallPath:Detect}""", def.InstallerSettings, values));
+        Assert.DoesNotContain("--installPath", StagingService.ResolveInstallerArgs(def.InstallArgs, def.InstallerSettings, values));
+    }
+
     [Fact]
     public void Ssms_ChoicesMoveThePathAndSwitches()
     {

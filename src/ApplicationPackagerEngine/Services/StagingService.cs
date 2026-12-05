@@ -3253,6 +3253,12 @@ public sealed class StagingService
     }
 
     /// <summary>
+    /// The table key that stands for an empty value. A definition cannot use an empty property name, because Windows
+    /// PowerShell 5.1 cannot read such a JSON file.
+    /// </summary>
+    public const string EmptyValueKey = "(empty)";
+
+    /// <summary>
     /// Applies a parameter's substitution table to a chosen value. A named map
     /// selects ValueMaps[mapName]; a null name selects ValueMap. A value the
     /// table does not list substitutes itself, so a table only has to spell out
@@ -3264,7 +3270,9 @@ public sealed class StagingService
             ? param.ValueMap
             : param.ValueMaps is not null && param.ValueMaps.TryGetValue(mapName, out var named) ? named : null;
 
-        return table is not null && table.TryGetValue(value, out var mapped) ? mapped : value;
+        if (table is null) return value;
+        if (table.TryGetValue(value, out var mapped)) return mapped;
+        return value.Length == 0 && table.TryGetValue(EmptyValueKey, out var forEmpty) ? forEmpty : value;
     }
 
     /// <summary>

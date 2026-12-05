@@ -30,8 +30,8 @@ A text editor. Read [Definition format](definition-format.md) first.
 | `RequiresAnyOf` | string list or null | Keys of `Toggle` settings of the same definition. `CommandFragment` (and `UninstallFragment`) is added only while at least one of them is on. Example: SSMS passes `--includeRecommended` only with a workload that is added. | `null` |
 | `Group` | string or null | Section name in the dialog. | `null` |
 | `Minimum`, `Maximum` | number or null | Limits of a `Number`. | `null` |
-| `ValueMap` | object or null | A table. The chosen value is looked up here before it replaces `{value}`. A value that is not in the table stands for itself. | `null` |
-| `ValueMaps` | object or null | Named tables. `{setting:Key:MapName}` reads one. A value that is not in the table stands for itself. | `null` |
+| `ValueMap` | object or null | A table. The chosen value is looked up here before it replaces `{value}`. A value that is not in the table stands for itself. The key `(empty)` stands for an empty value. Do not use an empty property name: Windows PowerShell 5.1 cannot read the file. | `null` |
+| `ValueMaps` | object or null | Named tables. `{setting:Key:MapName}` reads one. A value that is not in the table stands for itself. The key `(empty)` stands for an empty value. | `null` |
 | `AlwaysInclude` | string or null | `LocaleList` only. A code that every non-empty choice carries, checked or not. | `null` |
 
 The token `{setting:Key}` reads the value of the parameter `Key`. `{setting:Key:MapName}` reads it through the table `MapName` of `ValueMaps`. The tokens work in `PostInstallScript.Script` and in these fields of `Detection`: `RegistryKeyTemplate`, `FilePath`, `FileName`, `ExpectedValue`, `ScriptText`, the clauses and the `ArpEntry` texts.
