@@ -18,7 +18,7 @@ public static class SiteSettingsSplit
     /// <summary>Top-level keys that belong to a site. SiteCode and ProviderMachine are also mirrored into the global file as the last selection.</summary>
     public static readonly IReadOnlyList<string> SiteKeys =
     [
-        "SiteCode", "ProviderMachine", "DiscoverySqlServer", "DiscoverySqlDatabase", "FileShareRoot",
+        "SiteCode", "ProviderMachine", "DiscoverySource", "DiscoverySqlServer", "DiscoverySqlDatabase", "FileShareRoot",
         "ContentDistribution", "DistributionOverrides", "Wsus", "SiteHygiene", "SiteHygieneLive",
     ];
 

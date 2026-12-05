@@ -145,6 +145,12 @@ public sealed class AdminServiceClient : IAdminServiceClient, IDisposable
         {
             throw;
         }
+        catch (OperationCanceledException ex) when (!sent && !timeout.IsCancellationRequested && ex.InnerException is TimeoutException)
+        {
+            // The connect timeout of the handler: no request was sent.
+            _log?.Warning(LogArea, "An administration service connection timed out.");
+            throw new AdminServiceUnreachableException($"The administration service on {host} could not be reached: no connection within {ConnectTimeout.TotalSeconds.ToString("0", CultureInfo.InvariantCulture)} seconds. Check that the SMS Provider is running and that port 443 is open.", mayHaveReachedSite: false);
+        }
         catch (OperationCanceledException)
         {
             _log?.Warning(LogArea, "An administration service request timed out.");
@@ -154,6 +160,12 @@ public sealed class AdminServiceClient : IAdminServiceClient, IDisposable
         {
             _log?.Warning(LogArea, $"An administration service request failed: {Kind(ex)}.");
             throw new AdminServiceUnreachableException(Message(ex, host, _lastCertificateErrors), mayHaveReachedSite: sent || MayHaveReached(ex));
+        }
+        catch (IOException ex)
+        {
+            // A read of the body fails with IOException or HttpIOException, not with HttpRequestException.
+            _log?.Warning(LogArea, $"An administration service answer could not be read: {ex.GetType().Name}.");
+            throw new AdminServiceUnreachableException("The connection to the administration service ended before the complete answer arrived.", mayHaveReachedSite: true);
         }
     }
 

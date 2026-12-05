@@ -430,6 +430,36 @@
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0">
+                                        <TextBlock Text="Discovery source" Style="{StaticResource FieldLabel}" />
+                                        <ComboBox SelectedValue="{Binding Discovery.Source}" SelectedValuePath="Tag" HorizontalAlignment="Stretch"
+                                                  helpers:SettingsSearchHints.Keywords="discover unmanaged software sql admin service adminservice rest sms provider https"
+                                                  AutomationProperties.AutomationId="cboDiscoverySource" AutomationProperties.Name="Discovery source"
+                                                  ToolTip="Where Discover reads the inventory for this site. Site database: SQL Server with Windows authentication. Administration service: HTTPS to the SMS Provider host with the signed-in Windows account.">
+                                            <ComboBoxItem Content="Site database (SQL)" Tag="SqlDatabase" />
+                                            <ComboBoxItem Content="Administration service (SMS Provider, HTTPS)" Tag="AdminService" />
+                                        </ComboBox>
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="2" VerticalAlignment="Bottom" AutomationProperties.AutomationId="txtDiscoverySourceNote">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource FieldHint}">
+                                                <Setter Property="Margin" Value="0" />
+                                                <Setter Property="Text" Value="Discover reads the site database. The account needs db_datareader on it." />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Discovery.Source}" Value="AdminService">
+                                                        <Setter Property="Text" Value="Discover uses the SMS Provider host. The result covers only what the role of your account can read. Site Hygiene Live still needs SQL." />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </Grid>
+                                <Grid Margin="0,0,0,14">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="14" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
                                         <TextBlock Text="Discovery SQL Server" Style="{StaticResource FieldLabel}" />
                                         <ui:TextBox Text="{Binding Discovery.SqlServer, UpdateSourceTrigger=PropertyChanged}" helpers:SettingsSearchHints.Keywords="discover unmanaged software sql instance port"
                                                     PlaceholderText="Site SQL Server" MaxLength="200"
@@ -476,6 +506,9 @@
                                                 <DataTrigger Binding="{Binding Discovery.TrustServerCertificate}" Value="True">
                                                     <Setter Property="Visibility" Value="Visible" />
                                                 </DataTrigger>
+                                                <DataTrigger Binding="{Binding Discovery.Source}" Value="AdminService">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
                                                 <Trigger Property="Tag" Value="shown">
                                                     <Setter Property="Visibility" Value="Visible" />
                                                 </Trigger>
@@ -491,9 +524,21 @@
                                                   ToolTip="Do not validate the certificate chain of the SQL Server (TrustServerCertificate=True). Select it when the SQL Server certificate is self-signed or issued by an authority that this computer does not trust. The connection stays encrypted. The same option as in Site Hygiene, Live. Stored for this site." />
                                         <ui:Button Content="Test connection" Command="{Binding TestDiscoveryConnectionCommand}" helpers:SettingsSearchHints.Keywords="discovery sql discover" Margin="0,0,0,8"
                                                    AutomationProperties.AutomationId="btnDiscoveryTestConnection"
-                                                   ToolTip="Connect to the site database with the values on this page (not yet saved) and read one row of the inventory views. Shows the result or the exact error below." />
+                                                   ToolTip="Connect to the Discovery source with the values on this page (not yet saved) and make a small test read. Shows the result or the exact error below." />
                                     </WrapPanel>
-                                    <TextBlock Text="The server accepts a name, name,port or name\instance, for example cm01.contoso.com,1433 or cm01.contoso.com\SCCM." Style="{StaticResource FieldHint}" Margin="0" />
+                                    <TextBlock AutomationProperties.AutomationId="txtDiscoverySqlHint">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource FieldHint}">
+                                                <Setter Property="Margin" Value="0" />
+                                                <Setter Property="Text" Value="The server accepts a name, name,port or name\instance, for example cm01.contoso.com,1433 or cm01.contoso.com\SCCM. The SQL fields also apply to Site Hygiene Live." />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Discovery.Source}" Value="AdminService">
+                                                        <Setter Property="Text" Value="The app always validates the certificate of the administration service. The SQL fields and the two check boxes apply to SQL Server only, for example in Site Hygiene Live." />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
                                     <TextBlock Text="{Binding DiscoverStatus}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"
                                                AutomationProperties.AutomationId="txtDiscoverStatus" AutomationProperties.Name="{Binding DiscoverStatus}"
                                                Foreground="{DynamicResource MkTextBrush}" />

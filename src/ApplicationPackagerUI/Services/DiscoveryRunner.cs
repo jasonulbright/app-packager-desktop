@@ -69,18 +69,24 @@ public sealed class DiscoveryRunner
     public const string NoPromptMessage = "the prompt could not be shown. Nothing changed.";
     public const string NotRefreshedMessage = "the choice was saved, but the lists could not be refreshed. Select Catalog on the App Packager page to see them.";
 
+    private static bool UsesAdminService(AppSettings settings) => DiscoverySources.Parse(settings.DiscoverySource) == DiscoverySourceKind.AdminService;
+
+    private static bool HasSqlOverrides(AppSettings settings) =>
+        !UsesAdminService(settings) && !string.IsNullOrWhiteSpace(settings.DiscoverySqlServer) && !string.IsNullOrWhiteSpace(settings.DiscoverySqlDatabase);
+
     /// <summary>
-    /// The site database is read over SQL, so the console is not needed: ConfigMgr in use and
-    /// either a site code or both SQL overrides.
+    /// Discover needs no console: ConfigMgr in use, and a site code, or for the site database both SQL overrides. The
+    /// administration service needs the site code: the scan checks that the SMS Provider serves that site.
     /// </summary>
     public static (bool Enabled, string ToolTip) Availability(AppSettings settings)
     {
         var configMgr = settings.Systems?.ConfigMgr ?? true;
-        var overrides = !string.IsNullOrWhiteSpace(settings.DiscoverySqlServer) && !string.IsNullOrWhiteSpace(settings.DiscoverySqlDatabase);
+        var adminService = UsesAdminService(settings);
+        var direct = HasSqlOverrides(settings);
         var reason = !configMgr ? "ConfigMgr is " + PublishActionState.NotInUse
-            : string.IsNullOrWhiteSpace(settings.SiteCode) && !overrides
-                ? "Set the site code, or the SQL server and database, in Settings, ConfigMgr."
-                : "";
+            : !string.IsNullOrWhiteSpace(settings.SiteCode) || direct ? ""
+            : adminService ? "Set the site code in Settings, ConfigMgr."
+            : "Set the site code, or the SQL server and database, in Settings, ConfigMgr.";
         return reason.Length == 0
             ? (true, "Find catalog apps that hardware inventory shows installed on devices")
             : (false, LogPrefix + reason);
@@ -89,16 +95,16 @@ public sealed class DiscoveryRunner
     /// <summary>
     /// The SMS Provider for the site lookup, first match wins: the stored preference, the
     /// suite launcher's provider that Check ConfigMgr also takes, the root of the CMSite drive
-    /// named for the site code, the root of the first CMSite drive. Empty when none applies.
+    /// named for the site code, and with <paramref name="anyDrive"/> the root of the first CMSite drive. Empty when none applies.
     /// </summary>
-    public static string ResolveProviderName(string? preference, string? launcherProvider, string? siteCode, IReadOnlyList<CmSiteDrive> drives)
+    public static string ResolveProviderName(string? preference, string? launcherProvider, string? siteCode, IReadOnlyList<CmSiteDrive> drives, bool anyDrive = true)
     {
         if (!string.IsNullOrWhiteSpace(preference)) return preference.Trim();
         if (!string.IsNullOrWhiteSpace(launcherProvider)) return launcherProvider.Trim();
         var usable = drives.Where(d => !string.IsNullOrWhiteSpace(d.Root)).ToList();
         var site = siteCode?.Trim() ?? "";
         var drive = usable.FirstOrDefault(d => site.Length > 0 && string.Equals(d.Name?.Trim(), site, StringComparison.OrdinalIgnoreCase))
-                    ?? usable.FirstOrDefault();
+                    ?? (anyDrive ? usable.FirstOrDefault() : null);
         return drive?.Root.Trim().TrimEnd('\\') ?? "";
     }
 
@@ -109,13 +115,13 @@ public sealed class DiscoveryRunner
     public async Task<string> ResolveProviderNameAsync(AppSettings settings, CancellationToken ct)
     {
         var launcher = _launcherProvider();
-        var overrides = !string.IsNullOrWhiteSpace(settings.DiscoverySqlServer) && !string.IsNullOrWhiteSpace(settings.DiscoverySqlDatabase);
-        if (overrides || !string.IsNullOrWhiteSpace(settings.ProviderMachine) || !string.IsNullOrWhiteSpace(launcher))
+        if (HasSqlOverrides(settings) || !string.IsNullOrWhiteSpace(settings.ProviderMachine) || !string.IsNullOrWhiteSpace(launcher))
             return ResolveProviderName(settings.ProviderMachine, launcher, settings.SiteCode, []);
         IReadOnlyList<CmSiteDrive> drives;
         try { drives = await _drives(ct); }
         catch (Exception ex) when (ex is not OperationCanceledException) { drives = []; }
-        return ResolveProviderName(null, null, settings.SiteCode, drives);
+        // The administration service reads the inventory from the provider itself: the drive of another site is not a fallback.
+        return ResolveProviderName(null, null, settings.SiteCode, drives, anyDrive: !UsesAdminService(settings));
     }
 
     /// <summary>
@@ -127,14 +133,17 @@ public sealed class DiscoveryRunner
     {
         using var limit = new CancellationTokenSource(TimeLimit);
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, limit.Token);
+        var adminService = false;
+        var provider = "";
         try
         {
             var settings = _load();
+            adminService = UsesAdminService(settings);
             var (enabled, toolTip) = Availability(settings);
             if (!enabled) return new DiscoveryScanOutcome(null, toolTip[LogPrefix.Length..]);
 
             var packagers = await _packagers(linked.Token);
-            var provider = await ResolveProviderNameAsync(settings, linked.Token);
+            provider = await ResolveProviderNameAsync(settings, linked.Token);
             var request = new DiscoveryRequest(
                 settings.SiteCode?.Trim() ?? "",
                 provider,
@@ -147,7 +156,8 @@ public sealed class DiscoveryRunner
                 (int)Math.Ceiling(TimeLimit.TotalSeconds),
                 settings.SiteHygieneLive?.EncryptSql ?? false,
                 settings.SiteHygieneLive?.TrustSqlCertificate ?? false,
-                IncludeManaged: allProducts);
+                IncludeManaged: allProducts,
+                Source: DiscoverySources.Parse(settings.DiscoverySource));
 
             var token = linked.Token;
             var result = await Task.Run(() => _service.ScanAsync(request, token), token).WaitAsync(token);
@@ -161,7 +171,9 @@ public sealed class DiscoveryRunner
         }
         catch (OperationCanceledException) when (limit.IsCancellationRequested)
         {
-            return new DiscoveryScanOutcome(null, $"the query did not finish within {TimeLimit.TotalSeconds:0} seconds and was stopped.");
+            // This limit ends before the one of the service, so the advice of the service is added here.
+            var advice = adminService ? DiscoveryService.AdminServiceTimeAdvice(provider) : "";
+            return new DiscoveryScanOutcome(null, $"the query did not finish within {TimeLimit.TotalSeconds:0} seconds and was stopped.{advice}");
         }
         catch (DiscoveryException ex)
         {
@@ -170,7 +182,10 @@ public sealed class DiscoveryRunner
         catch (Exception ex)
         {
             // The type and the text name the cause; "unexpected error" alone gave the user nothing to check.
-            return new DiscoveryScanOutcome(null, $"the query failed with an unexpected error ({ex.GetType().Name}: {DiscoveryService.OneLine(ex.Message)}). Nothing changed. Check the SQL server and database in Settings, ConfigMgr, and that Windows PowerShell 5.1 can run.");
+            var check = adminService
+                ? "Check the SMS Provider host in Settings, ConfigMgr."
+                : "Check the SQL server and database in Settings, ConfigMgr, and that Windows PowerShell 5.1 can run.";
+            return new DiscoveryScanOutcome(null, $"the query failed with an unexpected error ({ex.GetType().Name}: {DiscoveryService.OneLine(ex.Message)}). Nothing changed. {check}");
         }
     }
 
@@ -187,7 +202,8 @@ public sealed class DiscoveryRunner
             var provider = await ResolveProviderNameAsync(settings, linked.Token);
             var request = new DiscoveryRequest(settings.SiteCode?.Trim() ?? "", provider, settings.DiscoverySqlServer ?? "",
                 settings.DiscoverySqlDatabase ?? "", [], [], [], 60,
-                settings.SiteHygieneLive?.EncryptSql ?? false, settings.SiteHygieneLive?.TrustSqlCertificate ?? false, TestOnly: true);
+                settings.SiteHygieneLive?.EncryptSql ?? false, settings.SiteHygieneLive?.TrustSqlCertificate ?? false, TestOnly: true,
+                Source: DiscoverySources.Parse(settings.DiscoverySource));
             var token = linked.Token;
             var result = await Task.Run(() => _service.ScanAsync(request, token), token).WaitAsync(token);
             return new DiscoveryScanOutcome(result, result.StatusText ?? "");
@@ -211,8 +227,9 @@ public sealed class DiscoveryRunner
         Func<Task> reloadGrid, Action settingsChanged, CancellationToken ct, bool allProducts = false)
     {
         LastChoiceApplied = false;
-        status("Reading Add/Remove Programs inventory from the ConfigMgr site database...");
-        log(LogPrefix + "reading hardware inventory from the ConfigMgr site database.");
+        var from = UsesAdminService(_load()) ? "the ConfigMgr administration service" : "the ConfigMgr site database";
+        status($"Reading Add/Remove Programs inventory from {from}...");
+        log(LogPrefix + $"reading hardware inventory from {from}.");
         // The site that the scan reads, taken before the scan: the result belongs to it.
         var site = ResultHook is null ? null : _load();
         var outcome = await ScanAsync(ct, allProducts);
