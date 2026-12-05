@@ -50,6 +50,7 @@
     "App Installer is provisioned for all users with its dependency packages and its license file. It needs no Microsoft Store and no network access on the device.",
     "Provisioning reaches an existing user profile at the next sign-in; the install does not register the package for a user who is signed in.",
     "The uninstall removes the provisioning and the copies of signed-in users. It does not remove the copy of a logged-off profile, because that profile is not loaded.",
+    "Where Windows marks App Installer as part of Windows (seen on Windows 11 build 26200), Windows refuses to remove the user copies, and they stay. An install of an older bundle on such a device then fails with Element not found (0x80070490).",
     "The effect of a Windows feature upgrade on the provisioned package is not verified."
   ],
   "Detection": {

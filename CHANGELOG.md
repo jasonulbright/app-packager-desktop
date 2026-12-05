@@ -18,6 +18,7 @@
 - Provision MSIX packages for all regions on client Windows.
 - Provision x86 dependency packages with the x64 ones on x64 Windows.
 - Add the x86 dependency packages to the App Installer content.
+- State that Windows can keep the App Installer user copies at uninstall.
 
 ## [2026.1204.70] - 2026-12-04
 
