@@ -251,6 +251,41 @@ public sealed class MsixDependencyGuardTests : IDisposable
         Assert.Contains(log, l => l.StartsWith("WARNING:", StringComparison.Ordinal) && l.Contains(Runtime));
     }
 
+    [Theory]
+    [InlineData("MSI", "earlier.msi", false)]
+    [InlineData("EXE", "earlier.exe", false)]
+    [InlineData("MSIX", "earlier.msix", true)]
+    public async Task AnMsixStageDropsTheInstallerThatAnEarlierStageOfAnotherTypeRecorded(string earlierType, string earlierFile, bool kept)
+    {
+        using var bed = new AddFromInstallerTestBed();
+        var installer = bed.Msix(signature: MsixFixture.SignatureBlob().P7x);
+        var service = bed.Real();
+        var review = await service.AnalyzeAsync(installer, new Progress<string>(), CancellationToken.None);
+        var saved = await service.SaveAsync(review, new Services.AddFromInstaller.AddSaveOptions(DefinitionsFolder: bed.Definitions), CancellationToken.None);
+        var definition = JsonSerializer.Deserialize<AppDefinition>(File.ReadAllText(saved.FilePath))!;
+        var staging = new StagingService(new ScraperRegistry(), new DownloadService(), new MsiInspectionService(), new WrapperGeneratorService(), new ManifestService());
+        var root = Path.Combine(bed.Root, "download");
+        var first = await staging.StageAsync(definition, root);
+        Assert.True(first.Success, first.ErrorMessage);
+
+        var manifests = new ManifestService();
+        var earlier = manifests.Read(first.ManifestPath!);
+        earlier.InstallerType = earlierType;
+        earlier.InstallerFile = earlierFile;
+        var leftover = Path.Combine(first.ContentPath!, earlierFile);
+        var unrecorded = Path.Combine(first.ContentPath!, "unrecorded.msi");
+        File.WriteAllText(leftover, "earlier");
+        File.WriteAllText(unrecorded, "other");
+        manifests.Write(first.ManifestPath!, earlier);
+
+        var second = await staging.StageAsync(definition, root);
+
+        Assert.True(second.Success, second.ErrorMessage);
+        Assert.Equal(kept, File.Exists(leftover));
+        Assert.True(File.Exists(unrecorded));
+        Assert.Equal(kept, manifests.Read(second.ManifestPath!).FileHashes!.Any(h => h.RelativePath == earlierFile));
+    }
+
     // ---- named packages from a nested folder of an archive ---------------------------------------
 
     private string RuntimeArchive()

@@ -46,7 +46,7 @@
     "AxCrypt needs Windows 10 version 1809 (build 17763) or later.",
     "AxCrypt needs the Windows App Runtime 1.7. The package carries the x64 and x86 framework packages and provisions them with AxCrypt.",
     "The uninstall removes AxCrypt and leaves the Windows App Runtime on the device.",
-    "A ConfigMgr site that holds the earlier AxCrypt MSI application at the same version does not replace it. Publish with Overwrite, or delete that application first.",
+    "A ConfigMgr site that holds the earlier AxCrypt MSI application at the same version does not replace it. Remove axcrypt-3-appsetup-win_x64.msi from the content folder on the share and from the local stage folder first. Then publish with Overwrite, or delete that application and publish again.",
     "The stage downloads the Windows App Runtime redistributable archive (310 MB) and keeps two files of it."
   ],
   "Detection": {

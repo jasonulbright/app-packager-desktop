@@ -462,7 +462,7 @@ public sealed class MsixExtraFilesTests : IDisposable
         Assert.Equal("https://github.com/microsoft/winget-cli/releases/download/v1.29.380/DesktopAppInstaller_Dependencies.zip",
             ExtraFileService.ResolveUrl(archive, WingetRelease, "1.29.380"));
         Assert.True(archive.RequireHash && license.RequireHash);
-        Assert.Equal(["x64", "arm64"], Assert.IsType<string[]>(archive.ArchiveFolders));
+        Assert.Equal(["x64", "x86", "arm64"], Assert.IsType<string[]>(archive.ArchiveFolders));
         Assert.Equal("License1.xml", license.FileName);
         ExtraFileService.Validate(def);
     }

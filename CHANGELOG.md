@@ -9,12 +9,15 @@
 - Stop a shipped definition's stage when its MSIX lacks a framework package.
 - Warn, and stage, when your own MSIX definition lacks a framework package.
 - Publish AxCrypt with Overwrite, or delete the old MSI application of that version.
+- Remove the old AxCrypt MSI from the share and stage folders before publishing.
+- Drop the earlier MSI or EXE installer from a new local MSIX stage.
 - Warn when a Skip publish of MSIX finds an application without MSIX detection.
 - Keep Discover finding Unity Hub 3 and AxCrypt from the earlier installers.
 - Find older Intune apps whose title names the architecture before the version.
 - Find older releases named "Name - version (x64)" for supersedence and Check ConfigMgr.
 - Provision MSIX packages for all regions on client Windows.
 - Provision x86 dependency packages with the x64 ones on x64 Windows.
+- Add the x86 dependency packages to the App Installer content.
 
 ## [2026.1204.70] - 2026-12-04
 

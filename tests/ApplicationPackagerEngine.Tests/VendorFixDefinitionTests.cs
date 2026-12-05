@@ -297,7 +297,7 @@ public sealed class VendorFixDefinitionTests : IDisposable
         Assert.Equal("Script", def.Detection.Type);
         Assert.Equal(("97d112568329fa00", "AxCrypt", "AxCrypt AB", "AxCrypt*"), (def.Id, def.CMName, def.Publisher, def.ArpName));
         Assert.Null(def.AppName);
-        Assert.Contains(def.StageNotes!, n => n.Contains("Publish with Overwrite"));
+        Assert.Contains(def.StageNotes!, n => n.Contains("Remove axcrypt-3-appsetup-win_x64.msi from the content folder on the share and from the local stage folder first"));
         // The names of the earlier MSI releases: the application, its localized name and the publisher folder on the share.
         Assert.Equal(new StagingService.StageIdentity("AxCrypt - 3.1.42.0 (x64)", "AxCrypt (x64)", "AxCrypt AB", "3.1.42.0"),
             StagingService.ResolveStageIdentity(def, "3.1.42.0", def.Vendor, null));

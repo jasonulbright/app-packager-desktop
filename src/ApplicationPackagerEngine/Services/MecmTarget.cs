@@ -276,7 +276,8 @@ public sealed partial class MecmTarget
     /// <summary>What an MSIX publish says when the application it finds on the site was made for another installer type.</summary>
     public static string OtherInstallerTypeWarning(string appName) =>
         $"The ConfigMgr application '{appName}' detects no MSIX package, so this MSIX stage does not replace it by itself. " +
-        "Publish with Overwrite, or delete that application first.";
+        "Remove the installer file of the earlier type from the content folder on the share and from the local stage folder first. " +
+        "Then publish with Overwrite, or delete that application and publish again.";
 
     /// <summary>
     /// Emits the conflict marker with the site version read at run time. The

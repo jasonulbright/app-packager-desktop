@@ -858,6 +858,9 @@ public sealed class StagingService
                 onProgress?.Invoke($"Placed {sideFile.Label} beside installer: {sideFile.FileName}");
             }
             IconExtractionService.StageIcon(def, contentPath, manifest, onProgress);
+            if (isMsix)
+                RemoveEarlierInstaller(manifestPath,
+                    sideFileNames.Append(installerFileName).Concat((def.ExtraFiles ?? []).Select(f => f.FileName ?? "")), onProgress);
             partial.WritesManifest = true;
             finalizer.FinalizeAndWrite(_manifestService, manifestPath, manifest, onProgress);
             onProgress?.Invoke($"Manifest written: {manifestPath}");
@@ -889,6 +892,30 @@ public sealed class StagingService
             try { partial.RemoveUnlessCompleted(onProgress); }
             finally { stageLock?.Dispose(); }
         }
+    }
+
+    /// <summary>
+    /// An earlier MSI or EXE stage of this version leaves its installer in the version folder, and every file
+    /// of that folder becomes content. Only the file that the earlier manifest names as its installer is removed,
+    /// and never a file that this stage placed.
+    /// </summary>
+    private void RemoveEarlierInstaller(string manifestPath, IEnumerable<string> placed, Action<string>? onProgress)
+    {
+        if (!File.Exists(manifestPath)) return;
+        StageManifest earlier;
+        try { earlier = _manifestService.Read(manifestPath); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException or InvalidOperationException)
+        {
+            return;
+        }
+        var type = earlier.InstallerType ?? "";
+        var name = earlier.InstallerFile ?? "";
+        if (!type.Equals("MSI", StringComparison.OrdinalIgnoreCase) && !type.Equals("EXE", StringComparison.OrdinalIgnoreCase)) return;
+        if (name.Length == 0 || Path.GetFileName(name) != name || placed.Contains(name, StringComparer.OrdinalIgnoreCase)) return;
+        var path = Path.Combine(Path.GetDirectoryName(manifestPath)!, name);
+        if (!File.Exists(path)) return;
+        File.Delete(path);
+        onProgress?.Invoke($"Removed the installer of the earlier {type} stage from the stage folder: {name}");
     }
 
     /// <summary>
