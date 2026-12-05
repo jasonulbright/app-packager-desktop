@@ -114,6 +114,31 @@ public sealed class InstalledVersionFormTests
         Assert.Equal("18.7.1.1", DetectionVersionGuard.Apply(Registry("18.6.1.1", "IsEquals"), Code, "18.7.1.1").ExpectedValue);
     }
 
+    [Theory]
+    [InlineData("4.2.19")]
+    [InlineData("4.2.19.0")]
+    [InlineData("4.2.20")]
+    [InlineData("4.2.19b")]
+    public void AGreaterThanRuleThatThePayloadCannotExceedBecomesGreaterEquals(string rule)
+    {
+        var log = new List<string>();
+
+        var detection = DetectionVersionGuard.Apply(Registry(rule, "GreaterThan"), Code, "4.2.19", log.Add);
+
+        Assert.Equal("GreaterEquals", detection.Operator);
+        Assert.Equal("4.2.19", detection.ExpectedValue);
+        Assert.Contains(log, line => line.Contains("never true") && line.Contains("GreaterEquals"));
+    }
+
+    [Fact]
+    public void AGreaterThanRuleBelowThePayloadIsKept()
+    {
+        var detection = DetectionVersionGuard.Apply(Registry("4.2.18", "GreaterThan"), Code, "4.2.19");
+
+        Assert.Equal("GreaterThan", detection.Operator);
+        Assert.Equal("4.2.18", detection.ExpectedValue);
+    }
+
     [Fact]
     public void ARuleOfAnotherKeyIsNotComparedWithThePayload()
     {
