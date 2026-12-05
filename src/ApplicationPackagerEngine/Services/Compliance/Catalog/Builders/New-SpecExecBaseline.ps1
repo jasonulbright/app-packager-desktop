@@ -127,21 +127,63 @@ $OriginalLocation = Get-Location
 if (-not (Get-Command -Name Get-CMApplication -ErrorAction SilentlyContinue)) {
     throw 'The ConfigurationManager PowerShell module did not load.'
 }
-$drive = Get-PSDrive -Name $SiteCode -PSProvider CMSite -ErrorAction SilentlyContinue
-if ($drive -and $drive.Root -and $SiteServer) {
-    $have = ([string]$drive.Root).Trim().TrimEnd('\')
-    $want = $SiteServer.Trim().TrimEnd('\')
-    # The short and the fully qualified name of one host are the same provider.
-    $same = $have -eq $want -or ($have.Contains('.') -ne $want.Contains('.') -and ($have -split '\.')[0] -eq ($want -split '\.')[0])
-    if (-not $same) {
-        Remove-PSDrive -Name $SiteCode -Force
+function Resolve-ProviderHostName {
+    param([string]$Name)
+    [System.Net.Dns]::GetHostEntry($Name).HostName
+}
+
+function Test-SameProviderHost {
+    param([string]$Left, [string]$Right)
+    $a = $Left.Trim().TrimEnd('\').TrimEnd('.')
+    $b = $Right.Trim().TrimEnd('\').TrimEnd('.')
+    if ($a -eq $b) { return $true }
+    # A short name and a full name are one host only when DNS gives the full name for the short one: the DNS suffix of
+    # this computer can complete a short name with another domain. A name that DNS does not resolve is another host.
+    if ($a.Contains('.') -eq $b.Contains('.') -or ($a -split '\.')[0] -ne ($b -split '\.')[0]) { return $false }
+    if ($a.Contains('.')) { $full = $a; $short = $b } else { $full = $b; $short = $a }
+    try { $resolved = [string](Resolve-ProviderHostName -Name $short) } catch { return $false }
+    return ($resolved.TrimEnd('.') -eq $full)
+}
+
+function Enter-BuilderSiteDrive {
+    # A drive that names another server is replaced; Exit-BuilderSiteDrive puts it back, so that an open console
+    # session stays on its own server.
+    param([string]$Code, [string]$Server)
+    $drive = Get-PSDrive -Name $Code -PSProvider CMSite -ErrorAction SilentlyContinue
+    if ($drive -and $drive.Root -and -not (Test-SameProviderHost -Left ([string]$drive.Root) -Right $Server)) {
+        if ((Get-Location).Drive.Name -eq $Code) { Set-Location -LiteralPath $env:SystemRoot }
+        Remove-PSDrive -Name $Code -Force -ErrorAction Stop
+        $script:ReplacedSiteDrive = $drive
         $drive = $null
     }
+    # A drive without -Scope Script ends with this function, and the ConfigMgr cmdlets then fail on the location.
+    if (-not $drive) { New-PSDrive -Name $Code -PSProvider CMSite -Root $Server -Scope Script -ErrorAction Stop | Out-Null }
+    Set-Location "${Code}:" -ErrorAction Stop
 }
-if (-not $drive) {
-    New-PSDrive -Name $SiteCode -PSProvider CMSite -Root $SiteServer | Out-Null
+
+function Exit-BuilderSiteDrive {
+    param([string]$Code, $Location)
+    $replaced = $script:ReplacedSiteDrive
+    if ($replaced) {
+        $script:ReplacedSiteDrive = $null
+        try {
+            Set-Location -LiteralPath $env:SystemRoot
+            if (Get-PSDrive -Name $Code -PSProvider CMSite -ErrorAction SilentlyContinue) { Remove-PSDrive -Name $Code -Force -ErrorAction Stop }
+            $parameters = @{ Name = $Code; PSProvider = 'CMSite'; Root = [string]$replaced.Root; Description = [string]$replaced.Description; Scope = 'Global' }
+            if ($replaced.Credential -and $replaced.Credential.UserName) { $parameters.Credential = $replaced.Credential }
+            New-PSDrive @parameters -ErrorAction Stop | Out-Null
+        }
+        catch {
+            Write-Warning "The drive ${Code}: named $($replaced.Root) before this script. It was not restored. $($_.Exception.Message)"
+            if ($Location.Drive.Name -eq $Code) { return }
+        }
+    }
+    Set-Location -LiteralPath $Location.Path -ErrorAction SilentlyContinue
 }
-Set-Location "${SiteCode}:"
+
+$script:ReplacedSiteDrive = $null
+try { Enter-BuilderSiteDrive -Code $SiteCode -Server $SiteServer }
+catch { Exit-BuilderSiteDrive -Code $SiteCode -Location $OriginalLocation; throw }
 
 # ----------------------------------------------------------------------------
 # Helper: build one HT-variant CI + CB
@@ -235,5 +277,5 @@ try {
     Write-Host "NOTE: a reboot is required on each client after remediation."
 }
 finally {
-    Set-Location $OriginalLocation
+    Exit-BuilderSiteDrive -Code $SiteCode -Location $OriginalLocation
 }

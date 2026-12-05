@@ -19,8 +19,9 @@ internal static class ConfigMgrModule
     }
 
     /// <summary>
-    /// Leaves a site drive at the configured provider. A drive of the same host under its short or fully qualified name
-    /// is kept; a drive of another host is replaced. Without a configured provider an existing drive is kept.
+    /// Leaves a site drive at the configured provider. A drive of the same host (the same name, or a short name that DNS
+    /// resolves to the full one) is kept; a drive of another host is replaced. Without a configured provider an existing
+    /// drive is kept. The script runs in a Windows PowerShell process of its own, so a replaced drive is not put back.
     /// </summary>
     internal static void AppendSiteDrive(StringBuilder sb, string siteCode, string? providerMachine)
     {
@@ -30,7 +31,7 @@ internal static class ConfigMgrModule
         sb.AppendLine($"$cmDrive = Get-PSDrive -Name '{name}' -ErrorAction SilentlyContinue");
         if (provider.Length > 0)
         {
-            sb.AppendLine(SameProviderHostFunction);
+            sb.AppendLine(SiteDriveCheck.SameProviderHostFunction);
             sb.AppendLine($"if ($cmDrive -and $cmDrive.Root -and -not (Test-SameProviderHost -Left ([string]$cmDrive.Root) -Right {root})) {{");
             sb.AppendLine($"    Remove-PSDrive -Name '{name}' -Force");
             sb.AppendLine("    $cmDrive = $null");
@@ -40,16 +41,4 @@ internal static class ConfigMgrModule
         sb.AppendLine($"    New-PSDrive -Name '{name}' -PSProvider CMSite -Root {root} | Out-Null");
         sb.AppendLine("}");
     }
-
-    internal const string SameProviderHostFunction = """
-        function Test-SameProviderHost {
-            param([string]$Left, [string]$Right)
-            $a = $Left.Trim().TrimEnd('\').ToLowerInvariant()
-            $b = $Right.Trim().TrimEnd('\').ToLowerInvariant()
-            if ($a -eq $b) { return $true }
-            # A short name and the fully qualified name of the same host.
-            if ($a.Contains('.') -eq $b.Contains('.')) { return $false }
-            return (($a -split '\.')[0] -eq ($b -split '\.')[0])
-        }
-        """;
 }

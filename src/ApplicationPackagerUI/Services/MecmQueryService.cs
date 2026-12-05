@@ -26,15 +26,7 @@ public class MecmQueryService(SettingsService settingsService)
         if (-not (Get-Command -Name Get-CMApplication -ErrorAction SilentlyContinue)) {
             Write-Output 'ERROR:CM_CMDLETS_NOT_AVAILABLE'; exit 3
         }
-        function Test-SameProviderHost {
-            param([string]$Left, [string]$Right)
-            $a = $Left.Trim().TrimEnd('\').ToLowerInvariant()
-            $b = $Right.Trim().TrimEnd('\').ToLowerInvariant()
-            if ($a -eq $b) { return $true }
-            # A short name and the fully qualified name of the same host.
-            if ($a.Contains('.') -eq $b.Contains('.')) { return $false }
-            return (($a -split '\.')[0] -eq ($b -split '\.')[0])
-        }
+        """ + "\n" + SiteDriveCheck.SameProviderHostFunction + "\n" + """
         $provider = ([string]$ProviderMachineName).Trim()
         if ($provider) {
             try {

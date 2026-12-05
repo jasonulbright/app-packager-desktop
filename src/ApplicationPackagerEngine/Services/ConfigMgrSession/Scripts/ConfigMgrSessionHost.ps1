@@ -76,14 +76,22 @@ function Get-SessionErrorKind {
     return 'script'
 }
 
+function Resolve-ProviderHostName {
+    param([string]$Name)
+    [System.Net.Dns]::GetHostEntry($Name).HostName
+}
+
 function Test-SameProviderHost {
     param([string]$Left, [string]$Right)
-    $a = $Left.Trim().TrimEnd('\').ToLowerInvariant()
-    $b = $Right.Trim().TrimEnd('\').ToLowerInvariant()
+    $a = $Left.Trim().TrimEnd('\').TrimEnd('.')
+    $b = $Right.Trim().TrimEnd('\').TrimEnd('.')
     if ($a -eq $b) { return $true }
-    # A short name and the fully qualified name of the same host.
-    if ($a.Contains('.') -eq $b.Contains('.')) { return $false }
-    return (($a -split '\.')[0] -eq ($b -split '\.')[0])
+    # A short name and a full name are one host only when DNS gives the full name for the short one: the DNS suffix of
+    # this computer can complete a short name with another domain. A name that DNS does not resolve is another host.
+    if ($a.Contains('.') -eq $b.Contains('.') -or ($a -split '\.')[0] -ne ($b -split '\.')[0]) { return $false }
+    if ($a.Contains('.')) { $full = $a; $short = $b } else { $full = $b; $short = $a }
+    try { $resolved = [string](Resolve-ProviderHostName -Name $short) } catch { return $false }
+    return ($resolved.TrimEnd('.') -eq $full)
 }
 
 function Test-SiteDriveCode {

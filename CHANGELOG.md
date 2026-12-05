@@ -26,6 +26,12 @@
 - Provision x86 dependency packages with the x64 ones on x64 Windows.
 - Add the x86 dependency packages to the App Installer content.
 - State that Windows can keep the App Installer user copies at uninstall.
+- Prefer a later release title over the exact title in Check ConfigMgr.
+- Compare version numbers above 2147483647 by value, also for supersedence.
+- Refresh read-only and hidden content files on the share without an access error.
+- Change a never-true GreaterThan detection version to GreaterEquals the payload version.
+- Confirm short and full SMS Provider names through DNS before reusing a drive.
+- Put back the replaced site drive after a compliance catalog script ends.
 
 ## [2026.1204.70] - 2026-12-04
 
