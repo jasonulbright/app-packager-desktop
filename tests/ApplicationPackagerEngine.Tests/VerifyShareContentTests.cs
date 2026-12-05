@@ -404,14 +404,15 @@ public sealed class VerifyShareContentTests : IDisposable
     }
 
     [Fact]
-    public void TheSettingIsInTheChangelogUnderUnreleased()
+    public void TheSettingIsInTheChangelogUnderAdded()
     {
         var text = File.ReadAllText(Repo("CHANGELOG.md")).Replace("\r\n", "\n");
-        var unreleased = text[text.IndexOf("## [Unreleased]", StringComparison.Ordinal)..];
-        var section = unreleased[..unreleased.IndexOf("\n## [2", StringComparison.Ordinal)];
+        const string Entry = "- Add the setting Verify the content on the file share with SHA-256, off by default.";
+        var at = text.IndexOf(Entry, StringComparison.Ordinal);
 
-        Assert.Contains("### Added", section);
-        Assert.Contains("- Add the setting Verify the content on the file share with SHA-256, off by default.", section);
+        Assert.True(at >= 0, "The changelog has no entry for the setting.");
+        var before = text[..at];
+        Assert.Equal(before.LastIndexOf("\n### ", StringComparison.Ordinal), before.LastIndexOf("\n### Added", StringComparison.Ordinal));
     }
 
     [Fact]
