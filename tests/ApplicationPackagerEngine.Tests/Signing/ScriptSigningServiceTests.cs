@@ -256,13 +256,43 @@ public sealed class ScriptSigningServiceTests(SigningCertificateFixture fixture)
         Assert.Contains("was not found", result.Reason);
     }
 
+    /// <summary>
+    /// The signer holds until the test releases it, so no load on the machine lets the signing end before the limit.
+    /// The long waits only stop a broken run from hanging.
+    /// </summary>
     [Fact]
     public void TestConfiguration_ReportsATimeoutWithoutBlockingTheCaller()
     {
-        var result = _service.TestConfiguration(fixture.Policy(), TimeSpan.FromTicks(1));
-        Assert.True(result.TimedOut);
-        Assert.False(result.Ok);
-        Assert.StartsWith("Signing did not complete within 0 seconds", result.Reason);
+        var guard = TimeSpan.FromMinutes(2);
+        using var release = new ManualResetEventSlim();
+        using var entered = new ManualResetEventSlim();
+        var signed = "";
+        var released = false;
+        var service = new ScriptSigningService(null, (path, _, _, _) =>
+        {
+            signed = path;
+            entered.Set();
+            released = release.Wait(guard);
+            return 0;
+        }, null);
+
+        var result = service.TestConfiguration(fixture.Policy(), TimeSpan.FromTicks(1));
+
+        try
+        {
+            Assert.True(result.TimedOut);
+            Assert.False(result.Ok);
+            Assert.StartsWith("Signing did not complete within 0 seconds", result.Reason);
+            Assert.True(entered.Wait(guard), "The signer did not start.");
+            Assert.True(File.Exists(signed), "The temporary file was removed while the signer held it.");
+        }
+        finally
+        {
+            release.Set();
+        }
+        // The temporary file goes when the signer ends. A later test counts these files.
+        Assert.True(SpinWait.SpinUntil(() => !File.Exists(signed), guard), "The temporary file was left behind.");
+        Assert.True(released);
     }
 
     [Fact]
