@@ -992,7 +992,14 @@ public sealed class StagingService
             _backup = null;
             _existing = null;
             if (backup is null) return;
-            try { Directory.Delete(backup, recursive: true); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+            try
+            {
+                // A copy keeps the read-only attribute of its source, and a read-only file stops the delete.
+                foreach (var file in Directory.EnumerateFiles(backup))
+                    File.SetAttributes(file, FileAttributes.Normal);
+                Directory.Delete(backup, recursive: true);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
         }
 
         private void RestoreExisting(Action<string>? onProgress)
@@ -1001,7 +1008,12 @@ public sealed class StagingService
             try
             {
                 foreach (var saved in Directory.EnumerateFiles(_backup))
-                    File.Copy(saved, Path.Combine(_existing, Path.GetFileName(saved)), overwrite: true);
+                {
+                    var target = Path.Combine(_existing, Path.GetFileName(saved));
+                    // A copy over a read-only or hidden file is refused. The copy brings the saved attributes back.
+                    if (File.Exists(target)) File.SetAttributes(target, FileAttributes.Normal);
+                    File.Copy(saved, target, overwrite: true);
+                }
                 onProgress?.Invoke($"The run failed. The earlier stage files are back in {_existing}");
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

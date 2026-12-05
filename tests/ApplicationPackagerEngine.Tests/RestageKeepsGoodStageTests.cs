@@ -14,7 +14,13 @@ public sealed class RestageKeepsGoodStageTests : IDisposable
 
     public void Dispose()
     {
-        try { Directory.Delete(_root, recursive: true); } catch (IOException) { }
+        try
+        {
+            foreach (var file in Directory.EnumerateFiles(_root, "*", SearchOption.AllDirectories))
+                File.SetAttributes(file, FileAttributes.Normal);
+            Directory.Delete(_root, recursive: true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
     }
 
     private string GoodStage()
@@ -78,6 +84,45 @@ public sealed class RestageKeepsGoodStageTests : IDisposable
         Assert.DoesNotContain(Directory.GetDirectories(Path.Combine(_root, "Tool-x64"), "*", SearchOption.TopDirectoryOnly),
             d => !string.Equals(d, version, StringComparison.OrdinalIgnoreCase));
         Assert.Single(Directory.GetDirectories(_root));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ARunOverAStageWithAReadOnlyFile_LeavesNoBackup(bool completed)
+    {
+        var version = GoodStage();
+        File.SetAttributes(Path.Combine(version, "install.ps1"), FileAttributes.ReadOnly);
+        var before = BackupFolders();
+        var partial = new StagingService.PartialStage();
+        partial.Track(_root, version);
+
+        partial.Completed = completed;
+        partial.RemoveUnlessCompleted(null);
+
+        Assert.Equal(before, BackupFolders());
+    }
+
+    [Theory]
+    [InlineData(FileAttributes.ReadOnly)]
+    [InlineData(FileAttributes.Hidden)]
+    public void AFailedRun_RestoresOverAFileWithAProtectingAttribute_AndKeepsTheAttribute(FileAttributes attribute)
+    {
+        var version = GoodStage();
+        var launcher = Path.Combine(version, "install.bat");
+        File.SetAttributes(launcher, attribute);
+        var messages = new List<string>();
+        var partial = new StagingService.PartialStage();
+        partial.Track(_root, version);
+        partial.WritesManifest = true;
+
+        File.WriteAllText(Path.Combine(version, "stage-manifest.json"), "half written");
+        partial.RemoveUnlessCompleted(messages.Add);
+
+        Assert.DoesNotContain(messages, m => m.Contains("could not be restored"));
+        Assert.Equal("old manifest", File.ReadAllText(Path.Combine(version, "stage-manifest.json")));
+        Assert.Equal("old bat", File.ReadAllText(launcher));
+        Assert.True(File.GetAttributes(launcher).HasFlag(attribute));
     }
 
     // The backup folders of the temp path, sorted, so a test sees only what its own run adds.
