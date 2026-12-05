@@ -914,6 +914,8 @@ public sealed class StagingService
         if (name.Length == 0 || Path.GetFileName(name) != name || placed.Contains(name, StringComparer.OrdinalIgnoreCase)) return;
         var path = Path.Combine(Path.GetDirectoryName(manifestPath)!, name);
         if (!File.Exists(path)) return;
+        // A copy of a read-only installer is read-only, and File.Delete refuses such a file.
+        File.SetAttributes(path, FileAttributes.Normal);
         File.Delete(path);
         onProgress?.Invoke($"Removed the installer of the earlier {type} stage from the stage folder: {name}");
     }

@@ -252,10 +252,12 @@ public sealed class MsixDependencyGuardTests : IDisposable
     }
 
     [Theory]
-    [InlineData("MSI", "earlier.msi", false)]
-    [InlineData("EXE", "earlier.exe", false)]
-    [InlineData("MSIX", "earlier.msix", true)]
-    public async Task AnMsixStageDropsTheInstallerThatAnEarlierStageOfAnotherTypeRecorded(string earlierType, string earlierFile, bool kept)
+    [InlineData("MSI", "earlier.msi", false, false)]
+    [InlineData("EXE", "earlier.exe", false, false)]
+    [InlineData("MSI", "earlier.msi", false, true)]
+    [InlineData("EXE", "earlier.exe", false, true)]
+    [InlineData("MSIX", "earlier.msix", true, false)]
+    public async Task AnMsixStageDropsTheInstallerThatAnEarlierStageOfAnotherTypeRecorded(string earlierType, string earlierFile, bool kept, bool readOnly)
     {
         using var bed = new AddFromInstallerTestBed();
         var installer = bed.Msix(signature: MsixFixture.SignatureBlob().P7x);
@@ -276,6 +278,7 @@ public sealed class MsixDependencyGuardTests : IDisposable
         var unrecorded = Path.Combine(first.ContentPath!, "unrecorded.msi");
         File.WriteAllText(leftover, "earlier");
         File.WriteAllText(unrecorded, "other");
+        if (readOnly) File.SetAttributes(leftover, FileAttributes.ReadOnly);
         manifests.Write(first.ManifestPath!, earlier);
 
         var second = await staging.StageAsync(definition, root);

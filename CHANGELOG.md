@@ -30,6 +30,7 @@
 - Keep the exact title over trailing zero fields or a spaced pre-release word.
 - Refuse a site code that is not three letters or digits in compliance scripts.
 - Stop a compliance catalog script when its site drive serves another site.
+- Remove a read-only earlier installer from an MSIX stage.
 - Compare version numbers above 2147483647 by value, also for supersedence.
 - Refresh read-only and hidden content files on the share without an access error.
 - Change a never-true GreaterThan detection version to GreaterEquals the payload version.
