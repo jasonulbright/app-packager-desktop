@@ -56,10 +56,11 @@ public class MecmQueryService(SettingsService settingsService)
             return [regex]::Replace([string]$Text, '\d+', [System.Text.RegularExpressions.MatchEvaluator] { param($m) $m.Value.PadLeft(20, '0') })
         }
         # The release details of a version without the architecture label, as words and numbers in number order:
-        # "2024.10-10" is after "2024.10-9", and "3.15.2-x64" is "3.15.2".
+        # "2024.10-10" is after "2024.10-9", "3.15.2-x64" is "3.15.2", and "24.09.0.0" is "24.09".
         function Get-MecmReleaseOrderKey {
             param([AllowEmptyString()][string]$Text)
             $plain = ([string]$Text).Trim() -replace '(?i)[-_ ]\(?(x86_64|x64|x86|amd64|arm64|64-bit|32-bit)\)?(?![A-Za-z0-9])', ''
+            $plain = $plain -replace '^([vV]?\d+(?:\.\d+){0,3}?)(?:\.0+)+(?![.\d])', '$1'
             $plain = $plain.ToLowerInvariant() -replace '[^0-9a-z]+', ' '
             return [regex]::Replace($plain, '\d+', [System.Text.RegularExpressions.MatchEvaluator] { param($m) $m.Value.TrimStart('0').PadLeft(20, '0') })
         }
@@ -142,7 +143,7 @@ public class MecmQueryService(SettingsService settingsService)
                 [pscustomobject]@{ App = $_; Exact = [int]$exact
                     Extra = $(if ($exact) { 0 } else { Get-MecmTitleExtraWordCount -CMName $CMName -Title $title })
                     Ver = (ConvertTo-ComparableVersion $version)
-                    Release = [int]($version -notmatch '-(?!(x64|x86|amd64|arm64|bit)(?![A-Za-z]))[A-Za-z]')
+                    Release = [int]($version -notmatch '-(?!(x64|x86|amd64|arm64|bit)(?![A-Za-z]))[A-Za-z]| (alpha|beta|preview|rc)(?![A-Za-z])')
                     ReleaseText = (Get-MecmReleaseOrderKey $version)
                     VerText = (Get-MecmNumberOrderKey $version); Title = (Get-MecmNumberOrderKey $title) }
             })

@@ -178,6 +178,24 @@ public sealed class ConfigMgrNameLookupTests : IDisposable
     public void ALaterReleaseOnAReleaseDetailTitleBeatsTheExactTitle(string named, string titled, string chosen) =>
         Assert.Equal(chosen, Lookup("Audacity", ("Audacity", named), ($"Audacity - {titled}", titled)).Split('|')[2]);
 
+    /// <summary>
+    /// Trailing zero fields and a pre-release word after a space make a longer text, not a later release.
+    /// </summary>
+    [Theory]
+    [InlineData("24.09", "24.09.0.0", "24.09")]
+    [InlineData("24.09.0.0", "24.09", "24.09.0.0")]
+    [InlineData("v3.7", "v3.7.0", "v3.7")]
+    [InlineData("2024.10.0-9", "2024.10-10", "2024.10-10")]
+    [InlineData("24.09", "24.09.0.0-2", "24.09.0.0-2")]
+    [InlineData("1.0.10", "1.0.1", "1.0.10")]
+    [InlineData("1.0.0", "1.0.0 beta", "1.0.0")]
+    [InlineData("1.0.0 beta", "1.0.0", "1.0.0")]
+    [InlineData("2.5", "2.5 Preview", "2.5")]
+    [InlineData("2.5", "2.5 alpha", "2.5")]
+    [InlineData("2.5", "2.5 rc", "2.5")]
+    public void ALongerSpellingOrAPreReleaseWordDoesNotOutrankTheExactTitle(string named, string titled, string chosen) =>
+        Assert.Equal(chosen, Lookup("Audacity", ("Audacity", named), ($"Audacity - {titled.Split(' ')[0]}", titled)).Split('|')[2]);
+
     [Theory]
     [InlineData("3.15.2", "3.15.2-x64")]
     [InlineData("3.15.2", "3.15.2 (64-bit)")]
