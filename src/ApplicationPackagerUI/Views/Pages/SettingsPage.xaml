@@ -434,7 +434,7 @@
                                         <ComboBox SelectedValue="{Binding Discovery.Source}" SelectedValuePath="Tag" HorizontalAlignment="Stretch"
                                                   helpers:SettingsSearchHints.Keywords="discover unmanaged software sql admin service adminservice rest sms provider https"
                                                   AutomationProperties.AutomationId="cboDiscoverySource" AutomationProperties.Name="Discovery source"
-                                                  ToolTip="Where Discover reads the inventory for this site. Site database: SQL Server with Windows authentication. Administration service: HTTPS to the SMS Provider host with the signed-in Windows account.">
+                                                  ToolTip="Where Discover reads the inventory for this site. Site database: SQL Server with the account of Site database account. Administration service: HTTPS to the SMS Provider host with the signed-in Windows account.">
                                             <ComboBoxItem Content="Site database (SQL)" Tag="SqlDatabase" />
                                             <ComboBoxItem Content="Administration service (SMS Provider, HTTPS)" Tag="AdminService" />
                                         </ComboBox>
@@ -443,7 +443,7 @@
                                         <TextBlock.Style>
                                             <Style TargetType="TextBlock" BasedOn="{StaticResource FieldHint}">
                                                 <Setter Property="Margin" Value="0" />
-                                                <Setter Property="Text" Value="Discover reads the site database. The account needs db_datareader on it." />
+                                                <Setter Property="Text" Value="Discover reads the site database. The site database account needs db_datareader on it." />
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding Discovery.Source}" Value="AdminService">
                                                         <Setter Property="Text" Value="Discover uses the SMS Provider host. The result covers only what the role of your account can read. Site Hygiene Live still needs SQL." />
@@ -465,7 +465,7 @@
                                                     PlaceholderText="Site SQL Server" MaxLength="200"
                                                     AutomationProperties.AutomationId="txtDiscoverySqlServer" AutomationProperties.Name="Discovery SQL Server"
                                                     AutomationProperties.HelpText="Leave empty to use the SQL Server from the SMS Provider."
-                                                    ToolTip="SQL Server instance of the ConfigMgr site database for Discover unmanaged software. The server accepts a name, name,port or name\instance, for example cm01.contoso.com,1433. Windows authentication only." />
+                                                    ToolTip="SQL Server instance of the ConfigMgr site database for Discover unmanaged software. The server accepts a name, name,port or name\instance, for example cm01.contoso.com,1433. The account is the one of Site database account." />
                                         <TextBlock Text="Leave empty to use the SQL Server from the SMS Provider." Style="{StaticResource FieldSmall}" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="2">
@@ -478,6 +478,44 @@
                                         <TextBlock Text="Leave empty to use the site database." Style="{StaticResource FieldSmall}" />
                                     </StackPanel>
                                 </Grid>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="14" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="14" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="Site database account" Style="{StaticResource FieldLabel}" />
+                                        <ComboBox SelectedValue="{Binding Discovery.Account}" SelectedValuePath="Tag" HorizontalAlignment="Stretch"
+                                                  helpers:SettingsSearchHints.Keywords="discover unmanaged software sql credentials user password login computer account authentication"
+                                                  AutomationProperties.AutomationId="cboDiscoveryAccount" AutomationProperties.Name="Site database account"
+                                                  ToolTip="The account of every connection to the site database: Discover, Test connection and Site Hygiene Live. Stored for this site.">
+                                            <ComboBoxItem Content="Signed-in Windows account" Tag="SignedInAccount" />
+                                            <ComboBoxItem Content="Another Windows account" Tag="WindowsAccount" />
+                                            <ComboBoxItem Content="SQL Server login" Tag="SqlLogin" />
+                                        </ComboBox>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Visibility="{Binding Discovery.UsesOtherAccount, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                        <TextBlock Text="User name" Style="{StaticResource FieldLabel}" />
+                                        <ui:TextBox Text="{Binding Discovery.UserName, UpdateSourceTrigger=PropertyChanged}" helpers:SettingsSearchHints.Keywords="sql database credentials domain upn login"
+                                                    helpers:SettingsSearchHints.Unavailable="The box is shown when Site database account is not the signed-in Windows account."
+                                                    PlaceholderText="{Binding Discovery.UserNamePlaceholder}" MaxLength="256"
+                                                    AutomationProperties.AutomationId="txtDiscoveryUserName" AutomationProperties.Name="Site database user name"
+                                                    ToolTip="A Windows account as DOMAIN\user or user@domain, or the name of a SQL Server login." />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="4" Visibility="{Binding Discovery.UsesOtherAccount, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                        <TextBlock Text="Password" Style="{StaticResource FieldLabel}" />
+                                        <ui:PasswordBox Password="{Binding Discovery.Password, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" helpers:SettingsSearchHints.Keywords="sql database credentials dpapi"
+                                                        helpers:SettingsSearchHints.Unavailable="The box is shown when Site database account is not the signed-in Windows account."
+                                                        PlaceholderText="{Binding Discovery.PasswordHint}"
+                                                        AutomationProperties.AutomationId="pwdDiscoveryPassword" AutomationProperties.Name="Site database password"
+                                                        ToolTip="Save settings stores the password encrypted for your Windows user. Leave it empty to keep the stored password. A site export does not hold it." />
+                                    </StackPanel>
+                                </Grid>
+                                <TextBlock Text="{Binding Discovery.AccountNote}" Style="{StaticResource FieldSmall}" TextWrapping="Wrap" Margin="0,2,0,14"
+                                           AutomationProperties.AutomationId="txtDiscoveryAccountNote" AutomationProperties.Name="{Binding Discovery.AccountNote}" />
                                 <DockPanel Height="32" UseLayoutRounding="False" LastChildFill="False">
                                     <ui:Button DockPanel.Dock="Right" Content="Clear list" Command="{Binding Discovery.ClearDismissedCommand}"
                                                helpers:SettingsSearchHints.Title="Applications hidden from Discover" helpers:SettingsSearchHints.Keywords="discover unmanaged dismissed not offered clear list"
@@ -507,6 +545,9 @@
                                                     <Setter Property="Visibility" Value="Visible" />
                                                 </DataTrigger>
                                                 <DataTrigger Binding="{Binding Discovery.Source}" Value="AdminService">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding Discovery.UsesOtherAccount}" Value="True">
                                                     <Setter Property="Visibility" Value="Visible" />
                                                 </DataTrigger>
                                                 <Trigger Property="Tag" Value="shown">

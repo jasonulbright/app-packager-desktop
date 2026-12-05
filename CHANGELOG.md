@@ -8,6 +8,8 @@
 - Read Discover application names and versions through the administration service with the signed-in Windows account and a trusted certificate. The result covers only what the role of the account can read. Site Hygiene Live still needs SQL.
 - Require the site code for the administration service, and check that the SMS Provider serves that site before the inventory is read.
 - Copy the Discovery source with Import settings from another site and with site files. A site file holds it only for the administration service.
+- Add the setting Site database account for each site: the signed-in Windows account (default), another Windows account or a SQL Server login. Discover, Test connection and Site Hygiene Live use it.
+- Store the site database password encrypted for the Windows user. It is never in a log, a script file, a command line, a site file or an import between sites.
 
 ### Fixed
 

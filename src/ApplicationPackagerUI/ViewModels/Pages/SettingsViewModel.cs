@@ -1228,6 +1228,9 @@ public partial class SettingsViewModel : ObservableObject, ISettingsReload
         RefreshStagingStatus();
         IntuneClientSecret = "";
         HasStoredIntuneSecret = !string.IsNullOrWhiteSpace(s.Intune.ClientSecretProtected);
+        Discovery.UserName = s.SiteDatabaseSignIn?.UserName ?? "";
+        Discovery.Password = "";
+        Discovery.NoteStoredPassword(s);
         NvdApiKey = "";
         RemoveNvdApiKey = false;
         HasStoredNvdApiKey = !string.IsNullOrWhiteSpace(s.Vulnerability.NvdApiKeyProtected);

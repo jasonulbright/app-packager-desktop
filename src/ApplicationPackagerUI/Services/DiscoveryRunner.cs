@@ -157,7 +157,8 @@ public sealed class DiscoveryRunner
                 settings.SiteHygieneLive?.EncryptSql ?? false,
                 settings.SiteHygieneLive?.TrustSqlCertificate ?? false,
                 IncludeManaged: allProducts,
-                Source: DiscoverySources.Parse(settings.DiscoverySource));
+                Source: DiscoverySources.Parse(settings.DiscoverySource))
+            { SignIn = SiteDatabaseCredentialStore.SignInFor(settings) };
 
             var token = linked.Token;
             var result = await Task.Run(() => _service.ScanAsync(request, token), token).WaitAsync(token);
@@ -203,7 +204,8 @@ public sealed class DiscoveryRunner
             var request = new DiscoveryRequest(settings.SiteCode?.Trim() ?? "", provider, settings.DiscoverySqlServer ?? "",
                 settings.DiscoverySqlDatabase ?? "", [], [], [], 60,
                 settings.SiteHygieneLive?.EncryptSql ?? false, settings.SiteHygieneLive?.TrustSqlCertificate ?? false, TestOnly: true,
-                Source: DiscoverySources.Parse(settings.DiscoverySource));
+                Source: DiscoverySources.Parse(settings.DiscoverySource))
+            { SignIn = SiteDatabaseCredentialStore.SignInFor(settings) };
             var token = linked.Token;
             var result = await Task.Run(() => _service.ScanAsync(request, token), token).WaitAsync(token);
             return new DiscoveryScanOutcome(result, result.StatusText ?? "");

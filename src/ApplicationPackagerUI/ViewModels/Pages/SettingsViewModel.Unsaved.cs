@@ -22,7 +22,7 @@ public partial class SettingsViewModel
     private const string PathPrefix = "path/";
 
     /// <summary>The entries that describe an edit by itself: their clean value is empty, whatever the buffer holds at the time of a snapshot.</summary>
-    private static readonly string[] EditOnlyKeys = ["profile", "secret.intune", "secret.nvd", "secret.github", "remove.nvd", "remove.github"];
+    private static readonly string[] EditOnlyKeys = ["profile", "secret.intune", "secret.nvd", "secret.github", "secret.database", "remove.nvd", "remove.github"];
 
     private readonly Dictionary<string, string> _baseline = new(StringComparer.Ordinal);
     private bool _baselineReady;
@@ -166,6 +166,8 @@ public partial class SettingsViewModel
         Put("discovery.SqlDatabase", Trimmed(Discovery.SqlDatabase));
         Put("discovery.Encrypt", Discovery.EncryptConnection);
         Put("discovery.TrustCertificate", Discovery.TrustServerCertificate);
+        Put("discovery.Account", Discovery.Account);
+        Put("discovery.UserName", Discovery.UsesOtherAccount ? Trimmed(Discovery.UserName) : "");
         Put("discovery.ClearDismissed", Discovery.ClearPending);
 
         Put(nameof(EstimatedRuntimeMins), Number(EstimatedRuntimeMins));
@@ -233,6 +235,7 @@ public partial class SettingsViewModel
         Put("profile", Lines(_work.ProfileEdits().Select(e => (e.Key, e.Value))));
         // The secrets: only the fact that a box is not empty. The conditions are the ones of Save Settings.
         Put("secret.intune", string.IsNullOrEmpty(IntuneClientSecret) ? "" : "typed");
+        Put("secret.database", Discovery.UsesOtherAccount && !string.IsNullOrEmpty(Discovery.Password) ? "typed" : "");
         Put("secret.nvd", string.IsNullOrWhiteSpace(NvdApiKey) ? "" : "typed");
         Put("secret.github", string.IsNullOrWhiteSpace(GitHubToken) ? "" : "typed");
         Put("remove.nvd", RemoveNvdApiKey && HasStoredNvdApiKey ? "yes" : "");

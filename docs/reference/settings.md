@@ -12,11 +12,11 @@ The Settings page is described in [Settings page](../core/settings-page.md). The
 - The Settings page writes the file only when you select `Save settings`. `Discard changes` drops the edits.
 - The `Sidebar` section writes at once. It is not part of `Save settings`.
 - A save from the Settings page sets `SiteCodeSaved`.
-- With a site active, `settings.json` holds the global settings only. The settings of a site (`SiteCode`, `ProviderMachine`, `DiscoverySource`, `DiscoverySqlServer`, `DiscoverySqlDatabase`, `FileShareRoot`, `ContentDistribution`, `DistributionOverrides`, `Wsus`, `SiteHygiene`, `SiteHygieneLive`, `OneClick.Destinations`, `OneClick.DefaultDestinations`, and `CurrentVersion`, `LastStaged`, `Published` and `NotSupported` of each `AppStates` entry) are in `sites\<site>\settings.json` and `sites\<site>\state\app-state.json`. A load reads both files. A save writes each key to its own file. `SiteCode` and `ProviderMachine` stay in `settings.json` as the last selection. See [Sites](../core/sites.md).
+- With a site active, `settings.json` holds the global settings only. The settings of a site (`SiteCode`, `ProviderMachine`, `DiscoverySource`, `DiscoverySqlServer`, `DiscoverySqlDatabase`, `SiteDatabaseSignIn`, `FileShareRoot`, `ContentDistribution`, `DistributionOverrides`, `Wsus`, `SiteHygiene`, `SiteHygieneLive`, `OneClick.Destinations`, `OneClick.DefaultDestinations`, and `CurrentVersion`, `LastStaged`, `Published` and `NotSupported` of each `AppStates` entry) are in `sites\<site>\settings.json` and `sites\<site>\state\app-state.json`. A load reads both files. A save writes each key to its own file. `SiteCode` and `ProviderMachine` stay in `settings.json` as the last selection. See [Sites](../core/sites.md).
 - The command-line build reads `settings.json` one time per run. A run with command-line overrides does not write the file.
 - When `settings.json` cannot be read, the app uses the defaults. It writes nothing to that file until you save the Settings page. That save first keeps the unreadable file as `settings.json.unreadable-<timestamp>`.
 
-Secrets (the Intune client secret and the NVD API key) are stored protected for the current Windows user (DPAPI, base64). The app never logs them. An empty box on the Settings page keeps the saved value.
+Secrets (the Intune client secret, the NVD API key and the site database passwords) are stored protected for the current Windows user (DPAPI, base64). The app never logs them. An empty box on the Settings page keeps the saved value.
 
 ## Header of the Settings page
 
@@ -71,8 +71,10 @@ The site and Discover fields are on the page `ConfigMgr`. `Content Layout`, `Dow
 | (none) | `SiteCodeSaved` | null | Internal flag. A save from the Settings page sets it. |
 | `SMS Provider host` | `ProviderMachine` | empty | The host of the generated CMSite drive. Empty means this computer. That works only when this computer is the SMS Provider. The Pivots and Scripts AdminService client needs a host name without `https://` and without a path. |
 | `Discovery source` | `DiscoverySource` | `SqlDatabase` | Where Discover reads: `SqlDatabase` (the site database) or `AdminService` (the administration service of the SMS Provider, HTTPS, the signed-in Windows account, only what the role of the account can read). Site Hygiene Live reads the site database in both cases. |
-| `Discovery SQL Server` | `DiscoverySqlServer` | empty | The SQL Server instance of the site database. Empty reads it from the SMS Provider. Windows authentication only. Discover and the Site Hygiene Live views use it. |
+| `Discovery SQL Server` | `DiscoverySqlServer` | empty | The SQL Server instance of the site database. Empty reads it from the SMS Provider. Discover and the Site Hygiene Live views use it. |
 | `Discovery database` | `DiscoverySqlDatabase` | empty | The database name. Empty uses `CM_<site code>`. |
+| `Site database account`, `User name` | `SiteDatabaseSignIn` (`Account`, `UserName`) | not set | The account of the site database connection when it is not the signed-in account: `WindowsAccount` or `SqlLogin`. Kept for each site. Not copied to another site. See [Site database account](../core/discover-unmanaged-software.md#site-database-account). |
+| `Password` | `SiteDatabasePasswordsProtected` | not set | The passwords of the site database accounts, encrypted (DPAPI) for the current Windows user, one for each site, in the global `settings.json` only. |
 | `Not offered by Discover`, `Clear list` | `DiscoveryDismissed` | empty list | Definition IDs that Discover no longer offers. `Clear list` takes effect on `Save settings`. |
 | (none; set by Discover) | `DiscoveryEnabled` | empty list | Definition IDs that Discover made visible. The first-run import of the hidden list never hides them again. |
 | `Content share root (UNC)` | `FileShareRoot` | `\\fileserver\sccm$` | The root of the content share. Content goes under `Applications\...`. |

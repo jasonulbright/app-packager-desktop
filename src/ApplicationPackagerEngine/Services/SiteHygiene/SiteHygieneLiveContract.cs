@@ -70,6 +70,9 @@ public sealed record MetricSeries(string Column, IReadOnlyList<(DateTime T, doub
 /// </summary>
 public sealed record LiveSettings(string SqlServer, string SqlDatabase, bool TrustSqlCertificate, int RefreshMinutes, int InactiveDays, AlertSettings Alerts)
 {
+    /// <summary>The account of the site database connection (the Discover setting); null is the signed-in account.</summary>
+    public SiteDatabaseSignIn? SignIn { get; init; }
+
     public const int MinRefreshMinutes = 5;
     public const int MaxRefreshMinutes = 24 * 60;
     public const int DefaultRefreshMinutes = 15;

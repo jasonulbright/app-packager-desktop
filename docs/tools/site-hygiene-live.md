@@ -19,7 +19,7 @@ The scan, the findings and the fixes are in [Site Hygiene: scan the site and fix
 |---|---|
 | Settings | In Settings, under **Systems in Use**, select **ConfigMgr**. Set **Site code**. |
 | SMS Provider | **Deployments**, **Content**, **Distribution Points** and **Site Health** read through the SMS Provider. They need read rights on the objects. |
-| Site database | **Client Health** and **Inactive Devices** read the site database over SQL, also when the **Discovery source** of Discover is the administration service. The account needs read rights on it (`db_datareader`). The page uses Windows authentication and a read-only connection. |
+| Site database | **Client Health** and **Inactive Devices** read the site database over SQL, also when the **Discovery source** of Discover is the administration service. The page uses the [site database account](../core/discover-unmanaged-software.md#site-database-account) of Settings (default: the signed-in Windows account) and a read-only connection. That account needs read rights on the database (`db_datareader`). A stored password fits one SQL Server: after you change the **SQL server** box, enter the password again in Settings. |
 | SQL server | **Discovery SQL Server** and **Discovery database** in Settings, or the SQL server and database boxes on the **Options** tab. If both are empty, the page finds them from the site definition on the SMS Provider. |
 
 If no SQL server is found, the two database views show: "SQL is not set up. Enter the SQL Server of the site database in Options, or set the site code and SMS Provider so the SQL Server can be found." The four provider views still work.

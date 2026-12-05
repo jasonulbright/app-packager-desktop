@@ -105,18 +105,25 @@ function Invoke-LiveSql {
     $connection = $null
     $command = $null
     $reader = $null
+    # Set only for an account that is not the signed-in one; SiteDatabaseSignIn.ps1 is then ahead of this text.
+    $signIn = [bool](Get-Variable -Name SiteSignInAccount -Scope Script -ValueOnly -ErrorAction SilentlyContinue)
     try {
+        if ($signIn) { Enter-SiteSignIn }
         # The builder is an IDictionary: keywords go through the indexer.
         $builder = New-Object System.Data.SqlClient.SqlConnectionStringBuilder
         $builder['Data Source'] = $Server
         $builder['Initial Catalog'] = $Database
         $builder['Integrated Security'] = $true
+        if ($signIn -and $SiteSignInAccount -eq 'Sql') { $builder['Integrated Security'] = $false }
+        if ($signIn) { $builder['Pooling'] = $false }
         $builder['ApplicationIntent'] = 'ReadOnly'
         $builder['Application Name'] = 'Application Packager Site Hygiene'
         $builder['Connect Timeout'] = [Math]::Max(1, $ConnectTimeout)
         if ($Trust) { $builder['TrustServerCertificate'] = $true }
         $connection = New-Object System.Data.SqlClient.SqlConnection $builder.ConnectionString
+        if ($signIn) { Set-SiteSignInCredential $connection }
         $connection.Open()
+        if ($signIn) { Confirm-SiteSignInLogin $connection }
         $command = $connection.CreateCommand()
         $command.CommandType = [System.Data.CommandType]::Text
         $command.CommandTimeout = [Math]::Max(1, $CommandTimeout)
@@ -136,12 +143,13 @@ function Invoke-LiveSql {
         }
     }
     catch {
-        Write-LiveError -Exception $_.Exception
+        if (-not ($signIn -and (Write-SiteSignInProblem))) { Write-LiveError -Exception $_.Exception }
     }
     finally {
         if ($null -ne $reader) { $reader.Dispose() }
         if ($null -ne $command) { $command.Dispose() }
         if ($null -ne $connection) { $connection.Dispose() }
+        if ($signIn) { Exit-SiteSignIn }
     }
     [Console]::Out.WriteLine('{"t":"end"}')
 }

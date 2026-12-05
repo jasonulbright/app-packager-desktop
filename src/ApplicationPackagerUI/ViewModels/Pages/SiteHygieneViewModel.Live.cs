@@ -2,6 +2,7 @@ using System.IO;
 using ApplicationPackagerEngine.Services;
 using ApplicationPackagerEngine.Services.Logging;
 using ApplicationPackagerUI.Models;
+using ApplicationPackagerUI.Services;
 
 namespace ApplicationPackagerUI.ViewModels.Pages;
 
@@ -197,7 +198,9 @@ public sealed partial class SiteHygieneViewModel
 
     /// <summary>The settings a refresh reads with: the shared SQL server and database and the Live options of the page.</summary>
     public LiveSettings CurrentLiveSettings() => new(SqlServer: (LiveSqlServer ?? "").Trim(), SqlDatabase: (LiveSqlDatabase ?? "").Trim(), TrustSqlCertificate: TrustSqlCertificate,
-        RefreshMinutes: LiveSettings.ClampRefresh(RefreshMinutes), InactiveDays: LiveSettings.ClampInactive(InactiveDays), Alerts: CurrentAlertSettings());
+        RefreshMinutes: LiveSettings.ClampRefresh(RefreshMinutes), InactiveDays: LiveSettings.ClampInactive(InactiveDays), Alerts: CurrentAlertSettings())
+    // The account is the one of Settings. Its stored password fits only the SQL Server it was saved with, so the field of this page is part of it.
+    { SignIn = SiteDatabaseCredentialStore.SignInFor(Services.LoadSettings(), (LiveSqlServer ?? "").Trim()) };
 
     public AlertSettings CurrentAlertSettings() => new(Enabled: AlertsEnabled, SiteCritical: AlertSiteCritical, DpCritical: AlertDpCritical, ContentFailed: AlertContentFailed,
         CompliancePctFloor: AlertCompliance ? CompliancePctFloor : null);

@@ -168,6 +168,8 @@ public static class SiteSettingsImport
         new("apd.intune-secret", "Intune client secret", "A secret. It is global."),
         new("apd.feed-credentials", "Feed credentials", "A secret. They are global."),
         new("apd.nvd-key", "NVD API key", "A secret. It is global."),
+        new("apd.sql-sign-in", "Site database account", "A password is stored for one account and one SQL Server. Choose the account again in the target site."),
+        new("apd.sql-password", "Site database password", "A secret. It is stored for the Windows user and one SQL Server."),
     ];
 
     public static SiteImportReport Plan(SiteImportRequest request) => Execute(request, dryRun: true);

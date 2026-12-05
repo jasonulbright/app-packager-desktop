@@ -28,7 +28,8 @@ public static class SiteHygieneLivePreferences
                 SiteCritical: live.AlertSiteCritical ?? a.SiteCritical,
                 DpCritical: live.AlertDpCritical ?? a.DpCritical,
                 ContentFailed: live.AlertContentFailed ?? a.ContentFailed,
-                CompliancePctFloor: live.AlertCompliance == false ? null : floor));
+                CompliancePctFloor: live.AlertCompliance == false ? null : floor))
+        { SignIn = SiteDatabaseCredentialStore.SignInFor(settings) };
     }
 
     /// <summary>The stored values as the dashboard import sees them; null is a value that was never set.</summary>

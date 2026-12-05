@@ -69,6 +69,7 @@ The settings that are global (the packaging options, the per-application setting
 
 - The site code. The active site keeps its own code, which is the name of its folder.
 - Every record that describes the source site: the ConfigMgr and published versions of the applications, the Check ConfigMgr result, the inventory, the operation history, ring plans and ring runs, the deployment audit, the Site Hygiene findings, suppressions and metrics, the DP Content, Pivots and Scripts, Maintenance Windows and Collections records.
+- The [site database account](discover-unmanaged-software.md#site-database-account), its user name and its password. Select the account again in the target site.
 - Every secret and token: the GitHub token, the Intune client secret, the NVD API key and the feed credentials. They are global and work in every site. A value whose name looks like a secret (token, password, secret, key, credential, webhook) is dropped from every copied setting.
 
 The **Never copied** note at the bottom of the window repeats this list.
@@ -93,7 +94,7 @@ The **Site code** box of **Settings** is also a switch. When you enter another c
 
 | Per site | Global |
 |---|---|
-| Site code, SMS Provider, Discovery source, Discovery SQL Server and database, Content share root (UNC) | Theme, window size, sidebar, page filters |
+| Site code, SMS Provider, Discovery source, Discovery SQL Server and database, Site database account and user name, Content share root (UNC) | Theme, window size, sidebar, page filters |
 | Content distribution (DP group, test collection) and the per-application overrides | Packaging options and the per-application settings (installer values, conditions, command overrides, hidden applications) |
 | The destination flags of One Click | One Click tracked applications, cadence and action |
 | WSUS server and the Site Hygiene options | The Intune tenant and client ID |
@@ -103,7 +104,7 @@ The **Site code** box of **Settings** is also a switch. When you enter another c
 | Site Hygiene stores (suppressions, last scan, metrics, audit) | Session logs |
 | DP Content audit and reports, Pivots and Scripts saved runs, Maintenance Windows and Collections reports | The GitHub token, the Intune client secret, the NVD API key and the feed credentials |
 
-Secrets and tokens stay global. The app never copies a secret into a site and never shows it in a site file. The GitHub token, the NVD API key, the Intune client secret and the feed credentials work in every site.
+Secrets and tokens stay global. The app never copies a secret into a site and never shows it in a site file. The password of a site database account is also in the global file, with one entry for each site. The GitHub token, the NVD API key, the Intune client secret and the feed credentials work in every site.
 
 ## Where the data is
 
@@ -135,7 +136,7 @@ A site file carries the settings of one site from one computer to another. It is
 
 The file holds the same settings that **Import settings from another site** offers: the content distribution names, the distribution overrides, the One Click destination flags, the Site Hygiene options, the Discover inventory source, and the environment values (content share root, WSUS server, Discovery SQL Server and database, SMS Provider). The environment values are in the file and are not ticked when you import. A file holds the Discover inventory source only when it is the administration service. A file without this value does not change the inventory source of the target. Versions of the app that do not have this setting refuse such a file.
 
-The file never holds a secret. The export is a list of allowed settings, not a list of excluded ones: a setting that the list does not name cannot enter the file. This includes the GitHub token, the Intune client secret, the NVD API key, the feed credentials, and every result, version, history, ring plan and audit record of the site. A value whose name looks like a secret is dropped even inside an allowed setting.
+The file never holds a secret. The export is a list of allowed settings, not a list of excluded ones: a setting that the list does not name cannot enter the file. This includes the GitHub token, the Intune client secret, the NVD API key, the feed credentials, the site database account and its password, and every result, version, history, ring plan and audit record of the site. A value whose name looks like a secret is dropped even inside an allowed setting.
 
 ### Import
 
