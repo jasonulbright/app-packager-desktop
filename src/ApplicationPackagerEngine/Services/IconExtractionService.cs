@@ -304,7 +304,7 @@ public sealed class IconExtractionService
         if (candidate is null) return false;
 
         var destination = Path.Combine(stageRoot, "app-icon" + Path.GetExtension(candidate).ToLowerInvariant());
-        File.Copy(candidate, destination, true);
+        StageFileAccess.ReplaceCopy(candidate, destination);
         manifest.Icon = Path.GetFileName(destination);
         onLog?.Invoke($"Staged icon pack icon        : {manifest.Icon}");
         return true;

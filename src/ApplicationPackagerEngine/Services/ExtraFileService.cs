@@ -173,7 +173,13 @@ public static class ExtraFileService
                 if (!target.StartsWith(root, StringComparison.OrdinalIgnoreCase))
                     throw new InvalidOperationException($"A dependency entry extracts outside the stage folder: {entry.FullName}");
                 Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-                entry.ExtractToFile(target, overwrite: true);
+                var side = $"{target}.{Guid.NewGuid():N}.partial";
+                try
+                {
+                    entry.ExtractToFile(side);
+                    StageFileAccess.MoveOver(side, target);
+                }
+                finally { StageFileAccess.Delete(side); }
                 written.Add($"{folder}\\{rest}");
                 count++;
             }
@@ -206,7 +212,7 @@ public static class ExtraFileService
                 throw new InvalidOperationException($"The version source carries no SHA256 for {file.FileName}; the file cannot be verified.");
 
             var path = Path.Combine(contentPath, file.FileName);
-            if (File.Exists(path)) File.Delete(path);
+            StageFileAccess.Delete(path);
             onProgress?.Invoke($"Downloading {file.FileName}...");
             await download(url, path, ct);
             try
@@ -220,7 +226,7 @@ public static class ExtraFileService
             }
             catch
             {
-                try { File.Delete(path); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+                try { StageFileAccess.Delete(path); } catch (IOException) { } catch (UnauthorizedAccessException) { }
                 throw;
             }
 
@@ -234,7 +240,7 @@ public static class ExtraFileService
                 }
                 finally
                 {
-                    try { File.Delete(path); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+                    try { StageFileAccess.Delete(path); } catch (IOException) { } catch (UnauthorizedAccessException) { }
                 }
             }
             else if (!string.IsNullOrWhiteSpace(hash))

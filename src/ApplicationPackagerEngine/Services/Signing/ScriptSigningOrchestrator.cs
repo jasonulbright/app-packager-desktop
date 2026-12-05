@@ -221,9 +221,9 @@ public static class ScriptSigningOrchestrator
     public static void RemoveGeneratedScripts(string stageRoot)
     {
         var detect = Path.Combine(stageRoot, DetectionFile);
-        if (File.Exists(detect)) File.Delete(detect);
+        StageFileAccess.Delete(detect);
         var requirements = Path.Combine(stageRoot, RequirementsFolder);
-        if (Directory.Exists(requirements)) Directory.Delete(requirements, recursive: true);
+        StageFileAccess.DeleteTree(requirements);
     }
 
     /// <summary>True for a stage-relative path the signing step writes itself.</summary>

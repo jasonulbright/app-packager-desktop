@@ -1,4 +1,9 @@
+using System.IO.Compression;
+using ApplicationPackagerEngine.Models;
+using ApplicationPackagerEngine.Scrapers;
 using ApplicationPackagerEngine.Services;
+using ApplicationPackagerEngine.Services.Signing;
+using ApplicationPackagerEngine.Services.Workbench;
 
 namespace ApplicationPackagerEngine.Tests;
 
@@ -123,6 +128,349 @@ public sealed class RestageKeepsGoodStageTests : IDisposable
         Assert.Equal("old manifest", File.ReadAllText(Path.Combine(version, "stage-manifest.json")));
         Assert.Equal("old bat", File.ReadAllText(launcher));
         Assert.True(File.GetAttributes(launcher).HasFlag(attribute));
+    }
+
+    private const int LargeSize = 9 * 1024 * 1024;
+
+    private static string Large(string path, byte fill)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        var bytes = new byte[LargeSize];
+        Array.Fill(bytes, fill);
+        File.WriteAllBytes(path, bytes);
+        return path;
+    }
+
+    private static string Small(string path, string text)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, text);
+        return path;
+    }
+
+    private static bool IsFilledWith(string path, byte fill)
+    {
+        var bytes = File.ReadAllBytes(path);
+        return bytes.Length == LargeSize && bytes.All(b => b == fill);
+    }
+
+    private static void Remove(string path)
+    {
+        File.SetAttributes(path, FileAttributes.Normal);
+        File.Delete(path);
+    }
+
+    private StagingService.PartialStage Tracked(string version, bool hardLinks = true)
+    {
+        var partial = new StagingService.PartialStage { UseHardLinks = hardLinks };
+        partial.Track(_root, version);
+        partial.WritesManifest = true;
+        return partial;
+    }
+
+    private string[] HoldFolders() => Directory.GetDirectories(_root, ".apd-restage-*");
+
+    // The backup folders a failed restore keeps are removed by the test that made it fail.
+    private static void RemoveBackups(IEnumerable<string> folders)
+    {
+        foreach (var folder in folders)
+        {
+            foreach (var file in Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories))
+                File.SetAttributes(file, FileAttributes.Normal);
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void AFailedRun_RestoresTheFilesItDeletedInSubfolders()
+    {
+        var version = GoodStage();
+        var variantInstaller = Large(Path.Combine(version, "ARM64", "tool-arm64.exe"), 7);
+        var variantScript = Small(Path.Combine(version, "ARM64", "install.ps1"), "old arm install");
+        var detect = Small(Path.Combine(version, "scripts", "detect.ps1"), "old detect");
+        var requirement = Small(Path.Combine(version, "scripts", "requirements", "rule1.ps1"), "old rule");
+        var notes = Small(Path.Combine(version, "files", "notes.txt"), "old notes");
+        var before = BackupFolders();
+        var messages = new List<string>();
+        var partial = Tracked(version);
+
+        Remove(variantInstaller);
+        Remove(variantScript);
+        Directory.Delete(Path.Combine(version, "ARM64"));
+        Directory.Delete(Path.Combine(version, "scripts"), recursive: true);
+        Remove(notes);
+        partial.RemoveUnlessCompleted(messages.Add);
+
+        Assert.DoesNotContain(messages, m => m.Contains("could not be"));
+        Assert.True(IsFilledWith(variantInstaller, 7));
+        Assert.Equal("old arm install", File.ReadAllText(variantScript));
+        Assert.Equal("old detect", File.ReadAllText(detect));
+        Assert.Equal("old rule", File.ReadAllText(requirement));
+        Assert.Equal("old notes", File.ReadAllText(notes));
+        Assert.Equal(before, BackupFolders());
+        Assert.Empty(HoldFolders());
+    }
+
+    [Fact]
+    public void AFailedRun_RestoresALargeInstallerItDeleted()
+    {
+        var version = GoodStage();
+        var installer = Large(Path.Combine(version, "tool.msi"), 3);
+        File.SetAttributes(installer, FileAttributes.ReadOnly);
+        var partial = Tracked(version);
+
+        Remove(installer);
+        partial.RemoveUnlessCompleted(null);
+
+        Assert.True(IsFilledWith(installer, 3));
+        Assert.True(File.GetAttributes(installer).HasFlag(FileAttributes.ReadOnly));
+        Assert.Empty(HoldFolders());
+    }
+
+    [Fact]
+    public void AFailedRun_RestoresALargeInstallerThatANewerLocalInstallerReplaced()
+    {
+        var version = GoodStage();
+        var installer = Large(Path.Combine(version, "tool.msi"), 3);
+        var source = Large(Path.Combine(_root, "source", "tool.msi"), 4);
+        var partial = Tracked(version);
+
+        StagingService.StageLocalInstaller(source, installer, null);
+        Assert.True(IsFilledWith(installer, 4));
+        partial.RemoveUnlessCompleted(null);
+
+        Assert.True(IsFilledWith(installer, 3));
+    }
+
+    [Fact]
+    public void AFailedRun_RestoresALargeDependencyThatTheArchiveOverwrote()
+    {
+        var version = GoodStage();
+        var dependencies = Path.Combine(version, "Dependencies");
+        var dependency = Large(Path.Combine(dependencies, "x64", "runtime.msix"), 1);
+        var zip = Path.Combine(_root, "deps.zip");
+        using (var archive = ZipFile.Open(zip, ZipArchiveMode.Create))
+        using (var entry = archive.CreateEntry("x64/runtime.msix").Open())
+            entry.Write("newer"u8);
+        var partial = Tracked(version);
+
+        ExtraFileService.ExtractDependencies(zip, ["x64"], dependencies);
+        Assert.Equal("newer", File.ReadAllText(dependency));
+        partial.RemoveUnlessCompleted(null);
+
+        Assert.True(IsFilledWith(dependency, 1));
+    }
+
+    [Fact]
+    public void ACompletedRun_KeepsAReadOnlyLargeInstallerReadOnlyAndLeavesNoSecondName()
+    {
+        var version = GoodStage();
+        var installer = Large(Path.Combine(version, "tool.msi"), 3);
+        File.SetAttributes(installer, FileAttributes.ReadOnly);
+        var partial = Tracked(version);
+
+        partial.Completed = true;
+        partial.RemoveUnlessCompleted(null);
+
+        Assert.True(File.GetAttributes(installer).HasFlag(FileAttributes.ReadOnly));
+        Assert.Empty(HoldFolders());
+    }
+
+    [Fact]
+    public void AFailedRunThatLostALargeFileWithoutACopy_SaysSoAndKeepsTheBackup()
+    {
+        var version = GoodStage();
+        var installer = Large(Path.Combine(version, "ARM64", "tool.exe"), 5);
+        var before = BackupFolders();
+        var messages = new List<string>();
+        var partial = Tracked(version, hardLinks: false);
+
+        Remove(installer);
+        Remove(Path.Combine(version, "install.ps1"));
+        partial.RemoveUnlessCompleted(messages.Add);
+        var kept = BackupFolders().Except(before).ToArray();
+
+        var message = Assert.Single(messages, m => m.Contains("could not be restored"));
+        Assert.Contains(@"ARM64\tool.exe", message);
+        Assert.DoesNotContain(messages, m => m.Contains("are back"));
+        Assert.Contains(Assert.Single(kept), message);
+        Assert.Equal("old install", File.ReadAllText(Path.Combine(version, "install.ps1")));
+        RemoveBackups(kept);
+    }
+
+    [Fact]
+    public void AFailedRunThatRewroteALargeFileInPlace_DoesNotClaimTheStageIsBack()
+    {
+        var version = GoodStage();
+        var installer = Large(Path.Combine(version, "tool.msi"), 3);
+        var before = BackupFolders();
+        var messages = new List<string>();
+        var partial = Tracked(version);
+
+        using (var stream = new FileStream(installer, FileMode.Open, FileAccess.Write))
+            stream.SetLength(10);
+        partial.RemoveUnlessCompleted(messages.Add);
+
+        Assert.Contains(messages, m => m.Contains("could not be restored") && m.Contains("tool.msi"));
+        Assert.DoesNotContain(messages, m => m.Contains("are back"));
+        RemoveBackups(BackupFolders().Except(before).Concat(HoldFolders()).ToArray());
+    }
+
+    [Fact]
+    public void OneFileThatCannotBeRestored_DoesNotStopTheOthers_AndTheBackupIsKept()
+    {
+        var version = GoodStage();
+        var launcher = Path.Combine(version, "install.bat");
+        var before = BackupFolders();
+        var messages = new List<string>();
+        var partial = Tracked(version);
+
+        File.WriteAllText(launcher, "new bat");
+        File.SetAttributes(launcher, FileAttributes.ReadOnly);
+        Remove(Path.Combine(version, "uninstall.ps1"));
+        File.WriteAllText(Path.Combine(version, "stage-manifest.json"), "half written");
+        // A reader that denies writing: the file can be read and its attributes changed, and the copy onto it fails.
+        using (new FileStream(launcher, FileMode.Open, FileAccess.Read, FileShare.Read))
+            partial.RemoveUnlessCompleted(messages.Add);
+        var kept = BackupFolders().Except(before).ToArray();
+
+        Assert.Equal("old uninstall", File.ReadAllText(Path.Combine(version, "uninstall.ps1")));
+        Assert.Equal("old manifest", File.ReadAllText(Path.Combine(version, "stage-manifest.json")));
+        Assert.True(File.GetAttributes(launcher).HasFlag(FileAttributes.ReadOnly));
+        var backup = Assert.Single(kept);
+        Assert.Contains(messages, m => m.Contains("install.bat") && m.Contains(backup));
+        Assert.Equal("old bat", File.ReadAllText(Path.Combine(backup, "install.bat")));
+        RemoveBackups(kept.Concat(HoldFolders()).ToArray());
+    }
+
+    [Fact]
+    public void AFailedRunOverAGoodStage_RemovesWhatItAdded()
+    {
+        var version = GoodStage();
+        var partial = Tracked(version);
+
+        Large(Path.Combine(version, "ARM64", "tool-arm64.exe"), 7);
+        var added = Small(Path.Combine(version, "extra.txt"), "added");
+        File.SetAttributes(added, FileAttributes.ReadOnly);
+        partial.RemoveUnlessCompleted(null);
+
+        Assert.False(Directory.Exists(Path.Combine(version, "ARM64")));
+        Assert.False(File.Exists(added));
+    }
+
+    [Fact]
+    public void AFailedRunOverAFolderWithNoStage_KeepsWhatItAdded()
+    {
+        var version = Path.Combine(_root, "Tool-x64", "3.0");
+        Directory.CreateDirectory(version);
+        var partial = Tracked(version);
+
+        var download = Small(Path.Combine(version, "Office", "Data", "stream.dat"), "downloaded");
+        partial.RemoveUnlessCompleted(null);
+
+        Assert.True(File.Exists(download));
+    }
+
+    [Fact]
+    public void AFailedRunOverAFreshFolderWithAReadOnlyInstaller_RemovesTheFolder()
+    {
+        var version = Path.Combine(_root, "Tool-x64", "2.0");
+        var partial = Tracked(version);
+        var installer = Small(Path.Combine(version, "sub", "tool.exe"), "partial");
+        File.SetAttributes(installer, FileAttributes.ReadOnly);
+
+        partial.RemoveUnlessCompleted(null);
+
+        Assert.False(Directory.Exists(version));
+    }
+
+    private string ReadOnlySource(string content)
+    {
+        var source = Small(Path.Combine(_root, "source", "setup.exe"), content);
+        File.SetAttributes(source, FileAttributes.ReadOnly);
+        return source;
+    }
+
+    [Fact]
+    public void AReadOnlyLocalInstaller_IsStagedWritableAndReplacedAgain_AndStaysReadOnly()
+    {
+        var source = ReadOnlySource("one");
+        var staged = Path.Combine(_root, "stage", "setup.exe");
+        Directory.CreateDirectory(Path.GetDirectoryName(staged)!);
+
+        StagingService.StageLocalInstaller(source, staged, null);
+        Assert.False(File.GetAttributes(staged).HasFlag(FileAttributes.ReadOnly));
+        // An earlier stage can hold a read-only copy.
+        File.SetAttributes(staged, FileAttributes.ReadOnly);
+        File.SetAttributes(source, FileAttributes.Normal);
+        File.WriteAllText(source, "two");
+        File.SetAttributes(source, FileAttributes.ReadOnly);
+        StagingService.StageLocalInstaller(source, staged, null);
+
+        Assert.Equal("two", File.ReadAllText(staged));
+        Assert.True(File.GetAttributes(source).HasFlag(FileAttributes.ReadOnly));
+    }
+
+    [Fact]
+    public async Task AReadOnlyDroppedInstaller_StagesTwiceOverTheSameVersion()
+    {
+        var source = ReadOnlySource("installer");
+        var service = new StagingService(new ScraperRegistry(), new DownloadService(), new MsiInspectionService(),
+            new WrapperGeneratorService(), new ManifestService());
+        StageManifest Manifest() => new() { AppName = "Contoso", Publisher = "Contoso", SoftwareVersion = "1.0", InstallerFile = "setup.exe", InstallerType = "EXE" };
+        var root = Path.Combine(_root, "staging");
+        Directory.CreateDirectory(root);
+
+        var first = await service.StageDroppedInstallerAsync(Manifest(), source, root);
+        var second = await service.StageDroppedInstallerAsync(Manifest(), source, root);
+
+        Assert.True(first.Success, first.ErrorMessage);
+        Assert.True(second.Success, second.ErrorMessage);
+        Assert.True(File.GetAttributes(source).HasFlag(FileAttributes.ReadOnly));
+    }
+
+    [Fact]
+    public void AReadOnlySavedInstallerThatChanged_IsReportedAsChanged_AndNoCopyStays()
+    {
+        var source = ReadOnlySource("changed");
+        var folder = Path.Combine(_root, "stage");
+        Directory.CreateDirectory(folder);
+        var saved = new LocalInstallerConfig { Path = source, Sha256 = new string('0', 64), Version = "1.0" };
+
+        var error = Assert.Throws<InvalidOperationException>(() =>
+            StagingService.CopySavedInstaller(saved, Path.Combine(folder, "setup.exe"), null));
+
+        Assert.Contains("changed after Add from file saved it", error.Message);
+        Assert.Empty(Directory.GetFiles(folder));
+    }
+
+    [Fact]
+    public void AReadOnlySideFile_CanBePlacedAgain()
+    {
+        var source = ReadOnlySource("side");
+        var stage = Path.Combine(_root, "stage");
+        Directory.CreateDirectory(stage);
+
+        StageFileCopier.Copy(stage, source, "side.dat", allowOverwrite: true);
+        StageFileCopier.Copy(stage, source, "side.dat", allowOverwrite: true);
+
+        Assert.True(File.GetAttributes(source).HasFlag(FileAttributes.ReadOnly));
+    }
+
+    [Fact]
+    public void ReadOnlyGeneratedFilesOfAnEarlierBuild_AreRemovedBeforeTheNewOnes()
+    {
+        var version = GoodStage();
+        File.WriteAllText(Path.Combine(version, "stage-manifest.json"), "{\"BuildId\":\"20261003-120000-aaaaaaaa\"}");
+        var launcher = Path.Combine(version, "install.ps1");
+        var requirement = Small(Path.Combine(version, "scripts", "requirements", "rule1.ps1"), "old rule");
+        File.SetAttributes(launcher, FileAttributes.ReadOnly);
+        File.SetAttributes(requirement, FileAttributes.ReadOnly);
+
+        StageFinalizer.Begin(null).PrepareStageRoot(version);
+
+        Assert.False(File.Exists(launcher));
+        Assert.False(Directory.Exists(Path.Combine(version, "scripts", "requirements")));
     }
 
     // The backup folders of the temp path, sorted, so a test sees only what its own run adds.
