@@ -14,7 +14,8 @@ namespace ApplicationPackagerEngine.Services;
 /// "v2", "1.2.3-beta", not "2FA" or "3D"), the word "Latest", a parenthetical or a qualifier
 /// word. One exception: when the title continues the last word of CMName as a version right
 /// before the dash, the dash may also be followed by "Windows Server Hosting" and release
-/// details ("Microsoft .NET 8.0.31 - Windows Server Hosting"). A word of CMName that ends in a number
+/// details ("Microsoft .NET 8.0.31 - Windows Server Hosting"). Qualifier words of CMName may
+/// stand after the dash part ("AxCrypt (x64)" finds "AxCrypt - 3.1.42.0 (x64)"). A word of CMName that ends in a number
 /// may continue as a version ("18" as "18.5.1.1") or carry an architecture ("7" as "7-x64").
 /// Any other word names a different product: "Git" must not find "Git Extensions" or
 /// "Git - Extensions", and "Mozilla Firefox" must not find "Mozilla Firefox ESR".
@@ -124,7 +125,8 @@ public static partial class MecmApplicationTitleRule
             $versionedAt = -1
             for ($i = 0; $i -lt $tokens.Count; $i++) {
                 $token = $tokens[$i]
-                if ($next -eq $words.Count -and $token -eq '-') {
+                # Words that are left over and hold only qualifiers stand after the dash part; the class check above compared their values.
+                if ($token -eq '-' -and $next -gt 0 -and @($words | Select-Object -Skip $next | Where-Object { -not (Test-MecmQualifierWord $_) }).Count -eq 0) {
                     if ($i + 1 -ge $tokens.Count) { return $false }
                     if ((Test-MecmMatch $tokens[$i + 1] ('^(' + $script:MecmVersionPattern + '|\([^)]*\)|latest)$')) -or ((Test-MecmQualifierWord $tokens[$i + 1]) -and $tokens[$i + 1].IndexOfAny([char[]]'()') -lt 0)) { return $true }
                     if ($versionedAt -ne $i - 1 -or $i + 3 -ge $tokens.Count) { return $false }
@@ -208,7 +210,8 @@ public static partial class MecmApplicationTitleRule
         for (var i = 0; i < tokens.Count; i++)
         {
             var token = tokens[i];
-            if (next == words.Count && token == "-")
+            // Words that are left over and hold only qualifiers stand after the dash part; the class check above compared their values.
+            if (token == "-" && next > 0 && words.Skip(next).All(IsQualifierWord))
             {
                 if (i + 1 >= tokens.Count) return false;
                 if (DashDetailRegex().IsMatch(tokens[i + 1]) || (IsQualifierWord(tokens[i + 1]) && tokens[i + 1].IndexOfAny(['(', ')']) < 0)) return true;

@@ -290,6 +290,8 @@ public sealed class IntuneSupersedenceTests
     [InlineData("Contoso App (x86) (x86) - 4.1", "Contoso App", "4.1")]
     [InlineData("Contoso App (x64)", "Contoso App", null)]
     [InlineData("Contoso App (Beta) 2.0", "Contoso App", null)]
+    [InlineData("AxCrypt - 3.1.41.0 (x64)", "AxCrypt (x64)", "3.1.41.0")]
+    [InlineData("AxCrypt - 3.1.41.0 (x64)", "(x64)", null)]
     public void TitleVersion_ReadsTheVersionAfterTheBaseTitle(string name, string baseTitle, string? expected) =>
         Assert.Equal(expected, IntuneTitleVersion.Read(name, baseTitle));
 }

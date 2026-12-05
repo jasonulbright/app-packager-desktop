@@ -12,6 +12,7 @@
 - Warn when a Skip publish of MSIX finds an application without MSIX detection.
 - Keep Discover finding Unity Hub 3 and AxCrypt from the earlier installers.
 - Find older Intune apps whose title names the architecture before the version.
+- Find older releases named "Name - version (x64)" for supersedence and Check ConfigMgr.
 
 ## [2026.1204.70] - 2026-12-04
 
