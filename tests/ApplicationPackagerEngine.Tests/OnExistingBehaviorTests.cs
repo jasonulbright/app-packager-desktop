@@ -241,6 +241,17 @@ public sealed class OnExistingBehaviorTests
     }
 
     [Fact]
+    public void Probe_OfAnMsixStageWarnsWhenTheSiteModelNamesNoMsixPackage()
+    {
+        var script = MecmTarget.BuildExistingProbeScript("App", "1.0", "P01", msix: true);
+
+        Assert.Contains("$model = [string]$existing[0].SDMPackageXML", script);
+        Assert.Contains("$model -notmatch 'AppxAllUserStore|Get-AppxProvisionedPackage|Get-AppxPackage|WindowsApps|Windows8App'", script);
+        Assert.Contains("Write-Host 'WARNING: " + MecmTarget.OtherInstallerTypeWarning("App").Replace("'", "''") + "'", script);
+        Assert.DoesNotContain("SDMPackageXML", MecmTarget.BuildExistingProbeScript("App", "1.0", "P01"));
+    }
+
+    [Fact]
     public void Probe_WritesNothingToTheSite()
     {
         var script = MecmTarget.BuildExistingProbeScript("App", "1.0", "P01");

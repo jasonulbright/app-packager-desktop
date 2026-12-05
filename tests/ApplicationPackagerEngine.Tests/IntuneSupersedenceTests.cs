@@ -55,6 +55,17 @@ public sealed class IntuneSupersedenceTests
     }
 
     [Fact]
+    public async Task Lookup_ReadsAnOlderTitleThatCarriesTheArchitectureBeforeTheVersion()
+    {
+        var handler = Tenant(AppsJson(("old", "AxCrypt (x64) - 3.1.41.0 (x64)", "AxCrypt AB")));
+
+        var found = await Find(handler, "AxCrypt - 3.1.42.0", "3.1.42.0", new SupersedenceKey("AxCrypt", "AxCrypt AB", "x64"));
+
+        Assert.Equal(("old", "3.1.41.0"), (found.Old!.CiId, found.Old.SoftwareVersion));
+        Assert.DoesNotContain(found.Notes, n => n.Contains("cannot be read"));
+    }
+
+    [Fact]
     public async Task Lookup_TakesTheHighestOlderVersion_AndNeverAnOtherTitleOrN2()
     {
         var handler = Tenant(AppsJson(
@@ -273,6 +284,14 @@ public sealed class IntuneSupersedenceTests
     [InlineData("Contoso App - 3", "Contoso App", "3")]
     [InlineData("Contoso App", "Contoso App", null)]
     [InlineData("Other 1.0", "Contoso App", null)]
+    [InlineData("AxCrypt (x64) - 3.1.41.0 (x64)", "AxCrypt", "3.1.41.0")]
+    [InlineData("AxCrypt (x64) - 3.1.41.0 (x64)", "AxCrypt (x64)", "3.1.41.0")]
+    [InlineData("Contoso App (64-bit) 2.0", "Contoso App", "2.0")]
+    [InlineData("Contoso App (x86) (x86) - 4.1", "Contoso App", "4.1")]
+    [InlineData("Contoso App (x64)", "Contoso App", null)]
+    [InlineData("Contoso App (Beta) 2.0", "Contoso App", null)]
+    [InlineData("AxCrypt - 3.1.41.0 (x64)", "AxCrypt (x64)", "3.1.41.0")]
+    [InlineData("AxCrypt - 3.1.41.0 (x64)", "(x64)", null)]
     public void TitleVersion_ReadsTheVersionAfterTheBaseTitle(string name, string baseTitle, string? expected) =>
         Assert.Equal(expected, IntuneTitleVersion.Read(name, baseTitle));
 }

@@ -69,7 +69,9 @@ public partial class PackagesViewModel
     public async Task TestDiscoveryConnectionAsync(AppSettings settings)
     {
         if (_discoveryRunner is null) return;
-        DiscoverStatus = "Testing the connection to the site database...";
+        DiscoverStatus = ApplicationPackagerEngine.Services.DiscoverySources.Parse(settings.DiscoverySource) == ApplicationPackagerEngine.Services.DiscoverySourceKind.AdminService
+            ? "Testing the connection to the administration service..."
+            : "Testing the connection to the site database...";
         var outcome = await _discoveryRunner.TestConnectionAsync(settings, CancellationToken.None);
         var text = outcome.Ok ? outcome.Message : DiscoveryRunner.LogPrefix + outcome.Message;
         DiscoverStatus = text;

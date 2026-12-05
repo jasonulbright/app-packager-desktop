@@ -73,7 +73,7 @@ public static class SiteFile
             foreach (var key in item.Keys)
             {
                 var value = SiteSettingsImport.Sanitized(SiteSettingsImport.Get(source, key), key, []);
-                if (SiteSettingsImport.IsEmpty(value)) continue;
+                if (SiteSettingsImport.IsEmpty(value) || IsDefaultDiscoverySource(item, value!)) continue;
                 SiteSettingsImport.Set(settings, key, value!);
                 any = true;
             }
@@ -148,10 +148,21 @@ public static class SiteFile
         ["bytes"] = bytes.Length,
     };
 
+    /// <summary>
+    /// A version that does not know the Discover source refuses a file with its key or its scope row. The file carries both only
+    /// for the administration service, so a file of a site with the default source stays readable there.
+    /// </summary>
+    private static bool IsDefaultDiscoverySource(SiteImportItem item, JsonNode value) =>
+        item.Id == SiteSettingsImport.DiscoverySourceId &&
+        !(value is JsonValue v && v.TryGetValue<string>(out var text) && DiscoverySources.Parse(text) == DiscoverySourceKind.AdminService);
+
     private static JsonObject BuildScope(IReadOnlyList<string> ids)
     {
         var items = new JsonArray();
         foreach (var item in SiteSettingsImport.Items)
+        {
+            // The scope row stands in the file only with its value: see IsDefaultDiscoverySource.
+            if (item.Id == SiteSettingsImport.DiscoverySourceId && !ids.Contains(item.Id)) continue;
             items.Add(new JsonObject
             {
                 ["id"] = item.Id,
@@ -159,6 +170,7 @@ public static class SiteFile
                 ["environmentValue"] = item.EnvironmentValue,
                 ["present"] = ids.Contains(item.Id),
             });
+        }
         var never = new JsonArray();
         foreach (var n in SiteSettingsImport.NeverCopied) never.Add(n.ManifestId);
         return new JsonObject { ["items"] = items, ["neverExported"] = never };

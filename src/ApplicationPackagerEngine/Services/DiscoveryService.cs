@@ -10,7 +10,7 @@ namespace ApplicationPackagerEngine.Services;
 internal sealed record DiscoveryDatabaseTarget(string Server, string Database, bool Encrypt = false, bool TrustServerCertificate = false, bool TestOnly = false);
 
 /// <summary>
-/// Discover unmanaged software: reads the site database through Windows PowerShell's
+/// Discover unmanaged software: reads the administration service (<see cref="AdminServiceInventoryReader"/>), or the site database through Windows PowerShell's
 /// System.Data.SqlClient (Windows authentication, read-only intent, bound parameters) and
 /// matches hidden packagers in this process. Standard output of the child is never logged,
 /// because the inventory lines carry per-scan client ordinals. A failure names the exception
@@ -36,16 +36,18 @@ public sealed partial class DiscoveryService : IDiscoveryService
 
     private readonly ScriptRunner _run;
     private readonly TimeProvider _time;
+    private readonly Func<string, IAdminServiceClient> _adminService;
 
     public DiscoveryService() : this(
         (script, ct) => WindowsPowerShellHost.RunAsync(script, null, ct, "ap-discovery"), TimeProvider.System)
     {
     }
 
-    internal DiscoveryService(ScriptRunner run, TimeProvider time)
+    internal DiscoveryService(ScriptRunner run, TimeProvider time, Func<string, IAdminServiceClient>? adminService = null)
     {
         _run = run;
         _time = time;
+        _adminService = adminService ?? (provider => new AdminServiceClient(() => provider));
     }
 
     [GeneratedRegex(@"certificate|SSL Provider|TLS|SSL Security|trust relationship", RegexOptions.IgnoreCase)]
@@ -66,8 +68,11 @@ public sealed partial class DiscoveryService : IDiscoveryService
 
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
         limit.CancelAfter(TimeSpan.FromSeconds(timeout));
+        var adminService = request.Source == DiscoverySourceKind.AdminService;
         try
         {
+            if (adminService)
+                return await ScanAdminServiceAsync(request, packagers, limit.Token).ConfigureAwait(false);
             var target = await ResolveTargetAsync(request, limit.Token).ConfigureAwait(false);
             target = target with { Encrypt = request.Encrypt, TrustServerCertificate = request.TrustServerCertificate, TestOnly = request.TestOnly };
             var snapshot = await ReadSnapshotAsync(target, timeout, limit.Token).ConfigureAwait(false);
@@ -79,7 +84,49 @@ public sealed partial class DiscoveryService : IDiscoveryService
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
-            throw new DiscoveryException($"The scan stopped after {timeout.ToString(CultureInfo.InvariantCulture)} seconds.");
+            var advice = adminService ? AdminServiceTimeAdvice(request.ProviderMachineName) : "";
+            throw new DiscoveryException($"The scan stopped after {timeout.ToString(CultureInfo.InvariantCulture)} seconds.{advice}");
+        }
+    }
+
+    /// <summary>What to check when the time of a scan through the administration service ends. It starts with a space.</summary>
+    public static string AdminServiceTimeAdvice(string? provider)
+    {
+        var host = provider?.Trim() ?? "";
+        var on = host.Length > 0 ? $" on {host}" : "";
+        return $" The administration service{on} did not give the complete inventory in this time. The scan has no result. Check the files AdminService.log and SMSProv.log of the SMS Provider.";
+    }
+
+    private async Task<DiscoveryResult> ScanAdminServiceAsync(DiscoveryRequest request, IReadOnlyList<MatchablePackager> packagers, CancellationToken ct)
+    {
+        var code = request.SiteCode?.Trim() ?? "";
+        if (code.Length == 0)
+            throw new DiscoveryException($"A site code is required for the administration service. Set the site code in {SettingsLocation}.");
+        if (!SiteCodeRegex().IsMatch(code))
+            throw new DiscoveryException($"The site code {code} is not three letters or digits. Correct it in {SettingsLocation}.");
+        code = code.ToUpperInvariant();
+        var provider = request.ProviderMachineName?.Trim() ?? "";
+        if (provider.Length == 0)
+            throw new DiscoveryException($"The SMS Provider host of site {code} is not known. Enter the FQDN of the SMS Provider in SMS Provider host in {SettingsLocation}.");
+        var client = _adminService(provider);
+        try
+        {
+            var reader = new AdminServiceInventoryReader(client, code);
+            if (request.TestOnly)
+            {
+                await reader.TestAsync(ct).ConfigureAwait(false);
+                return new DiscoveryResult([], $"Connected to the administration service at {reader.BaseUrl}. The SMS Provider serves site {code}. It answered the application query and the inventory queries. A scan covers only what the role of this account can read.");
+            }
+            var snapshot = await reader.ReadAsync(ct).ConfigureAwait(false);
+            var candidates = DiscoveryMatcher.FindCandidates(snapshot, packagers, request.IncludeManaged);
+            var status = snapshot.Rows.Count == 0
+                ? $"No inventory data: the administration service on {provider} returned no Add or Remove Programs rows. Check that hardware inventory collects Add or Remove Programs, and that the role of this account can read the devices."
+                : DiscoveryMatcher.StatusText(snapshot, candidates.Count, _time.GetLocalNow().DateTime);
+            return new DiscoveryResult(candidates, status);
+        }
+        finally
+        {
+            (client as IDisposable)?.Dispose();
         }
     }
 

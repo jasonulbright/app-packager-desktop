@@ -1,5 +1,42 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- Add the setting Discovery source for each site: the site database over SQL (default) or the ConfigMgr administration service.
+- Read Discover application names and versions through the administration service with the signed-in Windows account and a trusted certificate. The result covers only what the role of the account can read. Site Hygiene Live still needs SQL.
+- Require the site code for the administration service, and check that the SMS Provider serves that site before the inventory is read.
+- Copy the Discovery source with Import settings from another site and with site files. A site file holds it only for the administration service.
+
+### Fixed
+
+- Package AxCrypt from the vendor MSIX, together with Windows App Runtime 1.7.
+- Package Unity Hub from the vendor MSIX, with script detection.
+- Stop a shipped definition's stage when its MSIX lacks a framework package.
+- Warn, and stage, when your own MSIX definition lacks a framework package.
+- Publish AxCrypt with Overwrite, or delete the old MSI application of that version.
+- Remove the old AxCrypt MSI from the share and stage folders before publishing.
+- Drop the earlier MSI or EXE installer from a new local MSIX stage.
+- Warn when a Skip publish of MSIX finds an application without MSIX detection.
+- Keep Discover finding Unity Hub 3 and AxCrypt from the earlier installers.
+- Find older Intune apps whose title names the architecture before the version.
+- Find older releases named "Name - version (x64)" for supersedence and Check ConfigMgr.
+- Provision MSIX packages for all regions on client Windows.
+- Provision x86 dependency packages with the x64 ones on x64 Windows.
+- Add the x86 dependency packages to the App Installer content.
+- State that Windows can keep the App Installer user copies at uninstall.
+- Prefer a later release title over the exact title in Check ConfigMgr.
+- Keep the exact title over trailing zero fields or a spaced pre-release word.
+- Refuse a site code that is not three letters or digits in compliance scripts.
+- Stop a compliance catalog script when its site drive serves another site.
+- Remove a read-only earlier installer from an MSIX stage.
+- Compare version numbers above 2147483647 by value, also for supersedence.
+- Refresh read-only and hidden content files on the share without an access error.
+- Change a never-true GreaterThan detection version to GreaterEquals the payload version.
+- Confirm short and full SMS Provider names through DNS before reusing a drive.
+- Put back the replaced site drive after a compliance catalog script ends.
+
 ## [2026.1204.70] - 2026-12-04
 
 ### Added

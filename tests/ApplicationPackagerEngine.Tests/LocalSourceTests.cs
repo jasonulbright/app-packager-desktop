@@ -67,17 +67,24 @@ public sealed class LocalSourceTests : IDisposable
         Assert.Equal(current, LocalSourceResolver.Resolve(folder, Widget, "Widget"));
     }
 
+    [Theory]
+    [InlineData("1.0.20261205001", "1.0.20261204001")]
+    [InlineData("1.0.2147483648 (build)", "1.0.2147483647")]
+    [InlineData("1.0.20261204001", "no version")]
+    public void AFileVersionPartAboveInt32Ranks(string higher, string lower) =>
+        Assert.True(LocalSourceResolver.RankText(higher).CompareTo(LocalSourceResolver.RankText(lower)) > 0);
+
     [Fact]
     public void TheHigherFileVersionWinsOverTheNewerWriteTime()
     {
         var sources = Directory.GetFiles(Environment.SystemDirectory, "*.exe")
             .Select(f => (Path: f, Version: LocalSourceResolver.RankVersion(f)))
-            .Where(f => f.Version > new Version(0, 0))
+            .Where(f => f.Version.CompareTo(VersionNumber.TryParse("0.0")) > 0)
             .GroupBy(f => f.Version).Select(g => g.First())
             .OrderBy(f => f.Version)
             .ToList();
         var (low, high) = (sources[0], sources[^1]);
-        Assert.True(low.Version < high.Version);
+        Assert.True(low.Version.CompareTo(high.Version) < 0);
 
         var folder = Folder("versions");
         var a = Path.Combine(folder, "Widget-a.exe");

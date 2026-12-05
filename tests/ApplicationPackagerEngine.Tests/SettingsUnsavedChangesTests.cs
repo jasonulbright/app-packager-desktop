@@ -94,6 +94,7 @@ public sealed class SettingsUnsavedChangesTests : IDisposable
         ["FileShareRoot"] = v => v.FileShareRoot = @"\\files.contoso.com\content",
         ["DownloadRoot"] = v => v.DownloadRoot = Path.Combine(_root, "staging2"),
         ["PackagersRoot"] = v => v.PackagersRoot = Path.Combine(_root, "packagers2"),
+        ["Discovery.Source"] = v => v.Discovery.Source = "AdminService",
         ["Discovery.SqlServer"] = v => v.Discovery.SqlServer = "sql.contoso.com",
         ["Discovery.SqlDatabase"] = v => v.Discovery.SqlDatabase = "CM_AB1",
         ["Discovery.EncryptConnection"] = v => v.Discovery.EncryptConnection = true,

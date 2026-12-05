@@ -26,7 +26,12 @@ public sealed class ContentSyncTests : IDisposable
 
     public void Dispose()
     {
-        try { if (Directory.Exists(_root)) Directory.Delete(_root, recursive: true); }
+        try
+        {
+            if (!Directory.Exists(_root)) return;
+            foreach (var file in Directory.EnumerateFiles(_root, "*", SearchOption.AllDirectories)) File.SetAttributes(file, FileAttributes.Normal);
+            Directory.Delete(_root, recursive: true);
+        }
         catch (IOException) { }
     }
 
@@ -73,6 +78,45 @@ public sealed class ContentSyncTests : IDisposable
         Assert.Equal(["install.ps1"], result.Refreshed);
         Assert.Empty(result.Copied);
         Assert.Empty(result.Unchanged);
+    }
+
+    /// <summary>A copy keeps the attributes of its source, and Windows refuses to overwrite a read-only or hidden file.</summary>
+    [Theory]
+    [InlineData(FileAttributes.ReadOnly)]
+    [InlineData(FileAttributes.Hidden)]
+    [InlineData(FileAttributes.ReadOnly | FileAttributes.Hidden)]
+    public void AReadOnlyOrHiddenSourceCanBeRefreshedAgain(FileAttributes attributes)
+    {
+        var source = Path.Combine(Local, "setup.cfg");
+        var copy = Path.Combine(Network, "setup.cfg");
+        WriteLocal("setup.cfg", "first");
+        File.SetAttributes(source, attributes);
+
+        ContentSyncService.Sync(Local, Network, ManifestForLocal());
+
+        Assert.False(File.GetAttributes(copy).HasFlag(FileAttributes.ReadOnly));
+        File.SetAttributes(source, FileAttributes.Normal);
+        File.WriteAllText(source, "second body");
+        File.SetAttributes(source, attributes);
+
+        var result = ContentSyncService.Sync(Local, Network, ManifestForLocal());
+
+        Assert.Equal(["setup.cfg"], result.Refreshed);
+        Assert.Equal("second body", ReadNetwork("setup.cfg"));
+        Assert.False(File.GetAttributes(copy).HasFlag(FileAttributes.ReadOnly));
+    }
+
+    [Fact]
+    public void AReadOnlyFileThatAnEarlierCopyLeftOnTheShareIsRefreshed()
+    {
+        WriteLocal("setup.cfg", "new body");
+        WriteNetwork("setup.cfg", "old");
+        File.SetAttributes(Path.Combine(Network, "setup.cfg"), FileAttributes.ReadOnly);
+
+        var result = ContentSyncService.Sync(Local, Network, ManifestForLocal());
+
+        Assert.Equal(["setup.cfg"], result.Refreshed);
+        Assert.Equal("new body", ReadNetwork("setup.cfg"));
     }
 
     [Fact]

@@ -350,6 +350,30 @@ public sealed class MsixExtraFilesTests : IDisposable
         Assert.Contains("'ARM64' { 'arm64' }", install);
         Assert.Contains("Join-Path $PSScriptRoot 'License1.xml'", install);
         Assert.Contains("Join-Path 'Dependencies' $dependencyFolder", install);
+        Assert.Contains("-ErrorAction Stop @regions | Out-Null", install);
+        Assert.True(Parses(_lastInstall), "install.ps1 does not parse");
+    }
+
+    [Fact]
+    public void X64WindowsTakesTheX64AndTheX86DependencyFolder()
+    {
+        var install = Install(new MsixExtras(["x86", "x64", "arm64"], null));
+
+        Assert.Contains("'AMD64' { 'x64'; 'x86' }", install);
+        Assert.Contains("'ARM64' { 'arm64' }", install);
+        Assert.Contains("'x86' { 'x86' }", install);
+        Assert.True(Parses(_lastInstall), "install.ps1 does not parse");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheProvisioningPassesAllRegionsOnClientWindowsOnly(bool dependencies)
+    {
+        var install = Install(dependencies ? new MsixExtras(["x64"], null) : null);
+
+        Assert.Contains("if ($os.ProductType -eq 1 -and [int]$os.BuildNumber -ge 17134) { $regions['Regions'] = 'all' }", install);
+        Assert.Contains("-SkipLicense -ErrorAction Stop @regions | Out-Null", install);
         Assert.True(Parses(_lastInstall), "install.ps1 does not parse");
     }
 
@@ -438,7 +462,7 @@ public sealed class MsixExtraFilesTests : IDisposable
         Assert.Equal("https://github.com/microsoft/winget-cli/releases/download/v1.29.380/DesktopAppInstaller_Dependencies.zip",
             ExtraFileService.ResolveUrl(archive, WingetRelease, "1.29.380"));
         Assert.True(archive.RequireHash && license.RequireHash);
-        Assert.Equal(["x64", "arm64"], Assert.IsType<string[]>(archive.ArchiveFolders));
+        Assert.Equal(["x64", "x86", "arm64"], Assert.IsType<string[]>(archive.ArchiveFolders));
         Assert.Equal("License1.xml", license.FileName);
         ExtraFileService.Validate(def);
     }

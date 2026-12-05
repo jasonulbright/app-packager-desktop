@@ -57,11 +57,12 @@ public static class LocalSourceResolver
     /// The leading one to four numbers of the FileVersion string, which may
     /// carry a build label after them; 0.0 when there are none.
     /// </summary>
-    public static Version RankVersion(string path)
+    public static VersionNumber RankVersion(string path) => RankText(FileVersionText(path));
+
+    internal static VersionNumber RankText(string fileVersion)
     {
-        var raw = FileVersionText(path);
-        var m = Regex.Match(raw, @"^\d+(\.\d+){1,3}");
-        return m.Success && Version.TryParse(m.Value, out var v) ? v : new Version(0, 0);
+        var m = Regex.Match(fileVersion, @"^\d+(\.\d+){1,3}");
+        return (m.Success ? VersionNumber.TryParse(m.Value) : null) ?? VersionNumber.TryParse("0.0")!;
     }
 
     /// <summary>The FileVersion the staged folder and detection carry; throws when it is not numeric.</summary>

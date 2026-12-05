@@ -25,7 +25,9 @@ public sealed class ConfigMgrModuleImportTests
             function Start-CMContentDistribution { [CmdletBinding()] param($ApplicationName, $DistributionPointGroupName) Write-Host 'DISTRIBUTED' }
             """;
         var script = MecmTarget.BuildDistributionScript("Test App", "MCM", "All DPs", provider);
-        var result = await WindowsPowerShellHost.RunAsync(standIns + Environment.NewLine + script, null, default);
+        if (!string.IsNullOrEmpty(provider)) script = SiteProviderHostTests.WithStandInResolver(script);
+        var result = await WindowsPowerShellHost.RunAsync(
+            standIns + Environment.NewLine + SiteProviderHostTests.ResolverStandIn + Environment.NewLine + script, null, default);
         return (result.ExitCode, result.StdOut, result.StdErr);
     }
 
@@ -51,6 +53,19 @@ public sealed class ConfigMgrModuleImportTests
         Assert.True(run.ExitCode == 0, run.StdErr);
         Assert.Contains("REMOVED MCM", run.StdOut);
         Assert.Contains("CREATED MCM cm02.contoso.com", run.StdOut);
+    }
+
+    [Theory]
+    [InlineData("CM01", "CM01.fabrikam.com")]
+    [InlineData("cm01.fabrikam.com", "CM01")]
+    [InlineData("CM02", "CM02.contoso.com")]
+    public async Task ADriveOfTheSameShortNameThatDnsDoesNotConfirmIsReplaced(string provider, string root)
+    {
+        var run = await Run(provider, root, loads: true);
+
+        Assert.True(run.ExitCode == 0, run.StdErr);
+        Assert.Contains("REMOVED MCM", run.StdOut);
+        Assert.Contains($"CREATED MCM {provider}", run.StdOut);
     }
 
     [Fact]

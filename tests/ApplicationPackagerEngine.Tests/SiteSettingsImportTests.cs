@@ -206,6 +206,20 @@ public sealed class SiteSettingsImportTests : IDisposable
     }
 
     [Fact]
+    public void TheDiscoverSourceIsCopiedByDefaultAndAnotherTargetValueIsKept()
+    {
+        Write("CD2", "settings.json", """{ "SiteCode": "CD2", "DiscoverySource": "AdminService" }""");
+        var run = SiteSettingsImport.Run(Request());
+        Assert.Equal(SiteImportOutcome.Copied, run.Rows.Single(r => r.Id == "apd.discovery-source").Outcome);
+        Assert.Equal("AdminService", TargetSettings()["DiscoverySource"]!.GetValue<string>());
+
+        Write("AB1", "settings.json", """{ "SiteCode": "AB1", "DiscoverySource": "SqlDatabase" }""");
+        var again = SiteSettingsImport.Run(Request());
+        Assert.Equal(SiteImportOutcome.Kept, again.Rows.Single(r => r.Id == "apd.discovery-source").Outcome);
+        Assert.Equal("SqlDatabase", TargetSettings()["DiscoverySource"]!.GetValue<string>());
+    }
+
+    [Fact]
     public void ASourceWithNoSettingsFileOffersNothingAndWritesNothing()
     {
         var before = TreeHash(_root);

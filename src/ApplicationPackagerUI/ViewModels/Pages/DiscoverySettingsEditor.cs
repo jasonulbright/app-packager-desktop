@@ -1,13 +1,15 @@
+using ApplicationPackagerEngine.Services;
 using ApplicationPackagerUI.Models;
 
 namespace ApplicationPackagerUI.ViewModels.Pages;
 
 /// <summary>
-/// The Discover unmanaged software fields of the Settings page: the SQL overrides and the
+/// The Discover unmanaged software fields of the Settings page: the source, the SQL overrides and the
 /// dismissed list. Written to the store only by Save Settings.
 /// </summary>
 public sealed partial class DiscoverySettingsEditor : ObservableObject
 {
+    [ObservableProperty] private string _source = DiscoverySources.SqlDatabase;
     [ObservableProperty] private string _sqlServer = "";
     [ObservableProperty] private string _sqlDatabase = "";
     [ObservableProperty] private bool _encryptConnection;
@@ -33,6 +35,7 @@ public sealed partial class DiscoverySettingsEditor : ObservableObject
 
     public void Load(AppSettings settings)
     {
+        Source = DiscoverySources.Normalize(settings.DiscoverySource);
         SqlServer = settings.DiscoverySqlServer ?? "";
         SqlDatabase = settings.DiscoverySqlDatabase ?? "";
         EncryptConnection = settings.SiteHygieneLive?.EncryptSql ?? false;
@@ -46,6 +49,7 @@ public sealed partial class DiscoverySettingsEditor : ObservableObject
     {
         var copy = new AppSettings { SiteCode = basis.SiteCode, ProviderMachine = basis.ProviderMachine, Systems = basis.Systems,
             SiteHygieneLive = new SiteHygieneLiveSettings { EncryptSql = EncryptConnection, TrustSqlCertificate = TrustServerCertificate } };
+        copy.DiscoverySource = DiscoverySources.Normalize(Source);
         copy.DiscoverySqlServer = (SqlServer ?? "").Trim();
         copy.DiscoverySqlDatabase = (SqlDatabase ?? "").Trim();
         return copy;
@@ -54,6 +58,7 @@ public sealed partial class DiscoverySettingsEditor : ObservableObject
     /// <summary>Writes the fields; the enabled list and, unless a clear is pending, the dismissed list stay as stored.</summary>
     public void ApplyTo(AppSettings settings)
     {
+        settings.DiscoverySource = DiscoverySources.Normalize(Source);
         settings.DiscoverySqlServer = (SqlServer ?? "").Trim();
         settings.DiscoverySqlDatabase = (SqlDatabase ?? "").Trim();
         // The certificate option is the one of Site Hygiene, Live: one stored value per site. Unset stays unset until the user changes it.

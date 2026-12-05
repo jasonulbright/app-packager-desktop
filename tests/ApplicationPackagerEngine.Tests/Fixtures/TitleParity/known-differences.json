@@ -18,5 +18,7 @@
     { "Definition": "vs2026community", "Reason": "Not in the PowerShell catalog." },
     { "Definition": "wiztree", "Reason": "Not in the PowerShell catalog." }
   ],
-  "Defects": []
+  "Defects": [
+    { "Packager": "axcrypt", "Field": "StageName", "Reason": "APD keeps the application name that its releases created for AxCrypt (name - version (architecture)); the PowerShell app keeps AxCrypt and the version." }
+  ]
 }

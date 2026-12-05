@@ -412,7 +412,9 @@ public sealed class VerifyShareContentTests : IDisposable
 
         Assert.True(at >= 0, "The changelog has no entry for the setting.");
         var before = text[..at];
-        Assert.Equal(before.LastIndexOf("\n### ", StringComparison.Ordinal), before.LastIndexOf("\n### Added", StringComparison.Ordinal));
+        var heading = before.LastIndexOf("\n### ", StringComparison.Ordinal);
+        Assert.True(heading >= 0, "The changelog entry for the setting stands under no heading.");
+        Assert.Equal(heading, before.LastIndexOf("\n### Added", StringComparison.Ordinal));
     }
 
     [Fact]

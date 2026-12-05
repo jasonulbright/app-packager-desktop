@@ -95,7 +95,7 @@ public static class SiteDataMigration
     /// <summary>Scope manifest ids that the migration copies, by group. Tests check them against scope-manifest.json.</summary>
     public static readonly IReadOnlyDictionary<string, string[]> SiteGroups = new Dictionary<string, string[]>
     {
-        ["settings"] = ["apd.site-code", "apd.provider", "apd.sql-server", "apd.sql-database", "apd.share-root", "apd.content-distribution",
+        ["settings"] = ["apd.site-code", "apd.provider", "apd.discovery-source", "apd.sql-server", "apd.sql-database", "apd.share-root", "apd.content-distribution",
             "apd.distribution-overrides", "apd.destinations", "apd.wsus", "apd.hygiene-options", "apd.monitor-config"],
         ["app-state"] = ["apd.app-state-current", "apd.app-state-published"],
         ["check-cm-result"] = ["apd.check-cm-result"],
@@ -455,7 +455,7 @@ public static class SiteDataMigration
     private static JsonObject ExtractSiteSettings(JsonObject settings, string monitorConfigPath, out List<string> dropped)
     {
         var result = new JsonObject();
-        foreach (var key in new[] { "SiteCode", "ProviderMachine", "DiscoverySqlServer", "DiscoverySqlDatabase", "FileShareRoot", "ContentDistribution", "DistributionOverrides", "Wsus", "SiteHygiene", "SiteHygieneLive" })
+        foreach (var key in new[] { "SiteCode", "ProviderMachine", "DiscoverySource", "DiscoverySqlServer", "DiscoverySqlDatabase", "FileShareRoot", "ContentDistribution", "DistributionOverrides", "Wsus", "SiteHygiene", "SiteHygieneLive" })
             if (settings[key] is JsonNode n) result[key] = n.DeepClone();
         if (settings["OneClick"] is JsonObject oc)
         {

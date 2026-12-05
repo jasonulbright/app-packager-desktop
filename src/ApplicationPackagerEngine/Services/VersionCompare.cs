@@ -25,7 +25,7 @@ public static partial class VersionCompare
     [GeneratedRegex(@"^(\d+)$")]
     private static partial Regex BareNumber();
 
-    /// <summary>A version string System.Version can parse, or the input unchanged when it is not one.</summary>
+    /// <summary>A version string <see cref="VersionNumber"/> reads, or the input unchanged when it is not one.</summary>
     public static string Normalize(string? value)
     {
         var text = Suffix().Replace((value ?? "").Trim(), "");
@@ -46,26 +46,24 @@ public static partial class VersionCompare
     private static int Compare(string? a, string? b, bool strict)
     {
         (a, b) = EarlierVersionForms.Align(a, b);
-        if (!Version.TryParse(Normalize(a), out var va) || !Version.TryParse(Normalize(b), out var vb)) return 0;
+        if (Comparable(a) is not { } va || Comparable(b) is not { } vb) return 0;
 
-        var count = strict ? 4 : vb.Revision >= 0 ? 4 : vb.Build >= 0 ? 3 : 2;
-        int[] aParts = [va.Major, va.Minor, Math.Max(va.Build, 0), Math.Max(va.Revision, 0)];
-        int[] bParts = [vb.Major, vb.Minor, Math.Max(vb.Build, 0), Math.Max(vb.Revision, 0)];
+        var count = strict ? 4 : vb.Count;
         for (var i = 0; i < count; i++)
         {
-            if (aParts[i] < bParts[i]) return -1;
-            if (aParts[i] > bParts[i]) return 1;
+            if (va[i] < vb[i]) return -1;
+            if (va[i] > vb[i]) return 1;
         }
         return 0;
     }
 
     /// <summary>The four parts of <see cref="Normalize"/>, a missing part as zero; null when the value is no version.</summary>
-    public static Version? Comparable(string? value) =>
-        Version.TryParse(Normalize(value), out var v) ? new Version(v.Major, v.Minor, Math.Max(v.Build, 0), Math.Max(v.Revision, 0)) : null;
+    public static VersionNumber? Comparable(string? value) => VersionNumber.TryParse(Normalize(value));
 
     /// <summary>
-    /// ConvertTo-ComparableVersion, the same reading as <see cref="Comparable"/> for a Windows PowerShell 5.1 query;
-    /// a value that is no version reads as 0.0.0.0, below every version.
+    /// ConvertTo-ComparableVersion, the same reading as <see cref="Comparable"/> for a Windows PowerShell 5.1 query. It
+    /// returns <see cref="VersionNumber.SortKey"/>, because [version] refuses a number above Int32.MaxValue; a value that
+    /// is no version reads as 0.0.0.0, below every version.
     /// </summary>
     public const string PowerShellFunction = """
         function ConvertTo-ComparableVersion {
@@ -74,13 +72,17 @@ public static partial class VersionCompare
             $text = $text -replace '[A-Za-z]+$', ''
             $text = $text -replace '^((\d+\.){3}\d+)\..*$', '$1'
             $text = $text -replace '^(\d+)$', '$1.0'
-            $v = $null
-            if (-not [version]::TryParse($text, [ref]$v)) { return New-Object System.Version -ArgumentList 0, 0, 0, 0 }
-            return New-Object System.Version -ArgumentList $v.Major, $v.Minor, ([math]::Max($v.Build, 0)), ([math]::Max($v.Revision, 0))
+            $parts = @($text.Split('.') | ForEach-Object { $_.Trim() })
+            if ($parts.Count -lt 2 -or $parts.Count -gt 4 -or @($parts | Where-Object { $_ -notmatch '^[0-9]+$' }).Count -gt 0) { $parts = @('0', '0') }
+            $keys = foreach ($i in 0..3) {
+                $digits = $(if ($i -lt $parts.Count) { $parts[$i].TrimStart('0') } else { '' })
+                if (-not $digits) { $digits = '0' }
+                '{0:d5}:{1}' -f $digits.Length, $digits
+            }
+            return ($keys -join '.')
         }
         """;
 
-    /// <summary>True when System.Version parses the value once a bare number is padded.</summary>
-    public static bool TryParse(string? value, out Version version) =>
-        Version.TryParse(BareNumber().Replace((value ?? "").Trim(), "$1.0"), out version!);
+    /// <summary>True when the value as it stands is a version once a bare number is padded.</summary>
+    public static bool IsVersion(string? value) => VersionNumber.TryParse(BareNumber().Replace((value ?? "").Trim(), "$1.0")) is not null;
 }

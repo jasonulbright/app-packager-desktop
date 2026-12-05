@@ -36,7 +36,7 @@ PowerShell 7 comes in three definitions, one for each release channel of Microso
 | Arduino | Arduino IDE (x64) | x64 | MSI |
 | Audacity | Audacity (x64) | x64 | MSI |
 | Automattic | Simplenote (x64) | x64 | EXE |
-| AxCrypt | AxCrypt (x64) | x64 | MSI |
+| AxCrypt | AxCrypt (x64) | x64 | MSIX |
 | Azul | Azul Zulu JDK 11 (x64) | x64 | MSI |
 | Azul | Azul Zulu JDK 17 (x64) | x64 | MSI |
 | Azul | Azul Zulu JDK 8 (x64) | x64 | MSI |
@@ -313,7 +313,7 @@ PowerShell 7 comes in three definitions, one for each release channel of Microso
 | TPGi | Colour Contrast Analyser (x64) | x64 | MSI |
 | Typora | Typora (x64) | x64 | EXE |
 | UltiMaker | UltiMaker Cura (x64) | x64 | MSI |
-| Unity Technologies | Unity Hub (x64) | x64 | EXE |
+| Unity Technologies | Unity Hub (x64) | x64 | MSIX |
 | UrBackup | UrBackup Client (x64) | x64 | MSI |
 | uvnc bvba | UltraVNC (x64) | x64 | EXE |
 | VideoLAN | VLC Media Player (x64) | x64 | MSI |

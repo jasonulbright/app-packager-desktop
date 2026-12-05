@@ -41,8 +41,9 @@ The CVE requests use https. No other process than the window or `AppPackagerBuil
 |---|---|---|---|
 | The SMS Provider (DCOM and WinRM, through the ConfigMgr console module) | All ConfigMgr reads and writes | User | `SiteCode`, `ProviderMachine` |
 | The SMS Provider, `https://<provider>/AdminService/...` | CMPivot (Pivots and Scripts) | User | `ProviderMachine` (a host name without `https://` or a path) |
-| The SMS Provider, CIM over DCOM then WinRM | Discover: reads the site definition to find the SQL Server name | User | `SiteCode`, `ProviderMachine` |
-| The SQL Server of the site database (Windows authentication, read only) | Discover inventory. Site Hygiene Live Client Health and Inactive Devices. The `Test SQL` button. | User. Background for the Live auto-refresh. | `DiscoverySqlServer`, `DiscoverySqlDatabase`, `SiteHygieneLive.TrustSqlCertificate`, `SiteHygieneLive.RefreshMinutes` |
+| The SMS Provider, CIM over DCOM then WinRM | Discover with the site database: reads the site definition to find the SQL Server name | User | `SiteCode`, `ProviderMachine` |
+| The SMS Provider, `https://<provider>/AdminService/wmi/...` (GET only, Windows authentication, no proxy) | Discover with the administration service | User | `DiscoverySource`, `SiteCode`, `ProviderMachine` |
+| The SQL Server of the site database (Windows authentication, read only) | Discover inventory with the site database. Site Hygiene Live Client Health and Inactive Devices. The `Test SQL` button. | User. Background for the Live auto-refresh. | `DiscoverySqlServer`, `DiscoverySqlDatabase`, `SiteHygieneLive.TrustSqlCertificate`, `SiteHygieneLive.RefreshMinutes` |
 | The WSUS server, port 8530 or 8531 (administration API), and its shares `UpdateServicesPackages` and `WSUSContent` | Publish, approve, decline, expire, remove, import | User | `Wsus.ServerName`, `Wsus.PortNumber`, `Wsus.UseSsl` |
 | File servers named by content source paths | The content source probe (Site Hygiene check APP-04). Off by default. At most 200 paths. | User | `SiteHygiene.ProbeContentSources` |
 | `FileShareRoot` (SMB) | Content copy for a publish to ConfigMgr | User | `FileShareRoot`, `ContentLayout` |
@@ -84,7 +85,7 @@ These values are fixed in the code. They are limits, not predictions.
 | Content Prep Tool run | 900 seconds |
 | Intune: wait for the upload address | 600 seconds, polled every 3 seconds. The commit poll runs every 5 seconds. |
 | ConfigMgr session: connect, one command | 2 minutes and 5 minutes |
-| Discover scan | 600 seconds. The SQL connect limit is 30 seconds. |
+| Discover scan | 600 seconds. The SQL connect limit is 30 seconds. With the administration service: 15 seconds to connect, 30 seconds for one request, and answers of at most 64 MB. |
 | Site Hygiene Live SQL command | 120 seconds |
 | AdminService connect (CMPivot) | 15 seconds. The app refuses an answer larger than 64 MB. |
 | CVE HTTP client | 5 minutes. Response cap 64 MiB. At most 3 redirects. |

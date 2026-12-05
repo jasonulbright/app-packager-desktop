@@ -40,17 +40,17 @@ public static class SupersedenceLookup
     public static LookupResult Choose(IReadOnlyList<LineApplication> applications, string newTitle, string newVersion, SupersedenceKey? key = null)
     {
         var notes = new List<string>();
-        if (!Version.TryParse(VersionCompare.Normalize(newVersion), out var newParsed))
+        if (VersionCompare.Comparable(newVersion) is null)
             return new LookupResult(null, [$"The packaged version '{newVersion}' cannot be read."]);
         var newArchitecture = TitleArchitecture.Of(newTitle) ?? TitleArchitecture.Normalize(key?.Architecture);
-        var older = new List<(LineApplication App, Version Version)>();
+        var older = new List<(LineApplication App, VersionNumber Version)>();
         var versions = applications.Select(a => a.SoftwareVersion).Append(newVersion).ToList();
         foreach (var app in applications)
         {
             if (string.Equals(app.Title, newTitle, StringComparison.OrdinalIgnoreCase)) continue;
             if (key is not null && !key.MatchesPublisher(app.Publisher)) continue;
             if (newArchitecture is not null && TitleArchitecture.Of(app.Title) is { } other && other != newArchitecture) continue;
-            if (!Version.TryParse(VersionCompare.Normalize(EarlierVersionForms.Canonical(app.SoftwareVersion, versions)), out var parsed))
+            if (VersionCompare.Comparable(EarlierVersionForms.Canonical(app.SoftwareVersion, versions)) is not { } parsed)
             { notes.Add($"The version '{app.SoftwareVersion}' of '{app.Title}' cannot be read, so it was skipped."); continue; }
             if (VersionCompare.CompareStrict(app.SoftwareVersion, newVersion) >= 0)
             {
@@ -60,7 +60,6 @@ public static class SupersedenceLookup
             }
             older.Add((app, parsed));
         }
-        _ = newParsed;
         if (older.Count == 0) return new LookupResult(null, notes);
 
         var ordered = older.OrderByDescending(o => o.Version).Select(o => o.App).ToList();

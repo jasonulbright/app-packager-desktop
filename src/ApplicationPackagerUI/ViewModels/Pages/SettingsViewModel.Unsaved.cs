@@ -161,6 +161,7 @@ public partial class SettingsViewModel
         Put(nameof(FileShareRoot), FileShareRoot);
         Put(nameof(DownloadRoot), DownloadRoot);
         Put(nameof(PackagersRoot), PackagersRoot);
+        Put("discovery.Source", Discovery.Source);
         Put("discovery.SqlServer", Trimmed(Discovery.SqlServer));
         Put("discovery.SqlDatabase", Trimmed(Discovery.SqlDatabase));
         Put("discovery.Encrypt", Discovery.EncryptConnection);

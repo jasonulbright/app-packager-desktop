@@ -168,6 +168,45 @@ public sealed class ConfigMgrNameLookupTests : IDisposable
     public void ATitleWithAnotherWordDoesNotCompeteWithTheExactTitle() =>
         Assert.Equal("FOUND|PowerShell 7|7.5.0|1", Lookup("PowerShell 7", ("PowerShell 7", "7.5.0"), ("PowerShell 7 (Devolutions)", "7.6.2")));
 
+    /// <summary>The release text after the numbers ranks before the exact title: "-10" is newer than "-9".</summary>
+    [Theory]
+    [InlineData("2024.10-9", "2024.10-10", "2024.10-10")]
+    [InlineData("2024.10-10", "2024.10-9", "2024.10-10")]
+    [InlineData("8.0.1", "8.0.1+9", "8.0.1+9")]
+    [InlineData("1.2.3", "1.2.3-beta", "1.2.3")]
+    [InlineData("1.2.3-beta", "1.2.3", "1.2.3")]
+    public void ALaterReleaseOnAReleaseDetailTitleBeatsTheExactTitle(string named, string titled, string chosen) =>
+        Assert.Equal(chosen, Lookup("Audacity", ("Audacity", named), ($"Audacity - {titled}", titled)).Split('|')[2]);
+
+    /// <summary>
+    /// Trailing zero fields and a pre-release word after a space make a longer text, not a later release.
+    /// </summary>
+    [Theory]
+    [InlineData("24.09", "24.09.0.0", "24.09")]
+    [InlineData("24.09.0.0", "24.09", "24.09.0.0")]
+    [InlineData("v3.7", "v3.7.0", "v3.7")]
+    [InlineData("2024.10.0-9", "2024.10-10", "2024.10-10")]
+    [InlineData("24.09", "24.09.0.0-2", "24.09.0.0-2")]
+    [InlineData("1.0.10", "1.0.1", "1.0.10")]
+    [InlineData("1.0.0", "1.0.0 beta", "1.0.0")]
+    [InlineData("1.0.0 beta", "1.0.0", "1.0.0")]
+    [InlineData("2.5", "2.5 Preview", "2.5")]
+    [InlineData("2.5", "2.5 alpha", "2.5")]
+    [InlineData("2.5", "2.5 rc", "2.5")]
+    public void ALongerSpellingOrAPreReleaseWordDoesNotOutrankTheExactTitle(string named, string titled, string chosen) =>
+        Assert.Equal(chosen, Lookup("Audacity", ("Audacity", named), ($"Audacity - {titled.Split(' ')[0]}", titled)).Split('|')[2]);
+
+    [Theory]
+    [InlineData("3.15.2", "3.15.2-x64")]
+    [InlineData("3.15.2", "3.15.2 (64-bit)")]
+    public void AnArchitectureLabelIsNoLaterReleaseThanTheExactTitle(string named, string titled) =>
+        Assert.Equal(named, Lookup("Audacity", ("Audacity", named), ("Audacity (x64)", titled)).Split('|')[2]);
+
+    [Fact]
+    public void APartAboveInt32IsTheNewestVersion() =>
+        Assert.Equal("1.0.20261205001", Lookup("Sample", ("Sample (x64) a", "1.0.20261204001"), ("Sample (x64) b", "1.0.20261205001"),
+            ("Sample (x64) c", "1.0.5")).Split('|')[2]);
+
     [Theory]
     [InlineData("3.7.4", "3.9.13", "3.15.2", "3.15.2")]
     [InlineData("3.15.2", "3.7.4", "3.9.13", "3.15.2")]

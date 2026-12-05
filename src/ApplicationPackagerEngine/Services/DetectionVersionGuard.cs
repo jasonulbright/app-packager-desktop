@@ -6,9 +6,10 @@ namespace ApplicationPackagerEngine.Services;
 
 /// <summary>
 /// Checks every Version rule of a staged detection against the payload. A rule value that Windows cannot compare, or that is
-/// greater than the version the payload installs, is never true: the deployment reinstalls for ever. Where the rule reads the
-/// version of the payload itself (the DisplayVersion of the MSI product, or a file of a Microsoft 365 Apps build) the value is
-/// replaced by the payload version. Anywhere else a value that is no version refuses the stage. A file inside another payload
+/// greater than the version the payload installs, is never true: the deployment reinstalls for ever. The same is so for a
+/// GreaterThan rule whose value equals that version. Where the rule reads the version of the payload itself (the DisplayVersion
+/// of the MSI product, or a file of a Microsoft 365 Apps build) the value is replaced by the payload version, and a
+/// GreaterThan operator by GreaterEquals. Anywhere else a value that is no version refuses the stage. A file inside another payload
 /// carries its own version, which the stage cannot read, so such a value is not compared with the payload.
 /// </summary>
 public static partial class DetectionVersionGuard
@@ -48,9 +49,12 @@ public static partial class DetectionVersionGuard
 
         if (payload is not null)
         {
-            var neverTrue = value is null || value > payload || (op.Equals("IsEquals", StringComparison.OrdinalIgnoreCase) && value != payload);
+            var greaterThan = op.Equals("GreaterThan", StringComparison.OrdinalIgnoreCase);
+            var neverTrue = value is null || value > payload || (greaterThan && value == payload)
+                || (op.Equals("IsEquals", StringComparison.OrdinalIgnoreCase) && value != payload);
             if (!neverTrue) return detection;
-            onProgress?.Invoke($"Detection version corrected: '{detection.ExpectedValue}' is never true for this payload; the rule compares the payload version {payloadVersion!.Trim()}.");
+            onProgress?.Invoke($"Detection version corrected: '{(greaterThan ? "GreaterThan " : "")}{detection.ExpectedValue}' is never true for this payload; the rule compares {(greaterThan ? "GreaterEquals " : "")}the payload version {payloadVersion!.Trim()}.");
+            if (greaterThan) detection.Operator = "GreaterEquals";
             detection.ExpectedValue = payloadVersion!.Trim();
             return detection;
         }

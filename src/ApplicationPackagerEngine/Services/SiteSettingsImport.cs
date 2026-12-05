@@ -131,6 +131,8 @@ public static class SiteSettingsImport
             "The ConfigMgr flag depends on the site."),
         new("apd.hygiene-options", "Site Hygiene options", GroupNames, true, false, ["SiteHygiene", "SiteHygieneLive"],
             "Areas, pause, thresholds. Not the findings or suppressions of the source site."),
+        new(DiscoverySourceId, "Discover inventory source", GroupNames, true, false, ["DiscoverySource"],
+            "Site database or administration service. Discover only."),
         new("apd.share-root", "Content share root (UNC)", GroupEnvironment, false, true, ["FileShareRoot"],
             "Differs by environment."),
         new("apd.wsus", "WSUS server settings", GroupEnvironment, false, true, ["Wsus"],
@@ -144,6 +146,7 @@ public static class SiteSettingsImport
     ];
 
     public const string GroupNames = "Names and options of the site";
+    internal const string DiscoverySourceId = "apd.discovery-source";
     public const string GroupEnvironment = "Values of one environment (off by default)";
 
     /// <summary>Scope manifest entries that describe the source site or are secrets. The import never copies them.</summary>

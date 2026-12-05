@@ -1,4 +1,5 @@
 using ApplicationPackagerEngine.Services;
+using ApplicationPackagerEngine.Services.Supersedence;
 using ApplicationPackagerUI.ViewModels.Pages;
 
 namespace ApplicationPackagerEngine.Tests;
@@ -51,7 +52,7 @@ public sealed class VersionCompareTests
     [InlineData("10.0", "9.9.9", 1)]
     [InlineData(" 1.2", "1.2", 0)]
     [InlineData("1.2 ", "1.3", -1)]
-    [InlineData("2147483648.0", "1.0", 0)]
+    [InlineData("2147483648.0", "1.0", 1)]
     [InlineData("1..2", "1.2", 0)]
     [InlineData("1.2.0", "1.2", 0)]
     [InlineData("1", "1.0.0.0", 0)]
@@ -73,6 +74,36 @@ public sealed class VersionCompareTests
     [InlineData("abc", "1.0", 0)]
     public void TwoFeedVersionsCompareStrictly(string a, string b, int expected) =>
         Assert.Equal(expected, VersionCompare.CompareStrict(a, b));
+
+    /// <summary>A date and time stamp as a version part is above Int32.MaxValue and is still a number.</summary>
+    [Theory]
+    [InlineData("1.0.20261204001", "1.0.20261205001", -1)]
+    [InlineData("1.0.20261204001", "1.0.20261204001", 0)]
+    [InlineData("1.0.20261204001", "1.0.5", 1)]
+    [InlineData("1.0.5", "1.0.20261204001", -1)]
+    [InlineData("1.0.2147483647", "1.0.2147483648", -1)]
+    [InlineData("1.0.99999999999999999999999", "1.0.100000000000000000000000", -1)]
+    [InlineData("1.0.20261204001-x64", "1.0.20261204002", -1)]
+    public void APartAboveInt32IsComparedByItsSize(string a, string b, int expected)
+    {
+        Assert.Equal(expected, VersionCompare.Compare(a, b));
+        Assert.Equal(expected, VersionCompare.CompareStrict(a, b));
+        Assert.Equal(expected, VersionCompare.Comparable(a)!.CompareTo(VersionCompare.Comparable(b)));
+        Assert.True(VersionCompare.IsVersion("1.0.20261204001"));
+    }
+
+    [Fact]
+    public void SupersedencePicksTheHighestOlderVersionWithAPartAboveInt32()
+    {
+        static LineApplication App(string id, string version) => new(id, $"Foo - {version}", version, false, []);
+
+        var result = SupersedenceLookup.Choose(
+            [App("small", "1.0.5"), App("older", "1.0.20261203001"), App("newer", "1.0.20261206001")],
+            "Foo - 1.0.20261205001", "1.0.20261205001");
+
+        Assert.Equal("older", result.Old!.CiId);
+        Assert.Contains(result.Notes, n => n.Contains("1.0.20261206001", StringComparison.Ordinal) && n.Contains("not older", StringComparison.Ordinal));
+    }
 
     [Theory]
     [InlineData("31", "31.0")]

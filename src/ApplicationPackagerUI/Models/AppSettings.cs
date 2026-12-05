@@ -124,6 +124,9 @@ public sealed class AppSettings
     /// </summary>
     public string[] DiscoveryEnabled { get; set; } = [];
 
+    /// <summary>Where Discover reads: "SqlDatabase" or "AdminService". Site Hygiene Live reads the site database whatever this says.</summary>
+    public string DiscoverySource { get; set; } = ApplicationPackagerEngine.Services.DiscoverySources.SqlDatabase;
+
     /// <summary>SQL Server instance of the ConfigMgr site database; empty uses the server of the site.</summary>
     public string DiscoverySqlServer { get; set; } = "";
 

@@ -26,15 +26,7 @@ public class MecmQueryService(SettingsService settingsService)
         if (-not (Get-Command -Name Get-CMApplication -ErrorAction SilentlyContinue)) {
             Write-Output 'ERROR:CM_CMDLETS_NOT_AVAILABLE'; exit 3
         }
-        function Test-SameProviderHost {
-            param([string]$Left, [string]$Right)
-            $a = $Left.Trim().TrimEnd('\').ToLowerInvariant()
-            $b = $Right.Trim().TrimEnd('\').ToLowerInvariant()
-            if ($a -eq $b) { return $true }
-            # A short name and the fully qualified name of the same host.
-            if ($a.Contains('.') -eq $b.Contains('.')) { return $false }
-            return (($a -split '\.')[0] -eq ($b -split '\.')[0])
-        }
+        """ + "\n" + SiteDriveCheck.SameProviderHostFunction + "\n" + """
         $provider = ([string]$ProviderMachineName).Trim()
         if ($provider) {
             try {
@@ -62,6 +54,15 @@ public class MecmQueryService(SettingsService settingsService)
         function Get-MecmNumberOrderKey {
             param([AllowEmptyString()][string]$Text)
             return [regex]::Replace([string]$Text, '\d+', [System.Text.RegularExpressions.MatchEvaluator] { param($m) $m.Value.PadLeft(20, '0') })
+        }
+        # The release details of a version without the architecture label, as words and numbers in number order:
+        # "2024.10-10" is after "2024.10-9", "3.15.2-x64" is "3.15.2", and "24.09.0.0" is "24.09".
+        function Get-MecmReleaseOrderKey {
+            param([AllowEmptyString()][string]$Text)
+            $plain = ([string]$Text).Trim() -replace '(?i)[-_ ]\(?(x86_64|x64|x86|amd64|arm64|64-bit|32-bit)\)?(?![A-Za-z0-9])', ''
+            $plain = $plain -replace '^([vV]?\d+(?:\.\d+){0,3}?)(?:\.0+)+(?![.\d])', '$1'
+            $plain = $plain.ToLowerInvariant() -replace '[^0-9a-z]+', ' '
+            return [regex]::Replace($plain, '\d+', [System.Text.RegularExpressions.MatchEvaluator] { param($m) $m.Value.TrimStart('0').PadLeft(20, '0') })
         }
         function Get-MecmTitleExtraWordCount {
             param([string]$CMName, [string]$Title)
@@ -131,7 +132,8 @@ public class MecmQueryService(SettingsService settingsService)
             Write-Output 'NOT_FOUND'; exit 0
         }
         # Best fit: the title with the fewest words after CMName that are not release details ("PowerShell 7-x64" before
-        # "PowerShell 7 (Devolutions)"); then the newest version; at the same version the application named exactly CMName.
+        # "PowerShell 7 (Devolutions)"); then the newest version and release, a pre-release last; at the same release the
+        # application named exactly CMName.
         # A version that an earlier release recorded in another form is ranked in the form the other applications show.
         $versions = [string[]]@($apps | ForEach-Object { [string]$_.SoftwareVersion })
         $scored = @($apps | ForEach-Object {
@@ -141,9 +143,11 @@ public class MecmQueryService(SettingsService settingsService)
                 [pscustomobject]@{ App = $_; Exact = [int]$exact
                     Extra = $(if ($exact) { 0 } else { Get-MecmTitleExtraWordCount -CMName $CMName -Title $title })
                     Ver = (ConvertTo-ComparableVersion $version)
+                    Release = [int]($version -notmatch '-(?!(x64|x86|amd64|arm64|bit)(?![A-Za-z]))[A-Za-z]| (alpha|beta|preview|rc)(?![A-Za-z])')
+                    ReleaseText = (Get-MecmReleaseOrderKey $version)
                     VerText = (Get-MecmNumberOrderKey $version); Title = (Get-MecmNumberOrderKey $title) }
             })
-        $chosen = ($scored | Sort-Object @{ Expression = 'Extra'; Descending = $false }, @{ Expression = 'Ver'; Descending = $true }, @{ Expression = 'Exact'; Descending = $true }, @{ Expression = 'VerText'; Descending = $true }, @{ Expression = 'Title'; Descending = $true } | Select-Object -First 1).App
+        $chosen = ($scored | Sort-Object @{ Expression = 'Extra'; Descending = $false }, @{ Expression = 'Ver'; Descending = $true }, @{ Expression = 'Release'; Descending = $true }, @{ Expression = 'ReleaseText'; Descending = $true }, @{ Expression = 'Exact'; Descending = $true }, @{ Expression = 'VerText'; Descending = $true }, @{ Expression = 'Title'; Descending = $true } | Select-Object -First 1).App
         $note = ''
         if ($tier -in 'prefix','arp' -or ($tier -eq 'name' -and [string]$chosen.LocalizedDisplayName -ne $CMName)) {
             $others = @($apps | Where-Object { [string]$_.LocalizedDisplayName -ne [string]$chosen.LocalizedDisplayName } | ForEach-Object { ([string]$_.LocalizedDisplayName) -replace '[|;]', ' ' })
