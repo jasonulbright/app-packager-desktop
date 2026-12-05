@@ -28,6 +28,7 @@
 - State that Windows can keep the App Installer user copies at uninstall.
 - Prefer a later release title over the exact title in Check ConfigMgr.
 - Keep the exact title over trailing zero fields or a spaced pre-release word.
+- Rank a fifth version number above a numeric release suffix.
 - Refuse a site code that is not three letters or digits in compliance scripts.
 - Stop a compliance catalog script when its site drive serves another site.
 - Remove a read-only earlier installer from an MSIX stage.

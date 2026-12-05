@@ -197,6 +197,21 @@ public sealed class ConfigMgrNameLookupTests : IDisposable
     public void ALongerSpellingOrAPreReleaseWordDoesNotOutrankTheExactTitle(string named, string titled, string chosen) =>
         Assert.Equal(chosen, Lookup("Audacity", ("Audacity", named), ($"Audacity - {titled.Split(' ')[0]}", titled)).Split('|')[2]);
 
+    /// <summary>All dotted numbers rank before the release text after them, whichever title comes first.</summary>
+    [Theory]
+    [InlineData("1.0.0.0.3", "1.0.0.0-2", "1.0.0.0.3")]
+    [InlineData("1.0.0.0-2", "1.0.0.0.3", "1.0.0.0.3")]
+    [InlineData("1.0.0.0.9", "1.0.0.0.10", "1.0.0.0.10")]
+    [InlineData("1.2.3.4", "1.2.3.4.0.1", "1.2.3.4.0.1")]
+    [InlineData("1.2.3.4.5", "1.2.3.4.5.0", "1.2.3.4.5")]
+    [InlineData("1.2.3.4.5.0", "1.2.3.4.5", "1.2.3.4.5.0")]
+    [InlineData("1.0.0.0.3-2", "1.0.0.0.3-10", "1.0.0.0.3-10")]
+    public void AFifthNumberRanksAboveAReleaseSuffix(string named, string titled, string chosen)
+    {
+        Assert.Equal(chosen, Lookup("Audacity", ("Audacity", named), ($"Audacity - {titled}", titled)).Split('|')[2]);
+        Assert.Equal(chosen, Lookup("Audacity", ($"Audacity - {titled}", titled), ("Audacity", named)).Split('|')[2]);
+    }
+
     [Theory]
     [InlineData("3.15.2", "3.15.2-x64")]
     [InlineData("3.15.2", "3.15.2 (64-bit)")]
