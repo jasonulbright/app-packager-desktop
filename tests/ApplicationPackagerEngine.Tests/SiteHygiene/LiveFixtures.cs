@@ -146,6 +146,9 @@ internal sealed class FakeSqlHost
     /// <summary>The login that the stand-in SQL Server saw, for a run with another account.</summary>
     public string Login { get; set; } = @"CONTOSO\reader";
 
+    /// <summary>The SID of that login, as SQL Server writes it.</summary>
+    public string LoginSid { get; set; } = "0x010500000000000515000000AAAAAAAABBBBBBBBCCCCCCCCE8030000";
+
     /// <summary>The standard input lines of the runs with another account.</summary>
     public List<string> Inputs { get; } = [];
 
@@ -161,7 +164,7 @@ internal sealed class FakeSqlHost
 
     private string Compose(string script) =>
         Prelude + "\r\n$global:FakeClients = " + ClientsSet + "\r\n$global:FakeInactive = " + InactiveSet + "\r\n$global:FakeOnOpen = " +
-        PowerShellLiteral.SingleQuoted(OnOpen) + "\r\n$global:FakeLogin = " + PowerShellLiteral.SingleQuoted(Login) + "\r\n" + script;
+        PowerShellLiteral.SingleQuoted(OnOpen) + "\r\n$global:FakeLogin = " + PowerShellLiteral.SingleQuoted(LoginSid + "|" + Login) + "\r\n" + script;
 
     /// <summary>The site definition read never answers; it ends only on its token.</summary>
     public bool SiteHangs { get; set; }
@@ -196,7 +199,7 @@ internal sealed class FakeSqlHost
                     $ps | Add-Member ScriptMethod Add { param($n, $t) $p = Microsoft.PowerShell.Utility\New-Object psobject -Property @{ Name = $n; Type = [string]$t; Value = $null }; $global:FakeParams.Add($p); return $p }
                     $cmd | Add-Member NoteProperty Parameters $ps
                     $cmd | Add-Member ScriptMethod ExecuteReader { [Console]::Out.WriteLine('#probe timeout ' + $this.CommandTimeout); foreach ($p in $global:FakeParams) { [Console]::Out.WriteLine('#probe param ' + $p.Name + ' ' + $p.Type + ' ' + $p.Value + ' ' + $p.Value.GetType().Name) }; [Console]::Out.WriteLine('#probe text ' + $this.CommandText.Length); return (New-FakeReader -Sets @(,$global:FakeClients + ,$global:FakeInactive)) }
-                    $cmd | Add-Member ScriptMethod ExecuteScalar { [Console]::Out.WriteLine('#probe scalar ' + $this.CommandText); if ($this.CommandText -eq 'SELECT ORIGINAL_LOGIN()') { return $global:FakeLogin }; return 4 }
+                    $cmd | Add-Member ScriptMethod ExecuteScalar { [Console]::Out.WriteLine('#probe scalar ' + $this.CommandText); if ($this.CommandText -like 'SELECT *SUSER_SID()*SUSER_SNAME()*') { return $global:FakeLogin }; return 4 }
                     $cmd | Add-Member ScriptMethod Dispose { }
                     return $cmd
                 }

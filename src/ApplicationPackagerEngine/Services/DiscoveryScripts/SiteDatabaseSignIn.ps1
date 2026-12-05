@@ -130,20 +130,34 @@ function Test-SiteSignInSameAccount {
     catch { return $false }
 }
 
+function ConvertTo-SiteSignInSidText {
+    # The SID as SQL Server writes a binary value with style 1.
+    param([string]$Sid)
+    $value = [System.Security.Principal.SecurityIdentifier]::new($Sid)
+    $bytes = [byte[]]::new($value.BinaryLength)
+    $value.GetBinaryForm($bytes, 0)
+    return '0x' + [System.BitConverter]::ToString($bytes).Replace('-', '')
+}
+
 function Confirm-SiteSignInLogin {
-    # Writes the login that SQL Server saw. Windows does not check a new-credentials sign-in, and it uses
-    # those credentials only for network connections: a local connection keeps the signed-in account.
-    # That is a failure, not a quiet use of the signed-in account.
+    # Writes the account that SQL Server authorizes. Windows does not check a new-credentials sign-in, and
+    # it uses those credentials only for network authentication. A connection that SQL Server authenticates
+    # with the signed-in account is a failure, not a quiet use of that account. The security context
+    # (SUSER_SID, SUSER_SNAME) decides this: on such a connection ORIGINAL_LOGIN() can show the typed name.
     param($Connection)
     $command = $Connection.CreateCommand()
     try {
-        $command.CommandText = 'SELECT ORIGINAL_LOGIN()'
+        $command.CommandText = "SELECT ISNULL(CONVERT(nvarchar(200), SUSER_SID(), 1), N'') + N'|' + ISNULL(SUSER_SNAME(), N'')"
         $command.CommandTimeout = 30
-        $login = [string]$command.ExecuteScalar()
+        $answer = [string]$command.ExecuteScalar()
     }
     finally { $command.Dispose() }
+    $split = $answer.IndexOf('|')
+    $sid = $answer.Substring(0, [Math]::Max(0, $split))
+    $login = $answer.Substring($split + 1)
     if ($SiteSignInAccount -eq 'Windows' -and
-        [string]::Equals($login, $script:SiteSignInOwnName, [System.StringComparison]::OrdinalIgnoreCase) -and
+        ([string]::Equals($sid, (ConvertTo-SiteSignInSidText $script:SiteSignInOwnSid), [System.StringComparison]::OrdinalIgnoreCase) -or
+            [string]::Equals($login, $script:SiteSignInOwnName, [System.StringComparison]::OrdinalIgnoreCase)) -and
         -not (Test-SiteSignInSameAccount -Name $SiteSignInUser -OwnName $script:SiteSignInOwnName -OwnSid $script:SiteSignInOwnSid)) {
         Stop-SiteSignIn -Reason 'sameLogin' -Login $login
     }

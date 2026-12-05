@@ -88,7 +88,7 @@ The **Discovery SQL Server** box takes `name`, `name,port` or `name\instance`. T
 - Only the connection to SQL Server uses this account. Files, the SMS Provider and the ConfigMgr console steps use the signed-in account.
 - When **Discovery SQL Server** or **Discovery database** is empty, the app reads the name from the SMS Provider with the signed-in account. If that account has no ConfigMgr rights, fill both boxes.
 - SQL Server checks the password. A wrong password counts toward the account lockout of the domain, also at each automatic refresh of Site Hygiene Live. Select **Test connection** after a change.
-- Windows uses these credentials for network connections only. If SQL Server sees the signed-in account instead, the app stops and reads nothing.
+- Windows uses these credentials for network connections only. After the connection opens, the app asks SQL Server which account it authorizes. If that is the signed-in account, the app stops and reads nothing.
 - Windows PowerShell must be able to compile code (`Add-Type`). Application control that blocks this stops the sign-in.
 - The sign-in uses [LogonUser](https://learn.microsoft.com/windows/win32/api/winbase/nf-winbase-logonuserw) with new credentials, inside the Windows PowerShell process that reads the database.
 

@@ -129,7 +129,7 @@ public sealed class SiteDatabaseSignIn : IEquatable<SiteDatabaseSignIn>
         {
             "read" => $"The script did not receive the password of {Description}. Nothing was read.",
             "logon" => $"Windows did not accept the sign-in of {Description} (Windows error {code.ToString(CultureInfo.InvariantCulture)}{(detail.Length > 0 ? ": " + detail : "")}). Check the user name and the password in {DiscoveryService.SettingsLocation}.",
-            "sameLogin" => $"SQL Server {server} saw the account {Read("login")}, not {Description}. Windows uses the credentials of another account for network connections only, and SQL Server saw the signed-in account. Nothing was read. Check the SQL Server name, use a SQL Server login, or run the app as that account.",
+            "sameLogin" => $"SQL Server {server} saw the account {Read("login")}, not {Description}. Windows did not use that account for this connection, and SQL Server saw the signed-in account. Nothing was read. Check the user name, the password and the SQL Server name, use a SQL Server login, or run the app as that account.",
             _ => $"The sign-in of {Description} could not be prepared{(detail.Length > 0 ? ": " + detail : "")}. Check that application control allows Windows PowerShell to compile code."
         };
     }

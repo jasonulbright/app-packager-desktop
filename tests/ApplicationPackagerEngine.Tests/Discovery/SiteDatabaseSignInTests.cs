@@ -117,10 +117,21 @@ public sealed class SiteDatabaseSignInTests
         AssertNoPassword(sql.Scripts.Concat(sql.Outputs).Append(message));
     }
 
-    [Fact]
-    public async Task AServerThatSawTheSignedInAccountIsAFailure()
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task AServerThatAuthorizesTheSignedInAccountIsAFailure(bool ownName, bool ownSid)
     {
-        var sql = new FakeSqlHost { Login = WindowsIdentity.GetCurrent().Name };
+        var own = WindowsIdentity.GetCurrent();
+        var sql = new FakeSqlHost();
+        if (ownName) sql.Login = own.Name;
+        if (ownSid)
+        {
+            var bytes = new byte[own.User!.BinaryLength];
+            own.User.GetBinaryForm(bytes, 0);
+            sql.LoginSid = "0x" + Convert.ToHexString(bytes);
+        }
 
         var snapshot = await Service(sql).RefreshAsync(Live(Windows()), SqlViews, new Progress<string>(), CancellationToken.None);
 
@@ -128,7 +139,7 @@ public sealed class SiteDatabaseSignInTests
         {
             Assert.True(view.Failed);
             Assert.Empty(view.Rows);
-            Assert.Contains("saw the account " + WindowsIdentity.GetCurrent().Name, view.Message);
+            Assert.Contains("saw the account " + sql.Login + ", not the Windows account", view.Message);
             Assert.Contains("Nothing was read.", view.Message);
         });
         Assert.DoesNotContain("#probe text", Assert.Single(sql.Outputs));
