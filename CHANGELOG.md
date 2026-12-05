@@ -1,10 +1,10 @@
 # Changelog
 
-## [Unreleased]
+## [2026.1205.71] - 2026-12-05
 
 ### Added
 
-- Add the setting Discovery source for each site: the site database over SQL (default) or the ConfigMgr administration service.
+- Add the setting Discovery source for each site: the site database over SQL (default) or the ConfigMgr administration service (thanks yakk0).
 - Read Discover application names and versions through the administration service with the signed-in Windows account and a trusted certificate. The result covers only what the role of the account can read. Site Hygiene Live still needs SQL.
 - Require the site code for the administration service, and check that the SMS Provider serves that site before the inventory is read.
 - Copy the Discovery source with Import settings from another site and with site files. A site file holds it only for the administration service.
