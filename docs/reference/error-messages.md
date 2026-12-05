@@ -134,7 +134,10 @@ See [Discover unmanaged software](../core/discover-unmanaged-software.md).
 | SQL Server on <s> denied the Windows login. The account needs the db_datareader role on <db>. | The SQL login was denied. | Do as the message says. |
 | Windows authentication to SQL Server <s> failed. Run the app as a domain account on a domain-joined computer, and check the SQL Server service principal name. | Windows authentication failed. | Do as the message says. |
 | Cannot reach SQL Server <s>. Check the server name, the network path and the SQL Server firewall port. | No connection. | Do as the message says. |
-| The SMS Provider host is not known. Enter the FQDN of the SMS Provider in SMS Provider host in Settings, ConfigMgr. | Administration service source: no provider. | Do as the message says. |
+| A site code is required for the administration service. Set the site code in Settings, ConfigMgr. | Administration service source: no site code. | Do as the message says. |
+| The SMS Provider host of site <site> is not known. Enter the FQDN of the SMS Provider in SMS Provider host in Settings, ConfigMgr. | Administration service source: no provider. | Do as the message says. |
+| The SMS Provider <host> serves site <site>, but the site code in the settings is <site>. The scan has no result. Correct the SMS Provider host or the site code in Settings, ConfigMgr. | The provider belongs to another site. | Do as the message says. |
+| The administration service on <host> did not name its site (<address>, class SMS_Identification). The scan has no result. <check> | The answer holds no site code. | Do as the message says. |
 | The administration service on <host> gave no HTTP answer for <class> (<address>). <cause> | No connection, or a certificate problem. | The cause says what to check. |
 | The administration service on <host> answered HTTP <status> for <class> (<address>). <check> | The service refused or failed the request. | Do as the message says. |
 | A part of the class <class> cannot be read, also in the smallest range. The scan has no result. <failure> | Every range size failed. | Check the files AdminService.log and SMSProv.log of the SMS Provider. |

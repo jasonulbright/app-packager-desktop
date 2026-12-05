@@ -75,17 +75,17 @@ public sealed class DiscoveryRunner
         !UsesAdminService(settings) && !string.IsNullOrWhiteSpace(settings.DiscoverySqlServer) && !string.IsNullOrWhiteSpace(settings.DiscoverySqlDatabase);
 
     /// <summary>
-    /// Discover needs no console: ConfigMgr in use, and a site code, or for the site database both SQL overrides, or for the
-    /// administration service the SMS Provider host.
+    /// Discover needs no console: ConfigMgr in use, and a site code, or for the site database both SQL overrides. The
+    /// administration service needs the site code: the scan checks that the SMS Provider serves that site.
     /// </summary>
     public static (bool Enabled, string ToolTip) Availability(AppSettings settings)
     {
         var configMgr = settings.Systems?.ConfigMgr ?? true;
         var adminService = UsesAdminService(settings);
-        var direct = adminService ? !string.IsNullOrWhiteSpace(settings.ProviderMachine) : HasSqlOverrides(settings);
+        var direct = HasSqlOverrides(settings);
         var reason = !configMgr ? "ConfigMgr is " + PublishActionState.NotInUse
             : !string.IsNullOrWhiteSpace(settings.SiteCode) || direct ? ""
-            : adminService ? "Set the SMS Provider host, or the site code, in Settings, ConfigMgr."
+            : adminService ? "Set the site code in Settings, ConfigMgr."
             : "Set the site code, or the SQL server and database, in Settings, ConfigMgr.";
         return reason.Length == 0
             ? (true, "Find catalog apps that hardware inventory shows installed on devices")
@@ -95,16 +95,16 @@ public sealed class DiscoveryRunner
     /// <summary>
     /// The SMS Provider for the site lookup, first match wins: the stored preference, the
     /// suite launcher's provider that Check ConfigMgr also takes, the root of the CMSite drive
-    /// named for the site code, the root of the first CMSite drive. Empty when none applies.
+    /// named for the site code, and with <paramref name="anyDrive"/> the root of the first CMSite drive. Empty when none applies.
     /// </summary>
-    public static string ResolveProviderName(string? preference, string? launcherProvider, string? siteCode, IReadOnlyList<CmSiteDrive> drives)
+    public static string ResolveProviderName(string? preference, string? launcherProvider, string? siteCode, IReadOnlyList<CmSiteDrive> drives, bool anyDrive = true)
     {
         if (!string.IsNullOrWhiteSpace(preference)) return preference.Trim();
         if (!string.IsNullOrWhiteSpace(launcherProvider)) return launcherProvider.Trim();
         var usable = drives.Where(d => !string.IsNullOrWhiteSpace(d.Root)).ToList();
         var site = siteCode?.Trim() ?? "";
         var drive = usable.FirstOrDefault(d => site.Length > 0 && string.Equals(d.Name?.Trim(), site, StringComparison.OrdinalIgnoreCase))
-                    ?? usable.FirstOrDefault();
+                    ?? (anyDrive ? usable.FirstOrDefault() : null);
         return drive?.Root.Trim().TrimEnd('\\') ?? "";
     }
 
@@ -120,7 +120,8 @@ public sealed class DiscoveryRunner
         IReadOnlyList<CmSiteDrive> drives;
         try { drives = await _drives(ct); }
         catch (Exception ex) when (ex is not OperationCanceledException) { drives = []; }
-        return ResolveProviderName(null, null, settings.SiteCode, drives);
+        // The administration service reads the inventory from the provider itself: the drive of another site is not a fallback.
+        return ResolveProviderName(null, null, settings.SiteCode, drives, anyDrive: !UsesAdminService(settings));
     }
 
     /// <summary>
@@ -133,6 +134,7 @@ public sealed class DiscoveryRunner
         using var limit = new CancellationTokenSource(TimeLimit);
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, limit.Token);
         var adminService = false;
+        var provider = "";
         try
         {
             var settings = _load();
@@ -141,7 +143,7 @@ public sealed class DiscoveryRunner
             if (!enabled) return new DiscoveryScanOutcome(null, toolTip[LogPrefix.Length..]);
 
             var packagers = await _packagers(linked.Token);
-            var provider = await ResolveProviderNameAsync(settings, linked.Token);
+            provider = await ResolveProviderNameAsync(settings, linked.Token);
             var request = new DiscoveryRequest(
                 settings.SiteCode?.Trim() ?? "",
                 provider,
@@ -169,7 +171,9 @@ public sealed class DiscoveryRunner
         }
         catch (OperationCanceledException) when (limit.IsCancellationRequested)
         {
-            return new DiscoveryScanOutcome(null, $"the query did not finish within {TimeLimit.TotalSeconds:0} seconds and was stopped.");
+            // This limit ends before the one of the service, so the advice of the service is added here.
+            var advice = adminService ? DiscoveryService.AdminServiceTimeAdvice(provider) : "";
+            return new DiscoveryScanOutcome(null, $"the query did not finish within {TimeLimit.TotalSeconds:0} seconds and was stopped.{advice}");
         }
         catch (DiscoveryException ex)
         {

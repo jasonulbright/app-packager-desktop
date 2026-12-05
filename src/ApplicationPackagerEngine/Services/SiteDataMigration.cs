@@ -95,7 +95,7 @@ public static class SiteDataMigration
     /// <summary>Scope manifest ids that the migration copies, by group. Tests check them against scope-manifest.json.</summary>
     public static readonly IReadOnlyDictionary<string, string[]> SiteGroups = new Dictionary<string, string[]>
     {
-        ["settings"] = ["apd.site-code", "apd.provider", "apd.sql-server", "apd.sql-database", "apd.share-root", "apd.content-distribution",
+        ["settings"] = ["apd.site-code", "apd.provider", "apd.discovery-source", "apd.sql-server", "apd.sql-database", "apd.share-root", "apd.content-distribution",
             "apd.distribution-overrides", "apd.destinations", "apd.wsus", "apd.hygiene-options", "apd.monitor-config"],
         ["app-state"] = ["apd.app-state-current", "apd.app-state-published"],
         ["check-cm-result"] = ["apd.check-cm-result"],

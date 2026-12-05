@@ -58,7 +58,7 @@ When you manage more than one site, you can copy the site-scoped settings of one
 
 | Kind | Settings | Ticked at first |
 |---|---|---|
-| Site option | Content distribution (DP group and test collection names), distribution overrides of single applications, the One Click destination flags, and the Site Hygiene options | Yes |
+| Site option | Content distribution (DP group and test collection names), distribution overrides of single applications, the One Click destination flags, the Site Hygiene options, and the Discover inventory source | Yes |
 | Environment value | Content share root (UNC), WSUS server settings, Discovery SQL Server, Discovery SQL database, and the SMS Provider (server FQDN) | No |
 
 An environment value belongs to one environment and usually differs between sites. It is copied only when you tick it. The names of a DP group or a collection are copied as text. The next connect shows each name that the active site does not have, and the app clears nothing.
@@ -93,7 +93,7 @@ The **Site code** box of **Settings** is also a switch. When you enter another c
 
 | Per site | Global |
 |---|---|
-| Site code, SMS Provider, Discovery SQL Server and database, Content share root (UNC) | Theme, window size, sidebar, page filters |
+| Site code, SMS Provider, Discovery source, Discovery SQL Server and database, Content share root (UNC) | Theme, window size, sidebar, page filters |
 | Content distribution (DP group, test collection) and the per-application overrides | Packaging options and the per-application settings (installer values, conditions, command overrides, hidden applications) |
 | The destination flags of One Click | One Click tracked applications, cadence and action |
 | WSUS server and the Site Hygiene options | The Intune tenant and client ID |
@@ -133,7 +133,7 @@ A site file carries the settings of one site from one computer to another. It is
 2. Select the footer, then **Export site file...**.
 3. Choose where to save the file. The name proposes the site code and the date, for example `site-AB1-20261123.zip`.
 
-The file holds the same settings that **Import settings from another site** offers: the content distribution names, the distribution overrides, the One Click destination flags, the Site Hygiene options, and the environment values (content share root, WSUS server, Discovery SQL Server and database, SMS Provider). The environment values are in the file and are not ticked when you import.
+The file holds the same settings that **Import settings from another site** offers: the content distribution names, the distribution overrides, the One Click destination flags, the Site Hygiene options, the Discover inventory source, and the environment values (content share root, WSUS server, Discovery SQL Server and database, SMS Provider). The environment values are in the file and are not ticked when you import. A file holds the Discover inventory source only when it is the administration service. Versions of the app that do not have this setting refuse such a file.
 
 The file never holds a secret. The export is a list of allowed settings, not a list of excluded ones: a setting that the list does not name cannot enter the file. This includes the GitHub token, the Intune client secret, the NVD API key, the feed credentials, and every result, version, history, ring plan and audit record of the site. A value whose name looks like a secret is dropped even inside an allowed setting.
 

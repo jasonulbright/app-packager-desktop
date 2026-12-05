@@ -37,7 +37,9 @@ The database views bypass the role-based access of ConfigMgr. The scan reads the
 
 For the source **Administration service (SMS Provider, HTTPS)**:
 
-- The SMS Provider in **SMS Provider host**, as the FQDN that its certificate carries. An empty box uses the CMSite drive of the site code, as for the site lookup.
+- The **Site code** of the site.
+- The SMS Provider in **SMS Provider host**, as the FQDN that its certificate carries. With an empty box, the app uses the provider that the suite launcher names, or the CMSite drive that has the name of the site code. It does not use the drive of another site.
+- The SMS Provider must serve the site of **Site code**. The app checks this before it reads the inventory.
 - The account that runs the app must be an administrative user of ConfigMgr that can read applications and inventory. The app signs in with this Windows account. It has no field for other credentials.
 - HTTPS port 443 to the SMS Provider.
 - This computer must trust the certificate of the administration service, and the name in **SMS Provider host** must be in the certificate. The site uses its self-signed certificate unless you bind a certificate of your PKI. The app has no option to accept a certificate that this computer does not trust.
@@ -66,7 +68,7 @@ With both optional boxes empty, Discover reads the SQL Server name and the datab
 
 ![The ConfigMgr page of Settings with the Discovery fields](../images/core-discover-settings.png)
 
-The **Discovery SQL Server** box takes `name`, `name,port` or `name\instance`. To show **Encrypt the connection**, **Trust server certificate** and **Test connection**, right-click the group and select **Discovery connection options**. They also show after a scan or a test, and while one of the two check boxes is selected. **Encrypt the connection** asks SQL Server for an encrypted connection. **Trust server certificate** accepts a certificate that this computer does not trust (self-signed, or issued by an unknown authority); it is the same option as in Site Hygiene, Live, and it is stored for the site. **Test connection** connects with the values on the page, makes a small test read and shows the result or the error under the buttons. With the site database, it reads one row of the inventory views. With the administration service, it reads one application and at most one row of each of the two inventory classes. **Encrypt the connection** and **Trust server certificate** apply to SQL only. With the administration service selected, **Test connection** shows without the right-click. When the **Discovery database** box is empty, Discover reads the database name from the site definition, and uses `CM_<site code>` when the definition has none.
+The **Discovery SQL Server** box takes `name`, `name,port` or `name\instance`. To show **Encrypt the connection**, **Trust server certificate** and **Test connection**, right-click the group and select **Discovery connection options**. They also show after a scan or a test, and while one of the two check boxes is selected. **Encrypt the connection** asks SQL Server for an encrypted connection. **Trust server certificate** accepts a certificate that this computer does not trust (self-signed, or issued by an unknown authority); it is the same option as in Site Hygiene, Live, and it is stored for the site. **Test connection** connects with the values on the page, makes a small test read and shows the result or the error under the buttons. With the site database, it reads one row of the inventory views. With the administration service, it reads the site code of the SMS Provider, one application, and at most one row of each of the two inventory classes for one resource. **Encrypt the connection** and **Trust server certificate** apply to SQL only. With the administration service selected, **Test connection** shows without the right-click. When the **Discovery database** box is empty, Discover reads the database name from the site definition, and uses `CM_<site code>` when the definition has none.
 
 ### Find the applications
 
@@ -128,10 +130,10 @@ The SMS Provider for the site lookup comes from these places, in this order: **S
 
 ## How the administration service is read
 
-- The app sends GET requests to `https://<SMS Provider host>/AdminService/wmi/`. It reads three classes: `SMS_ApplicationLatest` (the property `LocalizedDisplayName`, applications that are not expired), `SMS_G_System_ADD_REMOVE_PROGRAMS` and `SMS_G_System_ADD_REMOVE_PROGRAMS_64` (the properties `DisplayName` and `Version`).
+- The app sends GET requests to `https://<SMS Provider host>/AdminService/wmi/`. First it reads the property `ThisSiteCode` of the class `SMS_Identification`. When the SMS Provider serves another site than **Site code**, the scan ends with an error and reads no inventory. Then it reads three classes: `SMS_ApplicationLatest` (the property `LocalizedDisplayName`, applications that are not expired), `SMS_G_System_ADD_REMOVE_PROGRAMS` and `SMS_G_System_ADD_REMOVE_PROGRAMS_64` (the properties `DisplayName` and `Version`).
 - Every query names the properties in `$select`. No query selects `ResourceID` or another client property.
 - The SMS Provider can fail on a very large read. The app therefore reads the inventory in ranges. `ResourceID` shows only in the range condition of `$filter`. The app does not read the largest ID of the site.
-- When a range fails (HTTP 408 or 5xx, no answer in 30 seconds, or an answer larger than 64 MB), the app halves the range and reads again. When the smallest range also fails, the scan ends with an error. A scan never gives a partial result.
+- When a range fails (HTTP 408 or 5xx, no answer in 30 seconds, a connection that ends before the complete answer arrives, or an answer larger than 64 MB), the app halves the range and reads again. When the smallest range also fails, the scan ends with an error. A scan never gives a partial result.
 - The site database and the administration service give the same candidates for the same inventory and the same rights. The match rules are the same.
 
 The administration service is described in [What is the administration service in Configuration Manager?](https://learn.microsoft.com/intune/configmgr/develop/adminservice/overview).
@@ -153,7 +155,7 @@ A failure message names what was tried and what failed. A database error ends wi
 
 | Message | Cause | Fix |
 |---|---|---|
-| The button is disabled. The tooltip reads `ConfigMgr is not in use...`, `Set the site code, or the SQL server and database, in Settings, ConfigMgr.` or `Set the SMS Provider host, or the site code, in Settings, ConfigMgr.` | ConfigMgr is not in use, or the site code and the boxes of the source are empty. | Fix the setting that the tooltip names. |
+| The button is disabled. The tooltip reads `ConfigMgr is not in use...`, `Set the site code, or the SQL server and database, in Settings, ConfigMgr.` or `Set the site code in Settings, ConfigMgr.` | ConfigMgr is not in use, or a required setting of the source is empty. | Fix the setting that the tooltip names. |
 | `A site code or SQL overrides are required...` | No site code and no SQL override. | Enter a site code, or both SQL boxes. |
 | `The site code <x> is not three letters or digits...` | The site code is not three characters. | Correct the **Site code**. |
 | `The SQL Server for site <x> is not known (<reason>). Enter the SQL Server name in Settings, ConfigMgr.` | The provider did not return the site definition, or no provider is set. | Enter **Discovery SQL Server** and **Discovery database**. |
@@ -167,9 +169,12 @@ A failure message names what was tried and what failed. A database error ends wi
 | `Database <db> does not exist on SQL Server <s>, or the Windows login cannot open it. Check the database name.` | Wrong database name or no access. | Correct **Discovery database**. |
 | `The Windows login cannot read the inventory views in <db> on <s>...` | The account cannot read the views. | Give the account `db_datareader` on the database. |
 | `SQL Server <s> did not answer within <N> seconds.` | The query timed out. | Check the load of the SQL Server. Run Discover again. |
-| `The scan stopped after <N> seconds.` or `the query did not finish within 600 seconds and was stopped.` | The scan reached its time limit. | Run Discover again. |
+| `The scan stopped after <N> seconds.` or `the query did not finish within 600 seconds and was stopped.` | The scan reached its time limit. With the administration service, the message also names the host. | Run Discover again. With the administration service, check `AdminService.log` and `SMSProv.log` on the SMS Provider. |
 | `No inventory data: the site database has no Add or Remove Programs rows...` | Hardware inventory does not collect Add/Remove Programs. | Enable the Add/Remove Programs classes in hardware inventory. |
-| `The SMS Provider host is not known. Enter the FQDN of the SMS Provider...` | Administration service: no provider is set and no CMSite drive gives one. | Enter **SMS Provider host**. |
+| `A site code is required for the administration service...` | Administration service: no site code. | Enter **Site code**. |
+| `The SMS Provider host of site <x> is not known. Enter the FQDN of the SMS Provider...` | Administration service: no provider is set and no CMSite drive of the site gives one. | Enter **SMS Provider host**. |
+| `The SMS Provider <host> serves site <x>, but the site code in the settings is <y>. The scan has no result...` | The provider belongs to another site. | Correct **SMS Provider host** or **Site code**. |
+| `The administration service on <host> did not name its site...` | The answer holds no site code. | Check that the host is the SMS Provider of the site, and the account. |
 | `The administration service on <host> gave no HTTP answer for <class> (<address>). <cause>` | No connection, or the certificate is not trusted or has another name. | Do as the cause says. Check the name, port 443 and the certificate. |
 | `The administration service on <host> answered HTTP 401 for <class>...` | The Windows account was not accepted. | Run the app as a domain account on a domain-joined computer. Use the FQDN of the SMS Provider. |
 | `The administration service on <host> answered HTTP 403 for <class>...` | The account is not allowed to read. | Give the account a ConfigMgr security role that reads applications and inventory. |

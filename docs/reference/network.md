@@ -42,7 +42,7 @@ The CVE requests use https. No other process than the window or `AppPackagerBuil
 | The SMS Provider (DCOM and WinRM, through the ConfigMgr console module) | All ConfigMgr reads and writes | User | `SiteCode`, `ProviderMachine` |
 | The SMS Provider, `https://<provider>/AdminService/...` | CMPivot (Pivots and Scripts) | User | `ProviderMachine` (a host name without `https://` or a path) |
 | The SMS Provider, CIM over DCOM then WinRM | Discover with the site database: reads the site definition to find the SQL Server name | User | `SiteCode`, `ProviderMachine` |
-| The SMS Provider, `https://<provider>/AdminService/wmi/...` (GET only, Windows authentication, no proxy) | Discover with the administration service | User | `DiscoverySource`, `ProviderMachine` |
+| The SMS Provider, `https://<provider>/AdminService/wmi/...` (GET only, Windows authentication, no proxy) | Discover with the administration service | User | `DiscoverySource`, `SiteCode`, `ProviderMachine` |
 | The SQL Server of the site database (Windows authentication, read only) | Discover inventory with the site database. Site Hygiene Live Client Health and Inactive Devices. The `Test SQL` button. | User. Background for the Live auto-refresh. | `DiscoverySqlServer`, `DiscoverySqlDatabase`, `SiteHygieneLive.TrustSqlCertificate`, `SiteHygieneLive.RefreshMinutes` |
 | The WSUS server, port 8530 or 8531 (administration API), and its shares `UpdateServicesPackages` and `WSUSContent` | Publish, approve, decline, expire, remove, import | User | `Wsus.ServerName`, `Wsus.PortNumber`, `Wsus.UseSsl` |
 | File servers named by content source paths | The content source probe (Site Hygiene check APP-04). Off by default. At most 200 paths. | User | `SiteHygiene.ProbeContentSources` |

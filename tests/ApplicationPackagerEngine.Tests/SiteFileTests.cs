@@ -127,6 +127,37 @@ public sealed class SiteFileTests : IDisposable
         Assert.Equal(before, Directory.EnumerateFileSystemEntries(_root, "*", SearchOption.AllDirectories).Count());
     }
 
+    // ---- the Discover source: carried only for the administration service ----
+
+    [Theory]
+    [InlineData("""{ "SiteCode": "AB1", "SiteHygiene": { "PauseDays": 3 }, "DiscoverySource": "SqlDatabase" }""")]
+    [InlineData("""{ "SiteCode": "AB1", "SiteHygiene": { "PauseDays": 3 } }""")]
+    public void AFileOfASiteWithTheDefaultDiscoverSourceHoldsNoKeyAndNoScopeRowOfIt(string settings)
+    {
+        Write("AB1", settings);
+        var path = Export();
+        var all = string.Join("\n", EntriesOf(path).Values.Select(v => Encoding.UTF8.GetString(v)));
+        Assert.DoesNotContain("DiscoverySource", all);
+        Assert.DoesNotContain("apd.discovery-source", all);
+        Assert.True(SiteFile.Read(path).Ok);
+    }
+
+    [Fact]
+    public void TheAdministrationServiceAsDiscoverSourceTravelsWithTheSiteFile()
+    {
+        Write("AB1", """{ "SiteCode": "AB1", "DiscoverySource": "AdminService" }""");
+        var path = Export();
+        var entries = EntriesOf(path);
+        Assert.Contains("apd.discovery-source", Encoding.UTF8.GetString(entries["scope.json"]));
+        var read = SiteFile.Read(path);
+        Assert.True(read.Ok, read.Reason);
+        Assert.Equal(["apd.discovery-source"], read.Content!.ItemIds);
+
+        var run = SiteSettingsImport.Run(SiteFile.ImportRequest(read.Content, "AB1~2", null, null, _root, () => Now));
+        Assert.Equal(SiteImportReport.Done, run.Outcome);
+        Assert.Equal("AdminService", SiteSettingsSplit.ReadObject(Path.Combine(Folder("AB1~2"), "settings.json"))!["DiscoverySource"]!.GetValue<string>());
+    }
+
     // ---- export: allowlist ----
 
     [Fact]

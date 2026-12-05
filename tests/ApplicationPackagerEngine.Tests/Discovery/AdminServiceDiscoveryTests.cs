@@ -15,6 +15,9 @@ public partial class AdminServiceDiscoveryTests
 {
     private const string Host = "cm01.contoso.com";
     private const long First = 16_777_216;
+    private const string SiteRead = "wmi/SMS_Identification?$select=ThisSiteCode";
+
+    private static AdminServiceInventoryReader Reader(IAdminServiceClient client) => new(client, "MCM");
 
     private sealed record Title(long Id, string Name, string? Version, string Arch);
 
@@ -31,6 +34,8 @@ public partial class AdminServiceDiscoveryTests
         /// <summary>A range that holds this ID always fails.</summary>
         public long? Broken { get; set; }
         public Func<string, AdminServiceResponse?>? Override { get; set; }
+        /// <summary>The site that the SMS Provider serves; null answers with no instance.</summary>
+        public string? ServedSite { get; set; } = "MCM";
         public List<(string Class, long From, long Below)> Answered { get; } = [];
         public bool Disposed { get; private set; }
 
@@ -45,6 +50,8 @@ public partial class AdminServiceDiscoveryTests
             var query = Uri.UnescapeDataString(relative);
             Queries.Add(query);
             if (Override?.Invoke(query) is { } fixedAnswer) return Task.FromResult(fixedAnswer);
+            if (query == SiteRead)
+                return Task.FromResult(Body(ServedSite is { } site ? [new Dictionary<string, object?> { ["ThisSiteCode"] = site }] : []));
             if (query.StartsWith("wmi/SMS_ApplicationLatest?", StringComparison.Ordinal))
                 return Task.FromResult(Body(Applications.Select(a => new Dictionary<string, object?> { ["LocalizedDisplayName"] = a })));
 
@@ -130,7 +137,7 @@ public partial class AdminServiceDiscoveryTests
     [Fact]
     public async Task TheSnapshotHoldsEachTitleOnceWithTheViewAsArchitecture()
     {
-        var snapshot = await new AdminServiceInventoryReader(Fake()).ReadAsync(CancellationToken.None);
+        var snapshot = await Reader(Fake()).ReadAsync(CancellationToken.None);
         Assert.Equal(
             Lab.Select(t => new InventoryRow(t.Name, t.Version ?? "", t.Arch)).Distinct().OrderBy(r => r.ToString(), StringComparer.Ordinal),
             snapshot.Rows.OrderBy(r => r.ToString(), StringComparer.Ordinal));
@@ -142,14 +149,14 @@ public partial class AdminServiceDiscoveryTests
     {
         var fake = Fake(Many(30_000));
         fake.RowLimit = 5_000;
-        await new AdminServiceInventoryReader(fake).ReadAsync(CancellationToken.None);
-        await new AdminServiceInventoryReader(fake).TestAsync(CancellationToken.None);
+        await Reader(fake).ReadAsync(CancellationToken.None);
+        await Reader(fake).TestAsync(CancellationToken.None);
 
         Assert.NotEmpty(fake.Queries);
         foreach (var query in fake.Queries)
         {
             var select = Regex.Match(query, @"\$select=([^&]*)").Groups[1].Value;
-            Assert.Equal(query.Contains("SMS_ApplicationLatest", StringComparison.Ordinal) ? "LocalizedDisplayName" : "DisplayName,Version", select);
+            Assert.Equal(query == SiteRead ? "ThisSiteCode" : query.Contains("SMS_ApplicationLatest", StringComparison.Ordinal) ? "LocalizedDisplayName" : "DisplayName,Version", select);
             var withoutFilter = Regex.Replace(query, @"\$filter=[^&]*", "");
             Assert.DoesNotContain("ResourceID", withoutFilter, StringComparison.OrdinalIgnoreCase);
             Assert.DoesNotContain("$count", query);
@@ -157,7 +164,8 @@ public partial class AdminServiceDiscoveryTests
             Assert.DoesNotContain("$orderby", query);
             Assert.DoesNotContain("SMS_R_System", query);
         }
-        Assert.Equal("wmi/SMS_ApplicationLatest?$select=LocalizedDisplayName&$filter=IsExpired eq false", fake.Queries[0]);
+        Assert.Equal(SiteRead, fake.Queries[0]);
+        Assert.Equal("wmi/SMS_ApplicationLatest?$select=LocalizedDisplayName&$filter=IsExpired eq false", fake.Queries[1]);
     }
 
     private static IEnumerable<Title> Many(int count) =>
@@ -168,7 +176,7 @@ public partial class AdminServiceDiscoveryTests
     {
         var fake = Fake(Many(60_000).Append(new Title(uint.MaxValue, "Last", "9", "x64")).Append(new Title(5, "Low", "1", "x64")));
         fake.RowLimit = 2_000;
-        var snapshot = await new AdminServiceInventoryReader(fake).ReadAsync(CancellationToken.None);
+        var snapshot = await Reader(fake).ReadAsync(CancellationToken.None);
 
         Assert.Equal(60_002, snapshot.Rows.Count);
         foreach (var group in fake.Answered.GroupBy(a => a.Class))
@@ -195,7 +203,7 @@ public partial class AdminServiceDiscoveryTests
             failed = true;
             return new AdminServiceResponse(500, "");
         };
-        await new AdminServiceInventoryReader(fake).ReadAsync(CancellationToken.None);
+        await Reader(fake).ReadAsync(CancellationToken.None);
 
         var at = fake.Queries.FindIndex(q => q.EndsWith($"ge {First} and ResourceID lt {First + 4096}", StringComparison.Ordinal));
         Assert.EndsWith($"ge {First} and ResourceID lt {First + 2048}", fake.Queries[at + 1]);
@@ -208,7 +216,7 @@ public partial class AdminServiceDiscoveryTests
     {
         var fake = Fake(Many(30_000));
         fake.RowLimit = 5_000;
-        await new AdminServiceInventoryReader(fake).ReadAsync(CancellationToken.None);
+        await Reader(fake).ReadAsync(CancellationToken.None);
 
         var dense = fake.Answered.Where(a => a.Class.EndsWith("_64", StringComparison.Ordinal) && a.From >= First && a.From < First + 10_000).ToList();
         Assert.NotEmpty(dense);
@@ -249,7 +257,7 @@ public partial class AdminServiceDiscoveryTests
                     : new AdminServiceResponseTooLargeException(AdminServiceClient.TooLargeMessage),
                 fake, q => q.EndsWith(wide, StringComparison.Ordinal));
         }
-        var snapshot = await new AdminServiceInventoryReader(client).ReadAsync(CancellationToken.None);
+        var snapshot = await Reader(client).ReadAsync(CancellationToken.None);
         Assert.Equal(9_000, snapshot.Rows.Count);
     }
 
@@ -282,7 +290,7 @@ public partial class AdminServiceDiscoveryTests
         Assert.Contains($"HTTP {status}", error.Message);
         Assert.Contains($"https://{Host}/AdminService", error.Message);
         Assert.Contains(check, error.Message);
-        Assert.Equal(2, fake.Queries.Count);
+        Assert.Equal(3, fake.Queries.Count);
     }
 
     [Fact]
@@ -290,7 +298,7 @@ public partial class AdminServiceDiscoveryTests
     {
         var client = new Throwing(() => new AdminServiceUnreachableException("This computer does not trust the SMS Provider certificate.", mayHaveReachedSite: false),
             Fake(), q => q.Contains("SMS_G_System", StringComparison.Ordinal));
-        var error = await Assert.ThrowsAsync<DiscoveryException>(() => new AdminServiceInventoryReader(client).ReadAsync(CancellationToken.None));
+        var error = await Assert.ThrowsAsync<DiscoveryException>(() => Reader(client).ReadAsync(CancellationToken.None));
         Assert.Contains("gave no HTTP answer", error.Message);
         Assert.Contains(Host, error.Message);
         Assert.Contains("does not trust the SMS Provider certificate", error.Message);
@@ -302,7 +310,7 @@ public partial class AdminServiceDiscoveryTests
     {
         var client = new Throwing(() => new AdminServiceUnreachableException("The administration service did not answer within 30 seconds.", mayHaveReachedSite: true),
             Fake(), _ => true);
-        var error = await Assert.ThrowsAsync<DiscoveryException>(() => new AdminServiceInventoryReader(client).TestAsync(CancellationToken.None));
+        var error = await Assert.ThrowsAsync<DiscoveryException>(() => Reader(client).TestAsync(CancellationToken.None));
         Assert.Contains($"https://{Host}/AdminService", error.Message);
         Assert.Contains("did not answer within 30 seconds", error.Message);
         Assert.Contains("SMS Provider host in Settings, ConfigMgr", error.Message);
@@ -332,11 +340,11 @@ public partial class AdminServiceDiscoveryTests
             : q.Contains("SMS_ApplicationLatest", StringComparison.Ordinal)
                 ? FakeService.Body([App("First")], $"https://{Host}/AdminService/wmi/SMS_ApplicationLatest?$select=LocalizedDisplayName&$skiptoken=1")
                 : null;
-        var snapshot = await new AdminServiceInventoryReader(fake).ReadAsync(CancellationToken.None);
+        var snapshot = await Reader(fake).ReadAsync(CancellationToken.None);
         Assert.Equal(["First", "Second"], snapshot.Applications);
 
         fake.Override = q => q.Contains("SMS_ApplicationLatest", StringComparison.Ordinal) ? FakeService.Body([App("First")], "https://other.contoso.com/AdminService/wmi/x") : null;
-        var error = await Assert.ThrowsAsync<DiscoveryException>(() => new AdminServiceInventoryReader(fake).ReadAsync(CancellationToken.None));
+        var error = await Assert.ThrowsAsync<DiscoveryException>(() => Reader(fake).ReadAsync(CancellationToken.None));
         Assert.Contains("different address", error.Message);
     }
 
@@ -355,8 +363,55 @@ public partial class AdminServiceDiscoveryTests
         var fake = Fake();
         var result = await Service(fake).ScanAsync(Request(testOnly: true), CancellationToken.None);
         Assert.Contains($"https://{Host}/AdminService", result.StatusText);
-        Assert.Equal(3, fake.Queries.Count);
-        Assert.All(fake.Queries, q => Assert.EndsWith("&$top=1", q));
+        Assert.Contains("serves site MCM", result.StatusText);
+        Assert.Equal(4, fake.Queries.Count);
+        Assert.Equal(SiteRead, fake.Queries[0]);
+        Assert.All(fake.Queries.Skip(1), q => Assert.EndsWith("&$top=1", q));
+        Assert.All(fake.Queries.Skip(2), q => Assert.Contains($"ResourceID ge {First} and ResourceID lt {First + 1}&", q));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AProviderOfAnotherSiteEndsTheScanBeforeAnyInventoryIsRead(bool testOnly)
+    {
+        var fake = Fake();
+        fake.ServedSite = "PS1";
+        var error = await Assert.ThrowsAsync<DiscoveryException>(() => Service(fake).ScanAsync(Request(testOnly: testOnly), CancellationToken.None));
+        Assert.Contains($"The SMS Provider {Host} serves site PS1, but the site code in the settings is MCM.", error.Message);
+        Assert.Contains("The scan has no result.", error.Message);
+        Assert.Equal([SiteRead], fake.Queries);
+    }
+
+    [Fact]
+    public async Task AProviderThatNamesNoSiteEndsTheScan()
+    {
+        var fake = Fake();
+        fake.ServedSite = null;
+        var error = await Assert.ThrowsAsync<DiscoveryException>(() => Service(fake).ScanAsync(Request(), CancellationToken.None));
+        Assert.Contains("did not name its site", error.Message);
+        Assert.Contains(Host, error.Message);
+        Assert.Equal([SiteRead], fake.Queries);
+    }
+
+    [Fact]
+    public async Task TheSiteCodeOfTheSettingsMatchesWithoutCaseAndSpaces()
+    {
+        var result = await Service(Fake()).ScanAsync(Request() with { SiteCode = " mcm " }, CancellationToken.None);
+        Assert.NotEmpty(result.Candidates);
+    }
+
+    [Theory]
+    [InlineData("", "A site code is required")]
+    [InlineData("MCM1", "is not three letters or digits")]
+    public async Task AScanWithoutAUsableSiteCodeSendsNothing(string code, string expected)
+    {
+        var fake = Fake();
+        var providers = new List<string>();
+        var error = await Assert.ThrowsAsync<DiscoveryException>(() => Service(fake, providers).ScanAsync(Request() with { SiteCode = code }, CancellationToken.None));
+        Assert.Contains(expected, error.Message);
+        Assert.Empty(providers);
+        Assert.Empty(fake.Queries);
     }
 
     [Fact]
@@ -369,12 +424,78 @@ public partial class AdminServiceDiscoveryTests
     private sealed class Handler : HttpMessageHandler
     {
         public List<Uri> Addresses { get; } = [];
+        /// <summary>What replaces the empty answer for a query; null keeps it.</summary>
+        public Func<string, HttpResponseMessage?>? Override { get; set; }
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             Addresses.Add(request.RequestUri!);
-            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("{\"value\":[]}", Encoding.UTF8, "application/json") });
+            var query = Uri.UnescapeDataString(request.RequestUri!.Query);
+            if (Override?.Invoke(query) is { } answer) return Task.FromResult(answer);
+            var body = request.RequestUri.AbsolutePath.EndsWith("/SMS_Identification", StringComparison.Ordinal)
+                ? "{\"value\":[{\"ThisSiteCode\":\"MCM\"}]}"
+                : "{\"value\":[]}";
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body, Encoding.UTF8, "application/json") });
         }
+    }
+
+    /// <summary>A response body whose connection breaks while it is read.</summary>
+    private sealed class BrokenStream(IOException failure) : MemoryStream
+    {
+        public override int Read(byte[] buffer, int offset, int count) => throw failure;
+        public override int Read(Span<byte> buffer) => throw failure;
+        public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken cancellationToken) => Task.FromException<int>(failure);
+        public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default) => ValueTask.FromException<int>(failure);
+    }
+
+    public static TheoryData<bool> BodyFailures => new() { false, true };
+
+    private static IOException BodyFailure(bool http) =>
+        http ? new HttpIOException(HttpRequestError.ResponseEnded) : new IOException("The connection was reset.");
+
+    [Theory]
+    [MemberData(nameof(BodyFailures))]
+    public async Task ABrokenResponseBodyIsAnUnreachableServiceThatMayHaveBeenReached(bool http)
+    {
+        var handler = new Handler { Override = _ => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StreamContent(new BrokenStream(BodyFailure(http))) } };
+        using var client = new AdminServiceClient(() => Host, handler: handler);
+        var error = await Assert.ThrowsAsync<AdminServiceUnreachableException>(() => client.SendAsync(HttpMethod.Get, SiteRead, null, CancellationToken.None));
+        Assert.True(error.MayHaveReachedSite);
+        Assert.Contains("before the complete answer arrived", error.Message);
+    }
+
+    [Theory]
+    [MemberData(nameof(BodyFailures))]
+    public async Task ABrokenResponseBodySplitsTheRange(bool http)
+    {
+        var wide = $"ge {First} and ResourceID lt {First + 4096}";
+        var handler = new Handler
+        {
+            Override = query => query.EndsWith(wide, StringComparison.Ordinal)
+                ? new HttpResponseMessage(HttpStatusCode.OK) { Content = new StreamContent(new BrokenStream(BodyFailure(http))) }
+                : null
+        };
+        using var client = new AdminServiceClient(() => Host, handler: handler);
+        await Reader(client).ReadAsync(CancellationToken.None);
+        Assert.Contains(handler.Addresses, a => Uri.UnescapeDataString(a.Query).EndsWith($"ge {First} and ResourceID lt {First + 2048}", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task AConnectTimeoutIsAConnectionThatSentNothing()
+    {
+        var handler = new Handler
+        {
+            Override = query => query.Contains("ResourceID", StringComparison.Ordinal)
+                ? throw new TaskCanceledException("The operation was canceled.", new TimeoutException("A connection could not be established within the configured ConnectTimeout."))
+                : null
+        };
+        using var client = new AdminServiceClient(() => Host, handler: handler);
+        var error = await Assert.ThrowsAsync<DiscoveryException>(() => Reader(client).ReadAsync(CancellationToken.None));
+        Assert.Contains("could not be reached: no connection within 15 seconds", error.Message);
+        Assert.Contains("port 443", error.Message);
+        Assert.DoesNotContain("did not answer within", error.Message);
+        // The site read, the application read and one range: nothing is halved.
+        Assert.Equal(3, handler.Addresses.Count);
     }
 
     [Fact]
@@ -435,14 +556,49 @@ public partial class AdminServiceDiscoveryTests
         Assert.Equal(DiscoverySourceKind.AdminService, seen.Source);
     }
 
+    [Theory]
+    [InlineData("PS1", "other01.contoso.com", "")]
+    [InlineData("MCM", Host, Host)]
+    public async Task TheAdministrationServiceTakesOnlyTheCmSiteDriveOfTheSiteCode(string drive, string root, string expected)
+    {
+        var settings = new AppSettings { DiscoverySource = "AdminService", SiteCode = "MCM", Systems = new SystemsInUse { ConfigMgr = true } };
+        var runner = new DiscoveryRunner(new Capture(_ => { }), () => settings, _ => { },
+            _ => Task.FromResult<IReadOnlyList<DiscoveryPackager>>([]),
+            _ => Task.FromResult<IReadOnlyList<CmSiteDrive>>([new CmSiteDrive(drive, root)]), () => null);
+        Assert.Equal(expected, await runner.ResolveProviderNameAsync(settings, CancellationToken.None));
+    }
+
+    private sealed class Never : IDiscoveryService
+    {
+        public Task<DiscoveryResult> ScanAsync(DiscoveryRequest request, CancellationToken ct) => new TaskCompletionSource<DiscoveryResult>().Task;
+    }
+
+    [Theory]
+    [InlineData("AdminService", true)]
+    [InlineData("SqlDatabase", false)]
+    public async Task TheTimeLimitOfTheRunnerNamesTheAdministrationServiceAndWhatToCheck(string source, bool advice)
+    {
+        var settings = new AppSettings { DiscoverySource = source, SiteCode = "MCM", ProviderMachine = Host, Systems = new SystemsInUse { ConfigMgr = true } };
+        var runner = new DiscoveryRunner(new Never(), () => settings, _ => { },
+            _ => Task.FromResult<IReadOnlyList<DiscoveryPackager>>([]),
+            _ => Task.FromResult<IReadOnlyList<CmSiteDrive>>([]), () => null, TimeSpan.FromMilliseconds(200));
+        var outcome = await runner.ScanAsync(CancellationToken.None);
+        Assert.False(outcome.Ok);
+        Assert.Contains("did not finish within", outcome.Message);
+        Assert.Equal(advice, outcome.Message.Contains($"The administration service on {Host} did not give the complete inventory", StringComparison.Ordinal));
+        Assert.Equal(advice, outcome.Message.Contains("SMSProv.log", StringComparison.Ordinal));
+    }
+
     [Fact]
-    public void TheAdministrationServiceNeedsASiteCodeOrAProviderNotTheSqlOverrides()
+    public void TheAdministrationServiceNeedsASiteCodeNotAProviderOrTheSqlOverrides()
     {
         var settings = new AppSettings { DiscoverySource = "AdminService", SiteCode = "", DiscoverySqlServer = "sql01", DiscoverySqlDatabase = "CM_MCM", Systems = new SystemsInUse { ConfigMgr = true } };
         var (enabled, tip) = DiscoveryRunner.Availability(settings);
         Assert.False(enabled);
-        Assert.Contains("SMS Provider host", tip);
+        Assert.Contains("Set the site code", tip);
         settings.ProviderMachine = Host;
+        Assert.False(DiscoveryRunner.Availability(settings).Enabled);
+        settings.SiteCode = "MCM";
         Assert.True(DiscoveryRunner.Availability(settings).Enabled);
     }
 

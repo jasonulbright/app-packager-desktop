@@ -10,7 +10,7 @@ namespace ApplicationPackagerEngine.Services;
 /// A large read fails in the SMS Provider, also with <c>$top</c>, so the inventory is read in ranges. A range that fails is halved.
 /// A range of one ID that fails ends the scan: there is no partial result.
 /// </summary>
-internal sealed class AdminServiceInventoryReader(IAdminServiceClient client)
+internal sealed class AdminServiceInventoryReader(IAdminServiceClient client, string siteCode)
 {
     /// <summary>The first resource ID that ConfigMgr gives to a discovered resource. The IDs below it are read as one range.</summary>
     internal const long FirstResourceId = 16_777_216;
@@ -31,6 +31,11 @@ internal sealed class AdminServiceInventoryReader(IAdminServiceClient client)
     private const long EndOfIds = 1L + uint.MaxValue;
 
     internal const string ApplicationClass = "SMS_ApplicationLatest";
+
+    /// <summary>The class with the one instance that names the site of the SMS Provider.</summary>
+    internal const string SiteClass = "SMS_Identification";
+
+    internal const string SiteQuery = $"wmi/{SiteClass}?$select=ThisSiteCode";
 
     private static readonly (string Class, string Architecture)[] InventoryClasses =
     [
@@ -58,7 +63,9 @@ internal sealed class AdminServiceInventoryReader(IAdminServiceClient client)
     /// <summary>The application names and the distinct titles of both inventory classes. Throws <see cref="DiscoveryException"/>.</summary>
     public async Task<InventorySnapshot> ReadAsync(CancellationToken ct)
     {
-        // The application read comes first: it is small, and it shows a wrong host, certificate or account before the ranges start.
+        // The site read comes first: it is small, it shows a wrong host, certificate or account before the ranges start,
+        // and no inventory of another site is read.
+        await VerifySiteAsync(ct).ConfigureAwait(false);
         var applications = await ReadApplicationsAsync(null, ct).ConfigureAwait(false);
         var rows = new List<InventoryRow>();
         var seen = new HashSet<InventoryRow>();
@@ -76,16 +83,32 @@ internal sealed class AdminServiceInventoryReader(IAdminServiceClient client)
         return new InventorySnapshot(rows, applications);
     }
 
-    /// <summary>One application and one row of each inventory class, with the queries that a scan uses.</summary>
+    /// <summary>The site, one application and at most one row of each inventory class for one resource ID.</summary>
     public async Task TestAsync(CancellationToken ct)
     {
+        await VerifySiteAsync(ct).ConfigureAwait(false);
         await ReadApplicationsAsync(1, ct).ConfigureAwait(false);
         foreach (var (className, _) in InventoryClasses)
         {
-            var query = InventoryQuery(className, FirstResourceId, FirstResourceId + InitialWidth, 1);
+            var query = InventoryQuery(className, FirstResourceId, FirstResourceId + 1, 1);
             var answer = await GetAsync(query, className, ct).ConfigureAwait(false);
             if (answer.Failure is { } failure) throw new DiscoveryException(failure);
         }
+    }
+
+    /// <summary>
+    /// The SMS Provider must serve the configured site. The provider name can come from outside the settings of the site, and the
+    /// inventory of another site must not become the result of this one.
+    /// </summary>
+    private async Task VerifySiteAsync(CancellationToken ct)
+    {
+        var answer = await GetAsync(SiteQuery, SiteClass, ct).ConfigureAwait(false);
+        if (answer.Failure is { } failure) throw new DiscoveryException(failure);
+        var served = answer.Items.Select(item => Text(item, "ThisSiteCode").Trim()).Where(code => code.Length > 0).ToList();
+        if (served.Count == 1 && string.Equals(served[0], siteCode, StringComparison.OrdinalIgnoreCase)) return;
+        throw new DiscoveryException(served.Count == 1
+            ? $"The SMS Provider {Host} serves site {served[0]}, but the site code in the settings is {siteCode}. The scan has no result. Correct the SMS Provider host or the site code in Settings, ConfigMgr."
+            : $"The administration service on {Host} did not name its site ({BaseUrl}, class {SiteClass}). The scan has no result. Check that the SMS Provider host in Settings, ConfigMgr is the SMS Provider of site {siteCode}, and that the account is an administrative user of ConfigMgr.");
     }
 
     private async Task<IReadOnlyList<string>> ReadApplicationsAsync(int? top, CancellationToken ct)

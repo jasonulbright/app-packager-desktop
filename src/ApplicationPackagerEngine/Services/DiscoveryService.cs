@@ -84,26 +84,38 @@ public sealed partial class DiscoveryService : IDiscoveryService
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
-            var advice = adminService
-                ? $" The administration service on {request.ProviderMachineName?.Trim()} did not give the complete inventory in this time. The scan has no result. Check the files AdminService.log and SMSProv.log of the SMS Provider."
-                : "";
+            var advice = adminService ? AdminServiceTimeAdvice(request.ProviderMachineName) : "";
             throw new DiscoveryException($"The scan stopped after {timeout.ToString(CultureInfo.InvariantCulture)} seconds.{advice}");
         }
     }
 
+    /// <summary>What to check when the time of a scan through the administration service ends. It starts with a space.</summary>
+    public static string AdminServiceTimeAdvice(string? provider)
+    {
+        var host = provider?.Trim() ?? "";
+        var on = host.Length > 0 ? $" on {host}" : "";
+        return $" The administration service{on} did not give the complete inventory in this time. The scan has no result. Check the files AdminService.log and SMSProv.log of the SMS Provider.";
+    }
+
     private async Task<DiscoveryResult> ScanAdminServiceAsync(DiscoveryRequest request, IReadOnlyList<MatchablePackager> packagers, CancellationToken ct)
     {
+        var code = request.SiteCode?.Trim() ?? "";
+        if (code.Length == 0)
+            throw new DiscoveryException($"A site code is required for the administration service. Set the site code in {SettingsLocation}.");
+        if (!SiteCodeRegex().IsMatch(code))
+            throw new DiscoveryException($"The site code {code} is not three letters or digits. Correct it in {SettingsLocation}.");
+        code = code.ToUpperInvariant();
         var provider = request.ProviderMachineName?.Trim() ?? "";
         if (provider.Length == 0)
-            throw new DiscoveryException($"The SMS Provider host is not known. Enter the FQDN of the SMS Provider in SMS Provider host in {SettingsLocation}.");
+            throw new DiscoveryException($"The SMS Provider host of site {code} is not known. Enter the FQDN of the SMS Provider in SMS Provider host in {SettingsLocation}.");
         var client = _adminService(provider);
         try
         {
-            var reader = new AdminServiceInventoryReader(client);
+            var reader = new AdminServiceInventoryReader(client, code);
             if (request.TestOnly)
             {
                 await reader.TestAsync(ct).ConfigureAwait(false);
-                return new DiscoveryResult([], $"Connected to the administration service at {reader.BaseUrl}. It answered the application query and the inventory queries. A scan covers only what the role of this account can read.");
+                return new DiscoveryResult([], $"Connected to the administration service at {reader.BaseUrl}. The SMS Provider serves site {code}. It answered the application query and the inventory queries. A scan covers only what the role of this account can read.");
             }
             var snapshot = await reader.ReadAsync(ct).ConfigureAwait(false);
             var candidates = DiscoveryMatcher.FindCandidates(snapshot, packagers, request.IncludeManaged);
