@@ -182,21 +182,21 @@ public sealed class SiteProviderHostTests
             File.WriteAllText(builder, ResolverStandIn + "\n" + functions.Replace("-PSProvider CMSite", "-PSProvider FileSystem").Replace("PSProvider = 'CMSite'", "PSProvider = 'FileSystem'") + "\n" + $$"""
                 $OriginalLocation = Get-Location
                 $script:ReplacedSiteDrive = $null
-                Enter-BuilderSiteDrive -Code APKGSITE -Server '{{configured}}'
-                try { "in the builder: $((Get-PSDrive -Name APKGSITE).Root) at $((Get-Location).Path)" }
-                finally { Exit-BuilderSiteDrive -Code APKGSITE -Location $OriginalLocation }
+                Enter-BuilderSiteDrive -Code QZ7 -Server '{{configured}}'
+                try { "in the builder: $((Get-PSDrive -Name QZ7).Root) at $((Get-Location).Path)" }
+                finally { Exit-BuilderSiteDrive -Code QZ7 -Location $OriginalLocation }
                 """, new System.Text.UTF8Encoding(true));
 
             var output = await Run($$"""
                 $ErrorActionPreference = 'Stop'
-                New-PSDrive -Name APKGSITE -PSProvider FileSystem -Root '{{console}}' -Scope Global | Out-Null
-                Set-Location APKGSITE:
+                New-PSDrive -Name QZ7 -PSProvider FileSystem -Root '{{console}}' -Scope Global | Out-Null
+                Set-Location QZ7:
                 & '{{builder}}'
-                "after: $((Get-PSDrive -Name APKGSITE).Root) at $((Get-Location).Path)"
+                "after: $((Get-PSDrive -Name QZ7).Root) at $((Get-Location).Path)"
                 """);
 
             var lines = output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-            Assert.Equal([$"in the builder: {configured} at APKGSITE:\\", $"after: {console} at APKGSITE:\\"], lines);
+            Assert.Equal([$"in the builder: {configured} at QZ7:\\", $"after: {console} at QZ7:\\"], lines);
         }
         finally
         {
