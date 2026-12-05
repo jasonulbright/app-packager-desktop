@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- Open a missing site drive when the current location is on another site drive.
+- Make the SSMS definition readable in Windows PowerShell 5.1.
+- Rank a fifth version number above a numeric release suffix.
+- Remove the restage backup folder when the earlier stage holds a read-only file.
+- Restore an earlier stage over read-only and hidden files after a failed run.
+
 ## [2026.1205.71] - 2026-12-05
 
 ### Added
@@ -28,7 +38,6 @@
 - State that Windows can keep the App Installer user copies at uninstall.
 - Prefer a later release title over the exact title in Check ConfigMgr.
 - Keep the exact title over trailing zero fields or a spaced pre-release word.
-- Rank a fifth version number above a numeric release suffix.
 - Refuse a site code that is not three letters or digits in compliance scripts.
 - Stop a compliance catalog script when its site drive serves another site.
 - Remove a read-only earlier installer from an MSIX stage.
@@ -37,8 +46,6 @@
 - Change a never-true GreaterThan detection version to GreaterEquals the payload version.
 - Confirm short and full SMS Provider names through DNS before reusing a drive.
 - Put back the replaced site drive after a compliance catalog script ends.
-- Open a missing site drive when the current location is on another site drive.
-- Make the SSMS definition readable in Windows PowerShell 5.1.
 
 ## [2026.1204.70] - 2026-12-04
 
