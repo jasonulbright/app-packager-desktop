@@ -16,7 +16,12 @@ public static class SiteDatabaseCredentialStore
 {
     private const string Purpose = "ApplicationPackager.SiteDatabase.Password";
 
-    private static string SiteFolderKey => SiteContext.ActiveFolderName ?? "";
+    /// <summary>
+    /// The entry of a site: the name of its folder. Before the per-site layout starts, the site code, which is the name that
+    /// the first folder gets. The key is never empty, because Windows PowerShell 5.1 cannot read an empty JSON property name.
+    /// </summary>
+    private static string SiteKey(AppSettings settings) =>
+        SiteContext.ActiveFolderName ?? ((settings.SiteCode ?? "").Trim() is { Length: > 0 } code ? code.ToUpperInvariant() : "default");
 
     private static byte[] Binding(AppSettings settings, string? sqlServer)
     {
@@ -28,11 +33,7 @@ public static class SiteDatabaseCredentialStore
     }
 
     /// <summary>The stored protected value of the active site, or an empty text.</summary>
-    public static string StoredValue(AppSettings settings)
-    {
-        if (settings.SiteDatabasePasswordsProtected is not { } stored) return "";
-        return stored.GetValueOrDefault(SiteFolderKey) ?? stored.GetValueOrDefault("") ?? "";
-    }
+    public static string StoredValue(AppSettings settings) => settings.SiteDatabasePasswordsProtected?.GetValueOrDefault(SiteKey(settings)) ?? "";
 
     /// <summary>Protects the password for the account and the server of <paramref name="settings"/> and puts it in the settings. Nothing is trimmed.</summary>
     public static void Store(AppSettings settings, string password)
@@ -43,11 +44,10 @@ public static class SiteDatabaseCredentialStore
         try
         {
             var value = Convert.ToBase64String(ProtectedData.Protect(bytes, Binding(settings, null), DataProtectionScope.CurrentUser));
-            var stored = new Dictionary<string, string>(settings.SiteDatabasePasswordsProtected ?? [], StringComparer.Ordinal);
-            // The entry of the single-site layout belongs to the site that is now active.
-            stored.Remove("");
-            stored[SiteFolderKey] = value;
-            settings.SiteDatabasePasswordsProtected = stored;
+            settings.SiteDatabasePasswordsProtected = new Dictionary<string, string>(settings.SiteDatabasePasswordsProtected ?? [], StringComparer.Ordinal)
+            {
+                [SiteKey(settings)] = value
+            };
         }
         finally { Array.Clear(bytes); }
     }
@@ -58,8 +58,7 @@ public static class SiteDatabaseCredentialStore
         ArgumentNullException.ThrowIfNull(settings);
         if (settings.SiteDatabasePasswordsProtected is not { } stored) return;
         var left = new Dictionary<string, string>(stored, StringComparer.Ordinal);
-        left.Remove(SiteFolderKey);
-        left.Remove("");
+        left.Remove(SiteKey(settings));
         settings.SiteDatabasePasswordsProtected = left.Count > 0 ? left : null;
     }
 

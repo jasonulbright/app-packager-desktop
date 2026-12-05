@@ -307,6 +307,22 @@ public sealed class SiteDatabaseSignInTests
     }
 
     [Fact]
+    public void APasswordStoredBeforeThePerSiteLayoutStaysWithTheFirstSiteFolder()
+    {
+        var settings = Settings(site: "mcm");
+        using (SiteContext.Scope(null)) SiteDatabaseCredentialStore.Store(settings, Password);
+
+        Assert.Equal("MCM", Assert.Single(settings.SiteDatabasePasswordsProtected!).Key);
+        using (SiteContext.Scope("MCM")) Assert.True(SiteDatabaseCredentialStore.HasPassword(settings));
+        using (SiteContext.Scope("MCM~2"))
+        {
+            SiteDatabaseCredentialStore.Remove(settings);
+            Assert.False(SiteDatabaseCredentialStore.HasPassword(settings));
+        }
+        using (SiteContext.Scope("MCM")) Assert.True(SiteDatabaseCredentialStore.HasPassword(settings));
+    }
+
+    [Fact]
     public void TheSignedInAccountIsNoSignInAndWritesNothing()
     {
         using var scope = SiteContext.Scope(null);
