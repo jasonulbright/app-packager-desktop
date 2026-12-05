@@ -297,6 +297,19 @@ public partial class AdminServiceDiscoveryTests
         Assert.Equal(1, client.Thrown);
     }
 
+    [Fact]
+    public async Task ATimeoutOfTheFirstReadNamesTheHostAndWhatToCheck()
+    {
+        var client = new Throwing(() => new AdminServiceUnreachableException("The administration service did not answer within 30 seconds.", mayHaveReachedSite: true),
+            Fake(), _ => true);
+        var error = await Assert.ThrowsAsync<DiscoveryException>(() => new AdminServiceInventoryReader(client).TestAsync(CancellationToken.None));
+        Assert.Contains($"https://{Host}/AdminService", error.Message);
+        Assert.Contains("did not answer within 30 seconds", error.Message);
+        Assert.Contains("SMS Provider host in Settings, ConfigMgr", error.Message);
+        Assert.Contains("AdminService.log", error.Message);
+        Assert.Equal(1, client.Thrown);
+    }
+
     [Theory]
     [InlineData("<html>sign in</html>")]
     [InlineData("{\"error\":1}")]

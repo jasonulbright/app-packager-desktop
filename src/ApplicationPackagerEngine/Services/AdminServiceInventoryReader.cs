@@ -148,11 +148,13 @@ internal sealed class AdminServiceInventoryReader(IAdminServiceClient client)
             }
             catch (AdminServiceUnreachableException ex)
             {
-                return Failed($"The administration service on {Host} gave no HTTP answer for {className} ({BaseUrl}). {ex.Message}", ex.MayHaveReachedSite);
+                // The client names what to check when nothing was sent; a timeout or a closed connection carries no such advice.
+                var check = ex.MayHaveReachedSite ? " " + NoAnswerCheck : "";
+                return Failed($"The administration service on {Host} gave no HTTP answer for {className} ({BaseUrl}). {ex.Message}{check}", ex.MayHaveReachedSite);
             }
             catch (AdminServiceResponseTooLargeException)
             {
-                return Failed($"The administration service on {Host} sent more data for {className} than the app reads.", true);
+                return Failed($"The administration service on {Host} sent more data for {className} than the app reads ({BaseUrl}). {NoAnswerCheck}", true);
             }
 
             if (response.Status is < 200 or > 299)
@@ -184,6 +186,8 @@ internal sealed class AdminServiceInventoryReader(IAdminServiceClient client)
         }
         return Failed($"The administration service on {Host} gave more than {MaximumPages.ToString(CultureInfo.InvariantCulture)} pages for {className}.");
     }
+
+    private const string NoAnswerCheck = "Check that the SMS Provider host in Settings, ConfigMgr is correct, and check the files AdminService.log and SMSProv.log of the SMS Provider.";
 
     private static Answer Failed(string message, bool canSplit = false) => new([], message, canSplit);
 
