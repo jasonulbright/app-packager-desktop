@@ -12,7 +12,7 @@ public sealed class VersionOrder : IComparer<string?>
 
     public int Compare(string? x, string? y)
     {
-        var order = Comparer<Version>.Default.Compare(VersionCompare.Comparable(x), VersionCompare.Comparable(y));
+        var order = Comparer<VersionNumber?>.Default.Compare(VersionCompare.Comparable(x), VersionCompare.Comparable(y));
         return order != 0 ? order : NaturalNameComparer.Instance.Compare(x ?? "", y ?? "");
     }
 }

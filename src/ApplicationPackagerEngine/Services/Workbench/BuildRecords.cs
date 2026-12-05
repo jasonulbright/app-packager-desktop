@@ -140,7 +140,7 @@ public static class BuildRecords
         if (record is null) return false;
 
         var recorded = WorkbenchJson.Get(record, "SoftwareVersion").Text ?? "";
-        var sameVersion = VersionCompare.TryParse(recorded, out _) && VersionCompare.TryParse(version, out _)
+        var sameVersion = VersionCompare.IsVersion(recorded) && VersionCompare.IsVersion(version)
             ? VersionCompare.Compare(recorded, version) == 0
             : string.Equals(recorded, version, StringComparison.OrdinalIgnoreCase);
         if (!sameVersion) return false;
