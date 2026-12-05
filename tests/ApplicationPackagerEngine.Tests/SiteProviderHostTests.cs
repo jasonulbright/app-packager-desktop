@@ -139,11 +139,16 @@ public sealed class SiteProviderHostTests
             }
             function New-PSDrive {
                 [CmdletBinding()] param($Name, $PSProvider, $Root, $Description, $Scope, $Credential)
+                if ($global:Drives.ContainsKey($global:Here.Drive.Name)) { throw 'The drive root is not valid.' }
                 if ($Root -eq '{{failingRoot}}') { throw "no connection to $Root" }
                 $global:Drives[$Name] = [pscustomobject]@{ Name = $Name; Root = $Root; Description = $Description; Credential = $Credential; Connection = $global:Connection }
                 Write-Host ("CREATED $Root $Description $Scope".Trim())
             }
-            function Set-Location { [CmdletBinding()] param([Parameter(Position = 0)]$Path, $LiteralPath) Write-Host "LOCATION $Path$LiteralPath" }
+            function Set-Location {
+                [CmdletBinding()] param([Parameter(Position = 0)]$Path, $LiteralPath)
+                Write-Host "LOCATION $Path$LiteralPath"
+                $global:Here = [pscustomobject]@{ Path = "$Path$LiteralPath"; Drive = [pscustomobject]@{ Name = "$Path$LiteralPath".Split(':')[0] } }
+            }
             function Get-Location { $global:Here }
             """;
     }
@@ -247,6 +252,49 @@ public sealed class SiteProviderHostTests
         }
     }
 
+    /// <summary>
+    /// A new CMSite drive fails while the location is on a CMSite drive. Every builder runs here from the console drive
+    /// MCM and needs a drive that does not exist yet; it must open it, write, and return to the console drive.
+    /// </summary>
+    [Fact]
+    public async Task EveryBuilderOpensAMissingSiteDriveFromTheLocationOnAnotherSiteDrive()
+    {
+        var folder = Directory.CreateTempSubdirectory("apkg-seconddrive-").FullName;
+        try
+        {
+            var files = Builders().Select((b, i) =>
+            {
+                var path = Path.Combine(folder, $"builder{i}.ps1");
+                File.WriteAllText(path, b.Text, new System.Text.UTF8Encoding(true));
+                return $"'{path}'";
+            }).ToList();
+
+            var output = await Run(DriveStandIns("CM01", "none", null) + "\n" + $$"""
+                $env:SMS_ADMIN_UI_PATH = '{{folder}}\bin\i386'
+                function Get-Module { [CmdletBinding()] param($Name) 'loaded' }
+                function Get-CMApplication { }
+                function New-CMConfigurationItem { throw "WRITE from $($global:Here.Drive.Name)" }
+                function New-CMBaseline { throw "WRITE from $($global:Here.Drive.Name)" }
+                $console = $global:Here
+                foreach ($builder in {{string.Join(",", files)}}) {
+                    $global:Here = $console
+                    $global:Drives.Remove('QZ1')
+                    try { & $builder -SiteCode QZ1 -SiteServer CM02 6>$null; "RAN" }
+                    catch { "$($_.Exception.Message), then at $($global:Here.Path)" }
+                }
+                """);
+
+            var lines = output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Where(l => !l.StartsWith("LOCATION", StringComparison.Ordinal) && !l.StartsWith("CREATED", StringComparison.Ordinal)).ToList();
+            Assert.Equal(16, lines.Count);
+            Assert.All(lines, l => Assert.Equal(@"WRITE from QZ1, then at MCM:\", l));
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
     /// <summary>A site code with a wildcard would name several drives. The parameter check refuses it before the script runs.</summary>
     [Theory]
     [InlineData("M*")]
@@ -309,7 +357,7 @@ public sealed class SiteProviderHostTests
 
         Assert.Equal(
             [
-                "LOCATION %SystemRoot%", "REMOVED CM01.fabrikam.com", "CREATED CM01  Script", "LOCATION MCM:", "BODY",
+                "LOCATION %SystemRoot%", "REMOVED CM01.fabrikam.com", "LOCATION %SystemRoot%", "CREATED CM01  Script", "LOCATION MCM:", "BODY",
                 "LOCATION %SystemRoot%", "REMOVED CM01", "CREATED CM01.fabrikam.com console Global", @"LOCATION MCM:\"
             ],
             steps);
@@ -330,7 +378,7 @@ public sealed class SiteProviderHostTests
 
         Assert.Equal(
             [
-                "LOCATION %SystemRoot%", "REMOVED CM01.fabrikam.com", "FAILED no connection to CM02.contoso.com",
+                "LOCATION %SystemRoot%", "REMOVED CM01.fabrikam.com", "LOCATION %SystemRoot%", "FAILED no connection to CM02.contoso.com",
                 "LOCATION %SystemRoot%", "CREATED CM01.fabrikam.com console Global", @"LOCATION MCM:\"
             ],
             steps);

@@ -36,6 +36,7 @@
 - Change a never-true GreaterThan detection version to GreaterEquals the payload version.
 - Confirm short and full SMS Provider names through DNS before reusing a drive.
 - Put back the replaced site drive after a compliance catalog script ends.
+- Open a missing site drive when the current location is on another site drive.
 - Make the SSMS definition readable in Windows PowerShell 5.1.
 
 ## [2026.1204.70] - 2026-12-04

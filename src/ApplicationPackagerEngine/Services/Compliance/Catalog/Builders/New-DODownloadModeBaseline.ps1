@@ -139,7 +139,11 @@ function Enter-BuilderSiteDrive {
         $drive = $null
     }
     # A drive without -Scope Script ends with this function, and the ConfigMgr cmdlets then fail on the location.
-    if (-not $drive) { New-PSDrive -Name $Code -PSProvider CMSite -Root $Server -Scope Script -ErrorAction Stop | Out-Null }
+    if (-not $drive) {
+        # A new CMSite drive fails with "The drive root is not valid" while the location is on a CMSite drive.
+        Set-Location -LiteralPath $env:SystemRoot
+        New-PSDrive -Name $Code -PSProvider CMSite -Root $Server -Scope Script -ErrorAction Stop | Out-Null
+    }
     Set-Location "${Code}:" -ErrorAction Stop
 }
 

@@ -57,6 +57,7 @@ public sealed class ConfigMgrNameLookupTests : IDisposable
             }
             function New-PSDrive {
                 param([string]$Name, [string]$PSProvider, [string]$Root, $ErrorAction)
+                if ((Get-Location).Path -ne $env:SystemRoot) { throw 'The drive root is not valid.' }
                 Add-Content -LiteralPath '{{Path.Combine(_dir, "created.txt")}}' -Value "$Name|$PSProvider|$Root"
                 if ($Root -eq 'unreachable') { throw 'The SMS Provider reported an error.' }
                 Microsoft.PowerShell.Management\New-PSDrive -Name $Name -PSProvider FileSystem -Root '{{_dir}}' -Scope Global

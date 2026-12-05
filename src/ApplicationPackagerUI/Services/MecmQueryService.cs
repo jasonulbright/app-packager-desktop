@@ -36,6 +36,8 @@ public class MecmQueryService(SettingsService settingsService)
                     $drive = $null
                 }
                 if (-not $drive) {
+                    # A new CMSite drive fails with "The drive root is not valid" while the location is on a CMSite drive.
+                    Set-Location -LiteralPath $env:SystemRoot
                     New-PSDrive -Name $SiteCode -PSProvider CMSite -Root $provider -ErrorAction Stop | Out-Null
                 }
             } catch {

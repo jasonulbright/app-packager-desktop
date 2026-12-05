@@ -35,6 +35,33 @@ public sealed class ConfigMgrSessionProcessTests
         }
     }
 
+    /// <summary>
+    /// The connect request with stand-ins for the site cmdlets. The new drive fails, as a CMSite drive does, while the
+    /// location is on the drive of another site.
+    /// </summary>
+    [Fact]
+    public async Task AConnectFromTheDriveOfAnotherSiteOpensTheNewSiteDrive()
+    {
+        await using var process = PowerShellSessionProcess.Start();
+        Assert.Empty(await Exchange(process, "c1", Request("c1", """
+            New-PSDrive -Name OTH -PSProvider FileSystem -Root $env:TEMP -Scope Global | Out-Null
+            function global:Get-CMSite { param($SiteCode, $ErrorAction) [pscustomobject]@{ SiteCode = $SiteCode } }
+            function global:Get-PSDrive { param($Name, $PSProvider, $ErrorAction) }
+            function global:New-PSDrive {
+                param($Name, $PSProvider, $Root, $Scope, $ErrorAction)
+                if ((Get-Location).Drive.Name -eq 'OTH') { throw 'The drive root is not valid.' }
+                Microsoft.PowerShell.Management\New-PSDrive -Name $Name -PSProvider FileSystem -Root $env:TEMP -Scope Global
+            }
+            Set-Location OTH:
+            """)));
+
+        var connect = new JsonObject { ["id"] = "c2", ["op"] = "connect", ["siteCode"] = "QZ9", ["provider"] = "cm02" }.ToJsonString();
+        Assert.Empty(await Exchange(process, "c2", connect));
+
+        var where = await Exchange(process, "c3", Request("c3", "(Get-Location).Drive.Name"));
+        Assert.Equal("QZ9", where.Single().GetProperty("v").GetString());
+    }
+
     [Fact]
     public async Task ParametersArriveAsValuesAndOutputComesBackAsJsonLines()
     {
