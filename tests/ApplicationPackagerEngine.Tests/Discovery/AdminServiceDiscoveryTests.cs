@@ -199,7 +199,20 @@ public partial class AdminServiceDiscoveryTests
 
         var at = fake.Queries.FindIndex(q => q.EndsWith($"ge {First} and ResourceID lt {First + 4096}", StringComparison.Ordinal));
         Assert.EndsWith($"ge {First} and ResourceID lt {First + 2048}", fake.Queries[at + 1]);
-        Assert.EndsWith($"ge {First + 2048} and ResourceID lt {First + 4096}", fake.Queries[at + 2]);
+        // The half had no rows, so the next range starts where it ended and has the full width again.
+        Assert.EndsWith($"ge {First + 2048} and ResourceID lt {First + 6144}", fake.Queries[at + 2]);
+    }
+
+    [Fact]
+    public async Task ADenseRangeDoesNotGrowPastAWidthThatFailed()
+    {
+        var fake = Fake(Many(30_000));
+        fake.RowLimit = 5_000;
+        await new AdminServiceInventoryReader(fake).ReadAsync(CancellationToken.None);
+
+        var dense = fake.Answered.Where(a => a.Class.EndsWith("_64", StringComparison.Ordinal) && a.From >= First && a.From < First + 10_000).ToList();
+        Assert.NotEmpty(dense);
+        Assert.All(dense, a => Assert.True(a.Below - a.From <= 2048, $"{a.From}..{a.Below}"));
     }
 
     public static TheoryData<string> SplitFailures => new() { "500", "503", "timeout", "toolarge" };
