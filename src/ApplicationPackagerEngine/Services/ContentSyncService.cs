@@ -269,13 +269,26 @@ public static class ContentSyncService
     /// <summary>
     /// Copies a file and gives the copy the last write time of the source, which is the
     /// time that the next sync compares. A share that refuses the time leaves the copy
-    /// with its own time, and the next sync copies the file again.
+    /// with its own time, and the next sync copies the file again. A copy keeps the
+    /// attributes of its source, and Windows refuses to overwrite a read-only or hidden
+    /// file: both are cleared on an existing copy, and the new copy is not read-only.
     /// </summary>
     private static void CopyKeepingTimestamp(FileInfo source, string dest, bool overwrite)
     {
+        if (overwrite) ClearAttributes(dest, FileAttributes.ReadOnly | FileAttributes.Hidden);
         File.Copy(source.FullName, dest, overwrite);
-        try { File.SetLastWriteTimeUtc(dest, source.LastWriteTimeUtc); }
+        try
+        {
+            ClearAttributes(dest, FileAttributes.ReadOnly);
+            File.SetLastWriteTimeUtc(dest, source.LastWriteTimeUtc);
+        }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+    }
+
+    private static void ClearAttributes(string path, FileAttributes unwanted)
+    {
+        var attributes = File.GetAttributes(path);
+        if ((attributes & unwanted) != 0) File.SetAttributes(path, attributes & ~unwanted);
     }
 
     private static Dictionary<string, string> BuildExpectedMap(StageManifest? manifest)
