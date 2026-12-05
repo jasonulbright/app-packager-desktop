@@ -30,6 +30,7 @@ A publish to ConfigMgr takes the staged content of each checked application to a
 6. Check the **Review publish** window. When the comment is not empty, you can change it there in **Administrative comment**. Select **Publish N applications**. The app reads ConfigMgr again, and it opens the review again when the plan changed. See [Review publish](stage-and-publish.md#review-publish).
 7. If the dialog **Application Already Exists** opens, choose an action:
    - **Overwrite** updates the content and the deployment types. The application and its deployments stay.
+   - When the stage is an MSIX package and the application on the site detects no MSIX package, **Skip** writes a warning: an earlier installer type made that application. Select **Overwrite**, or delete that application first.
    - **Skip** leaves the application unchanged. The row shows `Skipped`.
    - **Cancel remaining** stops the rest of the run.
    - Select **Do this for all remaining conflicts in this run** to use the same answer for the next conflicts of this run.

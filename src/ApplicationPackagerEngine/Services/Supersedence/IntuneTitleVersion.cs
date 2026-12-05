@@ -8,16 +8,19 @@ namespace ApplicationPackagerEngine.Services.Supersedence;
 /// </summary>
 public static partial class IntuneTitleVersion
 {
-    [GeneratedRegex(@"^\s*-?\s*v?(\d+(\.\d+)*)", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^(\s*\(\s*(?:x64|x86|arm64|amd64|arm|32-bit|64-bit)\s*\))*\s*-?\s*v?(?<version>\d+(\.\d+)*)", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase)]
     private static partial Regex VersionAfterTitle();
 
-    /// <summary>The version that follows the base title in the display name, or null when the name does not start with the base title or no version follows.</summary>
+    /// <summary>
+    /// The version that follows the base title in the display name, with or without an architecture tag between them, or null when
+    /// the name does not start with the base title or no version follows.
+    /// </summary>
     public static string? Read(string displayName, string baseTitle)
     {
         var name = (displayName ?? "").Trim();
         var title = (baseTitle ?? "").Trim();
         if (title.Length == 0 || !name.StartsWith(title, StringComparison.OrdinalIgnoreCase)) return null;
         var match = VersionAfterTitle().Match(name[title.Length..]);
-        return match.Success ? match.Groups[1].Value : null;
+        return match.Success ? match.Groups["version"].Value : null;
     }
 }

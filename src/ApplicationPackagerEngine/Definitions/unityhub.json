@@ -11,7 +11,7 @@
   "Architecture": "x64",
   "VendorUrl": "https://unity.com/",
   "Cpe": "cpe:2.3:a:unity:unity_hub:*:*:*:*:*:*:*:*",
-  "ArpName": "none",
+  "ArpName": "Unity Hub*",
   "InstallerType": "MSIX",
   "InstallerFramework": "MSIX",
   "Acquisition": {},

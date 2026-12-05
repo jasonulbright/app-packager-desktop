@@ -222,6 +222,35 @@ public sealed class MsixDependencyGuardTests : IDisposable
         if (!stages) Assert.Contains("needs framework packages that the stage does not supply", result.ErrorMessage);
     }
 
+    [Fact]
+    public void AFindingThatIsNotRefusedNamesTheFrameworkPackageInAWarning()
+    {
+        MsixDependencyGuard.Check(App(Needs(Runtime, "7000.522.1444.0")), _content, "x64", _log.Add, refuse: false);
+
+        var warning = Assert.Single(_log, l => l.StartsWith("WARNING:", StringComparison.Ordinal));
+        Assert.Contains($"{Runtime} 7000.522.1444.0 (x64): not in the content folder", warning);
+        Assert.Contains("The stage goes on.", warning);
+    }
+
+    [Fact]
+    public async Task ADefinitionOfTheUserStagesWithAWarningForAMissingFrameworkPackage()
+    {
+        using var bed = new AddFromInstallerTestBed();
+        var installer = bed.Msix(signature: MsixFixture.SignatureBlob().P7x, dependencyName: Runtime);
+        var service = bed.Real();
+        var review = await service.AnalyzeAsync(installer, new Progress<string>(), CancellationToken.None);
+        var saved = await service.SaveAsync(review, new Services.AddFromInstaller.AddSaveOptions(DefinitionsFolder: bed.Definitions), CancellationToken.None);
+        var definition = JsonSerializer.Deserialize<AppDefinition>(File.ReadAllText(saved.FilePath))!;
+        definition.SourceOrigin = Models.Workbench.ApplicationOrigin.Custom;
+        var staging = new StagingService(new ScraperRegistry(), new DownloadService(), new MsiInspectionService(), new WrapperGeneratorService(), new ManifestService());
+        var log = new System.Collections.Concurrent.ConcurrentQueue<string>();
+
+        var result = await staging.StageAsync(definition, Path.Combine(bed.Root, "download"), log.Enqueue);
+
+        Assert.True(result.Success, result.ErrorMessage);
+        Assert.Contains(log, l => l.StartsWith("WARNING:", StringComparison.Ordinal) && l.Contains(Runtime));
+    }
+
     // ---- named packages from a nested folder of an archive ---------------------------------------
 
     private string RuntimeArchive()

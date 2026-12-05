@@ -45,7 +45,7 @@ A text editor. The file is JSON with the extension `.json`.
 | Field | Type | Meaning | Default | Shipped |
 |---|---|---|---|---|
 | `Cpe` | string or null | CPE 2.3 name of the product, in the URI form or the formatted form. **Check CVEs** needs it. | `null` | 302; `"cpe:2.3:a:7-zip:7-zip:*:*:*:*:*:*:*:*"` |
-| `ArpName` | string or null | Display-name wildcards of the Add/Remove Programs entry. PowerShell `-like` syntax, not case sensitive. Join several with ` \| `. `none` marks a product without a stable entry, or a variant that inventory cannot tell from its sibling. | `null` | 327 (28 `none`); `"PuTTY release * (64-bit)"`; `"Amazon DCV Client \| NICE DCV Client"` |
+| `ArpName` | string or null | Display-name wildcards of the Add/Remove Programs entry. PowerShell `-like` syntax, not case sensitive. Join several with ` \| `. `none` marks a product without a stable entry, or a variant that inventory cannot tell from its sibling. | `null` | 327 (26 `none`); `"PuTTY release * (64-bit)"`; `"Amazon DCV Client \| NICE DCV Client"` |
 | `ArpVersion` | string or null | Optional wildcard for the Add/Remove Programs version. | `null` | 7; `"11.*"` in `corretto-jdk11-x64.json` |
 | `ArpArch` | string or null | Optional inventory view: `x86` is the 32-bit view, `x64` is the 64-bit view. | `null` | 14; `"x64"` |
 | `SecurityAdvisoryUrl` | string or null | The security advisory page of the vendor. Only an https address shows as a link. | `null` | 103; `"https://www.anaconda.com/security"` in `anaconda.json` |

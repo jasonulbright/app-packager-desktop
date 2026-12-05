@@ -37,8 +37,8 @@ The folder `src\ApplicationPackagerEngine\Definitions` holds 327 definition file
 | Version scraper `DellCatalog` | 1 |
 | Version scraper `HeadProbe` | 1 |
 | Version scraper `LocalFile` | 2 |
-| `ArpName` with a pattern | 299 |
-| `ArpName` set to `none` | 28 |
+| `ArpName` with a pattern | 301 |
+| `ArpName` set to `none` | 26 |
 | With a `Cpe` | 302 |
 | That read `api.github.com` | 104 |
 | With `InstallerSettings` | 14 |

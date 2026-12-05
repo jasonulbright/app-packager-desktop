@@ -114,7 +114,7 @@ These counts come from the 327 files.
 | `InstallerFramework` | `NativeMSI` 156, `InnoSetup` 56, `NSIS` 38, `WixBurn` 25, `Unknown` 13, `NativeEXE` 11, `InstallShield` 9, `MSIX` 7, `ODT` 6, `Squirrel` 3, `ZIP` 2, `AdvancedInstaller` 1 |
 | `Architecture` | `x64` 306, `x86` 20, `ARM64` 1 |
 | `InstallContext` `User` | 12 (the other definitions use the default `Machine`) |
-| `ArpName` pattern / `none` | 299 / 28 |
+| `ArpName` pattern / `none` | 301 / 26 |
 | `Cpe` | 302 |
 | `WsusSupport` `Yes` / `No (...)` | 256 / 71 |
 | `IconSource` | `Installer` 240, `None` 35, `External` 39. 13 definitions declare no value, which counts as `None`. |

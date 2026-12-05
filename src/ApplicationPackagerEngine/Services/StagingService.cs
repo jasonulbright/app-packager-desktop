@@ -844,7 +844,8 @@ public sealed class StagingService
             }
             // A bootstrapper of the vendor installs the package and what the package needs.
             if (msixPackage is { Provisioned: true } && ExtraFileService.Describe(def).Bootstrapper is null)
-                MsixDependencyGuard.Check(installerPath, contentPath, def.Architecture, onProgress);
+                MsixDependencyGuard.Check(installerPath, contentPath, def.Architecture, onProgress,
+                    refuse: def.SourceOrigin == Models.Workbench.ApplicationOrigin.Catalog);
             foreach (var note in def.StageNotes ?? [])
                 onProgress?.Invoke($"Note: {note}");
             var sideFileNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);

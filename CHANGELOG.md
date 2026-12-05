@@ -43,7 +43,12 @@
 - Download Microsoft ODBC Driver 18 from the current link and refuse another version.
 - Package AxCrypt from the vendor MSIX, together with Windows App Runtime 1.7.
 - Package Unity Hub from the vendor MSIX, with script detection.
-- Stop a stage when an MSIX package lacks a framework package it needs.
+- Stop a shipped definition's stage when its MSIX lacks a framework package.
+- Warn, and stage, when your own MSIX definition lacks a framework package.
+- Publish AxCrypt with Overwrite, or delete the old MSI application of that version.
+- Warn when a Skip publish of MSIX finds an application without MSIX detection.
+- Keep Discover finding Unity Hub 3 and AxCrypt from the earlier installers.
+- Find older Intune apps whose title names the architecture before the version.
 - Detect FreeCAD through the uninstall key that its installer writes.
 - Publish all Tableau products as Salesforce, with one content share folder.
 - Supersede Tableau applications published under the earlier publisher.

@@ -1,7 +1,7 @@
 namespace ApplicationPackagerEngine.Services;
 
 /// <summary>
-/// Refuses a stage whose MSIX needs a framework package that the content folder does not supply.
+/// Finds the framework packages that a staged MSIX needs and that the content folder does not supply.
 /// Add-AppxProvisionedPackage can report success while such a package is missing, and the application then does not run.
 /// </summary>
 public static class MsixDependencyGuard
@@ -27,9 +27,10 @@ public static class MsixDependencyGuard
     /// Compares the required PackageDependency entries of the package with the packages under Dependencies in
     /// <paramref name="contentPath"/>. For a bundle, the application packages of the definition architecture and of each
     /// architecture with a dependency folder are read. A dependency that is staged too old, or that is neither staged nor
-    /// part of Windows, throws.
+    /// part of Windows, throws when <paramref name="refuse"/> is set and is otherwise reported as a warning, because a site
+    /// can deploy a framework package on its own.
     /// </summary>
-    public static void Check(string packagePath, string contentPath, string? architecture, Action<string>? onProgress)
+    public static void Check(string packagePath, string contentPath, string? architecture, Action<string>? onProgress, bool refuse = true)
     {
         var reader = new MsixPackageReader();
         var folder = Path.Combine(contentPath, MsixExtras.DependenciesFolder);
@@ -77,10 +78,12 @@ public static class MsixDependencyGuard
                     problems.Add($"{what}: not in the content folder");
             }
         }
-        if (problems.Count > 0)
-            throw new InvalidOperationException(
-                $"{Path.GetFileName(packagePath)} needs framework packages that the stage does not supply. {string.Join(". ", problems.Distinct())}. " +
-                "Add the packages to the definition as a DependencyArchive extra file.");
+        if (problems.Count == 0) return;
+        var finding = $"{Path.GetFileName(packagePath)} needs framework packages that the stage does not supply. {string.Join(". ", problems.Distinct())}.";
+        if (refuse)
+            throw new InvalidOperationException($"{finding} Add the packages to the definition as a DependencyArchive extra file.");
+        onProgress?.Invoke($"WARNING: {finding} The stage goes on. Deploy these packages to the devices before this application, " +
+            "or add them to the definition as a DependencyArchive extra file.");
     }
 
     private static bool Neutral(string architecture) =>

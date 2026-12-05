@@ -274,7 +274,7 @@ public sealed class VendorFixDefinitionTests : IDisposable
         Assert.Equal("MSIX", def.InstallerFramework);
         Assert.True(def.RequireValidSignature);
         Assert.Equal("Script", def.Detection.Type);
-        Assert.Equal("none", def.ArpName);
+        Assert.Equal("Unity Hub*", def.ArpName);
         Assert.Equal("No (InstallerTypeUnsupported|CustomInstall)", def.WsusSupport);
         Assert.Null(def.UninstallCommand);
         Assert.Null(def.VersionScraper.DownloadUrlQuery);
@@ -295,7 +295,12 @@ public sealed class VendorFixDefinitionTests : IDisposable
         Assert.Equal(("FileVersion", "MsixManifest"), (def.VersionScraper.Type, def.VersionScraper.Pattern));
         Assert.True(def.RequireValidSignature);
         Assert.Equal("Script", def.Detection.Type);
-        Assert.Equal(("97d112568329fa00", "AxCrypt", "AxCrypt {version}", "AxCrypt AB"), (def.Id, def.CMName, def.AppName, def.Publisher));
+        Assert.Equal(("97d112568329fa00", "AxCrypt", "AxCrypt AB", "AxCrypt*"), (def.Id, def.CMName, def.Publisher, def.ArpName));
+        Assert.Null(def.AppName);
+        Assert.Contains(def.StageNotes!, n => n.Contains("Publish with Overwrite"));
+        // The names of the earlier MSI releases: the application, its localized name and the publisher folder on the share.
+        Assert.Equal(new StagingService.StageIdentity("AxCrypt - 3.1.42.0 (x64)", "AxCrypt (x64)", "AxCrypt AB", "3.1.42.0"),
+            StagingService.ResolveStageIdentity(def, "3.1.42.0", def.Vendor, null));
         var runtime = Assert.Single(def.ExtraFiles!);
         Assert.Equal(ExtraFileService.DependencyArchive, runtime.Kind);
         Assert.Equal("https://aka.ms/windowsappsdk/1.7/1.7.260224002/Microsoft.WindowsAppRuntime.Redist.1.7.zip", runtime.DownloadUrl);
@@ -310,6 +315,20 @@ public sealed class VendorFixDefinitionTests : IDisposable
         var install = File.ReadAllText(Path.Combine(folder, "install.ps1"));
         Assert.Contains("-DependencyPackagePath $dependencies -SkipLicense", install);
         Assert.Contains("'AMD64' { 'x64' }", install);
+    }
+
+    [Theory]
+    [InlineData("unityhub.json", "Unity Hub 3.12.1")]
+    [InlineData("axcrypt.json", "AxCrypt 2.1.1647.0")]
+    [InlineData("axcrypt.json", "AxCrypt Installer")]
+    public void DiscoverStillFindsAnInstalledCopyOfTheEarlierInstaller(string file, string installedName)
+    {
+        var packager = DiscoveryPackagers.From(DefinitionFixture.Load(file));
+        var snapshot = new InventorySnapshot([new InventoryRow(installedName, "1.0", "x64")], []);
+
+        var candidates = DiscoveryMatcher.FindCandidates(snapshot, DiscoveryMatcher.Prepare([packager], [packager.Id], []));
+
+        Assert.Equal(packager.Id, Assert.Single(candidates).Id);
     }
 
     // LibreOffice
