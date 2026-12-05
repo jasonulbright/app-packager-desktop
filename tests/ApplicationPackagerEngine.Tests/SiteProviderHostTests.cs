@@ -162,8 +162,9 @@ public sealed class SiteProviderHostTests
             var configured = Directory.CreateDirectory(Path.Combine(folder, "configured")).FullName;
             var functions = WithStandInResolver(BuilderDriveFunctions(Builders()[0].Text));
             Assert.Contains("-PSProvider CMSite", functions);
+            Assert.Contains("PSProvider = 'CMSite'", functions);
             var builder = Path.Combine(folder, "builder.ps1");
-            File.WriteAllText(builder, ResolverStandIn + "\n" + functions.Replace("-PSProvider CMSite", "-PSProvider FileSystem") + "\n" + $$"""
+            File.WriteAllText(builder, ResolverStandIn + "\n" + functions.Replace("-PSProvider CMSite", "-PSProvider FileSystem").Replace("PSProvider = 'CMSite'", "PSProvider = 'FileSystem'") + "\n" + $$"""
                 $OriginalLocation = Get-Location
                 $script:ReplacedSiteDrive = $null
                 Enter-BuilderSiteDrive -Code APKGSITE -Server '{{configured}}'

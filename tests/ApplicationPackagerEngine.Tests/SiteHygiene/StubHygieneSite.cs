@@ -506,7 +506,9 @@ internal sealed class StubHygieneSite : IConfigMgrSession
             File.WriteAllText(harness, Harness, bom);
             File.WriteAllText(statePath, _state.ToJsonString(), bom);
             File.WriteAllText(parametersPath, parametersJson, bom);
-            File.WriteAllText(scriptPath, scriptText, bom);
+            // DNS of the stub site: it knows the short name CM01 as a host of contoso.lab and no other short name.
+            File.WriteAllText(scriptPath, scriptText.Replace("[System.Net.Dns]::GetHostEntry($Name).HostName",
+                "if ($Name -eq 'CM01') { 'CM01.contoso.lab' } else { throw \"No such host is known: $Name\" }"), bom);
             var psi = new ProcessStartInfo("powershell.exe") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
             foreach (var arg in new[] { "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", harness, "-StatePath", statePath, "-ScriptPath", scriptPath, "-ParametersPath", parametersPath, "-OutPath", outPath })
                 psi.ArgumentList.Add(arg);

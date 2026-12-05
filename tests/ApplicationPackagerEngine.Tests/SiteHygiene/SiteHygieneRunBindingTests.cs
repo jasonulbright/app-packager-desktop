@@ -75,6 +75,16 @@ public sealed class SiteHygieneRunBindingTests
     }
 
     [Fact]
+    public async Task ASessionOnTheSameShortNameInAnotherDomainIsAnotherProvider()
+    {
+        using var h = new SiteHygieneHarness();
+        h.Site.DriveProvider = "CM01.fabrikam.lab";
+        var failure = await Assert.ThrowsAsync<HygieneServiceException>(() => PrepareAsync(h, HygieneFixKind.RemovePackage, EmptyPackage));
+        Assert.Contains("another site or SMS Provider", failure.Message);
+        Assert.Empty(h.Site.Commands);
+    }
+
+    [Fact]
     public async Task ThePlanAndEveryAuditRecordNameTheSiteAndTheProvider()
     {
         using var h = new SiteHygieneHarness();
