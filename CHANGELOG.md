@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Package AxCrypt from the vendor MSIX, together with Windows App Runtime 1.7.
+- Package Unity Hub from the vendor MSIX, with script detection.
+- Stop a shipped definition's stage when its MSIX lacks a framework package.
+- Warn, and stage, when your own MSIX definition lacks a framework package.
+- Publish AxCrypt with Overwrite, or delete the old MSI application of that version.
+- Warn when a Skip publish of MSIX finds an application without MSIX detection.
+- Keep Discover finding Unity Hub 3 and AxCrypt from the earlier installers.
+- Find older Intune apps whose title names the architecture before the version.
+
+## [2026.1204.70] - 2026-12-04
+
 ### Added
 
 - Add the setting Verify the content on the file share with SHA-256, off by default.
@@ -23,7 +36,7 @@
 - Show the newest ConfigMgr version and sort version columns by number.
 - Keep 16.0 in Microsoft 365 Apps, Project and Visio versions and detection.
 - Record the MSI version for Temurin, Liberica 21, Aspera Connect and Cloudflare WARP.
-- Read the full Agent Ransack version from the MSI in the vendor archive.
+- Take the full Agent Ransack version from the MSI in the vendor archive.
 - Compare the installer ProductVersion for Synology Drive, Zoom, OpenVPN and grepWin.
 - Correct or refuse a Version detection rule that the payload can never meet.
 - Compare versions that earlier releases recorded in a shorter form.
@@ -39,16 +52,10 @@
 - Take Blender and ownCloud from the newest folder that holds a Windows installer.
 - Take the newest stable UltraVNC release and skip development builds.
 - Pick the newest Opera and Krita releases.
-- Read the CodeMeter version from the installer and keep four Corretto 8 parts.
+- Take the CodeMeter version from the installer and keep four Corretto 8 parts.
 - Download Microsoft ODBC Driver 18 from the current link and refuse another version.
-- Package AxCrypt from the vendor MSIX, together with Windows App Runtime 1.7.
-- Package Unity Hub from the vendor MSIX, with script detection.
-- Stop a shipped definition's stage when its MSIX lacks a framework package.
-- Warn, and stage, when your own MSIX definition lacks a framework package.
-- Publish AxCrypt with Overwrite, or delete the old MSI application of that version.
-- Warn when a Skip publish of MSIX finds an application without MSIX detection.
-- Keep Discover finding Unity Hub 3 and AxCrypt from the earlier installers.
-- Find older Intune apps whose title names the architecture before the version.
+- Check AxCrypt again, and stop its stage because the vendor MSI fails.
+- Say why Unity Hub has no setup program to package.
 - Detect FreeCAD through the uninstall key that its installer writes.
 - Publish all Tableau products as Salesforce, with one content share folder.
 - Supersede Tableau applications published under the earlier publisher.
