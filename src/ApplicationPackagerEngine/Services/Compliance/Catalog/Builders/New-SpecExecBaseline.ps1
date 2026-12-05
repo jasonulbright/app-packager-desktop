@@ -69,7 +69,7 @@
 #>
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory)][string]$SiteCode,
+    [Parameter(Mandatory)][ValidatePattern('^[A-Za-z0-9]{3}$')][string]$SiteCode,
     [Parameter(Mandatory)][string]$SiteServer,
     [string]$HtEnabledCollectionName  = 'Devices: Hyperthreading Enabled',
     [string]$HtDisabledCollectionName = 'Devices: Hyperthreading Disabled',
@@ -148,11 +148,11 @@ function Test-SameProviderHost {
 function Enter-BuilderSiteDrive {
     # A drive that names another server is replaced; Exit-BuilderSiteDrive puts it back, so that an open console
     # session stays on its own server.
-    param([string]$Code, [string]$Server)
+    param([ValidatePattern('^[A-Za-z0-9]{3}$')][string]$Code, [string]$Server)
     $drive = Get-PSDrive -Name $Code -PSProvider CMSite -ErrorAction SilentlyContinue
     if ($drive -and $drive.Root -and -not (Test-SameProviderHost -Left ([string]$drive.Root) -Right $Server)) {
         if ((Get-Location).Drive.Name -eq $Code) { Set-Location -LiteralPath $env:SystemRoot }
-        Remove-PSDrive -Name $Code -Force -ErrorAction Stop
+        Remove-PSDrive -Name $Code -PSProvider CMSite -Force -ErrorAction Stop
         $script:ReplacedSiteDrive = $drive
         $drive = $null
     }
@@ -162,13 +162,13 @@ function Enter-BuilderSiteDrive {
 }
 
 function Exit-BuilderSiteDrive {
-    param([string]$Code, $Location)
+    param([ValidatePattern('^[A-Za-z0-9]{3}$')][string]$Code, $Location)
     $replaced = $script:ReplacedSiteDrive
     if ($replaced) {
         $script:ReplacedSiteDrive = $null
         try {
             Set-Location -LiteralPath $env:SystemRoot
-            if (Get-PSDrive -Name $Code -PSProvider CMSite -ErrorAction SilentlyContinue) { Remove-PSDrive -Name $Code -Force -ErrorAction Stop }
+            if (Get-PSDrive -Name $Code -PSProvider CMSite -ErrorAction SilentlyContinue) { Remove-PSDrive -Name $Code -PSProvider CMSite -Force -ErrorAction Stop }
             $parameters = @{ Name = $Code; PSProvider = 'CMSite'; Root = [string]$replaced.Root; Description = [string]$replaced.Description; Scope = 'Global' }
             if ($replaced.Credential -and $replaced.Credential.UserName) { $parameters.Credential = $replaced.Credential }
             New-PSDrive @parameters -ErrorAction Stop | Out-Null
@@ -179,6 +179,14 @@ function Exit-BuilderSiteDrive {
         }
     }
     Set-Location -LiteralPath $Location.Path -ErrorAction SilentlyContinue
+}
+
+function Assert-BuilderSiteCode {
+    # A drive of any name opens on any provider, so its name does not prove which site the script writes.
+    param([ValidatePattern('^[A-Za-z0-9]{3}$')][string]$Code)
+    $served = ''
+    try { $served = [string](Get-PSDrive -Name $Code -PSProvider CMSite -ErrorAction Stop).Connection.NamedValueDictionary['ConnectedSiteCode'] } catch { }
+    if ($served -and $served -ne $Code) { throw "The SMS Provider of the drive ${Code}: serves site $served, not site $Code. Nothing was changed." }
 }
 
 $script:ReplacedSiteDrive = $null
@@ -265,6 +273,7 @@ function New-SpecExecVariant {
 # Execute both HT variants
 # ----------------------------------------------------------------------------
 try {
+    Assert-BuilderSiteCode -Code $SiteCode
     New-SpecExecVariant -Variant 'HT Enabled'  -BaseHex '0x0048' -CollectionName $HtEnabledCollectionName
     New-SpecExecVariant -Variant 'HT Disabled' -BaseHex '0x2048' -CollectionName $HtDisabledCollectionName
 

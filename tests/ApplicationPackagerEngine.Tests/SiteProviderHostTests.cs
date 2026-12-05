@@ -120,27 +120,42 @@ public sealed class SiteProviderHostTests
         }
     }
 
-    private static string BuilderRun(string driveRoot, string server, string failingRoot)
+    /// <summary>
+    /// Stand-ins for the drive and location cmdlets, with a console drive MCM. <paramref name="connected"/> is the site
+    /// that the connection of every drive names; null for a connection that names none.
+    /// </summary>
+    private static string DriveStandIns(string driveRoot, string failingRoot, string? connected)
     {
-        var standIns = $$"""
-            $script:Drives = @{ MCM = [pscustomobject]@{ Name = 'MCM'; Root = '{{driveRoot}}'; Description = 'console'; Credential = $null } }
-            $script:Here = [pscustomobject]@{ Path = 'MCM:\'; Drive = [pscustomobject]@{ Name = 'MCM' } }
-            function Get-PSDrive { [CmdletBinding()] param($Name, $PSProvider) $script:Drives[$Name] }
-            function Remove-PSDrive { [CmdletBinding()] param($Name, [switch]$Force) Write-Host "REMOVED $($script:Drives[$Name].Root)"; $script:Drives.Remove($Name) }
+        var connection = connected is null ? "$null" : $"[pscustomobject]@{{ NamedValueDictionary = @{{ ConnectedSiteCode = '{connected}' }} }}";
+        return $$"""
+            $global:Connection = {{connection}}
+            $global:Drives = @{ MCM = [pscustomobject]@{ Name = 'MCM'; Root = '{{driveRoot}}'; Description = 'console'; Credential = $null; Connection = $global:Connection } }
+            $global:Here = [pscustomobject]@{ Path = 'MCM:\'; Drive = [pscustomobject]@{ Name = 'MCM' } }
+            function Get-PSDrive { [CmdletBinding()] param($Name, $PSProvider) $global:Drives[$Name] }
+            function Remove-PSDrive {
+                [CmdletBinding()] param($Name, $PSProvider, [switch]$Force)
+                if ($PSProvider -ne 'CMSite') { throw "a removal that is not limited to CMSite: $Name" }
+                Write-Host "REMOVED $($global:Drives[$Name].Root)"; $global:Drives.Remove($Name)
+            }
             function New-PSDrive {
                 [CmdletBinding()] param($Name, $PSProvider, $Root, $Description, $Scope, $Credential)
                 if ($Root -eq '{{failingRoot}}') { throw "no connection to $Root" }
-                $script:Drives[$Name] = [pscustomobject]@{ Name = $Name; Root = $Root; Description = $Description; Credential = $Credential }
+                $global:Drives[$Name] = [pscustomobject]@{ Name = $Name; Root = $Root; Description = $Description; Credential = $Credential; Connection = $global:Connection }
                 Write-Host ("CREATED $Root $Description $Scope".Trim())
             }
             function Set-Location { [CmdletBinding()] param([Parameter(Position = 0)]$Path, $LiteralPath) Write-Host "LOCATION $Path$LiteralPath" }
-            function Get-Location { $script:Here }
-            $OriginalLocation = Get-Location
+            function Get-Location { $global:Here }
             """;
+    }
+
+    private static string BuilderRun(string driveRoot, string server, string failingRoot, string? connected = null)
+    {
+        var standIns = DriveStandIns(driveRoot, failingRoot, connected) + "\n$OriginalLocation = Get-Location";
         return standIns + "\n" + WithStandInResolver(BuilderDriveFunctions(Builders()[0].Text)) + "\n" + ResolverStandIn + "\n" + $$"""
             $script:ReplacedSiteDrive = $null
             try {
                 Enter-BuilderSiteDrive -Code MCM -Server '{{server}}'
+                Assert-BuilderSiteCode -Code MCM
                 Write-Host 'BODY'
             }
             catch { Write-Host "FAILED $($_.Exception.Message)" }
@@ -187,6 +202,99 @@ public sealed class SiteProviderHostTests
         {
             Directory.Delete(folder, recursive: true);
         }
+    }
+
+    /// <summary>
+    /// Every shipped builder, as a whole, with stand-ins for the drive cmdlets and for the first cmdlets that write:
+    /// a drive whose connection names another site stops the builder before it writes.
+    /// </summary>
+    [Theory]
+    [InlineData("ABC", false)]
+    [InlineData("mcm", true)]
+    [InlineData(null, true)]
+    public async Task ABuilderWritesOnlyThroughADriveThatServesItsSite(string? connected, bool writes)
+    {
+        var folder = Directory.CreateTempSubdirectory("apkg-sitecode-").FullName;
+        try
+        {
+            var files = Builders().Select((b, i) =>
+            {
+                var path = Path.Combine(folder, $"builder{i}.ps1");
+                File.WriteAllText(path, b.Text, new System.Text.UTF8Encoding(true));
+                return $"'{path}'";
+            }).ToList();
+
+            var output = await Run(DriveStandIns("CM01", "none", connected) + "\n" + $$"""
+                $env:SMS_ADMIN_UI_PATH = '{{folder}}\bin\i386'
+                function Get-Module { [CmdletBinding()] param($Name) 'loaded' }
+                function Get-CMApplication { }
+                function New-CMConfigurationItem { throw 'WRITE' }
+                function New-CMBaseline { throw 'WRITE' }
+                foreach ($builder in {{string.Join(",", files)}}) {
+                    try { & $builder -SiteCode MCM -SiteServer CM01 *>$null; "RAN" }
+                    catch { "$($_.Exception.Message)" }
+                }
+                """);
+
+            var lines = output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            Assert.Equal(16, lines.Length);
+            var expected = writes ? "WRITE" : "The SMS Provider of the drive MCM: serves site ABC, not site MCM. Nothing was changed.";
+            Assert.All(lines, l => Assert.Equal(expected, l));
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    /// <summary>A site code with a wildcard would name several drives. The parameter check refuses it before the script runs.</summary>
+    [Theory]
+    [InlineData("M*")]
+    [InlineData("MC?")]
+    [InlineData("[M]")]
+    [InlineData("MCMX")]
+    public async Task ABuilderRefusesASiteCodeThatIsNotThreeLettersOrDigits(string code)
+    {
+        var folder = Directory.CreateTempSubdirectory("apkg-sitecode-").FullName;
+        try
+        {
+            var files = Builders().Select((b, i) =>
+            {
+                var path = Path.Combine(folder, $"builder{i}.ps1");
+                File.WriteAllText(path, b.Text, new System.Text.UTF8Encoding(true));
+                return $"'{path}'";
+            }).ToList();
+
+            var output = await Run($$"""
+                foreach ($builder in {{string.Join(",", files)}}) {
+                    try { & $builder -SiteCode '{{code}}' -SiteServer CM01; "RAN" }
+                    catch { "$($_.FullyQualifiedErrorId)" }
+                }
+                """);
+
+            var lines = output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            Assert.Equal(16, lines.Length);
+            Assert.All(lines, l => Assert.StartsWith("ParameterArgumentValidationError", l));
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void ABuilderChecksTheServedSiteFirstInItsMainBlockAndRemovesOnlySiteDrives()
+    {
+        Assert.All(Builders(), b =>
+        {
+            var main = b.Text.IndexOf("\ncatch { Exit-BuilderSiteDrive -Code $SiteCode -Location $OriginalLocation; throw }\n", StringComparison.Ordinal);
+            var first = b.Text.IndexOf("\ntry {\n", main, StringComparison.Ordinal);
+            Assert.True(main > 0 && first > main, b.Name);
+            Assert.StartsWith("\ntry {\n    Assert-BuilderSiteCode -Code $SiteCode\n", b.Text[first..]);
+            var removals = b.Text.Split('\n').Where(l => l.Contains("Remove-PSDrive", StringComparison.Ordinal)).ToList();
+            Assert.Equal(2, removals.Count);
+            Assert.All(removals, l => Assert.Contains("Remove-PSDrive -Name $Code -PSProvider CMSite -Force", l));
+        });
     }
 
     private static string[] Steps(string output) =>
