@@ -25,7 +25,7 @@ public sealed class MsixWrapperFailureTests : IDisposable
     /// Stand-ins that raise a non-terminating error when <c>$failing</c> names them, as the real cmdlets do.
     /// </summary>
     private static string Stubs() => $$"""
-        function Add-AppxProvisionedPackage { [CmdletBinding()] param([switch]$Online, [string]$PackagePath, [switch]$SkipLicense)
+        function Add-AppxProvisionedPackage { [CmdletBinding()] param([switch]$Online, [string]$PackagePath, [switch]$SkipLicense, [string]$Regions)
             if ($failing -contains 'Add-AppxProvisionedPackage') { Write-Error 'provisioning failed' } }
         function Add-AppxPackage { [CmdletBinding()] param([string]$Path)
             if ($failing -contains 'Add-AppxPackage') { Write-Error 'registration failed' } }

@@ -280,9 +280,10 @@ public sealed class MsixDependencyGuardTests : IDisposable
 
         var written = ExtraFileService.ExtractDependencies(RuntimeArchive(), archive.ArchiveFolders!, target, archive.ArchivePath, archive.ArchiveFiles);
 
-        Assert.Equal([@"x64\Microsoft.WindowsAppRuntime.1.7.msix"], written);
+        Assert.Equal([@"x64\Microsoft.WindowsAppRuntime.1.7.msix", @"x86\Microsoft.WindowsAppRuntime.1.7.msix"], written);
         Assert.Equal("MSIX/win10-x64/Microsoft.WindowsAppRuntime.1.7.msix", File.ReadAllText(Path.Combine(target, "x64", "Microsoft.WindowsAppRuntime.1.7.msix")));
-        Assert.Single(Directory.GetFiles(target, "*", SearchOption.AllDirectories));
+        Assert.Equal("MSIX/win10-x86/Microsoft.WindowsAppRuntime.1.7.msix", File.ReadAllText(Path.Combine(target, "x86", "Microsoft.WindowsAppRuntime.1.7.msix")));
+        Assert.Equal(2, Directory.GetFiles(target, "*", SearchOption.AllDirectories).Length);
     }
 
     [Fact]

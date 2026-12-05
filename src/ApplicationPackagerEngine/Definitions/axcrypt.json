@@ -33,7 +33,8 @@
       "Sha256": "C6E2D4C7D1E73899CC666093930E09349D288AA52DA1B6357A1F4917692F8D39",
       "RequireHash": true,
       "ArchiveFolders": [
-        "x64"
+        "x64",
+        "x86"
       ],
       "ArchivePath": "MSIX/win10-{folder}",
       "ArchiveFiles": [
@@ -43,10 +44,10 @@
   ],
   "StageNotes": [
     "AxCrypt needs Windows 10 version 1809 (build 17763) or later.",
-    "AxCrypt needs the Windows App Runtime 1.7. The package carries that framework package and provisions it with AxCrypt.",
+    "AxCrypt needs the Windows App Runtime 1.7. The package carries the x64 and x86 framework packages and provisions them with AxCrypt.",
     "The uninstall removes AxCrypt and leaves the Windows App Runtime on the device.",
     "A ConfigMgr site that holds the earlier AxCrypt MSI application at the same version does not replace it. Publish with Overwrite, or delete that application first.",
-    "The stage downloads the Windows App Runtime redistributable archive (310 MB) and keeps one file of it."
+    "The stage downloads the Windows App Runtime redistributable archive (310 MB) and keeps two files of it."
   ],
   "Detection": {
     "Type": "Script",

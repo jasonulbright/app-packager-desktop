@@ -422,12 +422,15 @@ public sealed class WrapperGeneratorService
 
         // The AppX cmdlets report most failures as non-terminating errors; without
         // -ErrorAction Stop the wrapper would reach Exit-Wrapper 0 after a failed install.
-        if (provisioned && extras is { IsEmpty: false })
+        if (!provisioned)
+            install.Add("try { Add-AppxPackage -Path $msixPath -ErrorAction Stop } catch { [Console]::Error.WriteLine($_.Exception.Message); Exit-Wrapper 1 }");
+        else if (extras is { IsEmpty: false })
             AddProvisionWithExtras(install, extras);
         else
-            install.Add(provisioned
-                ? "try { Add-AppxProvisionedPackage -Online -PackagePath $msixPath -SkipLicense -ErrorAction Stop | Out-Null } catch { [Console]::Error.WriteLine($_.Exception.Message); Exit-Wrapper 1 }"
-                : "try { Add-AppxPackage -Path $msixPath -ErrorAction Stop } catch { [Console]::Error.WriteLine($_.Exception.Message); Exit-Wrapper 1 }");
+        {
+            AddProvisionRegions(install);
+            install.Add("try { Add-AppxProvisionedPackage -Online -PackagePath $msixPath -SkipLicense -ErrorAction Stop @regions | Out-Null } catch { [Console]::Error.WriteLine($_.Exception.Message); Exit-Wrapper 1 }");
+        }
         install.Add("Exit-Wrapper 0");
 
         if (!string.IsNullOrWhiteSpace(uninstallCommand))
@@ -492,9 +495,21 @@ public sealed class WrapperGeneratorService
     }
 
     /// <summary>
-    /// The provisioning lines for a package with a license and/or dependency packages. The dependency packages of the
-    /// processor architecture and the license go to the one Add-AppxProvisionedPackage call, which installs the
-    /// dependencies before the package. A missing license or dependency folder stops the install with exit code 1.
+    /// Sets $regions for the provisioning call. Without a region list, Windows provisions a package only if it is
+    /// pinned to the Start layout. -Regions applies to client Windows, version 1803 (build 17134) and later.
+    /// </summary>
+    private static void AddProvisionRegions(List<string> install)
+    {
+        install.Add("$regions = @{}");
+        install.Add("try { $os = Get-CimInstance -ClassName Win32_OperatingSystem -ErrorAction Stop } catch { [Console]::Error.WriteLine($_.Exception.Message); Exit-Wrapper 1 }");
+        install.Add("if ($os.ProductType -eq 1 -and [int]$os.BuildNumber -ge 17134) { $regions['Regions'] = 'all' }");
+    }
+
+    /// <summary>
+    /// The provisioning lines for a package with a license and/or dependency packages. The dependency packages that
+    /// apply to the processor architecture (on x64 Windows the x64 and the x86 folder) and the license go to the one
+    /// Add-AppxProvisionedPackage call, which installs the dependencies before the package. A missing license or an
+    /// empty dependency folder stops the install with exit code 1.
     /// </summary>
     private static void AddProvisionWithExtras(List<string> install, MsixExtras extras)
     {
@@ -502,16 +517,22 @@ public sealed class WrapperGeneratorService
         if (extras.DependencyFolders.Count > 0)
         {
             var map = new List<string>();
-            foreach (var folder in extras.DependencyFolders)
+            foreach (var (processor, applicable) in DependencyArchitectures)
             {
-                var processor = folder.ToLowerInvariant() switch { "x64" => "AMD64", "arm64" => "ARM64", "x86" => "x86", _ => null };
-                if (processor is not null) map.Add($"'{processor}' {{ '{EscapePsLiteral(folder)}' }}");
+                var folders = applicable
+                    .SelectMany(a => extras.DependencyFolders.Where(f => f.Equals(a, StringComparison.OrdinalIgnoreCase)))
+                    .Select(f => $"'{EscapePsLiteral(f)}'").ToList();
+                if (folders.Count > 0) map.Add($"'{processor}' {{ {string.Join("; ", folders)} }}");
             }
             install.Add("$processor = if ($env:PROCESSOR_ARCHITEW6432) { $env:PROCESSOR_ARCHITEW6432 } else { $env:PROCESSOR_ARCHITECTURE }");
-            install.Add($"$dependencyFolder = switch ($processor) {{ {string.Join(" ", map)} default {{ $null }} }}");
-            install.Add("if (-not $dependencyFolder) { [Console]::Error.WriteLine(\"No dependency packages for the $processor processor architecture.\"); Exit-Wrapper 1 }");
-            install.Add($"$dependencies = @(Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot (Join-Path '{MsixExtras.DependenciesFolder}' $dependencyFolder)) -File -ErrorAction SilentlyContinue | Where-Object {{ $_.Extension -in '.appx', '.msix' }} | ForEach-Object {{ $_.FullName }})");
-            install.Add("if ($dependencies.Count -eq 0) { [Console]::Error.WriteLine(\"No dependency packages for $dependencyFolder in the content folder.\"); Exit-Wrapper 1 }");
+            install.Add($"$dependencyFolders = @(switch ($processor) {{ {string.Join(" ", map)} }})");
+            install.Add("if ($dependencyFolders.Count -eq 0) { [Console]::Error.WriteLine(\"No dependency packages for the $processor processor architecture.\"); Exit-Wrapper 1 }");
+            install.Add("$dependencies = @()");
+            install.Add("foreach ($dependencyFolder in $dependencyFolders) {");
+            install.Add($"    $found = @(Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot (Join-Path '{MsixExtras.DependenciesFolder}' $dependencyFolder)) -File -ErrorAction SilentlyContinue | Where-Object {{ $_.Extension -in '.appx', '.msix' }} | ForEach-Object {{ $_.FullName }})");
+            install.Add("    if ($found.Count -eq 0) { [Console]::Error.WriteLine(\"No dependency packages for $dependencyFolder in the content folder.\"); Exit-Wrapper 1 }");
+            install.Add("    $dependencies += $found");
+            install.Add("}");
             args.Add("-DependencyPackagePath $dependencies");
         }
         if (!string.IsNullOrEmpty(extras.LicenseFileName))
@@ -524,8 +545,17 @@ public sealed class WrapperGeneratorService
         {
             args.Add("-SkipLicense");
         }
-        install.Add($"try {{ Add-AppxProvisionedPackage {string.Join(" ", args)} -ErrorAction Stop | Out-Null }} catch {{ [Console]::Error.WriteLine($_.Exception.Message); Exit-Wrapper 1 }}");
+        AddProvisionRegions(install);
+        install.Add($"try {{ Add-AppxProvisionedPackage {string.Join(" ", args)} -ErrorAction Stop @regions | Out-Null }} catch {{ [Console]::Error.WriteLine($_.Exception.Message); Exit-Wrapper 1 }}");
     }
+
+    // The dependency architectures that apply to each processor architecture.
+    private static readonly (string Processor, string[] Folders)[] DependencyArchitectures =
+    [
+        ("AMD64", ["x64", "x86"]),
+        ("ARM64", ["arm64"]),
+        ("x86", ["x86"])
+    ];
 
     /// <summary>
     /// Generates all 4 wrapper files for a bootstrapper shipped inside its own

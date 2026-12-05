@@ -308,13 +308,14 @@ public sealed class VendorFixDefinitionTests : IDisposable
         Assert.True(runtime.RequireHash);
         Assert.Equal("MSIX/win10-{folder}", runtime.ArchivePath);
         Assert.Equal(["Microsoft.WindowsAppRuntime.1.7.msix"], Assert.IsType<string[]>(runtime.ArchiveFiles));
+        Assert.Equal(["x64", "x86"], Assert.IsType<string[]>(runtime.ArchiveFolders));
 
         var folder = Path.Combine(_dir, "axcrypt");
         Directory.CreateDirectory(folder);
         new WrapperGeneratorService().GenerateMsixWrappers(folder, def.InstallerFileName!, "AABB", true, null, null, ExtraFileService.Describe(def));
         var install = File.ReadAllText(Path.Combine(folder, "install.ps1"));
         Assert.Contains("-DependencyPackagePath $dependencies -SkipLicense", install);
-        Assert.Contains("'AMD64' { 'x64' }", install);
+        Assert.Contains("'AMD64' { 'x64'; 'x86' }", install);
     }
 
     [Theory]
