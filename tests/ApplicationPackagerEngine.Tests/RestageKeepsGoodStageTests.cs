@@ -473,6 +473,22 @@ public sealed class RestageKeepsGoodStageTests : IDisposable
         Assert.False(Directory.Exists(Path.Combine(version, "scripts", "requirements")));
     }
 
+    [Fact]
+    public void AFailedRun_ClearsAReadOnlyAttributeThatTheRunPutOnAPlainFile()
+    {
+        var version = GoodStage();
+        var launcher = Path.Combine(version, "install.bat");
+        File.SetAttributes(launcher, FileAttributes.Normal);
+        var messages = new List<string>();
+        var partial = Tracked(version);
+
+        File.SetAttributes(launcher, FileAttributes.ReadOnly);
+        partial.RemoveUnlessCompleted(messages.Add);
+
+        Assert.DoesNotContain(messages, m => m.Contains("could not be restored"));
+        Assert.False(File.GetAttributes(launcher).HasFlag(FileAttributes.ReadOnly));
+    }
+
     // The backup folders of the temp path, sorted, so a test sees only what its own run adds.
     private static string[] BackupFolders() =>
         Directory.GetDirectories(Path.GetTempPath(), "apd-restage-*").Order().ToArray();

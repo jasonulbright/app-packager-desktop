@@ -1159,8 +1159,9 @@ public sealed class StagingService
         {
             const FileAttributes settable = FileAttributes.ReadOnly | FileAttributes.Hidden | FileAttributes.System | FileAttributes.Archive;
             var current = StageFileAccess.Stamp(path).Attributes;
-            if ((current & settable) != (recorded & settable))
-                File.SetAttributes(path, (current & ~(settable | FileAttributes.Normal)) | (recorded & settable));
+            if ((current & settable) == (recorded & settable)) return;
+            var wanted = (current & ~(settable | FileAttributes.Normal)) | (recorded & settable);
+            File.SetAttributes(path, wanted == 0 ? FileAttributes.Normal : wanted);
         }
 
         // A target whose replacement fails keeps the attributes it had.
