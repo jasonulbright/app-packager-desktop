@@ -85,21 +85,24 @@ public sealed partial class MecmTarget
             {
                 var conflicted = false;
                 var siteVersion = "";
+                var probeWarnings = new List<string>();
                 void WatchProbe(string line)
                 {
                     if (OnExistingConflict.TryParse(line, out _, out var found, out _)) { conflicted = true; siteVersion = found; }
+                    if (line.Trim() == "WARNING: " + OtherInstallerTypeWarning(appName)) probeWarnings.Add(OtherInstallerTypeWarning(appName));
                     onProgress?.Invoke(line);
                 }
 
                 var probe = await WindowsPowerShellHost.RunAsync(
-                    BuildExistingProbeScript(appName, version, siteCode, providerMachine), WatchProbe, ct);
+                    BuildExistingProbeScript(appName, version, siteCode, providerMachine, manifest.MsixPackage is not null), WatchProbe, ct);
                 if (probe.ExitCode != 0)
                     return new PackagingResult { Success = false, ErrorMessage = probe.StdErr };
                 var decision = DecideAfterProbe(onExisting, conflicted, appName, siteVersion, version);
                 if (decision is not null)
                 {
                     if (decision.LogLine is not null) onProgress?.Invoke(decision.LogLine);
-                    return decision.Result;
+                    return probeWarnings.Count == 0 || !decision.Result.Success ? decision.Result
+                        : new PackagingResult { Success = true, AlreadyExists = true, ApplicationName = appName, Warnings = probeWarnings };
                 }
             }
 
@@ -244,10 +247,12 @@ public sealed partial class MecmTarget
     /// application with this exact title, at any version. Wildcard handling
     /// would match a family of titles, so it is disabled and the results are
     /// filtered to an exact name; only the exact title decides the collision.
+    /// With <paramref name="msix"/>, a found application whose model names no MSIX
+    /// package also gives <see cref="OtherInstallerTypeWarning"/>.
     /// Public so the generated script text is assertable without a site.
     /// </summary>
     public static string BuildExistingProbeScript(
-        string appName, string incomingVersion, string siteCode, string? providerMachine = null)
+        string appName, string incomingVersion, string siteCode, string? providerMachine = null, bool msix = false)
     {
         var sb = new StringBuilder();
         AppendCmPreamble(sb, siteCode, providerMachine);
@@ -255,9 +260,24 @@ public sealed partial class MecmTarget
         sb.AppendLine($"if ($existing.Count -gt 1) {{ throw \"Multiple applications have the exact title '{EscDq(appName)}'; resolve duplicates before packaging.\" }}");
         sb.AppendLine("if ($existing.Count -eq 1) {");
         AppendConflictMarker(sb, appName, incomingVersion, "    ", "$existing[0]");
+        if (msix)
+        {
+            // The MSIX detections of this program name the provisioning store or an Appx cmdlet, and a Windows app package
+            // deployment type names its technology. A model with none of them was made for another installer type.
+            sb.AppendLine("    $model = [string]$existing[0].SDMPackageXML");
+            sb.AppendLine($"    if ($model -and $model -notmatch '{MsixModelPattern}') {{ Write-Host 'WARNING: {Esc(OtherInstallerTypeWarning(appName))}' }}");
+        }
         sb.AppendLine("}");
         return sb.ToString();
     }
+
+    private const string MsixModelPattern = "AppxAllUserStore|Get-AppxProvisionedPackage|Get-AppxPackage|WindowsApps|Windows8App";
+
+    /// <summary>What an MSIX publish says when the application it finds on the site was made for another installer type.</summary>
+    public static string OtherInstallerTypeWarning(string appName) =>
+        $"The ConfigMgr application '{appName}' detects no MSIX package, so this MSIX stage does not replace it by itself. " +
+        "Remove the installer file of the earlier type from the content folder on the share and from the local stage folder first. " +
+        "Then publish with Overwrite, or delete that application and publish again.";
 
     /// <summary>
     /// Emits the conflict marker with the site version read at run time. The

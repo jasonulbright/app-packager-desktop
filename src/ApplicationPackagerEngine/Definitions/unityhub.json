@@ -1,8 +1,8 @@
 {
   "Schema": 1,
   "Id": "4edbaf982bbb8d1f",
-  "WsusSupport": "Yes",
-    "IconSource":  "Installer",
+  "WsusSupport": "No (InstallerTypeUnsupported|CustomInstall)",
+    "IconSource":  "External",
   "Vendor": "Unity Technologies",
   "Application": "Unity Hub",
   "StageFolderName": "Unity Hub (x64)",
@@ -12,26 +12,27 @@
   "VendorUrl": "https://unity.com/",
   "Cpe": "cpe:2.3:a:unity:unity_hub:*:*:*:*:*:*:*:*",
   "ArpName": "Unity Hub*",
-  "InstallerType": "EXE",
-  "InstallerFramework": "NSIS",
+  "InstallerType": "MSIX",
+  "InstallerFramework": "MSIX",
   "Acquisition": {},
   "VersionScraper": {
     "Type": "HttpRegex",
     "Url": "https://public-cdn.cloud.unity3d.com/hub/prod/latest.yml",
-    "Pattern": "(?m)^\\s*-?\\s*url:\\s*\\S*UnityHubSetup-(\\d+(?:\\.\\d+)+)-x64\\.exe\\s*$",
-    "NotFoundMessage": "Unity publishes no x64 setup program for the newest Unity Hub: its update feed latest.yml names only an MSIX converter. Download a setup program by hand and use Add from file.",
-    "DownloadUrlQuery": "(?m)^\\s*-?\\s*url:\\s*(\\S+x64\\.exe)\\s*$"
+    "Pattern": "(?m)^version:\\s*(\\d+(?:\\.\\d+)+)\\s*$"
   },
-  "DownloadUrl": "https://public-cdn.cloud.unity3d.com/hub/prod/{version}/UnityHubSetup-{version}-x64.exe",
-  "InstallArgs": "/S",
-  "UninstallArgs": "/S",
-  "UninstallCommand": "\"C:\\Program Files\\Unity Hub\\Uninstall Unity Hub.exe\" /S",
+  "DownloadUrl": "https://public-cdn.cloud.unity3d.com/hub/prod/{version}/UnityHubSetup-{version}-x64.msix",
+  "InstallerFileName": "UnityHubSetup-{version}-x64.msix",
+  "RequireValidSignature": true,
+  "InstallArgs": "",
+  "UninstallArgs": "",
+  "StageNotes": [
+    "Unity Hub needs Windows 10 build 19043 or later.",
+    "The Hub updates itself through the .appinstaller file inside the package.",
+    "This package does not remove Unity Hub 3.",
+    "The uninstall of Unity Hub 3 deletes its whole installation folder, with anything else stored there (https://docs.unity.com/en-us/hub/install-hub-win-mac)."
+  ],
   "Detection": {
-    "Type": "File",
-    "FilePath": "C:\\Program Files\\Unity Hub",
-    "FileName": "Unity Hub.exe",
-    "PropertyType": "Version",
-    "Operator": "GreaterEquals",
+    "Type": "Script",
     "Is64Bit": true
   },
   "RunningProcess": ["Unity Hub"]

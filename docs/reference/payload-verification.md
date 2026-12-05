@@ -20,8 +20,8 @@ This page is generated from the shipped definitions. A test fails when it differ
 | With a SHA-256 from a checksum file (`PayloadSha256Url`) | 12 |
 | With any SHA-256 source | 22 |
 | That require a SHA-256 (`RequirePayloadHash`) | 7 |
-| That require a valid signature (`RequireValidSignature`) | 9 |
-| With no SHA-256 source and `RequireValidSignature` not set | 299 |
+| That require a valid signature (`RequireValidSignature`) | 11 |
+| With no SHA-256 source and `RequireValidSignature` not set | 297 |
 
 The counts describe the settings of the definitions. An installer from a local source folder is always checked for a valid signature; the last count does not include that check.
 
@@ -55,6 +55,7 @@ The counts describe the settings of the definitions. An installer from a local s
 ## Definitions that require a valid signature
 
 - `appinstaller.json`
+- `axcrypt.json`
 - `cutepdfwriter.json`
 - `devolutionspowershell.json`
 - `powerbidesktopreportserver.json`
@@ -63,3 +64,4 @@ The counts describe the settings of the definitions. An installer from a local s
 - `tableaudesktop.json`
 - `tableauprep.json`
 - `tableaureader.json`
+- `unityhub.json`

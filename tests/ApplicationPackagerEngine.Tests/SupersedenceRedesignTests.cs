@@ -42,6 +42,17 @@ public sealed class SupersedenceRedesignTests
     }
 
     [Fact]
+    public void TheKeyOfAFallbackTitleFindsTheOlderReleaseAndItsVersion()
+    {
+        // The name of a definition without AppName is "Application - version (Architecture)".
+        var key = SupersedenceKey.For(Manifest("AxCrypt - 3.1.42.0 (x64)", "3.1.42.0"));
+
+        Assert.Equal("AxCrypt (x64)", key!.BaseTitle);
+        Assert.True(MecmApplicationTitleRule.Matches(key.BaseTitle, "AxCrypt - 3.1.41.0 (x64)"));
+        Assert.Equal("3.1.41.0", IntuneTitleVersion.Read("AxCrypt - 3.1.41.0 (x64)", key.BaseTitle));
+    }
+
+    [Fact]
     public void ATitleThatIsOnlyItsVersionHasNoKey() =>
         Assert.Null(SupersedenceKey.For(Manifest("2.0.1", "2.0.1")));
 

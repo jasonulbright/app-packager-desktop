@@ -33,9 +33,8 @@ A text editor. The file is JSON with the extension `.json`.
 | `Application` | string | Application name with the bitness. | `""` | 327; `"PuTTY (x64)"` |
 | `CMName` | string | Name that **Check ConfigMgr** uses to find the application in ConfigMgr. | `""` | 327; `"PuTTY"` |
 | `AppName` | string or null | Name of the staged application. `{version}` is the staged version. When set, the name and the publisher do not come from metadata of an extracted EXE. | `null` | 8; `"Microsoft .NET {version} - Windows Server Hosting"` in `aspnethostingbundle10.json` |
-| `Publisher` | string or null | Publisher of the staged application. Set, it wins over the publisher an installer names. Absent, a definition with `AppName` uses `Vendor`, and any other uses the publisher of its installer. | `null` | 10; `"Microsoft Corporation"` |
+| `Publisher` | string or null | Publisher of the staged application. Set, it wins over the publisher an installer names. Absent, a definition with `AppName` uses `Vendor`, and any other uses the publisher of its installer. | `null` | 11; `"Microsoft Corporation"` |
 | `VendorFolder` | string or null | Vendor folder on the content share where it is not the publisher, so that the definitions of one vendor share one folder. | `null` | 27; `"Microsoft"` in `msoledb.json` |
-| `StageRefusal` | string or null | Why the vendor installer cannot be packaged. Set, the stage stops with this text before any download. | `null` | 1; `axcrypt.json` |
 | `EarlierPublishers` | list of strings or null | Publishers that earlier releases of the definition published under. Supersedence finds their applications too. | `null` | 3; `["Salesforce (Tableau)"]` |
 | `Architecture` | string | Architecture of the installer: `x64`, `x86` or `ARM64`. | `"x64"` | 327 (306 `x64`, 20 `x86`, 1 `ARM64`) |
 | `VendorUrl` | string | Web site of the vendor. The context menu entry **Open Vendor URL** opens it. | `""` | 327 |
@@ -46,7 +45,7 @@ A text editor. The file is JSON with the extension `.json`.
 | Field | Type | Meaning | Default | Shipped |
 |---|---|---|---|---|
 | `Cpe` | string or null | CPE 2.3 name of the product, in the URI form or the formatted form. **Check CVEs** needs it. | `null` | 302; `"cpe:2.3:a:7-zip:7-zip:*:*:*:*:*:*:*:*"` |
-| `ArpName` | string or null | Display-name wildcards of the Add/Remove Programs entry. PowerShell `-like` syntax, not case sensitive. Join several with ` \| `. `none` marks a product without a stable entry, or a variant that inventory cannot tell from its sibling. | `null` | 327 (24 `none`); `"PuTTY release * (64-bit)"`; `"Amazon DCV Client \| NICE DCV Client"` |
+| `ArpName` | string or null | Display-name wildcards of the Add/Remove Programs entry. PowerShell `-like` syntax, not case sensitive. Join several with ` \| `. `none` marks a product without a stable entry, or a variant that inventory cannot tell from its sibling. | `null` | 327 (26 `none`); `"PuTTY release * (64-bit)"`; `"Amazon DCV Client \| NICE DCV Client"` |
 | `ArpVersion` | string or null | Optional wildcard for the Add/Remove Programs version. | `null` | 7; `"11.*"` in `corretto-jdk11-x64.json` |
 | `ArpArch` | string or null | Optional inventory view: `x86` is the 32-bit view, `x64` is the 64-bit view. | `null` | 14; `"x64"` |
 | `SecurityAdvisoryUrl` | string or null | The security advisory page of the vendor. Only an https address shows as a link. | `null` | 103; `"https://www.anaconda.com/security"` in `anaconda.json` |
@@ -59,11 +58,11 @@ A text editor. The file is JSON with the extension `.json`.
 | `InstallerFramework` | string or null | Installer technology. It drives the automatic derivation of detection and of metadata. When empty, the engine tries to identify the installer. Values in the shipped files: `NativeMSI`, `InnoSetup`, `NSIS`, `WixBurn`, `NativeEXE`, `Unknown`, `InstallShield`, `ODT`, `Squirrel`, `MSIX`, `ZIP`. | `null` | 327; `"NSIS"` in `notepadplusplus.json` |
 | `InstallContext` | string | `Machine` (Program Files, HKLM, device collections, runs as SYSTEM) or `User` (`%LOCALAPPDATA%`, HKCU, user collections, runs as the logged-on user). For MSIX the manifest decides, and the field only guides the deployment target. | `"Machine"` | 12 (`"User"`); `apppackagersuite.json` |
 | `DownloadUrl` | string | Template of the installer address. `{version}` is the raw version. `{display_version}` is the display version. Can be empty when a scraper finds the address. | `""` | 327 (76 empty) |
-| `InstallerFileName` | string or null | File name for the downloaded installer. Use it when the address has no usable name. Takes `{version}` and `{display_version}`. Both give the display version. | `null` | 87; `"AcroRdrDCx64-{display_version}.exe"` in `adobereader.json` |
+| `InstallerFileName` | string or null | File name for the downloaded installer. Use it when the address has no usable name. Takes `{version}` and `{display_version}`. Both give the display version. | `null` | 91; `"AcroRdrDCx64-{display_version}.exe"` in `adobereader.json` |
 | `FallbackDownloadUrl` | string or null | A second address for the same file, with the tokens of `DownloadUrl`. Stage tries it when the first address fails for any reason (403, 404, another HTTP error, a connection failure, a body that is no installer) and fails only when both fail. A definition from an imported feed cannot carry it. | `null` | 3; `tableauprep.json` |
 | `InstallArgs` | string | Install arguments. | `""` | 327; `"/qn /norestart"` |
 | `UninstallArgs` | string | Uninstall arguments. `{ProductCode}` is the MSI product code. | `""` | 327; `"/x {ProductCode} /qn /norestart"` |
-| `UninstallCommand` | string or null | A command for the uninstall wrapper. The wrapper calls it directly and does not search Add/Remove Programs. | `null` | 104; `bitwarden.json` |
+| `UninstallCommand` | string or null | A command for the uninstall wrapper. The wrapper calls it directly and does not search Add/Remove Programs. | `null` | 103; `bitwarden.json` |
 | `ExpandInstallArgs` | bool | When `true`, the MSI install wrapper expands `%NAME%` references in `InstallArgs` on the client. | `false` | 6; `ms-openjdk17-msi.json` |
 | `CanUninstall` | bool | Whether the application can be uninstalled. | `true` | 2 (`false`); `edge.json` |
 | `RunningProcess` | string list | Process names of the application. The names go into the stage manifest. The WSUS check lists them as the finding `RunningProcessNotClosed`. | `[]` | 327 (269 with names); `["putty","pageant","plink"]` |
@@ -76,8 +75,8 @@ A text editor. The file is JSON with the extension `.json`.
 | `CitrixSwitchStream` | string or null | `Current` or `LTSR`. The install arguments come from the Citrix Workspace switch settings of that stream, not from `InstallArgs`. | `null` | 4; `"LTSR"` in `citrixworkspace-ltsr-x64.json` |
 | `DisplayVersionOverride` | string or null | Replaces the display version in the UI, in folder names and in detection. `{version}` is the raw version. | `null` | 4; `"{version}"` in `blender.json` |
 | `ReviewBeforeStage` | bool | When `true`, **Stage** always shows the **Configure** dialog, whatever the setting **Skip the review dialog before staging and use the saved values** says. | `false` | 2; `mariadb-server.json` |
-| `IconSource` | string or null | Source of the application icon: `Installer` extracts it from the staged payload. `External` copies `Definitions\Icons\<Id>.ico` or `.png`. `None` stages no icon. Absent is `None`. | `null` | 310 (242 `Installer`, 37 `External`, 31 `None`) |
-| `StageNotes` | string list or null | Lines that the stage log shows for limits of the package that no setting changes, for example a single-user MSIX. | `null` | 5; `powershell7msix.json` |
+| `IconSource` | string or null | Source of the application icon: `Installer` extracts it from the staged payload. `External` copies `Definitions\Icons\<Id>.ico` or `.png`. `None` stages no icon. Absent is `None`. | `null` | 310 (240 `Installer`, 39 `External`, 31 `None`) |
+| `StageNotes` | string list or null | Lines that the stage log shows for limits of the package that no setting changes, for example a single-user MSIX. | `null` | 7; `powershell7msix.json` |
 | `Icon`, `IconFormat` | string or null | No code reads these fields. | `null` | 0 |
 
 ### Download checks
@@ -88,7 +87,7 @@ A text editor. The file is JSON with the extension `.json`.
 | `PayloadSha256Url` | string or null | Address of a vendor checksum file with lines `<hash> [*]<file name>`. `{download_url}` is the payload address. `{version}` is the scraped version. | `null` | 12; `"{download_url}.sha256sum.txt"` in `ms-openjdk17-msi.json` |
 | `RequirePayloadHash` | bool | When `true`, Stage refuses a payload for which no SHA-256 was found. | `false` | 7; `7zip.json` |
 | `ExpectedPayloadVersion` | string or null | The version that the payload must report: the MSI `ProductVersion`, or the `FileVersion` of an EXE. Takes `{version}`, `{version_parts:N}`, `{version_parts_joined:N}` and `{version_part:N}`. It guards an address without a version that can serve an older build. | `null` | 4; `"{version}"` in `rtools.json` |
-| `RequireValidSignature` | bool | When `true`, a downloaded payload needs a valid Authenticode signature. A local-source installer is always checked. | `false` | 9; `tableaudesktop.json` |
+| `RequireValidSignature` | bool | When `true`, a downloaded payload needs a valid Authenticode signature. A local-source installer is always checked. | `false` | 11; `tableaudesktop.json` |
 
 ### Nested sections
 
@@ -104,7 +103,7 @@ These fields hold an object or a list. The page [Definition format: sections](de
 | `LocalSource` | object | `null` | 3 |
 | `LocalInstaller` | object | `null` | 0 |
 | `SideFiles` | list | `null` | 1 |
-| `ExtraFiles` | list | `null` | 2 |
+| `ExtraFiles` | list | `null` | 3 |
 | `ZipPayload` | object | `null` | 1 |
 | `PayloadVariants` | list | `null` | 1 |
 
@@ -116,13 +115,12 @@ These fields hold an object or a list. The page [Definition format: sections](de
 |---|---|---|---|---|
 | `Type` | string | `HttpRegex`, `JsonQuery`, `FileVersion`, `ChainedHttpRegex`, `CdnCab`, `DellCatalog`, `HeadProbe` or `LocalFile`. `LocalFile` reads nothing: the definition has no web version source, and `LocalSource.VersionFromFile` takes the version from the installer in the folder. | `"HttpRegex"` | 327 |
 | `Url` | string | Address to read. `HeadProbe` takes a template with `{version}`. `FileVersion` can take `{build}`. | `""` | 327 |
-| `Pattern` | string | The expression or the property name. The meaning depends on `Type`. See [Definitions](../core/definitions.md#version-sources-scrapers). | `""` | 320; `"tag_name"` in `notepadplusplus.json` |
+| `Pattern` | string | The expression or the property name. The meaning depends on `Type`. See [Definitions](../core/definitions.md#version-sources-scrapers). | `""` | 322; `"tag_name"` in `notepadplusplus.json` |
 | `VersionTransform` | string or null | Chain of `strip_prefix:X`, `insert_dot:N`, `replace:X:Y` and `regex_replace:pattern:replacement` and `jdk_msi_version` that you separate with `\|`. | `null` | 71; `"strip_prefix:v"` |
-| `DownloadUrlQuery` | string or null | A query for the download address in the same answer. A found address replaces `DownloadUrl`. For `ChainedHttpRegex` and `DellCatalog` the value is ignored and must not be empty. By convention it is `CHAINED`. | `null` | 130; `"CHAINED"` in `agentransack.json` |
+| `DownloadUrlQuery` | string or null | A query for the download address in the same answer. A found address replaces `DownloadUrl`. For `ChainedHttpRegex` and `DellCatalog` the value is ignored and must not be empty. By convention it is `CHAINED`. | `null` | 133; `"CHAINED"` in `agentransack.json` |
 | `PayloadHashQuery` | string or null | A capture of the payload SHA-256 from the same answer. `HttpRegex`: an expression whose named group `hash`, or group 1, holds the hash. `JsonQuery`: a path to the hash. | `null` | 10; `7zip.json` |
 | `NoUserAgent` | bool | When `true`, the request has no User-Agent header. | `false` | 3; `adobereader.json` |
 | `SelectHighestVersion` | bool | `HttpRegex` only. Takes the highest version of all matches, not the first match. | `false` | 56; `dbvisualizer.json` |
-| `NotFoundMessage` | string or null | `HttpRegex` only. The text that Check Latest and the stage report when `Pattern` matches nothing. | `null` | 1; `unityhub.json` |
 | `ServedUrlTemplate` | string or null | `HttpRegex` only. An address with `{version}`. App Packager Desktop tries the matches from the highest version down. The first version whose address answers a one-byte range request with 200 or 206 is the version. | `null` | 1; `libreoffice.json` |
 | `FetchRetries` | number | `HttpRegex` only. How many times curl repeats a page fetch that timed out or answered 5xx. 0 fetches once. | `0` | 1; `2` in `smathstudio.json` |
 | `FetchMaxTimeSeconds` | number | `HttpRegex` only. Time limit of one fetch attempt, in seconds. 0 uses the default of 25 seconds. | `0` | 1; `20` in `smathstudio.json` |
@@ -174,7 +172,7 @@ Example (`rtools.json`, two hops):
 | `GroupSizes` | number list or null | `Compound` | Two sizes of clause runs, larger than 0, that add up to the clause count. The result is `(run1 AND ...) OR (run2 AND ...)`. | `null` |
 | `ArpEntry` | object or null | `ArpEntry` | The Add/Remove Programs entry. See below. | `null` |
 
-Shipped use: `RegistryKeyValue` 208, `File` 91, `RegistryKey` 11, `Script` 4, `Compound` 3, `ArpEntry` 2. Operators: `GreaterEquals` 221, `IsEquals` 44, `BeginsWith` 6. Property types: `Version` 221, `Existence` 28, `String` 7.
+Shipped use: `RegistryKeyValue` 215, `File` 82, `RegistryKey` 10, `Script` 11, `Compound` 4, `ArpEntry` 5. Operators of the top-level rule: `GreaterEquals` 236, `IsEquals` 43, `BeginsWith` 6. Property types of the top-level rule: `Version` 236, `Existence` 12, `String` 7.
 
 Example (`nomachine.json`, `Compound`):
 

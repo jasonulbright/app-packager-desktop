@@ -72,7 +72,7 @@ public static class SilentSwitchDatabase
         {
             Install = "Add-AppxPackage -Path \"<EXE>\"",
             Uninstall = "Remove-AppxPackage -Package \"<PackageFullName>\"",
-            Notes = "Per-user: Add-AppxPackage. All-users: Add-AppxProvisionedPackage -Online -PackagePath \"<msix>\" -SkipLicense.",
+            Notes = "Per-user: Add-AppxPackage. All-users: Add-AppxProvisionedPackage -Online -PackagePath \"<msix>\" -SkipLicense, and -Regions all on client Windows.",
             Source = MsixProvisionSource
         },
         ["MsixBundle"] = new()

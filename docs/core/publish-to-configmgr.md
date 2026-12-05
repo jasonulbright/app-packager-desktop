@@ -30,6 +30,7 @@ A publish to ConfigMgr takes the staged content of each checked application to a
 6. Check the **Review publish** window. When the comment is not empty, you can change it there in **Administrative comment**. Select **Publish N applications**. The app reads ConfigMgr again, and it opens the review again when the plan changed. See [Review publish](stage-and-publish.md#review-publish).
 7. If the dialog **Application Already Exists** opens, choose an action:
    - **Overwrite** updates the content and the deployment types. The application and its deployments stay.
+   - When the stage is an MSIX package and the application on the site detects no MSIX package, **Skip** writes a warning: an earlier installer type made that application. The share folder of that version can hold the installer file of that type, and the publish refuses a share folder with a file that the manifest does not list. Remove that file from the share folder and from the local stage folder first. For AxCrypt the file is `axcrypt-3-appsetup-win_x64.msi`. Then select **Overwrite**, or delete that application and publish again. A new MSIX stage also removes the installer that the earlier MSI or EXE stage of the same local folder recorded.
    - **Skip** leaves the application unchanged. The row shows `Skipped`.
    - **Cancel remaining** stops the rest of the run.
    - Select **Do this for all remaining conflicts in this run** to use the same answer for the next conflicts of this run.

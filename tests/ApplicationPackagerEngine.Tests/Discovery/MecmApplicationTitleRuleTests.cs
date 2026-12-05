@@ -17,6 +17,14 @@ public class MecmApplicationTitleRuleTests
     public static TheoryData<string, string, bool> Cases => new()
     {
         { "Microsoft .NET 8", "Microsoft .NET 8.0.31 - Windows Server Hosting", true },
+        { "AxCrypt (x64)", "AxCrypt - 3.1.41.0 (x64)", true },
+        { "AxCrypt (x64)", "AxCrypt - 3.1.41.0 (64-bit)", true },
+        { "AxCrypt (x64)", "AxCrypt (x64) - 3.1.41.0 (x64)", true },
+        { "Foo (x64) (MSI)", "Foo - 1.2 (x64) (MSI)", true },
+        { "AxCrypt (x64)", "AxCrypt - 3.1.41.0 (x86)", false },
+        { "AxCrypt (x64)", "AxCrypt - Viewer (x64)", false },
+        { "AxCrypt Viewer (x64)", "AxCrypt - 3.1.41.0 (x64)", false },
+        { "AxCrypt (x64)", "AxCrypt Viewer - 1.0 (x64)", false },
         { "Microsoft .NET 1", "Microsoft .NET 10.0.12 - Windows Server Hosting", false },
         { "Audacity", "Audacity 3.7.5", true },
         { "AIMP", "AIMP (x64)", true },
