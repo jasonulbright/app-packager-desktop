@@ -6,15 +6,35 @@ namespace ApplicationPackagerEngine.Services;
 public sealed record DiscoveryPackager(string Id, string Vendor, string Application, string CMName,
                                        string ArpName, string? ArpVersion, string? ArpArch);
 
+/// <summary>Where Discover reads the inventory and the application names.</summary>
+public enum DiscoverySourceKind
+{
+    SqlDatabase,
+    AdminService
+}
+
+/// <summary>The stored text of <see cref="DiscoverySourceKind"/>. Text that is not a source name is the site database.</summary>
+public static class DiscoverySources
+{
+    public const string SqlDatabase = nameof(DiscoverySourceKind.SqlDatabase);
+    public const string AdminService = nameof(DiscoverySourceKind.AdminService);
+
+    public static DiscoverySourceKind Parse(string? value) =>
+        string.Equals(value?.Trim(), AdminService, StringComparison.OrdinalIgnoreCase) ? DiscoverySourceKind.AdminService : DiscoverySourceKind.SqlDatabase;
+
+    public static string Normalize(string? value) => Parse(value).ToString();
+}
+
 /// <summary>
-/// One scan. Both overrides together skip the SMS Provider; otherwise the site definition
-/// supplies what the overrides leave empty, and the database defaults to CM_&lt;SiteCode&gt;.
+/// One scan. With the site database as the source, both overrides together skip the SMS Provider; otherwise the site definition
+/// supplies what the overrides leave empty, and the database defaults to CM_&lt;SiteCode&gt;. With the administration service as the
+/// source, only the provider name is used for the connection.
 /// </summary>
 public sealed record DiscoveryRequest(string SiteCode, string ProviderMachineName, string ServerOverride,
                                       string DatabaseOverride, IReadOnlyList<DiscoveryPackager> Packagers,
                                       IReadOnlyCollection<string> HiddenIds, IReadOnlyCollection<string> DismissedIds,
                                       int TimeoutSeconds = 600, bool Encrypt = false, bool TrustServerCertificate = false, bool TestOnly = false,
-                                      bool IncludeManaged = false);
+                                      bool IncludeManaged = false, DiscoverySourceKind Source = DiscoverySourceKind.SqlDatabase);
 
 /// <summary>
 /// A packager whose application name and version appear in inventory. A scan without <see cref="DiscoveryRequest.IncludeManaged"/> leaves out a
@@ -34,8 +54,8 @@ public sealed class DiscoveryException : Exception
 public interface IDiscoveryService
 {
     /// <summary>
-    /// Reads Add/Remove Programs inventory and ConfigMgr Application names from the site
-    /// database and returns the candidates. Throws <see cref="DiscoveryException"/> on a
+    /// Reads Add/Remove Programs inventory and ConfigMgr Application names from the source of
+    /// the request and returns the candidates. Throws <see cref="DiscoveryException"/> on a
     /// failure and when the scan exceeds the request timeout;
     /// <see cref="OperationCanceledException"/> when <paramref name="ct"/> is cancelled.
     /// </summary>

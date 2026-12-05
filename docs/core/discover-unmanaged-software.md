@@ -2,7 +2,7 @@
 
 ## What it does
 
-**Discover** reads the Add/Remove Programs inventory in the ConfigMgr site database and matches it against the catalog. It offers an application when the inventory has its name (and its version, when the definition names one). It has two buttons:
+**Discover** reads the Add/Remove Programs inventory of the ConfigMgr site and matches it against the catalog. It reads the inventory from the site database over SQL (the default) or from the administration service of the SMS Provider. The setting **Discovery source** selects one of the two for each site. It offers an application when the inventory has its name (and its version, when the definition names one). It has two buttons:
 
 - **Discover not selected** offers only applications that the Catalog hides, that you did not dismiss, and that have no ConfigMgr application.
 - **Discover all** offers every match: also applications that the grid already lists, that you dismissed, or that already have a ConfigMgr application.
@@ -20,17 +20,35 @@ Discover reads application names and versions only. It reads no device name, no 
 
 ## Requirements
 
+For both sources:
+
 - ConfigMgr selected under **Systems in Use** in Settings.
+- Hardware inventory that collects the Add/Remove Programs classes.
+- The ConfigMgr console is not needed.
+
+For the source **Site database (SQL)**:
+
 - A **Site code** in Settings, **ConfigMgr**, or both **Discovery SQL Server** and **Discovery database**. The default site code is `MCM`. Save your own site code before you use Discover.
 - Windows PowerShell 5.1. Discover runs its query through `powershell.exe`.
 - A domain account on a domain-joined computer. A computer outside the domain cannot sign in to the database.
 - The role `db_datareader` on the site database `CM_<site code>` for that account. Discover uses Windows authentication only.
-- Hardware inventory that collects the Add/Remove Programs classes.
-- The ConfigMgr console is not needed. Discover reads the database over SQL.
-
-The rights of each page are in [Permissions](../reference/permissions.md).
 
 The database views bypass the role-based access of ConfigMgr. The scan reads the inventory of all devices, whatever scope your console role has.
+
+For the source **Administration service (SMS Provider, HTTPS)**:
+
+- The SMS Provider in **SMS Provider host**, as the FQDN that its certificate carries. An empty box uses the CMSite drive of the site code, as for the site lookup.
+- The account that runs the app must be an administrative user of ConfigMgr that can read applications and inventory. The app signs in with this Windows account. It has no field for other credentials.
+- HTTPS port 443 to the SMS Provider.
+- This computer must trust the certificate of the administration service, and the name in **SMS Provider host** must be in the certificate. The site uses its self-signed certificate unless you bind a certificate of your PKI. The app has no option to accept a certificate that this computer does not trust.
+- No access to the site database is necessary.
+- The app does not connect through a proxy or a cloud management gateway.
+
+The result covers only what the role of your account can read. The SMS Provider returns only the devices and the applications that the account can view. An application that the account cannot view can show as not managed.
+
+[Site Hygiene Live](../tools/site-hygiene-live.md) still reads the site database over SQL. The setting **Discovery source** does not change it.
+
+The rights of each page are in [Permissions](../reference/permissions.md).
 
 ## Steps
 
@@ -39,22 +57,23 @@ The database views bypass the role-based access of ConfigMgr. The scan reads the
 1. Select **Settings** in the sidebar.
 2. Select the page **ConfigMgr**. The heading is **ConfigMgr connection**. The Discover fields are in the group **Discover unmanaged software**.
 3. Check **Site code** and **SMS Provider host**.
-4. Optional: enter **Discovery SQL Server**. Enter the SQL Server instance of the site database, for example `sqlserver.example.com` or `server\instance`.
-5. Optional: enter **Discovery database**, for example `CM_MCM`.
-6. Select **Save settings**.
+4. Select the **Discovery source**: **Site database (SQL)** or **Administration service (SMS Provider, HTTPS)**. For the administration service, do step 7 next. Steps 5 and 6 apply to the site database.
+5. Optional: enter **Discovery SQL Server**. Enter the SQL Server instance of the site database, for example `sqlserver.example.com` or `server\instance`.
+6. Optional: enter **Discovery database**, for example `CM_MCM`.
+7. Select **Save settings**.
 
 With both optional boxes empty, Discover reads the SQL Server name and the database name from the SMS Provider. It uses DCOM first and WinRM second. When you fill both boxes, Discover needs no site code and no provider. When a site code is missing, fill both boxes.
 
 ![The ConfigMgr page of Settings with the Discovery fields](../images/core-discover-settings.png)
 
-The **Discovery SQL Server** box takes `name`, `name,port` or `name\instance`. To show **Encrypt the connection**, **Trust server certificate** and **Test connection**, right-click the group and select **Discovery connection options**. They also show after a scan or a test, and while one of the two check boxes is selected. **Encrypt the connection** asks SQL Server for an encrypted connection. **Trust server certificate** accepts a certificate that this computer does not trust (self-signed, or issued by an unknown authority); it is the same option as in Site Hygiene, Live, and it is stored for the site. **Test connection** connects with the values on the page, reads one row of the inventory views and shows the result or the error under the buttons. When the **Discovery database** box is empty, Discover reads the database name from the site definition, and uses `CM_<site code>` when the definition has none.
+The **Discovery SQL Server** box takes `name`, `name,port` or `name\instance`. To show **Encrypt the connection**, **Trust server certificate** and **Test connection**, right-click the group and select **Discovery connection options**. They also show after a scan or a test, and while one of the two check boxes is selected. **Encrypt the connection** asks SQL Server for an encrypted connection. **Trust server certificate** accepts a certificate that this computer does not trust (self-signed, or issued by an unknown authority); it is the same option as in Site Hygiene, Live, and it is stored for the site. **Test connection** connects with the values on the page, makes a small test read and shows the result or the error under the buttons. With the site database, it reads one row of the inventory views. With the administration service, it reads one application and at most one row of each of the two inventory classes. **Encrypt the connection** and **Trust server certificate** apply to SQL only. With the administration service selected, **Test connection** shows without the right-click. When the **Discovery database** box is empty, Discover reads the database name from the site definition, and uses `CM_<site code>` when the definition has none.
 
 ### Find the applications
 
 1. For **Discover not selected** only: select **App Packager** in the sidebar. Select **Catalog**. Clear the check box of each application that Discover must consider. Select **Save**.
 2. Close the Catalog.
 3. Select **Settings**, then **ConfigMgr**. Select **Discover not selected** to scan only the applications that you cleared in the Catalog and did not dismiss. Select **Discover all** to scan every application, also the applications that you selected or dismissed and the applications that have a ConfigMgr application.
-4. Wait for the scan. The text under the two buttons shows `Reading Add/Remove Programs inventory from the ConfigMgr site database...`. Select **Cancel** on the App Packager page to stop the scan.
+4. Wait for the scan. The text under the two buttons shows `Reading Add/Remove Programs inventory from the ConfigMgr site database...`, or `...from the ConfigMgr administration service...`. Select **Cancel** on the App Packager page to stop the scan.
 5. View the text under the buttons and the log. They show the number of applications that Discover found, for example `Discovered 3 apps.`, or the error that ended the scan.
 6. If Discover found applications, read the prompt. The prompt title is **Discover unmanaged software**. The text is `Discovered <N> apps. Enable console view?`. After **Discover all**, the text is `Found <N> supported apps installed on devices. Enable console view?`.
 7. Check the applications in the list. The columns are **Application** and **Vendor**, with a check box in front. After **Discover all**, the columns **In grid** and **In ConfigMgr** also show. The list is sorted by the ConfigMgr name of the application. Press Space to check or clear the selected row.
@@ -89,7 +108,7 @@ The step **Discover unmanaged software** of the [setup checklist](../getting-sta
 ## How the match works
 
 - A definition names its Add/Remove Programs entry with `ArpName`. The value is one or more wildcard patterns, separated by ` | `. The value `none` means that the application has no stable entry. The optional `ArpVersion` and `ArpArch` fields narrow the match by version and by architecture. 299 of the 323 shipped definitions carry a pattern.
-- Discover reads these database views: `v_GS_ADD_REMOVE_PROGRAMS`, `v_GS_ADD_REMOVE_PROGRAMS_64`, `v_Applications` and `v_ConfigurationItems`. It reads two columns of the inventory, the display name and the version.
+- With the site database, Discover reads these database views: `v_GS_ADD_REMOVE_PROGRAMS`, `v_GS_ADD_REMOVE_PROGRAMS_64`, `v_Applications` and `v_ConfigurationItems`. It reads two columns of the inventory, the display name and the version.
 - Some applications share one name with a sibling: Citrix Workspace CR and LTSR, QGIS and QGIS LTR, NVIDIA GeForce and RTX Enterprise, and the Microsoft 365 Apps x64 and x86 editions with Project and Visio. Discover cannot tell which variant a client runs. It offers one application of each group and never offers its siblings.
 - An application counts as managed when a current ConfigMgr application title starts with its ConfigMgr name, and the rest is a version or a detail in parentheses. A title with another installer method (EXE or MSI) or another architecture does not count. **Check ConfigMgr** uses the same rule.
 - Discover offers an application only when it has an `ArpName` other than `none` and matches at least one inventory row (name, and version and architecture when the definition has them). **Discover not selected** also requires that the application is hidden, not dismissed and has no ConfigMgr application.
@@ -98,6 +117,7 @@ The step **Discover unmanaged software** of the [setup checklist](../getting-sta
 
 | Setting | Default | Effect |
 |---|---|---|
+| **Discovery source** | **Site database (SQL)** | Where Discover reads: the site database or the administration service. The value is kept for each site (`DiscoverySource`: `SqlDatabase` or `AdminService`). |
 | **Discovery SQL Server** | empty | Empty means the SQL Server of the site, read from the SMS Provider. |
 | **Discovery database** | empty | Empty means the database of the site, `CM_<site code>`. |
 | **Not offered by Discover** | empty | The applications that Discover no longer offers. **Clear list** empties it when you select **Save settings**. |
@@ -106,13 +126,24 @@ Discover also changes two lists in `settings.json`: `DiscoveryDismissed` and `Di
 
 The SMS Provider for the site lookup comes from these places, in this order: **SMS Provider host**; the environment variable `SUITE_CM_PROVIDER`; the CMSite drive that has the name of the site code; the first CMSite drive.
 
+## How the administration service is read
+
+- The app sends GET requests to `https://<SMS Provider host>/AdminService/wmi/`. It reads three classes: `SMS_ApplicationLatest` (the property `LocalizedDisplayName`, applications that are not expired), `SMS_G_System_ADD_REMOVE_PROGRAMS` and `SMS_G_System_ADD_REMOVE_PROGRAMS_64` (the properties `DisplayName` and `Version`).
+- Every query names the properties in `$select`. No query selects `ResourceID` or another client property.
+- The SMS Provider can fail on a very large read. The app therefore reads the inventory in ranges. `ResourceID` shows only in the range condition of `$filter`. The app does not read the largest ID of the site.
+- When a range fails (HTTP 408 or 5xx, no answer in 30 seconds, or an answer larger than 64 MB), the app halves the range and reads again. When the smallest range also fails, the scan ends with an error. A scan never gives a partial result.
+- The site database and the administration service give the same candidates for the same inventory and the same rights. The match rules are the same.
+
+The administration service is described in [What is the administration service in Configuration Manager?](https://learn.microsoft.com/intune/configmgr/develop/adminservice/overview).
+
 ## Limits
 
-- A scan stops after 600 seconds, when you select **Cancel**, and when you close the main window. The connection to SQL Server has a limit of 30 seconds.
-- Discover sends no request to the internet. It connects to the SMS Provider (CIM over DCOM, then WinRM) and to the site database (SQL Server, Windows authentication, read-only).
+- A scan stops after 600 seconds, when you select **Cancel**, and when you close the main window. The connection to SQL Server has a limit of 30 seconds. One request to the administration service has a limit of 30 seconds.
+- Discover sends no request to the internet. With the site database, it connects to the SMS Provider (CIM over DCOM, then WinRM) and to the site database (SQL Server, Windows authentication, read-only). With the administration service, it connects to the SMS Provider over HTTPS only.
 - Discover reads inventory that clients have reported. When the inventory has no rows, it reports `No inventory data`.
 - Discover offers one application of each sibling group. See above.
-- Discover reads the inventory of all devices, not only the devices in your security scope. The result holds no device identity.
+- With the site database, Discover reads the inventory of all devices, not only the devices in your security scope. With the administration service, it reads only what the role of your account can read. The result holds no device identity.
+- The administration service source was not tested with an account that has a limited role, with a central administration site or with application groups.
 
 ## Troubleshooting
 
@@ -122,7 +153,7 @@ A failure message names what was tried and what failed. A database error ends wi
 
 | Message | Cause | Fix |
 |---|---|---|
-| The button is disabled. The tooltip reads `ConfigMgr is not in use...` or `Set the site code, or the SQL server and database, in Settings, ConfigMgr.` | ConfigMgr is not in use, or the site code and the SQL boxes are empty. | Fix the setting that the tooltip names. |
+| The button is disabled. The tooltip reads `ConfigMgr is not in use...`, `Set the site code, or the SQL server and database, in Settings, ConfigMgr.` or `Set the SMS Provider host, or the site code, in Settings, ConfigMgr.` | ConfigMgr is not in use, or the site code and the boxes of the source are empty. | Fix the setting that the tooltip names. |
 | `A site code or SQL overrides are required...` | No site code and no SQL override. | Enter a site code, or both SQL boxes. |
 | `The site code <x> is not three letters or digits...` | The site code is not three characters. | Correct the **Site code**. |
 | `The SQL Server for site <x> is not known (<reason>). Enter the SQL Server name in Settings, ConfigMgr.` | The provider did not return the site definition, or no provider is set. | Enter **Discovery SQL Server** and **Discovery database**. |
@@ -138,6 +169,13 @@ A failure message names what was tried and what failed. A database error ends wi
 | `SQL Server <s> did not answer within <N> seconds.` | The query timed out. | Check the load of the SQL Server. Run Discover again. |
 | `The scan stopped after <N> seconds.` or `the query did not finish within 600 seconds and was stopped.` | The scan reached its time limit. | Run Discover again. |
 | `No inventory data: the site database has no Add or Remove Programs rows...` | Hardware inventory does not collect Add/Remove Programs. | Enable the Add/Remove Programs classes in hardware inventory. |
+| `The SMS Provider host is not known. Enter the FQDN of the SMS Provider...` | Administration service: no provider is set and no CMSite drive gives one. | Enter **SMS Provider host**. |
+| `The administration service on <host> gave no HTTP answer for <class> (<address>). <cause>` | No connection, or the certificate is not trusted or has another name. | Do as the cause says. Check the name, port 443 and the certificate. |
+| `The administration service on <host> answered HTTP 401 for <class>...` | The Windows account was not accepted. | Run the app as a domain account on a domain-joined computer. Use the FQDN of the SMS Provider. |
+| `The administration service on <host> answered HTTP 403 for <class>...` | The account is not allowed to read. | Give the account a ConfigMgr security role that reads applications and inventory. |
+| `The administration service on <host> answered HTTP 404 for <class>...` | The host is not the SMS Provider, the service does not run, or the class does not exist. | Check the host name and hardware inventory. |
+| `A part of the class <class> cannot be read, also in the smallest range. The scan has no result...` | The SMS Provider failed on every range size. | Check `AdminService.log` and `SMSProv.log` on the SMS Provider. |
+| `No inventory data: the administration service on <host> returned no Add or Remove Programs rows...` | Hardware inventory does not collect the classes, or the role of the account cannot read the devices. | Check hardware inventory and the role. |
 | `the settings could not be saved. Nothing changed.` | `settings.json` could not be written. | Check the data folder. See [Data folders](../reference/data-folders.md). |
 
 ## Links

@@ -134,6 +134,10 @@ See [Discover unmanaged software](../core/discover-unmanaged-software.md).
 | SQL Server on <s> denied the Windows login. The account needs the db_datareader role on <db>. | The SQL login was denied. | Do as the message says. |
 | Windows authentication to SQL Server <s> failed. Run the app as a domain account on a domain-joined computer, and check the SQL Server service principal name. | Windows authentication failed. | Do as the message says. |
 | Cannot reach SQL Server <s>. Check the server name, the network path and the SQL Server firewall port. | No connection. | Do as the message says. |
+| The SMS Provider host is not known. Enter the FQDN of the SMS Provider in SMS Provider host in Settings, ConfigMgr. | Administration service source: no provider. | Do as the message says. |
+| The administration service on <host> gave no HTTP answer for <class> (<address>). <cause> | No connection, or a certificate problem. | The cause says what to check. |
+| The administration service on <host> answered HTTP <status> for <class> (<address>). <check> | The service refused or failed the request. | Do as the message says. |
+| A part of the class <class> cannot be read, also in the smallest range. The scan has no result. <failure> | Every range size failed. | Check the files AdminService.log and SMSProv.log of the SMS Provider. |
 | The scan stopped after N seconds. | The scan time limit passed. The limit is 600 seconds. | The code names no fix. |
 | SQL Server on <s> received an anonymous login. Windows credentials do not pass through a second remoting hop without Kerberos delegation. Run the scan from a session that holds your own logon. | Second-hop credentials. | Do as the message says. |
 

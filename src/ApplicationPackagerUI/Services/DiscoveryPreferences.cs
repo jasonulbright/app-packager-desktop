@@ -18,6 +18,7 @@ public static class DiscoveryPreferences
         settings.DiscoveryDismissed = Distinct(settings.DiscoveryDismissed);
         var dismissed = Set(settings.DiscoveryDismissed);
         settings.DiscoveryEnabled = Distinct(settings.DiscoveryEnabled).Where(id => !dismissed.Contains(id)).ToArray();
+        settings.DiscoverySource = ApplicationPackagerEngine.Services.DiscoverySources.Normalize(settings.DiscoverySource);
         settings.DiscoverySqlServer = (settings.DiscoverySqlServer ?? "").Trim();
         settings.DiscoverySqlDatabase = (settings.DiscoverySqlDatabase ?? "").Trim();
     }

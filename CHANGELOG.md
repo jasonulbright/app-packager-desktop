@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- Add the setting Discovery source for each site: the site database over SQL (default) or the ConfigMgr administration service.
+- Read Discover application names and versions through the administration service with the signed-in Windows account and a trusted certificate. The result covers only what the role of the account can read. Site Hygiene Live still needs SQL.
+
 ## [2026.1204.70] - 2026-12-04
 
 ### Added

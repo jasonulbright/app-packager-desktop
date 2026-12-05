@@ -455,7 +455,7 @@ public static class SiteDataMigration
     private static JsonObject ExtractSiteSettings(JsonObject settings, string monitorConfigPath, out List<string> dropped)
     {
         var result = new JsonObject();
-        foreach (var key in new[] { "SiteCode", "ProviderMachine", "DiscoverySqlServer", "DiscoverySqlDatabase", "FileShareRoot", "ContentDistribution", "DistributionOverrides", "Wsus", "SiteHygiene", "SiteHygieneLive" })
+        foreach (var key in new[] { "SiteCode", "ProviderMachine", "DiscoverySource", "DiscoverySqlServer", "DiscoverySqlDatabase", "FileShareRoot", "ContentDistribution", "DistributionOverrides", "Wsus", "SiteHygiene", "SiteHygieneLive" })
             if (settings[key] is JsonNode n) result[key] = n.DeepClone();
         if (settings["OneClick"] is JsonObject oc)
         {
