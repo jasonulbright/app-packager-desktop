@@ -48,7 +48,7 @@ internal static class TooltipScanner
         (new Regex(@"\be\.g\.|\bi\.e\.|\betc\.", RegexOptions.IgnoreCase), "for example, and so on"),
         (new Regex(@"\b(simply|just|actually|basically|easily|please|obviously)\b", RegexOptions.IgnoreCase), "no filler"),
         (new Regex(@"\bmachines?\b(?! installs?\b)(?! context)", RegexOptions.IgnoreCase), "device or endpoint"),
-        (new Regex(@"\bpull(s|ed|ing)?\b", RegexOptions.IgnoreCase), "download, get, read"),
+        (new Regex(@"\bpull(s|ed|ing)?\b(?!-distribution| distribution| DP)",RegexOptions.IgnoreCase), "download, get, read"),
         (new Regex(@"!"), "no exclamation mark")
     ];
 
