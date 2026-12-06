@@ -72,7 +72,7 @@
                             <DataGridTextColumn Header="Version" Binding="{Binding Version}" SortMemberPath="VersionOrder" Width="*" MinWidth="90" ElementStyle="{StaticResource TrimmedCell}" />
                             <DataGridTextColumn Header="ID" Binding="{Binding Id}" Width="*" MinWidth="90" ElementStyle="{StaticResource TrimmedCell}">
                                 <DataGridTextColumn.HeaderStyle>
-                                    <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
+                                    <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource Mk.GridHeader}">
                                         <Setter Property="ToolTip" Value="ID of the object on the site, for example the package ID." />
                                     </Style>
                                 </DataGridTextColumn.HeaderStyle>
@@ -120,7 +120,7 @@
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="#" Binding="{Binding Index}" Width="60" MinWidth="60" ElementStyle="{StaticResource TrimmedCell}">
                                 <DataGridTextColumn.HeaderStyle>
-                                    <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
+                                    <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource Mk.GridHeader}">
                                         <Setter Property="ToolTip" Value="Position of the ring in the plan. Ring 1 gets the deployment first." />
                                     </Style>
                                 </DataGridTextColumn.HeaderStyle>
@@ -133,7 +133,7 @@
                             <DataGridTextColumn Header="Deadline" Binding="{Binding Deadline}" Width="160" MinWidth="160" ElementStyle="{StaticResource TrimmedCell}" />
                             <DataGridTextColumn Header="DP group" Binding="{Binding DpGroup}" Width="*" MinWidth="90" ElementStyle="{StaticResource TrimmedCell}">
                                 <DataGridTextColumn.HeaderStyle>
-                                    <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
+                                    <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource Mk.GridHeader}">
                                         <Setter Property="ToolTip" Value="Distribution point group that receives the content of this ring." />
                                     </Style>
                                 </DataGridTextColumn.HeaderStyle>
@@ -247,7 +247,7 @@
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="#" Binding="{Binding Index}" Width="60" MinWidth="60" ElementStyle="{StaticResource TrimmedCell}">
                                 <DataGridTextColumn.HeaderStyle>
-                                    <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
+                                    <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource Mk.GridHeader}">
                                         <Setter Property="ToolTip" Value="Position of the ring in the plan. Ring 1 gets the deployment first." />
                                     </Style>
                                 </DataGridTextColumn.HeaderStyle>

@@ -284,7 +284,7 @@
                 </DataGridTemplateColumn>
                 <DataGridTemplateColumn x:Name="colWsus" Header="WSUS" Width="85.5*" MinWidth="64" SortMemberPath="Wsus">
                     <DataGridTemplateColumn.HeaderStyle>
-                        <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
+                        <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource Mk.GridHeader}">
                             <Setter Property="ToolTip" Value="Select the box in a row to publish that application to WSUS." />
                         </Style>
                     </DataGridTemplateColumn.HeaderStyle>
@@ -318,7 +318,7 @@
                 <DataGridTextColumn x:Name="colResultWsus" Header="WSUS result" Binding="{Binding ResultWsus}" Width="1.2*" MinWidth="180"
                                     IsReadOnly="True" Visibility="Collapsed" ElementStyle="{StaticResource WrapCell}">
                     <DataGridTextColumn.HeaderStyle>
-                        <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
+                        <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource Mk.GridHeader}">
                             <Setter Property="ToolTip" Value="Shows the result of the WSUS step for each application after the run." />
                         </Style>
                     </DataGridTextColumn.HeaderStyle>

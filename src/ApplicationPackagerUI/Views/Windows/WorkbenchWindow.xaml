@@ -419,7 +419,7 @@
                                     <DataGridTextColumn Header="Architecture" Width="96" Binding="{Binding Architecture}" />
                                     <DataGridTextColumn Header="SHA-256" Width="112" Binding="{Binding ShortSha256}">
                                         <DataGridTextColumn.HeaderStyle>
-                                            <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
+                                            <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource Mk.GridHeader}">
                                                 <Setter Property="ToolTip" Value="Shortened SHA-256 hash of the installer file of this revision." />
                                             </Style>
                                         </DataGridTextColumn.HeaderStyle>
@@ -939,7 +939,7 @@
                             <DataGridTextColumn Header="Size" Width="110" Binding="{Binding SizeText}" IsReadOnly="True" />
                             <DataGridTextColumn Header="SHA-256" Width="160" Binding="{Binding ShortHash}" IsReadOnly="True">
                                 <DataGridTextColumn.HeaderStyle>
-                                    <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
+                                    <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource Mk.GridHeader}">
                                         <Setter Property="ToolTip" Value="Shortened SHA-256 hash of the source file." />
                                     </Style>
                                 </DataGridTextColumn.HeaderStyle>

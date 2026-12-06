@@ -186,7 +186,7 @@
                                             <DataGridTextColumn Header="Version" Binding="{Binding Version}" SortMemberPath="VersionOrder" Width="131.6*" MinWidth="90" ElementStyle="{StaticResource TrimmedCell}" />
                                             <DataGridTextColumn Header="ID" Binding="{Binding Id}" Width="168.7*" MinWidth="90" ElementStyle="{StaticResource TrimmedCell}">
                                                 <DataGridTextColumn.HeaderStyle>
-                                                    <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
+                                                    <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource Mk.GridHeader}">
                                                         <Setter Property="ToolTip" Value="ID of the object on the site, for example the package ID." />
                                                     </Style>
                                                 </DataGridTextColumn.HeaderStyle>
@@ -216,7 +216,7 @@
                                             <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="301.2*" MinWidth="140" ElementStyle="{StaticResource TrimmedCell}" />
                                             <DataGridTextColumn Header="ID" Binding="{Binding CollectionId}" Width="167.1*" MinWidth="96" ElementStyle="{StaticResource TrimmedCell}">
                                                 <DataGridTextColumn.HeaderStyle>
-                                                    <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
+                                                    <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource Mk.GridHeader}">
                                                         <Setter Property="ToolTip" Value="ID of the collection: the site code and five characters, for example XYZ0003F. Built-in collections start with SMS." />
                                                     </Style>
                                                 </DataGridTextColumn.HeaderStyle>
@@ -578,7 +578,7 @@
                                 <DataGridTextColumn Header="Object" Binding="{Binding Object}" Width="2*" MinWidth="96" ElementStyle="{StaticResource TrimmedCell}" />
                                 <DataGridTextColumn Header="Deployment ID" Binding="{Binding DeploymentId}" Width="*" MinWidth="120" ElementStyle="{StaticResource TrimmedCell}">
                                     <DataGridTextColumn.HeaderStyle>
-                                        <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
+                                        <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource Mk.GridHeader}">
                                             <Setter Property="ToolTip" Value="ID of the deployment that the site created for this record." />
                                         </Style>
                                     </DataGridTextColumn.HeaderStyle>
