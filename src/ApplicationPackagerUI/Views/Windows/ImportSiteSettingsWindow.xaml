@@ -56,7 +56,7 @@
                     <TextBlock Text="{Binding TargetLabel}" FontSize="12" Margin="0,0,0,4" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                     <ComboBox x:Name="cmbTarget" ItemsSource="{Binding Targets}" SelectedItem="{Binding SelectedTarget}" DisplayMemberPath="Text" HorizontalAlignment="Stretch"
                               Visibility="{Binding IsFileMode, Converter={StaticResource BoolToVis}}" AutomationProperties.Name="Target site" AutomationProperties.AutomationId="cmbImportTarget"
-                              ToolTip="Merge into a site that you have, or create a new site from the file. A value that the site already has is kept unless you choose Replace." />
+                              ToolTip="Merges into an existing site or creates a new site from the file. Existing values stay unless you choose Replace." />
                     <TextBlock Text="{Binding TargetText}" Visibility="{Binding IsSiteMode, Converter={StaticResource BoolToVis}}" FontSize="14" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,4,0,0"
                                AutomationProperties.AutomationId="txtImportTarget" ToolTip="The active site. It receives the values that you tick." />
                 </StackPanel>
@@ -108,7 +108,7 @@
                 <WrapPanel DockPanel.Dock="Right">
                     <ui:Button Content="Import" Appearance="Primary" MinWidth="110" Margin="0,0,8,0" Command="{Binding ImportCommand}"
                                IsEnabled="{Binding CanImport}" AutomationProperties.AutomationId="btnImportSettings"
-                               ToolTip="Copy the ticked settings into the active site. A value that the active site already has is kept unless you chose Replace. The source site is not changed." />
+                               ToolTip="Copies the ticked settings into the active site. Existing values stay unless you chose Replace. The source site is unchanged." />
                     <ui:Button Content="Cancel" MinWidth="100" IsCancel="True" Command="{Binding CancelCommand}" AutomationProperties.AutomationId="btnImportCancel"
                                ToolTip="Close the window and write nothing." />
                 </WrapPanel>
