@@ -4,8 +4,8 @@ namespace ApplicationPackagerEngine.Services;
 
 /// <summary>
 /// Compares the version a site or the history holds (A) with the version a vendor
-/// reports (B). A build or pre-release suffix after '+' or '-' and a trailing channel
-/// word ("140.17.0esr") are dropped, a fifth number is dropped, and a bare number such
+/// reports (B). A build or pre-release suffix after '+' or '-', a pre-release word after a
+/// space ("2.5 beta", "2.5 RC1") with what follows it, and a trailing channel word ("140.17.0esr") are dropped, a fifth number is dropped, and a bare number such
 /// as "31" reads as 31.0. Every part B carries is compared and a part A lacks counts as
 /// zero, so "8.9.8.1" after "8.9.8" is an update. Parts A carries beyond B are not
 /// compared: an MSI that appends an internal build number ("26.2.2.2") equals the
@@ -16,8 +16,14 @@ public static partial class VersionCompare
     [GeneratedRegex(@"[+-].*$")]
     private static partial Regex Suffix();
 
+    [GeneratedRegex(@"\s+(alpha|beta|preview|rc)(?![A-Za-z]).*$", RegexOptions.IgnoreCase)]
+    private static partial Regex SpacedPreReleaseWord();
+
     [GeneratedRegex(@"[A-Za-z]+$")]
     private static partial Regex ChannelWord();
+
+    [GeneratedRegex(@"-(?!(x64|x86|amd64|arm64|bit)(?![A-Za-z]))[A-Za-z]|\s(alpha|beta|preview|rc)(?![A-Za-z])", RegexOptions.IgnoreCase)]
+    private static partial Regex PreReleaseMarker();
 
     [GeneratedRegex(@"^((\d+\.){3}\d+)\..*$")]
     private static partial Regex BeyondFourParts();
@@ -29,7 +35,8 @@ public static partial class VersionCompare
     public static string Normalize(string? value)
     {
         var text = Suffix().Replace((value ?? "").Trim(), "");
-        text = ChannelWord().Replace(text, "");
+        text = SpacedPreReleaseWord().Replace(text, "");
+        text = ChannelWord().Replace(text, "").TrimEnd();
         text = BeyondFourParts().Replace(text, "$1");
         return BareNumber().Replace(text, "$1.0");
     }
@@ -57,6 +64,25 @@ public static partial class VersionCompare
         return 0;
     }
 
+    /// <summary>
+    /// True when the text names a pre-release: a suffix after '-' that is no architecture ("1.2.3-beta"), or alpha, beta, preview or rc
+    /// after a space ("1.2.3 beta"). The same rule as the ranking of the PowerShell app.
+    /// </summary>
+    public static bool IsPreRelease(string? value) => PreReleaseMarker().IsMatch((value ?? "").Trim());
+
+    /// <summary>
+    /// <see cref="CompareStrict"/> for the lookup of the old application: at the same numbers a pre-release ("2.5 beta") is older than
+    /// its release ("2.5"), so it does not compare as equal to it. Either side unparsable compares as equal.
+    /// </summary>
+    public static int CompareSupersedence(string? a, string? b)
+    {
+        var order = CompareStrict(a, b);
+        if (order != 0 || Comparable(a) is null || Comparable(b) is null) return order;
+        var preA = IsPreRelease(a);
+        var preB = IsPreRelease(b);
+        return preA == preB ? 0 : preA ? -1 : 1;
+    }
+
     /// <summary>The four parts of <see cref="Normalize"/>, a missing part as zero; null when the value is no version.</summary>
     public static VersionNumber? Comparable(string? value) => VersionNumber.TryParse(Normalize(value));
 
@@ -69,7 +95,8 @@ public static partial class VersionCompare
         function ConvertTo-ComparableVersion {
             param([AllowEmptyString()][string]$Value)
             $text = ([string]$Value).Trim() -replace '[+-].*$', ''
-            $text = $text -replace '[A-Za-z]+$', ''
+            $text = $text -replace '(?i)\s+(alpha|beta|preview|rc)(?![A-Za-z]).*$', ''
+            $text = ($text -replace '[A-Za-z]+$', '').TrimEnd()
             $text = $text -replace '^((\d+\.){3}\d+)\..*$', '$1'
             $text = $text -replace '^(\d+)$', '$1.0'
             $parts = @($text.Split('.') | ForEach-Object { $_.Trim() })
