@@ -596,6 +596,35 @@ public sealed class RestageKeepsGoodStageTests : IDisposable
     }
 
     [Fact]
+    public void AStagingRootThatRefusesNewFiles_StillRestoresTheEarlierStage()
+    {
+        var version = GoodStage();
+        var root = new DirectoryInfo(_root);
+        var user = System.Security.Principal.WindowsIdentity.GetCurrent().User!;
+        var rule = new System.Security.AccessControl.FileSystemAccessRule(user, System.Security.AccessControl.FileSystemRights.CreateFiles,
+            System.Security.AccessControl.InheritanceFlags.None, System.Security.AccessControl.PropagationFlags.None,
+            System.Security.AccessControl.AccessControlType.Deny);
+        var acl = root.GetAccessControl();
+        acl.AddAccessRule(rule);
+        root.SetAccessControl(acl);
+        try
+        {
+            var partial = Tracked(version);
+            ChangeLikeARun(version);
+            partial.RemoveUnlessCompleted(null);
+        }
+        finally
+        {
+            var undo = root.GetAccessControl();
+            undo.RemoveAccessRule(rule);
+            root.SetAccessControl(undo);
+        }
+
+        Assert.Equal("old install", File.ReadAllText(Path.Combine(version, "install.ps1")));
+        Assert.Equal("old manifest", File.ReadAllText(Path.Combine(version, "stage-manifest.json")));
+    }
+
+    [Fact]
     public void ARestageAfterAnInterruptedOneThatOnlyCopied_NamesTheBackupFolder()
     {
         var version = GoodStage();

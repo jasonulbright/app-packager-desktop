@@ -1016,9 +1016,14 @@ public sealed class StagingService
                 var backup = Path.Combine(Path.GetTempPath(), "apd-restage-" + id);
                 Directory.CreateDirectory(backup);
                 _backup = backup;
+                // Only the message after an interrupted run needs this file, so a root that refuses it costs that message and nothing else.
                 var owner = Path.Combine(root, ".apd-restage-" + id + OwnerSuffix);
-                File.WriteAllLines(owner, [folder, backup]);
-                _owner = owner;
+                try
+                {
+                    File.WriteAllLines(owner, [folder, backup]);
+                    _owner = owner;
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { TryDelete(owner); }
                 _existing = folder;
                 _heldStage = File.Exists(Path.Combine(folder, "stage-manifest.json"));
                 foreach (var entry in StageFileAccess.Walk(folder))
