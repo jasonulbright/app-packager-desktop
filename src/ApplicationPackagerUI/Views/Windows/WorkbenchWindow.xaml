@@ -171,8 +171,8 @@
                                     ToolTip="Export this application with its profiles and assets as a portable bundle, or import a bundle.">
                                 <Button.ContextMenu>
                                     <ContextMenu>
-                                        <MenuItem Header="Export bundle..." Click="ExportBundle_Click" />
-                                        <MenuItem Header="Import bundle..." Click="ImportBundle_Click" />
+                                        <MenuItem ToolTip="Saves the stored profiles of the selected application as one bundle file that you can move to another computer." Header="Export bundle..." Click="ExportBundle_Click" />
+                                        <MenuItem ToolTip="Opens a bundle file and imports its profiles into an application, after you confirm what it holds." Header="Import bundle..." Click="ImportBundle_Click" />
                                     </ContextMenu>
                                 </Button.ContextMenu>
                             </Button>
@@ -191,7 +191,7 @@
                         <!-- No padding on the right: the longest name, in the heavier text of the selected section, needs the width. The fill of an entry ends 7 px before
                              the end of the entry. -->
                         <Border Grid.Column="0" Style="{StaticResource Mk.Panel}" Padding="7,10,0,10">
-                            <ListBox x:Name="lstSections" AutomationProperties.Name="Sections" BorderThickness="0" Background="Transparent" Padding="0"
+                            <ListBox ToolTip="Select a section of the profile to show and edit its settings." x:Name="lstSections" AutomationProperties.Name="Sections" BorderThickness="0" Background="Transparent" Padding="0"
                                      ItemsSource="{Binding Sections}" SelectedIndex="{Binding SelectedSectionIndex}" SelectionChanged="Sections_SelectionChanged"
                                      ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                                 <ListBox.Template>
@@ -417,7 +417,13 @@
                                     <DataGridTextColumn Header="Version" Width="90" Binding="{Binding Version}" />
                                     <DataGridTextColumn Header="Type" Width="60" Binding="{Binding InstallerType}" />
                                     <DataGridTextColumn Header="Architecture" Width="96" Binding="{Binding Architecture}" />
-                                    <DataGridTextColumn Header="SHA-256" Width="112" Binding="{Binding ShortSha256}" />
+                                    <DataGridTextColumn Header="SHA-256" Width="112" Binding="{Binding ShortSha256}">
+                                        <DataGridTextColumn.HeaderStyle>
+                                            <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
+                                                <Setter Property="ToolTip" Value="Shortened SHA-256 hash of the installer file of this revision." />
+                                            </Style>
+                                        </DataGridTextColumn.HeaderStyle>
+                                    </DataGridTextColumn>
                                     <DataGridTextColumn Header="Added" Width="132" MinWidth="132" Binding="{Binding Added}" />
                                     <DataGridTextColumn Header="Blocking changes" Width="*" MinWidth="200" Binding="{Binding Flags}" />
                                 </DataGrid.Columns>
@@ -515,14 +521,14 @@
                             <StackPanel DockPanel.Dock="Right" x:Name="pnlFind" Orientation="Horizontal" Visibility="Collapsed">
                                 <ui:TextBox x:Name="txtFind" AutomationProperties.Name="Find in script" AutomationProperties.HelpText="{Binding ToolTip, RelativeSource={RelativeSource Self}, Converter={x:Static helpers:ToolTipTextConverter.Instance}}" Width="180" Margin="0,0,4,0" mk:Mk.Placeholder="Find" KeyDown="FindBox_KeyDown" ToolTip="Enter the text to find in the script you are editing. The search ignores case." />
                                 <ui:Button x:Name="btnFindNext" Content="Next" MinWidth="70" Margin="0,0,4,0" Click="FindNext_Click" ToolTip="Select the next match for the find text in the script." />
-                                <ui:Button x:Name="btnFindClose" Content="Close" MinWidth="70" Click="FindClose_Click" />
+                                <ui:Button ToolTip="Closes the find bar and returns to the script text." x:Name="btnFindClose" Content="Close" MinWidth="70" Click="FindClose_Click" />
                             </StackPanel>
                         </DockPanel>
 
                         <Border Grid.Row="1" Grid.Column="0" BorderThickness="1" CornerRadius="3.5"
                                 BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
                             <DockPanel>
-                                <TextBox DockPanel.Dock="Left" x:Name="txtScriptGutter" Style="{StaticResource WbGutter}" Text="{Binding ScriptGutter, Mode=OneWay}" />
+                                <TextBox ToolTip="Shows the line numbers of the script text. You cannot edit it here." DockPanel.Dock="Left" x:Name="txtScriptGutter" Style="{StaticResource WbGutter}" Text="{Binding ScriptGutter, Mode=OneWay}" />
                                 <TextBox x:Name="txtScript" AutomationProperties.Name="Script" Style="{StaticResource WbCode}" BorderThickness="0"
                                          IsReadOnly="{Binding IsScriptReadOnly}"
                                          Text="{Binding ScriptText, UpdateSourceTrigger=PropertyChanged}"
@@ -556,7 +562,7 @@
 
                     <DockPanel Grid.Row="4">
                         <TextBlock DockPanel.Dock="Top" Text="Parse diagnostics" Style="{StaticResource WbNote}" Margin="0,0,0,3" />
-                        <ListBox x:Name="lstScriptDiagnostics" Style="{StaticResource WbDiagnostics}" ItemsSource="{Binding ScriptDiagnostics}"
+                        <ListBox ToolTip="Lists the problems that the parser found in the script text." x:Name="lstScriptDiagnostics" Style="{StaticResource WbDiagnostics}" ItemsSource="{Binding ScriptDiagnostics}"
                                  AutomationProperties.Name="Script parse diagnostics" />
                     </DockPanel>
                 </Grid>
@@ -694,7 +700,7 @@
                                        Text="Intune reads the detection result from the script: exit code 0 plus output on STDOUT means installed. Any output on STDERR is a negative result, and exit 0 with no output means not installed. A detector that only exits successfully is rejected here." />
                             <Border Grid.Row="1" BorderThickness="1" CornerRadius="3.5" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}">
                                 <DockPanel>
-                                    <TextBox DockPanel.Dock="Left" x:Name="txtDetectGutter" Style="{StaticResource WbGutter}" Text="{Binding DetectGutter, Mode=OneWay}" />
+                                    <TextBox ToolTip="Shows the line numbers of the detection script text. You cannot edit it here." DockPanel.Dock="Left" x:Name="txtDetectGutter" Style="{StaticResource WbGutter}" Text="{Binding DetectGutter, Mode=OneWay}" />
                                     <TextBox x:Name="txtDetectScript" AutomationProperties.Name="Detection script" Style="{StaticResource WbCode}" BorderThickness="0"
                                              IsEnabled="{Binding IsDetectionCustom}"
                                              Text="{Binding DetectScript, UpdateSourceTrigger=PropertyChanged}"
@@ -707,7 +713,7 @@
                                       ToolTip="Native clauses without an Intune mapping stay blocked until this is chosen explicitly." />
                             <DockPanel Grid.Row="3">
                                 <TextBlock DockPanel.Dock="Top" Text="Parse diagnostics" Style="{StaticResource WbNote}" Margin="0,0,0,3" />
-                                <ListBox x:Name="lstDetectDiagnostics" Style="{StaticResource WbDiagnostics}" ItemsSource="{Binding DetectDiagnostics}"
+                                <ListBox ToolTip="Lists the problems that the parser found in the detection script text." x:Name="lstDetectDiagnostics" Style="{StaticResource WbDiagnostics}" ItemsSource="{Binding DetectDiagnostics}"
                                          AutomationProperties.Name="Detection parse diagnostics" />
                             </DockPanel>
                         </Grid>
@@ -931,7 +937,13 @@
                             <DataGridTextColumn Header="Source" Width="*" MinWidth="120" Binding="{Binding Provenance}" IsReadOnly="True" />
                             <DataGridTextColumn Header="Destination" Width="220" Binding="{Binding Destination, UpdateSourceTrigger=PropertyChanged}" />
                             <DataGridTextColumn Header="Size" Width="110" Binding="{Binding SizeText}" IsReadOnly="True" />
-                            <DataGridTextColumn Header="SHA-256" Width="160" Binding="{Binding ShortHash}" IsReadOnly="True" />
+                            <DataGridTextColumn Header="SHA-256" Width="160" Binding="{Binding ShortHash}" IsReadOnly="True">
+                                <DataGridTextColumn.HeaderStyle>
+                                    <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
+                                        <Setter Property="ToolTip" Value="Shortened SHA-256 hash of the source file." />
+                                    </Style>
+                                </DataGridTextColumn.HeaderStyle>
+                            </DataGridTextColumn>
                             <DataGridCheckBoxColumn Header="Linked" Width="70" Binding="{Binding Linked, UpdateSourceTrigger=PropertyChanged}" />
                         </DataGrid.Columns>
                     </DataGrid>
@@ -979,7 +991,7 @@
                     </DataGrid>
 
                     <TextBlock Grid.Row="2" Grid.Column="0" Text="Resolved plan" Style="{StaticResource WbHeading}" />
-                    <TextBox Grid.Row="3" Grid.Column="0" x:Name="txtResolvedPlan" AutomationProperties.Name="Resolved plan" Style="{StaticResource WbCode}" IsReadOnly="True" TextWrapping="Wrap"
+                    <TextBox ToolTip="Shows the install plan that the profile resolves to. You cannot edit it here." Grid.Row="3" Grid.Column="0" x:Name="txtResolvedPlan" AutomationProperties.Name="Resolved plan" Style="{StaticResource WbCode}" IsReadOnly="True" TextWrapping="Wrap"
                              BorderThickness="1" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
                              Text="{Binding ResolvedPlan, Mode=OneWay}" />
 
