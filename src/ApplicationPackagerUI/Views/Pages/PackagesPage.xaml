@@ -210,7 +210,7 @@
                     </mk:Ico>
                     <ComboBox x:Name="StatusFilterList" Style="{StaticResource Mk.ComboBox}" Width="189" Height="35" Margin="8,0,0,0"
                               ItemsSource="{Binding StatusFilters}" DisplayMemberPath="Label" SelectedValuePath="Choice" SelectedValue="{Binding StatusTab, Mode=TwoWay}"
-                              AutomationProperties.AutomationId="cboStatusFilter" AutomationProperties.Name="Application status" ToolTip="{Binding StatusFilterToolTip, Converter={StaticResource TipText}, ConverterParameter='Shows only the applications that have the chosen status.', FallbackValue='Shows only the applications that have the chosen status.'}" />
+                              AutomationProperties.AutomationId="cboStatusFilter" AutomationProperties.Name="Application status" ToolTip="{Binding StatusFilterToolTip, Converter={StaticResource TipText}, ConverterParameter='Filters the list to the applications that have the chosen status.', FallbackValue='Filters the list to the applications that have the chosen status.'}" />
                 </StackPanel>
                 <Button x:Name="SelectUpdatesButton" Style="{StaticResource Mk.Button}" mk:Mk.Icon="checkmark" mk:Mk.IconDrop="1" Content="Select updates" Command="{Binding SelectUpdateAvailableCommand}"
                         Margin="8,0,0,8"
@@ -218,7 +218,7 @@
             </WrapPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" Height="35" VerticalAlignment="Top">
                 <Button x:Name="btnColumns" Style="{StaticResource Mk.Button}" mk:Mk.TrailingIcon="chevron_down" mk:Mk.IconDrop="1" Content="Columns" Click="Columns_Click" Margin="8,0,0,0"
-                        AutomationProperties.AutomationId="btnColumns" ToolTip="Choose the columns of the grid. The columns, their order, their width and the sort are saved." />
+                        AutomationProperties.AutomationId="btnColumns" ToolTip="Opens the list of columns of the grid. The columns, their order, their width and the sort are saved." />
                 <Button x:Name="btnMore" Style="{StaticResource Mk.Button}" mk:Mk.TrailingIcon="chevron_down" mk:Mk.IconDrop="1" Content="More" Click="More_Click" Margin="8,0,0,0"
                         AutomationProperties.AutomationId="btnMore" ToolTip="CVE report, operation history, export of the check results, the setup checklist, Setup and the debug columns." />
             </StackPanel>
@@ -459,7 +459,7 @@
                           Focusable="True" IsTabStop="True" Visibility="Collapsed"
                           DragCompleted="DetailSplitter_DragCompleted" KeyUp="DetailSplitter_KeyUp"
                           AutomationProperties.AutomationId="splDetailPane" AutomationProperties.Name="Detail pane width"
-                          ToolTip="Drag, or press the left and right arrow keys, to change the width of the detail pane. The width is saved." />
+                          ToolTip="Changes the width of the detail pane when you drag it or press the left or right arrow key. The width is saved." />
             <Border x:Name="DetailPane" Grid.Column="2" Padding="16" Style="{StaticResource Mk.Panel}"
                     AutomationProperties.AutomationId="pnlDetailPane" AutomationProperties.Name="Application details">
                 <DockPanel>

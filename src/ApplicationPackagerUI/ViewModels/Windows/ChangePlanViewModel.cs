@@ -128,7 +128,7 @@ public sealed partial class ChangePlanViewModel : ObservableObject
     [ObservableProperty] private string _stepText = "";
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsBusy), nameof(CanClose), nameof(ShowPlan), nameof(ShowResult), nameof(ShowConfirm), nameof(ShowCancel), nameof(ShowUndo), nameof(ShowClose))]
+    [NotifyPropertyChangedFor(nameof(IsBusy), nameof(CanClose), nameof(ShowPlan), nameof(ShowResult), nameof(ShowConfirm), nameof(ShowCancel), nameof(ShowUndo), nameof(ShowClose), nameof(DestructiveToolTip), nameof(ExtraToolTip), nameof(SecondToolTip), nameof(OptionToolTip))]
     [NotifyCanExecuteChangedFor(nameof(ConfirmCommand), nameof(UndoCommand), nameof(CloseCommand))]
     private ChangePlanStage _stage = ChangePlanStage.Review;
 
@@ -141,6 +141,15 @@ public sealed partial class ChangePlanViewModel : ObservableObject
     public bool IsBusy => Stage is ChangePlanStage.Running or ChangePlanStage.Undoing;
     public bool CanClose => !IsBusy || IsDetached;
     public bool ShowPlan => Stage == ChangePlanStage.Review;
+
+    /// <summary>The tip of a confirmation box while the plan is not shown (a run or a result): the box is off then and the tip says why.</summary>
+    public const string PlanNotShownTip = "Available while you review the plan. It is off during a run and after it.";
+
+    /// <summary>The tips of the four boxes. They change with the stage, because the boxes are off outside the review.</summary>
+    public string DestructiveToolTip => ShowPlan ? "Confirms that you accept the destructive part of this change. The change cannot continue without it." : PlanNotShownTip;
+    public string ExtraToolTip => ShowPlan ? "Confirms the extra check that this change needs before it runs." : PlanNotShownTip;
+    public string SecondToolTip => ShowPlan ? "Confirms the second check that this change needs before it runs." : PlanNotShownTip;
+    public string OptionToolTip => ShowPlan ? "Selects the optional step that this change offers. You can leave it cleared." : PlanNotShownTip;
     public bool ShowResult => Stage != ChangePlanStage.Review;
     public bool ShowConfirm => Stage is ChangePlanStage.Review or ChangePlanStage.Running;
     public bool ShowCancel => Stage is ChangePlanStage.Review or ChangePlanStage.Running or ChangePlanStage.Undoing;

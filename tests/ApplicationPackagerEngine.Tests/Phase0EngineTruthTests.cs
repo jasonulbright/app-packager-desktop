@@ -267,6 +267,8 @@ public sealed class Phase0EngineTruthTests
         Assert.Equal(PublishRunTargets.ConfigMgrAndIntuneAndWsus, target);
         Assert.Contains("Intune", tip);
         Assert.Contains("Intune credentials", tip);
+        Assert.StartsWith("Needs setup before it publishes. ", tip);
+        Assert.DoesNotContain("Needs setup before it publishes. Needs", tip);
         Assert.DoesNotContain("WSUS server", tip);
 
         var noConsole = PublishAllState.For(Ready(true, false, false, console: false));
@@ -291,7 +293,7 @@ public sealed class Phase0EngineTruthTests
     {
         var state = PublishAllState.For(Ready(false, false, false));
         Assert.False(state.Enabled);
-        Assert.Contains("no system is in use", state.ToolTip);
+        Assert.Contains("No system is in use", state.ToolTip);
     }
 
     [Fact]

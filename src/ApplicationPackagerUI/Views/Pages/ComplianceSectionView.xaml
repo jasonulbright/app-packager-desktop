@@ -136,16 +136,16 @@
                                     ToolTip="Enter a CVE or a plugin ID to show only the catalog entries that list it."
                                     AutomationProperties.Name="CVE or plugin ID" AutomationProperties.AutomationId="txtCatalogReference" />
                         <ComboBox ItemsSource="{Binding Subcategories}" SelectedItem="{Binding SubcategoryFilter}" MinWidth="150" Margin="0,0,8,8"
-                                  ToolTip="Shows only the catalog entries in this subcategory."
+                                  ToolTip="Filters the list to the catalog entries in this subcategory."
                                   AutomationProperties.Name="Subcategory" AutomationProperties.AutomationId="cboCatalogSubcategory" />
                         <ComboBox ItemsSource="{Binding Severities}" SelectedItem="{Binding SeverityFilter}" MinWidth="110" Margin="0,0,8,8"
-                                  ToolTip="Shows only the catalog entries with this severity."
+                                  ToolTip="Filters the list to the catalog entries with this severity."
                                   AutomationProperties.Name="Severity" AutomationProperties.AutomationId="cboCatalogSeverity" />
                         <ComboBox ItemsSource="{Binding Statuses}" SelectedItem="{Binding StatusFilter}" MinWidth="110" Margin="0,0,8,8"
-                                  ToolTip="Shows only the catalog entries with this status."
+                                  ToolTip="Filters the list to the catalog entries with this status."
                                   AutomationProperties.Name="Status" AutomationProperties.AutomationId="cboCatalogStatus" />
                         <ComboBox ItemsSource="{Binding OsChoices}" SelectedItem="{Binding OsFilter}" MinWidth="150" Margin="0,0,8,8"
-                                  ToolTip="Shows only the catalog entries that apply to this operating system."
+                                  ToolTip="Filters the list to the catalog entries that apply to this operating system."
                                   AutomationProperties.Name="Operating system" AutomationProperties.AutomationId="cboCatalogOs" />
                         <TextBlock Text="{Binding RowCount}" Style="{StaticResource Note}" VerticalAlignment="Center" Margin="0,0,0,8" AutomationProperties.AutomationId="txtCatalogCount" />
                     </WrapPanel>
@@ -173,7 +173,7 @@
                         </DataGrid>
                         <GridSplitter Grid.Column="1" x:Name="splitCatalogDetails" Width="16" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                                       ResizeBehavior="PreviousAndNext" ResizeDirection="Columns" Background="Transparent" Focusable="True"
-                                      ToolTip="Drag to change the width of the details." AutomationProperties.Name="Details width" AutomationProperties.AutomationId="splitCatalogDetails" />
+                                      ToolTip="Changes the width of the details when you drag it." AutomationProperties.Name="Details width" AutomationProperties.AutomationId="splitCatalogDetails" />
                         <Border Grid.Column="2" x:Name="pnlCatalogDetails" Style="{StaticResource Card}" AutomationProperties.AutomationId="pnlCatalogDetails">
                             <Grid>
                                 <TextBlock Text="Select an entry to see what it checks and creates." Style="{StaticResource Note}"
@@ -396,7 +396,7 @@
                                     ToolTip="Shows only the rows whose baseline, collection or catalog ID contains this text."
                                     Icon="{ui:SymbolIcon Search24}" MinWidth="280" Margin="0,0,8,8" AutomationProperties.Name="Filter" AutomationProperties.AutomationId="txtAuditingFilter" />
                         <ComboBox ItemsSource="{Binding DriftStates}" SelectedValue="{Binding DriftState}" SelectedValuePath="Value" DisplayMemberPath="Text" MinWidth="140" Margin="0,0,8,8"
-                                  ToolTip="Shows only the Drift rows with this state."
+                                  ToolTip="Filters the list to the Drift rows with this state."
                                   AutomationProperties.Name="Drift state" AutomationProperties.AutomationId="cboDriftState" />
                         <CheckBox Content="Only stale" IsChecked="{Binding OnlyStale}" Margin="0,0,12,8" VerticalAlignment="Center"
                                   ToolTip="Shows only the Compliance rows that are stale." AutomationProperties.AutomationId="chkOnlyStale" />

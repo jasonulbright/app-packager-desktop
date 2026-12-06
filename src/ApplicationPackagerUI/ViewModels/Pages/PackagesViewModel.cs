@@ -86,16 +86,12 @@ public partial class PackagesViewModel : ObservableObject
     [ObservableProperty] private bool _isCheckMecmAvailable = true;
     [ObservableProperty] private string _checkMecmToolTip = "";
     [ObservableProperty] private bool _isPublishConfigMgrAvailable;
-    [ObservableProperty] private string _publishConfigMgrToolTip = "";
     [ObservableProperty] private bool _isPublishIntuneAvailable;
-    [ObservableProperty] private string _publishIntuneToolTip = "";
     [ObservableProperty] private bool _isPublishWsusAvailable;
-    [ObservableProperty] private string _publishWsusToolTip = "";
     [ObservableProperty] private bool _isPublishAllAvailable;
     [ObservableProperty] private string _publishAllToolTip = "";
     private string _publishAllTarget = "";
     [ObservableProperty] private bool _isWsusUpdatesAvailable;
-    [ObservableProperty] private string _wsusUpdatesToolTip = "";
     /// <summary>The Intune note column shows only while Intune is a system in use.</summary>
     [ObservableProperty] private bool _showIntuneColumn;
     /// <summary>The connection mark before the status line shows only while ConfigMgr is a system in use.</summary>
@@ -218,16 +214,12 @@ public partial class PackagesViewModel : ObservableObject
         IsCheckMecmAvailable = state.CheckMecmEnabled;
         CheckMecmToolTip = state.CheckMecmToolTip;
         IsPublishConfigMgrAvailable = state.MecmEnabled;
-        PublishConfigMgrToolTip = state.MecmToolTip;
         IsPublishIntuneAvailable = state.IntuneEnabled;
-        PublishIntuneToolTip = state.IntuneToolTip;
         IsPublishWsusAvailable = state.WsusEnabled;
-        PublishWsusToolTip = state.WsusToolTip;
         (IsPublishAllAvailable, PublishAllToolTip, _publishAllTarget) = PublishAllState.For(readiness);
         DetailPublishingText = PackagesDetail.PublishingText(readiness.Systems, readiness.SiteCode);
         PublishScopeText = "Review publish: " + ScopeText.For(ScopeText.SetOf(readiness.Systems), ScopeSource.SystemsInUse, readiness.SiteCode);
         IsWsusUpdatesAvailable = state.WsusUpdatesEnabled;
-        WsusUpdatesToolTip = state.WsusUpdatesToolTip;
         _skipMecmPreflight = state.SkipMecmPreflight;
 
         NotifyActionCommands();
@@ -645,6 +637,14 @@ public partial class PackagesViewModel : ObservableObject
     }
 
     private bool CanExportCheckResults() => _lastCheckResult is { Count: > 0 } && !IsOperationRunning;
+
+    /// <summary>The tip of Export Check Results: what it saves when it can run, and the reason when it cannot.</summary>
+    public string ExportCheckResultsToolTip => ExportCheckResultsTipFor(_lastCheckResult is { Count: > 0 }, IsOperationRunning);
+
+    internal static string ExportCheckResultsTipFor(bool hasResult, bool operationRunning) =>
+        !hasResult ? "Needs a Check ConfigMgr result. Run Check ConfigMgr first."
+        : operationRunning ? "Needs the running operation to finish first."
+        : "Saves the last Check ConfigMgr result as CSV or JSON: all applications or only those with an update available.";
 
     /// <summary>Saves the result of the last Check ConfigMgr run; the file type in the dialog chooses the format and the filter.</summary>
     [RelayCommand(CanExecute = nameof(CanExportCheckResults))]

@@ -186,9 +186,9 @@
                     <Style TargetType="TreeViewItem" BasedOn="{StaticResource Mk.Settings.TreeNode}" />
                 </TreeView.ItemContainerStyle>
                 <TreeViewItem Header="General" ToolTip="Holds the theme, the update check, your company name and the import from the PowerShell app." Tag="general" IsSelected="True" AutomationProperties.AutomationId="nav_general" />
-                <TreeViewItem Header="Sidebar" ToolTip="Select which entries the sidebar shows and set their order." Tag="sidebar" AutomationProperties.AutomationId="nav_sidebar" />
+                <TreeViewItem Header="Sidebar" ToolTip="Opens the page for the entries of the sidebar and their order." Tag="sidebar" AutomationProperties.AutomationId="nav_sidebar" />
                 <TreeViewItem Header="Connections" ToolTip="Holds the connection settings of ConfigMgr, WSUS, Intune and the GitHub API." IsExpanded="True" AutomationProperties.AutomationId="nav_connections" Style="{StaticResource Mk.Settings.TreeGroup}">
-                    <TreeViewItem Header="Systems in use" ToolTip="Select the systems that you publish to." Tag="systems" AutomationProperties.AutomationId="nav_systems" />
+                    <TreeViewItem Header="Systems in use" ToolTip="Opens the page for the systems that you publish to." Tag="systems" AutomationProperties.AutomationId="nav_systems" />
                     <TreeViewItem Header="ConfigMgr" ToolTip="Holds the site code, the site server, the Discover unmanaged software settings and the file share." Tag="configmgr" AutomationProperties.AutomationId="nav_configmgr" />
                     <TreeViewItem Header="WSUS" ToolTip="Holds the WSUS server, the signing certificate and the publishing options." Tag="wsus" AutomationProperties.AutomationId="nav_wsus" />
                     <TreeViewItem Header="Intune" ToolTip="Holds the tenant ID, the client ID, the client secret and the minimum Windows release." Tag="intune" AutomationProperties.AutomationId="nav_intune" />
@@ -230,7 +230,7 @@
 
             <GridSplitter x:Name="NavigationSplitter" Grid.Column="1" Width="16" HorizontalAlignment="Center" VerticalAlignment="Stretch"
                           ResizeDirection="Columns" ResizeBehavior="PreviousAndNext" Background="Transparent" Focusable="False"
-                          ToolTip="Drag to change the width of the list of pages." />
+                          ToolTip="Changes the width of the list of pages when you drag it." />
 
             <Grid Grid.Column="2">
             <ScrollViewer x:Name="page_general" Visibility="Visible" VerticalScrollBarVisibility="Auto">
@@ -320,8 +320,8 @@
             <ScrollViewer x:Name="page_systems" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
                 <StackPanel Margin="0,0,0,8" MaxWidth="960" HorizontalAlignment="Left">
                                 <mk:TrackedText Text="Systems in use" Style="{StaticResource SectionHeader}"
-                                           ToolTip="Review publish on the App Packager page publishes to each system in use. It does not publish to a system that is not in use." />
-                                <TextBlock Text="Review publish on the App Packager page publishes to each system in use. It does not publish to a system that is not in use."
+                                           ToolTip="The Review publish button on the App Packager page publishes to each system in use and to no other system." />
+                                <TextBlock Text="The Review publish button on the App Packager page publishes to each system in use and to no other system."
                                            Foreground="{DynamicResource MkMutedBrush}" Margin="0,0,0,8" TextWrapping="Wrap" />
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                                     <CheckBox Content="ConfigMgr" IsChecked="{Binding UseConfigMgr}" Margin="0,0,24,0"
@@ -419,10 +419,10 @@
                             </Border.ContextMenu>
                             <StackPanel Background="Transparent">
                                 <TextBlock Text="Discover unmanaged software" Style="{StaticResource BlockHeader}"
-                                           ToolTip="Right-click this panel for Test connection and the connection options of Discover." />
+                                           ToolTip="Opens Test connection and the connection options of Discover when you right-click the panel." />
                                 <TextBlock Text="Discover matches installed software names and versions against the APD catalog. Results help you choose applications to package."
                                            FontSize="12" LineHeight="18" TextWrapping="Wrap" MinHeight="18" Margin="0,1,0,13" Foreground="{DynamicResource MkMutedBrush}"
-                                           ToolTip="Reads the hardware inventory of the site and lists the products that are installed on devices and have no ConfigMgr application. A scan only offers products; nothing changes until you choose." />
+                                           ToolTip="Reads the hardware inventory of the site and lists installed products that have no ConfigMgr application. Nothing changes until you choose." />
                                 <Grid Margin="0,0,0,14">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
@@ -434,7 +434,7 @@
                                         <ComboBox SelectedValue="{Binding Discovery.Source}" SelectedValuePath="Tag" HorizontalAlignment="Stretch"
                                                   helpers:SettingsSearchHints.Keywords="discover unmanaged software sql admin service adminservice rest sms provider https"
                                                   AutomationProperties.AutomationId="cboDiscoverySource" AutomationProperties.Name="Discovery source"
-                                                  ToolTip="Select where Discover reads. Site database reads the inventory views in SQL Server. Administration service queries the SMS Provider over HTTPS with your Windows account.">
+                                                  ToolTip="Select where Discover reads application names and versions: the site database in SQL Server, or the administration service of the SMS Provider.">
                                             <ComboBoxItem Content="Site database (SQL)" Tag="SqlDatabase" />
                                             <ComboBoxItem Content="Administration service (SMS Provider, HTTPS)" Tag="AdminService" />
                                         </ComboBox>
@@ -768,7 +768,7 @@
                                 <DockPanel Margin="0,0,0,8" Width="480" HorizontalAlignment="Left">
                                     <ui:Button DockPanel.Dock="Right" Content="Browse"
                                                Command="{Binding BrowseDownloadRootCommand}" helpers:SettingsSearchHints.Exclude="True" Margin="8,0,0,0"
-                                               ToolTip="Select the Download Root folder." />
+                                               ToolTip="Opens the folder picker for the Download Root folder." />
                                     <ui:TextBox AutomationProperties.Name="Download Root (local staging)" Text="{Binding DownloadRoot, UpdateSourceTrigger=PropertyChanged}" ToolTip="{Binding DownloadRoot, Converter={StaticResource TipText}, ConverterParameter='Local folder where installers are downloaded and staged. Current value: {0}|Local folder where installers are downloaded and staged. No folder is set.', FallbackValue='Local folder where installers are downloaded and staged. No folder is set.'}" helpers:SettingsSearchHints.Keywords="stage download folder browse"
                                                 PlaceholderText="C:\temp\ap" />
                                 </DockPanel>
@@ -910,7 +910,7 @@
                 <StackPanel x:Name="pnlApplicationSettings" VerticalAlignment="Top">
                     <DockPanel Height="26" Margin="0,0,0,14">
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="16,0,0,0" VerticalAlignment="Center" Background="Transparent"
-                                    ToolTip="The shipped values are Minimum and Off, so nothing changes until you choose. The command line options --version-rule and --supersedence outrank these values and the overrides. A package run finds the older version by title and publisher, the same query as Check ConfigMgr, and asks before it applies the supersedence.">
+                                    ToolTip="The shipped values are Minimum and Off. The command line options --version-rule and --supersedence outrank these values. A package run asks before it applies supersedence.">
                             <mk:Ico Glyph="info" Foreground="{DynamicResource MkAccentBrush}" />
                             <TextBlock Text="Applies to new publishes" VerticalAlignment="Center" Margin="6,0,0,0" Foreground="{DynamicResource MkAccentBrush}"
                                        AutomationProperties.AutomationId="txtAppliesToNewPublishes" />
@@ -961,7 +961,7 @@
                                 <DockPanel VerticalAlignment="Center">
                                     <mk:Ico DockPanel.Dock="Left" Glyph="warning" Margin="0,3,3.8,0" Foreground="{DynamicResource MkTextBrush}" />
                                     <TextBlock VerticalAlignment="Center" Margin="0,-1,0,0" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource MkTextBrush}"
-                                               ToolTip="Replace and uninstall needs the ConfigMgr version rule Exact. A publish with Minimum and Replace and uninstall is refused. Intune supersedence is not available."
+                                               ToolTip="The mode Replace and uninstall needs the ConfigMgr version rule Exact, and a publish with Minimum is refused. Intune supersedence is not available."
                                                AutomationProperties.AutomationId="txtSupersedenceWarning"><Run FontWeight="Bold" Text="Replace and uninstall requires Exact." /><Run Text=" Intune supersedence is unavailable in APD." /></TextBlock>
                                 </DockPanel>
                             </Border>
@@ -1010,7 +1010,7 @@
                                         <ui:Button Content="Check none" Command="{Binding CheckAllApplicationsCommand}" helpers:SettingsSearchHints.Exclude="True" CommandParameter="False" Margin="0,0,8,2" VerticalAlignment="Center" mk:Mk.FaceDrop="1" AutomationProperties.AutomationId="btnCheckNone"
                                                    ToolTip="Clears the check box of every application that the grid shows." />
                                         <ui:Button x:Name="btnColumns" Content="Columns" mk:Mk.TrailingIcon="chevron_down" mk:Mk.IconDrop="1" Click="Columns_Click" Margin="0,0,8,2" VerticalAlignment="Center" mk:Mk.FaceDrop="1" AutomationProperties.AutomationId="btnColumns"
-                                                   ToolTip="Choose which settings the grid shows as columns." />
+                                                   ToolTip="Opens the list of settings that the grid can show as columns." />
                                         <ui:Button Content="Refresh list" mk:Mk.Icon="arrow_sync" mk:Mk.IconDrop="1" mk:Mk.FaceDrop="1" Command="{Binding RefreshSupersedenceRowsCommand}" helpers:SettingsSearchHints.Exclude="True" Margin="0,0,8,2" VerticalAlignment="Center"
                                                    ToolTip="Rebuilds the list from the applications the App Packager page shows." />
                                     </WrapPanel>
@@ -1026,7 +1026,7 @@
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <CheckBox Style="{StaticResource Mk.CheckBox}" AutomationProperties.Name="Check" IsChecked="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Left"
-                                                          Margin="0,3,0,0" ToolTip="Marks this application, so that the buttons above change it." />
+                                                          Margin="0,3,0,0" ToolTip="Marks this application. The buttons above then change it." />
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
@@ -1267,7 +1267,7 @@
                                 <ComboBox SelectedValue="{Binding M365Channel}" helpers:SettingsSearchHints.Title="Channel" helpers:SettingsSearchHints.Keywords="update channel office microsoft 365" AutomationProperties.Name="Channel"
                                           SelectedValuePath="Tag"
                                           Width="320" HorizontalAlignment="Left" Margin="0,0,0,8"
-                                          ToolTip="Shows the update channel that the M365 Apps, Project and Visio packagers use.">
+                                          ToolTip="Sets the update channel that the M365 Apps, Project and Visio packagers use.">
                                     <ComboBoxItem Content="Monthly Enterprise Channel" Tag="MonthlyEnterprise" />
                                     <ComboBoxItem Content="Current Channel" Tag="Current" />
                                     <ComboBoxItem Content="Semi-Annual Enterprise Channel (kiosk)" Tag="SemiAnnual" />
@@ -1314,7 +1314,7 @@
                                                 <TextBlock Text="{Binding Label}" Style="{StaticResource FieldLabel}" />
                                                 <DockPanel>
                                                     <ui:Button DockPanel.Dock="Right" Content="Browse..." Command="{Binding BrowseCommand}" Margin="8,0,0,0"
-                                                               ToolTip="Select the folder that holds the installer." />
+                                                               ToolTip="Opens the folder picker for the folder that holds the installer." />
                                                     <ui:TextBox AutomationProperties.Name="{Binding Label}" Text="{Binding Path, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="No folder chosen"
                                                                 ToolTip="Enter the path of the folder that holds the installer, or select Browse." />
                                                 </DockPanel>
@@ -1337,7 +1337,7 @@
                                                 <TextBlock Text="{Binding Label}" Style="{StaticResource FieldLabel}" />
                                                 <DockPanel>
                                                     <ui:Button DockPanel.Dock="Right" Content="Browse..." Command="{Binding BrowseCommand}" Margin="8,0,0,0"
-                                                               ToolTip="Select the file to copy beside the installer." />
+                                                               ToolTip="Opens the file picker for the file to copy beside the installer." />
                                                     <ui:TextBox AutomationProperties.Name="{Binding Label}" Text="{Binding Path, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="No file chosen"
                                                                 ToolTip="Enter the path of the file, or select Browse." />
                                                 </DockPanel>
@@ -1442,7 +1442,7 @@
                                         <DataGridTemplateColumn Header="WSUS" Width="64" SortMemberPath="Wsus">
                                             <DataGridTemplateColumn.HeaderStyle>
                                                 <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource SettingsHeader}">
-                                                    <Setter Property="ToolTip" Value="Select the box to publish the application to WSUS in a One Click run." />
+                                                    <Setter Property="ToolTip" Value="Shows a box in each row. Tick it to publish the application to WSUS in a One Click run." />
                                                 </Style>
                                             </DataGridTemplateColumn.HeaderStyle>
                                             <DataGridTemplateColumn.CellTemplate>

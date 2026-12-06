@@ -27,10 +27,10 @@ A disabled **Review publish** button shows a tooltip. It starts with `Review pub
 
 | Message | Cause | Fix |
 |---|---|---|
-| ConfigMgr is not in use. Select it under Systems in Use in Settings. (The tooltip begins with the name of the control, for example "Check ConfigMgr:".) | The system is cleared under **Systems in Use**. The same text applies to Intune and WSUS with the system name. | Select the system under **Systems in Use** in **Settings**. Select **Save settings**. |
-| Needs the ConfigMgr console on this computer. | The application did not find the Configuration Manager console. | Install the console. **Settings**, **Tools** shows if the application finds it. |
+| ConfigMgr is not in use. Select it under Systems in Use in Settings. (The tooltip of a disabled button begins with "Needs setup before it ...", for example "Needs setup before it checks ConfigMgr.") | The system is cleared under **Systems in Use**. The same text applies to Intune and WSUS with the system name. | Select the system under **Systems in Use** in **Settings**. Select **Save settings**. |
+| The ConfigMgr console is not on this computer. | The application did not find the Configuration Manager console. | Install the console. **Settings**, **Tools** shows if the application finds it. |
 | Set the site code in Settings, ConfigMgr. | **Site code** is empty. | Enter the site code on the **ConfigMgr** page of Settings. |
-| Review publish: no system is in use. Turn on ConfigMgr, Intune or WSUS in Settings, Systems in Use. | No system is selected. | Select a system under **Systems in Use**. Select **Save settings**. |
+| Needs setup before it publishes. No system is in use: turn on ConfigMgr, Intune or WSUS in Settings, Systems in Use. | No system is selected. | Select a system under **Systems in Use**. Select **Save settings**. |
 | Set the WSUS server in Settings, WSUS. | WSUS is in use, and **WSUS server** is empty. | Enter the server name on the **WSUS** page of Settings. |
 
 ## Messages when a run starts

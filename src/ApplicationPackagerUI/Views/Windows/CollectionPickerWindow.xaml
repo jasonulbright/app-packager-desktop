@@ -60,7 +60,7 @@
                 <DataGridTemplateColumn Header="" Width="64" MinWidth="64" CanUserSort="False">
                     <DataGridTemplateColumn.HeaderStyle>
                         <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
-                            <Setter Property="ToolTip" Value="Select the box in a row to include that Device Collection." />
+                            <Setter Property="ToolTip" Value="Shows a box in each row. Tick it to include that Device Collection." />
                         </Style>
                     </DataGridTemplateColumn.HeaderStyle>
                     <DataGridTemplateColumn.CellTemplate>

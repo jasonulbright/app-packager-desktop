@@ -176,7 +176,7 @@ public static class ApplicationColumns
         {
             Id = "source", Header = "Architecture", AutomationName = "Architecture of the application", Width = 179, DefaultVisible = true,
             Choices = ApplicationGridSettings.ArchitectureChoices,
-            Tooltip = "Select the architecture that the package targets. It is offered only for an application that has an architecture choice; the others show the fixed architecture.",
+            Tooltip = "Sets the architecture that the package targets. It is offered only for an application that has an architecture choice; the others show the fixed architecture.",
             Get = (w, r) => r.OffersArchitecture ? ApplicationGridSettings.ArchitectureOf(ApplicationGridSettings.Find(w.Conditions, r.DefinitionId)) : r.ArchitectureText,
             Set = (w, r, v) => r.OffersArchitecture && ApplicationGridSettings.SetArchitecture(w.Conditions, r.DefinitionId, v) && Touch(w, r),
             NotApplicable = (_, r) => r.OffersArchitecture ? null : $"This application has one architecture ({r.Architecture}), so there is no choice."
@@ -185,7 +185,7 @@ public static class ApplicationColumns
         {
             Id = "scope", Header = "Install scope", AutomationName = "Install scope of the application", Width = 145, DefaultVisible = true,
             Choices = ApplicationGridSettings.ScopeChoices,
-            Tooltip = "Select System to install for all users or User to install for the signed-in user. It is offered only for an installer that supports both.",
+            Tooltip = "Sets the install scope: System installs for all users, User installs for the signed-in user. Only an installer that supports both offers the choice.",
             Get = (w, r) => r.OffersInstallScope ? ApplicationGridSettings.ScopeOf(ApplicationGridSettings.Find(w.Conditions, r.DefinitionId)) : "Per installer",
             Set = (w, r, v) => r.OffersInstallScope && ApplicationGridSettings.SetScope(w.Conditions, r.DefinitionId, v) && Touch(w, r),
             NotApplicable = (_, r) => r.OffersInstallScope ? null : "The installer of this application supports one install scope only."
@@ -194,7 +194,7 @@ public static class ApplicationColumns
         {
             Id = "installertype", Header = "Installer type", AutomationName = "Installer type of the application", Width = 150,
             Choices = ApplicationGridSettings.InstallerTypeChoices,
-            Tooltip = "Select EXE or MSI. The application stages and installs with that installer type. Packager default uses the type that the definition ships.",
+            Tooltip = "Sets the installer type: EXE or MSI. The application stages and installs with that type. Packager default uses the type that the definition ships.",
             Get = (w, r) => r.InstallerTypes.Count >= 2 ? ApplicationGridSettings.InstallerTypeOf(ApplicationGridSettings.Find(w.Conditions, r.DefinitionId)) : ApplicationGridSettings.PackagerDefault,
             Set = (w, r, v) => r.InstallerTypes.Count >= 2 && (v == ApplicationGridSettings.PackagerDefault || r.InstallerTypes.Contains(v))
                 && ApplicationGridSettings.SetInstallerType(w.Conditions, r.DefinitionId, v) && Touch(w, r),

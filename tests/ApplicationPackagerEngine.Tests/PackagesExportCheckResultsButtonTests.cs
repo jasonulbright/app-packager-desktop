@@ -43,9 +43,13 @@ public sealed class PackagesExportCheckResultsButtonTests
             Assert.False(items["miOperationHistory"].IsEnabled, "Operation history needs a selected row.");
             Assert.False(items["miShowDetails"].IsEnabled, "Show details needs a selected row.");
             var export = Convert.ToString(items["miExportCheckResults"].ToolTip);
-            Assert.Contains("Check ConfigMgr", export);
-            Assert.Contains("only those with an update available", export);
-            Assert.Contains("CheckConfigMgrResult.csv", export);
+            // No result yet: the tip gives the reason the item is off, not what it would do.
+            Assert.Equal("Needs a Check ConfigMgr result. Run Check ConfigMgr first.", export);
+            Assert.Equal(viewModel.ExportCheckResultsToolTip, export);
+            Assert.Equal("Needs the running operation to finish first.", PackagesViewModel.ExportCheckResultsTipFor(true, true));
+            var ready = PackagesViewModel.ExportCheckResultsTipFor(true, false);
+            Assert.Equal("Saves the last Check ConfigMgr result as CSV or JSON: all applications or only those with an update available.", ready);
+            Assert.True(ready.Split(' ').Length <= 25);
 
             Assert.Equal(["miAddFromWeb", "miAddFromFile", "miConvertFromCm", "miImportFromUrl"], Ids(page.BuildAddOrImportMenu()));
         });

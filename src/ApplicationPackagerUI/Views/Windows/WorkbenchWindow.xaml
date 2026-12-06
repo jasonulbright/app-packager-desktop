@@ -382,7 +382,7 @@
                             </StackPanel>
                         </DockPanel>
                         <TextBlock Text="Profile name" Style="{StaticResource Mk.FieldName}" Margin="0,14,0,0"
-                                   ToolTip="The displayed title is separate from the stable identity: renaming a profile never renames an existing site application, and the output folder keeps the packager name." />
+                                   ToolTip="The title is separate from the stable identity: renaming a profile never renames an existing site application, and the output folder keeps the packager name." />
                         <TextBox x:Name="txtProfileName" Margin="0,5,0,0" Height="34" AutomationProperties.Name="Profile name" Text="{Binding ProfileName, UpdateSourceTrigger=PropertyChanged}"
                                  ToolTip="Enter the name that identifies this profile in the profile list." />
                         <DockPanel Margin="0,14,0,0" LastChildFill="False">
@@ -396,7 +396,7 @@
                                 </TextBlock.RenderTransform>
                             </TextBlock>
                             <Button x:Name="btnIconChoose" mk:Mk.Icon="folder_open" mk:Mk.IconDrop="1" mk:Mk.TextDrop="1" Content="Choose file" Margin="8,0,0,0" Padding="11,0,12,0" Command="{Binding ChooseIconCommand}"
-                                    ToolTip="Select an image file (PNG, ICO, JPG or BMP) to use as the application icon." />
+                                    ToolTip="Opens the file picker for an image file (PNG, ICO, JPG or BMP) to use as the application icon." />
                             <Button x:Name="btnIconReset" mk:Mk.TextDrop="1" Content="Reset" Margin="8,0,0,0" Command="{Binding ResetIconCommand}" ToolTip="Removes your icon override and uses the icon from the packager definition." />
                             <Button x:Name="btnIconRemove" mk:Mk.TextDrop="1" Content="Remove" Margin="8,0,0,0" Command="{Binding RemoveIconCommand}" ToolTip="Publishes no icon on purpose, and does not inherit the icon of the packager." />
                             <TextBlock x:Name="txtIconState" Text="{Binding IconStateText}" ToolTip="{Binding IconPreviewPath}" Style="{StaticResource Mk.Help}" Margin="8,0,0,0" VerticalAlignment="Center" TextWrapping="NoWrap">
@@ -520,7 +520,7 @@
                                        Margin="0,0,12,0" VerticalAlignment="Center" />
                             <StackPanel DockPanel.Dock="Right" x:Name="pnlFind" Orientation="Horizontal" Visibility="Collapsed">
                                 <ui:TextBox x:Name="txtFind" AutomationProperties.Name="Find in script" AutomationProperties.HelpText="{Binding ToolTip, RelativeSource={RelativeSource Self}, Converter={x:Static helpers:ToolTipTextConverter.Instance}}" Width="180" Margin="0,0,4,0" mk:Mk.Placeholder="Find" KeyDown="FindBox_KeyDown" ToolTip="Enter the text to find in the script you are editing. The search ignores case." />
-                                <ui:Button x:Name="btnFindNext" Content="Next" MinWidth="70" Margin="0,0,4,0" Click="FindNext_Click" ToolTip="Select the next match for the find text in the script." />
+                                <ui:Button x:Name="btnFindNext" Content="Next" MinWidth="70" Margin="0,0,4,0" Click="FindNext_Click" ToolTip="Selects the next match for the find text in the script." />
                                 <ui:Button ToolTip="Closes the find bar and returns to the script text." x:Name="btnFindClose" Content="Close" MinWidth="70" Click="FindClose_Click" />
                             </StackPanel>
                         </DockPanel>
@@ -924,9 +924,9 @@
                     <DockPanel Grid.Row="1" Margin="0,0,0,4">
                         <TextBlock DockPanel.Dock="Left" Text="Custom source files" Style="{StaticResource WbHeading}" Margin="0,0,12,0" VerticalAlignment="Center" />
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
-                            <ui:Button x:Name="btnSourceAddFile" Content="Add file..." mk:Mk.Icon="add" Style="{StaticResource WbInlineButton}" Command="{Binding AddSourceFileCommand}" ToolTip="Select one or more files to bundle in the package content." />
-                            <ui:Button x:Name="btnSourceAddFolder" Content="Add folder..." mk:Mk.Icon="add" Style="{StaticResource WbInlineButton}" Command="{Binding AddSourceFolderCommand}" ToolTip="Select a folder to bundle every file under it in the package content." />
-                            <ui:Button x:Name="btnSourceReplace" Content="Replace..." Style="{StaticResource WbInlineButton}" Command="{Binding ReplaceSourceFileCommand}" ToolTip="Select a file to replace the selected source file." />
+                            <ui:Button x:Name="btnSourceAddFile" Content="Add file..." mk:Mk.Icon="add" Style="{StaticResource WbInlineButton}" Command="{Binding AddSourceFileCommand}" ToolTip="Opens the file picker for one or more files to bundle in the package content." />
+                            <ui:Button x:Name="btnSourceAddFolder" Content="Add folder..." mk:Mk.Icon="add" Style="{StaticResource WbInlineButton}" Command="{Binding AddSourceFolderCommand}" ToolTip="Opens the folder picker for a folder to bundle every file under it in the package content." />
+                            <ui:Button x:Name="btnSourceReplace" Content="Replace..." Style="{StaticResource WbInlineButton}" Command="{Binding ReplaceSourceFileCommand}" ToolTip="Opens the file picker for a file that replaces the selected source file." />
                             <ui:Button x:Name="btnSourceRemove" Content="Remove" Style="{StaticResource WbInlineButton}" Margin="0,0,0,8" Command="{Binding RemoveSourceFileCommand}" ToolTip="Removes the selected source file from the bundle." />
                         </StackPanel>
                     </DockPanel>

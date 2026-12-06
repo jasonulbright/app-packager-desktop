@@ -112,25 +112,25 @@
         <StackPanel Margin="16,0,16,0">
             <CheckBox x:Name="chkDestructive" Margin="0,0,0,8" AutomationProperties.Name="{Binding DestructiveText}"
                       IsChecked="{Binding DestructiveAcknowledged}" IsEnabled="{Binding ShowPlan}"
-                      ToolTip="Confirms that you accept the destructive part of this change. The change cannot continue without it."
+                      ToolTip="{Binding DestructiveToolTip, Converter={StaticResource TipText}, ConverterParameter='Confirms that you accept the destructive part of this change. The change cannot continue without it.', FallbackValue='Confirms that you accept the destructive part of this change. The change cannot continue without it.'}"
                       AutomationProperties.AutomationId="chkChangePlanDestructive"
                       Visibility="{Binding IsDestructive, Converter={StaticResource ChangePlanVisibility}}">
                 <TextBlock Text="{Binding DestructiveText}" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
             </CheckBox>
             <CheckBox x:Name="chkExtra" Margin="0,0,0,8" IsChecked="{Binding ExtraAcknowledged}" IsEnabled="{Binding ShowPlan}"
-                      ToolTip="Confirms the extra check that this change needs before it runs."
+                      ToolTip="{Binding ExtraToolTip, Converter={StaticResource TipText}, ConverterParameter='Confirms the extra check that this change needs before it runs.', FallbackValue='Confirms the extra check that this change needs before it runs.'}"
                       AutomationProperties.AutomationId="chkChangePlanExtra" AutomationProperties.Name="{Binding ExtraConfirmationText}"
                       Visibility="{Binding HasExtraConfirmation, Converter={StaticResource ChangePlanVisibility}}">
                 <TextBlock Text="{Binding ExtraConfirmationText}" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
             </CheckBox>
             <CheckBox x:Name="chkSecond" Margin="0,0,0,8" IsChecked="{Binding SecondAcknowledged}" IsEnabled="{Binding ShowPlan}"
-                      ToolTip="Confirms the second check that this change needs before it runs."
+                      ToolTip="{Binding SecondToolTip, Converter={StaticResource TipText}, ConverterParameter='Confirms the second check that this change needs before it runs.', FallbackValue='Confirms the second check that this change needs before it runs.'}"
                       AutomationProperties.AutomationId="chkChangePlanSecond" AutomationProperties.Name="{Binding SecondConfirmationText}"
                       Visibility="{Binding HasSecondConfirmation, Converter={StaticResource ChangePlanVisibility}}">
                 <TextBlock Text="{Binding SecondConfirmationText}" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
             </CheckBox>
             <CheckBox x:Name="chkOption" Margin="0,0,0,8" IsChecked="{Binding OptionChosen}" IsEnabled="{Binding ShowPlan}"
-                      ToolTip="Selects the optional step that this change offers. You can leave it cleared."
+                      ToolTip="{Binding OptionToolTip, Converter={StaticResource TipText}, ConverterParameter='Selects the optional step that this change offers. You can leave it cleared.', FallbackValue='Selects the optional step that this change offers. You can leave it cleared.'}"
                       AutomationProperties.AutomationId="chkChangePlanOption" AutomationProperties.Name="{Binding OptionalChoiceText}"
                       Visibility="{Binding HasOptionalChoice, Converter={StaticResource ChangePlanVisibility}}">
                 <TextBlock Text="{Binding OptionalChoiceText}" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />

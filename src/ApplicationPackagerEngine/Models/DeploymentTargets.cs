@@ -69,57 +69,6 @@ public static class DeploymentTargets
 }
 
 /// <summary>
-/// Label, tooltip, and enablement the main action bar takes from the deployment target.
-/// </summary>
-public sealed record DeploymentTargetActionState
-{
-    public required bool CheckMecmEnabled { get; init; }
-    public required string CheckMecmToolTip { get; init; }
-    public required string PackageLabel { get; init; }
-    public required string PackageToolTip { get; init; }
-
-    /// <summary>True when a bulk flow must not open a provider connection for a version query.</summary>
-    public required bool SkipMecmPreflight { get; init; }
-
-    /// <summary>
-    /// Single source for the action-bar state. WPF-free so the mapping is exercised headlessly;
-    /// the view model applies it and is the only writer of those bound properties.
-    /// </summary>
-    public static DeploymentTargetActionState For(string? deploymentTarget)
-    {
-        if (DeploymentTargets.SkipsMecm(deploymentTarget))
-        {
-            // The grid Package action publishes to ConfigMgr or Intune; WSUS has its own button, Publish to WSUS.
-            var set = DestinationSet.TryFromTarget(deploymentTarget) ?? new DestinationSet();
-            var published = (set.Intune, set.Wsus) switch
-            {
-                (true, true) => "Stage each selected app and publish it to Intune. Use Publish to WSUS to publish it to WSUS.",
-                (true, false) => "Stage each selected app and publish it to Intune.",
-                (false, true) => "Stage each selected app. Use Publish to WSUS to publish it to WSUS.",
-                _ => "Stage each selected app. The Deployment Target has no destination, so nothing is published."
-            };
-            return new DeploymentTargetActionState
-            {
-                CheckMecmEnabled = false,
-                CheckMecmToolTip = "To use Check ConfigMgr, select ConfigMgr under Default destinations in Settings, One Click.",
-                PackageLabel = "Publish",
-                PackageToolTip = published,
-                SkipMecmPreflight = true
-            };
-        }
-
-        return new DeploymentTargetActionState
-        {
-            CheckMecmEnabled = true,
-            CheckMecmToolTip = "Checks ConfigMgr for the version that is deployed now of each selected application.",
-            PackageLabel = "Package",
-            PackageToolTip = "Builds a ConfigMgr application and a deployment type for every selected application.",
-            SkipMecmPreflight = false
-        };
-    }
-}
-
-/// <summary>
 /// Pre-run configuration gate. Each destination asks for its own settings and no other: ConfigMgr the site
 /// fields, Intune its credentials. A target without ConfigMgr never asks for a site, so a console-less workstation can still publish.
 /// </summary>

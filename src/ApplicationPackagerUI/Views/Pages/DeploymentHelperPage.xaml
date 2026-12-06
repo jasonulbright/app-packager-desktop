@@ -407,7 +407,7 @@
                                     Visibility="{Binding ShowContent, Converter={StaticResource BoolToVisibility}}">
                                 <StackPanel>
                                     <TextBlock Text="Content" Style="{StaticResource CardTitle}"
-                                               ToolTip="Select an object to see the content status of each distribution point group. Check the groups that get the content." />
+                                               ToolTip="Shows the content status of each distribution point group for the selected object. Check the groups that get the content." />
                                     <DataGrid x:Name="dgDpGroups" Style="{StaticResource GridBase}" ItemsSource="{Binding DpGroups}" MaxHeight="220" RowHeight="31.5" Background="Transparent"
                                               AutomationProperties.AutomationId="dgDpGroups" AutomationProperties.Name="Distribution point groups">
                                         <DataGrid.Columns>
@@ -542,7 +542,7 @@
                             <ComboBox ItemsSource="{Binding Types}" SelectedItem="{Binding TypeFilter}" MinWidth="170" Margin="0,0,8,8"
                                       AutomationProperties.Name="Object type" ToolTip="Select an object type to show only the audit records of that type, or select all." AutomationProperties.AutomationId="cboHistoryType" />
                             <ComboBox ItemsSource="{Binding Runs}" SelectedItem="{Binding RunFilter}" MinWidth="170" MaxWidth="320" Margin="0,0,8,8"
-                                      ToolTip="Shows only the records of one ring run." AutomationProperties.Name="Ring run" AutomationProperties.AutomationId="cboHistoryRun" />
+                                      ToolTip="Filters the list to the records of one ring run." AutomationProperties.Name="Ring run" AutomationProperties.AutomationId="cboHistoryRun" />
                             <TextBlock Text="{Binding RowCount}" Style="{StaticResource Note}" VerticalAlignment="Center" Margin="0,0,0,8" AutomationProperties.AutomationId="txtHistoryCount" />
                         </WrapPanel>
                         <WrapPanel Grid.Row="1" Margin="0,0,0,4">

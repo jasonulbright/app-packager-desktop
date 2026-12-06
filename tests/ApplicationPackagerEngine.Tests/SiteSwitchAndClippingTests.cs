@@ -97,7 +97,7 @@ public sealed class SiteSwitchAndClippingTests : IDisposable
             Assert.Contains("Site AB1", text);
             Assert.DoesNotContain("CD2", text);
         }
-        foreach (var text in new[] { viewModel.StatusText, viewModel.PublishAllToolTip, viewModel.CheckMecmToolTip, viewModel.WsusUpdatesToolTip, viewModel.DiscoverToolTip })
+        foreach (var text in new[] { viewModel.StatusText, viewModel.PublishAllToolTip, viewModel.CheckMecmToolTip, viewModel.DiscoverToolTip })
             Assert.DoesNotContain("CD2", text ?? "");
         Assert.False(row.IsSelected, "A row checked in the other site stays checked.");
         Assert.Equal("", row.CurrentVersion);

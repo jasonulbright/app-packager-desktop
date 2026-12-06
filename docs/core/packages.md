@@ -199,7 +199,7 @@ There is one publish button. To publish to one system only, select only that sys
 
 **Discover unmanaged software**, **Supersedence** and **WSUS Updates** are not on this page. Discover is in [Settings](settings-page.md) and in the setup checklist. WSUS Updates is an entry of the sidebar. Supersedence is described in [Publish to ConfigMgr](publish-to-configmgr.md).
 
-**Review publish** is disabled, not hidden, when no system is in use, when a system in use is not ready, or while an operation runs. The app does not publish to a smaller set of systems than Settings names. With no system in use, the tooltip reads `Review publish: no system is in use. Turn on ConfigMgr, Intune or WSUS in Settings, Systems in Use.` When a system is not ready, the tooltip starts with `Review publish:` and gives the name of each such system with its reason.
+**Review publish** is disabled, not hidden, when no system is in use, when a system in use is not ready, or while an operation runs. The app does not publish to a smaller set of systems than Settings names. With no system in use, the tooltip reads `Needs setup before it publishes. No system is in use: turn on ConfigMgr, Intune or WSUS in Settings, Systems in Use.` When a system is not ready, the tooltip starts with `Needs setup before it publishes.` and gives the name of each such system with its reason.
 
 | Reason after the system name | Cause |
 |---|---|
@@ -209,7 +209,7 @@ There is one publish button. To publish to one system only, select only that sys
 | `Publish requires Intune credentials. Open Settings, Intune, to configure Tenant ID, Client ID, and Client Secret.` | An Intune credential is missing. |
 | `Publish requires a WSUS server. Open Settings, WSUS, to configure it.` | The **WSUS server** box is empty. It is on the **WSUS** page of Settings. |
 
-The tooltip of a disabled **Check ConfigMgr** button starts with `Check ConfigMgr:` and names the missing setting.
+The tooltip of a disabled **Check ConfigMgr** button starts with `Needs setup before it checks ConfigMgr.` and names the missing setting.
 
 ![A disabled publish button with its tooltip](../images/core-packages-buttons-disabled.png)
 

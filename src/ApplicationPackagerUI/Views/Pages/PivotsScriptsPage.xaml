@@ -319,7 +319,7 @@
                                     <ui:Button DockPanel.Dock="Right" Content="Clear" Command="{Binding ClearLibraryFolderCommand}" Margin="8,0,0,0" ToolTip="Empties the library folder box so the libraries show the built-in samples only." AutomationProperties.Name="Clear the library folder"
                                                AutomationProperties.AutomationId="btnClearLibraryFolder" />
                                     <ui:Button DockPanel.Dock="Right" Content="Browse" Icon="{ui:SymbolIcon FolderOpen24}" Command="{Binding BrowseLibraryFolderCommand}" Margin="8,0,0,0"
-                                               ToolTip="Select the folder whose files the query and script libraries show after the built-in samples." AutomationProperties.Name="Browse for the library folder" AutomationProperties.AutomationId="btnBrowseLibraryFolder" />
+                                               ToolTip="Opens the folder picker for the folder whose files the query and script libraries show after the built-in samples." AutomationProperties.Name="Browse for the library folder" AutomationProperties.AutomationId="btnBrowseLibraryFolder" />
                                     <ui:TextBox Text="{Binding LibraryFolder, UpdateSourceTrigger=LostFocus}" PlaceholderText="No folder: built-in samples only"
                                                 ToolTip="Enter the path of a folder whose files the query and script libraries show after the built-in samples. Leave it empty for the samples only."
                                                 AutomationProperties.Name="Library folder" AutomationProperties.AutomationId="txtLibraryFolder" />

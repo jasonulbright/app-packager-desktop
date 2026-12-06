@@ -10,7 +10,7 @@ public class PublishAllStateTests
         var (enabled, tip, target) = PublishAllState.For(new SystemsInUse { ConfigMgr = false, Intune = false, Wsus = false });
         Assert.False(enabled);
         Assert.Equal("", target);
-        Assert.Contains("no system is in use", tip);
+        Assert.StartsWith("Needs setup before it publishes. No system is in use", tip);
     }
 
     [Theory]
@@ -27,5 +27,6 @@ public class PublishAllStateTests
         Assert.True(enabled);
         Assert.Equal(expected, target);
         Assert.Contains(new DestinationSet(configMgr, wsus, intune).Describe(), tip);
+        Assert.StartsWith("Shows the plan to publish the checked applications to ", tip);
     }
 }

@@ -10,15 +10,21 @@ namespace ApplicationPackagerUI.Helpers;
 /// </summary>
 public static class TipDefaults
 {
+    private static readonly object Gate = new();
     private static bool _registered;
 
     /// <summary>Makes the tip of a disabled control show. Call it before the first window opens; a second call does nothing.</summary>
     public static void Register()
     {
-        if (_registered) return;
-        _registered = true;
-        ToolTipService.ShowOnDisabledProperty.OverrideMetadata(typeof(FrameworkElement), new FrameworkPropertyMetadata(true));
-        // A Hyperlink and a Run are content elements, not framework elements: the default above does not reach them.
-        ToolTipService.ShowOnDisabledProperty.OverrideMetadata(typeof(FrameworkContentElement), new FrameworkPropertyMetadata(true));
+        // The lock makes a second thread wait until the overrides are in place. The flag is set after them, so a failed override can be tried again
+        // and no caller sees "registered" while the defaults are still missing. OverrideMetadata throws when it is called twice for one type.
+        lock (Gate)
+        {
+            if (_registered) return;
+            ToolTipService.ShowOnDisabledProperty.OverrideMetadata(typeof(FrameworkElement), new FrameworkPropertyMetadata(true));
+            // A Hyperlink and a Run are content elements, not framework elements: the default above does not reach them.
+            ToolTipService.ShowOnDisabledProperty.OverrideMetadata(typeof(FrameworkContentElement), new FrameworkPropertyMetadata(true));
+            _registered = true;
+        }
     }
 }

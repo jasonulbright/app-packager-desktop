@@ -285,7 +285,7 @@
                 <DataGridTemplateColumn x:Name="colWsus" Header="WSUS" Width="85.5*" MinWidth="64" SortMemberPath="Wsus">
                     <DataGridTemplateColumn.HeaderStyle>
                         <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource Mk.GridHeader}">
-                            <Setter Property="ToolTip" Value="Select the box in a row to publish that application to WSUS." />
+                            <Setter Property="ToolTip" Value="Shows a box in each row. Tick it to publish that application to WSUS." />
                         </Style>
                     </DataGridTemplateColumn.HeaderStyle>
                     <DataGridTemplateColumn.CellTemplate>

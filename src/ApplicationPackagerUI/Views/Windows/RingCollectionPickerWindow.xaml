@@ -57,7 +57,7 @@
                 <DataGridTemplateColumn Header="" Width="48" MinWidth="48" Visibility="{Binding Data.MultiSelect, Source={StaticResource PickerProxy}, Converter={StaticResource PickerVisibility}}">
                     <DataGridTemplateColumn.HeaderStyle>
                         <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
-                            <Setter Property="ToolTip" Value="Select the box in a row to include that Device Collection in the ring." />
+                            <Setter Property="ToolTip" Value="Shows a box in each row. Tick it to include that Device Collection in the ring." />
                         </Style>
                     </DataGridTemplateColumn.HeaderStyle>
                     <DataGridTemplateColumn.CellTemplate>

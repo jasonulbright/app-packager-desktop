@@ -162,10 +162,10 @@
                                     ToolTip="Shows only the collections whose name, ID, comment or limiting collection contains this text."
                                     AutomationProperties.Name="Filter" AutomationProperties.AutomationId="txtCollectionFilter" />
                         <ComboBox ItemsSource="{Binding TypeFilters}" SelectedValue="{Binding TypeFilter}" SelectedValuePath="Value" DisplayMemberPath="Text"
-                                  MinWidth="150" Margin="0,0,8,8" ToolTip="Shows all collections, only the built-in collections or only the custom collections."
+                                  MinWidth="150" Margin="0,0,8,8" ToolTip="Filters the list to all collections, the built-in collections or the custom collections."
                                   AutomationProperties.Name="Type" AutomationProperties.AutomationId="cboTypeFilter" />
                         <ComboBox ItemsSource="{Binding Folders}" SelectedValue="{Binding FolderFilter}" SelectedValuePath="Value" DisplayMemberPath="Text"
-                                  MinWidth="180" Margin="0,0,8,8" ToolTip="Shows only the collections in this folder of the Configuration Manager console."
+                                  MinWidth="180" Margin="0,0,8,8" ToolTip="Filters the list to the collections in this folder of the Configuration Manager console."
                                   AutomationProperties.Name="Folder" AutomationProperties.AutomationId="cboFolderFilter" />
                         <CheckBox Content="Empty" IsChecked="{Binding OnlyEmpty}" Margin="0,0,12,8" VerticalAlignment="Center"
                                   ToolTip="Shows only the collections that have no members." AutomationProperties.AutomationId="chkOnlyEmpty" />
@@ -256,7 +256,7 @@
 
                         <GridSplitter Grid.Row="1" x:Name="splitCollectionDetails" Height="16" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                                       ResizeBehavior="PreviousAndNext" ResizeDirection="Rows" Background="Transparent" Focusable="True" DragCompleted="OnDetailsResized"
-                                      ToolTip="Drag to change the height of the details." AutomationProperties.Name="Details height"
+                                      ToolTip="Changes the height of the details when you drag it." AutomationProperties.Name="Details height"
                                       AutomationProperties.AutomationId="splitCollectionDetails" />
 
                         <Border Grid.Row="2" x:Name="pnlCollectionDetails" Style="{StaticResource Card}" AutomationProperties.AutomationId="pnlCollectionDetails">
@@ -342,7 +342,7 @@
                                             <DockPanel Margin="0,8,0,0">
                                                 <WrapPanel DockPanel.Dock="Top">
                                                     <ui:Button Content="Add" Icon="{ui:SymbolIcon Add24}" Command="{Binding AddIncludeRuleCommand}" Style="{StaticResource ToolButton}"
-                                                               ToolTip="Choose collections whose members the selected collection includes. The app shows a plan first."
+                                                               ToolTip="Opens the picker for the collections whose members the selected collection includes. The app shows a plan first."
                                                                AutomationProperties.AutomationId="btnAddInclude" />
                                                     <ui:Button Content="Remove" Icon="{ui:SymbolIcon Delete24}" Command="{Binding RemoveIncludeRuleCommand}" Style="{StaticResource ToolButton}"
                                                                ToolTip="Removes the selected include rule from the collection. The app shows a plan first."
@@ -357,7 +357,7 @@
                                             <DockPanel Margin="0,8,0,0">
                                                 <WrapPanel DockPanel.Dock="Top">
                                                     <ui:Button Content="Add" Icon="{ui:SymbolIcon Add24}" Command="{Binding AddExcludeRuleCommand}" Style="{StaticResource ToolButton}"
-                                                               ToolTip="Choose collections whose members the selected collection excludes. The app shows a plan first."
+                                                               ToolTip="Opens the picker for the collections whose members the selected collection excludes. The app shows a plan first."
                                                                AutomationProperties.AutomationId="btnAddExclude" />
                                                     <ui:Button Content="Remove" Icon="{ui:SymbolIcon Delete24}" Command="{Binding RemoveExcludeRuleCommand}" Style="{StaticResource ToolButton}"
                                                                ToolTip="Removes the selected exclude rule from the collection. The app shows a plan first."
@@ -492,7 +492,7 @@
                     </Border>
                     <WrapPanel Grid.Row="1" Grid.ColumnSpan="3" Margin="0,0,0,4">
                         <ComboBox ItemsSource="{Binding Categories}" SelectedItem="{Binding CategoryFilter}" MinWidth="220" Margin="0,0,8,8"
-                                  ToolTip="Shows only the templates in this category."
+                                  ToolTip="Filters the list to the templates in this category."
                                   AutomationProperties.Name="Category" AutomationProperties.AutomationId="cboCategory" />
                         <TextBlock Text="{Binding TemplateCount}" Style="{StaticResource Note}" VerticalAlignment="Center" Margin="0,0,0,8"
                                    AutomationProperties.AutomationId="txtTemplateCount" />
@@ -540,7 +540,7 @@
                                                    ToolTip="Copies the final query and the template name to the WQL Editor tab."
                                                    Style="{StaticResource ToolButton}" AutomationProperties.AutomationId="btnCopyTemplate" />
                                         <ui:Button Content="Apply to Collections" Appearance="Primary" Icon="{ui:SymbolIcon Add24}" Command="{Binding ApplyTemplateCommand}"
-                                                   ToolTip="Choose the collections that get the final query as a query rule. The app shows a plan first."
+                                                   ToolTip="Opens the picker for the collections that get the final query as a query rule. The app shows a plan first."
                                                    Style="{StaticResource ToolButton}" AutomationProperties.AutomationId="btnApplyTemplate" />
                                     </WrapPanel>
                                 </StackPanel>

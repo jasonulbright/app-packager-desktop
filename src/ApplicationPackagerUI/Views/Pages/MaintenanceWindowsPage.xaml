@@ -90,13 +90,13 @@
                                     ToolTip="Shows only the rows whose collection, window or schedule contains this text."
                                     AutomationProperties.Name="Filter" AutomationProperties.AutomationId="txtWindowFilter" />
                         <ComboBox ItemsSource="{Binding TypeFilters}" SelectedValue="{Binding TypeFilter}" SelectedValuePath="Value" DisplayMemberPath="Text"
-                                  MinWidth="160" Margin="0,0,8,8" ToolTip="Shows only the maintenance windows of this type."
+                                  MinWidth="160" Margin="0,0,8,8" ToolTip="Filters the list to the maintenance windows of this type."
                                   AutomationProperties.Name="Type" AutomationProperties.AutomationId="cboTypeFilter" />
                         <ComboBox ItemsSource="{Binding EnabledFilters}" SelectedItem="{Binding EnabledFilter}"
-                                  MinWidth="120" Margin="0,0,8,8" ToolTip="Shows all maintenance windows, only the enabled ones or only the disabled ones."
+                                  MinWidth="120" Margin="0,0,8,8" ToolTip="Filters the list to all maintenance windows, the enabled ones or the disabled ones."
                                   AutomationProperties.Name="Status" AutomationProperties.AutomationId="cboEnabledFilter" />
                         <ComboBox ItemsSource="{Binding Folders}" SelectedValue="{Binding FolderFilter}" SelectedValuePath="Value" DisplayMemberPath="Text"
-                                  MinWidth="180" Margin="0,0,8,8" ToolTip="Shows only the collections in this folder of the Configuration Manager console."
+                                  MinWidth="180" Margin="0,0,8,8" ToolTip="Filters the list to the collections in this folder of the Configuration Manager console."
                                   AutomationProperties.Name="Folder" AutomationProperties.AutomationId="cboFolderFilter" />
                         <CheckBox Content="Only collections with windows" IsChecked="{Binding OnlyCollectionsWithWindows}" Margin="0,0,12,8"
                                   VerticalAlignment="Center" ToolTip="Hides the collections that have no maintenance window."
@@ -162,7 +162,7 @@
 
                         <GridSplitter Grid.Row="0" Grid.Column="1" x:Name="splitWindowDetails" Width="16" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                                       ResizeBehavior="PreviousAndNext" ResizeDirection="Columns" Background="Transparent" Focusable="True"
-                                      ToolTip="Drag to change the width of the details." AutomationProperties.Name="Details width"
+                                      ToolTip="Changes the width of the details when you drag it." AutomationProperties.Name="Details width"
                                       AutomationProperties.AutomationId="splitWindowDetails" />
 
                         <Border Grid.Row="0" Grid.Column="2" x:Name="pnlWindowDetails" BorderThickness="1" CornerRadius="6" Padding="12"
@@ -219,7 +219,7 @@
                                    ToolTip="Queries the site again for the maintenance windows and collections."
                                    Style="{StaticResource ToolButton}" AutomationProperties.AutomationId="btnRefreshCoverage" />
                         <ComboBox ItemsSource="{Binding Folders}" SelectedValue="{Binding FolderFilter}" SelectedValuePath="Value" DisplayMemberPath="Text"
-                                  MinWidth="180" Margin="0,0,8,8" ToolTip="Shows only the collections in this folder of the Configuration Manager console."
+                                  MinWidth="180" Margin="0,0,8,8" ToolTip="Filters the list to the collections in this folder of the Configuration Manager console."
                                   AutomationProperties.Name="Folder" AutomationProperties.AutomationId="cboCoverageFolder" />
                         <CheckBox ToolTip="Lists only the collections that have no maintenance window." Content="Only collections without a window" IsChecked="{Binding CoverageWithoutWindowOnly}" Margin="0,0,12,8"
                                   VerticalAlignment="Center" AutomationProperties.AutomationId="chkWithoutWindow" />

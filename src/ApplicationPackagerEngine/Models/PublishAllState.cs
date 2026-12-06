@@ -10,8 +10,8 @@ public static class PublishAllState
     {
         var set = new DestinationSet(systems?.ConfigMgr ?? false, systems?.Wsus ?? false, systems?.Intune ?? false);
         if (!set.ConfigMgr && !set.Wsus && !set.Intune)
-            return (false, "Review publish: no system is in use. Turn on ConfigMgr, Intune or WSUS in Settings, Systems in Use.", "");
-        return (true, "Publish the checked applications to " + set.Describe() + " in one run. The systems are the ones in Settings, Systems in Use.", set.ToTargetName());
+            return (false, "Needs setup before it publishes. No system is in use: turn on ConfigMgr, Intune or WSUS in Settings, Systems in Use.", "");
+        return (true, "Shows the plan to publish the checked applications to " + set.Describe() + " in one run.", set.ToTargetName());
     }
 
     /// <summary>
@@ -24,7 +24,7 @@ public static class PublishAllState
         if (!state.Enabled) return state;
         var blocked = PublishActionState.BlockedDestinations(state.Target, readiness);
         if (blocked.Count == 0) return state;
-        return (false, "Review publish: " + string.Join(" ", blocked.Select(b => b.Destination + ": " + b.Reason)), state.Target);
+        return (false, "Needs setup before it publishes. " + string.Join(" ", blocked.Select(b => b.Destination + ": " + b.Reason)), state.Target);
     }
 
 }

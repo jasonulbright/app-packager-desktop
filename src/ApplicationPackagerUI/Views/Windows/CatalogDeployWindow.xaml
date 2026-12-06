@@ -62,7 +62,7 @@
                                         <ui:Button Grid.Column="1" Content="Pick" Margin="8,0,0,0" Icon="{ui:SymbolIcon Search24}"
                                                    Command="{Binding DataContext.PickCollectionCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                                    CommandParameter="{Binding}" Visibility="{Binding IsCollection, Converter={StaticResource DeployVisibility}}"
-                                                   AutomationProperties.Name="{Binding Name, StringFormat='Pick {0}'}" AutomationProperties.AutomationId="{Binding Name, StringFormat='btnPick{0}'}" ToolTip="Select a Device Collection from the site and use its name as the value." />
+                                                   AutomationProperties.Name="{Binding Name, StringFormat='Pick {0}'}" AutomationProperties.AutomationId="{Binding Name, StringFormat='btnPick{0}'}" ToolTip="Opens a list of the Device Collections of the site. The name of the one that you choose becomes the value." />
                                     </Grid>
                                 </StackPanel>
                                 <CheckBox Margin="0,8,0,0" IsChecked="{Binding IsChecked}" Visibility="{Binding IsSwitch, Converter={StaticResource DeployVisibility}}"
