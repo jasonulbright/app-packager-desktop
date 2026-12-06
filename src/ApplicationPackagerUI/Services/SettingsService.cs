@@ -131,6 +131,10 @@ public class SettingsService : IRunSettingsReader<AppSettings>
                 DiscoveryPreferences.Normalize(settings);
                 settings.AppStates ??= [];
                 settings.CommandOverrides ??= [];
+                // Apps is the container of the PowerShell app, not an application. A file in the single-site layout can hold it too.
+                settings.DistributionOverrides = (settings.DistributionOverrides ?? [])
+                    .Where(kv => kv.Value is not null && !string.Equals(kv.Key, SiteSettingsSplit.PowerShellContainer, StringComparison.OrdinalIgnoreCase))
+                    .ToDictionary(kv => kv.Key, kv => kv.Value);
                 if (RemovedDefinitionSettings.Apply(settings) is { } removedNotice)
                     lock (_gate)
                     {
