@@ -716,7 +716,8 @@ internal static class TooltipScanner
         // A text that is joined with other text (a + b) is a part of a tip, so the length rule does not apply to it.
         var joined = expression.Contains(" + ", StringComparison.Ordinal);
         var line = LineOf(text, start);
-        var literal = new Regex(@"(?:^|\?\?|\?|:(?!:)|=>|\breturn\b)\s*(?<s>[$@]*""(?:[^""\\]|\\.)*"")");
+        // An interpolated string can hold a string literal inside a hole ({(a ? "is" : "are")}): the hole belongs to the string.
+        var literal = new Regex(@"(?:^|\?\?|\?|:(?!:)|=>|\breturn\b)\s*(?<s>$@?""(?:[^""\{]|\.|\{\{|\{(?:[^{}""]|""(?:[^""\]|\.)*"")*\})*""|@?""(?:[^""\]|\.)*"")");
         foreach (Match m in literal.Matches(expression))
         {
             var raw = m.Groups["s"].Value;
@@ -732,7 +733,7 @@ internal static class TooltipScanner
                 foreach (var problem in TextProblems(content, "", checkLength: !joined))
                     offenders.Add(new TooltipOffender(file, line, "ToolTip =", Clip(content), problem));
             else
-                foreach (var problem in TextProblems(Regex.Replace(content, @"\{[^{}]*\}", "x"), "", checkLength: false))
+                foreach (var problem in TextProblems(Regex.Replace(content, @"\{(?:[^{}""]|""[^""]*"")*\}", "x"), "", checkLength: false))
                     offenders.Add(new TooltipOffender(file, line, "ToolTip =", Clip(content), problem));
         }
     }

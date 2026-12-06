@@ -460,7 +460,7 @@
                         <TextBlock Grid.Column="0" Text="Editing" Style="{StaticResource WbLabel}" />
                         <ComboBox Grid.Column="1" x:Name="cboScriptTarget" AutomationProperties.Name="Editing" Style="{StaticResource WbCombo}"
                                   ItemsSource="{Binding ScriptTargetOptions}" SelectedItem="{Binding ScriptTarget}"
-                                  ToolTip="Install and uninstall are configured independently." />
+                                  ToolTip="The Install and Uninstall targets are configured independently." />
                         <TextBlock Grid.Column="2" Text="Mode" Style="{StaticResource WbLabel}" Margin="16,0,12,8" />
                         <ComboBox Grid.Column="3" x:Name="cboInstallMode" AutomationProperties.Name="Mode" Style="{StaticResource WbCombo}"
                                   ItemsSource="{Binding InstallModeOptions}" SelectedItem="{Binding InstallModeDisplay}"
@@ -1020,7 +1020,7 @@
             </mk:DialogFrame.Body>
             <mk:DialogFrame.FootLeft>
                 <StackPanel Orientation="Horizontal" UseLayoutRounding="False">
-                    <Button x:Name="btnUseDefaults" Content="Use defaults" Command="{Binding UseDefaultsCommand}" ToolTip="Clear every override in this profile and inherit the packager defaults." />
+                    <Button x:Name="btnUseDefaults" Content="Use defaults" Command="{Binding UseDefaultsCommand}" ToolTip="Clears every override in this profile, so it inherits the packager defaults." />
                     <Button x:Name="btnSave" mk:Mk.Icon="save" Content="Save" Margin="8,0,0,0" Command="{Binding SaveCommand}" ToolTip="Saves this profile. The packager default profile asks for a name and is saved as a new profile." />
                     <Button x:Name="btnSaveAs" Content="Save as" Margin="8,0,0,0" Command="{Binding SaveAsCommand}" ToolTip="Saves a copy of this profile under a new name." />
                     <ToggleButton x:Name="btnDetails" Content="Details" MinWidth="96" Margin="8,0,0,0" Click="Details_Click" Visibility="Collapsed"

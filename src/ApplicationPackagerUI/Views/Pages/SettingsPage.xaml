@@ -511,7 +511,7 @@
                                                         helpers:SettingsSearchHints.Unavailable="The box is shown when Site database account is not the signed-in Windows account."
                                                         PlaceholderText="{Binding Discovery.PasswordHint}"
                                                         AutomationProperties.AutomationId="pwdDiscoveryPassword" AutomationProperties.Name="Site database password"
-                                                        ToolTip="Save settings stores the password encrypted for your Windows user. Leave it empty to keep the stored password. A site export does not hold it." />
+                                                        ToolTip="Saving the settings stores the password encrypted for your Windows user. Leave it empty to keep the stored one. A site export does not hold it." />
                                     </StackPanel>
                                 </Grid>
                                 <TextBlock Text="{Binding Discovery.AccountNote}" Style="{StaticResource FieldSmall}" TextWrapping="Wrap" Margin="0,2,0,14"
@@ -953,7 +953,7 @@
                                               Style="{StaticResource TallList}"
                                               AutomationProperties.Name="ConfigMgr supersedence" AutomationProperties.AutomationId="cboSupersedenceMode"
                                               AutomationProperties.HelpText="Supersedence includes the version in the title."
-                                              ToolTip="Replace and Replace and uninstall write a supersedence relationship to the older application. Replace and uninstall needs the Exact version rule." />
+                                              ToolTip="The modes Replace and Replace and uninstall write a supersedence relationship to the older application. Replace and uninstall needs the Exact version rule." />
                                     <TextBlock Text="Supersedence includes the version in the title." Style="{StaticResource FieldSmall}" />
                                 </StackPanel>
                             </Grid>

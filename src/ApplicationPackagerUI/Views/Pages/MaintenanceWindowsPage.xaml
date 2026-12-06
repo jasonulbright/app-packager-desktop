@@ -113,7 +113,7 @@
                                    ToolTip="{Binding EditTooltip, Converter={StaticResource TipText}, ConverterParameter='Opens the editor for the selected maintenance window. The app shows a plan first.'}" ToolTipService.ShowOnDisabled="True"
                                    Style="{StaticResource ToolButton}" AutomationProperties.AutomationId="btnEditWindow" />
                         <ui:Button Content="Toggle Enabled" Icon="{ui:SymbolIcon ToggleLeft24}" Command="{Binding ToggleEnabledCommand}"
-                                   ToolTip="Enable the selected maintenance windows that are disabled and disable the ones that are enabled. The app shows a plan first."
+                                   ToolTip="Enables the selected maintenance windows that are disabled and disables the ones that are enabled. The app shows a plan first."
                                    Style="{StaticResource ToolButton}" AutomationProperties.AutomationId="btnToggleEnabled" />
                         <ui:Button Content="Remove" Icon="{ui:SymbolIcon Delete24}" Appearance="Danger" Command="{Binding RemoveWindowsCommand}"
                                    ToolTip="{Binding RemoveTooltip, Converter={StaticResource TipText}, ConverterParameter='Removes the selected maintenance windows from their collections. The app shows a plan first.'}" ToolTipService.ShowOnDisabled="True"

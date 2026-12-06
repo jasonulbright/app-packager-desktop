@@ -444,7 +444,7 @@
                                                     </Style>
                                                 </StackPanel.Resources>
                                                 <TextBlock Text="Name" Style="{StaticResource FieldLabel}" />
-                                                <TextBox ToolTip="Display name of the selected installed application, as its uninstall registry key holds it." Text="{Binding Name, Mode=OneWay}" AutomationProperties.Name="Name" />
+                                                <TextBox ToolTip="Shows the display name of the selected installed application, as its uninstall registry key holds it." Text="{Binding Name, Mode=OneWay}" AutomationProperties.Name="Name" />
                                                 <TextBlock Text="Publisher" Style="{StaticResource FieldLabel}" />
                                                 <TextBox ToolTip="Publisher of the selected installed application, as its uninstall registry key holds it." Text="{Binding Publisher, Mode=OneWay}" AutomationProperties.Name="Publisher" />
                                                 <TextBlock Text="Version" Style="{StaticResource FieldLabel}" />
