@@ -124,8 +124,8 @@ public sealed class BoldTextRuleTests
     }
 
     // The controls of the mock whose text has the normal weight: the Menu entry of the sidebar, the glyph buttons of the title bar and the
-    // site text of the status bar.
-    private static readonly string[] MockNormalButtonStyles = ["Mk.NavToggle", "Mk.SystemButton", "Mk.FooterSwitcher"];
+    // site text of the status bar, and the ConfigMgr status of the context strip, a button that reads like the other states of the strip.
+    private static readonly string[] MockNormalButtonStyles = ["Mk.NavToggle", "Mk.SystemButton", "Mk.FooterSwitcher", "StatusTestButton"];
 
     [Fact]
     public void EveryStyleOfAButtonIsBoldOrBasedOnTheStyleThatIs()

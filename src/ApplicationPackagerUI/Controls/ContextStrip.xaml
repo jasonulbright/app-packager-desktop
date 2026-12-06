@@ -39,6 +39,59 @@
                     </DataTrigger>
                 </Style.Triggers>
             </Style>
+
+            <!-- The status of a system that can test its connection (Q-223). It looks like the plain status: no face and no edge. The pointer
+                 shows a tint behind it, and the keyboard focus shows the ring of the other buttons. The negative margin and the padding cancel,
+                 so the text stands where the plain status puts it. -->
+            <Style x:Key="StatusTestButton" TargetType="Button">
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="Padding" Value="6,0" />
+                <Setter Property="Margin" Value="-6,0" />
+                <Setter Property="Cursor" Value="Hand" />
+                <Setter Property="IsTabStop" Value="True" />
+                <Setter Property="Focusable" Value="True" />
+                <Setter Property="FocusVisualStyle" Value="{StaticResource Mk.Focus}" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="Hover" Background="{TemplateBinding Background}" CornerRadius="4" Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
+                                <ContentPresenter VerticalAlignment="Center" />
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Hover" Property="Background" Value="{DynamicResource MkTintBrush}" />
+                                </Trigger>
+                                <Trigger Property="IsPressed" Value="True">
+                                    <Setter TargetName="Hover" Property="Background" Value="{DynamicResource MkSubBrush}" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <!-- The glyph and the word of one system. -->
+            <DataTemplate x:Key="SystemFace">
+                <StackPanel Orientation="Horizontal" Background="Transparent">
+                    <mk:Ico Glyph="{Binding Glyph}" Foreground="{Binding Foreground, ElementName=txtSystem}" />
+                    <TextBlock x:Name="txtSystem" Text="{Binding Text}" RenderTransform="{DynamicResource StripText}" Style="{StaticResource SystemText}" Margin="6,1,0,0" />
+                </StackPanel>
+            </DataTemplate>
+
+            <!-- Intune and WSUS have no test, and ConfigMgr has none while it is off or not configured: text with a tip. -->
+            <DataTemplate x:Key="SystemPlain">
+                <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource SystemFace}" ToolTip="{Binding ToolTip}" />
+            </DataTemplate>
+
+            <!-- ConfigMgr when it can test: the status is a button. Enter and Space press it, and a press tests the connection again. -->
+            <DataTemplate x:Key="SystemTestable">
+                <Button Style="{StaticResource StatusTestButton}" Command="{Binding TestCommand}" Content="{Binding}" ContentTemplate="{StaticResource SystemFace}"
+                        ToolTip="{Binding ToolTip}" ToolTipService.ShowOnDisabled="True"
+                        AutomationProperties.AutomationId="btnContextTestConnection"
+                        AutomationProperties.Name="{Binding AutomationName}"
+                        AutomationProperties.HelpText="{Binding ToolTip}" />
+            </DataTemplate>
         </ResourceDictionary>
     </UserControl.Resources>
 
@@ -68,21 +121,23 @@
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <StackPanel Orientation="Horizontal" Background="Transparent" ToolTip="{Binding ToolTip}">
-                            <StackPanel.Style>
-                                <Style TargetType="StackPanel">
+                        <ContentControl Content="{Binding}" Focusable="False" IsTabStop="False">
+                            <ContentControl.Style>
+                                <Style TargetType="ContentControl">
+                                    <Setter Property="ContentTemplate" Value="{StaticResource SystemPlain}" />
                                     <Setter Property="Margin" Value="0,0,18,0" />
-                                    <!-- The words of a state that is not verified are a fraction of a unit wider than in the mock. -->
                                     <Style.Triggers>
+                                        <DataTrigger Binding="{Binding CanTest}" Value="True">
+                                            <Setter Property="ContentTemplate" Value="{StaticResource SystemTestable}" />
+                                        </DataTrigger>
+                                        <!-- The words of a state that is not verified are a fraction of a unit wider than in the mock. -->
                                         <DataTrigger Binding="{Binding StateKey}" Value="Unverified">
                                             <Setter Property="Margin" Value="0,0,17,0" />
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
-                            </StackPanel.Style>
-                            <mk:Ico Glyph="{Binding Glyph}" Foreground="{Binding Foreground, ElementName=txtSystem}" />
-                            <TextBlock x:Name="txtSystem" Text="{Binding Text}" RenderTransform="{DynamicResource StripText}" Style="{StaticResource SystemText}" Margin="6,1,0,0" />
-                        </StackPanel>
+                            </ContentControl.Style>
+                        </ContentControl>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>

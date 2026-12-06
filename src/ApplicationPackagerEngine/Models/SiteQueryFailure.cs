@@ -22,6 +22,26 @@ public static class SiteQueryFailure
         _ => reason
     };
 
-    /// <summary>The reason as a tooltip or a log line may show it.</summary>
-    public static string Safe(string? reason) => reason ?? "";
+    private const int MaximumLength = 200;
+
+    private static readonly System.Text.RegularExpressions.Regex Secret = new(
+        @"(?<name>password|passwd|pwd|secret|token|api[-_ ]?key)(?<sep>\s*[=:]\s*)(?:""[^""]*""|'[^']*'|[^\s;,]+)",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    private static readonly System.Text.RegularExpressions.Regex UrlAccount = new(
+        @"(?<=://)[^/\s:@]+:[^/\s@]*@", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    /// <summary>
+    /// The reason as a tooltip or a log line may show it: one line of at most 200 characters, with a value that follows password, pwd,
+    /// secret, token or api key masked and the account part of a URL removed. A failure text is read from an exception of the
+    /// provider connection, and such a text can repeat what the caller sent.
+    /// </summary>
+    public static string Safe(string? reason)
+    {
+        if (string.IsNullOrWhiteSpace(reason)) return "";
+        var text = UrlAccount.Replace(reason, "");
+        text = Secret.Replace(text, m => m.Groups["name"].Value + m.Groups["sep"].Value + "***");
+        text = System.Text.RegularExpressions.Regex.Replace(text, @"\s+", " ").Trim();
+        return text.Length <= MaximumLength ? text : text[..(MaximumLength - 3)].TrimEnd() + "...";
+    }
 }

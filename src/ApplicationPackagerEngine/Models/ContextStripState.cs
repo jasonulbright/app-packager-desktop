@@ -62,6 +62,7 @@ public sealed record ContextStripState(string SiteCode, string Host, IReadOnlyLi
     public SystemStatus For(string system) =>
         Systems.First(s => string.Equals(s.Name, system, StringComparison.OrdinalIgnoreCase));
 
+    /// <param name="failure">Why the last connection test failed. It is the tooltip reason of the Failed state and shows no credential.</param>
     public static ContextStripState From(PublishReadiness readiness, ConfigMgrConnectionState connection, string? siteCode, string? host, string failure = "")
     {
         SystemStatus Of(string name, bool inUse)
@@ -72,7 +73,7 @@ public sealed record ContextStripState(string SiteCode, string Host, IReadOnlyLi
             return connection switch
             {
                 ConfigMgrConnectionState.Connected => new(name, SystemState.Connected, ""),
-                ConfigMgrConnectionState.Failed => new(name, SystemState.Failed, ""),
+                ConfigMgrConnectionState.Failed => new(name, SystemState.Failed, failure),
                 ConfigMgrConnectionState.Testing => new(name, SystemState.Testing, ""),
                 _ => new(name, SystemState.Ready, "")
             };

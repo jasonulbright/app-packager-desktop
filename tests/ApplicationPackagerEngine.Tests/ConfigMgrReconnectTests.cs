@@ -23,6 +23,7 @@ public sealed class ConfigMgrReconnectTests
         public readonly SiteStateService State;
         public readonly ConfigMgrReconnector Reconnector;
         public DateTimeOffset Now = new(2026, 12, 6, 12, 0, 0, TimeSpan.Zero);
+        public List<bool> Background = [];
         public int Runs;
         public int Running;
         public int MaxRunning;
@@ -36,9 +37,10 @@ public sealed class ConfigMgrReconnectTests
             if (first != ConfigMgrConnectionState.Unknown) State.SetConfigMgrConnection(first, first == ConfigMgrConnectionState.Failed ? "The site did not answer." : "");
         }
 
-        private async Task RunAsync()
+        private async Task RunAsync(bool background)
         {
             Runs++;
+            Background.Add(background);
             MaxRunning = Math.Max(MaxRunning, ++Running);
             try
             {
@@ -65,6 +67,7 @@ public sealed class ConfigMgrReconnectTests
 
         Assert.Equal([ConfigMgrConnectionState.Testing, ConfigMgrConnectionState.Connected], seen);
         Assert.Equal(1, h.Runs);
+        Assert.Equal([false], h.Background);
         Assert.Equal(SystemState.Connected, h.State.Current.For("ConfigMgr").State);
     }
 
@@ -216,6 +219,7 @@ public sealed class ConfigMgrReconnectTests
         h.Advance(TimeSpan.FromSeconds(5));
         h.Reconnector.Nudge()!.GetAwaiter().GetResult();
         Assert.Equal(1, h.Runs);
+        Assert.Equal([true], h.Background);
 
         // A second nudge a moment later is dropped: the site is not asked in a burst.
         h.Advance(TimeSpan.FromSeconds(2));

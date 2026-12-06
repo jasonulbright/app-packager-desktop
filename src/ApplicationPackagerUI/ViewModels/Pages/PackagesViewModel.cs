@@ -168,7 +168,7 @@ public partial class PackagesViewModel : ObservableObject
         _detailPaneWidth = _settingsService.Load().PackagesDetailPaneWidth;
         InitializeDiscovery(discovery, discoveryPrompt);
         Checklist = new SetupChecklistViewModel(_settingsService, _scanStore, () => _siteState.ConfigMgr, () => IsOperationRunning,
-            RunChecklistDiscoveryAsync, TestMecmConnectionAsync);
+            RunChecklistDiscoveryAsync, () => TestMecmConnectionAsync());
         _siteState.Changed += () => OnUiThread(() => Checklist?.Refresh());
 
         RefreshPublishActionState();
@@ -320,7 +320,28 @@ public partial class PackagesViewModel : ObservableObject
         "Failed" => ConfigMgrConnectionState.Failed,
         "Testing..." => ConfigMgrConnectionState.Testing,
         _ => ConfigMgrConnectionState.Unknown
-    });
+    }, value == "Failed" ? _mecmFailure : "");
+
+    /// <summary>Why the connection reads Failed, in words. The strip shows it in the tooltip of the status.</summary>
+    private string _mecmFailure = "";
+
+    /// <summary>Failed, with the reason. A second failure with another reason updates the reason although the status word does not change.</summary>
+    private void SetConnectionFailed(string reason)
+    {
+        _mecmFailure = reason;
+        if (MecmConnectionStatus == "Failed") _siteState?.SetConfigMgrConnection(ConfigMgrConnectionState.Failed, reason);
+        else MecmConnectionStatus = "Failed";
+    }
+
+    /// <summary>True while a connection test of this page runs. No second test starts then, from the strip, the timer or a page load.</summary>
+    private bool _connectionTestRunning;
+
+    /// <summary>
+    /// The connection test for the status of the context strip. <paramref name="background"/> is a test that nobody asked for (the timer, the
+    /// window, the network): it shows no notice for a failure and writes no line for a failure, so a lost network gives no message every
+    /// few minutes. The page raises the test on the UI thread; the query of the site runs off it.
+    /// </summary>
+    public Task TestConnectionFromStripAsync(bool background) => TestMecmConnectionAsync(background);
 
     private IEnumerable<PackagerInfo> SelectedPackagers =>
         Packagers.Where(p => p.IsSelected && p.IsRunnable);
@@ -895,7 +916,15 @@ public partial class PackagesViewModel : ObservableObject
         return null;
     }
 
-    private async Task TestMecmConnectionAsync()
+    private async Task TestMecmConnectionAsync(bool background = false)
+    {
+        if (_connectionTestRunning) return;
+        _connectionTestRunning = true;
+        try { await RunMecmConnectionTestAsync(background); }
+        finally { _connectionTestRunning = false; }
+    }
+
+    private async Task RunMecmConnectionTestAsync(bool background)
     {
         var settings = _settingsService.Load();
 
@@ -916,7 +945,7 @@ public partial class PackagesViewModel : ObservableObject
         }
 
         MecmConnectionStatus = "Testing...";
-        AddLogLine($"ConfigMgr: Testing connection to site {settings.SiteCode}...");
+        if (!background) AddLogLine($"ConfigMgr: Testing connection to site {settings.SiteCode}...");
         var asked = SiteKeyOf(settings);
         bool Switched() => SiteKeyOf(_settingsService.Load()) != asked;
 
@@ -941,11 +970,12 @@ public partial class PackagesViewModel : ObservableObject
             failure = ex.Message;
         }
 
-        MecmConnectionStatus = "Failed";
-        AddLogLine($"ConfigMgr: Connection failed — {failure}");
+        SetConnectionFailed(failure);
+        if (background) return;
+        AddLogLine($"ConfigMgr: Connection failed — {SiteQueryFailure.Safe(failure)}");
         // A view model that a test builds without its constructor has no snackbar.
         _snackbarService?.Show("ConfigMgr Connection",
-            $"Could not connect to site {settings.SiteCode}. {failure}",
+            $"Could not connect to site {settings.SiteCode}. {SiteQueryFailure.Safe(failure)}",
             Wpf.Ui.Controls.ControlAppearance.Danger,
             new SymbolIcon(SymbolRegular.Warning24), TimeSpan.FromSeconds(8));
     }
@@ -960,7 +990,7 @@ public partial class PackagesViewModel : ObservableObject
     private void NoteSiteQuery(MecmQueryResult result)
     {
         if (!result.Failed) MecmConnectionStatus = "Connected";
-        else if (SiteQueryFailure.SiteNotReached(result.FailureReason)) MecmConnectionStatus = "Failed";
+        else if (SiteQueryFailure.SiteNotReached(result.FailureReason)) SetConnectionFailed(SiteQueryFailure.Words(result.FailureReason));
         else if (MecmConnectionStatus == "Connected") MecmConnectionStatus = "Unknown";
     }
 

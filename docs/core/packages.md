@@ -51,6 +51,12 @@ The strip shows the site (`Site <code>` or `Site not set`), the SMS Provider hos
 | `connected` | The last ConfigMgr connection test passed. |
 | `connection failed` | The last ConfigMgr connection test failed. |
 
+### Test the ConfigMgr connection again
+
+The ConfigMgr state is a button when ConfigMgr is in use and configured. It reads `not verified`, `testing`, `connected` or `connection failed`. To test the connection to the site again, select the state, or focus it with the Tab key and press Enter or Space. The state reads `testing` while the test runs, then `connected` or `connection failed`. A second press during a test starts no second test. Point at the state to read the site and, after a failure, the reason of the last test. The reason shows no password or other credential.
+
+After a failure, the app tests the connection again without your action. The first test runs 30 seconds after the failure. The waits then grow to 1, 2, 5 and 10 minutes, and stay at 10 minutes. The app also tests once when you switch back to the window and when Windows reports that the network is available again, and never more often than every 10 seconds. A background test shows no notice and writes no log line for a failure. The tests stop when the state reads `connected`, when ConfigMgr is not in use or not configured, and when you change the site code or the SMS Provider host. A change of the site code or the host starts again from `not verified`.
+
 The button **Connections** at the right opens **Settings**. The strip has no box to edit. To change the site or add a site, use the site switcher at the lower right of the window. See [Sites](sites.md).
 
 ## Steps

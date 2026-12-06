@@ -14,6 +14,7 @@ public sealed class SiteStateService
     private readonly Func<AppSettings> _load;
     private readonly Func<bool> _consoleFound;
     private ConfigMgrConnectionState _connection = ConfigMgrConnectionState.Unknown;
+    private string _failure = "";
     private ContextStripState _current;
     private readonly object _gate = new();
 
@@ -31,7 +32,7 @@ public sealed class SiteStateService
         onSiteChanged?.Invoke(() =>
         {
             // A connection test belongs to one site.
-            lock (_gate) _connection = ConfigMgrConnectionState.Unknown;
+            lock (_gate) (_connection, _failure) = (ConfigMgrConnectionState.Unknown, "");
             Refresh();
         });
     }
@@ -41,18 +42,23 @@ public sealed class SiteStateService
 
     public ConfigMgrConnectionState ConfigMgr => _connection;
 
-    public string ConfigMgrFailure => "";
+    /// <summary>Why the last connection test failed, in one line with no credential; empty unless the state is Failed.</summary>
+    public string ConfigMgrFailure => _failure;
 
     /// <summary>Raised after <see cref="Current"/> changed. It can run on any thread; a view marshals to its own.</summary>
     public event Action? Changed;
 
-    /// <summary>The Packages page writes the result of its connection test here.</summary>
+    /// <summary>
+    /// The connection test writes its result here, and so does a query of a run that could not reach the site. <paramref name="failure"/> is the
+    /// reason of a failed test; it is cleaned of a credential and kept only with the Failed state.
+    /// </summary>
     public void SetConfigMgrConnection(ConfigMgrConnectionState connection, string failure = "")
     {
+        var reason = connection == ConfigMgrConnectionState.Failed ? SiteQueryFailure.Safe(failure) : "";
         lock (_gate)
         {
-            if (_connection == connection) return;
-            _connection = connection;
+            if (_connection == connection && _failure == reason) return;
+            (_connection, _failure) = (connection, reason);
         }
         Refresh();
     }
@@ -69,7 +75,7 @@ public sealed class SiteStateService
             var next = Read();
             if (next.SiteCode != _current.SiteCode || next.Host != _current.Host)
             {
-                _connection = ConfigMgrConnectionState.Unknown;
+                (_connection, _failure) = (ConfigMgrConnectionState.Unknown, "");
                 next = Read();
             }
             changed = !Same(next, _current);
@@ -90,6 +96,6 @@ public sealed class SiteStateService
             settings.SiteCode, settings.FileShareRoot,
             settings.Intune.TenantId, settings.Intune.ClientId, !string.IsNullOrWhiteSpace(settings.Intune.ClientSecretProtected),
             settings.Wsus.ServerName);
-        return ContextStripState.From(readiness, _connection, settings.SiteCode, settings.ProviderMachine);
+        return ContextStripState.From(readiness, _connection, settings.SiteCode, settings.ProviderMachine, _failure);
     }
 }

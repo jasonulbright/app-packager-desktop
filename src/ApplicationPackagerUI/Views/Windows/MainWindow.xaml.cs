@@ -52,6 +52,14 @@ public partial class MainWindow : IDialogHostWindow
         Loaded += (_, _) => Helpers.NavigationNames.Apply(RootNavigation);
         Loaded += (_, _) => FollowStatus();
 
+        // A failed ConfigMgr connection test is tried again by itself: after a wait, when the window is activated and when the network returns.
+        if (serviceProvider.GetService<ConfigMgrReconnector>() is { } reconnector)
+        {
+            Loaded += (_, _) => reconnector.Start();
+            Activated += (_, _) => reconnector.Nudge();
+            Closed += (_, _) => reconnector.Dispose();
+        }
+
         // Pages set CanContentScroll to False, which disables the NavigationView's
         // DynamicScrollViewer; DataGrid and ScrollViewer controls scroll on the mouse wheel themselves.
     }

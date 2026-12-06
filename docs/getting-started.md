@@ -100,7 +100,7 @@ The first start shows the Dark theme. To change it, open **Settings**, select **
 4. In **Content share root (UNC)**, enter the UNC path of the content share.
 5. Select **Save settings**.
 6. Open **App Packager**. Select the page, then press F5 to reload the application list. The reload tests the connection to the site.
-7. View the ConfigMgr state in the context strip at the top of the window. It reads `connected` when the test passed, `connection failed` when it did not, and `not verified` before a test has a result. The signal beside the heading **ConfigMgr connection** in Settings shows the same result.
+7. View the ConfigMgr state in the context strip at the top of the window. It reads `connected` when the test passed, `connection failed` when it did not, and `not verified` before a test has a result. The signal beside the heading **ConfigMgr connection** in Settings shows the same result. To test the connection again, select the ConfigMgr state in the strip. See [Test the ConfigMgr connection again](core/packages.md#test-the-configmgr-connection-again).
 8. Review the log for the text of the state. A passed test shows `ConfigMgr: Connected to site <code>`. A failed test shows `ConfigMgr: Connection failed` and the reason.
 
 **Review publish** is disabled, not hidden, when a system in use is not ready. The tooltip names the system and the reason. See [Troubleshooting](troubleshooting.md).

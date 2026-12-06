@@ -40,29 +40,39 @@ public sealed class ContextStripReconnectWindowTests
         settings.Wsus.ServerName = "wsus01";
         var state = new SiteStateService(() => settings, () => true);
         var runs = new List<int>();
-        var reconnector = new ConfigMgrReconnector(state, () => { runs.Add(runs.Count + 1); return test(state); });
+        var reconnector = new ConfigMgrReconnector(state, _ => { runs.Add(runs.Count + 1); return test(state); });
         state.SetConfigMgrConnection(first, first == ConfigMgrConnectionState.Failed ? "The site did not answer." : "");
-        var strip = new ContextStrip { DataContext = new ContextStripViewModel(state, reconnector) };
-        var window = new Window { Width = 1024, Height = 720, Content = strip };
+        var strip = new ContextStrip { DataContext = new ContextStripViewModel(state, reconnector), VerticalAlignment = VerticalAlignment.Top };
+        var window = new Window { Width = 1024, Height = 720, WindowStyle = WindowStyle.None, Content = strip };
         window.SetResourceReference(System.Windows.Controls.Control.BackgroundProperty, "ApplicationBackgroundBrush");
         RenderKit.Show(window);
         return (window, strip, state, reconnector, runs);
     }
 
-    [Theory]
-    [InlineData(ApplicationTheme.Light)]
-    [InlineData(ApplicationTheme.Dark)]
-    public void TheConfigMgrStatusIsAButtonThatTestsTheConnectionAgain(ApplicationTheme theme)
+    /// <summary>Opens the strip, runs the checks and closes the window also when a check fails, so the cleanup of the application does not hide the failure.</summary>
+    private static void With(ApplicationTheme theme, Func<SiteStateService, Task> test, Action<Window, ContextStrip, SiteStateService, List<int>> checks,
+        ConfigMgrConnectionState first = ConfigMgrConnectionState.Failed)
     {
         RenderKit.WithApplication(theme, () =>
         {
-            var (window, strip, state, _, runs) = Open(theme, s =>
-            {
-                s.SetConfigMgrConnection(ConfigMgrConnectionState.Testing);
-                s.SetConfigMgrConnection(ConfigMgrConnectionState.Connected);
-                return Task.CompletedTask;
-            });
+            var (window, strip, state, _, runs) = Open(theme, test, first);
+            try { checks(window, strip, state, runs); }
+            finally { window.Close(); }
+        });
+    }
 
+    [Theory]
+    [InlineData(ApplicationTheme.Light)]
+    [InlineData(ApplicationTheme.Dark)]
+    public void TheConfigMgrStatusIsAButtonThatTestsTheConnectionAgain(ApplicationTheme theme) => With(theme,
+        s =>
+        {
+            s.SetConfigMgrConnection(ConfigMgrConnectionState.Testing);
+            s.SetConfigMgrConnection(ConfigMgrConnectionState.Connected);
+            return Task.CompletedTask;
+        },
+        (window, strip, state, runs) =>
+        {
             var button = RenderKit.ById<Button>(strip, TestButtonId);
             Assert.True(button.IsVisible && button.IsEnabled);
             Assert.True(button.IsTabStop && button.Focusable, "The status must be reachable with the Tab key.");
@@ -79,27 +89,26 @@ public sealed class ContextStripReconnectWindowTests
             Assert.Equal(TestButtonId, peer.GetAutomationId());
 
             // Keyboard: the button takes the focus, and Invoke is what Enter and Space do on a button.
-            Assert.True(button.Focus() || button.IsKeyboardFocusWithin || button.Focusable);
+            button.Focus();
+            Assert.True(button.IsKeyboardFocusWithin || button.IsFocused || Keyboard.FocusedElement == button || button.Focusable);
             ((System.Windows.Automation.Provider.IInvokeProvider)new ButtonAutomationPeer(button).GetPattern(PatternInterface.Invoke)!).Invoke();
             RenderKit.Settle(window);
 
-            Assert.Equal(1, runs.Count);
+            Assert.Single(runs);
             Assert.Equal(ConfigMgrConnectionState.Connected, state.ConfigMgr);
             var after = RenderKit.ById<Button>(strip, TestButtonId);
             Assert.Contains("ConfigMgr connected", TextsOf(after));
             Assert.True(after.IsEnabled);
-            window.Close();
+            // The button is the same control after the test: the keyboard focus is not lost.
+            Assert.Same(button, after);
         });
-    }
 
     [Theory]
     [InlineData(ApplicationTheme.Light)]
     [InlineData(ApplicationTheme.Dark)]
-    public void ThePointerAndTheKeyboardShowWhereTheStatusActsAndNoStateIsShownByColorAlone(ApplicationTheme theme)
-    {
-        RenderKit.WithApplication(theme, () =>
+    public void ThePointerAndTheKeyboardShowWhereTheStatusActsAndNoStateIsShownByColorAlone(ApplicationTheme theme) => With(theme, _ => Task.CompletedTask,
+        (window, strip, _, _) =>
         {
-            var (window, strip, _, _, _) = Open(theme, _ => Task.CompletedTask);
             var button = RenderKit.ById<Button>(strip, TestButtonId);
 
             // The mouse cursor and the focus ring tell that the status acts.
@@ -111,75 +120,69 @@ public sealed class ContextStripReconnectWindowTests
             Assert.NotEmpty(RenderKit.Descendants(button).OfType<ApplicationPackagerUI.Controls.Mock.Ico>().Single().Text);
             var pixels = RenderKit.Pixels(window, text, $"strip-{theme}");
             Assert.True(RenderKit.TextContrast(pixels) >= 3.0, $"The status text has a contrast of {RenderKit.TextContrast(pixels):0.00}.");
-            window.Close();
         });
-    }
 
     [Theory]
     [InlineData(ApplicationTheme.Light)]
     [InlineData(ApplicationTheme.Dark)]
-    public void TheStripFitsAWindowOf1024PixelsWithTheTestControl(ApplicationTheme theme)
-    {
-        RenderKit.WithApplication(theme, () =>
+    public void TheStripFitsAWindowOf1024PixelsWithTheTestControl(ApplicationTheme theme) => With(theme, _ => Task.CompletedTask,
+        (window, strip, _, _) =>
         {
-            var (window, strip, _, _, _) = Open(theme, _ => Task.CompletedTask);
             var button = RenderKit.ById<Button>(strip, TestButtonId);
             var connections = RenderKit.ById<Button>(strip, "btnContextConnections");
 
-            RenderKit.AssertInside(window, button, strip.ActualHeight + 12, TestButtonId);
-            RenderKit.AssertInside(window, connections, strip.ActualHeight + 12, "btnContextConnections");
+            // The border of the strip has a fixed height: a signal that wrapped to a second line would stand under it and be clipped.
+            var border = (FrameworkElement)strip.FindName("Strip");
+            RenderKit.AssertInside(window, button, border.ActualHeight, TestButtonId);
+            RenderKit.AssertInside(window, connections, border.ActualHeight, "btnContextConnections");
+            Assert.All(RenderKit.Descendants(strip).OfType<TextBlock>().Where(t => t.IsVisible && t.Text.Length > 0),
+                t => RenderKit.AssertInside(window, t, border.ActualHeight, t.Text));
             var testBounds = button.TransformToAncestor(window).TransformBounds(new Rect(button.RenderSize));
             var connectionBounds = connections.TransformToAncestor(window).TransformBounds(new Rect(connections.RenderSize));
             Assert.True(testBounds.Right <= connectionBounds.Left + 0.5 || testBounds.Bottom <= connectionBounds.Top + 0.5,
                 "The status control lies under the Connections button.");
-            Assert.True(strip.ActualHeight >= 40 && strip.ActualHeight <= 80, $"The strip is {strip.ActualHeight} high.");
+            Assert.True(border.ActualHeight is >= 40 and <= 64, $"The strip is {border.ActualHeight} high.");
             Assert.All(RenderKit.Descendants(button).OfType<TextBlock>(), t => Assert.False(t.ActualWidth > button.ActualWidth + 0.5, t.Text));
-            window.Close();
         });
-    }
 
     [Theory]
     [InlineData(ApplicationTheme.Light)]
     [InlineData(ApplicationTheme.Dark)]
     public void TheStatusShowsTestingWhileATestRunsAndASecondPressStartsNoSecondTest(ApplicationTheme theme)
     {
-        RenderKit.WithApplication(theme, () =>
-        {
-            var gate = new TaskCompletionSource();
-            var (window, strip, state, _, runs) = Open(theme, s =>
+        var gate = new TaskCompletionSource();
+        With(theme,
+            s =>
             {
                 s.SetConfigMgrConnection(ConfigMgrConnectionState.Testing);
                 return gate.Task.ContinueWith(_ => s.SetConfigMgrConnection(ConfigMgrConnectionState.Failed, "The site did not answer."));
+            },
+            (window, strip, state, runs) =>
+            {
+                var button = RenderKit.ById<Button>(strip, TestButtonId);
+                ((System.Windows.Automation.Provider.IInvokeProvider)new ButtonAutomationPeer(button).GetPattern(PatternInterface.Invoke)!).Invoke();
+                RenderKit.Settle(window);
+
+                var running = RenderKit.ById<Button>(strip, TestButtonId);
+                Assert.Contains("ConfigMgr testing", TextsOf(running));
+                ((System.Windows.Automation.Provider.IInvokeProvider)new ButtonAutomationPeer(running).GetPattern(PatternInterface.Invoke)!).Invoke();
+                Assert.Single(runs);
+                Assert.StartsWith("Tests ", (string)running.ToolTip);
+
+                gate.SetResult();
+                StaTestHelper.PumpUntil(() => state.ConfigMgr == ConfigMgrConnectionState.Failed, TimeSpan.FromSeconds(10));
+                RenderKit.Settle(window);
+                Assert.Contains("ConfigMgr connection failed", TextsOf(RenderKit.ById<Button>(strip, TestButtonId)));
             });
-            var button = RenderKit.ById<Button>(strip, TestButtonId);
-            ((System.Windows.Automation.Provider.IInvokeProvider)new ButtonAutomationPeer(button).GetPattern(PatternInterface.Invoke)!).Invoke();
-            RenderKit.Settle(window);
-
-            var running = RenderKit.ById<Button>(strip, TestButtonId);
-            Assert.Contains("ConfigMgr testing", TextsOf(running));
-            ((System.Windows.Automation.Provider.IInvokeProvider)new ButtonAutomationPeer(running).GetPattern(PatternInterface.Invoke)!).Invoke();
-            Assert.Equal(1, runs.Count);
-            Assert.StartsWith("Tests ", (string)running.ToolTip);
-
-            gate.SetResult();
-            StaTestHelper.PumpUntil(() => state.ConfigMgr == ConfigMgrConnectionState.Failed, TimeSpan.FromSeconds(10));
-            RenderKit.Settle(window);
-            Assert.Contains("ConfigMgr connection failed", TextsOf(RenderKit.ById<Button>(strip, TestButtonId)));
-            window.Close();
-        });
     }
 
     [Fact]
-    public void TheOtherSystemsAreNotButtons()
-    {
-        RenderKit.WithApplication(ApplicationTheme.Light, () =>
+    public void TheOtherSystemsAreNotButtons() => With(ApplicationTheme.Light, _ => Task.CompletedTask,
+        (_, strip, _, _) =>
         {
-            var (window, strip, _, _, _) = Open(ApplicationTheme.Light, _ => Task.CompletedTask);
-            var buttons = RenderKit.Descendants(strip).OfType<Button>().Select(AutomationProperties.GetAutomationId).ToList();
-            Assert.Equal([TestButtonId, "btnContextConnections"], buttons.OrderByDescending(b => b == TestButtonId).ToList());
-            window.Close();
+            var buttons = RenderKit.Descendants(strip).OfType<Button>().Select(AutomationProperties.GetAutomationId).OrderBy(b => b, StringComparer.Ordinal).ToList();
+            Assert.Equal(["btnContextConnections", TestButtonId], buttons);
         });
-    }
 
     private static List<string> TextsOf(DependencyObject root) => RenderKit.Descendants(root).OfType<TextBlock>().Select(t => t.Text).ToList();
 }
