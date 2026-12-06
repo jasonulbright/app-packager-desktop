@@ -48,6 +48,22 @@ public static class RowActions
         new(RowActionKind.CopyCveIds, "Copy CVE IDs", SymbolRegular.Copy24, NeedsCpe: true)
     ];
 
+    /// <summary>The tip of the menu item of an action.</summary>
+    private static string TipFor(RowActionKind kind) => kind switch
+    {
+        RowActionKind.History => "Shows the operation history of this application.",
+        RowActionKind.EditApplication => "Opens this application in the Workbench to edit its definition.",
+        RowActionKind.OpenLogFolder => "Opens the folder with the log files of this application.",
+        RowActionKind.OpenStagedFolder => "Opens the folder with the staged content of this application.",
+        RowActionKind.OpenNetworkShare => "Opens the network share that holds the content source of this application.",
+        RowActionKind.CopyLatestVersion => "Copies the latest version number of this application to the clipboard.",
+        RowActionKind.OpenVendorUrl => "Opens the vendor web page of this application in the browser.",
+        RowActionKind.ShowCves => "Lists the known vulnerabilities (CVEs) of this application.",
+        RowActionKind.OpenCveSources => "Opens a source of CVE data for this application in the browser.",
+        RowActionKind.CopyCveIds => "Copies the CVE IDs of this application to the clipboard.",
+        _ => "Runs this action on the selected application."
+    };
+
     /// <summary>Puts the actions for <paramref name="row"/> into the menu, in place of what it held.</summary>
     /// <param name="run">Runs an action on the row that the menu was built for.</param>
     /// <param name="cveSources">The CVE source links of a row, the submenu of Open CVE Sources.</param>
@@ -58,7 +74,7 @@ public static class RowActions
         foreach (var action in All)
         {
             if (action.StartsGroup) menu.Items.Add(new Separator());
-            var item = new MenuItem { Header = action.Header, Icon = new SymbolIcon(action.Glyph), IsEnabled = action.IsEnabledFor(row) };
+            var item = new MenuItem { Header = action.Header, ToolTip = TipFor(action.Kind), Icon = new SymbolIcon(action.Glyph), IsEnabled = action.IsEnabledFor(row) };
             AutomationProperties.SetAutomationId(item, action.AutomationId);
             if (action.Kind == RowActionKind.OpenCveSources)
             {
