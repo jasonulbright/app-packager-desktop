@@ -124,7 +124,7 @@ public partial class PivotsScriptsPage : INavigationAware
         }
         foreach (var word in words)
         {
-            var item = new MenuItem { Header = word.Replace("_", "__", StringComparison.Ordinal) };
+            var item = new MenuItem { Header = word.Replace("_", "__", StringComparison.Ordinal), ToolTip = "Inserts this word at the cursor position in the script editor." };
             item.Click += (_, _) =>
             {
                 var at = editor.SelectionStart;

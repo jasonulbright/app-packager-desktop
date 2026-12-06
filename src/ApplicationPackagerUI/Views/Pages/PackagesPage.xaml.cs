@@ -170,7 +170,7 @@ public partial class PackagesPage
         System.Windows.Automation.AutomationProperties.SetAutomationId(compact, "miColumnsCompact");
         compact.Click += (_, _) => { viewModel.ShowCompactColumns(); ApplySavedColumns(); };
         menu.Items.Add(compact);
-        var reset = new System.Windows.Controls.MenuItem { Header = "Reset columns" };
+        var reset = new System.Windows.Controls.MenuItem { Header = "Reset columns", ToolTip = "Shows the default columns again and resets their widths and order." };
         System.Windows.Automation.AutomationProperties.SetAutomationId(reset, "miColumnsReset");
         reset.Click += (_, _) => { viewModel.ResetColumns(); ApplySavedColumns(); ResetColumnLayout(); };
         menu.Items.Add(reset);
