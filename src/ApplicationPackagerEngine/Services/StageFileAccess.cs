@@ -108,18 +108,18 @@ internal static class StageFileAccess
         }
     }
 
-    /// <summary>True when both paths name one file of one volume; false when either cannot be opened.</summary>
-    public static bool IsSameFile(string first, string second)
+    /// <summary>True when both paths name one file of one volume; null when that cannot be read, as for a file held without sharing.</summary>
+    public static bool? IsSameFile(string first, string second)
     {
         try
         {
             using var a = File.OpenHandle(first, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
             using var b = File.OpenHandle(second, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-            return GetFileInformationByHandle(a, out var left) && GetFileInformationByHandle(b, out var right)
-                && left.VolumeSerialNumber == right.VolumeSerialNumber
+            if (!GetFileInformationByHandle(a, out var left) || !GetFileInformationByHandle(b, out var right)) return null;
+            return left.VolumeSerialNumber == right.VolumeSerialNumber
                 && left.FileIndexHigh == right.FileIndexHigh && left.FileIndexLow == right.FileIndexLow;
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return false; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
     }
 
     // A path of 260 characters or more reaches the Win32 call only with the extended prefix.

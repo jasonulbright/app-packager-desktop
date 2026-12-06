@@ -992,11 +992,12 @@ public sealed class StagingService
                 {
                     try
                     {
-                        if (!string.Equals(File.ReadAllText(owner), folder, StringComparison.OrdinalIgnoreCase)) continue;
-                        var links = owner[..^OwnerSuffix.Length];
-                        if (Directory.Exists(links))
-                            onProgress?.Invoke($"An earlier restage of {folder} did not finish its cleanup. Files of the earlier stage are in {links}. " +
-                                $"Delete that folder and {owner} when you do not need them.");
+                        var lines = File.ReadAllLines(owner);
+                        if (lines.Length == 0 || !string.Equals(lines[0], folder, StringComparison.OrdinalIgnoreCase)) continue;
+                        var kept = new[] { owner[..^OwnerSuffix.Length] }.Concat(lines.Skip(1)).Where(Directory.Exists).ToList();
+                        if (kept.Count > 0)
+                            onProgress?.Invoke($"An earlier restage of {folder} did not finish its cleanup. Files of the earlier stage are in {string.Join(" and ", kept)}. " +
+                                $"When you do not need them, delete what is named here and {owner}.");
                         else
                             File.Delete(owner);
                     }
@@ -1051,7 +1052,7 @@ public sealed class StagingService
                 if (_links is null)
                 {
                     var links = Path.Combine(root, ".apd-restage-" + id);
-                    File.WriteAllText(links + OwnerSuffix, _existing!);
+                    File.WriteAllLines(links + OwnerSuffix, [_existing!, _backup!]);
                     _links = links;
                 }
                 var link = Path.Combine(_links, relative);
@@ -1117,6 +1118,8 @@ public sealed class StagingService
                 if (!File.Exists(link)) return true;
                 var attributes = StageFileAccess.Stamp(link).Attributes;
                 var shared = StageFileAccess.IsSameFile(link, target);
+                // Unknown identity: an attribute change on the link could reach the stage file with no way to put it back.
+                if (shared is null && File.Exists(target)) return false;
                 try
                 {
                     File.SetAttributes(link, FileAttributes.Normal);
@@ -1124,7 +1127,7 @@ public sealed class StagingService
                 }
                 finally
                 {
-                    if (shared) TrySetAttributes(target, attributes);
+                    if (shared == true) TrySetAttributes(target, attributes);
                 }
                 return true;
             }
@@ -1201,7 +1204,7 @@ public sealed class StagingService
                     var link = Path.Combine(_links!, kept.Relative);
                     if (!IsAsRecorded(link, kept))
                         throw new IOException("the run changed its content in place");
-                    if (!StageFileAccess.IsSameFile(link, target))
+                    if (StageFileAccess.IsSameFile(link, target) != true)
                         Overwrite(target, () =>
                         {
                             StageFileAccess.Delete(target);

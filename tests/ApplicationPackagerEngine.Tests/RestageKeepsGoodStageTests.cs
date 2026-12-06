@@ -549,6 +549,32 @@ public sealed class RestageKeepsGoodStageTests : IDisposable
         Assert.Contains(messages, m => m.Contains("could not be removed") && m.Contains(hold));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ALinkHeldWithoutSharing_LeavesTheStageAttributesAndNamesTheFolder(bool completed)
+    {
+        var version = GoodStage();
+        var installer = Large(Path.Combine(version, "big.msi"), 6);
+        File.SetAttributes(installer, FileAttributes.ReadOnly | FileAttributes.Hidden);
+        var messages = new List<string>();
+        var partial = Tracked(version);
+        var hold = Assert.Single(HoldFolders());
+        var backup = File.ReadAllLines(hold + ".owner")[1];
+
+        using (new FileStream(Path.Combine(hold, "big.msi"), FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            partial.Completed = completed;
+            partial.RemoveUnlessCompleted(messages.Add);
+        }
+
+        Assert.Equal(FileAttributes.ReadOnly | FileAttributes.Hidden,
+            File.GetAttributes(installer) & (FileAttributes.ReadOnly | FileAttributes.Hidden));
+        Assert.True(Directory.Exists(hold));
+        Assert.Contains(messages, m => m.Contains(hold));
+        if (Directory.Exists(backup)) RemoveBackups([backup]);
+    }
+
     [Fact]
     public void ARestageAfterAnInterruptedOne_NamesTheFolderItLeftAndKeepsIt()
     {
@@ -556,6 +582,7 @@ public sealed class RestageKeepsGoodStageTests : IDisposable
         Large(Path.Combine(version, "big.msi"), 4);
         Tracked(version); // never finished, as when the process ends during the run
         var hold = Assert.Single(HoldFolders());
+        var backup = File.ReadAllLines(hold + ".owner")[1];
         var messages = new List<string>();
         var partial = new StagingService.PartialStage();
 
@@ -563,7 +590,7 @@ public sealed class RestageKeepsGoodStageTests : IDisposable
         partial.Completed = true;
         partial.RemoveUnlessCompleted(messages.Add);
 
-        Assert.Contains(messages, m => m.Contains("did not finish its cleanup") && m.Contains(hold));
+        Assert.Contains(messages, m => m.Contains("did not finish its cleanup") && m.Contains(hold) && m.Contains(backup));
         Assert.Equal(hold, Assert.Single(HoldFolders()));
         Assert.Equal([hold + ".owner"], Directory.GetFiles(_root, ".apd-restage-*"));
     }
