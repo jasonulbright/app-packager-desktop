@@ -144,7 +144,7 @@
         </Border>
 
         <TabControl Grid.Row="1" SelectedIndex="{Binding SelectedTabIndex}" AutomationProperties.AutomationId="tabCollectionCompliance">
-            <TabItem Header="Collections" AutomationProperties.AutomationId="tabCollections">
+            <TabItem ToolTip="Lists the collections of the site. Select one to see its properties, members and rules." Header="Collections" AutomationProperties.AutomationId="tabCollections">
                 <!-- The tab fills the viewport so the grid takes the free height; when the viewport is
                      lower than the tab needs, the whole tab scrolls and the details stay reachable. -->
                 <ScrollViewer x:Name="scrollCollectionsTab" Margin="0,8,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
@@ -198,7 +198,7 @@
                         <ui:Button Content="Refresh" Icon="{ui:SymbolIcon ArrowSync24}" Command="{Binding RefreshCommand}"
                                    ToolTip="Query the site again for the collections."
                                    Style="{StaticResource ToolButton}" AutomationProperties.AutomationId="btnRefresh" />
-                        <ui:Button Content="Cancel" Icon="{ui:SymbolIcon Dismiss24}" Command="{Binding CancelLoadCommand}" Style="{StaticResource ToolButton}"
+                        <ui:Button ToolTip="Stops the loading of the collection list that is running now." Content="Cancel" Icon="{ui:SymbolIcon Dismiss24}" Command="{Binding CancelLoadCommand}" Style="{StaticResource ToolButton}"
                                    AutomationProperties.AutomationId="btnCancelLoad" Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisibility}}" />
                         <ui:TextBox Text="{Binding OpenByIdText, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Collection ID" Width="140" Margin="0,0,4,8"
                                     ToolTip="Enter a collection ID, for example SMS00001, to open that one collection without reading the whole list."
@@ -238,7 +238,13 @@
                                   AutomationProperties.AutomationId="dgCollections" AutomationProperties.Name="Collections">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="1.5*" MinWidth="140" ElementStyle="{StaticResource TrimmedCell}" />
-                                <DataGridTextColumn Header="ID" Binding="{Binding CollectionId}" Width="96" MinWidth="96" ElementStyle="{StaticResource TrimmedCell}" />
+                                <DataGridTextColumn Header="ID" Binding="{Binding CollectionId}" Width="96" MinWidth="96" ElementStyle="{StaticResource TrimmedCell}">
+                                    <DataGridTextColumn.HeaderStyle>
+                                        <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
+                                            <Setter Property="ToolTip" Value="Collection ID of the collection. It starts with the site code, for example XYZ0003F." />
+                                        </Style>
+                                    </DataGridTextColumn.HeaderStyle>
+                                </DataGridTextColumn>
                                 <DataGridTextColumn Header="Members" Binding="{Binding MemberCount}" Width="88" MinWidth="88" ElementStyle="{StaticResource TrimmedCell}" />
                                 <DataGridTextColumn Header="Limiting collection" Binding="{Binding LimitingText}" Width="*" MinWidth="140" ElementStyle="{StaticResource TrimmedCell}" />
                                 <DataGridTextColumn Header="Refresh" Binding="{Binding RefreshType}" Width="92" MinWidth="92" ElementStyle="{StaticResource TrimmedCell}" />
@@ -266,21 +272,21 @@
                                     </Grid.RowDefinitions>
                                     <TextBlock Grid.Row="0" Text="{Binding DetailMessage}" Style="{StaticResource Note}" AutomationProperties.AutomationId="txtDetailMessage" />
                                     <TabControl Grid.Row="1" SelectedIndex="{Binding DetailTabIndex}" AutomationProperties.AutomationId="tabCollectionDetails">
-                                        <TabItem Header="Properties" AutomationProperties.AutomationId="tabProperties">
+                                        <TabItem ToolTip="Shows the read-only properties of the selected collection." Header="Properties" AutomationProperties.AutomationId="tabProperties">
                                             <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,8,0,0">
                                                 <ItemsControl ItemsSource="{Binding Properties}" AutomationProperties.AutomationId="lstProperties">
                                                     <ItemsControl.ItemTemplate>
                                                         <DataTemplate>
                                                             <StackPanel Margin="0,0,0,4">
                                                                 <TextBlock Text="{Binding Name}" Style="{StaticResource FieldLabel}" Margin="0" />
-                                                                <TextBox Text="{Binding Value, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" AutomationProperties.Name="{Binding Name}" />
+                                                                <TextBox ToolTip="Shows the value of this collection property. You cannot edit it here." Text="{Binding Value, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" AutomationProperties.Name="{Binding Name}" />
                                                             </StackPanel>
                                                         </DataTemplate>
                                                     </ItemsControl.ItemTemplate>
                                                 </ItemsControl>
                                             </ScrollViewer>
                                         </TabItem>
-                                        <TabItem Header="Direct Members" AutomationProperties.AutomationId="tabMembers">
+                                        <TabItem ToolTip="Lists the devices or users that are direct members of the selected collection." Header="Direct Members" AutomationProperties.AutomationId="tabMembers">
                                             <Grid Margin="0,8,0,0">
                                                 <Grid.RowDefinitions>
                                                     <RowDefinition Height="Auto" />
@@ -298,20 +304,26 @@
                                                           SelectionChanged="OnMembersSelectionChanged" AutomationProperties.AutomationId="dgMembers" AutomationProperties.Name="Members">
                                                     <DataGrid.Columns>
                                                         <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="*" MinWidth="90" ElementStyle="{StaticResource TrimmedCell}" />
-                                                        <DataGridTextColumn Header="Resource ID" Binding="{Binding ResourceId}" Width="96" MinWidth="96" ElementStyle="{StaticResource TrimmedCell}" />
+                                                        <DataGridTextColumn Header="Resource ID" Binding="{Binding ResourceId}" Width="96" MinWidth="96" ElementStyle="{StaticResource TrimmedCell}">
+                                                            <DataGridTextColumn.HeaderStyle>
+                                                                <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
+                                                                    <Setter Property="ToolTip" Value="Resource ID: the number that identifies the device or user in the ConfigMgr site database." />
+                                                                </Style>
+                                                            </DataGridTextColumn.HeaderStyle>
+                                                        </DataGridTextColumn>
                                                         <DataGridTextColumn Header="Membership" Binding="{Binding Membership}" Width="104" MinWidth="104" ElementStyle="{StaticResource TrimmedCell}" />
                                                     </DataGrid.Columns>
                                                 </DataGrid>
                                                 <DockPanel Grid.Row="2" Margin="0,8,0,0">
                                                     <ui:Button DockPanel.Dock="Right" Icon="{ui:SymbolIcon ChevronRight24}" Command="{Binding NextMemberPageCommand}" Margin="4,0,0,0"
-                                                               ToolTip="Next page" AutomationProperties.Name="Next page" AutomationProperties.AutomationId="btnNextMembers" />
+                                                               ToolTip="Shows the next page of members of the selected collection." AutomationProperties.Name="Next page" AutomationProperties.AutomationId="btnNextMembers" />
                                                     <ui:Button DockPanel.Dock="Right" Icon="{ui:SymbolIcon ChevronLeft24}" Command="{Binding PreviousMemberPageCommand}"
-                                                               ToolTip="Previous page" AutomationProperties.Name="Previous page" AutomationProperties.AutomationId="btnPreviousMembers" />
+                                                               ToolTip="Shows the previous page of members of the selected collection." AutomationProperties.Name="Previous page" AutomationProperties.AutomationId="btnPreviousMembers" />
                                                     <TextBlock Text="{Binding MemberPageText}" Style="{StaticResource Note}" VerticalAlignment="Center" AutomationProperties.AutomationId="txtMemberPage" />
                                                 </DockPanel>
                                             </Grid>
                                         </TabItem>
-                                        <TabItem Header="Query Rules" AutomationProperties.AutomationId="tabQueryRules">
+                                        <TabItem ToolTip="Lists the query rules of the selected collection. A query rule adds members with a WQL query." Header="Query Rules" AutomationProperties.AutomationId="tabQueryRules">
                                             <DockPanel Margin="0,8,0,0">
                                                 <WrapPanel DockPanel.Dock="Top">
                                                     <ui:Button Content="Edit in WQL Editor" Icon="{ui:SymbolIcon Code24}" Command="{Binding EditRuleInEditorCommand}" Style="{StaticResource ToolButton}"
@@ -321,12 +333,12 @@
                                                                ToolTip="Remove the selected query rule from the collection. The app shows a plan first."
                                                                AutomationProperties.AutomationId="btnRemoveQueryRule" />
                                                 </WrapPanel>
-                                                <ListBox ItemsSource="{Binding QueryRules}" SelectedItem="{Binding SelectedQueryRule}" ItemTemplate="{StaticResource RuleItemTemplate}"
+                                                <ListBox ToolTip="Query rules of the selected collection. Select a rule to work with it." ItemsSource="{Binding QueryRules}" SelectedItem="{Binding SelectedQueryRule}" ItemTemplate="{StaticResource RuleItemTemplate}"
                                                          ItemContainerStyle="{StaticResource SelectableListItem}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                                          AutomationProperties.Name="Query rules" AutomationProperties.AutomationId="lstQueryRules" />
                                             </DockPanel>
                                         </TabItem>
-                                        <TabItem Header="Include Rules" AutomationProperties.AutomationId="tabIncludeRules">
+                                        <TabItem ToolTip="Lists the include collection rules of the selected collection. Each rule adds the members of another collection." Header="Include Rules" AutomationProperties.AutomationId="tabIncludeRules">
                                             <DockPanel Margin="0,8,0,0">
                                                 <WrapPanel DockPanel.Dock="Top">
                                                     <ui:Button Content="Add" Icon="{ui:SymbolIcon Add24}" Command="{Binding AddIncludeRuleCommand}" Style="{StaticResource ToolButton}"
@@ -336,12 +348,12 @@
                                                                ToolTip="Remove the selected include rule from the collection. The app shows a plan first."
                                                                AutomationProperties.AutomationId="btnRemoveInclude" />
                                                 </WrapPanel>
-                                                <ListBox ItemsSource="{Binding IncludeRules}" SelectedItem="{Binding SelectedIncludeRule}" DisplayMemberPath="Text"
+                                                <ListBox ToolTip="Include rules of the selected collection. Select a rule to work with it." ItemsSource="{Binding IncludeRules}" SelectedItem="{Binding SelectedIncludeRule}" DisplayMemberPath="Text"
                                                          ItemContainerStyle="{StaticResource SelectableListItem}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                                          AutomationProperties.Name="Include rules" AutomationProperties.AutomationId="lstIncludeRules" />
                                             </DockPanel>
                                         </TabItem>
-                                        <TabItem Header="Exclude Rules" AutomationProperties.AutomationId="tabExcludeRules">
+                                        <TabItem ToolTip="Lists the exclude collection rules of the selected collection. Each rule removes members of another collection." Header="Exclude Rules" AutomationProperties.AutomationId="tabExcludeRules">
                                             <DockPanel Margin="0,8,0,0">
                                                 <WrapPanel DockPanel.Dock="Top">
                                                     <ui:Button Content="Add" Icon="{ui:SymbolIcon Add24}" Command="{Binding AddExcludeRuleCommand}" Style="{StaticResource ToolButton}"
@@ -351,7 +363,7 @@
                                                                ToolTip="Remove the selected exclude rule from the collection. The app shows a plan first."
                                                                AutomationProperties.AutomationId="btnRemoveExclude" />
                                                 </WrapPanel>
-                                                <ListBox ItemsSource="{Binding ExcludeRules}" SelectedItem="{Binding SelectedExcludeRule}" DisplayMemberPath="Text"
+                                                <ListBox ToolTip="Exclude rules of the selected collection. Select a rule to work with it." ItemsSource="{Binding ExcludeRules}" SelectedItem="{Binding SelectedExcludeRule}" DisplayMemberPath="Text"
                                                          ItemContainerStyle="{StaticResource SelectableListItem}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                                          AutomationProperties.Name="Exclude rules" AutomationProperties.AutomationId="lstExcludeRules" />
                                             </DockPanel>
@@ -366,7 +378,7 @@
                 </ScrollViewer>
             </TabItem>
 
-            <TabItem Header="WQL Editor" AutomationProperties.AutomationId="tabWqlEditor">
+            <TabItem ToolTip="Write a WQL query rule for a collection. You can validate and preview it before you add it." Header="WQL Editor" AutomationProperties.AutomationId="tabWqlEditor">
                 <Grid Margin="0,12,0,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="300" MinWidth="220" />
@@ -460,7 +472,7 @@
                 </Grid>
             </TabItem>
 
-            <TabItem Header="Templates" AutomationProperties.AutomationId="tabTemplates">
+            <TabItem ToolTip="Lists the templates that give you a ready query rule for a collection." Header="Templates" AutomationProperties.AutomationId="tabTemplates">
                 <Grid Margin="0,12,0,0">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
@@ -519,7 +531,7 @@
                                         </ItemsControl>
                                     </StackPanel>
                                     <TextBlock Text="Final query" Style="{StaticResource FieldLabel}" Margin="0,4,0,4" />
-                                    <TextBox Text="{Binding TemplateWql, Mode=OneWay}" IsReadOnly="True" Style="{StaticResource Monospace}" MinHeight="120"
+                                    <TextBox ToolTip="Shows the final WQL query that the template builds. You cannot edit it here." Text="{Binding TemplateWql, Mode=OneWay}" IsReadOnly="True" Style="{StaticResource Monospace}" MinHeight="120"
                                              AutomationProperties.Name="Final query" AutomationProperties.AutomationId="txtTemplateWql" />
                                     <TextBlock Text="{Binding TemplateMessage}" TextWrapping="Wrap" Margin="0,4,0,0" Foreground="{DynamicResource SystemFillColorCautionBrush}"
                                                AutomationProperties.AutomationId="txtTemplateMessage" AutomationProperties.LiveSetting="Polite" />
@@ -538,7 +550,7 @@
                 </Grid>
             </TabItem>
 
-            <TabItem Header="Site Queries" AutomationProperties.AutomationId="tabSiteQueries">
+            <TabItem ToolTip="Lists the queries that are saved on the site. Select one to see its WQL statement." Header="Site Queries" AutomationProperties.AutomationId="tabSiteQueries">
                 <Grid Margin="0,12,0,0">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
@@ -571,7 +583,13 @@
                               SelectedItem="{Binding SelectedSavedQuery}" SelectionMode="Single" AutomationProperties.AutomationId="dgSavedQueries" AutomationProperties.Name="Saved queries">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="2*" MinWidth="160" ElementStyle="{StaticResource TrimmedCell}" />
-                            <DataGridTextColumn Header="Query ID" Binding="{Binding QueryId}" Width="100" MinWidth="100" ElementStyle="{StaticResource TrimmedCell}" />
+                            <DataGridTextColumn Header="Query ID" Binding="{Binding QueryId}" Width="100" MinWidth="100" ElementStyle="{StaticResource TrimmedCell}">
+                                <DataGridTextColumn.HeaderStyle>
+                                    <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
+                                        <Setter Property="ToolTip" Value="Query ID of the saved query on the site, for example XYZ00001." />
+                                    </Style>
+                                </DataGridTextColumn.HeaderStyle>
+                            </DataGridTextColumn>
                             <DataGridTextColumn Header="Class" Binding="{Binding TargetClassName}" Width="130" MinWidth="100" ElementStyle="{StaticResource TrimmedCell}" />
                             <DataGridTextColumn Header="Comment" Binding="{Binding Comment}" Width="*" MinWidth="100" ElementStyle="{StaticResource TrimmedCell}" />
                         </DataGrid.Columns>
@@ -579,7 +597,7 @@
                     <Border Grid.Row="2" Grid.Column="2" Style="{StaticResource Card}" AutomationProperties.AutomationId="pnlQueryDetails">
                         <DockPanel>
                             <TextBlock DockPanel.Dock="Top" Text="Query" Style="{StaticResource FieldLabel}" />
-                            <TextBox Text="{Binding SelectedSavedQuery.Expression, Mode=OneWay, FallbackValue=''}" IsReadOnly="True" Style="{StaticResource Monospace}"
+                            <TextBox ToolTip="Shows the WQL statement of the selected saved query. You cannot edit it here." Text="{Binding SelectedSavedQuery.Expression, Mode=OneWay, FallbackValue=''}" IsReadOnly="True" Style="{StaticResource Monospace}"
                                      AutomationProperties.Name="Saved query" AutomationProperties.AutomationId="txtSavedQuery" />
                         </DockPanel>
                     </Border>
