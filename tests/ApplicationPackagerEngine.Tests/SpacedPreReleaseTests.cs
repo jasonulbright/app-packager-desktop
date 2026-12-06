@@ -113,11 +113,11 @@ public sealed class SpacedPreReleaseTests
         try
         {
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("tr-TR");
-            Assert.Equal("2.5", VersionCompare.Normalize("2.5 PREVIEW"));
-            Assert.Equal("2.5", VersionCompare.Normalize("2.5 BETA 2"));
-            Assert.True(VersionCompare.IsPreRelease("2.5 PREVIEW"));
+            Assert.Equal("2.5", VersionCompare.Normalize("2.5 PREVIEW 3"));
+            Assert.Equal("2.5", VersionCompare.Normalize("2.5 RC1"));
+            Assert.True(VersionCompare.IsPreRelease("2.5 PREVIEW 3"));
             Assert.True(VersionCompare.IsPreRelease("2.5-BETA"));
-            Assert.Equal(-1, VersionCompare.CompareSupersedence("2.5 PREVIEW", "2.5"));
+            Assert.Equal(-1, VersionCompare.CompareSupersedence("2.5 PREVIEW 3", "2.5"));
         }
         finally { CultureInfo.CurrentCulture = before; }
     }
