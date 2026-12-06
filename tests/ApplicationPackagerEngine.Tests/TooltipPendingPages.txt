@@ -1,5 +1,4 @@
 # Pages that the Q-222 work has not reached yet (path under src/ApplicationPackagerUI). Their offenders are not a failure; the list only gets shorter.
-Controls/AddResultPanel.xaml
 Controls/InstallerSettingsPanel.xaml.cs
 Helpers/DateBoxCalendar.cs
 Helpers/RowActions.cs

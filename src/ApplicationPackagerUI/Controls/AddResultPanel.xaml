@@ -51,7 +51,7 @@
                            ToolTip="Runs Stage on the new row of the App Packager." AutomationProperties.AutomationId="btnAddResultStage" />
                 <ui:Button Content="Done" Icon="{ui:SymbolIcon Checkmark24}" Style="{StaticResource DoneButton}"
                            Command="{Binding DoneCommand}" IsDefault="{Binding IsDoneDefault}" Margin="0,0,8,8"
-                           ToolTip="Closes this panel." AutomationProperties.AutomationId="btnAddResultDone" />
+                           ToolTip="Closes this panel and returns to the start of the page." AutomationProperties.AutomationId="btnAddResultDone" />
             </WrapPanel>
             <TextBlock Text="{Binding StageStatus}" Style="{StaticResource AddNote}" AutomationProperties.AutomationId="txtAddResultStage" />
         </StackPanel>
