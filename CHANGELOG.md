@@ -10,6 +10,9 @@
 - Add the other settings of a site when one setting differs, and keep both values of that one.
 - Show where both copies are when data differs, in a message that stays until you close it.
 - Keep the records and fields that other apps write in the migration journal of a site.
+- Copy into a second site folder of the same code when it holds the earlier data, and copy nothing when the files do not show which folder it is.
+- Keep a setting that you changed when the repair adds the other settings.
+- Do not leave a half backup when the repair stops, and do not wait for another process on the window thread.
 
 ## [2026.1205.71] - 2026-12-05
 

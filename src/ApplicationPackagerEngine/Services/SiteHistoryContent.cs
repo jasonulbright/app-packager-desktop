@@ -107,6 +107,49 @@ internal static class SiteHistoryContent
         transaction.Commit();
     }
 
+    /// <summary>
+    /// True when <paramref name="whole"/> holds every row of <paramref name="part"/>, as a restore of the earlier history leaves it.
+    /// Reads both files and changes neither. False when a file cannot be read.
+    /// </summary>
+    public static bool Includes(string whole, string part)
+    {
+        try
+        {
+            using var connection = Open(whole, readOnly: true);
+            using (var attach = connection.CreateCommand())
+            {
+                attach.CommandText = "ATTACH DATABASE $path AS part";
+                attach.Parameters.AddWithValue("$path", part);
+                attach.ExecuteNonQuery();
+            }
+            var have = Tables(connection);
+            foreach (var table in Tables(connection, "part"))
+            {
+                if (table.Equals("inventory_migrations", StringComparison.OrdinalIgnoreCase)) continue;
+                if (!have.Contains(table, StringComparer.OrdinalIgnoreCase)) return RowCount(connection, "part", table) == 0;
+                var shared = Columns(connection, "main", table).Intersect(Columns(connection, "part", table), StringComparer.OrdinalIgnoreCase).ToList();
+                if (table == "inventory_events") shared.RemoveAll(c => c.Equals("id", StringComparison.OrdinalIgnoreCase));
+                if (shared.Count == 0) continue;
+                var same = string.Join(" AND ", shared.Select(c => $"m.\"{c}\" IS p.\"{c}\""));
+                using var command = connection.CreateCommand();
+                command.CommandText = $"SELECT COUNT(*) FROM part.\"{table}\" AS p WHERE NOT EXISTS (SELECT 1 FROM main.\"{table}\" AS m WHERE {same})";
+                if (Convert.ToInt64(command.ExecuteScalar(), CultureInfo.InvariantCulture) > 0) return false;
+            }
+            return true;
+        }
+        catch (Exception ex) when (ex is SQLiteException or IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            return false;
+        }
+    }
+
+    private static long RowCount(SQLiteConnection connection, string schema, string table)
+    {
+        using var command = connection.CreateCommand();
+        command.CommandText = $"SELECT COUNT(*) FROM {schema}.\"{table}\"";
+        return Convert.ToInt64(command.ExecuteScalar(), CultureInfo.InvariantCulture);
+    }
+
     private static List<string> Columns(SQLiteConnection connection, string schema, string table)
     {
         using var command = connection.CreateCommand();

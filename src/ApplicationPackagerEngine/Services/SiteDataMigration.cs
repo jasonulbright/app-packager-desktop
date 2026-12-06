@@ -86,8 +86,8 @@ public sealed class SiteMigrationOptions
     public string? TargetSite { get; init; }
     /// <summary>The provider of the data when settings.json holds none, or when the target is not the site of settings.json.</summary>
     public string? Provider { get; init; }
-    /// <summary>Only history.db: the marker shows that the other items were handled.</summary>
-    public bool HistoryOnly { get; init; }
+    /// <summary>The folder of the site that receives the data (AB1 or AB1~2); null takes the folder named by the site code.</summary>
+    public string? TargetFolder { get; init; }
     /// <summary>Time source for site.json and the marker.</summary>
     public Func<DateTime> UtcNow { get; init; } = () => DateTime.UtcNow;
 }
@@ -164,25 +164,40 @@ public static class SiteDataMigration
         public void Backup()
         {
             if (DryRun || BackupFolder is not null) return;
+            // A folder that a stopped run left half written is not a backup: the copy goes to a .partial folder that is renamed at the end.
+            foreach (var stale in Directory.EnumerateDirectories(SiteFolder, BackupFolderPrefix + "*.partial"))
+                Directory.Delete(stale, recursive: true);
             var name = BackupFolderPrefix + Options.UtcNow().ToUniversalTime().ToString("yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture);
             var target = Path.Combine(SiteFolder, name);
             for (var n = 2; Directory.Exists(target); n++) target = Path.Combine(SiteFolder, name + "-" + n);
+            var partial = target + ".partial";
             var files = Directory.EnumerateFiles(SiteFolder, "*", SearchOption.AllDirectories).ToList();
-            Directory.CreateDirectory(target);
-            foreach (var file in files)
+            try
             {
-                var relative = Path.GetRelativePath(SiteFolder, file);
-                if (relative.StartsWith(BackupFolderPrefix, StringComparison.OrdinalIgnoreCase)
-                    || relative.EndsWith(".migrating", StringComparison.OrdinalIgnoreCase) || relative.EndsWith(".tmp", StringComparison.OrdinalIgnoreCase)
-                    || IsUnderReparsePoint(SiteFolder, file)) continue;
-                var copy = Path.Combine(target, relative);
-                Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
-                using var input = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-                using var output = new FileStream(copy, FileMode.CreateNew, FileAccess.Write, FileShare.None);
-                input.CopyTo(output);
+                Directory.CreateDirectory(partial);
+                foreach (var file in files)
+                {
+                    var relative = Path.GetRelativePath(SiteFolder, file);
+                    if (relative.StartsWith(BackupFolderPrefix, StringComparison.OrdinalIgnoreCase)
+                        || relative.EndsWith(".migrating", StringComparison.OrdinalIgnoreCase) || relative.EndsWith(".tmp", StringComparison.OrdinalIgnoreCase)
+                        || IsUnderReparsePoint(SiteFolder, file)) continue;
+                    var copy = Path.Combine(partial, relative);
+                    Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
+                    using (var input = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+                    using (var output = new FileStream(copy, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                        input.CopyTo(output);
+                    Options.Hook?.Invoke("backup-file", copy);
+                }
+                if (EarlierSettings is not null) File.WriteAllText(Path.Combine(partial, EarlierSettingsFileName), ToStable(EarlierSettings), new UTF8Encoding(false));
+                if (EarlierAppState is not null) File.WriteAllText(Path.Combine(partial, EarlierAppStateFileName), ToStable(EarlierAppState), new UTF8Encoding(false));
+                Directory.Move(partial, target);
             }
-            if (EarlierSettings is not null) File.WriteAllText(Path.Combine(target, EarlierSettingsFileName), ToStable(EarlierSettings), new UTF8Encoding(false));
-            if (EarlierAppState is not null) File.WriteAllText(Path.Combine(target, EarlierAppStateFileName), ToStable(EarlierAppState), new UTF8Encoding(false));
+            catch
+            {
+                try { Directory.Delete(partial, recursive: true); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+                throw;
+            }
             BackupFolder = target;
         }
     }
@@ -209,7 +224,9 @@ public static class SiteDataMigration
 
         var siteCode = (o.TargetSite ?? code!).ToUpperInvariant();
         var otherSite = siteCode != code!.ToUpperInvariant();
-        var siteFolder = SiteDataPaths.GetSiteFolder(siteCode, dataRoot: o.DataRoot);
+        if (o.TargetFolder is not null && !(SiteDataPaths.TryParseFolderName(o.TargetFolder, out var folderName) && folderName is not null && folderName.SiteCode == siteCode))
+            return Refuse(dryRun, "NothingMigrated", $"The folder '{o.TargetFolder}' does not belong to site {siteCode}.");
+        var siteFolder = SiteDataPaths.GetSiteFolder(o.TargetFolder ?? siteCode, dataRoot: o.DataRoot);
         var replaceDefaults = !File.Exists(Path.Combine(siteFolder, StampFileName));
         var context = new Context(o, dryRun, ReadMarker(Path.Combine(siteFolder, MarkerFileName)), siteFolder, replaceDefaults);
         var items = context.Items;
@@ -255,11 +272,6 @@ public static class SiteDataMigration
         AddFolder(candidates, "pivots", Path.Combine(o.Root, "PivotsScripts", "Sessions"), Path.Combine(siteFolder, "pivots", "sessions"), items, siteCode);
         AddFolder(candidates, "maintenance", Path.Combine(o.Root, "MaintenanceWindows", "Reports"), Path.Combine(siteFolder, "maintenance", "reports"), items);
         AddFolder(candidates, "collections", Path.Combine(o.Root, "Collections", "Reports"), Path.Combine(siteFolder, "collections", "reports"), items);
-        if (o.HistoryOnly)
-        {
-            candidates.RemoveAll(c => c.Id != HistoryId);
-            items.RemoveAll(i => i.Id != "site.json");
-        }
 
         // 4. Process. A failure stops the run: the old files stay in use and nothing later is copied.
         var failed = false;
@@ -275,7 +287,7 @@ public static class SiteDataMigration
             if (!dryRun && !failed && entry is not null)
             {
                 done.Add(entry);
-                if (copied) WriteMarker(o, siteFolder, context.Marker, done, complete: false);
+                if (copied) WriteMarker(o, siteFolder, done, complete: false);
             }
             if (!dryRun && copied) o.Hook?.Invoke("item-done", c.Destination);
         }
@@ -296,7 +308,7 @@ public static class SiteDataMigration
 
         if (!dryRun && !failed)
         {
-            if (!open || done.Count > 0) WriteMarker(o, siteFolder, context.Marker, done, complete: !open);
+            if (!open || done.Count > 0) WriteMarker(o, siteFolder, done, complete: !open);
             // A file in use is tried again at the next start; every other result is final.
             if (!items.Any(i => i.Retry)) WriteStamp(siteFolder, siteCode, o.UtcNow());
         }
@@ -324,14 +336,12 @@ public static class SiteDataMigration
     private static string UtcText(DateTime value) =>
         value.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", System.Globalization.CultureInfo.InvariantCulture);
 
+    /// <summary>True when the marker holds a record of another writer for this destination: it replaced the record of this class when it wrote the file.</summary>
+    internal static bool HasOtherWritersRecord(string siteFolder, string destination) =>
+        ReadMarker(Path.Combine(siteFolder, MarkerFileName)).Items.Any(m => !IsOwn(m) && SamePath(m.Destination, destination));
+
     /// <summary>True when the marker of a site folder holds a record that this class wrote.</summary>
     internal static bool HasOwnRecord(string siteFolder) => ReadMarker(Path.Combine(siteFolder, MarkerFileName)).Items.Any(IsOwn);
-
-    /// <summary>True when the marker of a site folder has a completion time.</summary>
-    internal static bool HasCompletedMarker(string siteFolder) => !string.IsNullOrEmpty(ReadMarker(Path.Combine(siteFolder, MarkerFileName)).CompletedUtc);
-
-    /// <summary>True when this class recorded history.db in the marker of a site folder.</summary>
-    internal static bool HasHistoryRecord(string siteFolder) => ReadMarker(Path.Combine(siteFolder, MarkerFileName)).Items.Any(m => m.Id == HistoryId);
 
     private static SiteMigrationReport Refuse(bool dryRun, string outcome, string reason) =>
         new(dryRun, null, null, outcome, reason, []);
@@ -503,6 +513,9 @@ public static class SiteDataMigration
         if (earlier == HistoryContent.Empty)
             return Row(context, c, SiteMigrationStatus.AlreadyDone, destHash, "the earlier history holds no records; the history of the site is kept");
         var current = SiteHistoryContent.Inspect(c.Destination);
+        // A run that stopped after it moved the restored file in, and before it wrote the marker, left a database that holds the earlier rows.
+        if (current is HistoryContent.Work or HistoryContent.Observations && SiteHistoryContent.Includes(c.Destination, c.Source))
+            return Row(context, c, SiteMigrationStatus.AlreadyDone, destHash, "the history of the site holds the earlier history");
         if (current == HistoryContent.Work)
             return Row(context, c, SiteMigrationStatus.Conflict, srcHash, "both histories hold records; both are kept");
         if (current == HistoryContent.Unreadable)
@@ -536,6 +549,7 @@ public static class SiteDataMigration
             File.Delete(temp);
             return Row(context, c, SiteMigrationStatus.Blocked, srcHash, "the database of the site is in use; it is copied at a later start. " + ex.Message, retry: true);
         }
+        context.Options.Hook?.Invoke("history-restored", c.Destination);
         return Row(context, c, SiteMigrationStatus.Copied, hash, "restored the earlier history");
     }
 
@@ -646,8 +660,26 @@ public static class SiteDataMigration
                     Take(current, name, earlier, label);
             }
             else if (SiteMergeRules.IsDefault(rule, earlier)) return;
-            else if (replaceDefaults && SiteMergeRules.IsDefault(rule, value)) Take(current, name, earlier, label);
+            else if (replaceDefaults && SiteMergeRules.IsReplaceable(rule, value)) Take(current, name, earlier, label);
+            else if (replaceDefaults && value is JsonObject site && earlier is JsonObject from && SiteMergeRules.MergesChildren(rule)) Children(site, from, rule, label);
             else Conflicts.Add(label);
+        }
+
+        /// <summary>The fields of an object that the user changed stay. A field that is absent or empty in the site takes the earlier value.</summary>
+        private void Children(JsonObject site, JsonObject from, string rule, string label)
+        {
+            foreach (var (childName, child) in from)
+            {
+                var childRule = rule + "." + childName;
+                var own = site.Select(p => p.Key).FirstOrDefault(k => string.Equals(k, childName, StringComparison.OrdinalIgnoreCase));
+                if (own is null)
+                {
+                    if (SiteMergeRules.IsDefault(childRule, child)) continue;
+                    site[childName] = child?.DeepClone();
+                    Written.Add($"{label}.{childName}");
+                }
+                else Value(site, own, childRule, child, $"{label}.{childName}");
+            }
         }
 
         private void Take(JsonObject current, string name, JsonNode? earlier, string label)
@@ -670,7 +702,7 @@ public static class SiteDataMigration
         {
             if (SiteMergeRules.IsDefault(name, earlier)) return;
             var value = target[name];
-            if (SiteMergeRules.IsDefault(name, value)) Take(target, name, earlier, label);
+            if (SiteMergeRules.IsReplaceable(name, value)) Take(target, name, earlier, label);
             else if (nested && value is JsonObject inner && earlier is JsonObject source)
             {
                 foreach (var (key, child) in source) Field(inner, key, child, $"{label}.{key}", nested: false);
@@ -857,8 +889,10 @@ public static class SiteDataMigration
     /// a true record. A record of this class replaces only its own earlier record of the same destination; records and fields
     /// of other writers stay. The file changes only when its content changes, so a second run does not touch it.
     /// </summary>
-    private static void WriteMarker(SiteMigrationOptions o, string siteFolder, Marker previous, List<MarkerEntry> done, bool complete)
+    private static void WriteMarker(SiteMigrationOptions o, string siteFolder, List<MarkerEntry> done, bool complete)
     {
+        // Another app can add a record while this run copies: read the file again right before the write, so that record stays.
+        var previous = ReadMarker(Path.Combine(siteFolder, MarkerFileName));
         var merged = previous.Items
             .Where(p => !IsOwn(p) || !done.Any(d => SamePath(d.Destination, p.Destination)))
             .Select(p => (p.Destination, p.Id, Node: p.Node!))

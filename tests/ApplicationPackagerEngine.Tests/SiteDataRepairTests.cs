@@ -610,4 +610,236 @@ public sealed class SiteDataRepairTests : IDisposable
         Start();
         AssertEarlierDataArrived();
     }
+
+    // ---- findings of the review of the repair ----
+
+    private SiteMigrationOptions Options(Action<string, string>? hook = null, string? folder = null) =>
+        new() { Root = Root, LegacyRoot = LegacyRoot, DataRoot = Data, Hook = hook, TargetFolder = folder };
+
+    private static string FindRepoFile(string relative)
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, relative))) dir = dir.Parent;
+        return dir is null ? throw new FileNotFoundException(relative) : Path.Combine(dir.FullName, relative);
+    }
+
+    [Fact]
+    public void ABackupThatStopsHalfWayLeavesNoHalfFolderAndTheNextStartRepairsOnce()
+    {
+        SeedProfile();
+        Launcher();
+        AffectedReleaseRanAndSaved();
+        using var scope = SiteContext.Scope(null, Data);
+
+        Assert.Throws<InvalidOperationException>(() => SiteDataMigration.Run(Options((stage, _) =>
+        {
+            if (stage == "backup-file") throw new InvalidOperationException("stop");
+        })));
+
+        Assert.Empty(Directory.GetDirectories(Site(), SiteDataMigration.BackupFolderPrefix + "*"));
+        // A folder that a killed process left is removed too.
+        var stale = Path.Combine(Site(), SiteDataMigration.BackupFolderPrefix + "20250101-000000.partial");
+        Write(Path.Combine(stale, "settings.json"), "{}");
+
+        Start();
+
+        AssertEarlierDataArrived();
+        var backup = Assert.Single(Directory.GetDirectories(Site(), SiteDataMigration.BackupFolderPrefix + "*"));
+        Assert.DoesNotContain(".partial", backup);
+        Assert.False(Directory.Exists(stale));
+        Assert.True(File.Exists(Path.Combine(backup, "results", "history.db")));
+    }
+
+    [Fact]
+    public void ASecondFolderOfTheSameCodeGetsTheDataAndTheFirstFolderStaysAsItIs()
+    {
+        SeedProfile();
+        SiteCatalog.Create("AB1", "other.ab1.example.com", dataRoot: Data);
+        SiteCatalog.Create("AB1", "cm.ab1.example.com", dataRoot: Data);
+        Assert.True(Directory.Exists(Site("AB1~2")));
+        var first = Snapshot(Site("AB1"));
+        using var scope = SiteContext.Scope(null, Data);
+        // An earlier run that stopped after its first item, in the second folder.
+        Assert.Throws<InvalidOperationException>(() => SiteDataMigration.Run(Options((stage, _) =>
+        {
+            if (stage == "item-done") throw new InvalidOperationException("crash");
+        }, folder: "AB1~2")));
+
+        var result = Start();
+
+        var second = Site("AB1~2");
+        Assert.Equal("AB1~2", result.ActiveFolder);
+        Assert.Equal(1, Rows(Path.Combine(second, "results", "history.db"), "SiteOperations", "WHERE tool = 'Earlier'"));
+        Assert.True(File.Exists(Path.Combine(second, "deployments", "rings", "My-Rings.json")));
+        Assert.True(File.Exists(Path.Combine(second, SiteDataMigration.StampFileName)));
+        Assert.Equal(first, Snapshot(Site("AB1")));
+        Assert.Equal(new[] { "other.ab1.example.com" }, SiteCatalog.Get("AB1", Data)!.Providers);
+        Assert.Equal(new[] { "cm.ab1.example.com" }, SiteCatalog.Get("AB1~2", Data)!.Providers);
+    }
+
+    [Fact]
+    public void WhenTheFilesDoNotShowWhichFolderOfTheSameCodeNothingIsCopiedAndTheUserIsTold()
+    {
+        SeedProfile();
+        SiteCatalog.Create("AB1", "other1.ab1.example.com", dataRoot: Data);
+        SiteCatalog.Create("AB1", "other2.ab1.example.com", dataRoot: Data);
+        var sites = Snapshot(Path.Combine(Data, "sites"));
+        using var scope = SiteContext.Scope(null, Data);
+
+        var result = Start();
+
+        Assert.Null(result.Migration);
+        Assert.Contains("more than one provider", result.Notice);
+        Assert.Equal(sites, Snapshot(Path.Combine(Data, "sites")));
+    }
+
+    [Fact]
+    public void AValueOfTheUserIsNotReplacedWhenItIsFalseOrOnlyAPort()
+    {
+        SeedProfile();
+        Write(Path.Combine(Site(), "settings.json"), """
+        { "SiteCode": "AB1", "ContentDistribution": { "AutoDistribute": false, "TestCollectionName": "Mine" }, "Wsus": { "PortNumber": 9999 } }
+        """);
+        PowerShellMarker("AB1", completed: true);
+        using var scope = SiteContext.Scope(null, Data);
+
+        var result = Start();
+
+        var settings = Json(Path.Combine(Site(), "settings.json"));
+        var distribution = settings["ContentDistribution"]!;
+        Assert.False((bool)distribution["AutoDistribute"]!);
+        Assert.Equal("Mine", (string?)distribution["TestCollectionName"]);
+        // What the site lacks is added from the earlier data.
+        Assert.Equal("AB1 DPs", (string?)distribution["DpGroupName"]);
+        Assert.Equal(9999, (int)settings["Wsus"]!["PortNumber"]!);
+        Assert.Equal("wsus.ab1.example.com", (string?)settings["Wsus"]!["ServerName"]);
+        Assert.Contains("Both copies are kept", result.Notice);
+        Assert.NotEmpty(result.NoticeIds);
+    }
+
+    [Fact]
+    public void ARecordThatAnotherAppAddsWhileTheRunCopiesStays()
+    {
+        SeedProfile();
+        using var scope = SiteContext.Scope(null, Data);
+        var marker = Path.Combine(Site(), "migration.json");
+        var added = false;
+
+        var report = SiteDataMigration.Run(Options((stage, _) =>
+        {
+            if (added || stage != "temp-written") return;
+            added = true;
+            Write(marker, new JsonObject
+            {
+                ["schemaVersion"] = 1, ["kind"] = "legacy-single-site",
+                ["items"] = new JsonArray(new JsonObject { ["id"] = "suite.site-hygiene", ["source"] = "x", ["destination"] = Path.Combine(Site(), "tools", "a.json"), ["sha256"] = "00" }),
+            }.ToJsonString());
+        }));
+
+        Assert.Equal("Migrated", report.Outcome);
+        var ids = Json(marker)["items"]!.AsArray().Select(i => (string?)i!["id"]).ToList();
+        Assert.Contains("suite.site-hygiene", ids);
+        Assert.Contains("settings", ids);
+    }
+
+    [Fact]
+    public void ACrashAfterTheHistoryWasMovedInDoesNotShowAConflictAtTheNextStart()
+    {
+        SeedProfile();
+        Launcher();
+        AffectedReleaseRanAndSaved();
+        using var scope = SiteContext.Scope(null, Data);
+        Assert.Throws<InvalidOperationException>(() => SiteDataMigration.Run(Options((stage, _) =>
+        {
+            if (stage == "history-restored") throw new InvalidOperationException("crash");
+        })));
+
+        var result = Start();
+
+        Assert.DoesNotContain("Both copies are kept", result.Notice ?? "");
+        Assert.False(File.Exists(Path.Combine(Site(), SiteStartup.KeptListFileName)));
+        Assert.DoesNotContain(result.Migration?.Items ?? [], i => i.Status == SiteMigrationStatus.Conflict);
+        AssertEarlierDataArrived();
+    }
+
+    [Fact]
+    public void AnApdRunThatStoppedAndWasCompletedByAnotherAppStillCopiesTheRestAtTheNextStart()
+    {
+        SeedProfile();
+        using var scope = SiteContext.Scope(null, Data);
+        Assert.Throws<InvalidOperationException>(() => SiteDataMigration.Run(Options((stage, path) =>
+        {
+            if (stage == "item-done" && path.EndsWith("history.db", StringComparison.OrdinalIgnoreCase)) throw new InvalidOperationException("crash");
+        })));
+        var marker = Path.Combine(Site(), "migration.json");
+        var node = Json(marker);
+        node["completedUtc"] = "2026-12-01T00:00:00Z";
+        Write(marker, node.ToJsonString());
+        Assert.False(File.Exists(Path.Combine(Site(), "hygiene", "suppressions.json")));
+
+        Start();
+
+        AssertEarlierDataArrived();
+    }
+
+    [Fact]
+    public void OnlyTheMessagesThatWereShownAreMarkedAsSeen()
+    {
+        SiteDataNotices.Add(Data, "one", "First.");
+        var shown = SiteDataNotices.Pending(Data).Select(p => p.Id).ToList();
+        SiteDataNotices.Add(Data, "two", "Second.");
+
+        SiteStartup.AcknowledgeNotice(Data, shown);
+
+        Assert.Equal(new[] { "two" }, SiteDataNotices.Pending(Data).Select(p => p.Id));
+        SiteStartup.AcknowledgeNotice(Data, new[] { "two" });
+        Assert.Empty(SiteDataNotices.Pending(Data));
+        SiteDataNotices.Add(Data, "one", "First again.");
+        Assert.Empty(SiteDataNotices.Pending(Data));
+    }
+
+    [Fact]
+    public void TheWindowStartsTheUpdateCheckBeforeTheMessageAndGuardsTheMessage()
+    {
+        var source = File.ReadAllText(FindRepoFile("src/ApplicationPackagerUI/Views/Windows/MainWindow.xaml.cs"));
+        var start = source.IndexOf("async void StartUpdateCheck", StringComparison.Ordinal);
+        var body = source[start..source.IndexOf("ContentRendered += StartUpdateCheck", start, StringComparison.Ordinal)];
+        var message = body.IndexOf("ShowDataNoticeAsync", StringComparison.Ordinal);
+        Assert.True(body.IndexOf("RunStartupCheckAsync", StringComparison.Ordinal) is var update and >= 0 && update < message);
+        Assert.True(body.IndexOf("IconPackStartup", StringComparison.Ordinal) is var icons and >= 0 && icons < message);
+        Assert.Contains("catch", body[message..]);
+        Assert.Contains("NoticeIds", body);
+    }
+
+    [Fact]
+    public void ABusyLockDoesNotBlockForLongAndDoesNotOpenAnEmptySite()
+    {
+        SeedProfile();
+        Directory.CreateDirectory(Data);
+        using var scope = SiteContext.Scope(null, Data);
+        using (new FileStream(Path.Combine(Data, "apd-migration.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None))
+        {
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+
+            var result = SiteStartup.Initialize(Root, LegacyRoot, Data, _ => null, TimeSpan.FromMilliseconds(200));
+
+            Assert.True(clock.Elapsed < TimeSpan.FromSeconds(10));
+            Assert.Null(result.ActiveFolder);
+            Assert.Contains("Another window or tool", result.Notice);
+            Assert.False(Directory.Exists(Path.Combine(Data, "sites")));
+        }
+
+        Start();
+
+        AssertEarlierDataArrived();
+    }
+
+    [Fact]
+    public void TheAppStartsTheCopyOffTheUiThreadAndTheSetupSaveWaitsOnlyBriefly()
+    {
+        var app = File.ReadAllText(FindRepoFile("src/ApplicationPackagerUI/App.xaml.cs"));
+        Assert.Contains("await Task.Run(() => ApplicationPackagerEngine.Services.SiteStartup.Initialize())", app);
+        var settings = File.ReadAllText(FindRepoFile("src/ApplicationPackagerUI/Services/SettingsService.cs"));
+        Assert.Contains("SiteStartup.Initialize(lockWait:", settings);
+    }
 }

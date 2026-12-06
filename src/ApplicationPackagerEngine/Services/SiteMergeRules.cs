@@ -28,20 +28,43 @@ internal static class SiteMergeRules
         return string.Equals(text, other, key is "SiteCode" or "ProviderMachine" ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
     }
 
-    /// <summary>True when the value holds no choice of the user.</summary>
+    /// <summary>True when the value holds no choice of the user. This is the test for a value of the earlier data that must not win.</summary>
     public static bool IsDefault(string key, JsonNode? value)
     {
         var strict = KeepsFalse(key);
         var reduced = Reduce(value, strict);
-        if (reduced is null) return true;
-        switch (key)
+        return reduced is null || IsPlaceholder(key, reduced);
+    }
+
+    /// <summary>
+    /// True when a value of a site may give way to a value of the earlier data: it is absent or empty, it is a placeholder that the app
+    /// writes, or it is an object in which every field is empty, false or 0. A single false or 0 is a choice of the user.
+    /// </summary>
+    public static bool IsReplaceable(string key, JsonNode? value)
+    {
+        if (Reduce(value, keepFalse: true) is null) return true;
+        if (value is JsonObject && Reduce(value, KeepsFalse(key)) is null) return true;
+        return IsPlaceholder(key, Reduce(value, KeepsFalse(key)));
+    }
+
+    /// <summary>True for a value that the app itself writes into a new settings file.</summary>
+    private static bool IsPlaceholder(string key, JsonNode? reduced)
+    {
+        if (reduced is null) return false;
+        var dot = key.IndexOf('.');
+        var child = dot < 0 ? "" : key[(dot + 1)..].ToLowerInvariant();
+        switch (dot < 0 ? key : key[..dot])
         {
             case "FileShareRoot":
                 return Is(reduced, PlaceholderShare);
             case "DiscoverySource":
                 return Is(reduced, "SqlDatabase");
             case "Wsus":
-                return reduced is JsonObject wsus && wsus.All(p => p.Key == "portnumber" || p.Key == "port" || (p.Key == "classification" && Is(p.Value, "Updates")));
+                return child switch
+                {
+                    "" => reduced is JsonObject wsus && wsus.All(p => IsWsusDefault(p.Key, p.Value)),
+                    _ => IsWsusDefault(child, reduced),
+                };
             case "SiteHygiene":
                 return reduced is JsonObject hygiene && hygiene.All(p => HygieneViewState.Contains(p.Key, StringComparer.OrdinalIgnoreCase));
             case "DefaultDestinations":
@@ -55,6 +78,17 @@ internal static class SiteMergeRules
                 return false;
         }
     }
+
+    // The port and the classification that the app shows before the user chooses.
+    private static bool IsWsusDefault(string name, JsonNode? value) => name.ToLowerInvariant() switch
+    {
+        "portnumber" or "port" => value is JsonValue v && v.ToJsonString() == "8530",
+        "classification" => Is(value, "Updates"),
+        _ => false,
+    };
+
+    /// <summary>True when the child fields of an object value merge one by one.</summary>
+    public static bool MergesChildren(string key) => key is not ("DefaultDestinations" or "SiteHygiene");
 
     /// <summary>True when the file at a ring plan path is one of the two plans that the app writes into an empty folder, unchanged.</summary>
     public static bool IsUnchangedSeedPlan(string path)
@@ -75,7 +109,7 @@ internal static class SiteMergeRules
     }
 
     // Keys where false is a choice of the user, not an empty value.
-    private static bool KeepsFalse(string key) => key is "SiteHygieneLive" or "Destinations" or "DefaultDestinations";
+    private static bool KeepsFalse(string key) => (key.IndexOf('.') is var dot and >= 0 ? key[..dot] : key) is "SiteHygieneLive" or "Destinations" or "DefaultDestinations";
 
     private static bool Is(JsonNode? node, string text) =>
         node is JsonValue v && v.TryGetValue<string>(out var s) && string.Equals(s.Trim(), text, StringComparison.OrdinalIgnoreCase);

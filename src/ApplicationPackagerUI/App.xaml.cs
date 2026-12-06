@@ -40,7 +40,8 @@ public partial class App : Application
         };
 
         // The per-site layout starts before any store is read: migration of the single-site data (copy, verify, keep the old files), then the active site.
-        try { ApplicationPackagerEngine.Services.SiteStartup.Initialize(); }
+        // The copy and the wait for another process that copies run off the UI thread.
+        try { await Task.Run(() => ApplicationPackagerEngine.Services.SiteStartup.Initialize()); }
         catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException or InvalidOperationException)
         {
             // The single-site layout stays in use.

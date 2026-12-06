@@ -9,14 +9,18 @@ namespace ApplicationPackagerEngine.Services;
 /// <param name="Source">Where the choice came from: an environment variable name, active-site.json, "settings" or "none".</param>
 /// <param name="Migration">The migration report of this start, or null when no migration ran.</param>
 /// <param name="Notice">A text for the user about their data, or null. Data messages stay until <see cref="SiteStartup.AcknowledgeNotice"/>.</param>
-public sealed record SiteStartupResult(string? ActiveFolder, string Source, SiteMigrationReport? Migration, string? Notice);
+public sealed record SiteStartupResult(string? ActiveFolder, string Source, SiteMigrationReport? Migration, string? Notice)
+{
+    /// <summary>The ids of the stored messages that <see cref="Notice"/> holds. Pass them to <see cref="SiteStartup.AcknowledgeNotice"/> after the user saw the text.</summary>
+    public IReadOnlyList<string> NoticeIds { get; init; } = [];
+}
 
 /// <summary>
 /// The first step of the app, before any store is read. It runs the migration of the single-site data once
 /// (copy, verify by SHA-256, keep the old files), chooses the active site and makes it the process site.
 /// The order of choice is the contract's: SUITE_CM_SITECODE, APP_PACKAGER_SITE, active-site.json, then the site code of settings.json.
 /// Other apps write migration.json into the same site folders, so a marker alone does not show that APD copied its data:
-/// a site is finished when APD's own stamp exists or a completed marker holds an APD record.
+/// a site is finished when APD's own stamp exists, or when a dry run of the migration finds nothing left to copy.
 /// A failed first migration leaves the single-site layout in use: the old files stay the live files.
 /// </summary>
 public static class SiteStartup
@@ -29,25 +33,31 @@ public static class SiteStartup
 
     private static string? _lastDataRoot;
 
-    public static SiteStartupResult Initialize(string? settingsRoot = null, string? legacyRoot = null, string? dataRoot = null, Func<string, string?>? getEnvironmentVariable = null)
+    /// <summary>How long a start waits for another process that copies data. A caller on the UI thread passes a short time or runs this on another thread.</summary>
+    public static readonly TimeSpan DefaultLockWait = TimeSpan.FromSeconds(60);
+
+    public static SiteStartupResult Initialize(string? settingsRoot = null, string? legacyRoot = null, string? dataRoot = null, Func<string, string?>? getEnvironmentVariable = null, TimeSpan? lockWait = null)
     {
         dataRoot ??= SiteDataPaths.DataRoot;
         var result = InitializeCore(settingsRoot ?? AppDataPaths.Root, legacyRoot ?? AppDataPaths.LegacyRoot, dataRoot,
-            getEnvironmentVariable ?? Environment.GetEnvironmentVariable);
+            getEnvironmentVariable ?? Environment.GetEnvironmentVariable, lockWait ?? DefaultLockWait);
         _lastDataRoot = dataRoot;
         Last = result;
         return result;
     }
 
-    /// <summary>The user saw the notice of the latest start: its data messages are not shown again.</summary>
-    public static void AcknowledgeNotice(string? dataRoot = null)
+    /// <summary>
+    /// The user saw the notice of the latest start: its data messages are not shown again. Pass the ids of the messages that were shown
+    /// (<see cref="SiteStartupResult.NoticeIds"/>); a message that was added while the notice was open stays pending. With no ids, every pending message.
+    /// </summary>
+    public static void AcknowledgeNotice(string? dataRoot = null, IEnumerable<string>? ids = null)
     {
         if ((dataRoot ?? _lastDataRoot) is not { } root) return;
-        try { SiteDataNotices.Acknowledge(root); }
+        try { SiteDataNotices.Acknowledge(root, ids); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
     }
 
-    private static SiteStartupResult InitializeCore(string settingsRoot, string legacyRoot, string dataRoot, Func<string, string?> getEnvironmentVariable)
+    private static SiteStartupResult InitializeCore(string settingsRoot, string legacyRoot, string dataRoot, Func<string, string?> getEnvironmentVariable, TimeSpan lockWait)
     {
         SiteContext.UseDataRoot(dataRoot);
 
@@ -60,16 +70,17 @@ public static class SiteStartup
         // 1. Migration of the single-site data into one site.
         var migration = new Migration();
         if (hasLegacySite)
-            migration = Migrate(settingsRoot, legacyRoot, dataRoot, legacyCode!.ToUpperInvariant(), settings!);
+            migration = Migrate(settingsRoot, legacyRoot, dataRoot, legacyCode!.ToUpperInvariant(), settings!, lockWait);
         if (migration.KeepSingleSite)
         {
             SiteContext.Deactivate();
-            return new SiteStartupResult(null, "none", migration.Report, Notice(dataRoot, migration));
+            return Result(null, "none", dataRoot, migration);
         }
 
         // 2. The active site.
         var active = SiteDataPaths.GetActiveSite(dataRoot, getEnvironmentVariable);
         string? folder = null;
+        var matchedProvider = false;
         var source = "none";
         if (active is not null)
         {
@@ -90,17 +101,19 @@ public static class SiteStartup
         }
         if (folder is null && hasLegacySite)
         {
-            var name = legacyCode!.ToUpperInvariant();
-            if (Directory.Exists(SiteDataPaths.GetSiteFolder(name, dataRoot: dataRoot)))
+            // A code can have more than one folder (AB1, AB1~2): the provider of the settings picks the folder.
+            var (known, ambiguous) = Choose(legacyCode!.ToUpperInvariant(), legacyProvider, dataRoot);
+            if (known is not null)
             {
-                folder = name;
+                folder = known.FolderName;
                 source = "settings";
+                matchedProvider = !ambiguous;
             }
         }
         if (folder is null)
         {
             SiteContext.Deactivate();
-            return new SiteStartupResult(null, "none", migration.Report, Notice(dataRoot, migration));
+            return Result(null, "none", dataRoot, migration);
         }
 
         SiteContext.Activate(folder, dataRoot);
@@ -110,36 +123,49 @@ public static class SiteStartup
             try { SiteCatalog.WriteActiveSite(folder, dataRoot); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
             // The provider of the single site is listed in site.json when the migration wrote it without one.
-            if (!string.IsNullOrWhiteSpace(legacyProvider))
+            if (matchedProvider && !string.IsNullOrWhiteSpace(legacyProvider))
             {
                 try { SiteCatalog.AddProvider(folder, legacyProvider!, dataRoot); }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
             }
         }
-        return new SiteStartupResult(folder, source, migration.Report, Notice(dataRoot, migration));
+        return Result(folder, source, dataRoot, migration);
     }
 
     /// <summary>The outcome of the migration step. Message is a text for this start only.</summary>
     private sealed record Migration(SiteMigrationReport? Report = null, string? Message = null, bool KeepSingleSite = false);
 
-    private sealed record Target(string SiteCode, string? Provider, bool HistoryOnly);
+    /// <summary>The site that receives the data: its code, its folder (AB1 or AB1~2) and the provider that the earlier data names.</summary>
+    private sealed record Target(string SiteCode, string Folder, string? Provider);
 
-    private static string? Notice(string dataRoot, Migration migration)
+    private static SiteStartupResult Result(string? folder, string source, string dataRoot, Migration migration)
     {
         var texts = new List<string>();
+        var ids = new List<string>();
         if (migration.Message is not null) texts.Add(migration.Message);
-        texts.AddRange(SiteDataNotices.Pending(dataRoot));
-        return texts.Count == 0 ? null : string.Join("\n\n", texts);
+        foreach (var (id, text) in SiteDataNotices.Pending(dataRoot))
+        {
+            ids.Add(id);
+            texts.Add(text);
+        }
+        return new SiteStartupResult(folder, source, migration.Report, texts.Count == 0 ? null : string.Join("\n\n", texts)) { NoticeIds = ids };
     }
 
-    private static Migration Migrate(string settingsRoot, string legacyRoot, string dataRoot, string settingsCode, JsonObject settings)
+    private static Migration Migrate(string settingsRoot, string legacyRoot, string dataRoot, string settingsCode, JsonObject settings, TimeSpan lockWait)
     {
-        if (Decide(settingsRoot, legacyRoot, dataRoot, settingsCode, settings) is null) return new Migration();
+        if (Decide(settingsRoot, legacyRoot, dataRoot, settingsCode, settings) is not { } first) return new Migration();
         // Two processes that start at once must not copy at the same time. The second one decides again after the first.
-        using var held = AcquireLock(dataRoot);
-        if (held is null || Decide(settingsRoot, legacyRoot, dataRoot, settingsCode, settings) is not { } target) return new Migration();
+        using var held = AcquireLock(dataRoot, lockWait);
+        if (held is null)
+        {
+            // The other process still copies. A site with no data of the app stays out of use, so the app does not open an empty site.
+            var used = File.Exists(Path.Combine(SiteDataPaths.GetSiteFolder(first.Folder, dataRoot: dataRoot), SiteContext.Areas.Results, SiteHistoryDatabase.FileName));
+            var wait = "Another window or tool is copying the earlier data into the per-site layout. Nothing was changed. Close the other window or tool and start App Packager Desktop again.";
+            return new Migration(null, wait, KeepSingleSite: !used);
+        }
+        if (Decide(settingsRoot, legacyRoot, dataRoot, settingsCode, settings) is not { } target) return new Migration();
 
-        var siteFolder = SiteDataPaths.GetSiteFolder(target.SiteCode, dataRoot: dataRoot);
+        var siteFolder = SiteDataPaths.GetSiteFolder(target.Folder, dataRoot: dataRoot);
         var usedBefore = File.Exists(Path.Combine(siteFolder, SiteContext.Areas.Results, SiteHistoryDatabase.FileName));
         var report = SiteDataMigration.Run(new SiteMigrationOptions
         {
@@ -147,8 +173,8 @@ public static class SiteStartup
             LegacyRoot = legacyRoot,
             DataRoot = dataRoot,
             TargetSite = target.SiteCode,
+            TargetFolder = target.Folder,
             Provider = target.Provider,
-            HistoryOnly = target.HistoryOnly,
         });
 
         if (report.Outcome == "Failed")
@@ -162,36 +188,34 @@ public static class SiteStartup
 
         var copied = report.Items.Any(i => i.Status == SiteMigrationStatus.Copied);
         string? message = null;
-        if (!target.HistoryOnly)
-        {
-            ReportKept(settingsRoot, dataRoot, target.SiteCode, report);
-            if (report.Items.Any(i => i.Retry))
-                message = "Some data was not copied into the per-site layout because a file is in use. Both copies are kept. App Packager Desktop tries again at the next start.";
-        }
+        ReportKept(dataRoot, target, report);
+        if (report.Items.Any(i => i.Retry))
+            message = "Some data was not copied into the per-site layout because a file is in use. Both copies are kept. App Packager Desktop tries again at the next start.";
         if (copied && usedBefore)
         {
             var backup = report.BackupFolder is null ? "" : $" The site files from before this copy are in {report.BackupFolder}.";
-            SiteDataNotices.Add(dataRoot, "restored:" + target.SiteCode,
+            SiteDataNotices.Add(dataRoot, "restored:" + target.Folder,
                 $"App Packager Desktop copied earlier data into ConfigMgr site {target.SiteCode}. This data was not copied before.{backup}");
         }
         if (copied && target.SiteCode != settingsCode)
-            SiteDataNotices.Add(dataRoot, "moved:" + target.SiteCode,
+            SiteDataNotices.Add(dataRoot, "moved:" + target.Folder,
                 $"Your earlier data belongs to ConfigMgr site {target.SiteCode} and was copied to that site. Select {target.SiteCode} in the site list to see it.");
         if (target.Provider is { Length: > 0 } provider && copied)
         {
-            try { SiteCatalog.AddProvider(target.SiteCode, provider, dataRoot); }
+            try { SiteCatalog.AddProvider(target.Folder, provider, dataRoot); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
         }
         return new Migration(report, message);
     }
 
     /// <summary>Writes the list of what differs on both sides, and a message that names the list. A list that did not change is not reported again.</summary>
-    private static void ReportKept(string settingsRoot, string dataRoot, string siteCode, SiteMigrationReport report)
+    private static void ReportKept(string dataRoot, Target target, SiteMigrationReport report)
     {
+        var siteCode = target.SiteCode;
         var kept = report.Items.Where(i => i.Status == SiteMigrationStatus.Conflict || (i.Status == SiteMigrationStatus.Blocked && !i.Retry)).ToList();
         if (kept.Count == 0) return;
         var text = new StringBuilder($"Data that was not copied into ConfigMgr site {siteCode}. Nothing was deleted.\r\n");
-        var identity = new StringBuilder(siteCode);
+        var identity = new StringBuilder(target.Folder);
         foreach (var item in kept)
         {
             var shared = item.Id is "settings" or "app-state";
@@ -204,7 +228,7 @@ public static class SiteStartup
             text.Append("Reason:       ").Append(item.Detail).Append("\r\n");
             identity.Append('|').Append(item.Source).Append('|').Append(item.Destination).Append(shared ? item.Detail : "");
         }
-        var list = Path.Combine(SiteDataPaths.GetSiteFolder(siteCode, dataRoot: dataRoot), KeptListFileName);
+        var list = Path.Combine(SiteDataPaths.GetSiteFolder(target.Folder, dataRoot: dataRoot), KeptListFileName);
         try { File.WriteAllText(list, text.ToString(), new UTF8Encoding(false)); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
         var id = "kept:" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(identity.ToString())));
@@ -215,24 +239,20 @@ public static class SiteStartup
     /// <summary>The site that needs a migration now, or null. Writes only a missing stamp and the message about an unknown site.</summary>
     private static Target? Decide(string settingsRoot, string legacyRoot, string dataRoot, string settingsCode, JsonObject settings)
     {
-        var history = Path.Combine(legacyRoot, SiteHistoryDatabase.FileName);
-        // The single-site data goes to one site only. A site that APD copied into keeps it, whatever settings.json names now:
-        // that code mirrors the last selection.
+        // The single-site data goes to one site folder only. A folder that APD copied into keeps it, whatever settings.json names now:
+        // that code mirrors the last selection. A second folder of the same code (AB1~2) can hold it as well.
         var holders = SiteCatalog.List(dataRoot)
-            .Where(site => site.FolderName == site.SiteCode)
-            .Select(site => (site.SiteCode, Folder: SiteDataPaths.GetSiteFolder(site.FolderName, dataRoot: dataRoot)))
+            .Select(site => (site.SiteCode, site.FolderName, Folder: SiteDataPaths.GetSiteFolder(site.FolderName, dataRoot: dataRoot)))
             .Where(site => File.Exists(Path.Combine(site.Folder, SiteDataMigration.StampFileName)) || SiteDataMigration.HasOwnRecord(site.Folder))
             .ToList();
-        var finished = false;
-        foreach (var holder in holders) finished |= IsFinished(holder.Folder, holder.SiteCode, history);
-        if (finished) return null;
+        foreach (var holder in holders)
+            if (IsFinished(settingsRoot, legacyRoot, dataRoot, holder.SiteCode, holder.FolderName, holder.Folder)) return null;
 
         if (holders.Count > 0)
         {
-            var folder = holders.FirstOrDefault(h => h.SiteCode == settingsCode);
-            var holder = folder.SiteCode is null ? holders[0] : folder;
-            var historyOnly = SiteDataMigration.HasCompletedMarker(holder.Folder);
-            return new Target(holder.SiteCode, SiteLegacyOrigin.ProviderOf(legacyRoot, holder.SiteCode), historyOnly);
+            var chosen = holders.FirstOrDefault(h => h.SiteCode == settingsCode);
+            var holder = chosen.SiteCode is null ? holders[0] : chosen;
+            return new Target(holder.SiteCode, holder.FolderName, SiteLegacyOrigin.ProviderOf(legacyRoot, holder.SiteCode));
         }
 
         var origin = SiteLegacyOrigin.Resolve(settingsRoot, legacyRoot, dataRoot, settingsCode, settings);
@@ -246,26 +266,64 @@ public static class SiteStartup
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
             return null;
         }
-        return new Target(origin.SiteCode, origin.Provider, false);
+        // The site list can hold the code more than once (another provider). The files must show which one; a guess would mix two sites.
+        var (match, ambiguous) = Choose(origin.SiteCode, origin.Provider, dataRoot);
+        if (ambiguous)
+        {
+            try
+            {
+                SiteDataNotices.Add(dataRoot, "needs-answer:" + origin.SiteCode,
+                    $"Your earlier data was not copied into ConfigMgr site {origin.SiteCode}, because the site list holds {origin.SiteCode} for more than one provider and the files do not show which one it belongs to. The earlier files are unchanged in {settingsRoot} and {legacyRoot}.");
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+            return null;
+        }
+        return new Target(origin.SiteCode, match?.FolderName ?? origin.SiteCode, origin.Provider);
     }
 
     /// <summary>
-    /// True when nothing is left to copy into a site that holds APD data. A completed marker without the stamp gets the stamp,
-    /// unless the earlier history.db has no APD record: then another app completed a migration that APD had not finished.
+    /// The folder for a code and a provider, by <see cref="SiteCatalog.Match"/>. Ambiguous is true when the code has more than one folder
+    /// and none of them lists the provider: the files then do not show which environment the data belongs to. A code with one folder takes it.
     /// </summary>
-    private static bool IsFinished(string siteFolder, string siteCode, string earlierHistory)
+    private static (SiteInfo? Folder, bool Ambiguous) Choose(string siteCode, string? provider, string dataRoot)
+    {
+        var match = SiteCatalog.Match(siteCode, provider, dataRoot);
+        var several = match.Kind == SiteMatchKind.NeedsAnswer && SiteCatalog.List(dataRoot).Count(s => s.SiteCode == siteCode) > 1;
+        return (match.Existing, several);
+    }
+
+    /// <summary>
+    /// True when nothing is left to copy into a site folder that holds APD data. The stamp of APD shows it. Without the stamp, a dry run of
+    /// the migration must find nothing to copy and no file in use: a marker that another app completed does not show that APD finished.
+    /// A folder that passes the dry run gets the stamp.
+    /// </summary>
+    private static bool IsFinished(string settingsRoot, string legacyRoot, string dataRoot, string siteCode, string folderName, string siteFolder)
     {
         if (File.Exists(Path.Combine(siteFolder, SiteDataMigration.StampFileName))) return true;
-        if (!SiteDataMigration.HasCompletedMarker(siteFolder)) return false;
-        if (File.Exists(earlierHistory) && !SiteDataMigration.HasHistoryRecord(siteFolder)) return false;
+        var plan = SiteDataMigration.Plan(new SiteMigrationOptions
+        {
+            Root = settingsRoot,
+            LegacyRoot = legacyRoot,
+            DataRoot = dataRoot,
+            TargetSite = siteCode,
+            TargetFolder = folderName,
+            Provider = SiteLegacyOrigin.ProviderOf(legacyRoot, siteCode),
+        });
+        if (plan.Outcome != "DryRun" || plan.Items.Any(i => i.Status is SiteMigrationStatus.Failed || i.Retry)) return false;
+        // A shared settings file that another app wrote after APD merged it holds a record of that app in place of the record of APD.
+        // Keys that the user removed since then are not missing data.
+        var apdRan = SiteDataMigration.HasOwnRecord(siteFolder);
+        if (plan.Items.Any(i => i.Status == SiteMigrationStatus.Planned
+            && !(apdRan && i.Id is "settings" or "app-state" && SiteDataMigration.HasOtherWritersRecord(siteFolder, i.Destination)))) return false;
         try { SiteDataMigration.WriteStamp(siteFolder, siteCode, DateTime.UtcNow); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
         return true;
     }
 
-    private static FileStream? AcquireLock(string dataRoot)
+    /// <summary>Takes the lock of the data root. Waits up to <paramref name="wait"/>; null when another process still holds it.</summary>
+    private static FileStream? AcquireLock(string dataRoot, TimeSpan wait)
     {
-        var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(60);
+        var deadline = DateTime.UtcNow + wait;
         while (true)
         {
             try

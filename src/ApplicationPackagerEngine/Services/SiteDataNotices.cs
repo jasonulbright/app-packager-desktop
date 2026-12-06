@@ -22,18 +22,34 @@ internal static class SiteDataNotices
         Write(dataRoot, node);
     }
 
-    public static IReadOnlyList<string> Pending(string dataRoot) =>
-        ((JsonArray)Read(dataRoot)["pending"]!).Select(p => (string?)p?["text"]).OfType<string>().ToList();
+    /// <summary>The messages that wait to be shown, each with its id.</summary>
+    public static IReadOnlyList<(string Id, string Text)> Pending(string dataRoot) =>
+        ((JsonArray)Read(dataRoot)["pending"]!)
+            .Select(p => ((string?)p?["id"], (string?)p?["text"]))
+            .Where(p => p.Item1 is not null && p.Item2 is not null)
+            .Select(p => (p.Item1!, p.Item2!))
+            .ToList();
 
-    public static void Acknowledge(string dataRoot)
+    /// <summary>Marks messages as shown. With no ids, every pending message; with ids, only those, so a message added meanwhile stays pending.</summary>
+    public static void Acknowledge(string dataRoot, IEnumerable<string>? ids = null)
     {
         var node = Read(dataRoot);
         var pending = (JsonArray)node["pending"]!;
         if (pending.Count == 0) return;
+        var only = ids?.ToHashSet(StringComparer.Ordinal);
         var shown = (JsonArray)node["shown"]!;
-        foreach (var entry in pending)
-            if ((string?)entry?["id"] is { } id) shown.Add(id);
-        node["pending"] = new JsonArray();
+        var left = new JsonArray();
+        foreach (var entry in pending.ToList())
+        {
+            var id = (string?)entry?["id"];
+            if (only is not null && (id is null || !only.Contains(id)))
+            {
+                left.Add(entry!.DeepClone());
+                continue;
+            }
+            if (id is not null && !shown.Any(s => (string?)s == id)) shown.Add(id);
+        }
+        node["pending"] = left;
         Write(dataRoot, node);
     }
 

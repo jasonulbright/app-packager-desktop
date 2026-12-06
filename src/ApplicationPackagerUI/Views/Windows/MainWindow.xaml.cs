@@ -251,7 +251,7 @@ public partial class MainWindow : IDialogHostWindow
     /// The message of the start about the user's data, such as where a copy is. It stays until the user closes it, because it
     /// names files; after that it is not shown again.
     /// </summary>
-    public async Task ShowDataNoticeAsync(string message)
+    public async Task ShowDataNoticeAsync(string message, IReadOnlyList<string>? shownIds = null)
     {
         var dialog = new ContentDialog
         {
@@ -262,7 +262,8 @@ public partial class MainWindow : IDialogHostWindow
             DialogHostEx = DialogHost,
         };
         await dialog.ShowAsync(CancellationToken.None);
-        SiteStartup.AcknowledgeNotice();
+        // Only the messages that the dialog showed are done; one that was added while it was open is shown at the next start.
+        SiteStartup.AcknowledgeNotice(ids: shownIds ?? []);
     }
 
     private void ShowSiteMessage(string message, ControlAppearance appearance) =>
@@ -326,10 +327,15 @@ public partial class MainWindow : IDialogHostWindow
         async void StartUpdateCheck(object? sender, EventArgs args)
         {
             ContentRendered -= StartUpdateCheck;
-            // The message about the user's data comes first: a second dialog would replace it.
-            if (SiteStartup.Last?.Notice is { } startupNotice) await ShowDataNoticeAsync(startupNotice);
+            // The update check and the icon pack start first. The message about the user's data stays open until the user closes it,
+            // and a failure to show it must not stop them.
             if (_serviceProvider.GetService<UpdateCoordinator>() is { } updates) _ = updates.RunStartupCheckAsync(this);
             _ = Services.IconPackStartup.RunAsync();
+            if (SiteStartup.Last is { Notice: { } startupNotice } started)
+            {
+                try { await ShowDataNoticeAsync(startupNotice, started.NoticeIds); }
+                catch (Exception ex) when (ex is InvalidOperationException or System.IO.IOException or UnauthorizedAccessException) { }
+            }
         }
         ContentRendered += StartUpdateCheck;
 
