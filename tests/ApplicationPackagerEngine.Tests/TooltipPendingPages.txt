@@ -17,7 +17,6 @@ Views/Pages/PackagesPage.xaml.cs
 Views/Pages/PivotsResultsPanel.xaml
 Views/Pages/PivotsScriptsPage.xaml
 Views/Pages/PivotsScriptsPage.xaml.cs
-Views/Pages/SiteHygienePage.xaml
 Views/Styles/AddFlow.xaml
 Views/Windows/CatalogDeployWindow.xaml
 Views/Windows/ChangePlanWindow.xaml

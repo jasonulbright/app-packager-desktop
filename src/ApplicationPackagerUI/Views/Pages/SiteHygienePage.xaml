@@ -225,7 +225,7 @@
                 <ui:Button Content="Export HTML" Icon="{ui:SymbolIcon Globe24}" Command="{Binding ExportHtmlCommand}" Style="{StaticResource ToolButton}"
                            ToolTip="Saves the rows the filters of the active tab show as an HTML file." AutomationProperties.AutomationId="btnHygieneHtml" />
                 <ui:Button Content="Open folder" Icon="{ui:SymbolIcon FolderOpen24}" Command="{Binding OpenReportsFolderCommand}" Style="{StaticResource ToolButton}"
-                           ToolTip="Opens the report folder." AutomationProperties.AutomationId="btnHygieneFolder" />
+                           ToolTip="Opens the folder that holds the Site Hygiene reports in File Explorer." AutomationProperties.AutomationId="btnHygieneFolder" />
             </WrapPanel>
             <DockPanel>
                 <ui:ProgressRing DockPanel.Dock="Left" IsIndeterminate="True" Width="16" Height="16" Margin="0,0,8,0"
@@ -245,7 +245,7 @@
         </StackPanel>
 
         <TabControl Grid.Row="3" SelectedIndex="{Binding SelectedTabIndex}" AutomationProperties.AutomationId="tabHygiene">
-            <TabItem Header="Findings" AutomationProperties.AutomationId="tabHygieneFindings">
+            <TabItem ToolTip="Lists the findings of the last scan. Select one to see its detail and the fix." Header="Findings" AutomationProperties.AutomationId="tabHygieneFindings">
                 <ScrollViewer x:Name="scrollFindingsTab" Margin="0,12,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                               AutomationProperties.AutomationId="scrollFindingsTab">
                     <!-- The view sets MinHeight to the rows above and below the grid and the grid at its MinHeight; below it the tab scrolls instead of cutting the detail. -->
@@ -316,7 +316,7 @@
                                                ToolTip="Copies the PowerShell text of the fix. The page runs the typed fix, not this text." AutomationProperties.Name="Copy the PowerShell text of the fix"
                                                AutomationProperties.AutomationId="btnCopyFixText" />
                                     <!-- The view sets MaxHeight to the whole lines that fit without a scroll of the tab, from MinFixLines to FixLines. -->
-                                    <TextBox x:Name="txtFixText" Text="{Binding DetailFixText, Mode=OneWay}" Style="{StaticResource DetailBox}" FontFamily="Cascadia Mono, Consolas, Courier New" FontSize="12"
+                                    <TextBox ToolTip="Shows the PowerShell text of the fix for the selected finding. You cannot edit it here." x:Name="txtFixText" Text="{Binding DetailFixText, Mode=OneWay}" Style="{StaticResource DetailBox}" FontFamily="Cascadia Mono, Consolas, Courier New" FontSize="12"
                                              AutomationProperties.Name="PowerShell text of the fix, read only" AutomationProperties.AutomationId="txtFixText" />
                                 </DockPanel>
                             </StackPanel>
@@ -327,7 +327,7 @@
                 </ScrollViewer>
             </TabItem>
 
-            <TabItem Header="Relationships" AutomationProperties.AutomationId="tabHygieneRelations">
+            <TabItem ToolTip="Reads how applications, deployment types, deployments and other objects of the site relate to each other." Header="Relationships" AutomationProperties.AutomationId="tabHygieneRelations">
                 <ScrollViewer x:Name="scrollRelationsTab" Margin="0,12,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                               AutomationProperties.AutomationId="scrollRelationsTab">
                     <Grid x:Name="gridRelationsTab" Height="{Binding ViewportHeight, ElementName=scrollRelationsTab}">
@@ -338,12 +338,12 @@
                         <WrapPanel Grid.Row="0" x:Name="pnlRelationsActions" Margin="0,0,0,4">
                             <ui:Button Content="Read relationships" Icon="{ui:SymbolIcon BranchFork24}" Command="{Binding LoadRelationsCommand}" Style="{StaticResource ToolButton}"
                                        ToolTip="Reads every supersedence and dependency relationship of the applications." AutomationProperties.AutomationId="btnReadRelations" />
-                            <ui:Button Content="Cancel" Icon="{ui:SymbolIcon Dismiss24}" Command="{Binding CancelRelationsCommand}" Style="{StaticResource ToolButton}"
+                            <ui:Button ToolTip="Stops the read of the relationships that is running now." Content="Cancel" Icon="{ui:SymbolIcon Dismiss24}" Command="{Binding CancelRelationsCommand}" Style="{StaticResource ToolButton}"
                                        AutomationProperties.Name="Cancel the read of the relationships" AutomationProperties.AutomationId="btnCancelRelations" />
                             <TextBlock Text="{Binding RelationsSummary}" Style="{StaticResource Note}" VerticalAlignment="Center" Margin="0,0,0,8" AutomationProperties.AutomationId="txtRelationsSummary" />
                         </WrapPanel>
                         <TabControl Grid.Row="1" SelectedIndex="{Binding RelationsTabIndex}" AutomationProperties.AutomationId="tabRelations">
-                            <TabItem Header="Inventory" AutomationProperties.AutomationId="tabRelationsInventory">
+                            <TabItem ToolTip="Lists the applications of the site with their relations and health. Filter the list by text." Header="Inventory" AutomationProperties.AutomationId="tabRelationsInventory">
                                 <Grid Margin="0,8,0,0">
                                     <Grid.RowDefinitions>
                                         <RowDefinition Height="Auto" />
@@ -367,7 +367,7 @@
                                     </DataGrid>
                                 </Grid>
                             </TabItem>
-                            <TabItem Header="Tree" AutomationProperties.AutomationId="tabRelationsTree">
+                            <TabItem ToolTip="Shows the relationships of the selected application as a tree." Header="Tree" AutomationProperties.AutomationId="tabRelationsTree">
                                 <TreeView x:Name="treeRelations" Margin="0,8,0,0" ItemsSource="{Binding TreeRoots}" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
                                           ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.AutomationId="treeRelations" AutomationProperties.Name="Relationship chains">
                                     <TreeView.ItemContainerStyle>
@@ -389,7 +389,7 @@
                 </ScrollViewer>
             </TabItem>
 
-            <TabItem Header="Live" AutomationProperties.AutomationId="tabHygieneLive">
+            <TabItem ToolTip="Reads live views from the SMS Provider and the site database. The live views change nothing on the site." Header="Live" AutomationProperties.AutomationId="tabHygieneLive">
                 <ScrollViewer x:Name="scrollLiveTab" Margin="0,12,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                               AutomationProperties.AutomationId="scrollLiveTab">
                     <!-- The view sets MinHeight to the rows above the view and the view at its MinHeight; below it the tab scrolls instead of cutting the view. -->
@@ -500,7 +500,7 @@
                     </Grid>
                 </ScrollViewer>
             </TabItem>
-            <TabItem Header="Summary" AutomationProperties.AutomationId="tabHygieneSummary">
+            <TabItem ToolTip="Counts the findings by category and severity: error, warning and information." Header="Summary" AutomationProperties.AutomationId="tabHygieneSummary">
                 <ScrollViewer x:Name="scrollSummaryTab" Margin="0,12,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                               AutomationProperties.AutomationId="scrollSummaryTab">
                     <Grid Height="{Binding ViewportHeight, ElementName=scrollSummaryTab}" MinHeight="420">
@@ -539,7 +539,7 @@
                 </ScrollViewer>
             </TabItem>
 
-            <TabItem Header="History" AutomationProperties.AutomationId="tabHygieneHistory">
+            <TabItem ToolTip="Lists the audit records of the fixes made from this page, newest first. Select a record to see its detail." Header="History" AutomationProperties.AutomationId="tabHygieneHistory">
                 <ScrollViewer x:Name="scrollHistoryTab" Margin="0,12,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                               AutomationProperties.AutomationId="scrollHygieneHistoryTab">
                     <!-- The view sets MinHeight to the intro, the filter row, the detail box and the grid at its MinHeight; below it the tab scrolls instead of cutting the detail box. -->
@@ -576,14 +576,14 @@
                         </DataGrid>
                         <Border Grid.Row="3" x:Name="pnlHygieneHistoryDetail" Style="{StaticResource Card}" Margin="0,8,0,0" Padding="12,8" KeyboardNavigation.TabNavigation="Local" KeyboardNavigation.TabIndex="2"
                                 Visibility="{Binding HasHistoryDetails, Converter={StaticResource BoolToVisibility}}" AutomationProperties.AutomationId="pnlHygieneHistoryDetail">
-                            <TextBox Text="{Binding HistoryDetails, Mode=OneWay}" Style="{StaticResource DetailBox}" MaxLines="{x:Static pages:HygieneHistoryRow.DetailLines}"
+                            <TextBox ToolTip="Shows the detail of the selected audit record. You cannot edit it here." Text="{Binding HistoryDetails, Mode=OneWay}" Style="{StaticResource DetailBox}" MaxLines="{x:Static pages:HygieneHistoryRow.DetailLines}"
                                      AutomationProperties.Name="The selected audit record, read only" AutomationProperties.AutomationId="txtHygieneHistoryDetail" />
                         </Border>
                     </Grid>
                 </ScrollViewer>
             </TabItem>
 
-            <TabItem Header="Options" AutomationProperties.AutomationId="tabHygieneOptions">
+            <TabItem ToolTip="Sets the scan areas, the pause between SMS Provider calls, the content source probe and the live views." Header="Options" AutomationProperties.AutomationId="tabHygieneOptions">
                 <ScrollViewer x:Name="scrollOptionsTab" Margin="0,12,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                               AutomationProperties.AutomationId="scrollOptionsTab">
                     <StackPanel>
@@ -614,14 +614,14 @@
 
                         <TextBlock Text="Pause between provider calls" Style="{StaticResource CardTitle}" Margin="0,16,0,8" />
                         <WrapPanel>
-                            <ComboBox ToolTip="Select how long the scan waits between calls to the SMS Provider. A longer pause lowers the load on a busy provider and lengthens the scan." ItemsSource="{Binding Pauses}" SelectedItem="{Binding PauseMilliseconds}" ItemStringFormat="{}{0} ms" MinWidth="130" Margin="0,0,8,8"
+                            <ComboBox ToolTip="Select how long the scan waits between calls to the SMS Provider. A longer pause lowers the load but lengthens the scan." ItemsSource="{Binding Pauses}" SelectedItem="{Binding PauseMilliseconds}" ItemStringFormat="{}{0} ms" MinWidth="130" Margin="0,0,8,8"
                                       AutomationProperties.Name="Pause between provider calls in milliseconds" AutomationProperties.AutomationId="cboPause" />
                             <TextBlock Text="A pause lowers the load on a busy SMS Provider. Each pause adds to the scan time, once per provider call." Style="{StaticResource Note}"
                                        VerticalAlignment="Center" Margin="0,0,0,8" MaxWidth="560" />
                         </WrapPanel>
 
                         <TextBlock Text="Content source probe" Style="{StaticResource CardTitle}" Margin="0,16,0,8" />
-                        <CheckBox ToolTip="When selected, the scan connects to the file servers of the content source paths, for a limited number of paths and with a time limit. Off by default." IsChecked="{Binding ProbeContentSources}" Margin="0,0,0,8" AutomationProperties.Name="Probe the content source paths of the deployment types"
+                        <CheckBox ToolTip="Connects to the file servers of the content source paths, for a limited number of paths and time. Off by default." IsChecked="{Binding ProbeContentSources}" Margin="0,0,0,8" AutomationProperties.Name="Probe the content source paths of the deployment types"
                                   AutomationProperties.AutomationId="chkProbeSources">
                             <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                                        Text="Probe the content source paths of the deployment types. The scan then connects to the file servers of the paths, for a limited number of paths and with a time limit. Off by default." />
