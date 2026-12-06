@@ -111,7 +111,7 @@
                                             AutomationProperties.Name="Save Definition" AutomationProperties.AutomationId="btnAddWebSave">
                                 <ui:SplitButton.Flyout>
                                     <ContextMenu>
-                                        <MenuItem Header="Save and open in Workbench" Click="SaveAndOpenWorkbench_Click"
+                                        <MenuItem ToolTip="Saves the definition and opens it in the Workbench for further editing." Header="Save and open in Workbench" Click="SaveAndOpenWorkbench_Click"
                                                   AutomationProperties.AutomationId="mnuAddWebSaveAndOpen" />
                                     </ContextMenu>
                                 </ui:SplitButton.Flyout>
@@ -217,7 +217,7 @@
                                     <Button DockPanel.Dock="Right" Style="{StaticResource Mk.Button}" mk:Mk.Icon="play" Content="Test Scrape" Command="{Binding TestScrapeCommand}"
                                             Margin="8,0,0,0" ToolTip="Runs the scraper and shows the version it reads."
                                             AutomationProperties.AutomationId="btnAddWebTestScrape" />
-                                    <TextBox Text="{Binding TestVersionResult, Mode=OneWay}" IsReadOnly="True" Height="34"
+                                    <TextBox ToolTip="Shows the version that Test Scrape read from the web page. You cannot edit it." Text="{Binding TestVersionResult, Mode=OneWay}" IsReadOnly="True" Height="34"
                                              mk:Mk.Placeholder="Select Test Scrape to read the version"
                                              AutomationProperties.Name="Scrape result" AutomationProperties.AutomationId="txtAddWebScrapeResult" />
                                 </DockPanel>
@@ -359,7 +359,7 @@
                                         AutomationProperties.AutomationId="pnlAddWebDetectionWarning">
                                     <TextBlock Text="{Binding DetectionWarning}" Style="{StaticResource Mk.Body}" TextWrapping="Wrap" AutomationProperties.AutomationId="txtAddWebDetectionWarning" />
                                 </Border>
-                                <TextBox Text="{Binding ReviewSummary, Mode=OneWay}" Style="{StaticResource WD.TextArea}" IsReadOnly="True" AcceptsReturn="True"
+                                <TextBox ToolTip="Shows a summary of the definition before you save it. You cannot edit it here." Text="{Binding ReviewSummary, Mode=OneWay}" Style="{StaticResource WD.TextArea}" IsReadOnly="True" AcceptsReturn="True"
                                          FontFamily="Cascadia Code,Consolas,Courier New" MinHeight="300" Margin="0,18,0,0"
                                          AutomationProperties.Name="Review" AutomationProperties.AutomationId="txtAddWebReview" />
                             </StackPanel>
