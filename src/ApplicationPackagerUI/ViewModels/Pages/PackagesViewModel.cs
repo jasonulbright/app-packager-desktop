@@ -957,8 +957,11 @@ public partial class PackagesViewModel : ObservableObject
         var site = _settingsService is { } settings ? SiteKeyOf(settings.Load()) : null;
         // The same site: the running test answers. Another site (the host changed during the test): the answer of the old test is dropped
         // when it returns (it reads the site again), so the new site is tested now.
-        if (_connectionTestRunning && _connectionTestSite == site && _connectionTestTask is { } running)
+        if (_connectionTestRunning && _connectionTestSite == site && _connectionTestTask is { } running
+            && (background || !running.IsCompleted))
         {
+            // An operator whose request meets a test that has ended already (its clean-up has not run yet) starts a test of its own below: nothing
+            // would reset a Testing state that this branch wrote.
             if (!background && _connectionTestBackground)
             {
                 // The operator asked while a test that nobody asked for runs: that test now answers the operator, with the Testing state and a notice.

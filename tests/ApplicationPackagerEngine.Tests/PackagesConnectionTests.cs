@@ -303,4 +303,68 @@ public sealed class PackagesConnectionTests : IDisposable
             Assert.DoesNotContain("Hunter2", p.State.ConfigMgrFailure);
         }
     }
+
+    // Review 3, D3: an operator whose request meets a test that has ended already starts a test of its own; it does not leave "Testing..." behind.
+
+    [Fact]
+    public void ARequestOfTheOperatorThatMeetsAnEndedTestDoesNotLeaveTheTestingStateBehind()
+    {
+        StaTestHelper.Run(() => Run().GetAwaiter().GetResult());
+        async Task Run()
+        {
+            using var scope = SiteContext.Scope(null, _root);
+            var p = Create();
+            var key = typeof(PackagesViewModel).GetMethod("SiteKeyOf", BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null, [p.Settings.Load()]);
+            PublishRunKit.Set(p.ViewModel, "_connectionTestRunning", true);
+            PublishRunKit.Set(p.ViewModel, "_connectionTestSite", key);
+            PublishRunKit.Set(p.ViewModel, "_connectionTestBackground", true);
+            PublishRunKit.Set(p.ViewModel, "_connectionTestTask", Task.CompletedTask);
+
+            await p.ViewModel.TestConnectionFromStripAsync(background: false);
+
+            Assert.NotEqual("Testing...", p.ViewModel.MecmConnectionStatus);
+            Assert.Equal(ConfigMgrConnectionState.Connected, p.State.ConfigMgr);
+            Assert.Single(p.Site.Providers);
+        }
+    }
+
+    // Review 3, D10: a press, the real reconnector and the page together. A press during a background test makes the page show Testing,
+    // write the log line and show the notice, with one query of the site.
+
+    [Fact]
+    public void APressDuringABackgroundTestShowsTestingOnThePageWithOneQuery()
+    {
+        StaTestHelper.Run(() => Run().GetAwaiter().GetResult());
+        async Task Run()
+        {
+            using var scope = SiteContext.Scope(null, _root);
+            var p = Create();
+            var gate = new TaskCompletionSource<MecmQueryResult>();
+            p.Site.Answer = () => gate.Task;
+            p.State.SetConfigMgrConnection(ConfigMgrConnectionState.Failed, "The site did not answer.");
+            using var reconnector = new ConfigMgrReconnector(p.State, p.ViewModel.TestConnectionFromStripAsync);
+            var strip = new ContextStripViewModel(p.State, reconnector);
+            var said = new List<string>();
+            strip.Announced += said.Add;
+
+            var background = reconnector.Nudge()!;
+            Assert.Single(p.Site.Providers);
+            Assert.DoesNotContain("Testing...", p.ViewModel.LogText);
+            var press = ((CommunityToolkit.Mvvm.Input.IAsyncRelayCommand)strip.Systems[0].TestCommand!).ExecuteAsync(null);
+
+            Assert.Equal(ConfigMgrConnectionState.Testing, p.State.ConfigMgr);
+            Assert.Contains("ConfigMgr: Testing connection to site P01", p.ViewModel.LogText);
+            Assert.Single(p.Site.Providers);
+
+            gate.SetResult(MecmQueryResult.Failure("ERROR:SITE_DRIVE_FAILED"));
+            await background;
+            await press;
+
+            Assert.Equal(ConfigMgrConnectionState.Failed, p.State.ConfigMgr);
+            Assert.Contains("ConfigMgr: Connection failed", p.ViewModel.LogText);
+            Assert.Single(p.Snackbar.Shown);
+            Assert.Single(p.Site.Providers);
+            Assert.Single(said);
+        }
+    }
 }

@@ -29,6 +29,8 @@ public sealed class ConfigMgrReconnectTests
         public int MaxRunning;
         public List<ConfigMgrConnectionState> Outcomes = [];
         public Func<Task>? Body;
+        public Action? Enter;
+        public List<bool> Asked = [];
 
         public Harness(ConfigMgrConnectionState first = ConfigMgrConnectionState.Failed, TimeSpan? timeout = null, Func<TimeSpan, CancellationToken, Task>? delay = null)
         {
@@ -39,9 +41,20 @@ public sealed class ConfigMgrReconnectTests
 
         private async Task RunAsync(bool background)
         {
+            // Every call of the service is noted. A call while a test runs is answered as the page answers it: it takes the running test over and
+            // asks the site nothing.
+            Asked.Add(background);
+            if (Running > 0 && Reconnector.IsTesting)
+            {
+                if (Body is not null) await Body();
+                return;
+            }
             Runs++;
             Background.Add(background);
             MaxRunning = Math.Max(MaxRunning, ++Running);
+            var enter = Enter;
+            Enter = null;
+            enter?.Invoke();
             try
             {
                 State.SetConfigMgrConnection(ConfigMgrConnectionState.Testing);
@@ -532,6 +545,8 @@ public sealed class ConfigMgrReconnectTests
         Assert.Equal(ConfigMgrConnectionState.Failed, h.State.ConfigMgr);
         Assert.Contains("did not finish", h.State.ConfigMgrFailure);
         h.Body = null;
+        // The page ends its own hung test by its limit; the model of the page forgets it.
+        h.Running = 0;
         h.Reconnector.TestNowAsync().GetAwaiter().GetResult();
         Assert.Equal(2, h.Runs);
     }
@@ -599,14 +614,15 @@ public sealed class ConfigMgrReconnectTests
         var background = h.Reconnector.Nudge()!;
         var press = ((CommunityToolkit.Mvvm.Input.IAsyncRelayCommand)vm.Systems[0].TestCommand!).ExecuteAsync(null);
         Assert.Empty(said);
-        Assert.Equal(1, h.Runs);
+        Assert.Equal([true, false], h.Asked);
 
         gate.SetResult();
         background.GetAwaiter().GetResult();
         press.GetAwaiter().GetResult();
 
         Assert.Equal(["ConfigMgr connected."], said);
-        Assert.Equal(1, h.Runs);
+        // Review 3, D1: the press asks the page too (false), so the page takes the test over; the page answers it without a second query.
+        Assert.Equal([true, false], h.Asked);
     }
 
     [Fact]
@@ -651,6 +667,78 @@ public sealed class ConfigMgrReconnectTests
         Assert.DoesNotContain("last check", tip, StringComparison.OrdinalIgnoreCase);
     }
 
+    // Review 3, D1: a press during a background test asks the page, so the page shows Testing, the notice and the log line.
+
+    [Fact]
+    public void APressDuringABackgroundTestAsksThePageForAnOperatorTest()
+    {
+        var h = new Harness();
+        var gate = new TaskCompletionSource();
+        h.Body = () => gate.Task;
+
+        var background = h.Reconnector.Nudge()!;
+        var press = h.Reconnector.TestNowAsync();
+
+        Assert.Equal([true, false], h.Asked);
+        gate.SetResult();
+        background.GetAwaiter().GetResult();
+        Assert.True(press.GetAwaiter().GetResult());
+    }
+
+    // Review 3, D2: a press at the moment a test starts, before its task is stored, joins that test.
+
+    [Fact]
+    public void APressAtTheStartOfATestJoinsThatTest()
+    {
+        var h = new Harness();
+        Task<bool>? press = null;
+        h.Enter = () => press = h.Reconnector.TestNowAsync();
+
+        h.Reconnector.Nudge()!.GetAwaiter().GetResult();
+
+        Assert.NotNull(press);
+        Assert.True(press!.GetAwaiter().GetResult(), "The press saw no running test, or an old one.");
+    }
+
+    [Fact]
+    public void APressAfterATestStartsANewTestAndNotTheOldOne()
+    {
+        var h = new Harness();
+        h.Reconnector.Nudge()!.GetAwaiter().GetResult();
+        Assert.Equal(1, h.Runs);
+
+        Assert.True(h.Reconnector.TestNowAsync().GetAwaiter().GetResult());
+
+        Assert.Equal(2, h.Runs);
+        Assert.Equal([true, false], h.Background);
+    }
+
+    // Review 3, D4: the return of the network is not held back by the backoff of the failures.
+
+    [Fact]
+    public void ANetworkChangeTestsAfterTheMinimumGapAlsoAfterManyFailures()
+    {
+        var h = new Harness();
+        h.Outcomes = [ConfigMgrConnectionState.Failed];
+        for (var i = 0; i < 5; i++)
+        {
+            h.Now = h.Reconnector.NextAttempt!.Value;
+            h.Reconnector.Tick()!.GetAwaiter().GetResult();
+        }
+        Assert.Equal(TimeSpan.FromMinutes(10), ConfigMgrReconnector.DelayAfter(5));
+        var runs = h.Runs;
+
+        h.Advance(TimeSpan.FromSeconds(29));
+        Assert.Null(h.Reconnector.NudgeAfterNetworkChange());
+        h.Advance(TimeSpan.FromSeconds(2));
+        // The window activation keeps the backoff; the network does not.
+        Assert.Null(h.Reconnector.Nudge());
+        var task = h.Reconnector.NudgeAfterNetworkChange();
+        Assert.NotNull(task);
+        task!.GetAwaiter().GetResult();
+        Assert.Equal(runs + 1, h.Runs);
+    }
+
     // Finding 6: the masking.
 
     [Theory]
@@ -671,11 +759,19 @@ public sealed class ConfigMgrReconnectTests
     [InlineData("AccessToken=Hunter2", "Hunter2")]
     [InlineData("DbPassword=Hunter2;x=1", "Hunter2")]
     [InlineData("Authorization: Basic dXNlcjpwYXNz", "dXNlcjpwYXNz")]
-    [InlineData("Authorization: Bearer abcdefgh", "abcdefgh")]
+    [InlineData("Authorization: Bearer abcd1234", "abcd1234")]
     [InlineData("password: letmein and more text", "letmein")]
     [InlineData("API key: abc 123", "abc")]
     [InlineData("API key: abc 123", "123")]
     [InlineData("client_secret=Hunter2&grant=x", "Hunter2")]
+    // Review 3, D8: the colon form hides the whole clause, and a port that an at-sign follows is an account.
+    [InlineData("password: correct horse battery staple", "horse")]
+    [InlineData("password: correct horse battery staple", "staple")]
+    [InlineData("logon failed, password: correct horse battery staple; retry", "battery")]
+    [InlineData("https://svc:1234/abc@cm01/x", "1234")]
+    [InlineData("https://svc:1234/abc@cm01/x", "svc")]
+    [InlineData("Authorization: Bearer eyJhbGci.eyJzdWIi.sig12", "eyJhbGci")]
+    [InlineData("Authorization: Basic QWxhZGRpbjpvcGVu", "QWxhZGRpbjpvcGVu")]
     public void TheMaskHidesEveryFormOfACredential(string text, string secret)
     {
         Assert.DoesNotContain(secret, SiteQueryFailure.Mask(text));
@@ -689,7 +785,14 @@ public sealed class ConfigMgrReconnectTests
     // Review 2, N5: the colon form in a sentence, a port and a path with an at-sign, and a word that is not a header value.
     [InlineData("The token: expired.")]
     [InlineData("The secret: missing")]
-    [InlineData("http://cm01:80/foo@bar")]
+    [InlineData("http://cm01:80/foo")]
+    [InlineData("http://cm01:80/ and more")]
+    // Review 3, D8: plain words after Basic and Bearer, and a sentence after the colon.
+    [InlineData("Basic Authentication failed")]
+    [InlineData("Bearer authentication required")]
+    [InlineData("Invalid token: signature mismatch")]
+    [InlineData("Invalid password: policy requires 8 characters")]
+    [InlineData("The password: was reset")]
     [InlineData("Basic settings are missing")]
     [InlineData("passwords=none")]
     [InlineData("Server=cm01;Database=CM_MCM;Integrated Security=SSPI")]

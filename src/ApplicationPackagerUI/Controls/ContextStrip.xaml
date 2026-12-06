@@ -109,7 +109,8 @@
                 <mk:Ico Glyph="server" Foreground="{DynamicResource MkTextBrush}" />
                 <TextBlock x:Name="txtStripSite" RenderTransform="{DynamicResource StripText}" Text="{Binding SiteText}" FontSize="13" FontWeight="Bold" Margin="8,1,0,0" VerticalAlignment="Center"
                            Foreground="{DynamicResource MkTextBrush}" AutomationProperties.AutomationId="txtStripSite" />
-                <TextBlock x:Name="txtStripHost" RenderTransform="{DynamicResource StripText}" Text="{Binding HostText}" FontSize="13" Margin="8,1,0,0" VerticalAlignment="Center" MaxWidth="200" TextTrimming="CharacterEllipsis"
+                <TextBlock x:Name="txtStripHost" RenderTransform="{DynamicResource StripText}" Text="{Binding HostText}" FontSize="13" Margin="8,1,0,0" VerticalAlignment="Center" MaxWidth="360" TextTrimming="CharacterEllipsis"
+                           ToolTip="{Binding HostText}" ToolTipService.ShowOnDisabled="True"
                            Foreground="{DynamicResource MkMutedBrush}" AutomationProperties.AutomationId="txtStripHost" />
             </StackPanel>
             <!-- The 6 px right margin of the site, the gap of 18 and the divider's own margin of 4. -->

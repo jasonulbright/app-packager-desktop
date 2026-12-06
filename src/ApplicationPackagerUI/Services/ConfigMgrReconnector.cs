@@ -123,7 +123,18 @@ public sealed class ConfigMgrReconnector : IDisposable
     {
         Task? joined;
         lock (_gate) joined = !_disposed && _running ? _current : null;
-        var task = joined ?? StartTest(background: false, byTimer: false);
+        if (joined is not null)
+        {
+            // A test that nobody asked for runs. The page takes it over: it shows Testing, writes the log line and the notice, and waits for the
+            // running test without a second query.
+            Task takeover;
+            try { takeover = _runTest(false); }
+            catch (Exception ex) { takeover = Task.FromException(ex); }
+            try { await Task.WhenAll(joined, takeover).ConfigureAwait(false); }
+            catch (Exception) { /* A failed test is in the state; the press has no more to say. */ }
+            return true;
+        }
+        var task = StartTest(background: false, byTimer: false);
         if (task is null) return false;
         await task.ConfigureAwait(false);
         return true;
@@ -145,14 +156,21 @@ public sealed class ConfigMgrReconnector : IDisposable
     /// </summary>
     public Task? Nudge() => StartTest(background: true, byTimer: false);
 
-    private Task? StartTest(bool background, bool byTimer)
+    /// <summary>
+    /// The network came back. The wait here is the <see cref="MinimumGap"/> only: a network that returns after an outage is news that the failures
+    /// so far did not know, so the backoff of the timer does not hold it back.
+    /// </summary>
+    public Task? NudgeAfterNetworkChange() => StartTest(background: true, byTimer: false, gap: MinimumGap);
+
+    private Task? StartTest(bool background, bool byTimer, TimeSpan? gap = null)
     {
+        var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         lock (_gate)
         {
             if (_disposed || _running) return null;
             var now = _clock();
             // A nudge waits as long as the backoff of the failures so far says; the timer has its own due time.
-            if (background && !byTimer && _lastStart is { } last && now - last < DelayAfter(_failures)) return null;
+            if (background && !byTimer && _lastStart is { } last && now - last < (gap ?? DelayAfter(_failures))) return null;
             if (background && byTimer && _lastStart is { } started && now - started < TimerGap) return null;
             // A test of the Packages page, or of the checklist, runs: its result comes by the state, and a second one would double the query.
             if (_state.ConfigMgr == ConfigMgrConnectionState.Testing) return null;
@@ -160,15 +178,15 @@ public sealed class ConfigMgrReconnector : IDisposable
             // The operator can test only a system that is in use and configured; the strip shows no button for the others.
             if (current is SystemState.Off or SystemState.NotConfigured) return null;
             if (background && !_state.ConfigMgrRetestable) return null;
+            // The running flag and the running test change in one step: a press between them would see no test, or the last one.
             _running = true;
             _lastStart = now;
+            _current = done.Task;
         }
-        var task = RunAsync(background, byTimer);
-        lock (_gate) _current = task;
-        return task;
+        return RunAsync(background, byTimer, done);
     }
 
-    private async Task RunAsync(bool background, bool byTimer)
+    private async Task RunAsync(bool background, bool byTimer, TaskCompletionSource done)
     {
         try
         {
@@ -196,9 +214,14 @@ public sealed class ConfigMgrReconnector : IDisposable
         }
         finally
         {
-            lock (_gate) _running = false;
+            lock (_gate)
+            {
+                _running = false;
+                _current = null;
+            }
         }
-        Finished(byTimer);
+        try { Finished(byTimer); }
+        finally { done.TrySetResult(); }
     }
 
     private void Finished(bool byTimer)
@@ -243,7 +266,7 @@ public sealed class ConfigMgrReconnector : IDisposable
 
     private void OnNetworkAvailabilityChanged(object? sender, NetworkAvailabilityEventArgs e)
     {
-        if (e.IsAvailable) Nudge();
+        if (e.IsAvailable) NudgeAfterNetworkChange();
     }
 
     public void Dispose()

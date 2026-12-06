@@ -53,4 +53,19 @@ public sealed class ConfigMgrReconnectDocsTests
         Assert.Contains("site drive", text);
         Assert.Contains("90 seconds", text);
     }
+
+    // Review 3, D9: the lexicon name of the console, and the wait of a network change.
+
+    [Fact]
+    public void TheTestSectionUsesTheNameOfTheConfigurationManagerConsoleAndTheWaitOfTheNetwork()
+    {
+        var text = File.ReadAllText(Repo("docs", "core", "packages.md")).Replace("\r\n", "\n");
+        var test = text.IndexOf("### Test the ConfigMgr connection again", StringComparison.Ordinal);
+        var next = text.IndexOf("\n## ", test, StringComparison.Ordinal);
+        var section = text[test..next];
+
+        Assert.Contains("the Configuration Manager console is not installed", section);
+        Assert.DoesNotMatch(@"(?<!Manager )(?<!ConfigMgr )\bthe console\b", section);
+        Assert.Contains("network change waits only 30 seconds", section);
+    }
 }

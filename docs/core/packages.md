@@ -17,7 +17,7 @@ This page covers the page layout, the version checks, the menus and the buttons.
 | Action | Requirement |
 |---|---|
 | **Check latest** | Network access from this computer to the vendor hosts. No ConfigMgr setting is necessary. |
-| **Check ConfigMgr** | **ConfigMgr** is selected under Settings, Systems in Use. The ConfigMgr console is installed on this computer. **Site code** is set under Settings, ConfigMgr. The account can read applications in ConfigMgr. |
+| **Check ConfigMgr** | **ConfigMgr** is selected under Settings, Systems in Use. The Configuration Manager console is installed on this computer. **Site code** is set under Settings, ConfigMgr. The account can read applications in ConfigMgr. |
 | **Review publish** | See [Stage and publish](stage-and-publish.md) and [WSUS publishing](wsus-publishing.md). |
 
 - ConfigMgr work runs in Windows PowerShell 5.1.
@@ -57,11 +57,11 @@ The button **Connections** at the right opens **Settings**. The strip has no box
 
 The strip shows the button **Test** next to the ConfigMgr state when ConfigMgr is in use and configured. The state reads `not verified`, `testing`, `connected` or `connection failed`. To test the connection to the site again, select **Test**, or focus it with the Tab key and press Enter or Space. Tab goes to **Test** first and then to **Connections**. The state reads `testing` while the test runs, then `connected` or `connection failed`. A press while a test runs waits for that test and starts no second one. A screen reader says the result of a test that you started. Point at the state or at **Test** to read the site and, after a failure, the reason of the last test. The reason shows no password or other credential.
 
-After a failure, the app tests the connection again without your action. The first test runs 30 seconds after the failure. The waits then grow to 1, 2, 5 and 10 minutes, and stay at 10 minutes. The waits grow only with the tests that the timer starts: a press of **Test**, a switch back to the window and a network change do not use them up. The app also tests once when you switch back to the window and when Windows reports that the network is available again. A test of this kind does not start less than 30 seconds after the last test, and during a long outage the gap grows with the waits. A network change does not prove that the site answers, so the app tests then, and the state shows the result.
+After a failure, the app tests the connection again without your action. The first test runs 30 seconds after the failure. The waits then grow to 1, 2, 5 and 10 minutes, and stay at 10 minutes. The waits grow only with the tests that the timer starts: a press of **Test**, a switch back to the window and a network change do not use them up. The app also tests once when you switch back to the window and when Windows reports that the network is available again. A test after a switch back to the window does not start less than the current wait after the last test, so during a long outage the gap grows with the waits. A network change waits only 30 seconds after the last test and not the waits, because the return of the network is new information. A network change does not prove that the site answers, so the app tests then, and the state shows the result.
 
 The app also tests again when the state reads `not verified` because a query of a run failed after the connection had passed. A state that reads `not verified` before any test is not tested by itself: select **Test**.
 
-A failure that no wait can cure is not tested again by itself: the console is not installed, or the SMS Provider does not serve the site code. Select **Test** after you fix the cause, or change the settings. Every other failure is tested again every 10 minutes at the longest wait, including a site drive that cannot be opened and an answer that the app does not know.
+A failure that no wait can cure is not tested again by itself: the Configuration Manager console is not installed, or the SMS Provider does not serve the site code. Select **Test** after you fix the cause, or change the settings. Every other failure is tested again every 10 minutes at the longest wait, including a site drive that cannot be opened and an answer that the app does not know.
 
 A test that nobody asked for shows no `testing` state, no notice and no log line. If you select **Test** while such a test runs, that test answers you: the state reads `testing`, and the result shows with a notice and a log line. A test that you start writes the reason to the log with a credential masked. A test that does not finish within 90 seconds ends as `connection failed`. The tests stop when the state reads `connected`, when ConfigMgr is not in use or not configured, and when you change the site code or the SMS Provider host. A change of the site code or the host starts again from `not verified`.
 
@@ -215,7 +215,7 @@ There is one publish button. To publish to one system only, select only that sys
 
 | Reason after the system name | Cause |
 |---|---|
-| `The ConfigMgr Console is required. It is not detected on this workstation.` | The ConfigMgr console is not installed on this computer. |
+| `The ConfigMgr Console is required. It is not detected on this workstation.` | The Configuration Manager console is not installed on this computer. |
 | `SiteCode is required. Open Settings to configure.` | **Site code** is empty. |
 | `Content share root (UNC) is required. Open Settings to configure.` | **Content share root (UNC)** is empty. |
 | `Publish requires Intune credentials. Open Settings, Intune, to configure Tenant ID, Client ID, and Client Secret.` | An Intune credential is missing. |
