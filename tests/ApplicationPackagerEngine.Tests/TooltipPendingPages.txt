@@ -47,7 +47,6 @@ Views/Windows/StagingAllowanceWindow.xaml
 Views/Windows/SupersedenceConfirmWindow.xaml
 Views/Windows/TextPromptWindow.xaml
 Views/Windows/UpdateWindow.xaml
-Views/Windows/VendorImportWindow.xaml
 Views/Windows/WorkbenchWindow.xaml
 Views/Windows/WorkbenchWindow.xaml.cs
 Views/Windows/WsusCatalogImportWindow.xaml

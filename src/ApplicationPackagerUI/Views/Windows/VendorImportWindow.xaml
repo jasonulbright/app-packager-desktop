@@ -52,14 +52,14 @@
 
                 <TextBlock Text="Pinned publisher (optional): subject | issuer of the code-signing certificate, or key: and the SHA-256 of its public key" FontWeight="SemiBold" Margin="0,0,0,4" TextWrapping="Wrap" />
                 <TextBox x:Name="txtPinnedPublisher" Text="{Binding PinnedPublisher, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8"
-                         VerticalContentAlignment="Center" AutomationProperties.AutomationId="txtPinnedPublisher" ToolTip="Optional. Enter the subject and issuer of the code-signing certificate, or key: and the SHA-256 of its public key. The import checks the detached .p7s signature of the document against this publisher and stops when it is not valid." />
+                         VerticalContentAlignment="Center" AutomationProperties.AutomationId="txtPinnedPublisher" ToolTip="Optional. Enter the subject and issuer of the signing certificate, or key: and the SHA-256 of its public key. The import requires a valid signature." />
 
                 <TextBlock x:Name="txtImportStatus" Text="{Binding StatusText}" TextWrapping="Wrap" Margin="0,0,0,8"
                            Foreground="{DynamicResource TextFillColorSecondaryBrush}" AutomationProperties.AutomationId="txtImportStatus" />
 
                 <StackPanel Visibility="{Binding HasPreview, Converter={StaticResource BooleanToVisibilityConverter}}">
                     <TextBlock Text="Source" Margin="0,0,0,4" />
-                    <TextBox x:Name="txtImportSource" Text="{Binding SourceText, Mode=OneWay}" Style="{StaticResource DetailBox}" MaxHeight="120" Margin="0,0,0,8"
+                    <TextBox ToolTip="Shows where the document came from. You cannot edit it here." x:Name="txtImportSource" Text="{Binding SourceText, Mode=OneWay}" Style="{StaticResource DetailBox}" MaxHeight="120" Margin="0,0,0,8"
                              AutomationProperties.Name="Source of the document, read only" AutomationProperties.AutomationId="txtImportSource" />
 
                     <Grid Margin="0,0,0,8">
@@ -105,23 +105,23 @@
                     </DataGrid>
 
                     <TextBlock Text="The definition (read only)" Margin="0,0,0,4" />
-                    <TextBox x:Name="txtImportDetails" Text="{Binding SelectedRow.Details, Mode=OneWay}" Style="{StaticResource DetailBox}" FontFamily="Consolas"
+                    <TextBox ToolTip="Shows the text of the selected definition. You cannot edit it here." x:Name="txtImportDetails" Text="{Binding SelectedRow.Details, Mode=OneWay}" Style="{StaticResource DetailBox}" FontFamily="Consolas"
                              MinHeight="100" MaxHeight="200" Margin="0,0,0,8"
                              AutomationProperties.Name="The selected definition, read only" AutomationProperties.AutomationId="txtImportDetails" />
 
                     <WrapPanel Margin="0,0,0,8">
                         <ui:Button x:Name="btnUnblockSelected" Content="Unblock Selected" Margin="0,0,8,8" Command="{Binding UnblockSelectedCommand}"
-                                   ToolTip="Shows the full text of every script and command of the selected definition with its SHA-256, and unblocks the definition after a confirmation. A path to a local file or a bootstrapper is never unblocked."
+                                   ToolTip="Shows every script and command of the selected definition with its SHA-256, then unblocks it after you confirm. Local files and bootstrappers stay blocked."
                                    AutomationProperties.AutomationId="btnUnblockSelected" />
                         <ui:Button x:Name="btnBlockAgain" Content="Block Again" Margin="0,0,8,8" Command="{Binding BlockAgainCommand}"
                                    AutomationProperties.AutomationId="btnBlockAgain" ToolTip="Block the selected definition again after you unblocked it." />
                     </WrapPanel>
 
                     <TextBlock Text="Findings" Margin="0,0,0,4" />
-                    <TextBox x:Name="txtImportFindings" Text="{Binding FindingsText, Mode=OneWay}" Style="{StaticResource DetailBox}" MaxHeight="120" Margin="0,0,0,8"
+                    <TextBox ToolTip="Shows the findings of the validation of the document. You cannot edit it here." x:Name="txtImportFindings" Text="{Binding FindingsText, Mode=OneWay}" Style="{StaticResource DetailBox}" MaxHeight="120" Margin="0,0,0,8"
                              AutomationProperties.Name="Findings of the validation, read only" AutomationProperties.AutomationId="txtImportFindings" />
 
-                    <CheckBox x:Name="chkConfirmNotVerified" IsChecked="{Binding ConfirmedNotVerified}" Margin="0,0,0,8"
+                    <CheckBox ToolTip="Select to confirm that you accept the state of this document before you import it." x:Name="chkConfirmNotVerified" IsChecked="{Binding ConfirmedNotVerified}" Margin="0,0,0,8"
                               Visibility="{Binding NeedsNotVerifiedConfirmation, Converter={StaticResource BooleanToVisibilityConverter}}"
                               Content="I confirm the state of this document: Definition document NOT verified. Nothing proves where it came from."
                               AutomationProperties.AutomationId="chkConfirmNotVerified" />
@@ -143,7 +143,7 @@
                 </DataGrid>
                 <WrapPanel Margin="0,0,0,8">
                     <ui:Button x:Name="btnCheckForUpdate" Content="Check for Update" Icon="{ui:SymbolIcon ArrowSync24}" Margin="0,0,8,8" Command="{Binding CheckForUpdateCommand}"
-                               ToolTip="Fetches the selected feed again (at its stored address, or at the address above) and shows what changed. Nothing is stored until you select Apply Update."
+                               ToolTip="Fetches the selected feed again and shows what changed. Nothing is stored until you select Apply Update."
                                AutomationProperties.AutomationId="btnCheckForUpdate" />
                     <ui:Button x:Name="btnApplyUpdate" Content="Apply Update" Margin="0,0,8,8" Appearance="Primary" Command="{Binding ApplyUpdateCommand}"
                                AutomationProperties.AutomationId="btnApplyUpdate" ToolTip="Store the update of the selected feed after you review the changes. A confirmation appears first." />
@@ -222,13 +222,13 @@
                 </WrapPanel>
                 <StackPanel Visibility="{Binding HasUpdate, Converter={StaticResource BooleanToVisibilityConverter}}">
                     <TextBlock Text="Update of the selected feed (read only)" Margin="0,0,0,4" />
-                    <TextBox x:Name="txtUpdateDiff" Text="{Binding UpdateText, Mode=OneWay}" Style="{StaticResource DetailBox}" FontFamily="Consolas" MinHeight="100" MaxHeight="240"
+                    <TextBox ToolTip="Shows the changes that the update makes to the stored document. You cannot edit it here." x:Name="txtUpdateDiff" Text="{Binding UpdateText, Mode=OneWay}" Style="{StaticResource DetailBox}" FontFamily="Consolas" MinHeight="100" MaxHeight="240"
                              Margin="0,0,0,8" AutomationProperties.Name="Changes of the update, read only" AutomationProperties.AutomationId="txtUpdateDiff" />
-                    <CheckBox x:Name="chkConfirmUpdateNotVerified" IsChecked="{Binding ConfirmedUpdateNotVerified}" Margin="0,0,0,8"
+                    <CheckBox ToolTip="Select to confirm that you accept the state of the updated document before you apply it." x:Name="chkConfirmUpdateNotVerified" IsChecked="{Binding ConfirmedUpdateNotVerified}" Margin="0,0,0,8"
                               Visibility="{Binding NeedsUpdateNotVerifiedConfirmation, Converter={StaticResource BooleanToVisibilityConverter}}"
                               Content="I confirm the state of this document: Definition document NOT verified. Nothing proves where it came from."
                               AutomationProperties.AutomationId="chkConfirmUpdateNotVerified" />
-                    <CheckBox x:Name="chkConfirmOlder" IsChecked="{Binding ConfirmedOlder}" Margin="0,0,0,8"
+                    <CheckBox ToolTip="Select to accept the older document, whose Updated date is earlier than the stored one." x:Name="chkConfirmOlder" IsChecked="{Binding ConfirmedOlder}" Margin="0,0,0,8"
                               Visibility="{Binding NeedsOlderConfirmation, Converter={StaticResource BooleanToVisibilityConverter}}"
                               Content="I want the older document: its Updated is earlier than the stored one."
                               AutomationProperties.AutomationId="chkConfirmOlder" />
@@ -241,7 +241,7 @@
             <WrapPanel HorizontalAlignment="Right">
                 <ui:Button x:Name="btnImportFeed" Content="Import" Icon="{ui:SymbolIcon ArrowImport24}" MinWidth="100" Margin="0,0,8,0" Appearance="Primary" FontWeight="SemiBold"
                            Command="{Binding ImportCommand}" AutomationProperties.AutomationId="btnImportFeed" ToolTip="Store the previewed feed and its definitions. Blocked definitions stay blocked unless you unblocked them." />
-                <ui:Button x:Name="btnCloseImport" Content="_Close" MinWidth="100" FontWeight="SemiBold" IsCancel="True"
+                <ui:Button ToolTip="Closes this window and returns to the page that opened it." x:Name="btnCloseImport" Content="_Close" MinWidth="100" FontWeight="SemiBold" IsCancel="True"
                            Command="{Binding CloseCommand}" AutomationProperties.AutomationId="btnCloseImport" />
             </WrapPanel>
         </Border>
