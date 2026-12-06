@@ -48,7 +48,7 @@ public sealed class TipIsEmptyConverter : IValueConverter
     {
         null => false,
         string text => string.IsNullOrWhiteSpace(text),
-        System.Windows.Controls.TextBlock block => block.Inlines.Count == 0 && string.IsNullOrWhiteSpace(block.Text),
+        System.Windows.Controls.TextBlock block => block.Inlines.All(i => i is System.Windows.Documents.Run run && string.IsNullOrWhiteSpace(run.Text)),
         System.Windows.Controls.ContentControl control => control.Content is null || IsEmpty(control.Content),
         _ => false
     };
