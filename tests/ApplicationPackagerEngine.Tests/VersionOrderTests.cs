@@ -48,7 +48,7 @@ public sealed class VersionOrderTests
     {
         string[] values = ["3.7.4", "3.15.2", "31", "3.15", "3.15.2-x64", "11.0.30+7", "140.17.0esr", "21.0.12.1.1", "3.15.2.2150.0", " 3.9.13 ", "v3.15.2", "3.15.2 (64-bit)", "unknown", "",
             "1.0.20261204001", "2147483648.0", "1.007.99999999999999999999999", "1..2", "1.2.3.4x.5",
-            "2.5 beta", "2.5 Preview", "2.5  BETA  ", "2.5 beta 2", "2.5 RC1", "2.5 rc.2", "3.1.0 esr"];
+            "2.5 beta", "2.5 Preview", "2.5  BETA  ", "2.5 beta 2", "2.5 RC1", "2.5 rc.2", "3.1.0 esr", "2.5-64-bit", "2.5 (64-bit)"];
         var script = Path.Combine(Path.GetTempPath(), "apkg-vercmp-" + Guid.NewGuid().ToString("N") + ".ps1");
         File.WriteAllText(script, VersionCompare.PowerShellFunction + Environment.NewLine
             + "foreach ($v in @(" + string.Join(",", values.Select(v => $"'{v}'")) + ")) { ConvertTo-ComparableVersion $v }");

@@ -1,5 +1,17 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- Offer a pre-release such as 2.5 rc.2 in an update check.
+- Read a version with a spaced pre-release word, such as 2.5 beta.
+- Rank a pre-release below its release when you pick the application to supersede.
+- Keep an empty Apps container out of the distribution overrides of the site file.
+- Do not show the Apps container of the site file as an application.
+- Read both spellings of the distribution point group name in the site file.
+- Use the Desktop distribution point group when both differ, and list the other.
+
 ## [2026.1206.72] - 2026-12-06
 
 ## 21 fixes to site data and staging, and a database account setting

@@ -183,10 +183,13 @@ public sealed class SiteSettingsSpellingTests : IDisposable
         Assert.Contains("PowerShell value: PowerShell DPG", list);
         Assert.Contains("In use now:       Desktop DPG", list);
         Assert.Contains("ContentDistribution.DpGroupName of ConfigMgr site AB1", list);
+        Assert.Contains("distribution point group", list);
+        Assert.DoesNotContain("DP group", list);
         Assert.Equal(1, CountOf(list, "PowerShell value: PowerShell DPG"));
-        var notices = SiteDataNotices.Pending(SiteDataPaths.DataRoot).Where(n => n.Text.Contains("DP group", StringComparison.Ordinal)).ToList();
+        var notices = SiteDataNotices.Pending(SiteDataPaths.DataRoot).Where(n => n.Text.Contains("distribution point group", StringComparison.Ordinal)).ToList();
         var notice = Assert.Single(notices);
         Assert.Contains(KeptList, notice.Text);
+        Assert.DoesNotContain("DP group", notice.Text);
     }
 
     [Fact]
@@ -232,6 +235,26 @@ public sealed class SiteSettingsSpellingTests : IDisposable
 
         Assert.Equal("Desktop DPG", loaded.ContentDistribution.DpGroupName);
         Assert.False(File.Exists(KeptList));
+    }
+
+    [Fact]
+    public void ADpGroupNameOfDesktopInsideDistributionOverridesIsNoSecondSpellingOfTheSite()
+    {
+        using var scope = SiteContext.Scope(null);
+        var service = SiteWith("""{ "AutoDistribute": true, "DPGroupName": "Site DPG" }""");
+        var site = Parse(File.ReadAllText(SiteFile));
+        site["DistributionOverrides"] = JsonNode.Parse("""{ "catalog:0123456789abcdef": { "DpGroupName": "Desktop DPG", "TestCollectionName": "" } }""");
+        File.WriteAllText(SiteFile, site.ToJsonString());
+
+        var loaded = service.Load();
+
+        Assert.Equal("Site DPG", loaded.ContentDistribution.DpGroupName);
+        Assert.Equal("Desktop DPG", loaded.DistributionOverrides["catalog:0123456789abcdef"].DpGroupName);
+        Assert.False(File.Exists(KeptList));
+        var settings = Parse("""{ "ContentDistribution": { "DPGroupName": "Site DPG" }, "DistributionOverrides": { "a": { "DpGroupName": "Desktop DPG" } } }""");
+        Assert.Empty(SiteSettingsSpelling.Normalize(settings));
+        Assert.Equal("Desktop DPG", (string?)settings["DistributionOverrides"]!["a"]!["DpGroupName"]);
+        Assert.Equal("Site DPG", (string?)settings["ContentDistribution"]!["DpGroupName"]);
     }
 
     private static int CountOf(string text, string part)

@@ -16,13 +16,13 @@ public static partial class VersionCompare
     [GeneratedRegex(@"[+-].*$")]
     private static partial Regex Suffix();
 
-    [GeneratedRegex(@"\s+(alpha|beta|preview|rc)(?![A-Za-z]).*$", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"\s+(alpha|beta|preview|rc)(?![A-Za-z]).*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex SpacedPreReleaseWord();
 
     [GeneratedRegex(@"[A-Za-z]+$")]
     private static partial Regex ChannelWord();
 
-    [GeneratedRegex(@"-(?!(x64|x86|amd64|arm64|bit)(?![A-Za-z]))[A-Za-z]|\s(alpha|beta|preview|rc)(?![A-Za-z])", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"-(?!(x64|x86|amd64|arm64|bit)(?![A-Za-z]))[A-Za-z]|\s(alpha|beta|preview|rc)(?![A-Za-z])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex PreReleaseMarker();
 
     [GeneratedRegex(@"^((\d+\.){3}\d+)\..*$")]

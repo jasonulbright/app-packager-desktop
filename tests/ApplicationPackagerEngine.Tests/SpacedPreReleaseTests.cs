@@ -1,3 +1,4 @@
+using System.Globalization;
 using ApplicationPackagerEngine.Services;
 using ApplicationPackagerEngine.Services.Supersedence;
 using ApplicationPackagerUI.Services;
@@ -51,6 +52,8 @@ public sealed class SpacedPreReleaseTests
     [InlineData("2.5-x64")]
     [InlineData("2.5-arm64")]
     [InlineData("2.5 (64-bit)")]
+    [InlineData("2.5-64-bit")]
+    [InlineData("2.5-bit")]
     [InlineData("2.5")]
     public void AnArchitectureOrChannelWordIsNoPreRelease(string text)
     {
@@ -102,4 +105,36 @@ public sealed class SpacedPreReleaseTests
     public void TheVersionOrderPutsAPreReleaseBeforeItsRelease() =>
         Assert.Equal(["2.4", "2.5 beta", "2.5", "2.5.1"],
             new[] { "2.5.1", "2.5", "2.5 beta", "2.4" }.Order(VersionOrder.Instance));
+
+    [Fact]
+    public void ThePreReleaseWordIsReadInCapitalLettersUnderTheTurkishCulture()
+    {
+        var before = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("tr-TR");
+            Assert.Equal("2.5", VersionCompare.Normalize("2.5 PREVIEW"));
+            Assert.Equal("2.5", VersionCompare.Normalize("2.5 BETA 2"));
+            Assert.True(VersionCompare.IsPreRelease("2.5 PREVIEW"));
+            Assert.True(VersionCompare.IsPreRelease("2.5-BETA"));
+            Assert.Equal(-1, VersionCompare.CompareSupersedence("2.5 PREVIEW", "2.5"));
+        }
+        finally { CultureInfo.CurrentCulture = before; }
+    }
+
+    /// <summary>The plain compare of the update check reads a pre-release as its numbers: an update check offers 2.5 rc.2 over 2.4.</summary>
+    [Theory]
+    [InlineData("2.5 beta 2", "2.5", 0)]
+    [InlineData("2.5 rc.2", "2.5", 0)]
+    [InlineData("2.5 Preview 3", "2.5", 0)]
+    [InlineData("2.4", "2.5 rc.2", -1)]
+    [InlineData("2.4", "2.5 beta 2", -1)]
+    [InlineData("2.4", "2.5 Preview 3", -1)]
+    [InlineData("2.5 rc.2", "2.4", 1)]
+    [InlineData("2.5 rc.2", "2.6", -1)]
+    public void ThePlainCompareReadsASpacedPreReleaseAsItsNumbers(string a, string b, int expected)
+    {
+        Assert.Equal(expected, VersionCompare.Compare(a, b));
+        Assert.Equal(expected, VersionCompare.CompareStrict(a, b));
+    }
 }

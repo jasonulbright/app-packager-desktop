@@ -67,7 +67,7 @@ public static class SiteSettingsSpelling
         var block = new StringBuilder();
         foreach (var d in differences)
         {
-            block.Append("\r\nThe PowerShell app and App Packager Desktop hold two values for ContentDistribution.").Append(d.Name)
+            block.Append("\r\nThe PowerShell app and App Packager Desktop hold two values for ").Append(d.Name == "DpGroupName" ? "the distribution point group, " : "").Append("ContentDistribution.").Append(d.Name)
                 .Append(" of ConfigMgr site ").Append(siteFolderName).Append(". Desktop uses its own value. Nothing was deleted from the PowerShell app.\r\n")
                 .Append("In use now:       ").Append(d.Kept).Append("\r\n")
                 .Append("PowerShell value: ").Append(d.Other).Append("\r\n");
@@ -83,7 +83,7 @@ public static class SiteSettingsSpelling
             }
             var id = "spelling:" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(identity.ToString())));
             SiteDataNotices.Add(SiteDataPaths.DataRoot, id,
-                $"The PowerShell app and App Packager Desktop hold two values for the DP group of ConfigMgr site {siteFolderName}. Desktop uses its own value. The list is in {list}.");
+                $"The PowerShell app and App Packager Desktop hold two values for the distribution point group of ConfigMgr site {siteFolderName}. Desktop uses its own value. The list is in {list}.");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
     }
