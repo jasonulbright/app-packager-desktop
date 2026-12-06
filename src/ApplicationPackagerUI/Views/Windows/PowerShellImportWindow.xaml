@@ -46,7 +46,13 @@
                 <DataGridTextColumn Header="Result" Width="88" Binding="{Binding OutcomeText}" IsReadOnly="True" />
                 <DataGridTextColumn Header="Key" Width="260" Binding="{Binding Key}" IsReadOnly="True" />
                 <DataGridTextColumn Header="PowerShell value" Width="180" Binding="{Binding PowerShellValue}" IsReadOnly="True" />
-                <DataGridTextColumn Header="APD value" Width="120" Binding="{Binding ApdValue}" IsReadOnly="True" />
+                <DataGridTextColumn Header="APD value" Width="120" Binding="{Binding ApdValue}" IsReadOnly="True">
+                    <DataGridTextColumn.HeaderStyle>
+                        <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
+                            <Setter Property="ToolTip" Value="APD value: the value that App Packager Desktop holds for this setting now." />
+                        </Style>
+                    </DataGridTextColumn.HeaderStyle>
+                </DataGridTextColumn>
                 <DataGridTextColumn Header="Note" Width="*" MinWidth="160" Binding="{Binding Note}" IsReadOnly="True">
                     <DataGridTextColumn.ElementStyle>
                         <Style TargetType="TextBlock">
@@ -65,7 +71,7 @@
                 <WrapPanel HorizontalAlignment="Right">
                     <ui:Button x:Name="btnImport" Content="_Import" MinWidth="100" Margin="0,0,8,0" Appearance="Primary" Click="OnImport"
                                AutomationProperties.AutomationId="btnImportAccept" ToolTip="Write the checked rows to the saved settings. The PowerShell file is not changed." />
-                    <ui:Button x:Name="btnCancel" Content="_Cancel" MinWidth="100" IsCancel="True" IsDefault="True"
+                    <ui:Button ToolTip="Closes the window and does not import any setting." x:Name="btnCancel" Content="_Cancel" MinWidth="100" IsCancel="True" IsDefault="True"
                                AutomationProperties.AutomationId="btnImportCancel" />
                 </WrapPanel>
             </DockPanel>
