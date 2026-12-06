@@ -69,7 +69,7 @@
                     <DockPanel Height="51">
                         <Button x:Name="btnOneClickSettings" DockPanel.Dock="Right" Style="{StaticResource Mk.Button}" mk:Mk.Icon="settings" Content="One Click settings"
                                 VerticalAlignment="Center" Click="Settings_Click" IsEnabled="{Binding CanClose}" AutomationProperties.AutomationId="btnOneClickSettings"
-                                ToolTip="Closes this plan and opens Settings, One Click, where the action, the destinations and the tracked applications are saved. Select One Click again to plan with the saved values. The button is off while a run is active." />
+                                ToolTip="Closes this plan and opens Settings, One Click, to save the action and destinations. Off while a run is active." />
                         <StackPanel>
                             <mk:TrackedText Style="{StaticResource Mk.H2}" Text="Review One Click plan" AutomationProperties.HeadingLevel="Level1" />
                             <TextBlock Text="{Binding PlanLine}" Margin="0,5,0,-1" Height="21" Foreground="{DynamicResource MkMutedBrush}" ToolTip="{Binding PlanDetail}"
@@ -283,6 +283,11 @@
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
                 <DataGridTemplateColumn x:Name="colWsus" Header="WSUS" Width="85.5*" MinWidth="64" SortMemberPath="Wsus">
+                    <DataGridTemplateColumn.HeaderStyle>
+                        <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
+                            <Setter Property="ToolTip" Value="Select the box in a row to publish that application to WSUS." />
+                        </Style>
+                    </DataGridTemplateColumn.HeaderStyle>
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
                             <CheckBox Style="{StaticResource Mk.CheckBox}" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,5,0,0" mk:Mk.IconDrop="{DynamicResource CheckDrop}"
@@ -311,7 +316,13 @@
                 <DataGridTextColumn x:Name="colResultMecm" Header="ConfigMgr result" Binding="{Binding ResultConfigMgr}" Width="1.2*" MinWidth="180"
                                     IsReadOnly="True" Visibility="Collapsed" ElementStyle="{StaticResource WrapCell}" />
                 <DataGridTextColumn x:Name="colResultWsus" Header="WSUS result" Binding="{Binding ResultWsus}" Width="1.2*" MinWidth="180"
-                                    IsReadOnly="True" Visibility="Collapsed" ElementStyle="{StaticResource WrapCell}" />
+                                    IsReadOnly="True" Visibility="Collapsed" ElementStyle="{StaticResource WrapCell}">
+                    <DataGridTextColumn.HeaderStyle>
+                        <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
+                            <Setter Property="ToolTip" Value="Shows the result of the WSUS step for each application after the run." />
+                        </Style>
+                    </DataGridTextColumn.HeaderStyle>
+                </DataGridTextColumn>
                 <DataGridTextColumn x:Name="colResultIntune" Header="Intune result" Binding="{Binding ResultIntune}" Width="1.2*" MinWidth="180"
                                     IsReadOnly="True" Visibility="Collapsed" ElementStyle="{StaticResource WrapCell}" />
                                 <DataGridTextColumn x:Name="colReason" Header="Reason" Binding="{Binding Reason}" Width="320*" MinWidth="170" IsReadOnly="True"
@@ -354,7 +365,7 @@
                     <Button x:Name="btnCancelRun" Style="{StaticResource Mk.Button}" mk:Mk.Icon="dismiss" Content="Cancel" Margin="0,0,8,0" Command="{Binding CancelCommand}"
                             Visibility="{Binding IsRunning, Converter={StaticResource BoolToVisibility}}" AutomationProperties.AutomationId="btnCancelRun"
                             ToolTip="Stop the run that is active." />
-                    <Button x:Name="btnClose" Style="{StaticResource Mk.Button}" Content="Close" Click="Close_Click" IsEnabled="{Binding CanClose}" IsCancel="True" AutomationProperties.AutomationId="btnClose" />
+                    <Button ToolTip="Closes the plan window. The button is off while a run is active." x:Name="btnClose" Style="{StaticResource Mk.Button}" Content="Close" Click="Close_Click" IsEnabled="{Binding CanClose}" IsCancel="True" AutomationProperties.AutomationId="btnClose" />
                     <Button x:Name="btnRun" Style="{StaticResource Mk.Button.Primary}" mk:Mk.Icon="play" Content="{Binding RunText}" Margin="8,0,0,0" Command="{Binding RunCommand}"
                             ToolTipService.ShowOnDisabled="True" AutomationProperties.AutomationId="btnRun"
                             ToolTip="Runs One Click for the included applications and destinations. The button is disabled while a run is active or when no application is included." />

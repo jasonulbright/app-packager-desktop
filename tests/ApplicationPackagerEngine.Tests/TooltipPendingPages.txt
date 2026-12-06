@@ -21,7 +21,6 @@ Views/Windows/LogWindow.xaml
 Views/Windows/MainWindow.xaml.cs
 Views/Windows/MaintenanceWindowEditorWindow.xaml
 Views/Windows/OneClickHistoryWindow.xaml
-Views/Windows/OneClickPlanWindow.xaml
 Views/Windows/PivotsCommentWindow.xaml
 Views/Windows/PivotsParametersWindow.xaml
 Views/Windows/PowerShellImportWindow.xaml
