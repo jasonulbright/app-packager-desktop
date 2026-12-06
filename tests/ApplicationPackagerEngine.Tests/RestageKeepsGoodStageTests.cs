@@ -522,4 +522,66 @@ public sealed class RestageKeepsGoodStageTests : IDisposable
 
         Assert.False(Directory.Exists(version));
     }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ALinkThatCannotBeRemoved_LeavesTheStageAttributesAndIsReported(bool completed)
+    {
+        var version = GoodStage();
+        var installer = Large(Path.Combine(version, "big.msi"), 3);
+        File.SetAttributes(installer, FileAttributes.ReadOnly | FileAttributes.Hidden);
+        var messages = new List<string>();
+        var partial = Tracked(version);
+        var hold = Assert.Single(HoldFolders());
+
+        // A reader of the second name that does not share delete access. A reader of the stage name does not stop its removal.
+        using (new FileStream(Path.Combine(hold, "big.msi"), FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+        {
+            partial.Completed = completed;
+            partial.RemoveUnlessCompleted(messages.Add);
+        }
+
+        Assert.Equal(FileAttributes.ReadOnly | FileAttributes.Hidden,
+            File.GetAttributes(installer) & (FileAttributes.ReadOnly | FileAttributes.Hidden));
+        Assert.True(Directory.Exists(hold));
+        Assert.True(File.Exists(hold + ".owner"));
+        Assert.Contains(messages, m => m.Contains("could not be removed") && m.Contains(hold));
+    }
+
+    [Fact]
+    public void ARestageAfterAnInterruptedOne_NamesTheFolderItLeftAndKeepsIt()
+    {
+        var version = GoodStage();
+        Large(Path.Combine(version, "big.msi"), 4);
+        Tracked(version); // never finished, as when the process ends during the run
+        var hold = Assert.Single(HoldFolders());
+        var messages = new List<string>();
+        var partial = new StagingService.PartialStage();
+
+        partial.Track(_root, version, messages.Add);
+        partial.Completed = true;
+        partial.RemoveUnlessCompleted(messages.Add);
+
+        Assert.Contains(messages, m => m.Contains("did not finish its cleanup") && m.Contains(hold));
+        Assert.Equal(hold, Assert.Single(HoldFolders()));
+        Assert.Equal([hold + ".owner"], Directory.GetFiles(_root, ".apd-restage-*"));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AFinishedRun_LeavesNoLinkFolderAndNoOwnerFile(bool completed)
+    {
+        var version = GoodStage();
+        Large(Path.Combine(version, "big.msi"), 5);
+        var partial = Tracked(version);
+        Assert.Single(Directory.GetFiles(_root, ".apd-restage-*.owner"));
+
+        partial.Completed = completed;
+        partial.RemoveUnlessCompleted(null);
+
+        Assert.Empty(HoldFolders());
+        Assert.Empty(Directory.GetFiles(_root, ".apd-restage-*"));
+    }
 }
