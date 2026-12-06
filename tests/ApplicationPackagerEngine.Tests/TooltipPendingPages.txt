@@ -9,7 +9,6 @@ Views/Pages/AddAppPage.xaml
 Views/Pages/AddFilePage.xaml
 Views/Pages/DeploymentHelperPage.xaml
 Views/Pages/DeploymentRingsView.xaml
-Views/Pages/DpContentManagerPage.xaml
 Views/Pages/MaintenanceWindowsPage.xaml
 Views/Pages/PackagesPage.xaml
 Views/Pages/PackagesPage.xaml.cs
