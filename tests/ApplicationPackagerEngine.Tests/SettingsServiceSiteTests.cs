@@ -362,6 +362,8 @@ public sealed class SettingsServiceSiteTests : IDisposable
         var file = SiteFile("AB1");
         var side = $"{file}.{Guid.NewGuid():N}.tmp";
         File.Move(file, side);
+        // A writer has just written its side file.
+        File.SetLastWriteTimeUtc(side, DateTime.UtcNow);
         var reads = 0;
         SiteSettingsSplit.ReadHook = path =>
         {
@@ -380,11 +382,15 @@ public sealed class SettingsServiceSiteTests : IDisposable
     }
 
     [Fact]
-    public async Task ASiteFileThatStaysAbsentWhileAPasswordIsStoredStopsEverySiteDatabaseConnection()
+    public async Task ASiteFileThatStaysAbsentWhileACopyOfItNamesAnotherAccountStopsEverySiteDatabaseConnection()
     {
         using var scope = SiteContext.Scope(null);
         var service = WithAccount(storedPassword: true);
-        File.Delete(SiteFile("AB1"));
+        // A writer ended after it moved the old text aside: the copy is the only place that shows the account.
+        var file = SiteFile("AB1");
+        var side = $"{file}.{Guid.NewGuid():N}.bak";
+        File.Move(file, side);
+        File.SetLastWriteTimeUtc(side, DateTime.UtcNow - TimeSpan.FromMinutes(5));
 
         var loaded = service.Load();
 
@@ -397,17 +403,53 @@ public sealed class SettingsServiceSiteTests : IDisposable
         Assert.Contains("The settings cannot be read", scan.Message);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ASiteThatWasAddedAgainHasNoSettingsFileAndIsNotRefusedAndNoLoadWaits(bool storedPassword)
+    {
+        using var scope = SiteContext.Scope(null);
+        // The global file keeps the password of a site whose folder was deleted; the site was added again with the same code.
+        var service = WithAccount(storedPassword);
+        var file = SiteFile("AB1");
+        File.Delete(file);
+        var reads = 0;
+        SiteSettingsSplit.ReadHook = path => { if (string.Equals(path, file, StringComparison.OrdinalIgnoreCase)) reads++; };
+        try
+        {
+            var loaded = service.Load();
+
+            Assert.Null(loaded.ReadProblem);
+            Assert.False(service.IsFileUnreadable);
+            // One read: the load did not wait for a file that nothing replaces.
+            Assert.Equal(1, reads);
+        }
+        finally { SiteSettingsSplit.ReadHook = null; }
+        var requests = new List<DiscoveryRequest>();
+        await Runner(service, requests.Add).ScanAsync(CancellationToken.None);
+        Assert.NotEmpty(requests);
+    }
+
     [Fact]
-    public void ASiteFileThatIsAbsentWithNoStoredPasswordIsNoProblem()
+    public void AStaleSideFileDoesNotMakeALoadWaitForAnAbsentSiteFile()
     {
         using var scope = SiteContext.Scope(null);
         var service = WithAccount(storedPassword: false);
-        File.Delete(SiteFile("AB1"));
+        var file = SiteFile("AB1");
+        File.Delete(file);
+        var stale = file + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        File.WriteAllText(stale, "{ ");
+        File.SetLastWriteTimeUtc(stale, DateTime.UtcNow - TimeSpan.FromMinutes(5));
+        var reads = 0;
+        SiteSettingsSplit.ReadHook = path => { if (string.Equals(path, file, StringComparison.OrdinalIgnoreCase)) reads++; };
+        try
+        {
+            var loaded = service.Load();
 
-        var loaded = service.Load();
-
-        Assert.Null(loaded.ReadProblem);
-        Assert.False(service.IsFileUnreadable);
+            Assert.Null(loaded.ReadProblem);
+            Assert.Equal(1, reads);
+        }
+        finally { SiteSettingsSplit.ReadHook = null; }
     }
 
     [Fact]

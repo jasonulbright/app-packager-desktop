@@ -200,7 +200,7 @@ public sealed partial class SiteHygieneViewModel
     public LiveSettings CurrentLiveSettings()
     {
         var stored = Services.LoadSettings();
-        return new(SqlServer: (LiveSqlServer ?? "").Trim(), SqlDatabase: (LiveSqlDatabase ?? "").Trim(), TrustSqlCertificate: TrustSqlCertificate,
+        return new(SqlServer: (LiveSqlServer ?? "").Trim(), SqlDatabase: (LiveSqlDatabase ?? "").Trim(), TrustSqlCertificate: _trustEdited ? TrustSqlCertificate : stored.SiteHygieneLive?.TrustSqlCertificate ?? LiveSettings.Default.TrustSqlCertificate,
             RefreshMinutes: LiveSettings.ClampRefresh(RefreshMinutes), InactiveDays: LiveSettings.ClampInactive(InactiveDays), Alerts: CurrentAlertSettings())
         // The account and the encryption are the ones of Settings. A stored password fits only the SQL Server it was saved with, so the field of this page is part of it.
         {
@@ -221,7 +221,7 @@ public sealed partial class SiteHygieneViewModel
     private FailedSignIn? SignInOf(LiveSettings settings) => settings.SignIn is { } signIn ? new(SiteKey(), signIn, settings.SqlServer) : null;
 
     private static string SignInHoldMessage(SiteDatabaseSignIn signIn) =>
-        $"Not read: the last sign-in of {signIn.Description} failed. The timed refresh did not try the sign-in again, so that a wrong password cannot lock the account. Change the account or the password in Settings, ConfigMgr, or select Test SQL or Refresh all to try the sign-in again. Do this when the SQL Server was only starting.";
+        $"Not read: the last sign-in of {signIn.Description} failed. The timed refresh did not try the sign-in again, so that a wrong password cannot lock the account. The cause can be a wrong password, a locked or expired account, or a domain controller that did not answer. Check the account, and change the account or the password in Settings, ConfigMgr. Select Test SQL or Refresh all to try the sign-in again, for example when the SQL Server was only starting or the domain controller is back.";
 
     public AlertSettings CurrentAlertSettings() => new(Enabled: AlertsEnabled, SiteCritical: AlertSiteCritical, DpCritical: AlertDpCritical, ContentFailed: AlertContentFailed,
         CompliancePctFloor: AlertCompliance ? CompliancePctFloor : null);

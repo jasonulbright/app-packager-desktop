@@ -89,7 +89,17 @@ public sealed partial class SiteHygieneViewModel
         ShowAutoRefresh();
     }
 
-    partial void OnTrustSqlCertificateChanged(bool value) => LiveSet(KeyTrust);
+    partial void OnTrustSqlCertificateChanged(bool value)
+    {
+        if (!_applying) _trustEdited = true;
+        LiveSet(KeyTrust);
+    }
+
+    /// <summary>
+    /// True from the moment the operator changed Trust server certificate on this page until it is saved. Settings, ConfigMgr holds the same
+    /// value, so the page writes it only after its own change; otherwise the stored value is used, for a save and for a connection.
+    /// </summary>
+    private bool _trustEdited;
     partial void OnInactiveDaysChanged(int value) => LiveSet(KeyInactive);
     partial void OnAlertsEnabledChanged(bool value) => LiveSet(KeyAlerts);
     partial void OnAlertSiteCriticalChanged(bool value) => LiveSet(KeySiteCritical);
@@ -124,6 +134,7 @@ public sealed partial class SiteHygieneViewModel
         finally { _applying = false; }
         _loadedSql = (LiveSqlServer, LiveSqlDatabase);
         _storedLive = LiveStoreKey(settings.SiteHygieneLive ?? new SiteHygieneLiveSettings());
+        _trustEdited = false;
         _liveLoaded = true;
     }
 
@@ -159,6 +170,17 @@ public sealed partial class SiteHygieneViewModel
         {
             if (LiveOptions() is var options && LiveStoreKey(options) == _storedLive) LoadStoredLive(settings);
             return;
+        }
+        // The certificate option of Settings, ConfigMgr shows here as it is stored, unless the operator changed it on this page.
+        if (!_trustEdited)
+        {
+            var trust = settings.SiteHygieneLive?.TrustSqlCertificate ?? LiveSettings.Default.TrustSqlCertificate;
+            if (trust != TrustSqlCertificate)
+            {
+                _applying = true;
+                try { TrustSqlCertificate = trust; }
+                finally { _applying = false; }
+            }
         }
         var server = (settings.DiscoverySqlServer ?? "").Trim();
         var database = (settings.DiscoverySqlDatabase ?? "").Trim();
@@ -212,7 +234,8 @@ public sealed partial class SiteHygieneViewModel
         T? If<T>(string key, T value) where T : struct => _liveSet.Contains(key) ? value : null;
         return new SiteHygieneLiveSettings
         {
-            TrustSqlCertificate = If(KeyTrust, TrustSqlCertificate),
+            // Null is the stored value: Settings, ConfigMgr may have changed it since this page loaded.
+            TrustSqlCertificate = _trustEdited ? TrustSqlCertificate : null,
             RefreshMinutes = If(KeyRefresh, RefreshMinutes),
             InactiveDays = If(KeyInactive, InactiveDays),
             AlertsEnabled = If(KeyAlerts, AlertsEnabled),
@@ -224,11 +247,15 @@ public sealed partial class SiteHygieneViewModel
         };
     }
 
-    /// <summary>The options of the page as text. Encrypt the connection is a Settings value that the page does not own, so it is not part of the text.</summary>
+    /// <summary>
+    /// The options of the page as text. Encrypt the connection and Trust server certificate are Settings values that the page does not own
+    /// (a change of the page to Trust is tracked by <see cref="_trustEdited"/>), so they are not part of the text.
+    /// </summary>
     private static string LiveStoreKey(SiteHygieneLiveSettings live)
     {
         var owned = live.Copy();
         owned.EncryptSql = null;
+        owned.TrustSqlCertificate = null;
         return System.Text.Json.JsonSerializer.Serialize(owned);
     }
 
@@ -247,7 +274,7 @@ public sealed partial class SiteHygieneViewModel
         var key = LiveStoreKey(options);
         string? newServer = string.Equals(server, _loadedSql.Server, StringComparison.Ordinal) ? null : server;
         string? newDatabase = string.Equals(database, _loadedSql.Database, StringComparison.Ordinal) ? null : database;
-        if (key == _storedLive && newServer is null && newDatabase is null) return true;
+        if (key == _storedLive && !_trustEdited && newServer is null && newDatabase is null) return true;
         if (!_liveLoaded)
         {
             StatusMessage = LiveSaveFailed;
@@ -264,6 +291,8 @@ public sealed partial class SiteHygieneViewModel
         if (saved)
         {
             _storedLive = key;
+            // Only if the operator did not change it again while the save ran.
+            if (options.TrustSqlCertificate == (_trustEdited ? TrustSqlCertificate : null)) _trustEdited = false;
             _loadedSql = (newServer ?? _loadedSql.Server, newDatabase ?? _loadedSql.Database);
         }
         else StatusMessage = LiveSaveFailed;

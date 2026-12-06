@@ -707,7 +707,7 @@ public sealed class SiteHygieneLiveTests
         Assert.Equal(("sql01.contoso.com", "CM_MCM"), (h.Settings.DiscoverySqlServer, h.Settings.DiscoverySqlDatabase));
         Assert.Equal((90, (int?)null, (bool?)null), (live.InactiveDays, live.RefreshMinutes, live.TrustSqlCertificate));
         Assert.Equal(((bool?)false, (bool?)null), (live.AlertDpCritical, live.AlertsEnabled));
-        Assert.Same(live, h.Settings.SiteHygieneLive);
+        Assert.Equal(System.Text.Json.JsonSerializer.Serialize(live), System.Text.Json.JsonSerializer.Serialize(h.Settings.SiteHygieneLive));
 
         var again = new SiteHygienePageHarness
         {
@@ -1126,7 +1126,9 @@ public sealed class SiteHygieneLiveTests
         var held = vm.LastSnapshot!.Views[LiveView.ClientHealth];
         Assert.True(held.Failed);
         Assert.Contains("did not try the sign-in again", held.Message);
-        Assert.Contains("select Test SQL or Refresh all", held.Message);
+        Assert.Contains("Select Test SQL or Refresh all", held.Message);
+        Assert.Contains("locked or expired account", held.Message);
+        Assert.Contains("domain controller", held.Message);
         Assert.False(vm.LastSnapshot.Views[LiveView.Deployments].Failed);
 
         await vm.RefreshLiveAsync();
@@ -1140,7 +1142,7 @@ public sealed class SiteHygieneLiveTests
     }
 
     [Fact]
-    public async Task ASignInThatTheDomainDidNotAnswerIsTriedAgainByTheTimer()
+    public async Task ASignInThatFailedInTheWindowsHandshakeHoldsTheTimer()
     {
         using var scope = SiteContext.Scope(null);
         var (h, runs) = SignInPage(DomainSilent);
@@ -1150,8 +1152,11 @@ public sealed class SiteHygieneLiveTests
         await TickAsync(h, vm);
         await TickAsync(h, vm);
 
-        Assert.Equal(3, runs.Count);
-        Assert.DoesNotContain("did not try the sign-in again", vm.LastSnapshot!.Views[LiveView.ClientHealth].Message);
+        Assert.Equal(1, runs.Count);
+        Assert.Contains("did not try the sign-in again", vm.LastSnapshot!.Views[LiveView.ClientHealth].Message);
+
+        await vm.RefreshLiveAsync();
+        Assert.Equal(2, runs.Count);
     }
 
     [Fact]

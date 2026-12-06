@@ -461,7 +461,11 @@ internal sealed class SiteHygienePageHarness
         if (Live is not { } live) return;
         live.Stored ??= (options, server, database) =>
         {
-            Settings.SiteHygieneLive = options;
+            // As the real save: a value that the page does not pass is the stored one.
+            var write = options.Copy();
+            write.EncryptSql ??= Settings.SiteHygieneLive?.EncryptSql;
+            write.TrustSqlCertificate ??= Settings.SiteHygieneLive?.TrustSqlCertificate;
+            Settings.SiteHygieneLive = write;
             if (server is not null) Settings.DiscoverySqlServer = server;
             if (database is not null) Settings.DiscoverySqlDatabase = database;
         };

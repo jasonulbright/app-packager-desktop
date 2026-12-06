@@ -99,6 +99,53 @@ public sealed class SiteHygieneLiveSaveTests : IDisposable
     }
 
     [Fact]
+    public async Task ASaveOfTheLivePageKeepsATrustServerCertificateThatSettingsChangedAfterThePageLoaded()
+    {
+        var service = Stored(new SiteHygieneLiveSettings { TrustSqlCertificate = true });
+        var (h, vm) = Page(service);
+        await vm.OnNavigatedToAsync();
+        Assert.True(vm.TrustSqlCertificate);
+        // The operator clears the option in Settings, ConfigMgr and saves.
+        var changed = service.Load();
+        changed.SiteHygieneLive!.TrustSqlCertificate = false;
+        service.Save(changed);
+        // The page reads the settings through the harness, which holds one object: it shows the file after the change.
+        h.Settings = service.Load();
+        vm.RefreshMinutes = vm.RefreshIntervals.First(c => c != vm.RefreshMinutes);
+
+        // A connection of the page uses the stored value, not the value that the page loaded.
+        Assert.False(vm.CurrentLiveSettings().TrustSqlCertificate);
+        await vm.TestSqlCommand.ExecuteAsync(null);
+
+        Assert.NotEmpty(h.Live!.LiveSaves);
+        Assert.False(new SettingsService().Load().SiteHygieneLive?.TrustSqlCertificate, "The save of the Live page turned the certificate check off again.");
+    }
+
+    [Fact]
+    public async Task ATrustServerCertificateThatTheOperatorChangedOnThePageIsSavedOnce()
+    {
+        var service = Stored(new SiteHygieneLiveSettings { TrustSqlCertificate = false });
+        var (h, vm) = Page(service);
+        await vm.OnNavigatedToAsync();
+        vm.TrustSqlCertificate = true;
+        Assert.True(vm.CurrentLiveSettings().TrustSqlCertificate);
+
+        await vm.TestSqlCommand.ExecuteAsync(null);
+
+        Assert.True(new SettingsService().Load().SiteHygieneLive?.TrustSqlCertificate);
+        var saves = h.Live!.LiveSaves.Count;
+        // Settings changes it back; the page made no change since its save.
+        var changed = service.Load();
+        changed.SiteHygieneLive!.TrustSqlCertificate = false;
+        service.Save(changed);
+        h.Settings = service.Load();
+        vm.RefreshMinutes = vm.RefreshIntervals.First(c => c != vm.RefreshMinutes);
+        await vm.TestSqlCommand.ExecuteAsync(null);
+        Assert.True(h.Live.LiveSaves.Count > saves);
+        Assert.False(new SettingsService().Load().SiteHygieneLive?.TrustSqlCertificate);
+    }
+
+    [Fact]
     public void TheSaveOfTheLiveOptionsChangesOnlyTheValuesOfThePage()
     {
         // Every option of the stored Live settings is set, so a field that the save drops shows.
@@ -122,9 +169,10 @@ public sealed class SiteHygieneLiveSaveTests : IDisposable
         Assert.Equal("sql2.ab1.example.com", (string?)after["DiscoverySqlServer"]);
         Assert.Equal("CM_AB2", (string?)after["DiscoverySqlDatabase"]);
         var live = (JsonObject)after["SiteHygieneLive"]!;
-        // The page passes every option it owns as stored, null here; only the value of Settings, ConfigMgr stays.
-        Assert.Equal(["EncryptSql"], live.Where(p => p.Value is not null).Select(p => p.Key).ToArray());
+        // The page passes every option it owns, null here; only the two values of Settings, ConfigMgr stay, as stored.
+        Assert.Equal(["EncryptSql", "TrustSqlCertificate"], live.Where(p => p.Value is not null).Select(p => p.Key).Order().ToArray());
         Assert.True((bool?)live["EncryptSql"]);
+        Assert.True((bool?)live["TrustSqlCertificate"]);
     }
 
     private static JsonObject Node(AppSettings settings) => JsonSerializer.SerializeToNode(settings)!.AsObject();

@@ -42,7 +42,10 @@ internal sealed class LiveRealPage : IDisposable
             Delay = Clock.Delay,
             SaveLive = (live, server, database) =>
             {
-                Harness.Settings.SiteHygieneLive = live;
+                var write = live.Copy();
+                write.EncryptSql ??= Harness.Settings.SiteHygieneLive?.EncryptSql;
+                write.TrustSqlCertificate ??= Harness.Settings.SiteHygieneLive?.TrustSqlCertificate;
+                Harness.Settings.SiteHygieneLive = write;
                 if (server is not null) Harness.Settings.DiscoverySqlServer = server;
                 if (database is not null) Harness.Settings.DiscoverySqlDatabase = database;
                 return true;

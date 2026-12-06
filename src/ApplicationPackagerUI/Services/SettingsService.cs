@@ -184,55 +184,77 @@ public class SettingsService : IRunSettingsReader<AppSettings>
         var path = SiteSettingsSplit.SettingsPathOf(siteFolder);
         var site = SiteSettingsSplit.ReadObject(path);
         if (site is null) return File.Exists(path) ? $"site file {path} is damaged or locked" : null;
-        var account = site["SiteDatabaseSignIn"] is JsonObject signIn && signIn["Account"] is JsonValue value && value.TryGetValue<string>(out var text) ? text : null;
-        return SiteDatabaseAccounts.Parse(account) is SiteDatabaseAccountKind.SignedInAccount
-            ? null
-            : $"{SettingsPath} is missing, and the site settings name another site database account";
+        return NamesAnotherAccount(site)
+            ? $"{SettingsPath} is missing, and the site settings name another site database account"
+            : null;
     }
 
-    /// <summary>True when the global file holds a stored site database password for the site folder.</summary>
-    private static bool HasStoredPassword(string globalJson, string folderName)
+    /// <summary>True when a site settings text names a site database account other than the signed-in account (an unknown kind counts).</summary>
+    private static bool NamesAnotherAccount(JsonObject site)
     {
-        try
-        {
-            return JsonNode.Parse(globalJson, documentOptions: new JsonDocumentOptions { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip }) is JsonObject root
-                && root[nameof(AppSettings.SiteDatabasePasswordsProtected)] is JsonObject passwords
-                && passwords[folderName] is JsonValue value && value.TryGetValue<string>(out var text) && !string.IsNullOrEmpty(text);
-        }
-        catch (JsonException)
-        {
-            return false;
-        }
+        var account = site["SiteDatabaseSignIn"] is JsonObject signIn && signIn["Account"] is JsonValue value && value.TryGetValue<string>(out var text) ? text : null;
+        return SiteDatabaseAccounts.Parse(account) is not SiteDatabaseAccountKind.SignedInAccount;
     }
 
     /// <summary>
-    /// Waits for a site settings file that is absent, as the load of the global file does: while a side file of a replace shows, up to
-    /// <see cref="MissingFileWait"/>; with no side file, for the short quiet period only. The file as read, or null.
+    /// The side files of the site settings file that a writer left (the new text, the old text) and the copies of an unreadable file:
+    /// the only place that can still show which account the site had when its file is absent.
+    /// </summary>
+    private static IEnumerable<string> SiteSideFiles(string path)
+    {
+        var folder = Path.GetDirectoryName(path);
+        if (folder is null || !Directory.Exists(folder)) yield break;
+        var name = Path.GetFileName(path);
+        IEnumerable<string> found;
+        try { found = Directory.EnumerateFiles(folder, name + ".*").ToList(); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { yield break; }
+        foreach (var file in found)
+            if (file.EndsWith(".tmp", StringComparison.OrdinalIgnoreCase) || file.EndsWith(".bak", StringComparison.OrdinalIgnoreCase)
+                || file.Contains(".unreadable-", StringComparison.OrdinalIgnoreCase))
+                yield return file;
+    }
+
+    /// <summary>True when a side file of the absent site settings file shows another site database account.</summary>
+    private static bool SideFilesNameAnotherAccount(string path)
+    {
+        foreach (var file in SiteSideFiles(path))
+        {
+            try
+            {
+                if (JsonNode.Parse(File.ReadAllText(file), documentOptions: new JsonDocumentOptions { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip }) is JsonObject side
+                    && NamesAnotherAccount(side)) return true;
+            }
+            catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException) { }
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// Waits for a site settings file that is absent while a side file of a replace shows, up to <see cref="MissingFileWait"/>. It never waits
+    /// for a file that is absent with no side file. The file as read, or null.
     /// </summary>
     private static JsonObject? WaitForSiteFile(string path)
     {
         var deadline = DateTime.UtcNow + MissingFileWait;
-        var quietDeadline = DateTime.UtcNow + MissingFileQuietPeriod;
         while (true)
         {
             var read = SiteSettingsSplit.ReadObject(path);
             if (read is not null || File.Exists(path)) return read;
-            var now = DateTime.UtcNow;
-            if (now >= deadline) return null;
-            if (SideFilePresent(path)) quietDeadline = now + MissingFileQuietPeriod;
-            else if (now >= quietDeadline) return null;
+            if (DateTime.UtcNow >= deadline || !SideFilePresent(path)) return null;
             Thread.Sleep(10);
         }
     }
 
+    /// <summary>
+    /// True while a side file of a replace of <paramref name="path"/> shows. A side file that is older than a few seconds is a leftover of a
+    /// writer that did not end, not a replace in progress, so it does not make a load wait.
+    /// </summary>
     private static bool SideFilePresent(string path)
     {
         try
         {
-            var folder = Path.GetDirectoryName(path);
-            return folder is not null && Directory.Exists(folder)
-                   && Directory.EnumerateFiles(folder, Path.GetFileName(path) + ".*")
-                       .Any(f => f.EndsWith(".tmp", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".bak", StringComparison.OrdinalIgnoreCase));
+            var limit = DateTime.UtcNow - TimeSpan.FromSeconds(10);
+            return SiteSideFiles(path).Any(f => !f.Contains(".unreadable-", StringComparison.OrdinalIgnoreCase) && File.GetLastWriteTimeUtc(f) >= limit);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -252,11 +274,11 @@ public class SettingsService : IRunSettingsReader<AppSettings>
             read[i] = SiteSettingsSplit.ReadObject(files[i]);
             if (i == 0 && read[i] is null && !File.Exists(files[i]))
             {
-                // A writer that replaces the file through a side file leaves the name absent for a moment. A site that holds a
-                // stored password was saved, so its settings file exists: a file that stays absent is a problem, not a new site.
-                var saved = HasStoredPassword(globalJson, folderName);
-                if (saved || SideFilePresent(files[i])) read[i] = WaitForSiteFile(files[i]);
-                if (read[i] is null && !File.Exists(files[i]) && saved)
+                // A writer that replaces the file through a side file leaves the name absent for a moment: wait while a side file shows.
+                // A file that is absent with no side file is a new site (or a site that was added again), not a problem. A file that
+                // stays absent while a side file or a copy shows another account is one: the signed-in account is not used instead.
+                if (SideFilePresent(files[i])) read[i] = WaitForSiteFile(files[i]);
+                if (read[i] is null && !File.Exists(files[i]) && SideFilesNameAnotherAccount(files[i]))
                 {
                     problem = $"site file {files[i]} is missing";
                     return globalJson;
