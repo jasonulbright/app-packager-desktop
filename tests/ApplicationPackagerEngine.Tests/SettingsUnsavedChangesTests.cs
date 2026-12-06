@@ -272,6 +272,40 @@ public sealed class SettingsUnsavedChangesTests : IDisposable
     });
 
     [Fact]
+    public void ACertificateOptionEditSurvivesASaveThatFailedAndIsWrittenByTheNextSave() => OnSta(() =>
+    {
+        var (viewModel, service) = Create(s => s.SiteHygieneLive = new SiteHygieneLiveSettings { EncryptSql = false, TrustSqlCertificate = false });
+        viewModel.Discovery.TrustServerCertificate = true;
+
+        // The first save fails: the settings file is held open without sharing.
+        using (new FileStream(SettingsService.SettingsPath, FileMode.Open, FileAccess.Read, FileShare.Read))
+            viewModel.SaveSettingsCommand.Execute(null);
+        Assert.False(service.Load().SiteHygieneLive!.TrustSqlCertificate);
+        Assert.True(viewModel.Discovery.TrustServerCertificate);
+
+        viewModel.SaveSettingsCommand.Execute(null);
+
+        Assert.True(service.Load().SiteHygieneLive!.TrustSqlCertificate);
+    });
+
+    [Fact]
+    public void AfterASaveTheCertificateBoxesShowTheStoredValues() => OnSta(() =>
+    {
+        var (viewModel, service) = Create(s => s.SiteHygieneLive = new SiteHygieneLiveSettings { EncryptSql = false, TrustSqlCertificate = false });
+        // The Live page sets Encrypt while this page is open; the operator sets Trust here.
+        var changed = service.Load();
+        changed.SiteHygieneLive!.EncryptSql = true;
+        service.Save(changed);
+        viewModel.Discovery.TrustServerCertificate = true;
+
+        viewModel.SaveSettingsCommand.Execute(null);
+
+        Assert.True(viewModel.Discovery.EncryptConnection);
+        Assert.True(viewModel.Discovery.TrustServerCertificate);
+        AssertClean(viewModel, "Save Settings");
+    });
+
+    [Fact]
     public void ACertificateOptionThatTheOperatorChangedOnTheSettingsPageIsSavedAndTheOtherOneStaysAsStored() => OnSta(() =>
     {
         var (viewModel, service) = Create(s => s.SiteHygieneLive = new SiteHygieneLiveSettings { EncryptSql = false, TrustSqlCertificate = false });

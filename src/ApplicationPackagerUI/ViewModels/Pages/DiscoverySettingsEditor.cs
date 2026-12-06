@@ -120,6 +120,11 @@ public sealed partial class DiscoverySettingsEditor : ObservableObject
     /// <summary>After a save that wrote <paramref name="settings"/>: a typed password leaves the box only when it was stored.</summary>
     public void AfterSave(AppSettings settings)
     {
+        // Only a write that succeeded moves the loaded values: a save that failed and is tried again still sees the edit. The boxes show the
+        // stored values, so an option that the Live page changed while this page was open shows as it is stored.
+        EncryptConnection = settings.SiteHygieneLive?.EncryptSql ?? false;
+        TrustServerCertificate = settings.SiteHygieneLive?.TrustSqlCertificate ?? false;
+        _loadedCertificate = (EncryptConnection, TrustServerCertificate);
         if (!KeepsUnknownAccount)
         {
             _unknownAccount = null;
@@ -186,7 +191,6 @@ public sealed partial class DiscoverySettingsEditor : ObservableObject
             if (trustEdited) live.TrustSqlCertificate = TrustServerCertificate;
             settings.SiteHygieneLive = live;
         }
-        _loadedCertificate = (EncryptConnection, TrustServerCertificate);
         ApplyAccount(settings);
         if (ClearPending) settings.DiscoveryDismissed = [];
         SqlServer = settings.DiscoverySqlServer;
