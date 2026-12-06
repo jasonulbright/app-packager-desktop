@@ -221,7 +221,7 @@ public sealed partial class SiteHygieneViewModel
     private FailedSignIn? SignInOf(LiveSettings settings) => settings.SignIn is { } signIn ? new(SiteKey(), signIn, settings.SqlServer) : null;
 
     private static string SignInHoldMessage(SiteDatabaseSignIn signIn) =>
-        $"Not read: the last sign-in of {signIn.Description} failed. The timed refresh did not try the sign-in again, so that a wrong password cannot lock the account. Change the account or the password in Settings, ConfigMgr, or select Refresh all.";
+        $"Not read: the last sign-in of {signIn.Description} failed. The timed refresh did not try the sign-in again, so that a wrong password cannot lock the account. Change the account or the password in Settings, ConfigMgr, or select Test SQL or Refresh all to try the sign-in again. Do this when the SQL Server was only starting.";
 
     public AlertSettings CurrentAlertSettings() => new(Enabled: AlertsEnabled, SiteCritical: AlertSiteCritical, DpCritical: AlertDpCritical, ContentFailed: AlertContentFailed,
         CompliancePctFloor: AlertCompliance ? CompliancePctFloor : null);

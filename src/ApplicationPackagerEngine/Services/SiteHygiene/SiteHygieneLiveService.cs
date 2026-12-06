@@ -503,7 +503,7 @@ public sealed class SiteHygieneLiveService : ISiteHygieneLiveService
         if (!parsed.Ended || parsed.TestCount is null) return $"The site database query on {target.Server} did not finish.";
         var login = SiteDatabaseSignIn.MaskOf(password) is { } mask ? mask(parsed.Login) : parsed.Login;
         var seen = login.Length > 0 ? $" SQL Server saw the account {login}." : "";
-        return $"Connected to {target.Database} on {target.Server}.{seen} The client health view holds {LiveText.Count(parsed.TestCount.Value, "row")}.";
+        return $"{LiveText.TestSqlConnected}{target.Database} on {target.Server}.{seen} The client health view holds {LiveText.Count(parsed.TestCount.Value, "row")}.";
     }
 
     private void LogUnreadableSqlOutput(SqlOutput parsed)

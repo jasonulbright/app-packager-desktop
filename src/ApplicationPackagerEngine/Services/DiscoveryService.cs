@@ -394,8 +394,12 @@ public sealed partial class DiscoveryService : IDiscoveryService
     }
 
     /// <summary>
-    /// True when an error line of a site database script says that the sign-in itself failed: Windows refused the account, SQL Server saw
-    /// another account, or SQL Server or Windows authentication refused it. A database that the login cannot open is not such a failure.
+    /// True when an error line of a site database script says that SQL Server or Windows refused the account: Windows refused the account,
+    /// SQL Server saw another account, or SQL Server answered with a login error (18456, 18452 and the other login errors). Those repeat
+    /// with the same result until the account or the password changes, and a repeat can lock the account. A database that the login cannot
+    /// open is not such a failure. A failure of the Windows authentication handshake alone (SSPI: the domain controller or the Local
+    /// Security Authority did not answer) is not one either: the account was not judged, and a later try can work. SQL Server does not tell
+    /// the client why a login failed (it hides the error state), so a login error always counts.
     /// </summary>
     internal static bool IsSignInFailure(JsonElement line)
     {
@@ -405,7 +409,7 @@ public sealed partial class DiscoveryService : IDiscoveryService
             foreach (var n in array.EnumerateArray())
                 if (n.TryGetInt32(out var value)) numbers.Add(value);
         var sspi = line.TryGetProperty("sspi", out var s) && s.ValueKind == JsonValueKind.True;
-        return !numbers.Any(DatabaseErrors.Contains) && (sspi || numbers.Any(LoginErrors.Contains));
+        return !sspi && !numbers.Any(DatabaseErrors.Contains) && numbers.Any(LoginErrors.Contains);
     }
 
     private static string Capital(string text) => text.Length == 0 ? text : char.ToUpperInvariant(text[0]) + text[1..];

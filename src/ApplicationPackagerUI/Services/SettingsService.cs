@@ -95,6 +95,7 @@ public class SettingsService : IRunSettingsReader<AppSettings>
         // With a site active the site-scoped values come from the site files only; the global file's copies are ignored.
         string? siteProblem = null;
         if (readError is null && json is not null) json = OverlayActiveSite(json, out siteProblem);
+        else if (readError is null) siteProblem = MissingGlobalProblem();
 
         AppSettings settings;
         var unreadable = false;
@@ -172,6 +173,73 @@ public class SettingsService : IRunSettingsReader<AppSettings>
     /// <summary>The per-application site state file of the active site, or null when the single-site layout is in use.</summary>
     public static string? SiteAppStatePath => SiteContext.ActiveSiteFolder is { } f ? SiteSettingsSplit.AppStatePathOf(f) : null;
 
+    /// <summary>
+    /// With a site active and no global settings.json: the reason the site settings cannot be used, or null. A site file that holds another
+    /// site database account needs the global file (the stored password is there), and a site file that cannot be read is no site file.
+    /// A new user with no site file and no global file has no problem.
+    /// </summary>
+    private static string? MissingGlobalProblem()
+    {
+        if (SiteContext.ActiveSiteFolder is not { } siteFolder) return null;
+        var path = SiteSettingsSplit.SettingsPathOf(siteFolder);
+        var site = SiteSettingsSplit.ReadObject(path);
+        if (site is null) return File.Exists(path) ? $"site file {path} is damaged or locked" : null;
+        var account = site["SiteDatabaseSignIn"] is JsonObject signIn && signIn["Account"] is JsonValue value && value.TryGetValue<string>(out var text) ? text : null;
+        return SiteDatabaseAccounts.Parse(account) is SiteDatabaseAccountKind.SignedInAccount
+            ? null
+            : $"{SettingsPath} is missing, and the site settings name another site database account";
+    }
+
+    /// <summary>True when the global file holds a stored site database password for the site folder.</summary>
+    private static bool HasStoredPassword(string globalJson, string folderName)
+    {
+        try
+        {
+            return JsonNode.Parse(globalJson, documentOptions: new JsonDocumentOptions { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip }) is JsonObject root
+                && root[nameof(AppSettings.SiteDatabasePasswordsProtected)] is JsonObject passwords
+                && passwords[folderName] is JsonValue value && value.TryGetValue<string>(out var text) && !string.IsNullOrEmpty(text);
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Waits for a site settings file that is absent, as the load of the global file does: while a side file of a replace shows, up to
+    /// <see cref="MissingFileWait"/>; with no side file, for the short quiet period only. The file as read, or null.
+    /// </summary>
+    private static JsonObject? WaitForSiteFile(string path)
+    {
+        var deadline = DateTime.UtcNow + MissingFileWait;
+        var quietDeadline = DateTime.UtcNow + MissingFileQuietPeriod;
+        while (true)
+        {
+            var read = SiteSettingsSplit.ReadObject(path);
+            if (read is not null || File.Exists(path)) return read;
+            var now = DateTime.UtcNow;
+            if (now >= deadline) return null;
+            if (SideFilePresent(path)) quietDeadline = now + MissingFileQuietPeriod;
+            else if (now >= quietDeadline) return null;
+            Thread.Sleep(10);
+        }
+    }
+
+    private static bool SideFilePresent(string path)
+    {
+        try
+        {
+            var folder = Path.GetDirectoryName(path);
+            return folder is not null && Directory.Exists(folder)
+                   && Directory.EnumerateFiles(folder, Path.GetFileName(path) + ".*")
+                       .Any(f => f.EndsWith(".tmp", StringComparison.OrdinalIgnoreCase) || f.EndsWith(".bak", StringComparison.OrdinalIgnoreCase));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
     private static string OverlayActiveSite(string globalJson, out string? problem)
     {
         problem = null;
@@ -182,6 +250,18 @@ public class SettingsService : IRunSettingsReader<AppSettings>
         for (var i = 0; i < files.Length; i++)
         {
             read[i] = SiteSettingsSplit.ReadObject(files[i]);
+            if (i == 0 && read[i] is null && !File.Exists(files[i]))
+            {
+                // A writer that replaces the file through a side file leaves the name absent for a moment. A site that holds a
+                // stored password was saved, so its settings file exists: a file that stays absent is a problem, not a new site.
+                var saved = HasStoredPassword(globalJson, folderName);
+                if (saved || SideFilePresent(files[i])) read[i] = WaitForSiteFile(files[i]);
+                if (read[i] is null && !File.Exists(files[i]) && saved)
+                {
+                    problem = $"site file {files[i]} is missing";
+                    return globalJson;
+                }
+            }
             if (read[i] is null && File.Exists(files[i])) { problem = $"site file {files[i]} is damaged or locked"; return globalJson; }
         }
         try

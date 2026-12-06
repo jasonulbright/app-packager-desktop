@@ -94,7 +94,11 @@ public static class SiteHygieneLivePreferences
             {
                 var stored = service.Load();
                 if (service.IsFileUnreadable) return false;
-                stored.SiteHygieneLive = live;
+                // The page owns the Live and Alerts options only. Encrypt the connection belongs to Settings, ConfigMgr: the stored
+                // value stays, so a save of this page never turns the encryption off.
+                var write = live.Copy();
+                write.EncryptSql ??= stored.SiteHygieneLive?.EncryptSql;
+                stored.SiteHygieneLive = write;
                 if (sqlServer is not null) stored.DiscoverySqlServer = sqlServer.Trim();
                 if (sqlDatabase is not null) stored.DiscoverySqlDatabase = sqlDatabase.Trim();
                 service.Save(stored);

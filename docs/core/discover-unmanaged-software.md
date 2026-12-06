@@ -108,10 +108,10 @@ The **Discovery SQL Server** box takes `name`, `name,port` or `name\instance`. T
 
 **When the app does not open the site database.**
 
-- A settings file of the site, or the global `settings.json`, cannot be read: it is damaged, or another program holds it. The app then does not know the account, and it does not use the signed-in account instead.
+- A settings file of the site, or the global `settings.json`, cannot be read: it is damaged, or another program holds it. The app then does not know the account, and it does not use the signed-in account instead. The same holds when the settings file of the site is missing while a password is stored for the site, and when `settings.json` is missing while the settings file of the site names another account. A writer that replaces a file for a moment does not cause this: the app waits for the file.
 - The site settings name an account kind that this version does not know, for example one that a later version saved. **Save settings** keeps the account and its password until you select a **Site database account**.
 - Another account is selected, and **Discovery SQL Server** and **SMS Provider host** are both empty.
-- A sign-in with another account failed during Site Hygiene Live. The timed refresh then does not read **Client Health** and **Inactive Devices**, and does not try the sign-in again, until you change the account, the password or the SQL server, or select **Refresh all**.
+- Windows or SQL Server refused a sign-in with another account during Site Hygiene Live: a wrong password or user name, a disabled account, or an account that SQL Server does not admit. The timed refresh then does not read **Client Health** and **Inactive Devices**, and does not try the sign-in again, until you change the account, the password or the SQL server, select **Refresh all**, or **Test SQL** connects. A failure of the handshake with the domain is not such a refusal: the timed refresh tries again. SQL Server does not tell the client why it refused a sign-in, so the hold also starts when SQL Server only started. Select **Test SQL** or **Refresh all** then.
 
 ### Find the applications
 

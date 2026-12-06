@@ -224,7 +224,13 @@ public sealed partial class SiteHygieneViewModel
         };
     }
 
-    private static string LiveStoreKey(SiteHygieneLiveSettings live) => System.Text.Json.JsonSerializer.Serialize(live);
+    /// <summary>The options of the page as text. Encrypt the connection is a Settings value that the page does not own, so it is not part of the text.</summary>
+    private static string LiveStoreKey(SiteHygieneLiveSettings live)
+    {
+        var owned = live.Copy();
+        owned.EncryptSql = null;
+        return System.Text.Json.JsonSerializer.Serialize(owned);
+    }
 
     /// <summary>
     /// Saves the Live and Alerts options when they changed, and the SQL server or database only when the operator changed
@@ -289,7 +295,10 @@ public sealed partial class SiteHygieneViewModel
         {
             await SaveLiveAsync();
             var settings = CurrentLiveSettings();
-            SqlTestResult = SecretMask.Apply(await Task.Run(() => live.Live.TestSqlAsync(settings, CancellationToken.None)));
+            var result = await Task.Run(() => live.Live.TestSqlAsync(settings, CancellationToken.None));
+            SqlTestResult = SecretMask.Apply(result);
+            // The sign-in worked, so the timed refresh may use it again.
+            if (result.StartsWith(LiveText.TestSqlConnected, StringComparison.Ordinal)) _failedSignIn = null;
         }
         catch (Exception ex)
         {

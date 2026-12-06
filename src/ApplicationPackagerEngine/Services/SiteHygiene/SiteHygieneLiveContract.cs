@@ -313,6 +313,9 @@ public static class LiveAlertMetrics
 /// <summary>The view titles and the plain-text summary of a refresh for Copy summary.</summary>
 public static class LiveText
 {
+    /// <summary>The start of the message of a Test SQL that connected and read the view.</summary>
+    public const string TestSqlConnected = "Connected to ";
+
     public const string SqlNotSetUp = "SQL is not set up. Enter the SQL Server of the site database in Options, or set the site code and SMS Provider so the SQL Server can be found.";
 
     public static string Title(LiveView view) => view switch
