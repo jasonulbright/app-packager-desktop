@@ -50,7 +50,7 @@
                                     Icon="{ui:SymbolIcon Search24}" IsEnabled="{Binding CanPickCollection}" Margin="0,0,0,4"
                                     ToolTip="Show only the collections in the list whose name, ID or folder contains this text."
                                     AutomationProperties.Name="Collection filter" AutomationProperties.AutomationId="txtCollectionFilter" />
-                        <ListBox ItemsSource="{Binding Collections}" SelectedItem="{Binding SelectedCollection}" Height="140"
+                        <ListBox ToolTip="Select the Device Collection that the maintenance window applies to." ItemsSource="{Binding Collections}" SelectedItem="{Binding SelectedCollection}" Height="140"
                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                  IsEnabled="{Binding CanPickCollection}" AutomationProperties.Name="Collection" AutomationProperties.AutomationId="lstCollections">
                             <ListBox.ItemContainerStyle>
@@ -91,7 +91,7 @@
                     <StackPanel Visibility="{Binding ShowsWindowDescription, Converter={StaticResource EditorVisibility}}"
                                 AutomationProperties.AutomationId="pnlWindowDescription">
                         <TextBlock Text="Description" Style="{StaticResource EditorLabel}" />
-                        <TextBox Text="{Binding WindowDescription, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap"
+                        <TextBox ToolTip="Shows the schedule of the maintenance window in words. You cannot edit it." Text="{Binding WindowDescription, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap"
                                  AutomationProperties.Name="Description" AutomationProperties.AutomationId="txtWindowDescription" />
                         <TextBlock Text="{x:Static vm:MaintenanceWindowEditorViewModel.DescriptionKeptNote}" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap"
                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
@@ -234,7 +234,7 @@
                     <ui:Button Content="{Binding SaveText}" Appearance="Primary" MinWidth="110" Margin="0,0,8,0" Command="{Binding SaveCommand}"
                                ToolTip="Save what you entered. For a maintenance window, the app shows a plan first and writes nothing until you confirm it."
                                AutomationProperties.AutomationId="btnEditorSave" />
-                    <ui:Button Content="Cancel" MinWidth="100" IsCancel="True" Command="{Binding CancelCommand}"
+                    <ui:Button ToolTip="Closes the editor without saving the maintenance window." Content="Cancel" MinWidth="100" IsCancel="True" Command="{Binding CancelCommand}"
                                AutomationProperties.AutomationId="btnEditorCancel" />
                 </WrapPanel>
                 <TextBlock Text="{Binding ValidationMessage}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0"
