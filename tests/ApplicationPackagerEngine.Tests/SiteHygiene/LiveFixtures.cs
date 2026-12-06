@@ -143,6 +143,29 @@ internal sealed class FakeSqlHost
 
     public int SiteLookups { get; private set; }
 
+    /// <summary>The login that the stand-in SQL Server saw, for a run with another account.</summary>
+    public string Login { get; set; } = @"CONTOSO\reader";
+
+    /// <summary>The SID of that login, as SQL Server writes it.</summary>
+    public string LoginSid { get; set; } = "0x010500000000000515000000AAAAAAAABBBBBBBBCCCCCCCCE8030000";
+
+    /// <summary>The standard input lines of the runs with another account.</summary>
+    public List<string> Inputs { get; } = [];
+
+    /// <summary>A run with another account: the real script in Windows PowerShell, started by the host of the application, with the line on standard input.</summary>
+    public DiscoveryService.InputScriptRunner InputRunner => async (script, input, ct) =>
+    {
+        Scripts.Add(script);
+        Inputs.Add(input);
+        var run = await WindowsPowerShellHost.RunAsync(Compose(script), null, ct, "apkg-shsql-in", standardInput: input);
+        Outputs.Add(run.StdOut);
+        return run;
+    };
+
+    private string Compose(string script) =>
+        Prelude + "\r\n$global:FakeClients = " + ClientsSet + "\r\n$global:FakeInactive = " + InactiveSet + "\r\n$global:FakeOnOpen = " +
+        PowerShellLiteral.SingleQuoted(OnOpen) + "\r\n$global:FakeLogin = " + PowerShellLiteral.SingleQuoted(LoginSid + "|" + Login) + "\r\n" + script;
+
     /// <summary>The site definition read never answers; it ends only on its token.</summary>
     public bool SiteHangs { get; set; }
 
@@ -165,14 +188,18 @@ internal sealed class FakeSqlHost
             if ($TypeName -eq 'System.Data.SqlClient.SqlConnection') {
                 [Console]::Out.WriteLine('#probe cs ' + [string]$ArgumentList[0])
                 $c = Microsoft.PowerShell.Utility\New-Object psobject
-                $c | Add-Member ScriptMethod Open { & ([scriptblock]::Create($global:FakeOnOpen)) }
+                $c | Add-Member NoteProperty Credential $null
+                $c | Add-Member ScriptMethod Open {
+                    if ($null -ne $this.Credential) { [Console]::Out.WriteLine('#probe credential ' + $this.Credential.UserId + ' ' + $this.Credential.Password.Length) }
+                    [Console]::Out.WriteLine('#probe impersonation ' + [System.Security.Principal.WindowsIdentity]::GetCurrent().ImpersonationLevel)
+                    & ([scriptblock]::Create($global:FakeOnOpen)) }
                 $c | Add-Member ScriptMethod CreateCommand {
                     $cmd = Microsoft.PowerShell.Utility\New-Object psobject -Property @{ CommandText = ''; CommandType = $null; CommandTimeout = 0 }
                     $ps = Microsoft.PowerShell.Utility\New-Object psobject
                     $ps | Add-Member ScriptMethod Add { param($n, $t) $p = Microsoft.PowerShell.Utility\New-Object psobject -Property @{ Name = $n; Type = [string]$t; Value = $null }; $global:FakeParams.Add($p); return $p }
                     $cmd | Add-Member NoteProperty Parameters $ps
                     $cmd | Add-Member ScriptMethod ExecuteReader { [Console]::Out.WriteLine('#probe timeout ' + $this.CommandTimeout); foreach ($p in $global:FakeParams) { [Console]::Out.WriteLine('#probe param ' + $p.Name + ' ' + $p.Type + ' ' + $p.Value + ' ' + $p.Value.GetType().Name) }; [Console]::Out.WriteLine('#probe text ' + $this.CommandText.Length); return (New-FakeReader -Sets @(,$global:FakeClients + ,$global:FakeInactive)) }
-                    $cmd | Add-Member ScriptMethod ExecuteScalar { [Console]::Out.WriteLine('#probe scalar ' + $this.CommandText); return 4 }
+                    $cmd | Add-Member ScriptMethod ExecuteScalar { [Console]::Out.WriteLine('#probe scalar ' + $this.CommandText); if ($this.CommandText -like 'SELECT *SUSER_SID()*SUSER_SNAME()*') { return $global:FakeLogin }; return 4 }
                     $cmd | Add-Member ScriptMethod Dispose { }
                     return $cmd
                 }
@@ -202,8 +229,7 @@ internal sealed class FakeSqlHost
         try
         {
             var path = Path.Combine(folder, "run.ps1");
-            var text = Prelude + "\r\n$global:FakeClients = " + ClientsSet + "\r\n$global:FakeInactive = " + InactiveSet + "\r\n$global:FakeOnOpen = " +
-                PowerShellLiteral.SingleQuoted(OnOpen) + "\r\n" + script;
+            var text = Compose(script);
             await File.WriteAllTextAsync(path, text, new UTF8Encoding(true), ct);
             var psi = new ProcessStartInfo("powershell.exe") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
             foreach (var a in new[] { "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", path }) psi.ArgumentList.Add(a);

@@ -19,7 +19,7 @@ The scan, the findings and the fixes are in [Site Hygiene: scan the site and fix
 |---|---|
 | Settings | In Settings, under **Systems in Use**, select **ConfigMgr**. Set **Site code**. |
 | SMS Provider | **Deployments**, **Content**, **Distribution Points** and **Site Health** read through the SMS Provider. They need read rights on the objects. |
-| Site database | **Client Health** and **Inactive Devices** read the site database over SQL, also when the **Discovery source** of Discover is the administration service. The account needs read rights on it (`db_datareader`). The page uses Windows authentication and a read-only connection. |
+| Site database | **Client Health** and **Inactive Devices** read the site database over SQL, also when the **Discovery source** of Discover is the administration service. The page uses the [site database account](../core/discover-unmanaged-software.md#site-database-account) of Settings (default: the signed-in Windows account) and a read-only connection. That account needs read rights on the database (`db_datareader`). A stored password fits one SQL Server: after you change the **SQL server** box, enter the password again in Settings. **Encrypt the connection** of Settings applies to these two views and to **Test SQL**. |
 | SQL server | **Discovery SQL Server** and **Discovery database** in Settings, or the SQL server and database boxes on the **Options** tab. If both are empty, the page finds them from the site definition on the SMS Provider. |
 
 If no SQL server is found, the two database views show: "SQL is not set up. Enter the SQL Server of the site database in Options, or set the site code and SMS Provider so the SQL Server can be found." The four provider views still work.
@@ -141,7 +141,7 @@ Select the **Options** tab of the page. The sections **Live views**, **Alerts**,
 
 ![The Site Hygiene Options tab with the Live settings](../images/tools-site-hygiene-live-options.png)
 
-The auto-refresh runs only while the page shows. It never starts a refresh while another one runs. From two failed refreshes in a row, the wait is 2 times the interval. It doubles with each further failure, up to 8 times the interval and at most 24 hours. The line next to the buttons states the wait. Each refresh reads every source once, in bulk. The status line states the query count.
+The auto-refresh runs only while the page shows. It never starts a refresh while another one runs. From two failed refreshes in a row, the wait is 2 times the interval. It doubles with each further failure, up to 8 times the interval and at most 24 hours. The line next to the buttons states the wait. Each refresh reads every source once, in bulk. The status line states the query count. When Windows or SQL Server refuses the sign-in with another site database account, the auto-refresh does not read the two database views again until you change the account, the password or the **SQL server** box, select **Refresh all**, or **Test SQL** connects. The same holds after a failure of the Windows sign-in handshake, whose cause can be a locked or expired account. The other views refresh as before.
 
 The page saves these settings in `settings.json` under the keys `SiteHygieneLive` and `SiteHygiene`. The page shows the nearest value of the lists if a stored value is not in a list.
 

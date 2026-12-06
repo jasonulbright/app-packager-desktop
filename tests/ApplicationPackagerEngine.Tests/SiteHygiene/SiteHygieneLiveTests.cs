@@ -1,6 +1,8 @@
 using System.Globalization;
 using ApplicationPackagerEngine.Services;
 using ApplicationPackagerUI.Models;
+using ApplicationPackagerUI.Services;
+using ApplicationPackagerEngine.Services.ConfigMgrSession;
 using ApplicationPackagerUI.ViewModels.Pages;
 using VM = ApplicationPackagerUI.ViewModels.Pages.SiteHygieneViewModel;
 
@@ -705,7 +707,7 @@ public sealed class SiteHygieneLiveTests
         Assert.Equal(("sql01.contoso.com", "CM_MCM"), (h.Settings.DiscoverySqlServer, h.Settings.DiscoverySqlDatabase));
         Assert.Equal((90, (int?)null, (bool?)null), (live.InactiveDays, live.RefreshMinutes, live.TrustSqlCertificate));
         Assert.Equal(((bool?)false, (bool?)null), (live.AlertDpCritical, live.AlertsEnabled));
-        Assert.Same(live, h.Settings.SiteHygieneLive);
+        Assert.Equal(System.Text.Json.JsonSerializer.Serialize(live), System.Text.Json.JsonSerializer.Serialize(h.Settings.SiteHygieneLive));
 
         var again = new SiteHygienePageHarness
         {
@@ -1049,5 +1051,134 @@ public sealed class SiteHygieneLiveTests
         Assert.EndsWith($" The notes are in {Path.GetFileName(HygieneReportWriter.AboutPath(path))}.", vm.StatusMessage);
         await vm.ExportHtmlCommand.ExecuteAsync(null);
         Assert.DoesNotContain("The notes are in", vm.StatusMessage);
+    }
+
+    // ---- a failed sign-in and the timer (Q-186 review) --------------------------------------------
+
+    /// <summary>The two SQL views from the real service over the stand-in SqlClient, every other view from the fake.</summary>
+    private sealed class RealSqlViews(ISiteHygieneLiveService sql, FakeLiveService rest) : ISiteHygieneLiveService
+    {
+        public async Task<LiveSnapshot> RefreshAsync(LiveSettings settings, IReadOnlySet<LiveView> views, IProgress<string> progress, CancellationToken ct)
+        {
+            var read = await sql.RefreshAsync(settings, new HashSet<LiveView> { LiveView.ClientHealth, LiveView.InactiveDevices }, progress, ct);
+            var others = await rest.RefreshAsync(settings, views, progress, ct);
+            var merged = others.Views.ToDictionary(v => v.Key, v => v.Value);
+            foreach (var (view, result) in read.Views) merged[view] = result;
+            return others with { Views = merged };
+        }
+
+        public Task<string> TestSqlAsync(LiveSettings settings, CancellationToken ct) => sql.TestSqlAsync(settings, ct);
+    }
+
+    private static async Task TickAsync(SiteHygienePageHarness h, VM vm)
+    {
+        var calls = Live(h).Service.RefreshCalls;
+        await WaitUntil(() => Live(h).Clock.Pending == 1, "No timer wait is pending.");
+        Assert.True(Live(h).Clock.Tick());
+        await WaitUntil(() => Live(h).Service.RefreshCalls == calls + 1 && !vm.IsRefreshing && Live(h).Clock.Pending == 1, "The timed refresh did not end.");
+    }
+
+    /// <summary>The runs of the sign-in script: an answer that the test sets, or the real script over the stand-in SqlClient.</summary>
+    private sealed class SqlRuns(FakeSqlHost host)
+    {
+        public int Count;
+
+        /// <summary>The standard output of every run while it is set; null runs the real script.</summary>
+        public string? Answer;
+
+        public DiscoveryService.InputScriptRunner Runner => (script, input, ct) =>
+        {
+            Interlocked.Increment(ref Count);
+            return Answer is { } text ? Task.FromResult((0, text + "\n{\"t\":\"end\"}", "")) : host.InputRunner(script, input, ct);
+        };
+    }
+
+    private const string LoginRefused = """{"t":"error","stage":"sql","numbers":[18456],"sspi":false,"anonymous":false}""";
+    private const string DomainSilent = """{"t":"error","stage":"sql","numbers":[],"sspi":true,"anonymous":false}""";
+
+    private static (SiteHygienePageHarness H, SqlRuns Runs) SignInPage(string? answer)
+    {
+        var h = new SiteHygienePageHarness();
+        h.Settings.DiscoverySqlServer = "CM01.contoso.com";
+        h.Settings.DiscoverySqlDatabase = "CM_MCM";
+        h.Settings.SiteDatabaseSignIn = new SiteDatabaseSignInSettings { Account = "WindowsAccount", UserName = @"CONTOSO\reader" };
+        SiteDatabaseCredentialStore.Store(h.Settings, "Fake-Value-1");
+        var sql = new FakeSqlHost();
+        var runs = new SqlRuns(sql) { Answer = answer };
+        h.LiveService = new RealSqlViews(new SiteHygieneLiveService(new ThrowingSession(ConfigMgrFailure.DriveNotConnected), sql.Runner,
+            connection: () => new ConfigMgrConnection("MCM", "CM01"), runWithInput: runs.Runner), Live(h).Service);
+        return (h, runs);
+    }
+
+    [Fact]
+    public async Task AfterAFailedSignInTheTimerReadsNoSqlViewUntilTheSignInChangesOrTheUserRefreshes()
+    {
+        using var scope = SiteContext.Scope(null);
+        var (h, runs) = SignInPage(LoginRefused);
+        var vm = await h.OpenAsync();
+
+        await vm.RefreshLiveAsync();
+        Assert.Equal(1, runs.Count);
+
+        await TickAsync(h, vm);
+        await TickAsync(h, vm);
+        Assert.Equal(1, runs.Count);
+        var held = vm.LastSnapshot!.Views[LiveView.ClientHealth];
+        Assert.True(held.Failed);
+        Assert.Contains("did not try the sign-in again", held.Message);
+        Assert.Contains("Select Test SQL or Refresh all", held.Message);
+        Assert.Contains("locked or expired account", held.Message);
+        Assert.Contains("domain controller", held.Message);
+        Assert.False(vm.LastSnapshot.Views[LiveView.Deployments].Failed);
+
+        await vm.RefreshLiveAsync();
+        Assert.Equal(2, runs.Count);
+
+        SiteDatabaseCredentialStore.Store(h.Settings, "Fake-Value-2");
+        await TickAsync(h, vm);
+        Assert.Equal(3, runs.Count);
+        await TickAsync(h, vm);
+        Assert.Equal(3, runs.Count);
+    }
+
+    [Fact]
+    public async Task ASignInThatFailedInTheWindowsHandshakeHoldsTheTimer()
+    {
+        using var scope = SiteContext.Scope(null);
+        var (h, runs) = SignInPage(DomainSilent);
+        var vm = await h.OpenAsync();
+
+        await vm.RefreshLiveAsync();
+        await TickAsync(h, vm);
+        await TickAsync(h, vm);
+
+        Assert.Equal(1, runs.Count);
+        Assert.Contains("did not try the sign-in again", vm.LastSnapshot!.Views[LiveView.ClientHealth].Message);
+
+        await vm.RefreshLiveAsync();
+        Assert.Equal(2, runs.Count);
+    }
+
+    [Fact]
+    public async Task ASuccessfulTestSqlTriesTheTimerAgainAndAFailedOneDoesNot()
+    {
+        using var scope = SiteContext.Scope(null);
+        var (h, runs) = SignInPage(LoginRefused);
+        var vm = await h.OpenAsync();
+        await vm.RefreshLiveAsync();
+        await TickAsync(h, vm);
+        Assert.Equal(1, runs.Count);
+
+        await vm.TestSqlCommand.ExecuteAsync(null);
+        Assert.Equal(2, runs.Count);
+        await TickAsync(h, vm);
+        Assert.Equal(2, runs.Count);
+
+        runs.Answer = null;
+        await vm.TestSqlCommand.ExecuteAsync(null);
+        Assert.StartsWith("Connected to ", vm.SqlTestResult);
+        Assert.Equal(3, runs.Count);
+        await TickAsync(h, vm);
+        Assert.Equal(4, runs.Count);
     }
 }

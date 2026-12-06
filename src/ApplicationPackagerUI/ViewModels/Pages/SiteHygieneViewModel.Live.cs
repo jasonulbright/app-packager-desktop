@@ -2,6 +2,7 @@ using System.IO;
 using ApplicationPackagerEngine.Services;
 using ApplicationPackagerEngine.Services.Logging;
 using ApplicationPackagerUI.Models;
+using ApplicationPackagerUI.Services;
 
 namespace ApplicationPackagerUI.ViewModels.Pages;
 
@@ -196,8 +197,31 @@ public sealed partial class SiteHygieneViewModel
     public static string LiveSortKey(LiveView view) => "live-" + view;
 
     /// <summary>The settings a refresh reads with: the shared SQL server and database and the Live options of the page.</summary>
-    public LiveSettings CurrentLiveSettings() => new(SqlServer: (LiveSqlServer ?? "").Trim(), SqlDatabase: (LiveSqlDatabase ?? "").Trim(), TrustSqlCertificate: TrustSqlCertificate,
-        RefreshMinutes: LiveSettings.ClampRefresh(RefreshMinutes), InactiveDays: LiveSettings.ClampInactive(InactiveDays), Alerts: CurrentAlertSettings());
+    public LiveSettings CurrentLiveSettings()
+    {
+        var stored = Services.LoadSettings();
+        return new(SqlServer: (LiveSqlServer ?? "").Trim(), SqlDatabase: (LiveSqlDatabase ?? "").Trim(), TrustSqlCertificate: _trustEdited ? TrustSqlCertificate : stored.SiteHygieneLive?.TrustSqlCertificate ?? LiveSettings.Default.TrustSqlCertificate,
+            RefreshMinutes: LiveSettings.ClampRefresh(RefreshMinutes), InactiveDays: LiveSettings.ClampInactive(InactiveDays), Alerts: CurrentAlertSettings())
+        // The account and the encryption are the ones of Settings. A stored password fits only the SQL Server it was saved with, so the field of this page is part of it.
+        {
+            SignIn = SiteDatabaseCredentialStore.SignInFor(stored, (LiveSqlServer ?? "").Trim()),
+            EncryptSql = stored.SiteHygieneLive?.EncryptSql ?? false
+        };
+    }
+
+    /// <summary>A sign-in of the SQL views that failed: the site, the account with its stored password, and the SQL Server it went to.</summary>
+    private sealed record FailedSignIn(string Site, SiteDatabaseSignIn SignIn, string SqlServer);
+
+    /// <summary>
+    /// While this equals the sign-in of a refresh, that refresh does not read the SQL views: a repeated wrong password can lock the
+    /// account. Cleared when the user selects Refresh all; a changed account, password or SQL Server does not equal it.
+    /// </summary>
+    private FailedSignIn? _failedSignIn;
+
+    private FailedSignIn? SignInOf(LiveSettings settings) => settings.SignIn is { } signIn ? new(SiteKey(), signIn, settings.SqlServer) : null;
+
+    private static string SignInHoldMessage(SiteDatabaseSignIn signIn) =>
+        $"Not read: the last sign-in of {signIn.Description} failed. The timed refresh did not try the sign-in again, so that a wrong password cannot lock the account. The cause can be a wrong password, a locked or expired account, or a domain controller that did not answer. Check the account, and change the account or the password in Settings, ConfigMgr. Select Test SQL or Refresh all to try the sign-in again, for example when the SQL Server was only starting or the domain controller is back.";
 
     public AlertSettings CurrentAlertSettings() => new(Enabled: AlertsEnabled, SiteCritical: AlertSiteCritical, DpCritical: AlertDpCritical, ContentFailed: AlertContentFailed,
         CompliancePctFloor: AlertCompliance ? CompliancePctFloor : null);
@@ -230,6 +254,8 @@ public sealed partial class SiteHygieneViewModel
             StatusMessage = RefreshRunning;
             return running;
         }
+        // The user asked: the sign-in is tried again.
+        _failedSignIn = null;
         var task = RunRefreshAsync();
         _refreshing = task.IsCompleted ? null : task;
         return task;
@@ -293,9 +319,13 @@ public sealed partial class SiteHygieneViewModel
             if (mine == _refreshGeneration && IsRefreshing) RefreshProgress = SecretMask.Apply(text);
         });
         // The grid rows of every view are built in the same background task, so a large result does not hold the UI thread.
+        var signIn = SignInOf(settings);
+        var asked = signIn is not null && signIn == _failedSignIn ? settings with { SqlHold = SignInHoldMessage(signIn.SignIn) } : settings;
         var work = Task.Run(async () =>
         {
-            var read = await live.Live.RefreshAsync(settings, AllLiveViews, progress, cts.Token).ConfigureAwait(false);
+            var read = await live.Live.RefreshAsync(asked, AllLiveViews, progress, cts.Token).ConfigureAwait(false);
+            // Noted here, so a refresh whose result the page then discards counts too.
+            if (signIn is not null && read.Views.Values.Any(v => v.SignInFailed)) _failedSignIn = signIn;
             return (Snapshot: read, Rows: GridRows(read));
         }, cts.Token);
         try

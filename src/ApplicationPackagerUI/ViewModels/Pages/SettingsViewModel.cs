@@ -25,6 +25,7 @@ public partial class SettingsViewModel : ObservableObject, ISettingsReload
 
     [ObservableProperty] private string _siteCode = "MCM";
     [ObservableProperty] private string _providerMachine = "";
+    partial void OnProviderMachineChanged(string value) => Discovery.ProviderMachine = value ?? "";
     [ObservableProperty] private string _fileShareRoot = @"\\fileserver\sccm$";
     [ObservableProperty] private string _downloadRoot = @"C:\temp\ap";
     [ObservableProperty] private string _packagersRoot = "";
@@ -1228,6 +1229,7 @@ public partial class SettingsViewModel : ObservableObject, ISettingsReload
         RefreshStagingStatus();
         IntuneClientSecret = "";
         HasStoredIntuneSecret = !string.IsNullOrWhiteSpace(s.Intune.ClientSecretProtected);
+        Discovery.AfterSave(s);
         NvdApiKey = "";
         RemoveNvdApiKey = false;
         HasStoredNvdApiKey = !string.IsNullOrWhiteSpace(s.Vulnerability.NvdApiKeyProtected);

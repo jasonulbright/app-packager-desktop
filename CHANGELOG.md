@@ -2,16 +2,36 @@
 
 ## [Unreleased]
 
+### Added
+
+- Add the setting Site database account: the signed-in Windows account, another Windows account or a SQL Server login.
+- Use the account for Discover, Test SQL and Site Hygiene Live.
+- Store the site database password encrypted for the Windows user.
+- Refuse to open the site database when the account of the site cannot be confirmed.
+- Pause the timed Site Hygiene Live refresh after a refused sign-in. Select Test SQL or Refresh all to try again.
+
 ### Fixed
 
+- Apply Encrypt the connection to Site Hygiene Live and Test SQL.
+- Keep Encrypt the connection and Trust server certificate when you save the Live options of the Site Hygiene page.
+- Wait for a site settings file that another process replaces.
+- Refuse the site database when a used site lost its settings file and a password is stored for it.
+- Copy the earlier data into the site folder when a PowerShell suite app created the folder first.
+- Repair a site folder that opened without the earlier data. Back up its files first.
+- Restore the earlier operation history when the site history holds no work records.
+- Keep the settings that you changed, add the other earlier settings, and keep both values of a setting that differs.
+- Show where both copies are when data differs, until you close the message.
+- Keep the records that other apps write in the shared site journal.
+- Copy into a second site folder with the same site code when it holds the earlier data.
+- Keep the earlier data in use when a first copy cannot finish, and name the files that were not copied.
+- Stop the repeated copy when an earlier file stays in use.
 - Open a missing site drive when the current location is on another site drive.
 - Make the SSMS definition readable in Windows PowerShell 5.1.
 - Rank a fifth version number above a numeric release suffix.
-- Remove the restage backup folder when the earlier stage holds a read-only file.
-- Restore an earlier stage over read-only and hidden files after a failed run.
-- Restore subfolder files and large installers of an earlier stage after a failed run.
-- Remove the files that a failed run added to an earlier stage.
-- Restore every other file when one cannot be restored, and keep and name the backup.
+- Restore the earlier stage folder after a failed stage, including read-only and hidden files, subfolders and large installers.
+- Remove the files that a failed stage added to the earlier stage folder.
+- Restore every other file when one file cannot be restored. Keep the backup folder and name it in the message.
+- Remove the stage backup folder when the earlier stage folder holds a read-only file.
 - Stage and replace read-only installers, side files and generated files without errors.
 
 ## [2026.1205.71] - 2026-12-05

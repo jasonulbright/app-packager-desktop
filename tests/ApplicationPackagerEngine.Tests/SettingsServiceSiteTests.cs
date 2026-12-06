@@ -1,6 +1,8 @@
 using System.Text.Json.Nodes;
 using ApplicationPackagerEngine.Models;
 using ApplicationPackagerEngine.Services;
+using ApplicationPackagerEngine.Services.ConfigMgrSession;
+using ApplicationPackagerEngine.Tests.SiteHygiene;
 using ApplicationPackagerUI.Models;
 using ApplicationPackagerUI.Services;
 
@@ -247,5 +249,290 @@ public sealed class SettingsServiceSiteTests : IDisposable
         Assert.Null(SiteContext.ActiveFolderName);
         Assert.Contains("sql.single.example.com", File.ReadAllText(SettingsService.SettingsPath));
         Assert.False(Directory.Exists(Path.Combine(AppDataPaths.Root, "sites")));
+    }
+
+    // ---- the site database connection while the settings cannot be read (Q-186 review) ----------
+
+    private static SettingsService WithSqlLogin()
+    {
+        var service = new SettingsService();
+        FirstSave(service);
+        var s = service.Load();
+        s.SiteDatabaseSignIn = new SiteDatabaseSignInSettings { Account = "SqlLogin", UserName = "apd_reader" };
+        s.DiscoverySqlDatabase = "CM_AB1";
+        SiteDatabaseCredentialStore.Store(s, "Fake-Value-1");
+        service.SaveOperatorEdit(s);
+        return service;
+    }
+
+    private static DiscoveryRunner Runner(SettingsService service, Action<DiscoveryRequest> capture) => new(
+        new CapturingDiscovery(capture), service.Load, service.Save,
+        _ => Task.FromResult<IReadOnlyList<DiscoveryPackager>>([]),
+        _ => Task.FromResult<IReadOnlyList<CmSiteDrive>>([]));
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task WhileTheSiteSettingsCannotBeReadNoSiteDatabaseConnectionStarts(bool locked)
+    {
+        using var scope = SiteContext.Scope(null);
+        var service = WithSqlLogin();
+        FileStream? hold = null;
+        if (locked) hold = new FileStream(SiteFile("AB1"), FileMode.Open, FileAccess.Read, FileShare.None);
+        else File.WriteAllText(SiteFile("AB1"), "{ ");
+        try
+        {
+            var requests = new List<DiscoveryRequest>();
+            var runner = Runner(service, requests.Add);
+            var scan = await runner.ScanAsync(CancellationToken.None);
+            var test = await runner.TestConnectionAsync(service.Load(), CancellationToken.None);
+
+            Assert.Empty(requests);
+            Assert.All(new[] { scan, test }, o =>
+            {
+                Assert.False(o.Ok);
+                Assert.Contains("The settings cannot be read", o.Message);
+            });
+
+            var sql = new FakeSqlHost();
+            var live = new SiteHygieneLiveService(new ThrowingSession(ConfigMgrFailure.DriveNotConnected), sql.Runner,
+                connection: () => new ConfigMgrConnection("AB1", "cm.ab1.example.com"), runWithInput: sql.InputRunner);
+            var settings = SiteHygieneLivePreferences.ToLiveSettings(service.Load()) with { SqlServer = "sql.ab1.example.com", SqlDatabase = "CM_AB1" };
+            var snapshot = await live.RefreshAsync(settings, new HashSet<LiveView> { LiveView.ClientHealth }, new Progress<string>(), CancellationToken.None);
+            var message = await live.TestSqlAsync(settings, CancellationToken.None);
+
+            Assert.Empty(sql.Scripts);
+            Assert.Contains("The settings cannot be read", snapshot.Views[LiveView.ClientHealth].Message);
+            Assert.Contains("The settings cannot be read", message);
+        }
+        finally { hold?.Dispose(); }
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void ASiteFileThatLocksDuringALoadNeverGivesAQuietLoadOfOtherValues(int atRead)
+    {
+        using var scope = SiteContext.Scope(null);
+        var service = WithSqlLogin();
+        var s = service.Load();
+        s.DiscoverySqlServer = "sql2.ab1.example.com";
+        service.SaveOperatorEdit(s);
+        var file = SiteFile("AB1");
+        var reads = 0;
+        FileStream? hold = null;
+        SiteSettingsSplit.ReadHook = path =>
+        {
+            if (string.Equals(path, file, StringComparison.OrdinalIgnoreCase) && ++reads == atRead) hold = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.None);
+        };
+        try
+        {
+            var loaded = service.Load();
+
+            Assert.True(service.IsFileUnreadable || loaded.DiscoverySqlServer == "sql2.ab1.example.com",
+                $"The load gave the SQL Server '{loaded.DiscoverySqlServer}' and no read problem.");
+        }
+        finally
+        {
+            SiteSettingsSplit.ReadHook = null;
+            hold?.Dispose();
+        }
+    }
+
+    // ---- the site settings file that is absent for a moment, and the global file that is absent (Q-186 review) ----------
+
+    /// <summary>A site with another account, as the operator saved it; a stored password is a protected value of the site, here a stand-in text.</summary>
+    private static SettingsService WithAccount(bool storedPassword)
+    {
+        var service = new SettingsService();
+        FirstSave(service);
+        var s = service.Load();
+        s.SiteDatabaseSignIn = new SiteDatabaseSignInSettings { Account = "SqlLogin", UserName = "apd_reader" };
+        s.DiscoverySqlDatabase = "CM_AB1";
+        if (storedPassword) s.SiteDatabasePasswordsProtected = new Dictionary<string, string> { [SiteContext.ActiveFolderName!] = "AAAA" };
+        service.SaveOperatorEdit(s);
+        return service;
+    }
+
+    [Fact]
+    public void ASiteFileThatAWriterReplacesThroughASideFileIsWaitedFor()
+    {
+        using var scope = SiteContext.Scope(null);
+        var service = WithAccount(storedPassword: true);
+        var file = SiteFile("AB1");
+        var side = $"{file}.{Guid.NewGuid():N}.tmp";
+        File.Move(file, side);
+        // A writer has just written its side file.
+        File.SetLastWriteTimeUtc(side, DateTime.UtcNow);
+        var reads = 0;
+        SiteSettingsSplit.ReadHook = path =>
+        {
+            // The first read finds the name absent; the replace ends before the second.
+            if (string.Equals(path, file, StringComparison.OrdinalIgnoreCase) && ++reads == 2) File.Move(side, file);
+        };
+        try
+        {
+            var loaded = service.Load();
+
+            Assert.Null(loaded.ReadProblem);
+            Assert.Equal("SqlLogin", loaded.SiteDatabaseSignIn?.Account);
+            Assert.Equal("apd_reader", loaded.SiteDatabaseSignIn?.UserName);
+        }
+        finally { SiteSettingsSplit.ReadHook = null; }
+    }
+
+    /// <summary>A site folder that a site was just created in: site.json only.</summary>
+    private static void EmptyTheSiteFolder(string settingsFile)
+    {
+        var folder = Path.GetDirectoryName(settingsFile)!;
+        foreach (var f in Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories).ToList())
+            if (!Path.GetFileName(f).StartsWith("site.json", StringComparison.OrdinalIgnoreCase)) File.Delete(f);
+    }
+
+    [Fact]
+    public async Task AUsedSiteThatLostItsSettingsFileWhileAPasswordIsStoredForItIsRefusedAndTheSignedInAccountIsNotUsed()
+    {
+        using var scope = SiteContext.Scope(null);
+        var service = WithAccount(storedPassword: true);
+        var file = SiteFile("AB1");
+        File.Delete(file);
+        // The folder still holds the state of the site that was used.
+        Assert.True(Directory.EnumerateFiles(Path.GetDirectoryName(file)!, "*", SearchOption.AllDirectories).Any(f => !f.EndsWith("site.json", StringComparison.OrdinalIgnoreCase)));
+
+        var loaded = service.Load();
+
+        Assert.Contains("is missing", loaded.ReadProblem);
+        Assert.True(service.IsFileUnreadable);
+        var requests = new List<DiscoveryRequest>();
+        var scan = await Runner(service, requests.Add).ScanAsync(CancellationToken.None);
+        Assert.Empty(requests);
+        Assert.False(scan.Ok);
+    }
+
+    [Fact]
+    public void AUsedSiteThatLostItsSettingsFileWithNoPasswordStoredForItIsNotRefused()
+    {
+        using var scope = SiteContext.Scope(null);
+        var service = WithAccount(storedPassword: false);
+        File.Delete(SiteFile("AB1"));
+
+        var loaded = service.Load();
+
+        Assert.Null(loaded.ReadProblem);
+        Assert.False(service.IsFileUnreadable);
+    }
+
+    [Fact]
+    public async Task ASiteFileThatStaysAbsentWhileACopyOfItNamesAnotherAccountStopsEverySiteDatabaseConnection()
+    {
+        using var scope = SiteContext.Scope(null);
+        var service = WithAccount(storedPassword: true);
+        // A writer ended after it moved the old text aside: the copy is the only place that shows the account.
+        var file = SiteFile("AB1");
+        var side = $"{file}.{Guid.NewGuid():N}.bak";
+        File.Move(file, side);
+        File.SetLastWriteTimeUtc(side, DateTime.UtcNow - TimeSpan.FromMinutes(5));
+
+        var loaded = service.Load();
+
+        Assert.Contains("is missing", loaded.ReadProblem);
+        Assert.True(service.IsFileUnreadable);
+        var requests = new List<DiscoveryRequest>();
+        var scan = await Runner(service, requests.Add).ScanAsync(CancellationToken.None);
+        Assert.Empty(requests);
+        Assert.False(scan.Ok);
+        Assert.Contains("The settings cannot be read", scan.Message);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ASiteThatWasAddedAgainHasNoSettingsFileAndIsNotRefusedAndNoLoadWaits(bool storedPassword)
+    {
+        using var scope = SiteContext.Scope(null);
+        // The global file keeps the password of a site whose folder was deleted; the site was added again with the same code.
+        var service = WithAccount(storedPassword);
+        var file = SiteFile("AB1");
+        EmptyTheSiteFolder(file);
+        var reads = 0;
+        SiteSettingsSplit.ReadHook = path => { if (string.Equals(path, file, StringComparison.OrdinalIgnoreCase)) reads++; };
+        try
+        {
+            var loaded = service.Load();
+
+            Assert.Null(loaded.ReadProblem);
+            Assert.False(service.IsFileUnreadable);
+            // One read: the load did not wait for a file that nothing replaces.
+            Assert.Equal(1, reads);
+        }
+        finally { SiteSettingsSplit.ReadHook = null; }
+        var requests = new List<DiscoveryRequest>();
+        await Runner(service, requests.Add).ScanAsync(CancellationToken.None);
+        Assert.NotEmpty(requests);
+    }
+
+    [Fact]
+    public void AStaleSideFileDoesNotMakeALoadWaitForAnAbsentSiteFile()
+    {
+        using var scope = SiteContext.Scope(null);
+        var service = WithAccount(storedPassword: false);
+        var file = SiteFile("AB1");
+        EmptyTheSiteFolder(file);
+        var stale = file + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        File.WriteAllText(stale, "{ ");
+        File.SetLastWriteTimeUtc(stale, DateTime.UtcNow - TimeSpan.FromMinutes(5));
+        var reads = 0;
+        SiteSettingsSplit.ReadHook = path => { if (string.Equals(path, file, StringComparison.OrdinalIgnoreCase)) reads++; };
+        try
+        {
+            var loaded = service.Load();
+
+            Assert.Null(loaded.ReadProblem);
+            Assert.Equal(1, reads);
+        }
+        finally { SiteSettingsSplit.ReadHook = null; }
+    }
+
+    [Fact]
+    public async Task WhenTheGlobalFileIsAbsentAndTheSiteFileHoldsAnotherAccountNoSiteDatabaseConnectionStarts()
+    {
+        using var scope = SiteContext.Scope(null);
+        var service = WithAccount(storedPassword: false);
+        File.Delete(SettingsService.SettingsPath);
+        // The launcher supplies the site code, as it does for a start with no settings file.
+        Environment.SetEnvironmentVariable(SettingsService.LauncherSiteCodeVariable, "AB1");
+
+        var loaded = service.Load();
+
+        Assert.Contains("settings.json", loaded.ReadProblem);
+        Assert.Contains("is missing", loaded.ReadProblem);
+        var requests = new List<DiscoveryRequest>();
+        var runner = Runner(service, requests.Add);
+        var scan = await runner.ScanAsync(CancellationToken.None);
+        var test = await runner.TestConnectionAsync(loaded, CancellationToken.None);
+        Assert.Empty(requests);
+        Assert.All(new[] { scan, test }, o =>
+        {
+            Assert.False(o.Ok);
+            Assert.Contains("The settings cannot be read", o.Message);
+        });
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AMissingGlobalFileIsNoProblemForANewUserOrASiteWithTheSignedInAccount(bool noSiteFile)
+    {
+        using var scope = SiteContext.Scope(null);
+        var service = new SettingsService();
+        FirstSave(service);
+        // The site file of a site with the signed-in account holds no account; the new user has no site file and no global file.
+        if (noSiteFile) File.Delete(SiteFile("AB1"));
+        File.Delete(SettingsService.SettingsPath);
+        Environment.SetEnvironmentVariable(SettingsService.LauncherSiteCodeVariable, "AB1");
+
+        var loaded = service.Load();
+
+        Assert.Null(loaded.ReadProblem);
     }
 }

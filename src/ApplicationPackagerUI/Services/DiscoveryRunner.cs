@@ -139,6 +139,9 @@ public sealed class DiscoveryRunner
         {
             var settings = _load();
             adminService = UsesAdminService(settings);
+            // Before the availability rule and the drive search: settings that permit no connection say why, and nothing starts.
+            var signIn = SiteDatabaseCredentialStore.SignInFor(settings);
+            if (!adminService && signIn?.Refusal is { } refused) return new DiscoveryScanOutcome(null, refused);
             var (enabled, toolTip) = Availability(settings);
             if (!enabled) return new DiscoveryScanOutcome(null, toolTip[LogPrefix.Length..]);
 
@@ -157,7 +160,8 @@ public sealed class DiscoveryRunner
                 settings.SiteHygieneLive?.EncryptSql ?? false,
                 settings.SiteHygieneLive?.TrustSqlCertificate ?? false,
                 IncludeManaged: allProducts,
-                Source: DiscoverySources.Parse(settings.DiscoverySource));
+                Source: DiscoverySources.Parse(settings.DiscoverySource))
+            { SignIn = signIn };
 
             var token = linked.Token;
             var result = await Task.Run(() => _service.ScanAsync(request, token), token).WaitAsync(token);
@@ -199,11 +203,14 @@ public sealed class DiscoveryRunner
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, limit.Token);
         try
         {
+            var signIn = SiteDatabaseCredentialStore.SignInFor(settings);
+            if (!UsesAdminService(settings) && signIn?.Refusal is { } refused) return new DiscoveryScanOutcome(null, refused);
             var provider = await ResolveProviderNameAsync(settings, linked.Token);
             var request = new DiscoveryRequest(settings.SiteCode?.Trim() ?? "", provider, settings.DiscoverySqlServer ?? "",
                 settings.DiscoverySqlDatabase ?? "", [], [], [], 60,
                 settings.SiteHygieneLive?.EncryptSql ?? false, settings.SiteHygieneLive?.TrustSqlCertificate ?? false, TestOnly: true,
-                Source: DiscoverySources.Parse(settings.DiscoverySource));
+                Source: DiscoverySources.Parse(settings.DiscoverySource))
+            { SignIn = signIn };
             var token = linked.Token;
             var result = await Task.Run(() => _service.ScanAsync(request, token), token).WaitAsync(token);
             return new DiscoveryScanOutcome(result, result.StatusText ?? "");

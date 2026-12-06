@@ -89,7 +89,17 @@ public sealed partial class SiteHygieneViewModel
         ShowAutoRefresh();
     }
 
-    partial void OnTrustSqlCertificateChanged(bool value) => LiveSet(KeyTrust);
+    partial void OnTrustSqlCertificateChanged(bool value)
+    {
+        if (!_applying) _trustEdited = true;
+        LiveSet(KeyTrust);
+    }
+
+    /// <summary>
+    /// True from the moment the operator changed Trust server certificate on this page until it is saved. Settings, ConfigMgr holds the same
+    /// value, so the page writes it only after its own change; otherwise the stored value is used, for a save and for a connection.
+    /// </summary>
+    private bool _trustEdited;
     partial void OnInactiveDaysChanged(int value) => LiveSet(KeyInactive);
     partial void OnAlertsEnabledChanged(bool value) => LiveSet(KeyAlerts);
     partial void OnAlertSiteCriticalChanged(bool value) => LiveSet(KeySiteCritical);
@@ -124,6 +134,7 @@ public sealed partial class SiteHygieneViewModel
         finally { _applying = false; }
         _loadedSql = (LiveSqlServer, LiveSqlDatabase);
         _storedLive = LiveStoreKey(settings.SiteHygieneLive ?? new SiteHygieneLiveSettings());
+        _trustEdited = false;
         _liveLoaded = true;
     }
 
@@ -146,7 +157,7 @@ public sealed partial class SiteHygieneViewModel
     /// </summary>
     private async Task ReloadSqlAsync()
     {
-        if (Services.Live is null || SqlEdited) return;
+        if (Services.Live is null) return;
         AppSettings settings;
         try { settings = await Task.Run(Services.LoadSettings); }
         catch (Exception ex)
@@ -154,6 +165,17 @@ public sealed partial class SiteHygieneViewModel
             Services.Log.Warning(LogArea, $"The SQL settings could not be read ({ex.GetType().Name}).", ex);
             return;
         }
+        if (_liveLoaded && !_trustEdited)
+        {
+            var trust = settings.SiteHygieneLive?.TrustSqlCertificate ?? LiveSettings.Default.TrustSqlCertificate;
+            if (trust != TrustSqlCertificate)
+            {
+                _applying = true;
+                try { TrustSqlCertificate = trust; }
+                finally { _applying = false; }
+            }
+        }
+        // The server and the database of an edit on this page stay; the certificate option above follows the file in every case.
         if (SqlEdited) return;
         if (!_liveLoaded)
         {
@@ -212,7 +234,8 @@ public sealed partial class SiteHygieneViewModel
         T? If<T>(string key, T value) where T : struct => _liveSet.Contains(key) ? value : null;
         return new SiteHygieneLiveSettings
         {
-            TrustSqlCertificate = If(KeyTrust, TrustSqlCertificate),
+            // Null is the stored value: Settings, ConfigMgr may have changed it since this page loaded.
+            TrustSqlCertificate = _trustEdited ? TrustSqlCertificate : null,
             RefreshMinutes = If(KeyRefresh, RefreshMinutes),
             InactiveDays = If(KeyInactive, InactiveDays),
             AlertsEnabled = If(KeyAlerts, AlertsEnabled),
@@ -224,7 +247,17 @@ public sealed partial class SiteHygieneViewModel
         };
     }
 
-    private static string LiveStoreKey(SiteHygieneLiveSettings live) => System.Text.Json.JsonSerializer.Serialize(live);
+    /// <summary>
+    /// The options of the page as text. Encrypt the connection and Trust server certificate are Settings values that the page does not own
+    /// (a change of the page to Trust is tracked by <see cref="_trustEdited"/>), so they are not part of the text.
+    /// </summary>
+    private static string LiveStoreKey(SiteHygieneLiveSettings live)
+    {
+        var owned = live.Copy();
+        owned.EncryptSql = null;
+        owned.TrustSqlCertificate = null;
+        return System.Text.Json.JsonSerializer.Serialize(owned);
+    }
 
     /// <summary>
     /// Saves the Live and Alerts options when they changed, and the SQL server or database only when the operator changed
@@ -241,7 +274,7 @@ public sealed partial class SiteHygieneViewModel
         var key = LiveStoreKey(options);
         string? newServer = string.Equals(server, _loadedSql.Server, StringComparison.Ordinal) ? null : server;
         string? newDatabase = string.Equals(database, _loadedSql.Database, StringComparison.Ordinal) ? null : database;
-        if (key == _storedLive && newServer is null && newDatabase is null) return true;
+        if (key == _storedLive && !_trustEdited && newServer is null && newDatabase is null) return true;
         if (!_liveLoaded)
         {
             StatusMessage = LiveSaveFailed;
@@ -258,6 +291,8 @@ public sealed partial class SiteHygieneViewModel
         if (saved)
         {
             _storedLive = key;
+            // Only if the operator did not change it again while the save ran.
+            if (options.TrustSqlCertificate == (_trustEdited ? TrustSqlCertificate : null)) _trustEdited = false;
             _loadedSql = (newServer ?? _loadedSql.Server, newDatabase ?? _loadedSql.Database);
         }
         else StatusMessage = LiveSaveFailed;
@@ -289,7 +324,10 @@ public sealed partial class SiteHygieneViewModel
         {
             await SaveLiveAsync();
             var settings = CurrentLiveSettings();
-            SqlTestResult = SecretMask.Apply(await Task.Run(() => live.Live.TestSqlAsync(settings, CancellationToken.None)));
+            var result = await Task.Run(() => live.Live.TestSqlAsync(settings, CancellationToken.None));
+            SqlTestResult = SecretMask.Apply(result);
+            // The sign-in worked, so the timed refresh may use it again.
+            if (result.StartsWith(LiveText.TestSqlConnected, StringComparison.Ordinal)) _failedSignIn = null;
         }
         catch (Exception ex)
         {

@@ -28,4 +28,7 @@ public sealed class SiteHygieneLiveSettings
     public bool? AlertCompliance { get; set; }
 
     public int? CompliancePctFloor { get; set; }
+
+    /// <summary>A copy with every field, so a field that is added later is carried too.</summary>
+    public SiteHygieneLiveSettings Copy() => (SiteHygieneLiveSettings)MemberwiseClone();
 }

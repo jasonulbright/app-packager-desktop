@@ -28,7 +28,8 @@ public static class SiteHygieneLivePreferences
                 SiteCritical: live.AlertSiteCritical ?? a.SiteCritical,
                 DpCritical: live.AlertDpCritical ?? a.DpCritical,
                 ContentFailed: live.AlertContentFailed ?? a.ContentFailed,
-                CompliancePctFloor: live.AlertCompliance == false ? null : floor));
+                CompliancePctFloor: live.AlertCompliance == false ? null : floor))
+        { SignIn = SiteDatabaseCredentialStore.SignInFor(settings), EncryptSql = live.EncryptSql ?? false };
     }
 
     /// <summary>The stored values as the dashboard import sees them; null is a value that was never set.</summary>
@@ -93,7 +94,13 @@ public static class SiteHygieneLivePreferences
             {
                 var stored = service.Load();
                 if (service.IsFileUnreadable) return false;
-                stored.SiteHygieneLive = live;
+                // Two values are shared with Settings, ConfigMgr: Encrypt the connection and Trust server certificate. A value that the
+                // page does not pass (null) is the stored one, taken from the file just loaded, so a save of this page never writes back
+                // an older value and never turns the encryption on or the certificate check off by itself.
+                var write = live.Copy();
+                write.EncryptSql ??= stored.SiteHygieneLive?.EncryptSql;
+                write.TrustSqlCertificate ??= stored.SiteHygieneLive?.TrustSqlCertificate;
+                stored.SiteHygieneLive = write;
                 if (sqlServer is not null) stored.DiscoverySqlServer = sqlServer.Trim();
                 if (sqlDatabase is not null) stored.DiscoverySqlDatabase = sqlDatabase.Trim();
                 service.Save(stored);

@@ -48,16 +48,20 @@ public sealed class SiteHygieneLiveService : ISiteHygieneLiveService
     private readonly Func<ConfigMgrConnection>? _connection;
     private readonly Func<DateTime> _utcNow;
     private readonly DiscoveryService.ScriptRunner _run;
+    private readonly DiscoveryService.InputScriptRunner _runWithInput;
     private readonly object _gate = new();
     private (string Key, DiscoveryDatabaseTarget Target)? _target;
 
     public SiteHygieneLiveService(IConfigMgrSession session, IAppLog? log = null, Func<ConfigMgrConnection>? connection = null, Func<DateTime>? utcNow = null)
-        : this(session, (script, ct) => WindowsPowerShellHost.RunAsync(script, null, ct, "ap-sitehygiene-live"), log, connection, utcNow)
+        : this(session, (script, ct) => WindowsPowerShellHost.RunAsync(script, null, ct, "ap-sitehygiene-live"), log, connection, utcNow,
+            (script, input, ct) => WindowsPowerShellHost.RunAsync(script, null, ct, "ap-sitehygiene-live", standardInput: input))
     {
     }
 
-    internal SiteHygieneLiveService(IConfigMgrSession session, DiscoveryService.ScriptRunner run, IAppLog? log = null, Func<ConfigMgrConnection>? connection = null, Func<DateTime>? utcNow = null)
+    internal SiteHygieneLiveService(IConfigMgrSession session, DiscoveryService.ScriptRunner run, IAppLog? log = null, Func<ConfigMgrConnection>? connection = null, Func<DateTime>? utcNow = null,
+        DiscoveryService.InputScriptRunner? runWithInput = null)
     {
+        _runWithInput = runWithInput ?? ((_, _, _) => throw new InvalidOperationException("No runner with standard input is set."));
         _session = session ?? throw new ArgumentNullException(nameof(session));
         _run = run ?? throw new ArgumentNullException(nameof(run));
         _log = log;
@@ -288,12 +292,14 @@ public sealed class SiteHygieneLiveService : ISiteHygieneLiveService
     internal static string BuildSqlScript(DiscoveryDatabaseTarget target, int cap, int days, bool trust, bool testOnly)
     {
         var sb = new StringBuilder();
+        if (target.SignIn is { } signIn) sb.Append(signIn.ScriptPrefix());
         sb.Append("$LiveServer = ").AppendLine(PowerShellLiteral.SingleQuoted(target.Server));
         sb.Append("$LiveDatabase = ").AppendLine(PowerShellLiteral.SingleQuoted(target.Database));
         sb.Append("$LiveConnectTimeout = ").AppendLine(SqlConnectTimeoutSeconds.ToString(CultureInfo.InvariantCulture));
         sb.Append("$LiveCommandTimeout = ").AppendLine(SqlCommandTimeoutSeconds.ToString(CultureInfo.InvariantCulture));
         sb.Append("$LiveCap = ").AppendLine(Math.Max(1, cap).ToString(CultureInfo.InvariantCulture));
         sb.Append("$LiveDays = ").AppendLine(LiveSettings.ClampInactive(days).ToString(CultureInfo.InvariantCulture));
+        sb.Append("$LiveEncrypt = ").AppendLine(target.Encrypt ? "$true" : "$false");
         sb.Append("$LiveTrust = ").AppendLine(trust ? "$true" : "$false");
         sb.Append("$LiveTestOnly = ").AppendLine(testOnly ? "$true" : "$false");
         sb.AppendLine("$LiveRun = $true");
@@ -302,7 +308,11 @@ public sealed class SiteHygieneLiveService : ISiteHygieneLiveService
     }
 
     /// <summary>The parsed SQL output: rows by set, the error line, the end marker, and unreadable line count.</summary>
-    internal sealed record SqlOutput(Dictionary<string, List<string[]>> Rows, JsonElement? Error, bool Ended, int? TestCount, int UnreadableLines);
+    internal sealed record SqlOutput(Dictionary<string, List<string[]>> Rows, JsonElement? Error, bool Ended, int? TestCount, int UnreadableLines)
+    {
+        /// <summary>The login that SQL Server saw, for a connection that does not use the signed-in account.</summary>
+        public string Login { get; init; } = "";
+    }
 
     internal static SqlOutput ParseSql(string stdout)
     {
@@ -311,6 +321,7 @@ public sealed class SiteHygieneLiveService : ISiteHygieneLiveService
         var ended = false;
         int? test = null;
         var unreadableLines = 0;
+        var login = "";
         foreach (var raw in (stdout ?? "").Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries))
         {
             var text = raw.Trim();
@@ -327,6 +338,9 @@ public sealed class SiteHygieneLiveService : ISiteHygieneLiveService
                 case "error":
                     error = e;
                     break;
+                case "login":
+                    if (e.TryGetProperty("n", out var l) && l.ValueKind == JsonValueKind.String) login = DiscoveryService.OneLine(l.GetString());
+                    break;
                 case "test":
                     if (e.TryGetProperty("clients", out var c) && c.TryGetInt32(out var n)) test = n;
                     break;
@@ -338,16 +352,16 @@ public sealed class SiteHygieneLiveService : ISiteHygieneLiveService
             }
             if (ended) break;
         }
-        return new SqlOutput(rows, error, ended, test, unreadableLines);
+        return new SqlOutput(rows, error, ended, test, unreadableLines) { Login = login };
     }
 
-    private async Task<string> RunSqlAsync(string script, CancellationToken ct)
+    private async Task<string> RunSqlAsync(string script, string? password, CancellationToken ct)
     {
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
         limit.CancelAfter(TimeSpan.FromSeconds(SqlConnectTimeoutSeconds + SqlCommandTimeoutSeconds + 30));
         try
         {
-            var run = await _run(script, limit.Token).ConfigureAwait(false);
+            var run = await (password is null ? _run(script, limit.Token) : _runWithInput(script, SiteDatabaseSignIn.InputLine(password), limit.Token)).ConfigureAwait(false);
             return run.StdOut ?? "";
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
@@ -359,10 +373,23 @@ public sealed class SiteHygieneLiveService : ISiteHygieneLiveService
     private async Task<IReadOnlyList<(LiveView View, LiveViewResult Result)>> ReadSqlViewsAsync(LiveSettings settings, ConfigMgrConnection? connection, IReadOnlyList<LiveView> views, CancellationToken ct)
     {
         IReadOnlyList<(LiveView, LiveViewResult)> All(Func<LiveView, LiveViewResult> make) => views.Select(v => (v, make(v))).ToList();
+        // Before the search for the site database: nothing starts for these views.
+        if ((settings.SignIn?.Refusal ?? settings.SqlHold) is { } refused)
+        {
+            _log?.Warning(LogArea, "The SQL views were not read: " + refused);
+            return All(v => Failed(v, refused));
+        }
         DiscoveryDatabaseTarget target;
+        string? password;
         try
         {
-            target = await TargetAsync(settings, connection, ct).ConfigureAwait(false);
+            target = await TargetAsync(settings, connection, ct).ConfigureAwait(false) with { SignIn = settings.SignIn, Encrypt = settings.EncryptSql };
+            password = target.SignIn?.ReadPassword(target.Server);
+        }
+        catch (DiscoveryException ex)
+        {
+            _log?.Warning(LogArea, "The SQL views were not read: " + ex.Message);
+            return All(v => Failed(v, ex.Message));
         }
         catch (SqlNotSetUpException ex)
         {
@@ -377,7 +404,7 @@ public sealed class SiteHygieneLiveService : ISiteHygieneLiveService
         string stdout;
         try
         {
-            stdout = await RunSqlAsync(BuildSqlScript(target, MaxSqlRows, settings.InactiveDays, settings.TrustSqlCertificate, testOnly: false), ct).ConfigureAwait(false);
+            stdout = await RunSqlAsync(BuildSqlScript(target, MaxSqlRows, settings.InactiveDays, settings.TrustSqlCertificate, testOnly: false), password, ct).ConfigureAwait(false);
         }
         catch (TimeoutException)
         {
@@ -397,9 +424,10 @@ public sealed class SiteHygieneLiveService : ISiteHygieneLiveService
         if (parsed.Error is { } error)
         {
             ForgetTarget();
-            var message = DiscoveryService.SqlMessage(error, target, SqlCommandTimeoutSeconds).Replace("the inventory views", "the client health views", StringComparison.Ordinal);
+            var message = ErrorMessage(error, target, password);
             _log?.Warning(LogArea, "The SQL views failed: " + message);
-            return All(v => Failed(v, message, 1));
+            var signInFailed = target.SignIn is not null && DiscoveryService.IsSignInFailure(error);
+            return All(v => Failed(v, message, 1) with { SignInFailed = signInFailed });
         }
         if (parsed.UnreadableLines > 0)
             return All(v => Failed(v, "The site database query returned unreadable output.", 1));
@@ -429,10 +457,17 @@ public sealed class SiteHygieneLiveService : ISiteHygieneLiveService
     public async Task<string> TestSqlAsync(LiveSettings settings, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(settings);
+        if (settings.SignIn?.Refusal is { } refused) return refused;
         DiscoveryDatabaseTarget target;
+        string? password;
         try
         {
-            target = await TargetAsync(settings, Connection(), ct).ConfigureAwait(false);
+            target = await TargetAsync(settings, Connection(), ct).ConfigureAwait(false) with { SignIn = settings.SignIn, Encrypt = settings.EncryptSql };
+            password = target.SignIn?.ReadPassword(target.Server);
+        }
+        catch (DiscoveryException ex)
+        {
+            return ex.Message;
         }
         catch (SqlNotSetUpException ex)
         {
@@ -445,7 +480,7 @@ public sealed class SiteHygieneLiveService : ISiteHygieneLiveService
         string stdout;
         try
         {
-            stdout = await RunSqlAsync(BuildSqlScript(target, 1, settings.InactiveDays, settings.TrustSqlCertificate, testOnly: true), ct).ConfigureAwait(false);
+            stdout = await RunSqlAsync(BuildSqlScript(target, 1, settings.InactiveDays, settings.TrustSqlCertificate, testOnly: true), password, ct).ConfigureAwait(false);
         }
         catch (TimeoutException)
         {
@@ -462,11 +497,13 @@ public sealed class SiteHygieneLiveService : ISiteHygieneLiveService
         if (parsed.Error is { } error)
         {
             ForgetTarget();
-            return DiscoveryService.SqlMessage(error, target, SqlCommandTimeoutSeconds).Replace("the inventory views", "the client health views", StringComparison.Ordinal);
+            return ErrorMessage(error, target, password);
         }
         if (parsed.UnreadableLines > 0) return "The SQL connection test returned unreadable output.";
         if (!parsed.Ended || parsed.TestCount is null) return $"The site database query on {target.Server} did not finish.";
-        return $"Connected to {target.Database} on {target.Server}. The client health view holds {LiveText.Count(parsed.TestCount.Value, "row")}.";
+        var login = SiteDatabaseSignIn.MaskOf(password) is { } mask ? mask(parsed.Login) : parsed.Login;
+        var seen = login.Length > 0 ? $" SQL Server saw the account {login}." : "";
+        return $"{LiveText.TestSqlConnected}{target.Database} on {target.Server}.{seen} The client health view holds {LiveText.Count(parsed.TestCount.Value, "row")}.";
     }
 
     private void LogUnreadableSqlOutput(SqlOutput parsed)
@@ -474,6 +511,10 @@ public sealed class SiteHygieneLiveService : ISiteHygieneLiveService
         if (parsed.UnreadableLines > 0)
             _log?.Warning(LogArea, $"Unreadable SQL output line count: {parsed.UnreadableLines}. The output is not treated as complete.");
     }
+
+    private static string ErrorMessage(JsonElement error, DiscoveryDatabaseTarget target, string? password) =>
+        DiscoveryService.SqlMessage(error, target, SqlCommandTimeoutSeconds, SiteDatabaseSignIn.MaskOf(password))
+            .Replace("the inventory views", "the client health views", StringComparison.Ordinal);
 
     private static string Number(int n) => n.ToString("N0", CultureInfo.InvariantCulture);
 }

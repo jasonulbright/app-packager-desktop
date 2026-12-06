@@ -6,13 +6,16 @@ using System.Text.RegularExpressions;
 
 namespace ApplicationPackagerEngine.Services;
 
-/// <summary>Where the site database lives.</summary>
-internal sealed record DiscoveryDatabaseTarget(string Server, string Database, bool Encrypt = false, bool TrustServerCertificate = false, bool TestOnly = false);
+/// <summary>Where the site database lives, and the account of the connection when it is not the signed-in one.</summary>
+internal sealed record DiscoveryDatabaseTarget(string Server, string Database, bool Encrypt = false, bool TrustServerCertificate = false, bool TestOnly = false)
+{
+    public SiteDatabaseSignIn? SignIn { get; init; }
+}
 
 /// <summary>
 /// Discover unmanaged software: reads the administration service (<see cref="AdminServiceInventoryReader"/>), or the site database through Windows PowerShell's
-/// System.Data.SqlClient (Windows authentication, read-only intent, bound parameters) and
-/// matches hidden packagers in this process. Standard output of the child is never logged,
+/// System.Data.SqlClient (the signed-in account unless <see cref="SiteDatabaseSignIn"/> names another one,
+/// read-only intent, bound parameters) and matches hidden packagers in this process. Standard output of the child is never logged,
 /// because the inventory lines carry per-scan client ordinals. A failure names the exception
 /// type and its text, the server and the database, and what to check (Q-129).
 /// </summary>
@@ -34,18 +37,24 @@ public sealed partial class DiscoveryService : IDiscoveryService
     /// <summary>Runs one script in Windows PowerShell and returns its exit code and output.</summary>
     internal delegate Task<(int ExitCode, string StdOut, string StdErr)> ScriptRunner(string script, CancellationToken ct);
 
+    /// <summary>Runs one script and writes one line to its standard input: the only way a password reaches the child.</summary>
+    internal delegate Task<(int ExitCode, string StdOut, string StdErr)> InputScriptRunner(string script, string standardInput, CancellationToken ct);
+
     private readonly ScriptRunner _run;
+    private readonly InputScriptRunner _runWithInput;
     private readonly TimeProvider _time;
     private readonly Func<string, IAdminServiceClient> _adminService;
 
     public DiscoveryService() : this(
-        (script, ct) => WindowsPowerShellHost.RunAsync(script, null, ct, "ap-discovery"), TimeProvider.System)
+        (script, ct) => WindowsPowerShellHost.RunAsync(script, null, ct, "ap-discovery"), TimeProvider.System,
+        runWithInput: (script, input, ct) => WindowsPowerShellHost.RunAsync(script, null, ct, "ap-discovery", standardInput: input))
     {
     }
 
-    internal DiscoveryService(ScriptRunner run, TimeProvider time, Func<string, IAdminServiceClient>? adminService = null)
+    internal DiscoveryService(ScriptRunner run, TimeProvider time, Func<string, IAdminServiceClient>? adminService = null, InputScriptRunner? runWithInput = null)
     {
         _run = run;
+        _runWithInput = runWithInput ?? ((_, _, _) => throw new InvalidOperationException("No runner with standard input is set."));
         _time = time;
         _adminService = adminService ?? (provider => new AdminServiceClient(() => provider));
     }
@@ -74,10 +83,13 @@ public sealed partial class DiscoveryService : IDiscoveryService
             if (adminService)
                 return await ScanAdminServiceAsync(request, packagers, limit.Token).ConfigureAwait(false);
             var target = await ResolveTargetAsync(request, limit.Token).ConfigureAwait(false);
-            target = target with { Encrypt = request.Encrypt, TrustServerCertificate = request.TrustServerCertificate, TestOnly = request.TestOnly };
-            var snapshot = await ReadSnapshotAsync(target, timeout, limit.Token).ConfigureAwait(false);
+            target = target with { Encrypt = request.Encrypt, TrustServerCertificate = request.TrustServerCertificate, TestOnly = request.TestOnly, SignIn = request.SignIn };
+            var (snapshot, login) = await ReadSnapshotAsync(target, timeout, limit.Token).ConfigureAwait(false);
             if (request.TestOnly)
-                return new DiscoveryResult([], $"Connected to SQL Server {target.Server}, database {target.Database}. The account can read the inventory views.");
+            {
+                var seen = login.Length > 0 ? $" SQL Server saw the account {login}." : "";
+                return new DiscoveryResult([], $"Connected to SQL Server {target.Server}, database {target.Database}.{seen} The account can read the inventory views.");
+            }
             var candidates = DiscoveryMatcher.FindCandidates(snapshot, packagers, request.IncludeManaged);
             var status = DiscoveryMatcher.StatusText(snapshot, candidates.Count, _time.GetLocalNow().DateTime);
             return new DiscoveryResult(candidates, status);
@@ -193,11 +205,11 @@ public sealed partial class DiscoveryService : IDiscoveryService
     /// <summary>The output of one script run: standard output, standard error and the exit code.</summary>
     private sealed record ScriptOutput(string StdOut, string StdErr, int ExitCode);
 
-    private async Task<ScriptOutput> RunAsync(string script, CancellationToken ct)
+    private async Task<ScriptOutput> RunAsync(string script, CancellationToken ct, string? standardInput = null)
     {
         try
         {
-            var run = await _run(script, ct).ConfigureAwait(false);
+            var run = await (standardInput is null ? _run(script, ct) : _runWithInput(script, standardInput, ct)).ConfigureAwait(false);
             return new ScriptOutput(run.StdOut ?? "", run.StdErr ?? "", run.ExitCode);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -229,16 +241,29 @@ public sealed partial class DiscoveryService : IDiscoveryService
         return (false, "", "", "no answer", true);
     }
 
-    private async Task<InventorySnapshot> ReadSnapshotAsync(DiscoveryDatabaseTarget target, int timeout, CancellationToken ct)
+    /// <summary>The inventory of the site database, and the login that SQL Server saw when the connection does not use the signed-in account.</summary>
+    private async Task<(InventorySnapshot Snapshot, string Login)> ReadSnapshotAsync(DiscoveryDatabaseTarget target, int timeout, CancellationToken ct)
     {
-        var output = await RunAsync(BuildInventoryScript(target, timeout), ct).ConfigureAwait(false);
-        return ParseInventory(output.StdOut, target, timeout, ScriptTail(output));
+        if (target.SignIn is not { } signIn)
+        {
+            var own = await RunAsync(BuildInventoryScript(target, timeout), ct).ConfigureAwait(false);
+            return (ParseInventory(own.StdOut, target, timeout, ScriptTail(own)), "");
+        }
+        var password = signIn.ReadPassword(target.Server);
+        var mask = SiteDatabaseSignIn.MaskOf(password)!;
+        var output = await RunAsync(BuildInventoryScript(target, timeout), ct, SiteDatabaseSignIn.InputLine(password)).ConfigureAwait(false);
+        return (ParseInventory(output.StdOut, target, timeout, ScriptTail(output, mask), mask), mask(ReadLogin(output.StdOut)));
     }
 
+    /// <summary>The login of the login line of a run, or an empty text.</summary>
+    internal static string ReadLogin(string stdout) =>
+        ReadLines(stdout)?.Where(l => Text(l, "t") == "login").Select(l => OneLine(Text(l, "n"))).FirstOrDefault() ?? "";
+
     /// <summary>The exit code and the start of standard error of a run, for the message of a run that did not finish.</summary>
-    private static string ScriptTail(ScriptOutput output)
+    private static string ScriptTail(ScriptOutput output, Func<string, string>? mask = null)
     {
-        var error = OneLine(output.StdErr);
+        // Masked before the line is cut, so no part of a password stays at the cut.
+        var error = OneLine(mask is null ? output.StdErr : mask(output.StdErr ?? ""));
         return $" (exit code {output.ExitCode.ToString(CultureInfo.InvariantCulture)}{(error.Length > 0 ? ", " + error : "")})";
     }
 
@@ -254,6 +279,7 @@ public sealed partial class DiscoveryService : IDiscoveryService
     internal static string BuildInventoryScript(DiscoveryDatabaseTarget target, int commandTimeoutSeconds)
     {
         var sb = new StringBuilder();
+        if (target.SignIn is { } signIn) sb.Append(signIn.ScriptPrefix());
         sb.Append("$DiscoveryServer = ").AppendLine(PowerShellLiteral.SingleQuoted(target.Server));
         sb.Append("$DiscoveryDatabase = ").AppendLine(PowerShellLiteral.SingleQuoted(target.Database));
         sb.Append("$DiscoveryConnectTimeout = ").AppendLine(Math.Min(ConnectTimeoutSeconds, commandTimeoutSeconds).ToString(CultureInfo.InvariantCulture));
@@ -299,7 +325,7 @@ public sealed partial class DiscoveryService : IDiscoveryService
         element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() ?? "" : "";
 
     /// <summary>Parses the inventory output. Throws a plain <see cref="DiscoveryException"/> for an error line or a broken run.</summary>
-    internal static InventorySnapshot ParseInventory(string stdout, DiscoveryDatabaseTarget target, int timeout, string scriptTail = "")
+    internal static InventorySnapshot ParseInventory(string stdout, DiscoveryDatabaseTarget target, int timeout, string scriptTail = "", Func<string, string>? mask = null)
     {
         var lines = ReadLines(stdout)
             ?? throw new DiscoveryException($"The site database query on {target.Server}, database {target.Database}, did not finish{scriptTail}. Check that Windows PowerShell 5.1 runs on this computer and that application control (Constrained Language Mode, AppLocker) does not block the script.");
@@ -312,7 +338,7 @@ public sealed partial class DiscoveryService : IDiscoveryService
             switch (Text(line, "t"))
             {
                 case "error":
-                    throw new DiscoveryException(SqlMessage(line, target, timeout));
+                    throw new DiscoveryException(SqlMessage(line, target, timeout, mask));
                 case "row":
                     rows.Add(new InventoryRow(Text(line, "n"), Text(line, "v"), Text(line, "a")));
                     break;
@@ -333,20 +359,24 @@ public sealed partial class DiscoveryService : IDiscoveryService
     /// The message for an error line: what to check, then the server, the database, the exception type, the SQL error numbers and the
     /// text of the innermost exception, so a cause such as an untrusted SQL Server certificate shows as it is.
     /// </summary>
-    internal static string SqlMessage(JsonElement line, DiscoveryDatabaseTarget target, int timeout)
+    internal static string SqlMessage(JsonElement line, DiscoveryDatabaseTarget target, int timeout, Func<string, string>? mask = null)
     {
+        // The mask is applied to the text that comes from the child process or the server, never to the words of the application.
+        string Child(string name) => mask is null ? Text(line, name) : mask(Text(line, name));
+        if (Text(line, "stage") == "signin" && target.SignIn is { } signIn)
+            return signIn.Message(line, target.Server, mask);
         var advice = SqlAdvice(line, target, timeout);
         var types = new List<string>();
         if (line.TryGetProperty("types", out var typeArray) && typeArray.ValueKind == JsonValueKind.Array)
             foreach (var t in typeArray.EnumerateArray())
-                if (t.ValueKind == JsonValueKind.String && t.GetString() is { Length: > 0 } name) types.Add(name);
+                if (t.ValueKind == JsonValueKind.String && t.GetString() is { Length: > 0 } name) types.Add(mask is null ? name : mask(name));
         var numbers = new List<int>();
         if (line.TryGetProperty("numbers", out var numberArray) && numberArray.ValueKind == JsonValueKind.Array)
             foreach (var n in numberArray.EnumerateArray())
                 if (n.TryGetInt32(out var value)) numbers.Add(value);
-        var detail = OneLine(Text(line, "detail"));
+        var detail = OneLine(Child("detail"));
         // The step of the script that failed and the rows it had read: where a failure such as a read error happened.
-        var step = OneLine(Text(line, "step"));
+        var step = OneLine(Child("step"));
         var rowCount = line.TryGetProperty("rows", out var rowsElement) && rowsElement.TryGetInt32(out var rowsRead) && rowsRead >= 0 ? rowsRead : -1;
         var rowText = rowCount >= 0 ? $", {rowCount.ToString(CultureInfo.InvariantCulture)} rows read" : "";
         // The table and the column index of the cell that was read when it failed (a data set read).
@@ -355,13 +385,34 @@ public sealed partial class DiscoveryService : IDiscoveryService
         var cellText = table >= 0 && column >= 0 ? $", table {table.ToString(CultureInfo.InvariantCulture)}, column {column.ToString(CultureInfo.InvariantCulture)}" : "";
         var where = step.Length > 0 ? $" Step: {step}{rowText}{cellText}." : "";
         // Every exception of the chain with its type: the whole text, not only the innermost one.
-        var chain = OneLine(Text(line, "chain"), 900);
+        var chain = OneLine(Child("chain"), 900);
         if (chain.Length > detail.Length + 2 && step.Length > 0) where += $" Exceptions: {chain}";
         if (types.Count == 0 && detail.Length == 0) return advice + where;
         var errorType = types.Count > 0 ? types[^1] : "error";
         var codes = numbers.Count > 0 ? " " + string.Join(",", numbers.Select(n => n.ToString(CultureInfo.InvariantCulture))) : "";
         return $"{advice} Server {target.Server}, database {target.Database}. Error: {errorType}{codes}{(detail.Length > 0 ? ": " + detail : "")}{where}";
     }
+
+    /// <summary>
+    /// True when an error line of a site database script says that SQL Server or Windows refused the account: Windows refused the account,
+    /// SQL Server saw another account, or SQL Server answered with a login error (18456, 18452 and the other login errors). Those repeat
+    /// with the same result until the account or the password changes, and a repeat can lock the account. A database that the login cannot
+    /// open is not such a failure. A failure of the Windows authentication handshake (SSPI) counts: its causes include a locked or
+    /// expired account and a domain controller that did not answer, and the client cannot tell them apart, so a repeat could count against
+    /// the account. SQL Server does not tell the client why a login failed (it hides the error state), so a login error always counts too.
+    /// </summary>
+    internal static bool IsSignInFailure(JsonElement line)
+    {
+        if (Text(line, "stage") == "signin") return Text(line, "reason") is "logon" or "sameLogin";
+        var numbers = new List<int>();
+        if (line.TryGetProperty("numbers", out var array) && array.ValueKind == JsonValueKind.Array)
+            foreach (var n in array.EnumerateArray())
+                if (n.TryGetInt32(out var value)) numbers.Add(value);
+        var sspi = line.TryGetProperty("sspi", out var s) && s.ValueKind == JsonValueKind.True;
+        return !numbers.Any(DatabaseErrors.Contains) && (sspi || numbers.Any(LoginErrors.Contains));
+    }
+
+    private static string Capital(string text) => text.Length == 0 ? text : char.ToUpperInvariant(text[0]) + text[1..];
 
     private static string SqlAdvice(JsonElement line, DiscoveryDatabaseTarget target, int timeout)
     {
@@ -376,10 +427,18 @@ public sealed partial class DiscoveryService : IDiscoveryService
         var database = target.Database;
 
         var cause = Text(line, "detail");
-        if (CertificateCause().IsMatch(cause) && !Has(DatabaseErrors) && !Has(LoginErrors))
+        // A script that sends no error text, such as the one of Site Hygiene Live, says so with a flag.
+        var certificate = line.TryGetProperty("certificate", out var flag) && flag.ValueKind == JsonValueKind.True;
+        if ((certificate || CertificateCause().IsMatch(cause)) && !Has(DatabaseErrors) && !Has(LoginErrors))
             return $"The connection to SQL Server {server} was refused during the TLS handshake: the certificate of the SQL Server is not trusted by this computer, or its name does not match {server}. Select Trust server certificate in Settings, ConfigMgr, or install the certificate authority of the SQL Server on this computer, and use the name that the certificate has.";
+        if (target.SignIn is { } signIn && !Has(DatabaseErrors) && (Has(LoginErrors) || sspi))
+            return signIn.Account == SiteDatabaseAccountKind.SqlLogin
+                ? $"SQL Server on {server} denied {signIn.Description}. Check the SQL Server login name and the password, and that SQL Server permits SQL Server authentication. The SQL Server login needs the db_datareader role on {database}."
+                : $"The sign-in of {signIn.Description} to SQL Server {server} failed. Check the user name and the password, and that SQL Server admits the account with the db_datareader role on {database}. Wrong passwords count toward the account lockout of the domain.";
+        if (target.SignIn is { } other && Has(PermissionErrors))
+            return $"{Capital(other.Description)} cannot read the inventory views in {database} on {server}. It needs the db_datareader role on {database}.";
         if (Has(DatabaseErrors))
-            return $"Database {database} does not exist on SQL Server {server}, or the Windows login cannot open it. Check the database name.";
+            return $"Database {database} does not exist on SQL Server {server}, or the {(target.SignIn is null ? "Windows login" : "login")} cannot open it. Check the database name.";
         if (Has(LoginErrors))
         {
             if (anonymous)
