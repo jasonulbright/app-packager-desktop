@@ -8,5 +8,4 @@ Views/Pages/PivotsScriptsPage.xaml.cs
 Views/Windows/MainWindow.xaml.cs
 Views/Windows/PublishResultsWindow.xaml.cs
 Views/Windows/SidebarPresenter.cs
-Views/Windows/TextPromptWindow.xaml
 Views/Windows/WorkbenchWindow.xaml.cs
