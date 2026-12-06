@@ -25,7 +25,6 @@ Views/Windows/ImportSiteSettingsWindow.xaml
 Views/Windows/LogWindow.xaml
 Views/Windows/MainWindow.xaml
 Views/Windows/MainWindow.xaml.cs
-Views/Windows/MaintenanceApplyTemplateWindow.xaml
 Views/Windows/MaintenanceWindowEditorWindow.xaml
 Views/Windows/OneClickHistoryWindow.xaml
 Views/Windows/OneClickPlanWindow.xaml
