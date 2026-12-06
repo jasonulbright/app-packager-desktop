@@ -381,6 +381,47 @@ public sealed class SettingsServiceSiteTests : IDisposable
         finally { SiteSettingsSplit.ReadHook = null; }
     }
 
+    /// <summary>A site folder that a site was just created in: site.json only.</summary>
+    private static void EmptyTheSiteFolder(string settingsFile)
+    {
+        var folder = Path.GetDirectoryName(settingsFile)!;
+        foreach (var f in Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories).ToList())
+            if (!Path.GetFileName(f).StartsWith("site.json", StringComparison.OrdinalIgnoreCase)) File.Delete(f);
+    }
+
+    [Fact]
+    public async Task AUsedSiteThatLostItsSettingsFileWhileAPasswordIsStoredForItIsRefusedAndTheSignedInAccountIsNotUsed()
+    {
+        using var scope = SiteContext.Scope(null);
+        var service = WithAccount(storedPassword: true);
+        var file = SiteFile("AB1");
+        File.Delete(file);
+        // The folder still holds the state of the site that was used.
+        Assert.True(Directory.EnumerateFiles(Path.GetDirectoryName(file)!, "*", SearchOption.AllDirectories).Any(f => !f.EndsWith("site.json", StringComparison.OrdinalIgnoreCase)));
+
+        var loaded = service.Load();
+
+        Assert.Contains("is missing", loaded.ReadProblem);
+        Assert.True(service.IsFileUnreadable);
+        var requests = new List<DiscoveryRequest>();
+        var scan = await Runner(service, requests.Add).ScanAsync(CancellationToken.None);
+        Assert.Empty(requests);
+        Assert.False(scan.Ok);
+    }
+
+    [Fact]
+    public void AUsedSiteThatLostItsSettingsFileWithNoPasswordStoredForItIsNotRefused()
+    {
+        using var scope = SiteContext.Scope(null);
+        var service = WithAccount(storedPassword: false);
+        File.Delete(SiteFile("AB1"));
+
+        var loaded = service.Load();
+
+        Assert.Null(loaded.ReadProblem);
+        Assert.False(service.IsFileUnreadable);
+    }
+
     [Fact]
     public async Task ASiteFileThatStaysAbsentWhileACopyOfItNamesAnotherAccountStopsEverySiteDatabaseConnection()
     {
@@ -412,7 +453,7 @@ public sealed class SettingsServiceSiteTests : IDisposable
         // The global file keeps the password of a site whose folder was deleted; the site was added again with the same code.
         var service = WithAccount(storedPassword);
         var file = SiteFile("AB1");
-        File.Delete(file);
+        EmptyTheSiteFolder(file);
         var reads = 0;
         SiteSettingsSplit.ReadHook = path => { if (string.Equals(path, file, StringComparison.OrdinalIgnoreCase)) reads++; };
         try
@@ -436,7 +477,7 @@ public sealed class SettingsServiceSiteTests : IDisposable
         using var scope = SiteContext.Scope(null);
         var service = WithAccount(storedPassword: false);
         var file = SiteFile("AB1");
-        File.Delete(file);
+        EmptyTheSiteFolder(file);
         var stale = file + "." + Guid.NewGuid().ToString("N") + ".tmp";
         File.WriteAllText(stale, "{ ");
         File.SetLastWriteTimeUtc(stale, DateTime.UtcNow - TimeSpan.FromMinutes(5));

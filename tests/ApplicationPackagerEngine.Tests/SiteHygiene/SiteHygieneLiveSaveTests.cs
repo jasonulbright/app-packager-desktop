@@ -122,6 +122,29 @@ public sealed class SiteHygieneLiveSaveTests : IDisposable
     }
 
     [Fact]
+    public async Task TheCheckBoxOfTheCertificateFollowsTheStoredValueWhileTheServerOfThePageIsEdited()
+    {
+        var service = Stored(new SiteHygieneLiveSettings { TrustSqlCertificate = true });
+        var (h, vm) = Page(service);
+        await vm.OnNavigatedToAsync();
+        Assert.True(vm.TrustSqlCertificate);
+        // The server of the page is edited and not saved (the save fails), so the page keeps the server it shows.
+        h.Live!.Stored = (_, _, _) => throw new IOException("The settings file is locked.");
+        vm.LiveSqlServer = "other.ab1.example.com";
+        // Settings, ConfigMgr clears the option.
+        var changed = service.Load();
+        changed.SiteHygieneLive!.TrustSqlCertificate = false;
+        service.Save(changed);
+        h.Settings = service.Load();
+
+        await vm.OnNavigatedToAsync();
+
+        Assert.Equal("other.ab1.example.com", vm.LiveSqlServer);
+        Assert.False(vm.TrustSqlCertificate);
+        Assert.False(vm.CurrentLiveSettings().TrustSqlCertificate);
+    }
+
+    [Fact]
     public async Task ATrustServerCertificateThatTheOperatorChangedOnThePageIsSavedOnce()
     {
         var service = Stored(new SiteHygieneLiveSettings { TrustSqlCertificate = false });

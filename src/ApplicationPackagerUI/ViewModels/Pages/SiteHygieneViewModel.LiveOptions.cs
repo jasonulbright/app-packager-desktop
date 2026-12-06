@@ -157,7 +157,7 @@ public sealed partial class SiteHygieneViewModel
     /// </summary>
     private async Task ReloadSqlAsync()
     {
-        if (Services.Live is null || SqlEdited) return;
+        if (Services.Live is null) return;
         AppSettings settings;
         try { settings = await Task.Run(Services.LoadSettings); }
         catch (Exception ex)
@@ -165,14 +165,7 @@ public sealed partial class SiteHygieneViewModel
             Services.Log.Warning(LogArea, $"The SQL settings could not be read ({ex.GetType().Name}).", ex);
             return;
         }
-        if (SqlEdited) return;
-        if (!_liveLoaded)
-        {
-            if (LiveOptions() is var options && LiveStoreKey(options) == _storedLive) LoadStoredLive(settings);
-            return;
-        }
-        // The certificate option of Settings, ConfigMgr shows here as it is stored, unless the operator changed it on this page.
-        if (!_trustEdited)
+        if (_liveLoaded && !_trustEdited)
         {
             var trust = settings.SiteHygieneLive?.TrustSqlCertificate ?? LiveSettings.Default.TrustSqlCertificate;
             if (trust != TrustSqlCertificate)
@@ -181,6 +174,13 @@ public sealed partial class SiteHygieneViewModel
                 try { TrustSqlCertificate = trust; }
                 finally { _applying = false; }
             }
+        }
+        // The server and the database of an edit on this page stay; the certificate option above follows the file in every case.
+        if (SqlEdited) return;
+        if (!_liveLoaded)
+        {
+            if (LiveOptions() is var options && LiveStoreKey(options) == _storedLive) LoadStoredLive(settings);
+            return;
         }
         var server = (settings.DiscoverySqlServer ?? "").Trim();
         var database = (settings.DiscoverySqlDatabase ?? "").Trim();

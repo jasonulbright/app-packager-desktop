@@ -13,8 +13,8 @@
 
 - Apply Encrypt the connection to Site Hygiene Live and Test SQL.
 - Keep Encrypt the connection when the Site Hygiene page saves its Live options.
-- Wait for a settings file of the site that a writer replaces. Do not use the signed-in account for the site database when that file or settings.json is missing and a copy of it or the site file names another account. A site that was added again is not refused.
-- Keep the value of Trust server certificate from Settings when the Site Hygiene page saves its Live options, and use the stored value for a connection of the page.
+- Wait for a settings file of the site that a writer replaces. Do not use the signed-in account for the site database when that file or settings.json is missing and a copy of it or the site file names another account. A site that was added again is not refused. A used site that lost its settings file while a password is stored for it is refused.
+- Keep the value of Trust server certificate from Settings when the Site Hygiene page saves its Live options, and use the stored value for a connection of the page. The check box on the page follows the stored value also while the server of the page is edited. Settings, ConfigMgr writes Encrypt the connection and Trust server certificate only when the operator changed them on that page.
 
 ## [2026.1205.71] - 2026-12-05
 

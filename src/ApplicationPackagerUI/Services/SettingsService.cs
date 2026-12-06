@@ -262,6 +262,37 @@ public class SettingsService : IRunSettingsReader<AppSettings>
         }
     }
 
+    /// <summary>True when the global settings text holds a protected site database password under the key of the site folder.</summary>
+    private static bool HasStoredPasswordFor(string globalJson, string folderName)
+    {
+        try
+        {
+            return JsonNode.Parse(globalJson, documentOptions: new JsonDocumentOptions { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip }) is JsonObject global
+                && global["SiteDatabasePasswordsProtected"] is JsonObject passwords
+                && passwords[folderName] is JsonValue value && value.TryGetValue<string>(out var text) && text.Length > 0;
+        }
+        catch (JsonException) { return false; }
+    }
+
+    /// <summary>
+    /// True when the site folder holds a file besides site.json (and its side files) and the side files of the site settings file: the
+    /// site was used before. A folder that a site was just created in holds site.json only.
+    /// </summary>
+    private static bool SiteFolderHoldsContent(string siteFolder)
+    {
+        try
+        {
+            if (!Directory.Exists(siteFolder)) return false;
+            return Directory.EnumerateFiles(siteFolder, "*", SearchOption.AllDirectories).Any(f =>
+            {
+                var name = Path.GetFileName(f);
+                return !name.StartsWith("site.json", StringComparison.OrdinalIgnoreCase)
+                    && !name.StartsWith(SiteSettingsSplit.SettingsFileName + ".", StringComparison.OrdinalIgnoreCase);
+            });
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return false; }
+    }
+
     private static string OverlayActiveSite(string globalJson, out string? problem)
     {
         problem = null;
@@ -278,7 +309,10 @@ public class SettingsService : IRunSettingsReader<AppSettings>
                 // A file that is absent with no side file is a new site (or a site that was added again), not a problem. A file that
                 // stays absent while a side file or a copy shows another account is one: the signed-in account is not used instead.
                 if (SideFilePresent(files[i])) read[i] = WaitForSiteFile(files[i]);
-                if (read[i] is null && !File.Exists(files[i]) && SideFilesNameAnotherAccount(files[i]))
+                // A password stored for this site folder is evidence too: a site that was used (its folder holds files besides
+                // site.json) and lost its settings file may have had another account. A site with an empty folder is new, or was added again.
+                if (read[i] is null && !File.Exists(files[i])
+                    && (SideFilesNameAnotherAccount(files[i]) || (HasStoredPasswordFor(globalJson, folderName) && SiteFolderHoldsContent(siteFolder))))
                 {
                     problem = $"site file {files[i]} is missing";
                     return globalJson;

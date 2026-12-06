@@ -251,6 +251,43 @@ public sealed class SettingsUnsavedChangesTests : IDisposable
     });
 
     [Fact]
+    public void ASaveOfSettingsKeepsTheCertificateOptionsThatTheLivePageChangedAfterThePageLoaded() => OnSta(() =>
+    {
+        var (viewModel, service) = Create(s => s.SiteHygieneLive = new SiteHygieneLiveSettings { EncryptSql = false, TrustSqlCertificate = false });
+        Assert.False(viewModel.Discovery.TrustServerCertificate);
+
+        // The Live page changes both values after the Settings page loaded.
+        var changed = service.Load();
+        changed.SiteHygieneLive!.EncryptSql = true;
+        changed.SiteHygieneLive.TrustSqlCertificate = true;
+        service.Save(changed);
+
+        viewModel.CompanyName = "Contoso Two";
+        viewModel.SaveSettingsCommand.Execute(null);
+
+        var stored = service.Load();
+        Assert.Equal("Contoso Two", stored.CompanyName);
+        Assert.True(stored.SiteHygieneLive!.EncryptSql);
+        Assert.True(stored.SiteHygieneLive.TrustSqlCertificate);
+    });
+
+    [Fact]
+    public void ACertificateOptionThatTheOperatorChangedOnTheSettingsPageIsSavedAndTheOtherOneStaysAsStored() => OnSta(() =>
+    {
+        var (viewModel, service) = Create(s => s.SiteHygieneLive = new SiteHygieneLiveSettings { EncryptSql = false, TrustSqlCertificate = false });
+        var changed = service.Load();
+        changed.SiteHygieneLive!.EncryptSql = true;
+        service.Save(changed);
+
+        viewModel.Discovery.TrustServerCertificate = true;
+        viewModel.SaveSettingsCommand.Execute(null);
+
+        var stored = service.Load();
+        Assert.True(stored.SiteHygieneLive!.TrustSqlCertificate);
+        Assert.True(stored.SiteHygieneLive.EncryptSql);
+    });
+
+    [Fact]
     public void TheCheckBoxThatRemovesASavedKeyIsAnUnsavedChange() => OnSta(() =>
     {
         var (viewModel, _) = Create(s => s.GitHubTokenProtected = GitHubTokenStore.Protect("test-value"));

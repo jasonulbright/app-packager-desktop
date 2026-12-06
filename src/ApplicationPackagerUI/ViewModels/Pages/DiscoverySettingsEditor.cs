@@ -95,6 +95,9 @@ public sealed partial class DiscoverySettingsEditor : ObservableObject
         ClearDismissedCommand.NotifyCanExecuteChanged();
     }
 
+    /// <summary>The certificate options as the page loaded or saved them last: a value that still equals this one is not the operator's edit.</summary>
+    private (bool Encrypt, bool Trust) _loadedCertificate;
+
     public void Load(AppSettings settings)
     {
         Source = DiscoverySources.Normalize(settings.DiscoverySource);
@@ -102,6 +105,7 @@ public sealed partial class DiscoverySettingsEditor : ObservableObject
         SqlDatabase = settings.DiscoverySqlDatabase ?? "";
         EncryptConnection = settings.SiteHygieneLive?.EncryptSql ?? false;
         TrustServerCertificate = settings.SiteHygieneLive?.TrustSqlCertificate ?? false;
+        _loadedCertificate = (EncryptConnection, TrustServerCertificate);
         var kind = SiteDatabaseAccounts.Parse(settings.SiteDatabaseSignIn?.Account);
         _unknownAccount = kind is null ? settings.SiteDatabaseSignIn : null;
         ProviderMachine = settings.ProviderMachine ?? "";
@@ -170,14 +174,19 @@ public sealed partial class DiscoverySettingsEditor : ObservableObject
         settings.DiscoverySqlServer = (SqlServer ?? "").Trim();
         settings.DiscoverySqlDatabase = (SqlDatabase ?? "").Trim();
         // The certificate option is the one of Site Hygiene, Live: one stored value per site. Unset stays unset until the user changes it.
+        // Each value is written only when the operator changed it on this page: the page may have been opened before the Live page changed
+        // the stored value, and a save must not put the older value back.
         var live = settings.SiteHygieneLive;
-        if (live is not null || EncryptConnection || TrustServerCertificate)
+        var encryptEdited = EncryptConnection != _loadedCertificate.Encrypt;
+        var trustEdited = TrustServerCertificate != _loadedCertificate.Trust;
+        if (encryptEdited || trustEdited)
         {
             live ??= new SiteHygieneLiveSettings();
-            if (EncryptConnection || live.EncryptSql is not null) live.EncryptSql = EncryptConnection;
-            if (TrustServerCertificate || live.TrustSqlCertificate is not null) live.TrustSqlCertificate = TrustServerCertificate;
+            if (encryptEdited) live.EncryptSql = EncryptConnection;
+            if (trustEdited) live.TrustSqlCertificate = TrustServerCertificate;
             settings.SiteHygieneLive = live;
         }
+        _loadedCertificate = (EncryptConnection, TrustServerCertificate);
         ApplyAccount(settings);
         if (ClearPending) settings.DiscoveryDismissed = [];
         SqlServer = settings.DiscoverySqlServer;
