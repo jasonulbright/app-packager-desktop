@@ -58,7 +58,7 @@ A disabled **Review publish** button shows a tooltip. It starts with `Needs setu
 
 | Message | Cause | Fix |
 |---|---|---|
-| Could not connect to site `<code>`. Check Settings and ensure the Configuration Manager console is available. | The connection test failed when the list loaded. The log shows "ConfigMgr: Connection failed" and the reason. | Check **Site code** and **SMS Provider host**. Check that the console is on this computer. |
+| Could not connect to site `<code>`. followed by the reason | The connection test failed when the list loaded. The notice and the log line "ConfigMgr: Connection failed" show the same reason. | Do as the reason says. Check **Site code** and **SMS Provider host**. Check that the console is on this computer. |
 | The ConfigurationManager PowerShell module was not found. Install the ConfigMgr console on this computer. | The module file is missing. | Install the console. |
 | The SMS Provider `<p>` denied access. The account needs a ConfigMgr security role for site `<code>`. | The provider refused the account. | Give the account a ConfigMgr security role for the site. |
 | The CMSite drive for site `<code>` on `<provider>` could not connect. Check the site code and the SMS Provider in Settings, ConfigMgr. | The CMSite drive did not connect. | Check **Site code** and **SMS Provider host**. |

@@ -326,7 +326,7 @@ public sealed partial class DeploymentRingsViewModel : DeploymentTabViewModel
         if (plan is not null) plan = _plans.FirstOrDefault(p => string.Equals(p.Name, plan.Name, StringComparison.OrdinalIgnoreCase)) ?? plan;
         var editor = new RingPlanEditorViewModel(plan, copy, _plans, _collections, SavePlanAsync,
             current => Services.Dialogs.PickCollection("Pick the collection of the ring", _collections, current),
-            () => Services.Dialogs.PickCollections("Check the collections: one ring for each", _collections),
+            () => Services.Dialogs.PickCollections("Select the collections: one ring for each", _collections),
             Services.Dialogs.ConfirmDiscardRingPlanChanges);
         Services.Dialogs.ShowRingPlanEditor(editor);
     }

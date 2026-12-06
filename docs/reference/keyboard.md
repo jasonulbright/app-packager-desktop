@@ -18,7 +18,7 @@ None. A shortcut works only in the context that the table names.
 
 | Key | Context | Effect |
 |---|---|---|
-| Ctrl+A | **App Packager** page | Checks every row that the grid shows, or clears them when all are selected. A selected row that the view hides stays selected. In a text box, Ctrl+A selects the text. |
+| Ctrl+A | **App Packager** page | Selects every row that the grid shows, or clears them when all are selected. A selected row that the view hides stays selected. In a text box, Ctrl+A selects the text. |
 | Tab, Ctrl+Tab | Grid of the **App Packager** page | Leaves the grid for the detail pane, or for the buttons under the grid when the pane is closed. With Shift, goes back to the filter row. The arrow keys move between the cells. |
 | F5 | **App Packager** page, while the keyboard focus is on the page | Reloads the application list. |
 | Esc | **App Packager** page, while an operation runs | Cancels the operation. |

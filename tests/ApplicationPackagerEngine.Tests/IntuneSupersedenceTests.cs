@@ -186,6 +186,26 @@ public sealed class IntuneSupersedenceTests
     private static IntuneSupersedenceRequest Request(SupersedenceConfirmer confirmer, SupersedenceMode mode = SupersedenceMode.Replace,
         SupersedenceAnswer? answered = null) => new(Key(), "Contoso App 2.0.0", "2.0.0", mode, confirmer, answered);
 
+    /// <summary>
+    /// Q-222, delta review 7 (N4). The block of Replace and uninstall with the version rule Minimum is a ConfigMgr rule: the request of the Intune half holds no
+    /// version rule, the flow asks the confirmation first, and the mode Replace and uninstall gives the relation of the type replace.
+    /// </summary>
+    [Fact]
+    public async Task Flow_ReplaceAndUninstall_AsksFirstAndHasNoConfigMgrVersionRule()
+    {
+        Assert.DoesNotContain(typeof(IntuneSupersedenceRequest).GetProperties(), p => p.PropertyType == typeof(VersionRule) || p.Name.Contains("Rule", StringComparison.Ordinal));
+        Assert.NotNull(SupersedenceResolver.BlockedCombination(VersionRule.Minimum, SupersedenceMode.ReplaceAndUninstall));
+        var handler = Tenant(AppsJson(("n1", "Contoso App 1.5.0", "Contoso Ltd")));
+        var asked = 0;
+        var confirmer = new SupersedenceConfirmer(_ => { asked++; return Task.FromResult(new SupersedenceDecision(SupersedenceAnswer.Yes, false)); });
+        using var service = new IntunePublishService(handler);
+        var plan = await IntuneSupersedenceFlow.PrepareAsync(service, Options(), Request(confirmer, SupersedenceMode.ReplaceAndUninstall), null, default);
+        Assert.Equal(1, asked);
+        Assert.NotNull(plan);
+        Assert.True(plan!.Uninstall);
+        Assert.DoesNotContain(handler.Requests, r => r.Uri.EndsWith("/updateRelationships"));
+    }
+
     [Fact]
     public async Task Flow_Yes_FindsConfirmsAndAppliesAfterThePublish()
     {

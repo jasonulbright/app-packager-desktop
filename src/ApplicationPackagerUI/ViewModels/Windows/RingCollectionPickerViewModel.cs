@@ -89,7 +89,7 @@ public sealed partial class RingCollectionPickerViewModel : ObservableObject
         Count = MultiSelect ? $"{shown}, {_all.Count(c => c.IsChecked)} checked" : shown;
     }
 
-    /// <summary>Checks every collection the filter shows that is not built in.</summary>
+    /// <summary>Selects every collection the filter shows that is not built in.</summary>
     [RelayCommand]
     private void CheckShown()
     {

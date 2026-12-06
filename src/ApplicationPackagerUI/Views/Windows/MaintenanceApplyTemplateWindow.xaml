@@ -53,7 +53,7 @@
                         MinWidth="260" Margin="0,0,8,0" AutomationProperties.Name="Collection filter" AutomationProperties.AutomationId="txtApplyFilter" />
             <CheckBox ToolTip="Lists only the Device Collections that have no maintenance window." Content="Only collections without a window" IsChecked="{Binding OnlyWithoutWindow}" Margin="0,0,8,0" VerticalAlignment="Center"
                       AutomationProperties.AutomationId="chkApplyWithoutWindow" />
-            <ui:Button Content="Check shown" Command="{Binding CheckShownCommand}" Margin="0,0,8,0" ToolTip="Checks every collection that the filter shows."
+            <ui:Button Content="Select shown" Command="{Binding CheckShownCommand}" Margin="0,0,8,0" ToolTip="Selects every collection that the filter shows."
                        AutomationProperties.AutomationId="btnCheckShown" />
             <ui:Button Content="Clear" Command="{Binding ClearChecksCommand}" Margin="0,0,8,0" ToolTip="Clears the check box of every collection, including those the filter hides."
                        AutomationProperties.AutomationId="btnClearChecks" />

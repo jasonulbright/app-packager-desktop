@@ -105,13 +105,15 @@ public class TooltipReview6Tests
     [InlineData("Saves the name or path and reload it.")]
     [InlineData("Saves the list to the site and reload the grid.")]
     [InlineData("Copies the name to the clipboard and close the window.")]
+    [InlineData("Saves the list, then reload and sort it.")]
+    [InlineData("Saves the list and then reload it.")]
     public void AnAndThatJoinsABaseVerbToAThirdPersonVerbIsRefusedAfterAnyNoun(string tip) =>
         Assert.Contains(TooltipScanner.WordFormProblems(tip), p => p.Contains("joins a base verb", StringComparison.Ordinal));
 
     [Theory]
     [InlineData("Opens the page to filter the list and sort it.")]
     [InlineData("Shows the list so you can validate and preview it.")]
-    [InlineData("Saves the list, then reload and sort it.")]
+    [InlineData("Saves the list so that you can then reload and sort it.")]
     public void AnAndAfterAnInfinitiveOrAModalPasses(string tip) => Assert.Empty(TooltipScanner.WordFormProblems(tip));
 
     [Theory]
@@ -161,27 +163,43 @@ public class TooltipReview6Tests
     [InlineData("Selects the box. Run Check ConfigMgr to look up each selected application.")]
     public void AWordOfTheLexiconThatIsAllowedPasses(string tip) => Assert.Empty(TooltipScanner.TextProblems(tip, "", checkLength: false));
 
+    /// <summary>
+    /// The words of a check box that the style of the product bans: tick (every form), uncheck, and "checked" for a check box ("a box checked", "checked rows",
+    /// "already checked", "Check the rows"). A check box is selected or cleared (Learn: ctrl-check-boxes). "checked" for a validation ("Not checked",
+    /// "is checked again", "CVEs checked (UTC)") stays: it does not match these patterns.
+    /// </summary>
+    internal static readonly Regex[] CheckBoxWords =
+    [
+        new(@"(?<![.\w])(?:un)?tick(?:s|ed|ing)?\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant),
+        new(@"\buncheck(?:s|ed|ing)?\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant),
+        new(@"\b(?:box|boxes)\s+checked\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant),
+        new(@"\bchecked\s+(?:box|boxes|row|rows|pair|pairs|collection|collections|application|applications|group|groups|finding|findings)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant),
+        new(@"\b(?:already|or)\s+checked\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant),
+        new(@"(?:^|[.!?]\s+|\d\.\s+)Checks?\s+(?:the|each|every|all)\s+(?:rows?|boxes|box|pairs?|collections?|applications?|groups?|findings?)\b", RegexOptions.Multiline | RegexOptions.CultureInvariant),
+        new(@"\b[Cc]hecks?\s+every\s+(?:row|pair|collection|application|group|finding)\b", RegexOptions.CultureInvariant)
+    ];
+
+    private static IEnumerable<string> DocFiles() =>
+        Directory.EnumerateFiles(Path.Combine(Root(), "docs"), "*.md", SearchOption.AllDirectories).Append(Path.Combine(Root(), "README.md"));
+
     [Fact]
-    public void NoStringOfTheProgramOrTheDocsUsesTheBannedCheckBoxWords()
+    public void NoTextOfTheProgramUsesTheBannedCheckBoxWords()
     {
-        // The same text that a user reads in a dialog, a message or a doc: select and clear a check box, never tick or check it.
-        var root = Root();
-        // A name in code (.Ticks, unchecked(...), the Unchecked event attribute) is no wording: a word that follows a dot or a letter, or that a "=" or "(" follows, is skipped.
-        var tick = new Regex(@"(?<![.\w])(?:un)?tick(?:s|ed|ing)?\b(?!\s*[=(])|(?<![.\w])uncheck(?:s|ing|ed)?\b(?!\s*[=(])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-        var literal = new Regex("\"(?:[^\"\\\\\\r\\n]|\\\\.)*\"", RegexOptions.CultureInvariant);
+        // Every string literal (also a raw or multi-line one), every XAML attribute value and text node, and every script line that a user can read.
+        var bad = ProgramTexts.All(Root(), scripts: true).SelectMany(piece => CheckBoxWords.SelectMany(rx => piece.Find(rx))).Distinct().ToList();
+        Assert.True(bad.Count == 0, string.Join(Environment.NewLine, bad));
+    }
+
+    [Fact]
+    public void NoPageOfTheDocsUsesTheBannedCheckBoxWords()
+    {
         var bad = new List<string>();
-        foreach (var file in Directory.EnumerateFiles(Path.Combine(root, "src"), "*.*", SearchOption.AllDirectories)
-                     .Where(f => (f.EndsWith(".cs", StringComparison.Ordinal) || f.EndsWith(".xaml", StringComparison.Ordinal))
-                                 && !f.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar) && !f.Contains(Path.DirectorySeparatorChar + "bin" + Path.DirectorySeparatorChar)))
+        foreach (var file in DocFiles())
         {
-            var xaml = file.EndsWith(".xaml", StringComparison.Ordinal);
-            var lines = File.ReadAllLines(file);
-            for (var i = 0; i < lines.Length; i++)
-            {
-                var texts = xaml ? [Regex.Replace(Regex.Replace(lines[i], @"<!--.*?-->", ""), @"\b(?:x:Name|Name|TargetName|x:Key)=""[^""]*""", "")] : literal.Matches(lines[i]).Select(m => m.Value).Where(v => v != "\"Tick\"").ToArray();
-                foreach (var text in texts)
-                    if (tick.IsMatch(text)) bad.Add($"{Path.GetRelativePath(root, file)}:{i + 1}: {text.Trim()[..Math.Min(100, text.Trim().Length)]}");
-            }
+            var text = File.ReadAllText(file);
+            foreach (var rx in CheckBoxWords)
+                foreach (Match m in rx.Matches(text))
+                    bad.Add($"{Path.GetRelativePath(Root(), file)}:{1 + text.AsSpan(0, m.Index).Count('\n')}: {m.Value.Trim()}");
         }
         Assert.True(bad.Count == 0, string.Join(Environment.NewLine, bad));
     }
@@ -191,8 +209,24 @@ public class TooltipReview6Tests
     [InlineData("Tick boxes to include the rows.")]
     [InlineData("Shows the ticks of the list.")]
     [InlineData("Ticked rows stay in the list.")]
-    public void TheTickTestCatchesEveryFormOfTheWord(string text) =>
-        Assert.Matches(new Regex(@"\b(?:un)?tick(?:s|ed|ing)?\b", RegexOptions.IgnoreCase), text);
+    [InlineData("Ticks (the marks) show.")]
+    [InlineData("Tick")]
+    [InlineData("Unchecks every row.")]
+    [InlineData("A row with no box checked is skipped.")]
+    [InlineData("Staged, already checked.")]
+    [InlineData("Check the rows to publish.")]
+    [InlineData("1. Check the applications in the list.")]
+    [InlineData("Ctrl+A checks every row that the grid shows.")]
+    public void TheCheckBoxWordsCatchEveryFormOfTheWords(string text) => Assert.Contains(CheckBoxWords, rx => rx.IsMatch(text));
+
+    [Theory]
+    [InlineData("Not checked")]
+    [InlineData("A required signature is checked again at publish.")]
+    [InlineData("CVEs checked (UTC)")]
+    [InlineData("One Click checks the applications that you track.")]
+    [InlineData("The row is selected. Select the check box.")]
+    [InlineData("Check latest looks up the version.")]
+    public void TheCheckBoxWordsLeaveAValidationAlone(string text) => Assert.DoesNotContain(CheckBoxWords, rx => rx.IsMatch(text));
 
     [Fact]
     public void TheProgramWritesTheConsoleWithOneSpelling()
@@ -202,17 +236,35 @@ public class TooltipReview6Tests
         Assert.Equal("The ConfigMgr console is required. It is not detected on this workstation.", reason);
         var state = PublishActionState.For(Readiness(true, false, false, consoleFound: false, "MCM", @"\\x\y", false, ""));
         Assert.Contains("ConfigMgr console", state.CheckMecmToolTip);
+        // LX-010: ConfigMgr in prose, Configuration Manager for the first mention in a document. A text of the program is no document, so it says ConfigMgr console. This reads
+        // the strings of the C# files (also raw and multi-line ones), the XAML files and the scripts, as ProgramTexts does.
+        var full = new Regex(@"(?:Configuration\s+Manager|ConfigMgr)\s+Console\b|Configuration\s+Manager\s+console\b", RegexOptions.CultureInvariant);
+        var bad = ProgramTexts.All(Root(), scripts: true).SelectMany(piece => piece.Find(full)).Distinct().ToList();
+        Assert.True(bad.Count == 0, "A text of the program says Configuration Manager console or Console; write ConfigMgr console:" + Environment.NewLine + string.Join(Environment.NewLine, bad));
+    }
+
+    [Fact]
+    public void TheFirstMentionOfTheConsoleInTheProseOfADocIsTheFullName()
+    {
+        // LX-010 and LX-014: a page names the product in full at the first mention; the Learn name is Configuration Manager console. A table row quotes a label or a message of the
+        // program, a code span and a quoted text are the words of the program, and a link target is no text, so none of them is a first mention.
+        var mention = new Regex(@"\b(?<n>ConfigMgr|Configuration Manager) console\b", RegexOptions.CultureInvariant);
         var bad = new List<string>();
-        foreach (var file in Directory.EnumerateFiles(Path.Combine(Root(), "src"), "*.*", SearchOption.AllDirectories)
-                     .Where(f => (f.EndsWith(".cs", StringComparison.Ordinal) || f.EndsWith(".xaml", StringComparison.Ordinal))
-                                 && !f.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar) && !f.Contains(Path.DirectorySeparatorChar + "bin" + Path.DirectorySeparatorChar)))
+        foreach (var file in DocFiles())
         {
+            var fence = false;
             var lines = File.ReadAllLines(file);
             for (var i = 0; i < lines.Length; i++)
-                if (Regex.IsMatch(lines[i], "\"[^\"]*Configuration Manager console[^\"]*\"") && !lines[i].TrimStart().StartsWith("//", StringComparison.Ordinal))
-                    bad.Add($"{Path.GetRelativePath(Root(), file)}:{i + 1}: {lines[i].Trim()[..Math.Min(110, lines[i].Trim().Length)]}");
+            {
+                if (lines[i].TrimStart().StartsWith("```", StringComparison.Ordinal)) { fence = !fence; continue; }
+                if (fence || lines[i].TrimStart().StartsWith('|')) continue;
+                var prose = Regex.Replace(lines[i], @"`[^`]*`|""[^""]*""|\]\([^)]*\)", m => new string(' ', m.Length));
+                if (mention.Match(prose) is not { Success: true } first) continue;
+                if (first.Groups["n"].Value == "ConfigMgr") bad.Add($"{Path.GetRelativePath(Root(), file)}:{i + 1}: {lines[i].Trim()[..Math.Min(100, lines[i].Trim().Length)]}");
+                break;
+            }
         }
-        Assert.True(bad.Count == 0, "A text of the program says Configuration Manager console; write ConfigMgr console:" + Environment.NewLine + string.Join(Environment.NewLine, bad));
+        Assert.True(bad.Count == 0, "The first mention of the console in the prose of a page must say Configuration Manager console:" + Environment.NewLine + string.Join(Environment.NewLine, bad));
     }
 
     // ----------------------------------------------------------------------------------------------------------------- finding 1 to 4: the reasons of a blocked Review publish
@@ -230,7 +282,7 @@ public class TooltipReview6Tests
     }
 
     [Fact]
-    public void ThePackagesPageHasALineOfItsOwnForTheReasonsAndTheWorkbenchFooterToo()
+    public void ThePackagesPageHasALineOfItsOwnForTheReasonsAndTheWorkbenchBodyToo()
     {
         var packages = Read("src/ApplicationPackagerUI/Views/Pages/PackagesPage.xaml");
         Assert.Matches(@"x:Name=""txtPublishBlocked""[^>]*Text=""\{Binding PublishBlockedText\}""", packages);
@@ -323,7 +375,7 @@ public class TooltipReview6Tests
         var settings = Read("src/ApplicationPackagerUI/Views/Pages/SettingsPage.xaml");
         Assert.DoesNotContain("not available in APD", settings);
         Assert.DoesNotContain("unavailable in APD", settings);
-        Assert.Contains("Intune uses the same mode.", settings);
+        Assert.Contains("Intune uses this mode without that rule.", settings);
         // The code that makes the claim false: the Intune deployment calls the supersedence flow.
         Assert.Contains("IntuneSupersedenceFlow", Read("src/ApplicationPackagerUI/Services/IntuneDeploymentService.cs"));
         foreach (var doc in new[] { "docs/core/publish-to-intune.md", "docs/reference/settings.md", "docs/core/settings-page.md", "docs/specs/supersedence.md", "docs/reference/tests-and-lab-checks.md" })

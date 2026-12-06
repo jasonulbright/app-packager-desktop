@@ -59,7 +59,7 @@ An Available time in the past also needs an extra confirmation. The box says tha
 
 Select **Distribute content** to send the content of the selected object to the selected groups. The page shows a plan first. The distribution has no Undo. The content stays on the distribution points. The page writes an audit record for each request.
 
-To distribute and deploy in one run, check the groups and select the box **Distribute to the selected groups first when I deploy**. The plan then distributes the content and creates the deployment. The page requests the distribution first. It creates the deployment when the content check passes. The plan has an optional box, **Create the deployment now, while the content is still distributing.** With the box selected, the page creates the deployment at once. Without the box, the page skips the create when the content check does not pass. You can run the create again later.
+To distribute and deploy in one run, select the groups and select the box **Distribute to selected groups when deploying**. The plan then distributes the content and creates the deployment. The page requests the distribution first. It creates the deployment when the content check passes. The plan has an optional box, **Create the deployment now, while the content is still distributing.** With the box selected, the page creates the deployment at once. Without the box, the page skips the create when the content check does not pass. You can run the create again later.
 
 ![A plan that distributes the content and creates the deployment](../images/tools-deployment-helper-distribute-create.png)
 

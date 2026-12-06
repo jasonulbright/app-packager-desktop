@@ -35,14 +35,14 @@ Two plans ship with the page. They are examples. They name no collection, so the
 2. Select **New**. To start from an existing plan, select the plan and select **Copy**. To change your own plan, select it and select **Edit**.
 3. Enter the **Plan name** and the **Description**.
 4. Select the **Time basis**: **Local time** or **UTC**.
-5. Check **Hold later rings: a run creates the first ring, and Promote creates each later ring after the previous ring was checked** if a run of this plan creates only the first ring.
+5. Select **Hold later rings: a run creates the first ring, and Promote creates each later ring after the previous ring was checked** if a run of this plan creates only the first ring.
 6. Add the rings. Use one of these methods:
    - Select **Add ring**. Select the ring in the grid. Enter the **Ring name**. Select **Pick collection** to choose the **Device collection**.
-   - Select **Add rings from collections**. Check the collections in the picker. The page makes one ring for each collection. It names each ring after its collection. The check box **Sort the new rings by collection name (Zone 2 before Zone 10); clear it to keep the order the picker shows** sets the order.
+   - Select **Add rings from collections**. Select the collections in the picker. The page makes one ring for each collection. It names each ring after its collection. The check box **Sort the new rings by collection name (Zone 2 before Zone 10); clear it to keep the order the picker shows** sets the order.
 7. Set the offsets. Enter **First available, days**, **Days between rings** and **Days to the deadline**. Select **Fill offsets**. The page sets the offsets of every ring. You can still change each ring.
 8. Set the fields of each ring. See the table below.
 9. Select **Move up**, **Move down**, **Duplicate ring** or **Remove ring** to change the order or the count.
-10. To copy settings from the selected ring to all rings, check the boxes **Purpose**, **User notification** or **Maintenance window, metered, package, task sequence and software update group options**, then select **Apply to all rings**.
+10. To copy settings from the selected ring to all rings, select the boxes **Purpose**, **User notification** or **Maintenance window, metered, package, task sequence and software update group options**, then select **Apply to all rings**.
 11. Select **Save plan**. Select **Cancel** to close the editor without saving.
 
 To delete a plan, select it and select **Delete**. A dialog asks for confirmation.

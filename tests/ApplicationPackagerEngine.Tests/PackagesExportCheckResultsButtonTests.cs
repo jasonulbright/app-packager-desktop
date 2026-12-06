@@ -74,11 +74,11 @@ public sealed class PackagesExportCheckResultsButtonTests
             Assert.Equal(PackagesViewModel.OperationRunningTip, items["miCveReport"].ToolTip);
             Assert.Equal(PackagesViewModel.OperationRunningTip, items["miMoreImportFromUrl"].ToolTip);
 
-            // The line under the buttons shows the reasons and carries them as its tip.
+            // The line under the buttons shows the reasons. It has no tip: a tip that repeats the text adds nothing.
             var line = (TextBlock)page.FindName("txtPublishBlocked");
             Assert.Equal("Review publish is not ready. ConfigMgr: SiteCode is required. Open Settings to configure.", line.Text);
             Assert.Equal(System.Windows.Visibility.Visible, line.Visibility);
-            Assert.Equal(line.Text, line.ToolTip);
+            Assert.Null(line.ToolTip);
         });
     }
 }

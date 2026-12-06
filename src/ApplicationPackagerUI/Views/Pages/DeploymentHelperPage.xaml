@@ -407,7 +407,7 @@
                                     Visibility="{Binding ShowContent, Converter={StaticResource BoolToVisibility}}">
                                 <StackPanel>
                                     <TextBlock Text="Content" Style="{StaticResource CardTitle}"
-                                               ToolTip="Shows the content status of each distribution point group for the selected object. Check the groups that get the content." />
+                                               ToolTip="Shows the content status of each distribution point group for the selected object. Select the groups that get the content." />
                                     <DataGrid x:Name="dgDpGroups" Style="{StaticResource GridBase}" ItemsSource="{Binding DpGroups}" MaxHeight="220" RowHeight="31.5" Background="Transparent"
                                               AutomationProperties.AutomationId="dgDpGroups" AutomationProperties.Name="Distribution point groups">
                                         <DataGrid.Columns>
@@ -428,7 +428,7 @@
                                             <DataGridTextColumn Header="Error" Binding="{Binding Error}" Width="67.1*" MinWidth="60" ElementStyle="{StaticResource TrimmedCell}" />
                                         </DataGrid.Columns>
                                     </DataGrid>
-                                    <CheckBox Content="Distribute to checked groups when deploying" IsChecked="{Binding DistributeFirst}" Margin="0,15,0,-1" Height="29" HorizontalAlignment="Left"
+                                    <CheckBox Content="Distribute to selected groups when deploying" IsChecked="{Binding DistributeFirst}" Margin="0,15,0,-1" Height="29" HorizontalAlignment="Left"
                                               ToolTip="Distributes the content to the selected groups first when you deploy. The plan offers to create the deployment while the content distributes."
                                               mk:Mk.IconDrop="-1" AutomationProperties.AutomationId="chkDistributeFirst" />
                                     <WrapPanel Margin="0,13,0,1" UseLayoutRounding="False">

@@ -32,7 +32,7 @@
         </ResourceDictionary>
     </ui:FluentWindow.Resources>
 
-    <!-- Tab order: the pair grid, Check shown and Clear, Continue and Cancel, then the filter. -->
+    <!-- Tab order: the pair grid, Select shown and Clear, Continue and Cancel, then the filter. -->
     <Grid KeyboardNavigation.TabNavigation="Local">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -50,7 +50,7 @@
                 <ui:TextBox x:Name="txtPairsFilter" KeyboardNavigation.TabIndex="4" Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged, Delay=250}" PlaceholderText="Filter by content, PackageID, DP or state" Icon="{ui:SymbolIcon Search24}"
                             ToolTip="Shows only the pairs whose content, PackageID, DP or state matches this text."
                             MinWidth="280" Margin="0,0,8,8" AutomationProperties.Name="Pair filter" AutomationProperties.AutomationId="txtPairsFilter" />
-                <ui:Button KeyboardNavigation.TabIndex="1" Content="Check shown" Command="{Binding CheckShownCommand}" Margin="0,0,8,8" ToolTip="Checks every pair that the filter shows."
+                <ui:Button KeyboardNavigation.TabIndex="1" Content="Select shown" Command="{Binding CheckShownCommand}" Margin="0,0,8,8" ToolTip="Selects every pair that the filter shows."
                            AutomationProperties.AutomationId="btnPairsCheckShown" />
                 <ui:Button KeyboardNavigation.TabIndex="2" Content="Clear" Command="{Binding ClearCommand}" Margin="0,0,8,8" ToolTip="Clears every pair, also the pairs the filter hides."
                            AutomationProperties.Name="Clear every pair" AutomationProperties.AutomationId="btnPairsClear" />

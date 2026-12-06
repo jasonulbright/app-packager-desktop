@@ -811,7 +811,7 @@ public partial class SettingsViewModel : ObservableObject, ISettingsReload
         ApplyBulk(rows);
     }
 
-    /// <summary>Check all or none of the applications that the grid shows.</summary>
+    /// <summary>Select all or none of the applications that the grid shows.</summary>
     [RelayCommand]
     private void CheckAllApplications(string? check)
     {

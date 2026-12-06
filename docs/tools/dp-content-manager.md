@@ -15,7 +15,7 @@ The DP Content Manager page shows which content is on which distribution point (
 ## Requirements
 
 - ConfigMgr rights: a ConfigMgr security role with read rights on distribution points and content, and rights to distribute and remove content. A least-privilege role is not tested: all lab runs used a Full Administrator account.
-- Local rights: the Windows account that started the app. The ConfigMgr console module must be on this computer. The page uses it through Windows PowerShell 5.1.
+- Local rights: the Windows account that started the app. The Configuration Manager console module must be on this computer. The page uses it through Windows PowerShell 5.1.
 - Settings: select **ConfigMgr** under **Systems in Use** in Settings. Enter **Site code** and **SMS Provider host** on the **ConfigMgr** page of Settings.
 - The audit log folder must be writable before a removal. A removal does not start when the log cannot be written.
 
@@ -57,8 +57,8 @@ The DP Content Manager page shows which content is on which distribution point (
    - **Validate** on the **Content** tab: the pairs of the selected content.
    - **Remove from DP** on the **Content** tab: the pairs of the selected content.
    - **Redistribute selected** and **Remove failures** on the **Status Issues** tab.
-2. A pair window opens. Each row has an **Include** check box. Clear each pair that must not change. For **Remove from DP**, check each pair to remove. A removal starts with the pairs that you selected in the status list, or with no pair selected.
-3. Use **Check shown** and **Clear** to set many check boxes. Press Space to check or clear the selected row.
+2. A pair window opens. Each row has an **Include** check box. Clear each pair that must not change. For **Remove from DP**, select each pair to remove. A removal starts with the pairs that you selected in the status list, or with no pair selected.
+3. Use **Select shown** and **Clear** to set many check boxes. Press Space to check or clear the selected row.
 4. Select **Continue to the plan**.
 5. The page reads the current state of the selected pairs. A pair that changed on the site since you looked is left out, and the plan says why.
 6. Review the plan. It lists every pair, the state now, the DPs that hold the content after the plan, and the deployments that use the content.

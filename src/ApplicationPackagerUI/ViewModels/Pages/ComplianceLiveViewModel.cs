@@ -256,7 +256,7 @@ public sealed partial class ComplianceLiveViewModel : ComplianceTabViewModel
             var collections = await Shared.DeviceCollectionsAsync();
             if (collections is null || generation != Shared.Generation) return;
             var deployment = selected.Row;
-            var picker = new CollectionPickerViewModel($"Reassign {deployment.BaselineName}", $"Check the collection that gets the deployment instead of {ComplianceText.Target(deployment.CollectionName, deployment.CollectionId)}.",
+            var picker = new CollectionPickerViewModel($"Reassign {deployment.BaselineName}", $"Select the collection that gets the deployment instead of {ComplianceText.Target(deployment.CollectionName, deployment.CollectionId)}.",
                 "Show plan", collections.Where(c => !c.IsBuiltIn), async p =>
                 {
                     if (p.CheckedCount != 1)

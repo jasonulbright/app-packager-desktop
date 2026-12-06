@@ -70,7 +70,7 @@ public sealed class BoldTextRuleTests
         ("PackagesPage.xaml", "{Binding SelectionText}"),
         ("PackagesPage.xaml", "{Binding RunSummaryTitle}"),
         ("PackagesPage.xaml", "{Binding Application}"),
-        ("SettingsPage.xaml", "Replace and uninstall requires Exact."),
+        ("SettingsPage.xaml", "Replace and uninstall needs Exact in ConfigMgr."),
         ("SettingsPage.xaml", "Bulk edit"),
         ("Mock.Dialogs.xaml", "{TemplateBinding Title}"),
         ("Mock.Settings.xaml", "{TemplateBinding Header}"),

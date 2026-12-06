@@ -204,7 +204,7 @@ public static class ApplicationColumns
         {
             Id = "supersedence", Header = "Supersedence", AutomationName = "Supersedence of the application", Width = 208, DefaultVisible = true,
             Choices = SupersedenceGrid.Choices,
-            Tooltip = "Supersedence mode of this application. Follow the default uses the default mode above. Replace and uninstall needs the version rule Exact.",
+            Tooltip = "Supersedence mode of this application. Follow the default uses the default mode above. Replace and uninstall needs the ConfigMgr version rule Exact.",
             Get = (w, r) => SupersedenceGrid.ChoiceOf(w.Supersedence, r.ApplicationId),
             Set = (w, r, v) => SupersedenceGrid.SetChoice(w.Supersedence, r.ApplicationId, v)
         },

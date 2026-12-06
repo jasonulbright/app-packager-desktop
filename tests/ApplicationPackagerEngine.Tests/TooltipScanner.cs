@@ -85,7 +85,7 @@ internal static class TooltipScanner
         (new Regex(@"\b(un)?tick(s|ed|ing)?\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant), "select"),
         (new Regex(@"\bpull(s|ed|ing)?\b(?!-distribution| distribution| DP)",RegexOptions.IgnoreCase | RegexOptions.CultureInvariant), "download, get, read"),
         (new Regex(@"\b(?:ConfigMgr|Configuration Manager) Console\b"), "the ConfigMgr console (lowercase console)"),
-        (new Regex(@"\bConfiguration Manager console\b", RegexOptions.CultureInvariant), "the ConfigMgr console (one spelling in the program and its tips)"),
+        (new Regex(@"\bConfiguration Manager console\b", RegexOptions.CultureInvariant), "the ConfigMgr console (LX-010: ConfigMgr in prose; the full name is for the first mention of a document, and a tip is no document)"),
         (new Regex(@"!"), "no exclamation mark")
     ];
 
@@ -670,8 +670,11 @@ internal static class TooltipScanner
         "report", "share", "reply", "supply", "prompt", "suggest", "need", "register"
     };
 
-    /// <summary>Words that make the "and" verb an infinitive or an instruction: "to see and edit", "You can validate and preview".</summary>
-    private static readonly HashSet<string> InfinitiveMarkers = new(StringComparer.OrdinalIgnoreCase) { "to", "can", "may", "will", "must", "should", "you", "then", "or", "if", "when", "until", "so", "that", "which" };
+    /// <summary>
+    /// Words that make the "and" verb an infinitive or an instruction: "to see and edit", "You can validate and preview". "then" is no marker: a base verb after it is a bare
+    /// imperative ("Saves the list, then reload and sort it"), and only a modal in front of it ("can then validate and preview", ModalsAfterMarker) makes it an infinitive.
+    /// </summary>
+    private static readonly HashSet<string> InfinitiveMarkers = new(StringComparer.OrdinalIgnoreCase) { "to", "can", "may", "will", "must", "should", "you", "or", "if", "when", "until", "so", "that", "which" };
 
     /// <summary>The modal words after "you", "then" or "that" ("you can validate and preview", "that will save and close").</summary>
     private static readonly HashSet<string> ModalsAfterMarker = new(StringComparer.OrdinalIgnoreCase) { "can", "may", "will", "must", "should", "then", "also", "always", "never" };
@@ -724,6 +727,11 @@ internal static class TooltipScanner
             // Only a sentence that opens with a third-person verb (Saves, Closes, Opens) can join a base verb to it by mistake. A sentence that opens with Select or another instruction, or with a noun, has its own grammar.
             var opener = Regex.Match(sentence, @"^[\p{L}][\p{L}\-]*").Value;
             if (!(opener.EndsWith('s') && opener.Any(char.IsLower) && !SsVerbs.Contains(opener) && !InputWords.Contains(opener))) continue;
+            // "then" followed by a base verb is a bare instruction ("Saves the list, then reload it"). Only a modal in front ("so that you can then reload it") excuses it.
+            foreach (Match later in Regex.Matches(sentence, @"(?<before>\b[A-Za-z]+)?\s*\bthen\s+(?<v>[a-z]+)\b"))
+                if (BaseVerbs.Contains(later.Groups["v"].Value) && !NounLikeBaseVerbs.Contains(later.Groups["v"].Value)
+                    && !ModalsAfterMarker.Contains(later.Groups["before"].Value) && !InfinitiveMarkers.Contains(later.Groups["before"].Value))
+                    yield return $"the tip joins a base verb to a third-person verb with \"then {later.Groups["v"].Value}\": write \"{later.Groups["v"].Value}s\": \"{Clip(tip)}\"";
             var mixed = Regex.Match(sentence, @"\band\s+(?<v>[a-z]+)\b(?:\s+(?<next>[A-Za-z]+))?");
             while (mixed.Success)
             {

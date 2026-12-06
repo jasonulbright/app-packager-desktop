@@ -207,7 +207,7 @@ See [Settings reference](../reference/settings.md) for defaults.
 
 | Message | Cause | Fix |
 |---|---|---|
-| `No packagers selected.` | No row is checked. | Select at least one row. |
+| `No packagers selected.` | No row is selected. | Select at least one row. |
 | `Could not determine latest version` | The version scraper of the definition returned no version. | Select **Check latest**, read the log line, and check the scraper settings of the definition. |
 | `Download failed after 2 attempts: <url>` | Both download attempts failed. | Check the address and the network path to the vendor host, then stage again. |
 | `Downloaded file is not a valid EXE (starts with '...') - the vendor endpoint likely returned an HTML page: <file>` | The vendor host sent a web page. The same message names MSI or ZIP for those types. | Try again later. Check the download address of the definition. |

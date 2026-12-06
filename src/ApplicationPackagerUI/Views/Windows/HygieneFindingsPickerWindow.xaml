@@ -32,7 +32,7 @@
         </ResourceDictionary>
     </ui:FluentWindow.Resources>
 
-    <!-- Tab order: the finding grid, Check shown and Clear, Continue and Cancel, then the filter. -->
+    <!-- Tab order: the finding grid, Select shown and Clear, Continue and Cancel, then the filter. -->
     <Grid KeyboardNavigation.TabNavigation="Local">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -49,7 +49,7 @@
             <WrapPanel Margin="0,8,0,0">
                 <ui:TextBox ToolTip="Enter text to show only the findings that contain it." x:Name="txtHygienePickFilter" KeyboardNavigation.TabIndex="4" Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged, Delay=250}" PlaceholderText="Filter by check, object or evidence"
                             Icon="{ui:SymbolIcon Search24}" MinWidth="280" Margin="0,0,8,8" AutomationProperties.Name="Finding filter" AutomationProperties.AutomationId="txtHygienePickFilter" />
-                <ui:Button ToolTip="Selects every finding that the filter shows." KeyboardNavigation.TabIndex="1" Content="Check shown" Command="{Binding CheckShownCommand}" Margin="0,0,8,8" AutomationProperties.AutomationId="btnHygienePickCheckShown" />
+                <ui:Button ToolTip="Selects every finding that the filter shows." KeyboardNavigation.TabIndex="1" Content="Select shown" Command="{Binding CheckShownCommand}" Margin="0,0,8,8" AutomationProperties.AutomationId="btnHygienePickCheckShown" />
                 <ui:Button KeyboardNavigation.TabIndex="2" Content="Clear" Command="{Binding ClearCommand}" Margin="0,0,8,8" ToolTip="Clears every object, also the objects the filter hides."
                            AutomationProperties.Name="Clear every object" AutomationProperties.AutomationId="btnHygienePickClear" />
                 <TextBlock Text="{Binding CountText}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,0,8" Foreground="{DynamicResource TextFillColorSecondaryBrush}"

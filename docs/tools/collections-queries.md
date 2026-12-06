@@ -65,7 +65,7 @@ The page checks the query before it reaches the SMS Provider (`WqlGuard.cs`):
 4. For a parameterized template, enter a value in each parameter box. The final query changes as you type. The message below the final query shows why a value is not accepted.
 5. To edit the query first, select `Copy to WQL Editor`. The page opens the WQL Editor tab with the final query and the template name as rule name.
 6. To add the query to collections, select `Apply to Collections`.
-7. In the picker, check the collections. The picker does not offer built-in collections. Select `Show plan`.
+7. In the picker, select the collections. The picker does not offer built-in collections. Select `Show plan`.
 8. Review the plan. A collection that already has a rule with the template name shows as Skip. Select the action button.
 
 ![The Templates tab with a parameterized template and the final query](../images/tools-collections-templates.png)

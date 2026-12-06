@@ -26,6 +26,9 @@ public partial class PackagesPage
         return item;
     }
 
+    /// <summary>The cause of a menu item that acts on the selected applications while none is selected.</summary>
+    private const string NeedsSelectionTip = "Needs a selected application. Select the check box of an application first.";
+
     private static void Open(object sender, System.Windows.Controls.ContextMenu menu)
     {
         menu.PlacementTarget = (UIElement)sender;
@@ -40,7 +43,8 @@ public partial class PackagesPage
         var report = Item("CVE Report", "miCveReport", SymbolRegular.DocumentTable24,
             vm.IsOperationRunning ? PackagesViewModel.OperationRunningTip : "Writes the CVE report for the selected applications, or for all when none is selected, in five formats and opens the HTML page.");
         report.Command = vm.CveReportCommand;
-        var history = Item("Operation history...", "miOperationHistory", SymbolRegular.TextBulletListSquare24, "Shows the recorded operations for the selected application.");
+        var history = Item("Operation history...", "miOperationHistory", SymbolRegular.TextBulletListSquare24,
+            HistoryRow() is null ? "Needs an application. Select a row or the check box of an application." : "Shows the recorded operations for the selected application.");
         history.IsEnabled = HistoryRow() is not null;
         history.Click += ViewHistory_Click;
         var export = Item("Export Check Results...", "miExportCheckResults", SymbolRegular.DocumentTable24, vm.ExportCheckResultsToolTip);
@@ -52,14 +56,16 @@ public partial class PackagesPage
         convert.Click += ConvertFromCm_Click;
         var import = Item("Import from URL", "miMoreImportFromUrl", SymbolRegular.ArrowDownload24, vm.IsOperationRunning ? PackagesViewModel.OperationRunningTip : "Opens the window that imports vendor definitions from a feed address.");
         import.Command = vm.ImportFromUrlCommand;
-        var details = Item("Show details", "miShowDetails", SymbolRegular.PanelRight24, "Opens the details of the selected application beside the grid, with the comment of the next run.");
+        var details = Item("Show details", "miShowDetails", SymbolRegular.PanelRight24,
+            GetSelectedPackager() is null ? "Needs a selected row. Select a row in the grid." : "Opens the details of the selected application beside the grid, with the comment of the next run.");
         details.IsEnabled = GetSelectedPackager() is not null;
         details.Click += (_, _) => ShowDetails();
         var showChecked = Item("Show selected applications", "miShowSelected", SymbolRegular.CheckboxChecked24,
-            "Shows only the selected applications, so that you see the ones that the search or the status list hides.");
+            vm.HasSelection ? "Shows only the selected applications, so that you see the ones that the search or the status list hides." : NeedsSelectionTip);
         showChecked.IsEnabled = vm.HasSelection;
         showChecked.Command = vm.ShowSelectedCommand;
-        var clear = Item("Clear selection", "miClearSelection", SymbolRegular.CheckboxUnchecked24, "Clears the selection of every application, also those that the search or the status list hides.");
+        var clear = Item("Clear selection", "miClearSelection", SymbolRegular.CheckboxUnchecked24,
+            vm.HasSelection ? "Clears the selection of every application, also those that the search or the status list hides." : NeedsSelectionTip);
         clear.IsEnabled = vm.HasSelection;
         clear.Command = vm.ClearSelectionCommand;
         var menu = new System.Windows.Controls.ContextMenu();
@@ -73,7 +79,8 @@ public partial class PackagesPage
         menu.Items.Add(report);
         menu.Items.Add(history);
         menu.Items.Add(export);
-        var checklist = Item("Setup checklist", "miSetupChecklist", SymbolRegular.TaskListSquareLtr24, "Opens the setup checklist beside the grid.");
+        var checklist = Item("Setup checklist", "miSetupChecklist", SymbolRegular.TaskListSquareLtr24,
+            vm.Checklist is null ? "Needs the setup checklist. It has not loaded yet." : "Opens the setup checklist beside the grid.");
         checklist.IsEnabled = vm.Checklist is not null;
         checklist.Click += (_, _) => ShowChecklist();
         // Setup needs no stored setting, so it is always a way in. Only a run turns it off: a save during a run would change what the run reads.
@@ -98,7 +105,8 @@ public partial class PackagesPage
         file.Click += (_, _) => NavigateTo(typeof(AddFilePage));
         var convert = Item("Convert from ConfigMgr", "miConvertFromCm", SymbolRegular.ArrowSwap24, "Converts a ConfigMgr application to Intune apps.");
         convert.Click += ConvertFromCm_Click;
-        var import = Item("Import From URL", "miImportFromUrl", SymbolRegular.ArrowDownload24, "Opens the window that imports vendor definitions from a feed address.");
+        var import = Item("Import From URL", "miImportFromUrl", SymbolRegular.ArrowDownload24,
+            vm.IsOperationRunning ? PackagesViewModel.OperationRunningTip : "Opens the window that imports vendor definitions from a feed address.");
         import.Command = vm.ImportFromUrlCommand;
         var menu = new System.Windows.Controls.ContextMenu();
         foreach (var item in new[] { web, file, convert, import }) menu.Items.Add(item);

@@ -1,6 +1,6 @@
 namespace ApplicationPackagerEngine.Services;
 
-/// <summary>The Configuration Manager console's PowerShell module, which every ConfigMgr step runs.</summary>
+/// <summary>The ConfigMgr console's PowerShell module, which every ConfigMgr step runs.</summary>
 public static class ConfigMgrConsole
 {
     /// <summary>The ConfigurationManager.psd1 the console installed, or null when the console is absent.</summary>

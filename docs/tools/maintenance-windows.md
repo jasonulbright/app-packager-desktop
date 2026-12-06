@@ -14,7 +14,7 @@ The Maintenance Windows page shows, creates, edits, enables, disables and remove
 ## Requirements
 
 - ConfigMgr rights: a ConfigMgr security role with the Modify Collection Setting permission on the collection. A least-privilege role is not tested: all lab runs used a Full Administrator account.
-- Local rights: the Windows account that started the app. The page uses the ConfigMgr console module on this computer through Windows PowerShell 5.1.
+- Local rights: the Windows account that started the app. The page uses the Configuration Manager console module on this computer through Windows PowerShell 5.1.
 - Settings: select **ConfigMgr** under **Systems in Use** in Settings. Enter **Site code** and **SMS Provider host** on the **ConfigMgr** page of Settings. If **ConfigMgr** is off or the site code is empty, the page shows a message and reads nothing.
 
 ## Steps
@@ -96,7 +96,7 @@ Undo of a removal creates the window again with the same values and a new ID.
 2. Select a template and select **Apply**. On the **Coverage** tab, select **Apply template**.
 3. In the **Apply template** dialog, select the **Template**.
 4. Select what happens when a collection already has a window with the template name: **Skip a collection that already has a window with the template's name**, or **Create the window there with a new name, for example Name (2)**.
-5. Select the collections. **Check shown** selects every collection that the filter shows. **Clear** clears every selection.
+5. Select the collections. **Select shown** selects every collection that the filter shows. **Clear** clears every selection.
 6. Select **Show plan**.
 7. Review the plan. A skipped collection shows the action **Skip**.
 8. Select the action button, for example **Create 2 windows**.

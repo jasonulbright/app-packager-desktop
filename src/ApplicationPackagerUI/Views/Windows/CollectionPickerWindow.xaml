@@ -41,7 +41,7 @@
             <ui:TextBox x:Name="txtFilter" Text="{Binding Filter, UpdateSourceTrigger=PropertyChanged, Delay=250}" PlaceholderText="Filter by name, ID or folder" Icon="{ui:SymbolIcon Search24}"
                         ToolTip="Shows only the collections whose name, ID or folder contains this text."
                         MinWidth="260" Margin="0,0,8,0" AutomationProperties.Name="Collection filter" AutomationProperties.AutomationId="txtPickerFilter" />
-            <ui:Button Content="Check shown" Command="{Binding CheckShownCommand}" Margin="0,0,8,0" ToolTip="Checks every collection that the filter shows."
+            <ui:Button Content="Select shown" Command="{Binding CheckShownCommand}" Margin="0,0,8,0" ToolTip="Selects every collection that the filter shows."
                        AutomationProperties.AutomationId="btnPickerCheckShown" />
             <ui:Button Content="Clear" Command="{Binding ClearChecksCommand}" Margin="0,0,8,0" ToolTip="Clears the check box of every collection, including those the filter hides."
                        AutomationProperties.AutomationId="btnPickerClear" />

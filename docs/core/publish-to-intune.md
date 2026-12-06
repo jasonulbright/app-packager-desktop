@@ -7,7 +7,7 @@ A publish to Intune builds an `.intunewin` file from the staged content of each 
 ## When to use it
 
 - Use it after [Stage](stage-and-publish.md) to create or update a Win32 app in an Intune tenant.
-- Use it without ConfigMgr. Intune is an independent destination, and publishing to ConfigMgr is not a requirement for it. A run that does not name ConfigMgr needs no ConfigMgr console, site code or file share. It does not connect to a site.
+- Use it without ConfigMgr. Intune is an independent destination, and publishing to ConfigMgr is not a requirement for it. A run that does not name ConfigMgr needs no Configuration Manager console, site code or file share. It does not connect to a site.
 - Use `--target IntuneOnly`, `--target ConfigMgrAndIntune`, `--target IntuneAndWSUS` or `--target ConfigMgrAndIntuneAndWSUS` in the [command-line build](command-line-build.md#targets) to publish from a script.
 
 ## Requirements
@@ -29,7 +29,7 @@ A publish to Intune builds an `.intunewin` file from the staged content of each 
 4. Select **Save settings**.
 5. Open the **App Packager** page.
 6. Optional: stage the applications that you want to publish. The publish stages an application first when it has no stage that the publish can use.
-7. Check the rows to publish.
+7. Select the rows to publish.
 8. Select **Review publish**. It publishes to every system in use. To publish to Intune only, select **Intune** only under **Systems in Use**. Check the **Review publish** window and select **Publish N applications**. See [Review publish](stage-and-publish.md#review-publish).
 9. If the dialog **Intune review** opens, read the findings. Select **Continue** to publish. Select **Cancel** to stop the whole run.
 10. Watch the log. A successful row shows `Published`. The log shows `Intune publish: published (app id <id>)`.

@@ -26,6 +26,12 @@ public sealed record RowAction(RowActionKind Kind, string Header, SymbolRegular 
     public string AutomationId => "miRow" + Kind;
 
     public bool IsEnabledFor(PackagerInfo? row) => row is not null && (!NeedsCpe || row.Cpe.Length > 0);
+
+    /// <summary>What the action needs when it is off, or null when it is on.</summary>
+    public string? CauseWhenOff(PackagerInfo? row) =>
+        row is null ? "Needs an application. Select a row in the grid."
+        : NeedsCpe && row.Cpe.Length == 0 ? "Needs a CPE. This application has none, so no CVE source is known."
+        : null;
 }
 
 /// <summary>
@@ -74,7 +80,7 @@ public static class RowActions
         foreach (var action in All)
         {
             if (action.StartsGroup) menu.Items.Add(new Separator());
-            var item = new MenuItem { Header = action.Header, ToolTip = TipFor(action.Kind), Icon = new SymbolIcon(action.Glyph), IsEnabled = action.IsEnabledFor(row) };
+            var item = new MenuItem { Header = action.Header, ToolTip = action.CauseWhenOff(row) ?? TipFor(action.Kind), Icon = new SymbolIcon(action.Glyph), IsEnabled = action.IsEnabledFor(row) };
             AutomationProperties.SetAutomationId(item, action.AutomationId);
             if (action.Kind == RowActionKind.OpenCveSources)
             {

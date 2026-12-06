@@ -541,7 +541,7 @@ public sealed partial class CollectionComplianceViewModel
     {
         if (SelectedRow is not { IsBuiltIn: false } row || !RequireList()) return;
         var word = KindText(kind).ToLowerInvariant();
-        var picker = new CollectionPickerViewModel($"Add {word} rules", $"Check the collections whose members {row.Name} {word}s.", "Show plan",
+        var picker = new CollectionPickerViewModel($"Add {word} rules", $"Select the collections whose members {row.Name} {word}s.", "Show plan",
             _collections!.Where(c => !string.Equals(c.CollectionId, row.CollectionId, StringComparison.OrdinalIgnoreCase)),
             p => AddMembershipRulesAsync(row.Row, kind, p));
         _lastRunPlan = null;
@@ -1063,7 +1063,7 @@ public sealed partial class CollectionComplianceViewModel
     {
         if (SelectedTemplate is not { } row || TemplateWql.Length == 0 || !RequireList()) return;
         var wql = TemplateWql;
-        var picker = new CollectionPickerViewModel($"Apply template {row.Name}", "Check the collections that get the template as a query rule. Built-in collections are not offered.",
+        var picker = new CollectionPickerViewModel($"Apply template {row.Name}", "Select the collections that get the template as a query rule. Built-in collections are not offered.",
             "Show plan", _collections!.Where(c => !c.IsBuiltIn), p => ApplyTemplateAsync(row.Template, wql, p));
         _lastRunPlan = null;
         _services.Prompts.ShowPicker(picker);

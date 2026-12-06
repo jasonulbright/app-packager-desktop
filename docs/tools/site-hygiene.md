@@ -43,7 +43,7 @@ Columns: **Severity**, **Check**, **Category**, **Object**, **Evidence**, **Reco
 
 - The severity shows **Error**, **Warning** or **Info**.
 - **New** shows "New" for a finding that the last stored scan of the same site and provider did not have.
-- **Fix** shows the name of the fix, or **Report only**. For **Report only**, the page does not run a fix. The detail text gives the reason. You fix the object in the ConfigMgr console. **Run fix** is then disabled, and a hint next to the buttons says why.
+- **Fix** shows the name of the fix, or **Report only**. For **Report only**, the page does not run a fix. The detail text gives the reason. You fix the object in the Configuration Manager console. **Run fix** is then disabled, and a hint next to the buttons says why.
 
 Filters: a text box (**Filter by check, object, evidence or action**), a **Category** list, a **Severity** list and the box **Show suppressed**. Select several rows with Shift or Ctrl.
 
@@ -59,7 +59,7 @@ Filters: a text box (**Filter by check, object, evidence or action**), a **Categ
 
 1. On the **Findings** tab, select one or more findings. All selected findings must have the same fix.
 2. Select **Run fix**. The page checks each finding again on the site.
-3. If you selected more than one finding, a list opens. Clear each object that must stay. For a delete the text reads: "Clear each object that must stay. Only the selected objects are checked again on the site and planned. A delete cannot be undone." Use **Check shown** and **Clear** to change many rows. Select **Continue to the plan**.
+3. If you selected more than one finding, a list opens. Clear each object that must stay. For a delete the text reads: "Clear each object that must stay. Only the selected objects are checked again on the site and planned. A delete cannot be undone." Use **Select shown** and **Clear** to change many rows. Select **Continue to the plan**.
 4. The plan window opens. Review the object list, the notes and the **Equivalent PowerShell** text. The notes show the impact and the checks of the prepared change.
 5. For a delete, select both confirmation boxes. The first reads: "I checked the list of objects above and the impact lines." The second reads: "Delete N objects from the site. A delete cannot be undone." A change plan has no box.
 6. Select the confirm button. Its text is the fix name and the object count, for example **Delete package: 2 objects**.

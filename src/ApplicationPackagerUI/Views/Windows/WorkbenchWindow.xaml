@@ -145,6 +145,10 @@
                     <TextBlock x:Name="txtSaveStateLine" DockPanel.Dock="Bottom" Text="{Binding SaveStateText}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"
                                Foreground="{DynamicResource MkTextBrush}" Visibility="Collapsed" AutomationProperties.AutomationId="txtWorkbenchSaveState"
                                AutomationProperties.LiveSetting="Polite" />
+                    <!-- Why Review publish is off. The line has the width of the window and wraps, so the reader sees the whole reason; the editor above it gets less height. -->
+                    <TextBlock x:Name="txtPublishBlocked" DockPanel.Dock="Bottom" Text="{Binding PublishBlockedText}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"
+                               Foreground="{DynamicResource MkTextBrush}" AutomationProperties.AutomationId="txtWorkbenchPublishBlocked" AutomationProperties.LiveSetting="Polite"
+                               Visibility="{Binding HasPublishBlockedText, Converter={StaticResource BoolToVisibility}}" />
                     <!-- The application and the profile, then the definition, the name and the bundle; at the right the source and the sealed build. -->
                     <DockPanel DockPanel.Dock="Top" Height="35" UseLayoutRounding="False">
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
@@ -1032,11 +1036,6 @@
             </mk:DialogFrame.FootLeft>
             <mk:DialogFrame.FootRight>
                 <StackPanel Orientation="Horizontal" UseLayoutRounding="False">
-                    <!-- The tip of Review publish names the systems that are not ready; this line holds the full reasons. -->
-                    <TextBlock x:Name="txtPublishBlocked" FontSize="12" VerticalAlignment="Center" Margin="0,0,12,0" MaxWidth="300" TextTrimming="CharacterEllipsis"
-                               Foreground="{DynamicResource MkTextBrush}" Text="{Binding PublishBlockedText}" AutomationProperties.AutomationId="txtWorkbenchPublishBlocked"
-                               Visibility="{Binding HasPublishBlockedText, Converter={StaticResource BoolToVisibility}}"
-                               ToolTip="{Binding PublishBlockedText, Converter={StaticResource TipText}, ConverterParameter='Shows why Review publish is off.', FallbackValue='Shows why Review publish is off.'}" />
                     <Button x:Name="btnValidate" mk:Mk.Icon="checkmark_circle" Content="Validate" Command="{Binding ValidateCommand}" ToolTip="Checks this profile and shows the findings on the Review page. Nothing runs." />
                     <Button x:Name="btnStage" mk:Mk.Icon="box" Content="Stage" Margin="8,0,0,0" Command="{Binding StageCommand}" ToolTip="Stages this application with the saved profile. Unsaved edits are saved or discarded first, and blocking findings stop the run." />
                     <Button x:Name="btnPublishAll" Style="{StaticResource Mk.Button.Primary}" mk:Mk.Icon="arrow_right" Content="Review publish" Margin="8,0,0,0" Command="{Binding PublishAllCommand}"

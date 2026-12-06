@@ -84,8 +84,8 @@
         <Border Grid.Row="3" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" Padding="16,8">
             <DockPanel>
                 <WrapPanel DockPanel.Dock="Right">
-                    <ui:Button Content="Check shown" MinWidth="100" Margin="0,0,8,0" Command="{Binding CheckShownCommand}" Visibility="{Binding MultiSelect, Converter={StaticResource PickerVisibility}}"
-                               ToolTip="Checks every Device Collection the filter shows, except built-in collections." AutomationProperties.Name="Check every collection the filter shows" AutomationProperties.AutomationId="btnPickerCheckShown" />
+                    <ui:Button Content="Select shown" MinWidth="100" Margin="0,0,8,0" Command="{Binding CheckShownCommand}" Visibility="{Binding MultiSelect, Converter={StaticResource PickerVisibility}}"
+                               ToolTip="Selects every Device Collection the filter shows, except built-in collections." AutomationProperties.Name="Select every collection the filter shows" AutomationProperties.AutomationId="btnPickerCheckShown" />
                     <ui:Button Content="Clear" MinWidth="80" Margin="0,0,8,0" Command="{Binding ClearChecksCommand}" Visibility="{Binding MultiSelect, Converter={StaticResource PickerVisibility}}"
                                ToolTip="Clears the check of every Device Collection, including those the filter hides." AutomationProperties.Name="Clear every check" AutomationProperties.AutomationId="btnPickerClear" />
                     <ui:Button Content="{Binding PickText}" Appearance="Primary" MinWidth="100" Margin="0,0,8,0" Command="{Binding PickCommand}" IsDefault="True"

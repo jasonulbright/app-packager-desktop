@@ -76,7 +76,7 @@ To remove direct members, select one or more rows in the `Direct Members` tab an
 
 1. Select a custom collection. Open the `Include Rules` tab or the `Exclude Rules` tab.
 2. Select `Add`.
-3. In the picker, check the collections. Use `Check shown` and `Clear` to change all shown rows. Select `Show plan`.
+3. In the picker, select the collections. Use `Select shown` and `Clear` to change all shown rows. Select `Show plan`.
 4. Review the plan. The plan states that an include or exclude rule changes the membership evaluation of the collection.
 5. Select the action button.
 

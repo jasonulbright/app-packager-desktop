@@ -953,7 +953,7 @@
                                               Style="{StaticResource TallList}"
                                               AutomationProperties.Name="ConfigMgr supersedence" AutomationProperties.AutomationId="cboSupersedenceMode"
                                               AutomationProperties.HelpText="Supersedence includes the version in the title."
-                                              ToolTip="The modes Replace and Replace and uninstall write a supersedence relationship to the older application. Replace and uninstall needs the Exact version rule." />
+                                              ToolTip="The modes Replace and Replace and uninstall write a supersedence relationship to the older application. Replace and uninstall needs the ConfigMgr version rule Exact." />
                                     <TextBlock Text="Supersedence includes the version in the title." Style="{StaticResource FieldSmall}" />
                                 </StackPanel>
                             </Grid>
@@ -961,8 +961,8 @@
                                 <DockPanel VerticalAlignment="Center">
                                     <mk:Ico DockPanel.Dock="Left" Glyph="warning" Margin="0,3,3.8,0" Foreground="{DynamicResource MkTextBrush}" />
                                     <TextBlock VerticalAlignment="Center" Margin="0,-1,0,0" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource MkTextBrush}"
-                                               ToolTip="The mode Replace and uninstall needs the ConfigMgr version rule Exact. A publish with Minimum and this mode is refused. Intune uses the same mode."
-                                               AutomationProperties.AutomationId="txtSupersedenceWarning"><Run FontWeight="Bold" Text="Replace and uninstall requires Exact." /><Run Text=" Intune uses the same mode." /></TextBlock>
+                                               ToolTip="The mode Replace and uninstall needs Exact in ConfigMgr. Intune uses this mode without that rule. Intune supersedence is not proven against a tenant."
+                                               AutomationProperties.AutomationId="txtSupersedenceWarning"><Run FontWeight="Bold" Text="Replace and uninstall needs Exact in ConfigMgr." /><Run Text=" Intune supersedence is not proven against a tenant." /></TextBlock>
                                 </DockPanel>
                             </Border>
                         </StackPanel>
@@ -1005,9 +1005,9 @@
                                             <mk:Ico Glyph="search" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10,8,0,0" IsHitTestVisible="False"
                                                     Foreground="{DynamicResource MkMutedBrush}" />
                                         </Grid>
-                                        <ui:Button Content="Check all" Command="{Binding CheckAllApplicationsCommand}" helpers:SettingsSearchHints.Exclude="True" CommandParameter="True" Margin="0,0,8,2" VerticalAlignment="Center" mk:Mk.FaceDrop="1" AutomationProperties.AutomationId="btnCheckAll"
-                                                   ToolTip="Checks every application that the grid shows." />
-                                        <ui:Button Content="Check none" Command="{Binding CheckAllApplicationsCommand}" helpers:SettingsSearchHints.Exclude="True" CommandParameter="False" Margin="0,0,8,2" VerticalAlignment="Center" mk:Mk.FaceDrop="1" AutomationProperties.AutomationId="btnCheckNone"
+                                        <ui:Button Content="Select all" Command="{Binding CheckAllApplicationsCommand}" helpers:SettingsSearchHints.Exclude="True" CommandParameter="True" Margin="0,0,8,2" VerticalAlignment="Center" mk:Mk.FaceDrop="1" AutomationProperties.AutomationId="btnCheckAll"
+                                                   ToolTip="Selects every application that the grid shows." />
+                                        <ui:Button Content="Clear all" Command="{Binding CheckAllApplicationsCommand}" helpers:SettingsSearchHints.Exclude="True" CommandParameter="False" Margin="0,0,8,2" VerticalAlignment="Center" mk:Mk.FaceDrop="1" AutomationProperties.AutomationId="btnCheckNone"
                                                    ToolTip="Clears the check box of every application that the grid shows." />
                                         <ui:Button x:Name="btnColumns" Content="Columns" mk:Mk.TrailingIcon="chevron_down" mk:Mk.IconDrop="1" Click="Columns_Click" Margin="0,0,8,2" VerticalAlignment="Center" mk:Mk.FaceDrop="1" AutomationProperties.AutomationId="btnColumns"
                                                    ToolTip="Opens the list of settings that the grid can show as columns." />
@@ -1351,7 +1351,7 @@
             <ScrollViewer x:Name="page_oneclick" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
                 <StackPanel Margin="0,0,0,8" MaxWidth="960" HorizontalAlignment="Left">
                                 <mk:TrackedText Text="One Click" Style="{StaticResource SectionHeader}" />
-                                <TextBlock Text="One Click opens a plan of the apps you track here, then runs Check (and optionally Stage / Publish) without further prompts. Each row publishes to its own destinations; a row with no box checked is skipped. Rows that keep the default follow it when the default changes. Review publish on the App Packager page does not use these destinations. It publishes to the systems in Settings, Systems in use."
+                                <TextBlock Text="One Click opens a plan of the apps you track here, then runs Check (and optionally Stage / Publish) without further prompts. Each row publishes to its own destinations; a row with no box selected is skipped. Rows that keep the default follow it when the default changes. Review publish on the App Packager page does not use these destinations. It publishes to the systems in Settings, Systems in use."
                                            Foreground="{DynamicResource MkMutedBrush}" Margin="0,0,0,8" TextWrapping="Wrap" />
 
                                 <Grid Margin="0,0,0,8">

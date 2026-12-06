@@ -11,7 +11,7 @@ The Site Hygiene page runs 62 checks in 18 scan areas. This page lists every che
 ## How to read the tables
 
 - **Severity** is the severity in the catalog: Error, Warning or Info. A few checks give another severity for some findings. The text in the **Finds** column names these cases.
-- **Fix** is **Yes** when the page can fix the finding. It is **No** when the **Fix** column of the page shows **Report only**. The finding then shows guidance for the ConfigMgr console.
+- **Fix** is **Yes** when the page can fix the finding. It is **No** when the **Fix** column of the page shows **Report only**. The finding then shows guidance for the Configuration Manager console.
 - **Fix kind** is the label that the **Fix** column of the page shows.
 - The numbers in the **Finds** column are thresholds in the code. They are fixed. The page has no control to change them.
 
@@ -142,7 +142,7 @@ The fix kinds from Delete application to Delete maintenance window and Delete su
 
 ## The 18 scan areas
 
-The **Options** tab lists the areas. Each area is checked by default. A check runs when at least one area that covers it is selected.
+The **Options** tab lists the areas. Each area is selected by default. A check runs when at least one area that covers it is selected.
 
 | Area ID | Title in **Options** | Checks |
 |---|---|---|

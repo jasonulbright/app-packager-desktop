@@ -63,7 +63,7 @@ if (-not (Get-Module ConfigurationManager -ErrorAction SilentlyContinue)) {
         Import-Module $modulePath -ErrorAction SilentlyContinue
     }
     else {
-        throw "ConfigurationManager module not found. Run this from a computer with the Configuration Manager console installed."
+        throw "ConfigurationManager module not found. Run this from a computer with the ConfigMgr console installed."
     }
 }
 

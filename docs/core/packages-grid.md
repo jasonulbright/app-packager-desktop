@@ -136,7 +136,7 @@ The paths with a data root override are in [Data folders](../reference/data-fold
 
 ## Operation history window
 
-Select or check a row, then select **More**, **Operation history...**, or right-click the row and select **View operation history...**. The **More** entry is disabled when no row is selected or checked. The title bar shows `Operation history`. The window name, which the taskbar and screen readers use, is `Operation history — <application>`.
+Select a row or the check box of an application, then select **More**, **Operation history...**, or right-click the row and select **View operation history...**. The **More** entry is off when no row and no application is selected, and its tip says so. The title bar shows `Operation history`. The window name, which the taskbar and screen readers use, is `Operation history — <application>`.
 
 The upper grid lists the latest 100 operations of the application, with local times. A new window selects the first operation.
 

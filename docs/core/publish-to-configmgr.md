@@ -24,7 +24,7 @@ A publish to ConfigMgr takes the staged content of each selected application to 
 
 1. Open the **App Packager** page.
 2. Optional: stage the applications that you want to publish. The publish stages an application first when it has no stage that the publish can use.
-3. Check the rows to publish.
+3. Select the rows to publish.
 4. Optional: select **More**, **Show details**, and type a work order or a note in **Administrative comments**. The app stores it as the description of the ConfigMgr application.
 5. Select **Review publish**. It publishes to every system that is on in Settings, Systems in Use. To publish to ConfigMgr only, select **ConfigMgr** only there.
 6. Check the **Review publish** window. When the comment is not empty, you can change it there in **Administrative comment**. Select **Publish N applications**. The app reads ConfigMgr again, and it opens the review again when the plan changed. See [Review publish](stage-and-publish.md#review-publish).

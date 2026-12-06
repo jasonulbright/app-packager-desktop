@@ -58,7 +58,7 @@ The button **Connections** at the right opens **Settings**. The strip has no box
 ### Check the vendor versions
 
 1. Select **App Packager** in the sidebar.
-2. Select the check box of each application you want to check. To check every row that the grid shows, press Ctrl+A. A selected row that the view hides stays selected.
+2. Select the check box of each application you want to check. To select every row that the grid shows, press Ctrl+A. A selected row that the view hides stays selected.
 3. Select **Check latest**.
 4. View the **Latest version** column. In the **Status** column, a row that was not compared with ConfigMgr reads `Not checked`. The detail pane shows `Latest retrieved` for a row that succeeded.
 5. If a row shows **Error**, read the log. The log line starts with `ERROR:`.
@@ -69,7 +69,7 @@ Check Latest does not download the installer. It runs the version source that th
 
 ### Check the version in ConfigMgr
 
-1. Check the rows you want.
+1. Select the rows you want.
 2. Select **Check ConfigMgr**.
 3. View the **ConfigMgr version** column and the **Status** column.
 4. To check only the rows that have an update, select **Select updates**. This button checks every visible row whose status starts with **Update available** and clears the other visible rows. A selected row that the view hides stays selected. The header check box shows a dash while only some applications are selected. The button writes a line to the log.
@@ -166,7 +166,7 @@ The **Cancel** button shows only while an operation runs. Esc works only while a
 | **One Click** | Action row | Runs the three checks on the tracked applications and opens the One Click plan. | [One Click](one-click.md) |
 | **Search applications** | Filter row | Filters the grid. | This page |
 | Status list | Filter row | Shows all applications, one status, or the selected applications. | This page |
-| **Select updates** | Filter row | Checks the visible rows with an update and clears the other visible rows. | This page |
+| **Select updates** | Filter row | Selects the visible rows with an update and clears the other visible rows. | This page |
 | **Columns** | Filter row | Chooses the columns. | [App Packager grid reference](packages-grid.md) |
 | **More** | Filter row | Menu. See the table below. | This page |
 | **Operation history** | Under the grid | Shows the recorded operations of the selected row, or of the first selected row. With neither, a message asks you to select or check an application. | [App Packager grid reference](packages-grid.md#operation-history-window) |
@@ -189,9 +189,9 @@ There is one publish button. To publish to one system only, select only that sys
 | **Import from URL** | Opens the window that [imports vendor definitions](import-vendor-definitions.md). |
 | **Show details** | Opens the detail pane for the selected row. It is disabled until a row is selected. |
 | **Show selected applications** | Shows the selected rows only. It is disabled when no row is selected. |
-| **Clear selection** | Unchecks every row. It is disabled when no row is selected. |
+| **Clear selection** | Clears the selection of every application, also those that the search or the status list hides. It is off when no application is selected, and its tip says so. |
 | **CVE Report** | Writes the CVE report. See [CVE lookup](cve-lookup.md). |
-| **Operation history...** | Opens the recorded operations of the selected row, or of the first selected row (the **Operation history** window). It is disabled when no row is selected or checked. |
+| **Operation history...** | Opens the recorded operations of the selected row, or of the first selected row (the **Operation history** window). It is off when no row and no application is selected, and its tip says so. |
 | **Export Check Results...** | Saves the result of the last **Check ConfigMgr** run. It is disabled until such a run ends. See [App Packager grid reference](packages-grid.md#check-configmgr-result-file). |
 | **Setup checklist** | Opens the setup checklist beside the grid. |
 | **Setup...** | Opens the Setup window. It is disabled while an operation runs. |
@@ -217,7 +217,7 @@ The tooltip of a disabled **Check ConfigMgr** button starts with `Needs setup be
 
 | Key | Effect |
 |---|---|
-| Ctrl+A | Checks every row that the grid shows, or clears them when all are selected. A selected row that the view hides stays selected. |
+| Ctrl+A | Selects every row that the grid shows, or clears them when all are selected. A selected row that the view hides stays selected. |
 | Tab, Ctrl+Tab in the grid | Leaves the grid for the detail pane, or for the buttons under the grid when the pane is closed. With Shift, goes back to the filter row. The arrow keys move between the cells. |
 | F5 | Reloads the list. |
 | Esc | Cancels the running operation. |
@@ -252,8 +252,8 @@ The full list is in [Settings reference](../reference/settings.md).
 |---|---|---|
 | `No packagers selected.` | You selected a button and no row is selected. | Select at least one row. |
 | `SiteCode is required. Open Settings.` | **Site code** is empty. | Enter the site code under Settings, ConfigMgr. |
-| `Could not connect to site <code>. Check Settings and ensure the Configuration Manager console is available.` | The connection test after the list load failed. The log line `ConfigMgr: Connection failed` names the reason. | Do as the message says. |
-| `ERROR: Could not determine latest version for <application>` | The version source returned no version. The row shows **Error** and is unchecked. | Check the version source of the definition. See [Definitions](definitions.md). |
+| `Could not connect to site <code>. <reason>` | The connection test after the list load failed. The reason is the same sentence as in the log line `ConfigMgr: Connection failed - <reason>`: `The ConfigMgr console and its PowerShell module are not available on this computer.`, `The site drive could not be opened. Check the site code and the SMS Provider in Settings.`, `The SMS Provider does not serve this site code. Check the site code and the SMS Provider in Settings.`, `The site refused or did not complete the query.` or `The site did not answer: the query timed out ...`. | Do as the reason says. |
+| `ERROR: Could not determine latest version for <application>` | The version source returned no version. The row shows **Error** and is not selected. | Check the version source of the definition. See [Definitions](definitions.md). |
 | `ERROR:CM_CMDLETS_NOT_AVAILABLE` | The ConfigMgr cmdlets were not available in Windows PowerShell. | Install the ConfigMgr console on this computer. |
 | `ERROR:SITE_DRIVE_FAILED` | The ConfigMgr site drive could not be opened. | Check **Site code** and **SMS Provider host** in Settings. |
 | `ERROR:QUERY_FAILED` | The ConfigMgr query for the application failed. | None stated in the code. |

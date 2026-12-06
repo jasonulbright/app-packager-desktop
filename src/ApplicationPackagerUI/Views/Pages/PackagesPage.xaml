@@ -163,14 +163,13 @@
             </controls:PageHeader.Actions>
         </controls:PageHeader>
 
-        <!-- The three checks, then Stage, Review publish and One Click; the count of the checked applications at the right. -->
+        <!-- The three checks, then Stage, Review publish and One Click; the count of the selected applications at the right. -->
         <DockPanel x:Name="BatchBar" Grid.Row="1" MinHeight="32" Margin="0,0,0,14" LastChildFill="False" UseLayoutRounding="False"
                    AutomationProperties.AutomationId="pnlBatchBar" AutomationProperties.Name="Actions">
             <!-- Why Review publish is off. It has its own line, so the status line and the details pane never hide it. -->
             <TextBlock x:Name="txtPublishBlocked" DockPanel.Dock="Bottom" Text="{Binding PublishBlockedText}" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0"
                        Foreground="{DynamicResource MkMutedBrush}" Visibility="{Binding HasPublishBlockedText, Converter={StaticResource BooleanToVisibilityConverter}}"
-                       AutomationProperties.AutomationId="txtPublishBlocked" AutomationProperties.LiveSetting="Polite"
-                       ToolTip="{Binding PublishBlockedText, Converter={StaticResource TipText}, ConverterParameter='Shows why Review publish is off.', FallbackValue='Shows why Review publish is off.'}" />
+                       AutomationProperties.AutomationId="txtPublishBlocked" AutomationProperties.LiveSetting="Polite" />
             <TextBlock DockPanel.Dock="Right" Text="{Binding SelectionText}" FontWeight="Bold" VerticalAlignment="Center" Margin="0,1,0,0"
                        Foreground="{DynamicResource MkTextBrush}" AutomationProperties.AutomationId="txtSelectionCount" AutomationProperties.LiveSetting="Polite"
                        ToolTip="The selected applications. Stage and Review publish act on all of them, also on those that the search or the filter hides." />
@@ -219,7 +218,7 @@
                 </StackPanel>
                 <Button x:Name="SelectUpdatesButton" Style="{StaticResource Mk.Button}" mk:Mk.Icon="checkmark" mk:Mk.IconDrop="1" Content="Select updates" Command="{Binding SelectUpdateAvailableCommand}"
                         Margin="8,0,0,8"
-                        AutomationProperties.AutomationId="btnSelectUpdates" ToolTip="Checks every application whose status shows that an update is available." />
+                        AutomationProperties.AutomationId="btnSelectUpdates" ToolTip="Selects every application whose status shows that an update is available." />
             </WrapPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" Height="35" VerticalAlignment="Top">
                 <Button x:Name="btnColumns" Style="{StaticResource Mk.Button}" mk:Mk.TrailingIcon="chevron_down" mk:Mk.IconDrop="1" Content="Columns" Click="Columns_Click" Margin="8,0,0,0"
