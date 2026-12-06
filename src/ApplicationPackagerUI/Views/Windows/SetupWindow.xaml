@@ -50,7 +50,7 @@
                     <TextBlock Text="Systems in Use" Style="{StaticResource FieldLabel}" />
                     <CheckBox Content="ConfigMgr" IsChecked="{Binding UseConfigMgr}" Margin="0,0,0,4"
                               AutomationProperties.AutomationId="chkSetupConfigMgr"
-                              ToolTip="ConfigMgr applications. Needs the ConfigMgr console, a site and a content share." />
+                              ToolTip="Publishes ConfigMgr applications. Needs the ConfigMgr console, a site and a content share." />
                     <TextBlock Text="ConfigMgr applications. Needs the ConfigMgr console, a site and a content share."
                                Style="{StaticResource HintText}" Margin="28,0,0,8" />
 
@@ -62,8 +62,8 @@
 
                     <CheckBox Content="WSUS" IsChecked="{Binding UseWsus}" Margin="0,0,0,4"
                               AutomationProperties.AutomationId="chkSetupWsus"
-                              ToolTip="Locally published WSUS updates for computers that have an older version. Needs a WSUS server." />
-                    <TextBlock Text="Locally published WSUS updates for computers that have an older version. Needs a WSUS server."
+                              ToolTip="Publishes local WSUS updates for computers that have an older version. Needs a WSUS server." />
+                    <TextBlock Text="Publishes local WSUS updates for computers that have an older version. Needs a WSUS server."
                                Style="{StaticResource HintText}" Margin="28,0,0,8" />
                 </StackPanel>
 

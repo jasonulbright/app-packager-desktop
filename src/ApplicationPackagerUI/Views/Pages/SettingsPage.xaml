@@ -326,13 +326,13 @@
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                                     <CheckBox Content="ConfigMgr" IsChecked="{Binding UseConfigMgr}" Margin="0,0,24,0"
                                               AutomationProperties.AutomationId="chkSystemsConfigMgr"
-                                              ToolTip="ConfigMgr applications. Needs the ConfigMgr console, a site and a content share." />
+                                              ToolTip="Publishes ConfigMgr applications. Needs the ConfigMgr console, a site and a content share." />
                                     <CheckBox Content="Intune" IsChecked="{Binding UseIntune}" Margin="0,0,24,0"
                                               AutomationProperties.AutomationId="chkSystemsIntune"
                                               ToolTip="Publishes Intune Win32 apps through Microsoft Graph. Needs an app registration." />
                                     <CheckBox Content="WSUS" IsChecked="{Binding UseWsus}"
                                               AutomationProperties.AutomationId="chkSystemsWsus"
-                                              ToolTip="Locally published WSUS updates for computers that have an older version. Needs a WSUS server." />
+                                              ToolTip="Publishes local WSUS updates for computers that have an older version. Needs a WSUS server." />
                                 </StackPanel>
                 </StackPanel>
             </ScrollViewer>
@@ -961,7 +961,7 @@
                                 <DockPanel VerticalAlignment="Center">
                                     <mk:Ico DockPanel.Dock="Left" Glyph="warning" Margin="0,3,3.8,0" Foreground="{DynamicResource MkTextBrush}" />
                                     <TextBlock VerticalAlignment="Center" Margin="0,-1,0,0" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource MkTextBrush}"
-                                               ToolTip="The mode Replace and uninstall needs the ConfigMgr version rule Exact, and a publish with Minimum is refused. Intune supersedence is not available."
+                                               ToolTip="The mode Replace and uninstall needs the ConfigMgr version rule Exact. A publish with Minimum and this mode is refused. Intune supersedence is not available."
                                                AutomationProperties.AutomationId="txtSupersedenceWarning"><Run FontWeight="Bold" Text="Replace and uninstall requires Exact." /><Run Text=" Intune supersedence is unavailable in APD." /></TextBlock>
                                 </DockPanel>
                             </Border>

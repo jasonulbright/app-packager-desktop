@@ -218,6 +218,7 @@ public partial class PackagesViewModel : ObservableObject
         IsPublishWsusAvailable = state.WsusEnabled;
         (IsPublishAllAvailable, _publishAllBaseTip, _publishAllTarget) = PublishAllState.For(readiness);
         ApplyRunningTips();
+        ShowPublishAllReasons(readiness);
         DetailPublishingText = PackagesDetail.PublishingText(readiness.Systems, readiness.SiteCode);
         PublishScopeText = "Review publish: " + ScopeText.For(ScopeText.SetOf(readiness.Systems), ScopeSource.SystemsInUse, readiness.SiteCode);
         IsWsusUpdatesAvailable = state.WsusUpdatesEnabled;
@@ -225,6 +226,20 @@ public partial class PackagesViewModel : ObservableObject
 
         NotifyActionCommands();
         Checklist?.Refresh();
+    }
+
+    private string? _publishAllReasonLine;
+
+    /// <summary>
+    /// The tip of a blocked Publish all names the systems only. The full reasons go to the status line, so the user can read them there. A line of an operation or of the user is never replaced.
+    /// </summary>
+    private void ShowPublishAllReasons(PublishReadiness readiness)
+    {
+        var line = PublishAllState.BlockedLine(readiness);
+        var mine = _publishAllReasonLine is not null && StatusText == _publishAllReasonLine;
+        if (line is not null && !IsOperationRunning && (string.IsNullOrEmpty(StatusText) || mine)) StatusText = line;
+        else if (line is null && mine) StatusText = "";
+        _publishAllReasonLine = line is not null && StatusText == line ? line : null;
     }
 
     /// <summary>Drops what the page holds of a site: the results on the rows and the rows of the last Check ConfigMgr, which Export writes.</summary>

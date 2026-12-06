@@ -47,7 +47,7 @@ public class PublishAllStateTests
                         var words = tip.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length;
                         Assert.InRange(words, 5, 25);
                         Assert.Matches("^(Shows|Needs) ", tip);
-                        Assert.DoesNotContain("The ConfigMgr Console", tip);
+                        Assert.DoesNotContain("The Configuration Manager console", tip);
                         if (!enabled && (configMgr || intune || wsus)) Assert.Contains("Not ready: ", tip);
                         seen++;
                     }

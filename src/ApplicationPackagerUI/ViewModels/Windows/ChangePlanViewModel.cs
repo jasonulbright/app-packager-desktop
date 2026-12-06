@@ -143,7 +143,7 @@ public sealed partial class ChangePlanViewModel : ObservableObject
     public bool ShowPlan => Stage == ChangePlanStage.Review;
 
     /// <summary>The tip of a confirmation box while the plan is not shown (a run or a result): the box is off then and the tip says why.</summary>
-    public const string PlanNotShownTip = "Becomes available while you review the plan. It is off during a run and after it.";
+    public const string PlanNotShownTip = "Needs the plan on screen. Available only while you review the plan.";
 
     /// <summary>The tips of the four boxes. They change with the stage, because the boxes are off outside the review.</summary>
     public string DestructiveToolTip => ShowPlan ? "Confirms that you accept the destructive part of this change. The change cannot continue without it." : PlanNotShownTip;

@@ -111,6 +111,37 @@ public sealed class SiteSwitchAndClippingTests : IDisposable
     }
 
     [Fact]
+    public void ABlockedPublishAllShowsTheFullReasonOnTheStatusLineAndNeverReplacesAnotherLine()
+    {
+        using var scope = SiteContext.Scope(null);
+        var settings = new SettingsService();
+        Save(settings, "AB1", configMgr: true, wsus: false);
+        var edited = settings.Load();
+        edited.FileShareRoot = "";
+        settings.SaveOperatorEdit(edited);
+        var viewModel = Packages(settings, new PublishRunKit.Dialogs());
+        viewModel.RefreshPublishActionState();
+        Assert.False(viewModel.IsPublishAllAvailable);
+        // The tip names the system. The status line holds the full reason.
+        Assert.StartsWith("Needs setup before it publishes. Not ready: ConfigMgr.", viewModel.PublishAllToolTip);
+        Assert.StartsWith("Publish all is not ready. ConfigMgr: ", viewModel.StatusText);
+        Assert.DoesNotContain(" is required", viewModel.PublishAllToolTip);
+
+        // A line of an operation stays.
+        viewModel.StatusText = "Published to site AB1.";
+        viewModel.RefreshPublishActionState();
+        Assert.Equal("Published to site AB1.", viewModel.StatusText);
+
+        // The reason goes when the system is ready.
+        viewModel.StatusText = "";
+        viewModel.RefreshPublishActionState();
+        Assert.StartsWith("Publish all is not ready.", viewModel.StatusText);
+        Save(settings, "AB1", configMgr: true, wsus: false);
+        viewModel.RefreshPublishActionState();
+        Assert.DoesNotContain("not ready", viewModel.StatusText);
+    }
+
+    [Fact]
     public void TheMainWindowFollowsASwitchBeforeItLoadsTheNewList()
     {
         var source = File.ReadAllText(Path.Combine(CatalogRoot(), "src", "ApplicationPackagerUI", "Views", "Windows", "MainWindow.xaml.cs"));

@@ -24,10 +24,23 @@ public static class PublishAllState
         if (!state.Enabled) return state;
         var blocked = PublishActionState.BlockedDestinations(state.Target, readiness);
         if (blocked.Count == 0) return state;
-        // The tip names the systems only. The long reasons are in the status line and the log (PublishActionState.DestinationGate), so the tip stays short.
+        // The tip names the systems only, so it stays short. The full reasons (PublishActionState.DestinationGate) show in the status line of the Packages page (BlockedLine),
+        // in the tooltip of the context strip (ContextStripState) and in the plan of a One Click run (PublishPlan).
         var names = blocked.Select(b => b.Destination).ToList();
         var list = names.Count == 1 ? names[0] : string.Join(", ", names.Take(names.Count - 1)) + " and " + names[^1];
         return (false, "Needs setup before it publishes. Not ready: " + list + ". Open Settings to set " + (names.Count == 1 ? "it" : "each one") + ".", state.Target);
+    }
+
+    /// <summary>
+    /// The line for the status line of the Packages page while Publish all is blocked: each blocked system with its full reason.
+    /// Null when Publish all is not blocked by a system that is not ready.
+    /// </summary>
+    public static string? BlockedLine(PublishReadiness readiness)
+    {
+        var state = For(readiness.Systems);
+        if (!state.Enabled) return null;
+        var blocked = PublishActionState.BlockedDestinations(state.Target, readiness);
+        return blocked.Count == 0 ? null : "Publish all is not ready. " + string.Join(" ", blocked.Select(b => b.Destination + ": " + b.Reason));
     }
 
 }

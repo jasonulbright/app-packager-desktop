@@ -79,7 +79,7 @@ public sealed record PublishActionState
                     : "Publish requires a WSUS server. Open Settings, WSUS, to configure it.";
             default:
                 if (!readiness.ConsoleFound)
-                    return "The ConfigMgr Console is required. It is not detected on this workstation.";
+                    return "The Configuration Manager console is required. It is not detected on this workstation.";
                 if (string.IsNullOrWhiteSpace(readiness.SiteCode))
                     return "SiteCode is required. Open Settings to configure.";
                 if (string.IsNullOrWhiteSpace(readiness.FileShareRoot))

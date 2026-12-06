@@ -39,7 +39,7 @@ A disabled **Review publish** button shows a tooltip. It starts with `Review pub
 |---|---|---|
 | Publish requires Intune credentials. Open Settings, Intune, to configure Tenant ID, Client ID, and Client Secret. | An Intune publish started without credentials. | Enter the credentials in **Settings**. |
 | Publish requires a WSUS server. Open Settings, WSUS, to configure it. | A WSUS publish started without a server name. | Enter the server in **Settings**. |
-| The ConfigMgr Console is required. It is not detected on this workstation. | The environment variable `SMS_ADMIN_UI_PATH` is missing, or the module file is missing. | Install the Configuration Manager console on this computer. |
+| The Configuration Manager console is required. It is not detected on this workstation. | The environment variable `SMS_ADMIN_UI_PATH` is missing, or the module file is missing. | Install the Configuration Manager console on this computer. |
 | SiteCode is required. Open Settings to configure. | The site code is empty. | Enter the site code. |
 | Content share root (UNC) is required. Open Settings to configure. | The share root is empty. | Enter the UNC path under **Content share root (UNC)**. |
 | SiteCode is required. Open Settings. | **Check ConfigMgr** ran with an empty site code. | Enter the site code. |

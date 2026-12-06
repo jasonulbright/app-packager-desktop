@@ -85,7 +85,7 @@ public sealed class PublishActionStateTests
         var noSite = new PublishReadiness(new SystemsInUse { ConfigMgr = false, Intune = true, Wsus = true }, false, "", "", "t", "c", true, "wsus01");
         Assert.Null(PublishActionState.RunGate(PublishRunTargets.IntuneOnly, noSite));
         Assert.Null(PublishActionState.RunGate(PublishRunTargets.WsusOnly, noSite));
-        Assert.Contains("ConfigMgr Console", PublishActionState.RunGate(PublishRunTargets.ConfigMgr, noSite));
+        Assert.Contains("Configuration Manager console", PublishActionState.RunGate(PublishRunTargets.ConfigMgr, noSite));
         Assert.Contains("SiteCode", PublishActionState.RunGate(PublishRunTargets.ConfigMgr, noSite with { ConsoleFound = true }));
         Assert.Contains("Content share root (UNC)", PublishActionState.RunGate(PublishRunTargets.ConfigMgr, noSite with { ConsoleFound = true, SiteCode = "MCM" }));
         Assert.Contains("WSUS server", PublishActionState.RunGate(PublishRunTargets.WsusOnly, noSite with { WsusServerName = "" }));

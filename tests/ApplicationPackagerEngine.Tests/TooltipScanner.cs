@@ -82,6 +82,7 @@ internal static class TooltipScanner
         (new Regex(@"(?<!per-)\bmachines?\b(?! installs?\b)(?! context)(?! scope)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant), "device or endpoint"),
         (new Regex(@"\b(un)?tick(s|ed|ing)?\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant), "select"),
         (new Regex(@"\bpull(s|ed|ing)?\b(?!-distribution| distribution| DP)",RegexOptions.IgnoreCase | RegexOptions.CultureInvariant), "download, get, read"),
+        (new Regex(@"\b(?:ConfigMgr|Configuration Manager) Console\b"), "the Configuration Manager console (lowercase console)"),
         (new Regex(@"!"), "no exclamation mark")
     ];
 
@@ -871,15 +872,37 @@ internal static class TooltipScanner
             {
                 var memberName = member.Groups["name"].Value.TrimStart('_');
                 if (rel.StartsWith("../", StringComparison.Ordinal) ? !boundNames.Contains(memberName)
-                    : !Regex.IsMatch(memberName, @"(?:Tip|ToolTip|Tooltip)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant) && !boundNames.Contains(memberName)) continue;
+                    : !Regex.IsMatch(memberName, @"(?:Tip|ToolTip|Tooltip)(?:Text)?$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant) && !boundNames.Contains(memberName)) continue;
                 var start = member.Index + member.Length;
                 if (member.Groups["form"].Value == "{") start = member.Groups["form"].Index;
                 var end = member.Groups["form"].Value == "{" ? start + Block(text, start).Length : ExpressionEnd(text, start, stopAtComma: false);
                 CheckExpression(rel, text, start, end, offenders, member: true, kinds: KindsOf(memberName));
             }
         }
+        // XAML in a C# raw string (a template that code parses) is scanned by neither the XAML scan nor the code scan above, which blanks raw strings.
+        foreach (var file in Files(uiRoot, "*.cs"))
+            ScanRawStringXaml(Relative(uiRoot, file), File.ReadAllText(file), offenders);
         return offenders
             .GroupBy(o => (o.File, o.Line, o.Kind, o.Id, o.Reason)).Select(g => g.First()).ToList();
+    }
+
+    /// <summary>The text rules and the kind rules for each literal ToolTip attribute in the XAML of a C# raw string. A binding or a hole is skipped.</summary>
+    internal static void ScanRawStringXaml(string rel, string text, List<TooltipOffender> offenders)
+    {
+        foreach (Match raw in Regex.Matches(text, "\"\"\"([\\s\\S]*?)\"\"\"", RegexOptions.CultureInvariant))
+        {
+            var body = raw.Groups[1].Value;
+            if (!body.Contains("ToolTip", StringComparison.Ordinal)) continue;
+            foreach (Match tip in Regex.Matches(body, @"<(?<k>[\w:.]+)\b[^<>]*?\bToolTip=""(?<t>[^""]*)""", RegexOptions.CultureInvariant))
+            {
+                var value = Regex.Replace(System.Net.WebUtility.HtmlDecode(tip.Groups["t"].Value), @"\{\{[^{}]*\}\}", "x", RegexOptions.CultureInvariant);
+                if (value.TrimStart().StartsWith('{') || value.Trim().Length == 0) continue;
+                var kind = tip.Groups["k"].Value.Split(':', '.')[^1];
+                var line = LineOf(text, raw.Groups[1].Index + tip.Index);
+                foreach (var problem in TextProblems(value, "").Concat(KindProblems([kind], value)))
+                    offenders.Add(new TooltipOffender(rel, line, "ToolTip =", Clip(value), problem));
+            }
+        }
     }
 
     private static int LineOf(string text, int index)
@@ -1006,7 +1029,8 @@ internal static class TooltipScanner
             var raw = m.Groups["s"].Value;
             var plain = !raw.StartsWith('$');
             var content = raw.TrimStart('$', '@').Trim('"').Replace("\\\"", "\"");
-            if (content.TrimStart().StartsWith('{')) continue;
+            // A text that is one hole is a value. A text that starts with a hole ({Label}. ...) is a sentence: the hole counts as a name, so the rules read the rest.
+            if (plain ? content.TrimStart().StartsWith('{') : HoleOnly.IsMatch(content)) continue;
             if (plain && content.Trim().Length == 0)
             {
                 // A member that returns "" for "no special tip" is covered by the default of the binding (Converter TipText).
@@ -1016,13 +1040,23 @@ internal static class TooltipScanner
                 foreach (var problem in TextProblems(content, "", checkLength: !joined).Concat(KindProblems(kinds, content)))
                     offenders.Add(new TooltipOffender(file, line, "ToolTip =", Clip(content), problem));
             else
-                foreach (var problem in TextProblems(Regex.Replace(content, @"\{(?:[^{}""]|""[^""]*"")*\}", "x"), "", checkLength: false).Concat(KindProblems(kinds, Regex.Replace(content, @"\{(?:[^{}""]|""[^""]*"")*\}", "x"))))
+                foreach (var problem in TextProblems(FlattenHoles(content), "", checkLength: false).Concat(KindProblems(kinds, FlattenHoles(content))))
                     offenders.Add(new TooltipOffender(file, line, "ToolTip =", Clip(content), problem));
         }
     }
 
+    private static readonly Regex HoleOnly = new(@"^\s*\{(?:[^{}""]|""[^""]*"")*\}\s*$", RegexOptions.CultureInvariant);
+
+    /// <summary>The text of an interpolated string with each hole replaced: a hole at the start is a name (Name), any other hole is x.</summary>
+    internal static string FlattenHoles(string content)
+    {
+        var flat = Regex.Replace(content, @"\{(?:[^{}""]|""[^""]*"")*\}", "#HOLE#", RegexOptions.CultureInvariant);
+        flat = flat.StartsWith("#HOLE#", StringComparison.Ordinal) ? "Name" + flat[6..] : flat;
+        return flat.Replace("#HOLE#", "x");
+    }
+
     /// <summary>The kind rules of the controls that a bound member feeds. A member that no XAML control binds is a string in code (kind null).</summary>
-    private static IEnumerable<string> KindProblems(IEnumerable<string>? kinds, string tip)
+    internal static IEnumerable<string> KindProblems(IEnumerable<string>? kinds, string tip)
     {
         var list = kinds?.ToList() ?? [];
         if (list.Count == 0) return InputWordProblems(null, tip);
