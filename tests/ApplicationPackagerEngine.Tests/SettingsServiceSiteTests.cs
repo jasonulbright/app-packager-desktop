@@ -69,6 +69,37 @@ public sealed class SettingsServiceSiteTests : IDisposable
     }
 
     [Fact]
+    public void ASiteFileThatTheAppSavedItselfTakesTheFlagsOfTheEarlierData()
+    {
+        using var scope = SiteContext.Scope(null);
+        var service = new SettingsService();
+        var s = service.Load();
+        s.SiteCode = "AB1";
+        s.ProviderMachine = "cm.ab1.example.com";
+        s.DiscoverySqlServer = "sql.ab1.example.com";
+        s.OneClick.DefaultDestinations = new DestinationSet { ConfigMgr = true };
+        service.SaveOperatorEdit(s);
+        var site = (JsonObject)JsonNode.Parse(File.ReadAllText(SiteFile("AB1")))!;
+        Assert.Equal("cm.ab1.example.com", (string?)site["ProviderMachine"]);
+        Assert.NotNull(site["OneClick"]);
+        // The earlier single-site settings held the flag on.
+        var global = (JsonObject)JsonNode.Parse(File.ReadAllText(SettingsService.SettingsPath))!;
+        global["SiteCodeSaved"] = true;
+        global["ContentDistribution"] = JsonNode.Parse("""{ "AutoDistribute": true, "DpGroupName": "AB1 DPs" }""");
+        File.WriteAllText(SettingsService.SettingsPath, global.ToJsonString());
+
+        // The copy of the earlier data has not run for this site: no stamp and no journal.
+        foreach (var name in new[] { SiteDataMigration.StampFileName, SiteDataMigration.MarkerFileName })
+            File.Delete(Path.Combine(SiteDataPaths.GetSiteFolder("AB1"), name));
+
+        SiteStartup.Initialize(AppDataPaths.Root, Path.Combine(_root, "legacy"), null, _ => null);
+
+        var merged = (JsonObject)JsonNode.Parse(File.ReadAllText(SiteFile("AB1")))!;
+        Assert.True((bool)merged["ContentDistribution"]!["AutoDistribute"]!);
+        Assert.Equal("AB1 DPs", (string?)merged["ContentDistribution"]!["DpGroupName"]);
+    }
+
+    [Fact]
     public void SecretsAndTokensAreWrittenToTheGlobalFileOnly()
     {
         using var scope = SiteContext.Scope(null);

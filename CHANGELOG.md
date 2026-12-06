@@ -15,6 +15,7 @@
 - Do not leave a half backup when the repair stops, and do not wait for another process on the window thread.
 - Stop the repeated copy when an earlier file stays in use, and name the files that were not copied.
 - Keep the earlier data in use when a first copy cannot finish, rename an unreadable migration journal and keep it, and list the settings that the earlier data turned on.
+- Name every earlier file and difference that was not copied after the last attempt, stop the repeated copy of a first copy that gave up, and treat a settings file that the app saved itself as unchanged.
 
 ## [2026.1205.71] - 2026-12-05
 

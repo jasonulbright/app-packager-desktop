@@ -153,6 +153,8 @@ public static class SiteStartup
 
     private static Migration Migrate(string settingsRoot, string legacyRoot, string dataRoot, string settingsCode, JsonObject settings, TimeSpan lockWait, bool countStarts)
     {
+        // A first copy that gave up keeps the single-site layout and does not plan or hash again. Deleting the marker tries again.
+        if (HasGivenUp(dataRoot)) return new Migration(KeepSingleSite: true);
         if (Decide(settingsRoot, legacyRoot, dataRoot, settingsCode, settings) is not { } first) return new Migration();
         // Two processes that start at once must not copy at the same time. The second one decides again after the first.
         using var held = AcquireLock(dataRoot, lockWait);
@@ -264,8 +266,7 @@ public static class SiteStartup
     /// </summary>
     private static Migration GiveUp(string settingsRoot, string legacyRoot, string dataRoot, string settingsCode, Target target, SiteMigrationReport report, bool usedBefore)
     {
-        AfterRun(dataRoot, target, settingsCode, report, usedBefore);
-        // The dry run goes on after an unreadable file, so the files after it are named too.
+        // The real run stops at the first failing item. The dry run goes on after it, so the later differences and files are found too.
         var plan = SiteDataMigration.Plan(new SiteMigrationOptions
         {
             Root = settingsRoot,
@@ -276,29 +277,50 @@ public static class SiteStartup
             Provider = target.Provider,
             KeepGoing = true,
         });
-        var left = report.Items.Concat(plan.Items)
+        var known = report.Items.Select(i => (i.Id, i.Source)).ToHashSet();
+        var merged = report with { Items = report.Items.Concat(plan.Items.Where(i => !known.Contains((i.Id, i.Source)))).ToList() };
+        AfterRun(dataRoot, target, settingsCode, merged, usedBefore);
+        var left = merged.Items
             .Where(i => i.Status is SiteMigrationStatus.Failed or SiteMigrationStatus.Planned || i.Retry)
             .Select(i => i.Source).Where(source => source.Length > 0 && !source.StartsWith('(')).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         var folder = SiteDataPaths.GetSiteFolder(target.Folder, dataRoot: dataRoot);
         var list = Path.Combine(folder, NotCopiedFileName);
         try
         {
-            File.WriteAllText(list, "Earlier files that were not copied. Nothing was deleted.\r\n" + string.Join("\r\n", left) + "\r\n", new UTF8Encoding(false));
-            var examples = string.Join("; ", left.Take(3).Select(Path.GetFileName));
+            // A failure can come from a row that has no earlier file (the journal): then the list names what failed.
+            var failed = merged.Items.Where(i => i.Status == SiteMigrationStatus.Failed || i.Retry).Select(i => $"{i.Id}: {i.Detail}").Distinct().ToList();
+            var what = left.Count > 0
+                ? $"could not copy {left.Count} earlier files into ConfigMgr site {target.SiteCode} in {MaxAttempts} starts, for example {string.Join("; ", left.Take(3).Select(Path.GetFileName))}"
+                : $"could not finish the copy into ConfigMgr site {target.SiteCode} in {MaxAttempts} starts: {string.Join("; ", failed.Take(3))}";
+            File.WriteAllText(list, "Earlier files that were not copied. Nothing was deleted.\r\n" + string.Join("\r\n", left.Count > 0 ? left : failed) + "\r\n", new UTF8Encoding(false));
             var how = usedBefore
                 ? $"Fix the file or close the program that uses it, then delete {Path.Combine(folder, SiteDataMigration.StampFileName)} and start the app again."
-                : "App Packager Desktop keeps using the earlier data and tries again at each start.";
+                : $"App Packager Desktop keeps using the earlier data and does not try again. To try again, fix the file and delete {Path.Combine(folder, GaveUpFileName)}.";
             // The notice comes first: when the stamp is written, no later start repeats it.
             SiteDataNotices.Add(dataRoot, "gave-up:" + target.Folder,
-                $"App Packager Desktop could not copy {left.Count} earlier files into ConfigMgr site {target.SiteCode} in {MaxAttempts} starts, for example {examples}. The list is in {list}. Nothing was deleted. {how}");
-            if (usedBefore)
-            {
-                SiteDataMigration.WriteStamp(folder, target.SiteCode, DateTime.UtcNow);
-                CountAttempt(dataRoot, target.Folder, reset: true);
-            }
+                $"App Packager Desktop {what}. The list is in {list}. Nothing was deleted. {how}");
+            if (usedBefore) SiteDataMigration.WriteStamp(folder, target.SiteCode, DateTime.UtcNow);
+            else File.WriteAllText(Path.Combine(folder, GaveUpFileName), "App Packager Desktop gave up copying the earlier data. It keeps the single-site layout. Delete this file to try again.\r\n", new UTF8Encoding(false));
+            CountAttempt(dataRoot, target.Folder, reset: true);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
         return new Migration(report, null, KeepSingleSite: !usedBefore);
+    }
+
+    private const string GaveUpFileName = "apd-data-gave-up.txt";
+
+    /// <summary>True when a site folder with no history of the app holds the marker of a first copy that gave up.</summary>
+    private static bool HasGivenUp(string dataRoot)
+    {
+        try
+        {
+            // The folders are read as they are: a folder whose site.json failed to write is not in the site list.
+            var sites = Path.Combine(dataRoot, "sites");
+            return Directory.Exists(sites) && Directory.EnumerateDirectories(sites)
+                .Any(folder => File.Exists(Path.Combine(folder, GaveUpFileName))
+                    && !File.Exists(Path.Combine(folder, SiteContext.Areas.Results, SiteHistoryDatabase.FileName)));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return false; }
     }
 
     /// <summary>Writes the list of what differs on both sides, and a message that names the list. A list that did not change is not reported again.</summary>

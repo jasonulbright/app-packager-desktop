@@ -613,7 +613,7 @@ public static class SiteDataMigration
         // A settings file in which no value is a choice was never set by the user: the app wrote its defaults. A flag that is off then
         // gives way to the earlier flag. When any other value is set, an off flag counts as a choice and stays; the difference is listed.
         var untouched = context.ReplaceDefaults && c.Id == "settings"
-            && existing.All(p => p.Key is "SiteCode" or "SMSProvider" || SiteMergeRules.IsDefault(p.Key, p.Value));
+            && existing.All(p => SiteMergeRules.IsWrittenByApp(p.Key, p.Value));
         var merge = new Merge(context.ReplaceDefaults, untouched);
         var placed = new SortedSet<string>(ownKeys, StringComparer.Ordinal);
         foreach (var (key, value) in owned)
@@ -647,7 +647,10 @@ public static class SiteDataMigration
             placed.Add(key);
         }
 
-        if (merge.Written.Count > 0)
+        // A dry run does not plan a rename of a spelling when a writer merged the file before: the data is there, and the next write
+        // of the file moves the name. A first copy still plans it.
+        var spellingOnly = context.DryRun && records.Count > 0 && merge.Written.Count > 0 && merge.Written.All(merge.Cosmetic.Contains);
+        if (merge.Written.Count > 0 && !spellingOnly)
         {
             var bytes = Encoding.UTF8.GetBytes(ToStable(existing));
             var written = HashBytes(bytes);
@@ -668,7 +671,7 @@ public static class SiteDataMigration
             context.Backup();
             Row(context, c, SiteMigrationStatus.Conflict, sha, "the destination has other values for: " + string.Join(", ", merge.Conflicts) + "; both are kept");
         }
-        else if (merge.Written.Count == 0)
+        else if (merge.Written.Count == 0 || spellingOnly)
         {
             if (merge.Kept.Count > 0) Row(context, c, SiteMigrationStatus.SourceChanged, sha, "changed since the earlier copy; kept: " + string.Join(", ", merge.Kept));
             else Row(context, c, SiteMigrationStatus.AlreadyDone, sha, "");
@@ -684,6 +687,9 @@ public static class SiteDataMigration
         public List<string> Conflicts { get; } = [];
         public List<string> Kept { get; } = [];
 
+        /// <summary>Entries of <see cref="Written"/> that only change the spelling or the empty fields of a value that is equal as the apps read it.</summary>
+        public HashSet<string> Cosmetic { get; } = new(StringComparer.Ordinal);
+
         /// <summary>One value that both sides hold.</summary>
         public void Value(JsonObject current, string name, string rule, JsonNode? earlier, string label)
         {
@@ -692,7 +698,10 @@ public static class SiteDataMigration
             {
                 // The other app can spell a property name in another case, which APD does not read.
                 if (replaceDefaults && rule is not ("SiteCode" or "ProviderMachine") && !SiteMergeRules.IsDefault(rule, earlier) && Canonical(value) != Canonical(earlier))
+                {
                     Take(current, name, earlier, label);
+                    Cosmetic.Add(label);
+                }
             }
             else if (SiteMergeRules.IsDefault(rule, earlier)) return;
             else if (replaceDefaults && SiteMergeRules.IsReplaceable(rule, value)) Take(current, name, earlier, label);
@@ -703,7 +712,10 @@ public static class SiteDataMigration
 
         private static string Short(JsonNode? node)
         {
-            var text = node is null ? "absent" : node.ToJsonString();
+            // A value that holds a property with a secret name, at any depth, shows without that property.
+            var shown = node?.DeepClone();
+            if (shown is not null) Sanitize(shown, "", []);
+            var text = shown is null ? "absent" : shown.ToJsonString();
             return text.Length > 60 ? text[..60] + "..." : text;
         }
 
@@ -741,6 +753,7 @@ public static class SiteDataMigration
                     site.Remove(own);
                     site[childName] = moved;
                     Written.Add($"{label}.{childName} (spelling)");
+                    Cosmetic.Add($"{label}.{childName} (spelling)");
                     own = childName;
                 }
                 if (own is null)

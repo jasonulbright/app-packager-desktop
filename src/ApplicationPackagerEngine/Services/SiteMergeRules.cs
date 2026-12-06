@@ -49,6 +49,23 @@ internal static class SiteMergeRules
     /// <summary>True for an object in which every field is empty, false or 0.</summary>
     public static bool IsAllOff(string key, JsonNode? value) => value is JsonObject && Reduce(value, KeepsFalse(key)) is null;
 
+    /// <summary>
+    /// True for a key that the app writes into the settings file of a site by itself, with no choice of the user: the site identity and the
+    /// connection that it was started with, the empty destination lists and the default destinations, and every default value.
+    /// </summary>
+    public static bool IsWrittenByApp(string key, JsonNode? value)
+    {
+        if (key is "SiteCode" or "SMSProvider" or "ProviderMachine" or "DiscoverySqlServer" or "DiscoverySqlDatabase" or "CveMonitorSiteCode") return true;
+        if (key == "OneClick")
+            return value is JsonObject oneClick && oneClick.All(p => p.Key.ToLowerInvariant() switch
+            {
+                "destinations" => Reduce(p.Value, keepFalse: true) is null,
+                "defaultdestinations" => IsDefault("DefaultDestinations", p.Value),
+                _ => false,
+            });
+        return IsDefault(key, value);
+    }
+
     /// <summary>True for a value that holds an explicit false or 0 and nothing else: a flag that is off, alone or in an object.</summary>
     public static bool HasExplicitOff(JsonNode? value) => Reduce(value, keepFalse: true) is not null && Reduce(value, keepFalse: false) is null;
 

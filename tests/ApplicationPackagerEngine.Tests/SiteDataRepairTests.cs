@@ -990,8 +990,10 @@ public sealed class SiteDataRepairTests : IDisposable
         Assert.Contains("keeps using the earlier data", last.Notice);
         SiteStartup.AcknowledgeNotice(Data);
         Assert.Null(Start().Notice);
-        // The file is free: the copy completes and the site layout starts.
+        // The file is free. The copy gave up, so the layout stays single-site until the marker is deleted.
         File.Delete(EarlierHistory + "-journal");
+        Assert.Null(Start().ActiveFolder);
+        File.Delete(Path.Combine(Site(), "apd-data-gave-up.txt"));
         Assert.Equal("AB1", Start().ActiveFolder);
         AssertEarlierDataArrived();
     }
@@ -1127,5 +1129,150 @@ public sealed class SiteDataRepairTests : IDisposable
         var powerShell = System.Text.Json.JsonSerializer.Deserialize<ApplicationPackagerUI.Models.AppSettings>(text,
             new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true })!;
         Assert.Equal("AB1 DPs", powerShell.ContentDistribution.DpGroupName);
+    }
+
+    // ---- findings of the fourth review ----
+
+    [Fact]
+    public void AGiveUpAlsoListsTheDifferencesThatTheStoppedRunNeverReached()
+    {
+        SeedProfile();
+        Launcher();
+        AffectedReleaseRanAndSaved();
+        // The ring plan differs on both sides. The run stops at the locked file before it reaches the plan.
+        Write(Path.Combine(Site(), "deployments", "rings", "My-Rings.json"), """{ "Name": "My-Rings", "Description": "changed here", "Rings": [ { "Name": "Two" } ] }""");
+        using var scope = SiteContext.Scope(null, Data);
+        using var locked = new FileStream(Path.Combine(LegacyRoot, "CheckConfigMgrResult.csv"), FileMode.Open, FileAccess.Read, FileShare.None);
+
+        SiteStartupResult last = null!;
+        for (var start = 0; start < 5; start++) last = Start();
+
+        Assert.True(File.Exists(Path.Combine(Site(), SiteDataMigration.StampFileName)));
+        Assert.Contains("My-Rings.json", File.ReadAllText(Path.Combine(Site(), SiteStartup.KeptListFileName)));
+        Assert.Contains("Both copies are kept", last.Notice);
+    }
+
+    [Fact]
+    public void AFirstCopyThatGaveUpKeepsTheSingleSiteLayoutAndDoesNotRunAgain()
+    {
+        SeedProfile();
+        using var scope = SiteContext.Scope(null, Data);
+        BusyHistory();
+        SiteStartupResult last = null!;
+        for (var start = 0; start < 5; start++) last = Start();
+        var marker = Path.Combine(Site(), "apd-data-gave-up.txt");
+        Assert.True(File.Exists(marker));
+        Assert.Contains("does not try again", last.Notice);
+        SiteStartup.AcknowledgeNotice(Data);
+        File.Delete(EarlierHistory + "-journal");
+        var tree = Snapshot(Data);
+
+        var next = Start();
+
+        Assert.Null(next.ActiveFolder);
+        Assert.Null(next.Notice);
+        Assert.Null(next.Migration);
+        Assert.Equal(tree, Snapshot(Data));
+        // Deleting the marker tries again.
+        File.Delete(marker);
+        Assert.Equal("AB1", Start().ActiveFolder);
+        AssertEarlierDataArrived();
+    }
+
+    [Fact]
+    public void AGiveUpWithNoEarlierFileToNameSaysWhatFailed()
+    {
+        SeedProfile();
+        using var scope = SiteContext.Scope(null, Data);
+        Start();
+        AssertEarlierDataArrived();
+        // Everything is copied. Only the identity file is missing, and a folder stands in its place: no earlier file is left to name.
+        File.Delete(Path.Combine(Site(), SiteDataMigration.StampFileName));
+        File.Delete(Path.Combine(Site(), "migration.json"));
+        File.Delete(Path.Combine(Site(), "site.json"));
+        Directory.CreateDirectory(Path.Combine(Site(), "site.json"));
+        Write(AttemptsFile(Data), """{ "AB1": 4 }""");
+
+        var result = Start();
+
+        Assert.DoesNotContain("0 earlier files", result.Notice);
+        Assert.Contains("site.json", result.Notice);
+        Assert.Contains("site.json", File.ReadAllText(Path.Combine(Site(), "apd-data-not-copied.txt")));
+    }
+
+    [Fact]
+    public void AStampLessUserWhoseJournalWasKeptGetsTheBackupFirstAndLosesNothing()
+    {
+        SeedProfile();
+        Launcher();
+        AffectedReleaseRanAndSaved();
+        var history = Path.Combine(Site(), "results", "history.db");
+        using var scope = SiteContext.Scope(null, Data);
+        new SiteOperationHistory(history).Record(new SiteOperationEntry("Later", "Publish", "7zip", SiteOperationOutcome.Succeeded, new Dictionary<string, int>()));
+        Write(Path.Combine(Site(), "migration.json"), "{not json");
+        var before = Snapshot(Site());
+        var earlier = Sha(EarlierHistory);
+
+        Start();
+
+        var backup = Directory.GetDirectories(Site(), SiteDataMigration.BackupFolderPrefix + "*").Single();
+        Assert.Equal(before[@"settings.json"], Sha(Path.Combine(backup, "settings.json")));
+        Assert.Equal(before[@"results\history.db"], Sha(Path.Combine(backup, "results", "history.db")));
+        Assert.Equal("{not json", File.ReadAllText(Assert.Single(Directory.GetFiles(Site(), "migration.json.unreadable-*"))));
+        Assert.Equal(1, Rows(history, "SiteOperations", "WHERE tool = 'Later'"));
+        // The earlier history stays where it is and the list names it: nothing is lost.
+        Assert.Equal(earlier, Sha(EarlierHistory));
+        Assert.Contains(EarlierHistory, File.ReadAllText(Path.Combine(Site(), SiteStartup.KeptListFileName)));
+        Assert.True(File.Exists(Path.Combine(Site(), "deployments", "rings", "My-Rings.json")));
+    }
+
+    [Fact]
+    public void ADryRunDoesNotPlanARenameOfASpellingThatAWriterAlreadyMerged()
+    {
+        SeedProfile();
+        Write(Path.Combine(Root, "settings.json"), """{ "SiteCode": "AB1", "SiteCodeSaved": true, "ContentDistribution": { "DpGroupName": "AB1 DPs" } }""");
+        Directory.Delete(Path.Combine(Root, "Deployments"), recursive: true);
+        Directory.Delete(Path.Combine(Root, "SiteHygiene"), recursive: true);
+        Write(Path.Combine(Site(), "settings.json"), """{ "SiteCode": "AB1", "ContentDistribution": { "DPGroupName": "AB1 DPs" } }""");
+        PowerShellMarker("AB1", completed: true, ("ps.site-fields", "AppPackager.preferences.json", "settings.json", null));
+        using var scope = SiteContext.Scope(null, Data);
+
+        var plan = SiteDataMigration.Plan(new SiteMigrationOptions { Root = Root, LegacyRoot = LegacyRoot, DataRoot = Data, TargetSite = "AB1", TargetFolder = "AB1" });
+
+        Assert.DoesNotContain(plan.Items, i => i.Id == "settings" && i.Status == SiteMigrationStatus.Planned);
+        Assert.Contains("DPGroupName", File.ReadAllText(Path.Combine(Site(), "settings.json")));
+    }
+
+    [Fact]
+    public void AnEnvironmentVariableSiteStaysOutOfUseWhileAnotherProcessCopies()
+    {
+        SeedProfile();
+        Directory.CreateDirectory(Data);
+        using var scope = SiteContext.Scope(null, Data);
+        using (new FileStream(Path.Combine(Data, "apd-migration.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None))
+        {
+            var result = SiteStartup.Initialize(Root, LegacyRoot, Data, name => name == SiteDataPaths.SuiteSiteVariable ? "CD2" : null, TimeSpan.FromMilliseconds(200));
+
+            Assert.Null(result.ActiveFolder);
+            Assert.False(Directory.Exists(Site("CD2")));
+            Assert.Contains("Another window or tool", result.Notice);
+        }
+    }
+
+    [Fact]
+    public void AValueThatIsNamedLikeASecretNeverAppearsInTheNoticeOrTheList()
+    {
+        SeedProfile();
+        Write(Path.Combine(Site(), "settings.json"), """{ "SiteCode": "AB1", "SiteHygiene": { "ApiKey": "TOPSECRET-VALUE", "PauseSeconds": 9 } }""");
+        PowerShellMarker("AB1", completed: true);
+        using var scope = SiteContext.Scope(null, Data);
+
+        var result = Start();
+
+        var list = File.ReadAllText(Path.Combine(Site(), SiteStartup.KeptListFileName));
+        Assert.Contains("SiteHygiene", list);
+        Assert.DoesNotContain("TOPSECRET-VALUE", list);
+        Assert.DoesNotContain("TOPSECRET-VALUE", result.Notice ?? "");
+        Assert.DoesNotContain("TOPSECRET-VALUE", File.ReadAllText(Path.Combine(Data, "apd-data-notices.json")));
     }
 }
