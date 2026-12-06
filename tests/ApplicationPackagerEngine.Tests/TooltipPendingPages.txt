@@ -10,7 +10,6 @@ Views/Pages/AddFilePage.xaml
 Views/Pages/PackagesPage.xaml.cs
 Views/Pages/PivotsScriptsPage.xaml.cs
 Views/Windows/CatalogDeployWindow.xaml
-Views/Windows/CiSettingEditorWindow.xaml
 Views/Windows/CollectionEditorWindow.xaml
 Views/Windows/CollectionPickerWindow.xaml
 Views/Windows/ConvertFromCmWindow.xaml
