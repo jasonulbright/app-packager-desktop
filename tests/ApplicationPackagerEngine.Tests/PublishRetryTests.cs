@@ -274,7 +274,7 @@ public sealed class PublishRetryTests : IDisposable
     public async Task AConfigMgrRetryDoesNotRunWhenTheSiteCannotBeRead()
     {
         using var scope = SiteContext.Scope(null, _root);
-        // The test computer has no ConfigMgr console and no site, so the read fails.
+        // The test computer has no Configuration Manager console and no site, so the read fails.
         var (dialogs, _) = await Retry("ConfigMgr", "2.0");
 
         Assert.Empty(dialogs.Reviews);

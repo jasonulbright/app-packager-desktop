@@ -729,7 +729,7 @@ public sealed class MaintenanceWindowService : IMaintenanceWindowService
         $"The window {name} does not exist on {collection} any more. Refresh the list.";
 
     private static string ReadOnlyMessage(string name) =>
-        $"The schedule of window {name} uses a form this page cannot show, so it is not changed or removed here. Use the ConfigMgr console.";
+        $"The schedule of window {name} uses a form this page cannot show, so it is not changed or removed here. Use the Configuration Manager console.";
 
     private static string DescriptionUnsupportedMessage(string name, string collection, ChangeKind kind) =>
         $"Window {name} on {collection} has its own description, and the ConfigMgr PowerShell module on this computer cannot write a window description. "

@@ -86,7 +86,7 @@ public sealed partial class PublishResultsViewModel
         get
         {
             if (!IsPlainSuccess || _rows.Count == 0) return "";
-            var console = Systems.Contains(OneClickDestinations.ConfigMgr) ? "the ConfigMgr console" : Systems.FirstOrDefault() ?? "the system";
+            var console = Systems.Contains(OneClickDestinations.ConfigMgr) ? "the Configuration Manager console" : Systems.FirstOrDefault() ?? "the system";
             var what = _rows.Count == 1
                 ? $"{WithoutArchitecture(_rows[0].Application)} {VersionOf(_rows[0].Result.Uid)}".TrimEnd() + " is available"
                 : $"{_rows.Count} applications are available";

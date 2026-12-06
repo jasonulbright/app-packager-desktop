@@ -120,7 +120,7 @@ New-ItemProperty -Path $P -Name FeatureSettingsOverrideMask -Value (([int]$mk) -
 $modulePath = Join-Path (Split-Path $ENV:SMS_ADMIN_UI_PATH -Parent) 'ConfigurationManager.psd1'
 if (-not (Get-Module ConfigurationManager -ErrorAction SilentlyContinue)) {
     if (Test-Path $modulePath) { Import-Module $modulePath -ErrorAction SilentlyContinue }
-    else { throw 'ConfigurationManager module not found. Run this from a computer with the ConfigMgr console installed.' }
+    else { throw 'ConfigurationManager module not found. Run this from a computer with the Configuration Manager console installed.' }
 }
 
 $OriginalLocation = Get-Location

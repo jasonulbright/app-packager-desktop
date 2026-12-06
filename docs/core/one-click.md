@@ -20,7 +20,7 @@ You set the tracked applications, the action and the default destinations once i
 
 | Destination | Ready when |
 |---|---|
-| ConfigMgr | ConfigMgr is under **Systems in Use**, the ConfigMgr console is on this computer, and **Site code** and **Content share root (UNC)** are set. |
+| ConfigMgr | ConfigMgr is under **Systems in Use**, the Configuration Manager console is on this computer, and **Site code** and **Content share root (UNC)** are set. |
 | WSUS | WSUS is under **Systems in Use** and **WSUS server** is set. See [WSUS publishing](wsus-publishing.md). |
 | Intune | Intune is under **Systems in Use** and **Tenant ID**, **Client ID** and **Client Secret** are set. |
 

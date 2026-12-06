@@ -44,7 +44,7 @@ The wizard does not check a step when you select **Next**. It checks the require
 |---|---|---|
 | **Vendor** | The publisher name, for example `Mozilla`. The name is used for the folder structure of the content share and for the Publisher field of the ConfigMgr application. Required. | Empty |
 | **Application name** | The full name with the bitness, for example `Mozilla Firefox (x64)`. The name is the main identifier in the UI and in the file name. Required. | Empty |
-| **ConfigMgr display name (optional)** | The name in the ConfigMgr console and in Software Center. The text under the field says: `Leave this field empty to use the application name in ConfigMgr.` | Empty. An empty field uses the **Application name**. |
+| **ConfigMgr display name (optional)** | The name in the Configuration Manager console and in Software Center. The text under the field says: `Leave this field empty to use the application name in ConfigMgr.` | Empty. An empty field uses the **Application name**. |
 | **Architecture** | `x64` or `x86`. | `x64` |
 | **Vendor URL** | The web site of the vendor. For reference only. The scraper does not use it. The context menu entry **Open Vendor URL** on the [App Packager page](packages.md) opens it. | Empty |
 

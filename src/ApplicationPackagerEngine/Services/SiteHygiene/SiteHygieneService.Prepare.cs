@@ -90,7 +90,7 @@ public sealed partial class SiteHygieneService
                 Findings = [],
                 Dropped = dropped.Concat(wanted.Select(f => Skip(f, "this page reports the finding but has no fix for it."))).ToList(),
                 Impact = [],
-                Checks = [new PreflightCheck(CheckNames.Kind, DeploymentCheckResults.Fail, "This kind of fix is report-only on this page. Use the guidance of the finding in the ConfigMgr console.")]
+                Checks = [new PreflightCheck(CheckNames.Kind, DeploymentCheckResults.Fail, "This kind of fix is report-only on this page. Use the guidance of the finding in the Configuration Manager console.")]
             };
         // Each finding writes at least one object, so a request over the cap is refused before the State read.
         if (wanted.Count > Cap(request.Kind))

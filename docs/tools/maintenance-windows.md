@@ -185,7 +185,7 @@ Grid columns: **Status**, **Collection**, **Window**, **Type**, **Recurrence**, 
 
 ## Limits
 
-- The page reads each schedule from the stored ConfigMgr schedule. A window with a schedule that the page cannot hold (for example an hourly interval, or several schedules in one window) is read-only. You can enable or disable it. You cannot edit, rename or remove it. Use the ConfigMgr console for it.
+- The page reads each schedule from the stored ConfigMgr schedule. A window with a schedule that the page cannot hold (for example an hourly interval, or several schedules in one window) is read-only. You can enable or disable it. You cannot edit, rename or remove it. Use the console for it.
 - A window with a duration over 24 hours, a weekly interval of 5 to 7 or a monthly interval of 13 to 15 is also read-only.
 - A window that has its own description is refused for an edit, a rename or a removal when the ConfigMgr PowerShell module on this computer cannot write a window description. The message names the reason.
 - ConfigMgr has no conditional write. The page checks the window again right before it writes, but a change made in the short time between the check and the write can be lost.
@@ -209,7 +209,7 @@ Grid columns: **Status**, **Collection**, **Window**, **Type**, **Recurrence**, 
 | The duration must be between 1 minute and 24 hours. | The duration is out of range. | Change the duration. |
 | The collection … already has a window named …. | The name exists on the collection. | Use another name. |
 | Collection … has more than one window named …, so the window to change is not certain. | Two windows have one name. | Refresh the list and select the window again. |
-| ConfigMgr stores a schedule for this window that this page cannot show … | The window is read-only on this page. | Use the ConfigMgr console. |
+| ConfigMgr stores a schedule for this window that this page cannot show … | The window is read-only on this page. | Use the Configuration Manager console. |
 | The window … on … changed after the plan was shown, so it was not changed. | Another person changed the window. | Refresh the list and try again. |
 | Both windows exist on …: … was created, … was not removed. | A rename created the new window and the old window stayed. | Select the old window and select **Remove**. |
 | ConfigMgr stores no end date for a maintenance window. Remove the end date. | A schedule has an end date. | Remove the end date. |

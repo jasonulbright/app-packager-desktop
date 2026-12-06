@@ -105,7 +105,7 @@ public partial class PackagesPage
         file.Click += (_, _) => NavigateTo(typeof(AddFilePage));
         var convert = Item("Convert from ConfigMgr", "miConvertFromCm", SymbolRegular.ArrowSwap24, "Converts a ConfigMgr application to Intune apps.");
         convert.Click += ConvertFromCm_Click;
-        var import = Item("Import From URL", "miImportFromUrl", SymbolRegular.ArrowDownload24,
+        var import = Item("Import from URL", "miImportFromUrl", SymbolRegular.ArrowDownload24,
             vm.IsOperationRunning ? PackagesViewModel.OperationRunningTip : "Opens the window that imports vendor definitions from a feed address.");
         import.Command = vm.ImportFromUrlCommand;
         var menu = new System.Windows.Controls.ContextMenu();

@@ -299,7 +299,7 @@ public sealed class LiveServiceTests
     [Theory]
     [InlineData(ConfigMgrFailure.Timeout, "ConfigMgr did not answer in time. Try again.")]
     [InlineData(ConfigMgrFailure.ScriptFailed, "The read of Deployments failed. The log has the details.")]
-    [InlineData(ConfigMgrFailure.ModuleNotFound, "The ConfigurationManager PowerShell module was not found. Install the ConfigMgr console on this computer.")]
+    [InlineData(ConfigMgrFailure.ModuleNotFound, "The ConfigurationManager PowerShell module was not found. Install the Configuration Manager console on this computer.")]
     public async Task ASessionFailureFailsEachProviderViewWithAPlainMessage(ConfigMgrFailure failure, string message)
     {
         var session = new ThrowingSession(failure);

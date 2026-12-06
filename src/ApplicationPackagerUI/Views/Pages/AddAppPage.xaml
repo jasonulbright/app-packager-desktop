@@ -156,7 +156,7 @@
                                     <TextBlock Text="ConfigMgr display name (optional)" Style="{StaticResource FieldLabel}" />
                                     <TextBox Text="{Binding CmName, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource WizardField}"
                                              mk:Mk.Placeholder="Use the application name"
-                                             ToolTip="The name in the ConfigMgr console and Software Center. Empty uses the application name."
+                                             ToolTip="The name in the Configuration Manager console and Software Center. Empty uses the application name."
                                              AutomationProperties.Name="ConfigMgr display name" AutomationProperties.AutomationId="txtAddWebCmName" />
                                     <TextBlock Text="Leave this field empty to use the application name in ConfigMgr." Style="{StaticResource Mk.Help}" LineHeight="16" Margin="0,5,0,0" />
                                 </StackPanel>

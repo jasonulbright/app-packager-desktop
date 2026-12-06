@@ -14,7 +14,7 @@ public static class SiteQueryFailure
     public static string Words(string? reason) => reason switch
     {
         null or "" => "The query failed and gave no reason.",
-        "ERROR:CM_CMDLETS_NOT_AVAILABLE" => "The ConfigMgr console and its PowerShell module are not available on this computer.",
+        "ERROR:CM_CMDLETS_NOT_AVAILABLE" => "The Configuration Manager console and its PowerShell module are not available on this computer.",
         "ERROR:SITE_DRIVE_FAILED" => "The site drive could not be opened. Check the site code and the SMS Provider in Settings.",
         "ERROR:SITE_CODE_MISMATCH" => "The SMS Provider does not serve this site code. Check the site code and the SMS Provider in Settings.",
         "ERROR:QUERY_FAILED"=> "The site refused or did not complete the query.",

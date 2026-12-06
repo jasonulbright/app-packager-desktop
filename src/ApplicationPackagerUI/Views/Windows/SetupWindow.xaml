@@ -50,8 +50,8 @@
                     <TextBlock Text="Systems in Use" Style="{StaticResource FieldLabel}" />
                     <CheckBox Content="ConfigMgr" IsChecked="{Binding UseConfigMgr}" Margin="0,0,0,4"
                               AutomationProperties.AutomationId="chkSetupConfigMgr"
-                              ToolTip="Turns on publishing to ConfigMgr and Check ConfigMgr. Needs the ConfigMgr console, a site and a content share." />
-                    <TextBlock Text="Turns on publishing to ConfigMgr and Check ConfigMgr. Needs the ConfigMgr console, a site and a content share."
+                              ToolTip="Turns on publishing to ConfigMgr and Check ConfigMgr. Needs the Configuration Manager console, a site and a content share." />
+                    <TextBlock Text="Turns on publishing to ConfigMgr and Check ConfigMgr. Needs the Configuration Manager console, a site and a content share."
                                Style="{StaticResource HintText}" Margin="28,0,0,8" />
 
                     <CheckBox Content="Intune" IsChecked="{Binding UseIntune}" Margin="0,0,0,4"

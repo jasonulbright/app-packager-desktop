@@ -85,7 +85,7 @@ The **Discovery SQL Server** box takes `name`, `name,port` or `name\instance`. T
 
 **Another Windows account.**
 
-- Only the connection to SQL Server uses this account. Files, the SMS Provider and the ConfigMgr console steps use the signed-in account.
+- Only the connection to SQL Server uses this account. Files, the SMS Provider and the console steps use the signed-in account.
 - When **Discovery SQL Server** or **Discovery database** is empty, the app reads the name from the SMS Provider with the signed-in account. If that account has no ConfigMgr rights, fill both boxes.
 - SQL Server checks the password. A wrong password counts toward the account lockout of the domain. Select **Test connection** after a change.
 - Windows uses these credentials for network connections only. After the connection opens, the app asks SQL Server which account it authorizes. If that is the signed-in account, the app stops and reads nothing.
@@ -134,7 +134,7 @@ The **Discovery SQL Server** box takes `name`, `name,port` or `name\instance`. T
 | **Not now** | Closes the prompt and changes nothing. The next scan offers the applications again. |
 | **Don't ask again for selected** | Keeps the selected applications hidden. Later scans leave them out. The prompt of **Discover all** does not have this button. |
 
-When you select **Enable selected** or **Don't ask again for selected** and no row is selected, the prompt stays open and changes nothing. The note line shows `Select at least one app, or select Enable all.` or `Check the apps to leave out of later discoveries. Nothing changed.`
+When you select **Enable selected** or **Don't ask again for selected** and no row is selected, the prompt stays open and changes nothing. The note line shows `Select at least one app, or select Enable all.` or `Select the apps to leave out of later discoveries. Nothing changed.`
 
 After **Enable selected** or **Enable all**, the log shows `<N> app(s) added to the grid. Show or hide them with Catalog on the App Packager page.` Enabling an application shows its row and checks it. Select **Check ConfigMgr** to see its real state.
 

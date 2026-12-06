@@ -58,7 +58,7 @@ The DP Content Manager page shows which content is on which distribution point (
    - **Remove from DP** on the **Content** tab: the pairs of the selected content.
    - **Redistribute selected** and **Remove failures** on the **Status Issues** tab.
 2. A pair window opens. Each row has an **Include** check box. Clear each pair that must not change. For **Remove from DP**, select each pair to remove. A removal starts with the pairs that you selected in the status list, or with no pair selected.
-3. Use **Select shown** and **Clear** to set many check boxes. Press Space to check or clear the selected row.
+3. Use **Select shown** and **Clear** to set many check boxes. Press Space to select or clear the selected row.
 4. Select **Continue to the plan**.
 5. The page reads the current state of the selected pairs. A pair that changed on the site since you looked is left out, and the plan says why.
 6. Review the plan. It lists every pair, the state now, the DPs that hold the content after the plan, and the deployments that use the content.
@@ -166,7 +166,7 @@ Every write adds records to `dp-content-audit.jsonl` in the `DpContent` folder o
 | ConfigMgr is not in use. Select it under Systems in Use in Settings. | **ConfigMgr** is off in Settings. | Select **ConfigMgr** under **Systems in Use**. |
 | Set the site code in Settings, ConfigMgr. | **Site code** is empty. | Enter the site code. |
 | The distribution point content could not be read. The log has the details. | The read failed. | Check the site settings, then select **Refresh**. |
-| The ConfigMgr console role needs read rights on distribution points and their content. | ConfigMgr denied the read. | Give the account a role with these rights. |
+| The Configuration Manager console role needs read rights on distribution points and their content. | ConfigMgr denied the read. | Give the account a role with these rights. |
 | The distribution point content was not read. Select Refresh first. | The page has no data. | Select **Refresh**. |
 | A change is still running. Wait until it ends, then start the next one. | An earlier run has not ended. | Wait. |
 | Select a content first. | No content row is selected. | Select a content row. |

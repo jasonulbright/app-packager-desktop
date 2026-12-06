@@ -79,7 +79,7 @@ public class TooltipTextReachTests
 
     [Fact]
     public void TheConsoleInLowerCaseIsAccepted() =>
-        Assert.DoesNotContain(TooltipScanner.TextProblems("Needs the ConfigMgr console on this computer.", ""), p => p.Contains("onsole", StringComparison.Ordinal));
+        Assert.DoesNotContain(TooltipScanner.TextProblems("Needs the Configuration Manager console on this computer.", ""), p => p.Contains("onsole", StringComparison.Ordinal));
 
     [Fact]
     public void NoTextOfTheProgramOrTheDocsWritesConsoleWithACapital()
@@ -155,7 +155,7 @@ public class TooltipTextReachTests
                 tips.Add(PublishAllState.For(Readiness((mask & 1) != 0, (mask & 2) != 0, (mask & 4) != 0, ready, "MCM", @"\\x\y", ready, ready ? "w" : "")).ToolTip);
             }
         tips.Add(PublishAllState.For(new SystemsInUse { ConfigMgr = false, Intune = false, Wsus = false }).ToolTip);
-        var starts = new[] { "The ConfigMgr console is required", "SiteCode is required", "Content share root (UNC) is required", "Publish requires Intune credentials", "Publish requires a WSUS server" };
+        var starts = new[] { "The Configuration Manager console is required", "SiteCode is required", "Content share root (UNC) is required", "Publish requires Intune credentials", "Publish requires a WSUS server" };
         var tipTexts = new Regex(@"Needs setup before it publishes\.[^`|\r\n]*?(?:Open Settings to set (?:it|each one)\.|Systems in Use\.)");
         var notReady = new Regex(@"Not ready: [^`|\r\n]*?Open Settings to set (?:it|each one)\.");
         foreach (var doc in new[] { "docs/core/packages.md", "docs/core/publish-to-configmgr.md", "docs/core/publish-to-intune.md", "docs/troubleshooting.md", "docs/reference/error-messages.md" })

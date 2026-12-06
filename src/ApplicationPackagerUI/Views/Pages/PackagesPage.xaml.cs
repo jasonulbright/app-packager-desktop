@@ -501,7 +501,7 @@ public partial class PackagesPage
     {
         if (HistoryRow() is { } packager) OpenHistory(packager);
         else
-            System.Windows.MessageBox.Show(Window.GetWindow(this), "Select or check an application first. Its operation history then opens.", "Operation history",
+            System.Windows.MessageBox.Show(Window.GetWindow(this), "Select a row or the check box of an application first. Its operation history then opens.", "Operation history",
                 System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
     }
 

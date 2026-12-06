@@ -847,7 +847,7 @@ public sealed class CollectionCompliancePageTests
         WithApplication(theme, () =>
         {
             var harness = new CollectionComplianceHarness();
-            var picker = new CollectionPickerViewModel("Apply template All workstations", "Check the collections.", "Show plan",
+            var picker = new CollectionPickerViewModel("Apply template All workstations", "Select the collections.", "Show plan",
                 harness.Service.Collections.Where(c => !c.IsBuiltIn), _ => Task.FromResult(true));
             var pickerWindow = new CollectionPickerWindow(picker);
             Show(pickerWindow);

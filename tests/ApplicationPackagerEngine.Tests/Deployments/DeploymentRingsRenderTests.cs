@@ -340,7 +340,7 @@ public sealed class DeploymentRingsRenderTests
             var collections = Enumerable.Range(1, 100).Select(i => new CollectionRow(CollectionId: Id(i), Name: $"Finance devices of building {i} in the north-west region",
                 FolderPath: @"Deploy\Finance\North-West", LimitingCollectionId: "SMS00001", LimitingCollectionName: "All Systems", MemberCount: 9, IsBuiltIn: false,
                 RefreshType: "Periodic", Comment: "", DirectRuleCount: 0, QueryRuleCount: 0, IncludeRuleCount: 0, ExcludeRuleCount: 0)).ToList();
-            var picker = new RingCollectionPickerViewModel("Check the collections", collections, null, multiSelect: true);
+            var picker = new RingCollectionPickerViewModel("Select the collections", collections, null, multiSelect: true);
             var window = new RingCollectionPickerWindow(picker);
             Show(window);
             try

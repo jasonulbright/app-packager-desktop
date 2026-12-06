@@ -502,7 +502,7 @@ public partial class SettingsViewModel : ObservableObject, ISettingsReload
         var module = string.IsNullOrWhiteSpace(adminUi) ? null : Path.GetFullPath(Path.Combine(adminUi, "..", "ConfigurationManager.psd1"));
         ConsoleStatus = module is not null && File.Exists(module)
             ? $"Found: {module}"
-            : "Not found. Install the ConfigMgr console; ConfigMgr packaging runs its PowerShell module.";
+            : "Not found. Install the Configuration Manager console; ConfigMgr packaging runs its PowerShell module.";
 
         var sevenZip = ArchiveExtractionService.FindSevenZip();
         SevenZipStatus = sevenZip is not null

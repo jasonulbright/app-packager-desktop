@@ -41,7 +41,7 @@ public sealed record PublishActionState
         var systems = readiness.Systems;
         var mecmReason =
             !systems.ConfigMgr ? "ConfigMgr is " + NotInUse
-            : !readiness.ConsoleFound ? "The ConfigMgr console is not on this computer."
+            : !readiness.ConsoleFound ? "The Configuration Manager console is not on this computer."
             : string.IsNullOrWhiteSpace(readiness.SiteCode) ? "Set the site code in Settings, ConfigMgr."
             : "";
 
@@ -79,7 +79,7 @@ public sealed record PublishActionState
                     : "Publish requires a WSUS server. Open Settings, WSUS, to configure it.";
             default:
                 if (!readiness.ConsoleFound)
-                    return "The ConfigMgr console is required. It is not detected on this workstation.";
+                    return "The Configuration Manager console is required. It is not detected on this workstation.";
                 if (string.IsNullOrWhiteSpace(readiness.SiteCode))
                     return "SiteCode is required. Open Settings to configure.";
                 if (string.IsNullOrWhiteSpace(readiness.FileShareRoot))

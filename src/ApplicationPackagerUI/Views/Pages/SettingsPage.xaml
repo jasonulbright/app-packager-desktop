@@ -326,7 +326,7 @@
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                                     <CheckBox Content="ConfigMgr" IsChecked="{Binding UseConfigMgr}" Margin="0,0,24,0"
                                               AutomationProperties.AutomationId="chkSystemsConfigMgr"
-                                              ToolTip="Turns on publishing to ConfigMgr and Check ConfigMgr. Needs the ConfigMgr console, a site and a content share." />
+                                              ToolTip="Turns on publishing to ConfigMgr and Check ConfigMgr. Needs the Configuration Manager console, a site and a content share." />
                                     <CheckBox Content="Intune" IsChecked="{Binding UseIntune}" Margin="0,0,24,0"
                                               AutomationProperties.AutomationId="chkSystemsIntune"
                                               ToolTip="Turns on publishing to Intune and the Intune column. Needs an app registration." />
@@ -1564,7 +1564,7 @@
                 <StackPanel Margin="0,0,0,8" MaxWidth="960" HorizontalAlignment="Left">
                                 <mk:TrackedText Text="Tools" Style="{StaticResource SectionHeader}" />
 
-                                <TextBlock Text="ConfigMgr console" Style="{StaticResource FieldLabel}" helpers:SettingsSearchHints.Keywords="configmgr adminui" />
+                                <TextBlock Text="Configuration Manager console" Style="{StaticResource FieldLabel}" helpers:SettingsSearchHints.Keywords="configmgr adminui" />
                                 <TextBlock Text="{Binding ConsoleStatus}" Foreground="{DynamicResource MkMutedBrush}"
                                            TextWrapping="Wrap" Margin="0,0,0,8" />
 

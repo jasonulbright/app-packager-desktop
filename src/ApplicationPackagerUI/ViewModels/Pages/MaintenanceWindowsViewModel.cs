@@ -85,7 +85,7 @@ public sealed partial class MaintenanceWindowsViewModel : ObservableObject
     public const string NotInUseMessage = "ConfigMgr is not in use. Select it under Systems in Use in Settings.";
     public const string SiteCodeMessage = "Set the site code in Settings, ConfigMgr.";
     public const string SiteHint = " Check the site code and the SMS Provider in Settings, ConfigMgr.";
-    public const string AccessHint = " The ConfigMgr console role needs modify rights on collections for maintenance windows.";
+    public const string AccessHint = " The Configuration Manager console role needs modify rights on collections for maintenance windows.";
     public const string LoadFailed = "The maintenance windows could not be read. The log has the details.";
     public const string PrepareFailed = "The current state could not be read. The log has the details.";
     public const string NotConfirmed = "Nothing was changed.";
@@ -95,7 +95,7 @@ public sealed partial class MaintenanceWindowsViewModel : ObservableObject
     public const string NoWindowSelected = "Select a maintenance window first.";
     public const string WriteRunning = "Wait for the run to end.";
     public const string ScheduleNotHeld =
-        "ConfigMgr stores a schedule for this window that this page cannot show, for example an hourly interval. Here it can only be enabled or disabled. Use the ConfigMgr console to change it.";
+        "ConfigMgr stores a schedule for this window that this page cannot show, for example an hourly interval. Here it can only be enabled or disabled. Use the Configuration Manager console to change it.";
     public const string NoOccurrencesShown = "This page cannot calculate the occurrences of this schedule.";
     public const string TemplateSaveFailed = "The template could not be saved. The log has the details.";
     public const string TemplateDeleteFailed = "The template could not be deleted. The log has the details.";

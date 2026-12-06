@@ -64,7 +64,7 @@ A share path lets sessions on several computers share runs and locks. See [Deplo
 1. Select the **Options** tab.
 2. Select **New**, or select a template and select **Edit** or **Delete**.
 3. In the template window, enter the **Name**. Check **Required (installs at the deadline)** for a Required template. Enter **Deadline, hours after the available time (0 for none)**. Select the **User notification**.
-4. Check the options: **Use UTC instead of local time**, **Override maintenance windows**, **Allow restart outside maintenance windows**, **Allow download on a metered connection**, **Allow fallback to neighbor boundary groups**, **Allow Microsoft Update when no distribution point has the content**, **Require a full scan after the restart**.
+4. Select the options: **Use UTC instead of local time**, **Override maintenance windows**, **Allow restart outside maintenance windows**, **Allow download on a metered connection**, **Allow fallback to neighbor boundary groups**, **Allow Microsoft Update when no distribution point has the content**, **Require a full scan after the restart**.
 5. Select **Save template**.
 
 Shipped templates cannot be changed. You can also create a template from the **Deploy** tab with **Save as template**. See [Deployment Helper: Deploy tab](deployment-helper.md).

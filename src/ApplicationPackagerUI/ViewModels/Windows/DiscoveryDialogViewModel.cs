@@ -40,7 +40,7 @@ public sealed partial class DiscoveryCandidateRow : ObservableObject
 /// </summary>
 public sealed partial class DiscoveryDialogViewModel : ObservableObject
 {
-    public const string NothingCheckedToDismiss = "Check the apps to leave out of later discoveries. Nothing changed.";
+    public const string NothingCheckedToDismiss = "Select the apps to leave out of later discoveries. Nothing changed.";
     public const string NothingCheckedToEnable = "Select at least one app, or select Enable all.";
 
     public ObservableCollection<DiscoveryCandidateRow> Rows { get; }

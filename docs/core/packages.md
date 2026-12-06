@@ -17,7 +17,7 @@ This page covers the page layout, the version checks, the menus and the buttons.
 | Action | Requirement |
 |---|---|
 | **Check latest** | Network access from this computer to the vendor hosts. No ConfigMgr setting is necessary. |
-| **Check ConfigMgr** | **ConfigMgr** is selected under Settings, Systems in Use. The ConfigMgr console is installed on this computer. **Site code** is set under Settings, ConfigMgr. The account can read applications in ConfigMgr. |
+| **Check ConfigMgr** | **ConfigMgr** is selected under Settings, Systems in Use. The Configuration Manager console is installed on this computer. **Site code** is set under Settings, ConfigMgr. The account can read applications in ConfigMgr. |
 | **Review publish** | See [Stage and publish](stage-and-publish.md) and [WSUS publishing](wsus-publishing.md). |
 
 - ConfigMgr work runs in Windows PowerShell 5.1.
@@ -72,7 +72,7 @@ Check Latest does not download the installer. It runs the version source that th
 1. Select the rows you want.
 2. Select **Check ConfigMgr**.
 3. View the **ConfigMgr version** column and the **Status** column.
-4. To check only the rows that have an update, select **Select updates**. This button checks every visible row whose status starts with **Update available** and clears the other visible rows. A selected row that the view hides stays selected. The header check box shows a dash while only some applications are selected. The button writes a line to the log.
+4. To select only the rows that have an update, select **Select updates**. This button selects every visible row whose status starts with **Update available** and clears the other visible rows. A selected row that the view hides stays selected. The header check box shows a dash while only some applications are selected. The button writes a line to the log.
 
 Check ConfigMgr uses the **CMName** of the definition to find the application. An application counts as found when a current ConfigMgr application title starts with the CMName and the rest of the title is a version or a detail in parentheses. A title with another installer method (EXE or MSI) or another architecture does not count.
 
@@ -169,7 +169,7 @@ The **Cancel** button shows only while an operation runs. Esc works only while a
 | **Select updates** | Filter row | Selects the visible rows with an update and clears the other visible rows. | This page |
 | **Columns** | Filter row | Chooses the columns. | [App Packager grid reference](packages-grid.md) |
 | **More** | Filter row | Menu. See the table below. | This page |
-| **Operation history** | Under the grid | Shows the recorded operations of the selected row, or of the first selected row. With neither, a message asks you to select or check an application. | [App Packager grid reference](packages-grid.md#operation-history-window) |
+| **Operation history** | Under the grid | Shows the recorded operations of the selected row, or of the first selected row. With neither, a message asks you to select a row or the check box of an application. | [App Packager grid reference](packages-grid.md#operation-history-window) |
 | **Logs** | Under the grid | Opens the log of the session. | [App Packager grid reference](packages-grid.md#log) |
 | **Cancel** | Under the grid | Stops the running operation. | This page |
 | **Change Systems in Use** | Detail pane | Opens Settings, Systems in Use. | [Settings](settings-page.md) |
@@ -181,7 +181,7 @@ There is one publish button. To publish to one system only, select only that sys
 | **Add from web** | Opens the [Add from web](add-app.md) page. |
 | **Add from file** | Opens the [Add from file](add-from-file.md) page. |
 | **Convert from ConfigMgr** | Opens the [conversion window](convert-from-configmgr.md). |
-| **Import From URL** | Opens the window that [imports vendor definitions](import-vendor-definitions.md). |
+| **Import from URL** | Opens the window that [imports vendor definitions](import-vendor-definitions.md). |
 
 | **More** entry | What it does |
 |---|---|
@@ -203,7 +203,7 @@ There is one publish button. To publish to one system only, select only that sys
 
 | Reason after the system name | Cause |
 |---|---|
-| `The ConfigMgr console is required. It is not detected on this workstation.` | The ConfigMgr console is not installed on this computer. |
+| `The Configuration Manager console is required. It is not detected on this workstation.` | The Configuration Manager console is not installed on this computer. |
 | `SiteCode is required. Open Settings to configure.` | **Site code** is empty. |
 | `Content share root (UNC) is required. Open Settings to configure.` | **Content share root (UNC)** is empty. |
 | `Publish requires Intune credentials. Open Settings, Intune, to configure Tenant ID, Client ID, and Client Secret.` | An Intune credential is missing. |
@@ -252,9 +252,9 @@ The full list is in [Settings reference](../reference/settings.md).
 |---|---|---|
 | `No packagers selected.` | You selected a button and no row is selected. | Select at least one row. |
 | `SiteCode is required. Open Settings.` | **Site code** is empty. | Enter the site code under Settings, ConfigMgr. |
-| `Could not connect to site <code>. <reason>` | The connection test after the list load failed. The reason is the same sentence as in the log line `ConfigMgr: Connection failed - <reason>`: `The ConfigMgr console and its PowerShell module are not available on this computer.`, `The site drive could not be opened. Check the site code and the SMS Provider in Settings.`, `The SMS Provider does not serve this site code. Check the site code and the SMS Provider in Settings.`, `The site refused or did not complete the query.` or `The site did not answer: the query timed out ...`. | Do as the reason says. |
+| `Could not connect to site <code>. <reason>` | The connection test after the list load failed. The reason is the same sentence as in the log line `ConfigMgr: Connection failed - <reason>`: `The Configuration Manager console and its PowerShell module are not available on this computer.`, `The site drive could not be opened. Check the site code and the SMS Provider in Settings.`, `The SMS Provider does not serve this site code. Check the site code and the SMS Provider in Settings.`, `The site refused or did not complete the query.` or `The site did not answer: the query timed out ...`. | Do as the reason says. |
 | `ERROR: Could not determine latest version for <application>` | The version source returned no version. The row shows **Error** and is not selected. | Check the version source of the definition. See [Definitions](definitions.md). |
-| `ERROR:CM_CMDLETS_NOT_AVAILABLE` | The ConfigMgr cmdlets were not available in Windows PowerShell. | Install the ConfigMgr console on this computer. |
+| `ERROR:CM_CMDLETS_NOT_AVAILABLE` | The ConfigMgr cmdlets were not available in Windows PowerShell. | Install the Configuration Manager console on this computer. |
 | `ERROR:SITE_DRIVE_FAILED` | The ConfigMgr site drive could not be opened. | Check **Site code** and **SMS Provider host** in Settings. |
 | `ERROR:QUERY_FAILED` | The ConfigMgr query for the application failed. | None stated in the code. |
 | `query timed out after 60s` | ConfigMgr did not answer in 60 seconds. | None stated in the code. |

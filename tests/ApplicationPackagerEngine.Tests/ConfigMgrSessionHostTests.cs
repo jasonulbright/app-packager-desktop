@@ -371,7 +371,7 @@ public sealed class ConfigMgrSessionHostTests
 
     [Theory]
     [InlineData("module", ConfigMgrFailure.ModuleNotFound,
-        "The ConfigurationManager PowerShell module was not found. Install the ConfigMgr console on this computer.")]
+        "The ConfigurationManager PowerShell module was not found. Install the Configuration Manager console on this computer.")]
     [InlineData("drive", ConfigMgrFailure.DriveNotConnected,
         "The CMSite drive for site ABC on cm01.lab.test could not connect. Check the site code and the SMS Provider in Settings, ConfigMgr.")]
     [InlineData("access", ConfigMgrFailure.AccessDenied,

@@ -84,8 +84,8 @@ internal static class TooltipScanner
         (new Regex(@"(?<!per[- ])\bmachines?\b(?! installs?\b)(?! context)(?! scope)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant), "device or endpoint"),
         (new Regex(@"\b(un)?tick(s|ed|ing)?\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant), "select"),
         (new Regex(@"\bpull(s|ed|ing)?\b(?!-distribution| distribution| DP)",RegexOptions.IgnoreCase | RegexOptions.CultureInvariant), "download, get, read"),
-        (new Regex(@"\b(?:ConfigMgr|Configuration Manager) Console\b"), "the ConfigMgr console (lowercase console)"),
-        (new Regex(@"\bConfiguration Manager console\b", RegexOptions.CultureInvariant), "the ConfigMgr console (LX-010: ConfigMgr in prose; the full name is for the first mention of a document, and a tip is no document)"),
+        (new Regex(@"\b(?:ConfigMgr|Configuration Manager) Console\b"), "Configuration Manager console (lowercase console)"),
+        (new Regex(@"\bConfigMgr\s+console\b", RegexOptions.CultureInvariant), "Configuration Manager console (LX-014: this is the Learn name of the console; ConfigMgr console is not one)"),
         (new Regex(@"!"), "no exclamation mark")
     ];
 
@@ -727,8 +727,8 @@ internal static class TooltipScanner
             // Only a sentence that opens with a third-person verb (Saves, Closes, Opens) can join a base verb to it by mistake. A sentence that opens with Select or another instruction, or with a noun, has its own grammar.
             var opener = Regex.Match(sentence, @"^[\p{L}][\p{L}\-]*").Value;
             if (!(opener.EndsWith('s') && opener.Any(char.IsLower) && !SsVerbs.Contains(opener) && !InputWords.Contains(opener))) continue;
-            // "then" followed by a base verb is a bare instruction ("Saves the list, then reload it"). Only a modal in front ("so that you can then reload it") excuses it.
-            foreach (Match later in Regex.Matches(sentence, @"(?<before>\b[A-Za-z]+)?\s*\bthen\s+(?<v>[a-z]+)\b"))
+            // "then" followed by a base verb is a bare instruction ("Saves the list, then reload it", "Saves the list, then quickly reload it"): up to two adverbs stand between. Only a modal in front ("so that you can then reload it") excuses it.
+            foreach (Match later in Regex.Matches(sentence, @"(?<before>\b[A-Za-z]+)?\s*\bthen\s+(?:(?:[a-z]+ly|also|again|now|first|always|never|not)\s+){0,2}(?<v>[a-z]+)\b"))
                 if (BaseVerbs.Contains(later.Groups["v"].Value) && !NounLikeBaseVerbs.Contains(later.Groups["v"].Value)
                     && !ModalsAfterMarker.Contains(later.Groups["before"].Value) && !InfinitiveMarkers.Contains(later.Groups["before"].Value))
                     yield return $"the tip joins a base verb to a third-person verb with \"then {later.Groups["v"].Value}\": write \"{later.Groups["v"].Value}s\": \"{Clip(tip)}\"";

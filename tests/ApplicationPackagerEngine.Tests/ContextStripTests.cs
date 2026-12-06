@@ -38,7 +38,7 @@ public sealed class ContextStripTests
     {
         var state = ContextStripState.From(Readiness(true, true, true, console: false, creds: false, server: false), ConfigMgrConnectionState.Connected, "MCM", "cm01");
         Assert.Equal(SystemState.NotConfigured, state.For("ConfigMgr").State);
-        Assert.Contains("ConfigMgr console", state.For("ConfigMgr").Reason);
+        Assert.Contains("Configuration Manager console", state.For("ConfigMgr").Reason);
         Assert.Equal(SystemState.NotConfigured, state.For("Intune").State);
         Assert.Contains("Intune credentials", state.For("Intune").Reason);
         Assert.Equal("WSUS not configured", state.For("WSUS").Text);

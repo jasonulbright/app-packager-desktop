@@ -28,7 +28,7 @@ public sealed record CompliancePageServices(
 public sealed partial class ComplianceShared(CompliancePageServices services) : ObservableObject
 {
     public const string LogArea = ComplianceWriter.LogArea;
-    public const string AccessHint = " The ConfigMgr console role needs Compliance Settings Manager rights.";
+    public const string AccessHint = " The Configuration Manager console role needs Compliance Settings Manager rights.";
     public const string PrepareFailed = "The current state could not be read. The log has the details.";
     public const string CollectionsFailed = "The device collections could not be read. The log has the details.";
     public const string NotConfirmed = "Nothing was changed.";

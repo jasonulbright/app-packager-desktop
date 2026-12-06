@@ -19,7 +19,7 @@ Do not use a fix on a production site without a backup of the site. Restore from
 | Item | Requirement |
 |---|---|
 | Settings | In Settings, under **Systems in Use**, select **ConfigMgr**. Set **Site code**. Set **SMS Provider host** unless this computer is the SMS Provider. |
-| Console | The ConfigMgr console must be installed on the computer. |
+| Console | The Configuration Manager console must be installed on the computer. |
 | ConfigMgr rights, scan | Read rights on the objects that the selected areas read. |
 | ConfigMgr rights, fix | The right to delete or change the object. |
 
@@ -162,7 +162,7 @@ The page saves its choices in `settings.json` under the key `SiteHygiene`. It wr
 | The scan could not read the site. The earlier result stays. The log has the details. | A read failed. | Check the site code and the provider in Settings. Review the application log. |
 | The site settings changed during the scan, so its result was discarded. Scan again. | You changed the site or the provider during a scan. | Select **Scan**. |
 | Select one or more findings first. | **Run fix** with no selection. | Select findings. |
-| The selected findings have no typed fix. They are for report only. | The page does not fix these findings. | Use the recommended action in the ConfigMgr console. |
+| The selected findings have no typed fix. They are for report only. | The page does not fix these findings. | Use the recommended action in the Configuration Manager console. |
 | The selected findings need different fixes: (names). | The selection mixes fix kinds. | Filter to one fix, select the findings, then select **Run fix**. |
 | The selected findings are suppressed. Select Unsuppress before a fix. | All selected findings are suppressed. | Select **Unsuppress**. |
 | The findings could not be checked again on the site. Nothing was changed. | The check before the plan failed. | Review the application log. Start the fix again. |

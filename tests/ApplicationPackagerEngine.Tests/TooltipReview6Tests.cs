@@ -107,6 +107,9 @@ public class TooltipReview6Tests
     [InlineData("Copies the name to the clipboard and close the window.")]
     [InlineData("Saves the list, then reload and sort it.")]
     [InlineData("Saves the list and then reload it.")]
+    [InlineData("Saves the list, then quickly reload it.")]
+    [InlineData("Saves the list, then also quickly reload it.")]
+    [InlineData("Saves the list and then always reload it.")]
     public void AnAndThatJoinsABaseVerbToAThirdPersonVerbIsRefusedAfterAnyNoun(string tip) =>
         Assert.Contains(TooltipScanner.WordFormProblems(tip), p => p.Contains("joins a base verb", StringComparison.Ordinal));
 
@@ -114,6 +117,7 @@ public class TooltipReview6Tests
     [InlineData("Opens the page to filter the list and sort it.")]
     [InlineData("Shows the list so you can validate and preview it.")]
     [InlineData("Saves the list so that you can then reload and sort it.")]
+    [InlineData("Saves the list so that you can then quickly reload and sort it.")]
     public void AnAndAfterAnInfinitiveOrAModalPasses(string tip) => Assert.Empty(TooltipScanner.WordFormProblems(tip));
 
     [Theory]
@@ -150,15 +154,15 @@ public class TooltipReview6Tests
     [InlineData("Needs the login of the site account.")]
     [InlineData("Uses the log-in of the site account.")]
     [InlineData("Shows the logon name of the account.")]
-    [InlineData("Needs the Configuration Manager console on this computer.")]
-    [InlineData("Needs the ConfigMgr Console on this computer.")]
+    [InlineData("Needs the ConfigMgr console on this computer.")]
+    [InlineData("Needs the Configuration Manager Console on this computer.")]
     [InlineData("Shows the ticks of the rows in the list.")]
     public void ABannedWordOfTheLexiconIsRefused(string tip) => Assert.NotEmpty(TooltipScanner.TextProblems(tip, "", checkLength: false));
 
     [Theory]
     [InlineData("Shows the settings per machine in the list.")]
     [InlineData("Opens the row of the list on a double-click.")]
-    [InlineData("Needs the ConfigMgr console on this computer.")]
+    [InlineData("Needs the Configuration Manager console on this computer.")]
     [InlineData("Needs a SQL login or a Windows login for the site database.")]
     [InlineData("Selects the box. Run Check ConfigMgr to look up each selected application.")]
     public void AWordOfTheLexiconThatIsAllowedPasses(string tip) => Assert.Empty(TooltipScanner.TextProblems(tip, "", checkLength: false));
@@ -176,7 +180,9 @@ public class TooltipReview6Tests
         new(@"\bchecked\s+(?:box|boxes|row|rows|pair|pairs|collection|collections|application|applications|group|groups|finding|findings)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant),
         new(@"\b(?:already|or)\s+checked\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant),
         new(@"(?:^|[.!?]\s+|\d\.\s+)Checks?\s+(?:the|each|every|all)\s+(?:rows?|boxes|box|pairs?|collections?|applications?|groups?|findings?)\b", RegexOptions.Multiline | RegexOptions.CultureInvariant),
-        new(@"\b[Cc]hecks?\s+every\s+(?:row|pair|collection|application|group|finding)\b", RegexOptions.CultureInvariant)
+        new(@"\b[Cc]hecks?\s+every\s+(?:row|pair|collection|application|group|finding)\b", RegexOptions.CultureInvariant),
+        new(@"\bchecks?\s+(?:or|and)\s+(?:clears?|selects?|unchecks?)\b|\b(?:selects?|clears?)\s+or\s+checks?\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant),
+        new(@"\bchecks?\s+(?:the|each|every|all|any|only(?:\s+the)?)\s+(?:[A-Za-z*-]+\s+){0,3}?(?:box|boxes|options|apps|rows?|pairs?|groups|findings)\b(?![^.]*\bagain\b)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)
     ];
 
     private static IEnumerable<string> DocFiles() =>
@@ -217,6 +223,14 @@ public class TooltipReview6Tests
     [InlineData("Check the rows to publish.")]
     [InlineData("1. Check the applications in the list.")]
     [InlineData("Ctrl+A checks every row that the grid shows.")]
+    [InlineData("Check the apps to leave out of later discoveries. Nothing changed.")]
+    [InlineData("Press Space to check or clear the selected row.")]
+    [InlineData("Space checks or clears the selected pair.")]
+    [InlineData("Select or check an application first.")]
+    [InlineData("Check the probe box on the Options tab.")]
+    [InlineData("4. Check the options: Use UTC instead of local time.")]
+    [InlineData("It checks every visible row, then clears the others.")]
+    [InlineData("To check only the rows that have an update, select Select updates.")]
     public void TheCheckBoxWordsCatchEveryFormOfTheWords(string text) => Assert.Contains(CheckBoxWords, rx => rx.IsMatch(text));
 
     [Theory]
@@ -226,31 +240,29 @@ public class TooltipReview6Tests
     [InlineData("One Click checks the applications that you track.")]
     [InlineData("The row is selected. Select the check box.")]
     [InlineData("Check latest looks up the version.")]
+    [InlineData("Checks the selected findings again on the site, then shows the plan.")]
+    [InlineData("The page checks the collection again when it writes.")]
     public void TheCheckBoxWordsLeaveAValidationAlone(string text) => Assert.DoesNotContain(CheckBoxWords, rx => rx.IsMatch(text));
 
     [Fact]
     public void TheProgramWritesTheConsoleWithOneSpelling()
     {
-        // The reason of a blocked destination, the tip of Check ConfigMgr and the Settings text all say "ConfigMgr console".
+        // LX-014: the Learn name is "Configuration Manager console", and the lexicon allows no other spelling in a text of the program. The reason of a blocked destination, the tip of
+        // Check ConfigMgr and the Settings text all use it.
         var reason = PublishActionState.DestinationGate("ConfigMgr", Readiness(true, true, true, consoleFound: false, "MCM", @"\\x\y", true, "w"));
-        Assert.Equal("The ConfigMgr console is required. It is not detected on this workstation.", reason);
+        Assert.Equal("The Configuration Manager console is required. It is not detected on this workstation.", reason);
         var state = PublishActionState.For(Readiness(true, false, false, consoleFound: false, "MCM", @"\\x\y", false, ""));
-        Assert.Contains("ConfigMgr console", state.CheckMecmToolTip);
-        // LX-010: ConfigMgr in prose, Configuration Manager for the first mention in a document. A text of the program is no document, so it says ConfigMgr console. This reads
-        // the strings of the C# files (also raw and multi-line ones), the XAML files and the scripts, as ProgramTexts does.
-        var full = new Regex(@"(?:Configuration\s+Manager|ConfigMgr)\s+Console\b|Configuration\s+Manager\s+console\b", RegexOptions.CultureInvariant);
-        var bad = ProgramTexts.All(Root(), scripts: true).SelectMany(piece => piece.Find(full)).Distinct().ToList();
-        Assert.True(bad.Count == 0, "A text of the program says Configuration Manager console or Console; write ConfigMgr console:" + Environment.NewLine + string.Join(Environment.NewLine, bad));
+        Assert.Contains("Configuration Manager console", state.CheckMecmToolTip);
+        // This reads the strings of the C# files (also raw and multi-line ones), the XAML files and the scripts, as ProgramTexts does.
+        var wrong = new Regex(@"ConfigMgr\s+console\b|(?:Configuration\s+Manager|ConfigMgr)\s+Console\b", RegexOptions.CultureInvariant);
+        var bad = ProgramTexts.All(Root(), scripts: true).SelectMany(piece => piece.Find(wrong)).Distinct().ToList();
+        Assert.True(bad.Count == 0, "A text of the program says ConfigMgr console or Console; write Configuration Manager console:" + Environment.NewLine + string.Join(Environment.NewLine, bad));
     }
 
-    [Fact]
-    public void TheFirstMentionOfTheConsoleInTheProseOfADocIsTheFullName()
+    /// <summary>The prose of a doc line: the line without code spans, quoted text and link targets. A table row, a fenced block and a heading marker give no prose.</summary>
+    internal static IEnumerable<(string File, int Line, string Prose)> ProseLines(string root, IEnumerable<string> files)
     {
-        // LX-010 and LX-014: a page names the product in full at the first mention; the Learn name is Configuration Manager console. A table row quotes a label or a message of the
-        // program, a code span and a quoted text are the words of the program, and a link target is no text, so none of them is a first mention.
-        var mention = new Regex(@"\b(?<n>ConfigMgr|Configuration Manager) console\b", RegexOptions.CultureInvariant);
-        var bad = new List<string>();
-        foreach (var file in DocFiles())
+        foreach (var file in files)
         {
             var fence = false;
             var lines = File.ReadAllLines(file);
@@ -258,13 +270,32 @@ public class TooltipReview6Tests
             {
                 if (lines[i].TrimStart().StartsWith("```", StringComparison.Ordinal)) { fence = !fence; continue; }
                 if (fence || lines[i].TrimStart().StartsWith('|')) continue;
-                var prose = Regex.Replace(lines[i], @"`[^`]*`|""[^""]*""|\]\([^)]*\)", m => new string(' ', m.Length));
-                if (mention.Match(prose) is not { Success: true } first) continue;
-                if (first.Groups["n"].Value == "ConfigMgr") bad.Add($"{Path.GetRelativePath(Root(), file)}:{i + 1}: {lines[i].Trim()[..Math.Min(100, lines[i].Trim().Length)]}");
-                break;
+                yield return (Path.GetRelativePath(root, file), i + 1, Regex.Replace(lines[i], @"`[^`]*`|""[^""]*""|\[[^\]]*\]\([^)]*\)", m => new string(' ', m.Length)));
             }
         }
-        Assert.True(bad.Count == 0, "The first mention of the console in the prose of a page must say Configuration Manager console:" + Environment.NewLine + string.Join(Environment.NewLine, bad));
+    }
+
+    [Fact]
+    public void ADocNamesTheConsoleInFullOnceAndTheConsoleAfterwards()
+    {
+        // LX-010 and LX-014: the first mention of the console in the prose of a page is "Configuration Manager console" (the Learn name); later mentions of that page say "the console".
+        // "ConfigMgr console" is no Learn name and is refused in every place of a doc (prose, table, quote and code span). A table row quotes a label or a message of the program, a code
+        // span and a quoted text are the words of the program, and a link (the title of a Learn page and its target) is no text of the page, so none of them is a first mention.
+        var full = new Regex(@"\bConfiguration Manager console\b", RegexOptions.CultureInvariant);
+        var wrong = new Regex(@"\bConfigMgr\s+console\b", RegexOptions.CultureInvariant);
+        var bad = new List<string>();
+        foreach (var file in DocFiles())
+        {
+            var text = File.ReadAllText(file);
+            foreach (Match m in wrong.Matches(text))
+                bad.Add($"{Path.GetRelativePath(Root(), file)}:{1 + text.AsSpan(0, m.Index).Count('\n')}: ConfigMgr console");
+        }
+        foreach (var group in ProseLines(Root(), DocFiles()).GroupBy(l => l.File))
+        {
+            var again = group.Where(l => full.IsMatch(l.Prose)).Skip(1).ToList();
+            bad.AddRange(again.Select(l => $"{l.File}:{l.Line}: the full name again; write the console"));
+        }
+        Assert.True(bad.Count == 0, "Write Configuration Manager console at the first mention in the prose of a page, and the console afterwards:" + Environment.NewLine + string.Join(Environment.NewLine, bad));
     }
 
     // ----------------------------------------------------------------------------------------------------------------- finding 1 to 4: the reasons of a blocked Review publish
@@ -274,7 +305,7 @@ public class TooltipReview6Tests
     {
         var line = PublishAllState.BlockedLine(Readiness(true, true, true, consoleFound: false, "", @"\\cm01\share", intuneSet: false, ""));
         Assert.NotNull(line);
-        Assert.StartsWith("Review publish is not ready. ConfigMgr: The ConfigMgr console is required.", line);
+        Assert.StartsWith("Review publish is not ready. ConfigMgr: The Configuration Manager console is required.", line);
         Assert.Contains("Intune: Publish requires Intune credentials.", line);
         Assert.Contains("WSUS: Publish requires a WSUS server.", line);
         Assert.DoesNotContain("Publish all", line);

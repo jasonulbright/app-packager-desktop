@@ -139,7 +139,7 @@ The result area under the tabs shows the summary of the last change set. `Rows` 
 | The deployment already targets this collection. | `Reassign` to the same collection. | Pick another collection. |
 | The result of the catalog deploy is not known: ConfigMgr could not be read after the builder. Check in ConfigMgr ... Undo is not available. | The read after the builder failed. | Check the objects in the console. |
 | The configuration items and baselines could not be read. The log has the details. | The `Live CI/CB` read failed. | Review the log. Select `Refresh`. |
-| The ConfigMgr console role needs Compliance Settings Manager rights. | The provider denied access. | Add the rights to the role. |
+| The Configuration Manager console role needs Compliance Settings Manager rights. | The provider denied access. | Add the rights to the role. |
 
 See also [error messages](../reference/error-messages.md).
 

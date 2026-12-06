@@ -1,13 +1,16 @@
 using System.Text;
+using System.Text.Json;
 using System.Text.RegularExpressions;
+using System.Xml;
+using System.Xml.Linq;
 
 namespace ApplicationPackagerEngine.Tests;
 
 /// <summary>
 /// Q-222, delta review 7 (N9, N10). The texts that a user can read in the program, read from the source files as text: every string literal of a C# file
 /// (regular, verbatim, interpolated and raw, on one line or on many lines; comments skipped), every attribute value and text node of a XAML file (comments
-/// and the names of elements skipped), and every line of a script that is no comment. A test that scans these pieces cannot be passed by a text that spans
-/// lines or that is written as a raw string.
+/// and the names of elements skipped), every text of a script (comments of all forms skipped), the text fields of a definition or of any other JSON file of
+/// the program, and the CMPivot queries. A test that scans these pieces cannot be passed by a text that spans lines or that is written as a raw string.
 /// </summary>
 internal static class ProgramTexts
 {
@@ -35,10 +38,13 @@ internal static class ProgramTexts
                         && !f.Contains(separator + "obj" + separator, StringComparison.Ordinal) && !f.Contains(separator + "bin" + separator, StringComparison.Ordinal));
     }
 
-    /// <summary>Every text of the C# files, the XAML files and (when <paramref name="scripts"/> is true) the scripts of the program.</summary>
+    /// <summary>
+    /// Every text of the C# files, the XAML files, the JSON files (definitions, catalog entries and templates) and the CMPivot queries, and (when
+    /// <paramref name="scripts"/> is true) the scripts of the program.
+    /// </summary>
     internal static IEnumerable<Piece> All(string root, bool scripts)
     {
-        foreach (var file in SourceFiles(root, ".cs", ".xaml", scripts ? ".ps1" : ".cs"))
+        foreach (var file in SourceFiles(root, ".cs", ".xaml", ".json", ".cmpivot", scripts ? ".ps1" : ".cs"))
         {
             var relative = System.IO.Path.GetRelativePath(root, file);
             var source = File.ReadAllText(file);
@@ -46,6 +52,10 @@ internal static class ProgramTexts
                 foreach (var piece in InCSharp(relative, source)) yield return piece;
             else if (file.EndsWith(".xaml", StringComparison.Ordinal))
                 foreach (var piece in InXaml(relative, source)) yield return piece;
+            else if (file.EndsWith(".json", StringComparison.Ordinal))
+                foreach (var piece in InJson(relative, source)) yield return piece;
+            else if (file.EndsWith(".cmpivot", StringComparison.Ordinal))
+                yield return new Piece(relative, 1, source);
             else
                 yield return InScript(relative, source);
         }
@@ -126,9 +136,9 @@ internal static class ProgramTexts
         var quotes = 0;
         while (quoteAt + quotes < src.Length && src[quoteAt + quotes] == '"') quotes++;
         var text = new StringBuilder();
-        if (quotes >= 3)
+        if (quotes >= 3 && !verbatim)
         {
-            // A raw string: it ends at the first run of the same number of quotes. Holes are part of the text.
+            // A raw string (a verbatim string has no raw form: @""" starts a verbatim string whose first character is a quote): it ends at the first run of the same number of quotes. Holes are part of the text.
             var closing = new string('"', quotes);
             var end = src.IndexOf(closing, quoteAt + quotes, StringComparison.Ordinal);
             if (end < 0) end = src.Length;
@@ -136,7 +146,7 @@ internal static class ProgramTexts
             i = Math.Min(src.Length, end + quotes);
             return;
         }
-        if (quotes == 2)
+        if (quotes == 2 && !verbatim)
         {
             // An empty string: "".
             i = quoteAt + 2;
@@ -173,39 +183,134 @@ internal static class ProgramTexts
             k++;
         }
         _ = dollars;
-        found.Add((start, text.ToString()));
+        if (text.Length > 0) found.Add((start, text.ToString()));
         i = Math.Min(src.Length, k + 1);
     }
 
     // ----------------------------------------------------------------------------------------------------------------- XAML and scripts
 
-    private static readonly Regex XamlComment = new(@"<!--.*?-->", RegexOptions.Singleline | RegexOptions.CultureInvariant);
-    private static readonly Regex XamlAttribute = new(@"(?<name>[\w:.]+)\s*=\s*(?:""(?<v>[^""]*)""|'(?<v>[^']*)')", RegexOptions.CultureInvariant);
-    private static readonly Regex XamlTextNode = new(@">(?<t>[^<>{][^<>]*)<", RegexOptions.CultureInvariant);
-
     /// <summary>The names that are no text: x:Name, Name, TargetName and the key of a resource.</summary>
     private static readonly HashSet<string> NameAttributes = new(StringComparer.Ordinal) { "x:Name", "Name", "TargetName", "x:Key", "Property", "Binding", "Source", "Path" };
 
+    /// <summary>
+    /// The attribute values and the text nodes of a XAML file, read as XML: a ">" inside an attribute value is no start of a text node, and a comment is no text.
+    /// </summary>
     internal static IEnumerable<Piece> InXaml(string path, string source)
     {
-        // A comment is replaced by spaces and its line breaks, so that the line numbers stay.
-        var clean = XamlComment.Replace(source, m => Regex.Replace(m.Value, @"[^\r\n]", " "));
+        var document = XDocument.Parse(source, LoadOptions.SetLineInfo | LoadOptions.PreserveWhitespace);
         var pieces = new List<Piece>();
-        foreach (Match match in XamlAttribute.Matches(clean))
+        foreach (var element in document.Descendants())
         {
-            if (NameAttributes.Contains(match.Groups["name"].Value)) continue;
-            var value = match.Groups["v"];
-            pieces.Add(new Piece(path, 1 + clean.AsSpan(0, value.Index).Count('\n'), value.Value));
-        }
-        foreach (Match match in XamlTextNode.Matches(clean))
-        {
-            var text = match.Groups["t"];
-            if (text.Value.Trim().Length > 0) pieces.Add(new Piece(path, 1 + clean.AsSpan(0, text.Index).Count('\n'), text.Value));
+            foreach (var attribute in element.Attributes())
+            {
+                if (attribute.IsNamespaceDeclaration) continue;
+                var name = attribute.Name.Namespace == XNamespace.None ? attribute.Name.LocalName
+                    : attribute.Name.Namespace == XNamespace.Xml ? "xml:" + attribute.Name.LocalName
+                    : (element.GetPrefixOfNamespace(attribute.Name.Namespace) ?? "") + ":" + attribute.Name.LocalName;
+                if (NameAttributes.Contains(name)) continue;
+                pieces.Add(new Piece(path, ((IXmlLineInfo)attribute).LineNumber, attribute.Value));
+            }
+            foreach (var node in element.Nodes().OfType<XText>())
+            {
+                var text = node.Value;
+                if (text.Trim().Length > 0 && !text.TrimStart().StartsWith('{')) pieces.Add(new Piece(path, ((IXmlLineInfo)node).LineNumber, text));
+            }
         }
         return pieces;
     }
 
-    /// <summary>A script as one text: the comment lines are blank, so that the line numbers stay.</summary>
-    internal static Piece InScript(string path, string source) =>
-        new(path, 1, string.Join("\n", source.Split('\n').Select(l => l.TrimStart().StartsWith('#') ? "" : l)));
+    /// <summary>The keys of a JSON file that hold a text of the program: the labels, tips, notes, names, vendors and applications that a page, the editor or a dialog shows.</summary>
+    private static readonly HashSet<string> JsonTextKeys = new(StringComparer.Ordinal)
+    {
+        "Label", "Tooltip", "Description", "StageNotes", "DisplayName", "Note", "Notes", "Name", "HelpText", "Placeholder", "Category", "Message", "Prompt", "Title",
+        "Application", "Vendor"
+    };
+
+    /// <summary>The text fields of a JSON file: the string values of the keys in <see cref="JsonTextKeys"/>, at any depth.</summary>
+    internal static IEnumerable<Piece> InJson(string path, string source)
+    {
+        using var document = JsonDocument.Parse(source, new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
+        var pieces = new List<Piece>();
+        void Walk(JsonElement element, string? key)
+        {
+            switch (element.ValueKind)
+            {
+                case JsonValueKind.Object:
+                    foreach (var property in element.EnumerateObject()) Walk(property.Value, property.Name);
+                    break;
+                case JsonValueKind.Array:
+                    foreach (var item in element.EnumerateArray()) Walk(item, key);
+                    break;
+                case JsonValueKind.String when key is not null && JsonTextKeys.Contains(key):
+                    var value = element.GetString() ?? "";
+                    var at = source.IndexOf(value.Length > 24 ? value[..24] : value, StringComparison.Ordinal);
+                    pieces.Add(new Piece(path, at < 0 ? 1 : 1 + source.AsSpan(0, at).Count('\n'), value));
+                    break;
+            }
+        }
+        Walk(document.RootElement, null);
+        return pieces;
+    }
+
+    /// <summary>
+    /// A script as one text. A block comment (&lt;# ... #&gt;) and a comment after an unquoted # are blank; a # inside a quoted string or a here-string is text.
+    /// The line breaks stay, so that the line numbers stay.
+    /// </summary>
+    internal static Piece InScript(string path, string source)
+    {
+        var text = new StringBuilder(source.Length);
+        var quote = '\0';
+        var block = false;
+        string? here = null;
+        var i = 0;
+        while (i < source.Length)
+        {
+            var c = source[i];
+            var next = i + 1 < source.Length ? source[i + 1] : '\0';
+            if (block)
+            {
+                if (c == '#' && next == '>') { block = false; i += 2; continue; }
+                if (c is '\r' or '\n') text.Append(c);
+                i++;
+                continue;
+            }
+            if (here is not null)
+            {
+                text.Append(c);
+                i++;
+                // The closing quote and @ of a here-string stand at the start of a line.
+                if (c == '\n' && string.CompareOrdinal(source, i, here, 0, 2) == 0) { text.Append(here); i += 2; here = null; }
+                continue;
+            }
+            if (quote != '\0')
+            {
+                if (c == '`' && quote == '"' && next != '\0') { text.Append(c).Append(next); i += 2; continue; }
+                if (c == quote) quote = '\0';
+                text.Append(c);
+                i++;
+                continue;
+            }
+            if (c == '<' && next == '#') { block = true; i += 2; continue; }
+            if (c == '#' && (i == 0 || char.IsWhiteSpace(source[i - 1]) || ";({|,".Contains(source[i - 1])))
+            {
+                while (i < source.Length && source[i] != '\n' && source[i] != '\r') i++;
+                continue;
+            }
+            if (c == '@' && next is '"' or '\'')
+            {
+                var lineEnd = source.IndexOfAny(['\r', '\n'], i);
+                if (string.IsNullOrWhiteSpace(source.Substring(i + 2, (lineEnd < 0 ? source.Length : lineEnd) - i - 2)))
+                {
+                    here = next == '"' ? "\"@" : "'@";
+                    text.Append(c).Append(next);
+                    i += 2;
+                    continue;
+                }
+            }
+            if (c is '"' or '\'') quote = c;
+            text.Append(c);
+            i++;
+        }
+        return new Piece(path, 1, text.ToString());
+    }
 }

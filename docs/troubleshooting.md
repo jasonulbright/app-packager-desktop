@@ -28,7 +28,7 @@ A disabled **Review publish** button shows a tooltip. It starts with `Needs setu
 | Message | Cause | Fix |
 |---|---|---|
 | ConfigMgr is not in use. Select it under Systems in Use in Settings. (The tooltip of a disabled button begins with "Needs setup before it ...", for example "Needs setup before it checks ConfigMgr.") | The system is cleared under **Systems in Use**. The same text applies to Intune and WSUS with the system name. | Select the system under **Systems in Use** in **Settings**. Select **Save settings**. |
-| The ConfigMgr console is not on this computer. | The application did not find the Configuration Manager console. | Install the console. **Settings**, **Tools** shows if the application finds it. |
+| The Configuration Manager console is not on this computer. | The application did not find the Configuration Manager console. | Install the console. **Settings**, **Tools** shows if the application finds it. |
 | Set the site code in Settings, ConfigMgr. | **Site code** is empty. | Enter the site code on the **ConfigMgr** page of Settings. |
 | Needs setup before it publishes. No system is in use: turn on ConfigMgr, Intune or WSUS in Settings, Systems in Use. | No system is selected. | Select a system under **Systems in Use**. Select **Save settings**. |
 | Set the WSUS server in Settings, WSUS. | WSUS is in use, and **WSUS server** is empty. | Enter the server name on the **WSUS** page of Settings. |
@@ -39,7 +39,7 @@ A disabled **Review publish** button shows a tooltip. It starts with `Needs setu
 |---|---|---|
 | Publish requires Intune credentials. Open Settings, Intune, to configure Tenant ID, Client ID, and Client Secret. | An Intune publish started without credentials. | Enter the credentials in **Settings**. |
 | Publish requires a WSUS server. Open Settings, WSUS, to configure it. | A WSUS publish started without a server name. | Enter the server in **Settings**. |
-| The ConfigMgr console is required. It is not detected on this workstation. | The environment variable `SMS_ADMIN_UI_PATH` is missing, or the module file is missing. | Install the ConfigMgr console on this computer. |
+| The Configuration Manager console is required. It is not detected on this workstation. | The environment variable `SMS_ADMIN_UI_PATH` is missing, or the module file is missing. | Install the Configuration Manager console on this computer. |
 | SiteCode is required. Open Settings to configure. | The site code is empty. | Enter the site code. |
 | Content share root (UNC) is required. Open Settings to configure. | The share root is empty. | Enter the UNC path under **Content share root (UNC)**. |
 | SiteCode is required. Open Settings. | **Check ConfigMgr** ran with an empty site code. | Enter the site code. |
@@ -59,7 +59,7 @@ A disabled **Review publish** button shows a tooltip. It starts with `Needs setu
 | Message | Cause | Fix |
 |---|---|---|
 | Could not connect to site `<code>`. followed by the reason | The connection test failed when the list loaded. The notice and the log line "ConfigMgr: Connection failed" show the same reason. | Do as the reason says. Check **Site code** and **SMS Provider host**. Check that the console is on this computer. |
-| The ConfigurationManager PowerShell module was not found. Install the ConfigMgr console on this computer. | The module file is missing. | Install the console. |
+| The ConfigurationManager PowerShell module was not found. Install the Configuration Manager console on this computer. | The module file is missing. | Install the console. |
 | The SMS Provider `<p>` denied access. The account needs a ConfigMgr security role for site `<code>`. | The provider refused the account. | Give the account a ConfigMgr security role for the site. |
 | The CMSite drive for site `<code>` on `<provider>` could not connect. Check the site code and the SMS Provider in Settings, ConfigMgr. | The CMSite drive did not connect. | Check **Site code** and **SMS Provider host**. |
 

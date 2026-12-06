@@ -143,7 +143,7 @@ public sealed class WindowGridRowsMoreTests
     {
         WithApplication(theme, () =>
         {
-            var picker = new CollectionPickerViewModel("Apply template All workstations", "Check the collections.", "Show plan", Collections(8), _ => Task.FromResult(true));
+            var picker = new CollectionPickerViewModel("Apply template All workstations", "Select the collections.", "Show plan", Collections(8), _ => Task.FromResult(true));
             var window = new CollectionPickerWindow(picker);
             Open(window);
             try
@@ -184,7 +184,7 @@ public sealed class WindowGridRowsMoreTests
     {
         WithApplication(theme, () =>
         {
-            var picker = new RingCollectionPickerViewModel("Check the collections", Collections(8), null, multiSelect: true);
+            var picker = new RingCollectionPickerViewModel("Select the collections", Collections(8), null, multiSelect: true);
             var window = new RingCollectionPickerWindow(picker);
             Open(window);
             try

@@ -80,7 +80,7 @@
 
         <Border Grid.Row="3" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" Padding="16,8" KeyboardNavigation.TabNavigation="Local" KeyboardNavigation.TabIndex="3">
             <DockPanel>
-                <TextBlock DockPanel.Dock="Left" Text="Space checks or clears the selected object." VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="320"
+                <TextBlock DockPanel.Dock="Left" Text="Space selects or clears the selected object." VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="320"
                            Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                 <WrapPanel HorizontalAlignment="Right">
                     <ui:Button ToolTip="Builds the plan for the selected findings. Nothing changes until you confirm the plan." Content="Continue to the plan" MinWidth="150" Margin="0,0,8,0" Appearance="Primary" Command="{Binding ContinueCommand}"

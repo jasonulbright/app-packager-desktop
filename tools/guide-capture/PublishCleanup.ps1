@@ -4,7 +4,7 @@
     Each part removes only what the log of the run proves that the run created, and says what it leaves.
 
 .DESCRIPTION
-    Dot-source it after ApdUiDriver.ps1. It runs on the lab client, with the ConfigMgr console. The captures publish only applications of the ZZAPD guide
+    Dot-source it after ApdUiDriver.ps1. It runs on the lab client, with the Configuration Manager console. The captures publish only applications of the ZZAPD guide
     definitions (folder definitions).
       - An application is removed when the log holds its ModelName directly before 'Application created successfully', the ModelName was not on the site
         before the run, the title starts with ZZAPD and the log names that title in a 'Packaged:' line. A ModelName stays the same through every revision.
@@ -18,7 +18,7 @@ $script:GuideSiteCode = 'MCM'
 function Connect-GuideSite([string]$SiteCode = 'MCM', [string]$Server = 'cm01.contoso.com') {
     $script:GuideSiteCode = $SiteCode
     $ui = $env:SMS_ADMIN_UI_PATH
-    if (-not $ui) { throw 'The ConfigMgr console is not installed on this computer.' }
+    if (-not $ui) { throw 'The Configuration Manager console is not installed on this computer.' }
     $module = @((Join-Path $ui 'ConfigurationManager.psd1'), (Join-Path (Split-Path $ui -Parent) 'ConfigurationManager.psd1')) | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
     if (-not $module) { throw "No ConfigurationManager.psd1 beside $ui." }
     Import-Module $module -ErrorAction SilentlyContinue -Global

@@ -123,7 +123,7 @@ This section shows the state of three tools. It stores no setting.
 
 | UI label | What it shows |
 |---|---|
-| `ConfigMgr console` | Found, or the text "Not found. Install the ConfigMgr console; ConfigMgr packaging runs its PowerShell module." |
+| `Configuration Manager console` | Found, or the text "Not found. Install the Configuration Manager console; ConfigMgr packaging runs its PowerShell module." |
 | `7-Zip command line` | Found, or the text "Not found. Install 7-Zip; installer analysis and archive extraction need 7z.exe." |
 | `Win32 Content Prep Tool` and `Download` | Found, or the text "Not downloaded yet. Fetched on first Intune build, or download it now." `Download` fetches the tool. See [Network calls](network.md). |
 
@@ -343,7 +343,7 @@ A page saves its tab and filter choices under its own key in `settings.json`. Yo
 | `APP_PACKAGER_WORKBENCH_ROOT` | Sets the Workbench data root. |
 | `NVD_API_KEY` | The NVD key, used when no key is saved. |
 | `APP_PACKAGER_GITHUB_TOKEN`, `GITHUB_TOKEN`, `GH_TOKEN` | A GitHub token for version checks that read `api.github.com`. The app uses the token saved in Settings first, then these variables in this order, then `gh auth token`. |
-| `SMS_ADMIN_UI_PATH` | Set by the ConfigMgr console. The app uses it to find the console. |
+| `SMS_ADMIN_UI_PATH` | Set by the Configuration Manager console. The app uses it to find the console. |
 | `SUITE_CM_SITECODE`, `SUITE_CM_PROVIDER` | Fill the site code (when never saved) and an empty provider, in memory only. |
 | `APP_PACKAGER_DT_CONTENT_FALLBACK`, `APP_PACKAGER_DT_SLOW_NETWORK_MODE` | Pass the two content options to PS1 packagers. |
 | `APP_PACKAGER_CM_PROVIDER` | The app sets it for the Stage and publish runs of a PS1 packager to the `SMS Provider host` of Settings. When the setting is empty, the app does not set it, and an inherited value stays. |

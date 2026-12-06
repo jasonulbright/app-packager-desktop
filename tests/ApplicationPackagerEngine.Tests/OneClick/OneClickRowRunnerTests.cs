@@ -365,13 +365,13 @@ public sealed class OneClickRowRunnerTests : IDisposable
     public async Task ADestinationThePlanMarkedNotReadyIsSkippedWithThePlansReason()
     {
         var execution = new FakeExecution(Path.Combine(_root, "workbench"));
-        var item = Item(true, true, false, new Dictionary<string, string> { ["ConfigMgr"] = "ConfigMgr console not detected" });
+        var item = Item(true, true, false, new Dictionary<string, string> { ["ConfigMgr"] = "Configuration Manager console not detected" });
 
         await Runner(execution).RunAsync(item, Publish, CancellationToken.None);
 
         Assert.Equal(["Stage", "WSUS"], execution.Calls.Select(c => c.Step));
-        Assert.Equal("skipped: ConfigMgr console not detected", item.ResultConfigMgr);
-        Assert.Contains("ConfigMgr: ConfigMgr console not detected", item.Reason);
+        Assert.Equal("skipped: Configuration Manager console not detected", item.ResultConfigMgr);
+        Assert.Contains("ConfigMgr: Configuration Manager console not detected", item.Reason);
         Assert.DoesNotContain("ConfigMgr", Stored().Published.Keys);
     }
 
@@ -714,7 +714,7 @@ public sealed class OneClickRowRunnerTests : IDisposable
             DefaultDestinations = new DestinationSet(true, true, false),
             Readiness = new Dictionary<string, OneClickReadiness>
             {
-                ["ConfigMgr"] = new(false, "ConfigMgr console not detected"),
+                ["ConfigMgr"] = new(false, "Configuration Manager console not detected"),
                 ["WSUS"] = OneClickReadiness.Yes
             }
         };
@@ -722,7 +722,7 @@ public sealed class OneClickRowRunnerTests : IDisposable
         var row = Assert.Single(OneClickPlanner.Plan([new OneClickApp("widget", "Widget", "Contoso")], settings,
             new Dictionary<string, OneClickHistoryEntry>(), OneClickActionNames.StageAndPackage, false, DateTime.Now));
 
-        Assert.Equal("ConfigMgr console not detected", row.NotReady["ConfigMgr"]);
+        Assert.Equal("Configuration Manager console not detected", row.NotReady["ConfigMgr"]);
         Assert.Equal(["WSUS"], row.PublishTo);
     }
 }

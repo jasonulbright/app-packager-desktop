@@ -32,7 +32,7 @@ public sealed record DeploymentPageServices(
 public sealed partial class DeploymentShared(DeploymentPageServices services) : ObservableObject
 {
     public const string LogArea = DeploymentWriter.LogArea;
-    public const string AccessHint = " The ConfigMgr console role needs deployment rights for the object type and distribute content rights.";
+    public const string AccessHint = " The Configuration Manager console role needs deployment rights for the object type and distribute content rights.";
     public const string PrepareFailed = "The current state could not be read. The log has the details.";
     public const string NotConfirmed = "Nothing was changed.";
     public const string NothingToUndo = "There is no change to undo.";

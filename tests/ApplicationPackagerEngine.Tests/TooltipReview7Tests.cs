@@ -152,13 +152,13 @@ public class TooltipReview7Tests
     [Fact]
     public void EveryScriptOfTheProgramNamesTheConsoleLikeTheTextsOfTheProgram()
     {
-        // The catalog scripts throw their text to the user. Each throw about the console says ConfigMgr console, like every text of the program (LX-010).
+        // The catalog scripts throw their text to the user. Each throw about the console says Configuration Manager console, like every text of the program (LX-014).
         var scripts = ProgramTexts.SourceFiles(Root(), ".ps1").ToList();
         Assert.True(scripts.Count >= 16);
         var consoleThrows = scripts.Where(f => File.ReadAllText(f).Contains("console installed", StringComparison.Ordinal)).ToList();
         Assert.True(consoleThrows.Count >= 16, "The catalog scripts that need the console: " + consoleThrows.Count);
-        Assert.All(consoleThrows, f => Assert.Contains("Run this from a computer with the ConfigMgr console installed.", File.ReadAllText(f)));
-        Assert.DoesNotContain(scripts, f => File.ReadAllText(f).Contains("Configuration Manager console", StringComparison.Ordinal));
+        Assert.All(consoleThrows, f => Assert.Contains("Run this from a computer with the Configuration Manager console installed.", File.ReadAllText(f)));
+        Assert.DoesNotContain(scripts, f => File.ReadAllText(f).Contains("ConfigMgr console", StringComparison.Ordinal));
     }
 
     // ----------------------------------------------------------------------------------------------------------------- N6, N7
@@ -233,7 +233,7 @@ public class TooltipReview7Tests
         Assert.Equal(5, int.Parse(pieces[1].Find(tick).Single().Split(':')[1]));
         // A name in code is no text: .Ticks and Unchecked= are not read.
         Assert.Empty(Strings("var t = x.Ticks; var u = unchecked(1);"));
-        var xaml = ProgramTexts.InXaml("a.xaml", "<Path x:Name=\"Tick\" Unchecked=\"Box_Unchecked\" ToolTip=\"Shows the tick.\"><!-- Tick --></Path>").ToList();
+        var xaml = ProgramTexts.InXaml("a.xaml", "<Path xmlns:x=\"http://schemas.microsoft.com/winfx/2006/xaml\" x:Name=\"Tick\" Unchecked=\"Box_Unchecked\" ToolTip=\"Shows the tick.\"><!-- Tick --></Path>").ToList();
         Assert.Equal(["Box_Unchecked", "Shows the tick."], xaml.Select(p => p.Text).ToList());
         Assert.Single(xaml.SelectMany(p => p.Find(tick)));
     }
@@ -264,7 +264,7 @@ public sealed class TooltipReview7WindowTests
         {
             System.Windows.Application.Current.Resources["BooleanToVisibilityConverter"] = new BooleanToVisibilityConverter();
             var viewModel = NewViewModel();
-            var reason = "Review publish is not ready. ConfigMgr: The ConfigMgr console is required. It is not detected on this workstation. Intune: Publish requires Intune credentials.";
+            var reason = "Review publish is not ready. ConfigMgr: The Configuration Manager console is required. It is not detected on this workstation. Intune: Publish requires Intune credentials.";
             viewModel.PublishBlockedText = reason;
             var page = new PackagesPage(viewModel);
             var window = new Window { Width = 1500, Height = 800, WindowStyle = WindowStyle.None, Content = page };
@@ -301,18 +301,14 @@ public sealed class TooltipReview7WindowTests
         WithApplication(theme, () =>
         {
             var viewModel = new WorkbenchWindowViewModel(null!, null!, null!, null!) { SiteLine = "Site MCM" };
-            var window = (WorkbenchWindow)RuntimeHelpers.GetUninitializedObject(typeof(WorkbenchWindow));
-            typeof(WorkbenchWindow).BaseType!.GetConstructor(Type.EmptyTypes)!.Invoke(window, null);
-            window.InitializeComponent();
-            var content = (FrameworkElement)window.Content;
-            window.Content = null;
-            content.DataContext = viewModel;
-            var host = new Window
-            {
-                Width = width, Height = height, WindowStyle = WindowStyle.None, Content = content,
-                Background = (System.Windows.Media.Brush)System.Windows.Application.Current.FindResource("ApplicationBackgroundBrush")
-            };
-            host.Resources = window.Resources;
+            // The real constructor runs: DataContext, InitializeComponent, the frame of the dialogs and the handlers. When the window is rendered it starts the load of the applications,
+            // and that reads the settings of the user. The test has no settings service (as WorkbenchPublishAllTests has none), so the load stops at its first line and changes nothing;
+            // the dispatcher of the window gets that exception, and the test takes it.
+            var window = new WorkbenchWindow(viewModel) { Width = width, Height = height };
+            Exception? loadStopped = null;
+            window.Dispatcher.UnhandledException += (_, e) => { loadStopped = e.Exception; e.Handled = true; };
+            var host = window;
+            Assert.Same(viewModel, window.DataContext);
             Show(host);
             try
             {
@@ -350,6 +346,7 @@ public sealed class TooltipReview7WindowTests
                 Assert.False(line.IsVisible);
             }
             finally { host.Close(); }
+            Assert.True(loadStopped is null or NullReferenceException, "The load of the applications failed in another way: " + loadStopped);
         });
     }
 
