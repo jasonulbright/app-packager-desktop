@@ -70,6 +70,59 @@ public sealed class SettingsServiceSiteTests : IDisposable
         Assert.Equal("Example Corp", loaded.CompanyName);
     }
 
+    /// <summary>A site that the app saved itself, then the earlier single-site settings with the flag on. Returns the site file after the start.</summary>
+    private JsonObject StartOnSavedSite(string sqlServer, string? earlierSqlServer, bool withOtherOneClickValues)
+    {
+        using var scope = SiteContext.Scope(null);
+        var service = new SettingsService();
+        var s = service.Load();
+        s.SiteCode = "AB1";
+        s.ProviderMachine = "cm.ab1.example.com";
+        s.DiscoverySqlServer = sqlServer;
+        s.OneClick.DefaultDestinations = new DestinationSet { ConfigMgr = true };
+        service.SaveOperatorEdit(s);
+        var siteFile = SiteFile("AB1");
+        var site = (JsonObject)JsonNode.Parse(File.ReadAllText(siteFile))!;
+        Assert.Equal("cm.ab1.example.com", (string?)site["ProviderMachine"]);
+        if (withOtherOneClickValues)
+        {
+            site["OneClick"]!["Action"] = "Report";
+            site["OneClick"]!["DefaultCadenceDays"] = 7;
+            File.WriteAllText(siteFile, site.ToJsonString());
+        }
+        // The earlier single-site settings held the flag on.
+        var global = (JsonObject)JsonNode.Parse(File.ReadAllText(SettingsService.SettingsPath))!;
+        global["SiteCodeSaved"] = true;
+        global["ContentDistribution"] = JsonNode.Parse("""{ "AutoDistribute": true, "DpGroupName": "AB1 DPs" }""");
+        if (earlierSqlServer is not null) global["DiscoverySqlServer"] = earlierSqlServer;
+        File.WriteAllText(SettingsService.SettingsPath, global.ToJsonString());
+        // The copy of the earlier data has not run for this site: no stamp and no journal.
+        foreach (var name in new[] { SiteDataMigration.StampFileName, SiteDataMigration.MarkerFileName })
+            File.Delete(Path.Combine(SiteDataPaths.GetSiteFolder("AB1"), name));
+
+        SiteStartup.Initialize(AppDataPaths.Root, Path.Combine(_root, "legacy"), null, _ => null);
+
+        return (JsonObject)JsonNode.Parse(File.ReadAllText(siteFile))!;
+    }
+
+    [Fact]
+    public void ASiteFileThatTheAppSavedItselfTakesTheFlagsOfTheEarlierData()
+    {
+        var merged = StartOnSavedSite("sql.ab1.example.com", "sql.ab1.example.com", withOtherOneClickValues: true);
+
+        Assert.True((bool)merged["ContentDistribution"]!["AutoDistribute"]!);
+        Assert.Equal("AB1 DPs", (string?)merged["ContentDistribution"]!["DpGroupName"]);
+    }
+
+    [Fact]
+    public void ASqlServerThatTheUserTypedMakesAnOffFlagAChoiceThatStays()
+    {
+        var merged = StartOnSavedSite("sql.typed.example.com", earlierSqlServer: "sql.old.example.com", withOtherOneClickValues: false);
+
+        Assert.False((bool)merged["ContentDistribution"]!["AutoDistribute"]!);
+        Assert.Equal("sql.typed.example.com", (string?)merged["DiscoverySqlServer"]);
+    }
+
     [Fact]
     public void SecretsAndTokensAreWrittenToTheGlobalFileOnly()
     {

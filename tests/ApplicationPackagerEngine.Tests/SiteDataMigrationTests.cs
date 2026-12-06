@@ -436,16 +436,25 @@ public sealed class SiteDataMigrationTests : IDisposable
     }
 
     [Fact]
-    public void A_settings_key_with_another_value_is_a_conflict_and_the_file_is_not_written()
+    public void A_settings_key_with_another_value_is_a_conflict_that_keeps_it_and_the_other_keys_are_added()
     {
         SeedLegacyProfile();
         var dest = Path.Combine(DataRoot, @"sites\AB1\settings.json");
         Write(DataRoot, @"sites\AB1\settings.json", "{\"FileShareRoot\":\"other.example.com-share\"}");
-        var existing = Sha(dest);
         var report = SiteDataMigration.Run(Options());
-        Assert.Equal(existing, Sha(dest));
         var conflict = Assert.Single(report.Items, i => i.Status == SiteMigrationStatus.Conflict);
         Assert.Contains("FileShareRoot", conflict.Detail);
+        using (var merged = JsonDocument.Parse(File.ReadAllText(dest)))
+        {
+            Assert.Equal("other.example.com-share", merged.RootElement.GetProperty("FileShareRoot").GetString());
+            Assert.Equal("sql01.example.com", merged.RootElement.GetProperty("DiscoverySqlServer").GetString());
+        }
+        Assert.NotNull(report.BackupFolder);
+        Assert.Equal("{\"FileShareRoot\":\"other.example.com-share\"}", File.ReadAllText(Path.Combine(report.BackupFolder!, "settings.json")));
+        var after = Sha(dest);
+        var again = SiteDataMigration.Run(Options());
+        Assert.DoesNotContain(again.Items, i => i.Status is SiteMigrationStatus.Conflict or SiteMigrationStatus.Copied);
+        Assert.Equal(after, Sha(dest));
     }
 
     [Fact]
