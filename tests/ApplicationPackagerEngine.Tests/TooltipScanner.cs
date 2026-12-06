@@ -377,7 +377,9 @@ internal static class TooltipScanner
                 var literal = m.Groups["s"].Value;
                 var line = text.Take(m.Index).Count(c => c == '\n') + 1;
                 var plain = !literal.StartsWith('$');
+                // A binding in a XAML string of the code is runtime text: the view model supplies it.
                 var content = literal.TrimStart('$').Trim('"').Replace("\\\"", "\"");
+                if (plain && content.TrimStart().StartsWith('{')) continue;
                 if (plain && content.Trim().Length == 0)
                     offenders.Add(new TooltipOffender(rel, line, "ToolTip =", "\"\"", "the tip text is empty"));
                 else if (plain)
