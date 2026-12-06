@@ -17,6 +17,7 @@
 - Keep the earlier data in use when a first copy cannot finish, rename an unreadable migration journal and keep it, and list the settings that the earlier data turned on.
 - Name every earlier file and difference that was not copied after the last attempt, stop the repeated copy of a first copy that gave up, and treat a settings file that the app saved itself as unchanged.
 - Rename a property that only the other app spelled, keep the single-site layout when a first copy stops after the history file, and count a give-up marker only for the site that is copied.
+- Delete a first-copy marker that outlived its stamp, and leave no folder that holds only that marker.
 
 ## [2026.1205.71] - 2026-12-05
 

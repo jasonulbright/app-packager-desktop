@@ -1368,4 +1368,55 @@ public sealed class SiteDataRepairTests : IDisposable
 
         Assert.False(File.Exists(AttemptsFile(Data)) && Json(AttemptsFile(Data)).ContainsKey("AB1"));
     }
+
+    [Fact]
+    public void AFirstCopyMarkerThatOutlivedTheStampIsDeletedAtTheNextStart()
+    {
+        SeedProfile();
+        using var scope = SiteContext.Scope(null, Data);
+        Start();
+        var marker = Path.Combine(Site(), SiteStartup.FirstCopyFileName);
+        // A clean first run deletes the marker and writes the stamp.
+        Assert.False(File.Exists(marker));
+        Assert.True(File.Exists(Path.Combine(Site(), SiteDataMigration.StampFileName)));
+        // A crash between the stamp and the delete leaves the marker behind.
+        Write(marker, "left");
+
+        var result = Start();
+
+        Assert.Equal("AB1", result.ActiveFolder);
+        Assert.False(File.Exists(marker));
+    }
+
+    [Fact]
+    public void AFolderThatHoldsOnlyTheFirstCopyMarkerIsRemovedAndOtherFoldersStay()
+    {
+        var alone = Site("EF1");
+        Write(Path.Combine(alone, SiteStartup.FirstCopyFileName), "x");
+        var other = Site("GH1");
+        Write(Path.Combine(other, SiteStartup.FirstCopyFileName), "x");
+        Write(Path.Combine(other, "site.json"), "{}");
+
+        SiteStartup.RemoveMarkerOnlyFolder(alone);
+        SiteStartup.RemoveMarkerOnlyFolder(other);
+
+        Assert.False(Directory.Exists(alone));
+        Assert.True(File.Exists(Path.Combine(other, "site.json")));
+        Assert.True(File.Exists(Path.Combine(other, SiteStartup.FirstCopyFileName)));
+    }
+
+    [Fact]
+    public void AUserWhoseSiteIsInUseGetsNoFirstCopyMarkerEvenWhenTheCopyIsUnfinished()
+    {
+        SeedProfile();
+        Launcher();
+        AffectedReleaseRanAndSaved();
+        using var scope = SiteContext.Scope(null, Data);
+        BusyHistory();
+
+        Start();
+
+        Assert.False(File.Exists(Path.Combine(Site(), SiteStartup.FirstCopyFileName)));
+
+    }
 }

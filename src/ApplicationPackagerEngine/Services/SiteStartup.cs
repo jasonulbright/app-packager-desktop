@@ -187,12 +187,15 @@ public static class SiteStartup
         if (!unfinished)
         {
             CountAttempt(dataRoot, target.Folder, reset: true);
-            try { File.Delete(Path.Combine(siteFolder, FirstCopyFileName)); }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+            DeleteFirstCopyMarker(siteFolder);
         }
-        // A file that stays unreadable or in use must not make every start copy again and show the same message.
-        else if (countStarts && CountAttempt(dataRoot, target.Folder) >= MaxAttempts)
-            return GiveUp(settingsRoot, legacyRoot, dataRoot, settingsCode, target, report, usedBefore);
+        else
+        {
+            if (!usedBefore) RemoveMarkerOnlyFolder(siteFolder);
+            // A file that stays unreadable or in use must not make every start copy again and show the same message.
+            if (countStarts && CountAttempt(dataRoot, target.Folder) >= MaxAttempts)
+                return GiveUp(settingsRoot, legacyRoot, dataRoot, settingsCode, target, report, usedBefore);
+        }
 
         if (report.Outcome == "Failed")
         {
@@ -294,6 +297,7 @@ public static class SiteStartup
         var list = Path.Combine(folder, NotCopiedFileName);
         try
         {
+            Directory.CreateDirectory(folder);
             // A failure can come from a row that has no earlier file (the journal): then the list names what failed.
             var failed = merged.Items.Where(i => i.Status == SiteMigrationStatus.Failed || i.Retry).Select(i => $"{i.Id}: {i.Detail}").Distinct().ToList();
             var what = left.Count > 0
@@ -317,7 +321,7 @@ public static class SiteStartup
 
     private const string GaveUpFileName = "apd-data-gave-up.txt";
 
-    private const string FirstCopyFileName = "apd-data-first-copy.txt";
+    internal const string FirstCopyFileName = "apd-data-first-copy.txt";
 
     /// <summary>
     /// True when the app already works in the site folder: it holds its history, and the first copy that brings that history is over. A first
@@ -325,6 +329,27 @@ public static class SiteStartup
     /// </summary>
     private static bool InUse(string siteFolder) =>
         File.Exists(Path.Combine(siteFolder, SiteContext.Areas.Results, SiteHistoryDatabase.FileName)) && !File.Exists(Path.Combine(siteFolder, FirstCopyFileName));
+
+    private static void DeleteFirstCopyMarker(string siteFolder)
+    {
+        try { File.Delete(Path.Combine(siteFolder, FirstCopyFileName)); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+    }
+
+    /// <summary>A run that failed before it wrote anything leaves a folder with the marker alone: remove both.</summary>
+    internal static void RemoveMarkerOnlyFolder(string siteFolder)
+    {
+        try
+        {
+            var entries = Directory.GetFileSystemEntries(siteFolder);
+            if (entries.Length == 1 && Path.GetFileName(entries[0]) == FirstCopyFileName)
+            {
+                File.Delete(entries[0]);
+                Directory.Delete(siteFolder);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+    }
 
     private static void WriteFirstCopyMarker(string siteFolder)
     {
@@ -444,7 +469,12 @@ public static class SiteStartup
     /// </summary>
     private static bool IsFinished(string settingsRoot, string legacyRoot, string dataRoot, string siteCode, string folderName, string siteFolder)
     {
-        if (File.Exists(Path.Combine(siteFolder, SiteDataMigration.StampFileName))) return true;
+        if (File.Exists(Path.Combine(siteFolder, SiteDataMigration.StampFileName)))
+        {
+            // The stamp ends the first copy. A marker that a crash or a failed delete left behind must not outlive it.
+            DeleteFirstCopyMarker(siteFolder);
+            return true;
+        }
         var plan = SiteDataMigration.Plan(new SiteMigrationOptions
         {
             Root = settingsRoot,
@@ -467,6 +497,7 @@ public static class SiteStartup
         {
             ReportKept(dataRoot, new Target(siteCode, folderName, null), shown);
             SiteDataMigration.WriteStamp(siteFolder, siteCode, DateTime.UtcNow);
+            DeleteFirstCopyMarker(siteFolder);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
         return true;
