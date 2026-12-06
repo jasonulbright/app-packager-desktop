@@ -55,6 +55,11 @@
                   MouseDoubleClick="OnGridDoubleClick" AutomationProperties.Name="Device collections" AutomationProperties.AutomationId="dgPickerCollections">
             <DataGrid.Columns>
                 <DataGridTemplateColumn Header="" Width="48" MinWidth="48" Visibility="{Binding Data.MultiSelect, Source={StaticResource PickerProxy}, Converter={StaticResource PickerVisibility}}">
+                    <DataGridTemplateColumn.HeaderStyle>
+                        <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
+                            <Setter Property="ToolTip" Value="Select the box in a row to include that Device Collection in the ring." />
+                        </Style>
+                    </DataGridTemplateColumn.HeaderStyle>
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
                             <CheckBox IsChecked="{Binding IsChecked, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanCheck}" HorizontalAlignment="Center" MinWidth="0" Padding="0"
@@ -63,7 +68,13 @@
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>                <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="2*" MinWidth="140" ElementStyle="{StaticResource TrimmedCell}" />
-                <DataGridTextColumn Header="ID" Binding="{Binding CollectionId}" Width="96" MinWidth="96" ElementStyle="{StaticResource TrimmedCell}" />
+                <DataGridTextColumn Header="ID" Binding="{Binding CollectionId}" Width="96" MinWidth="96" ElementStyle="{StaticResource TrimmedCell}">
+                    <DataGridTextColumn.HeaderStyle>
+                        <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
+                            <Setter Property="ToolTip" Value="Collection ID of the Device Collection. It starts with the site code." />
+                        </Style>
+                    </DataGridTextColumn.HeaderStyle>
+                </DataGridTextColumn>
                 <DataGridTextColumn Header="Members" Binding="{Binding MemberCount}" Width="90" MinWidth="90" ElementStyle="{StaticResource TrimmedCell}" />
                 <DataGridTextColumn Header="Folder" Binding="{Binding FolderPath}" Width="*" MinWidth="80" ElementStyle="{StaticResource TrimmedCell}" />
                 <DataGridTextColumn Header="Type" Binding="{Binding Kind}" Width="80" MinWidth="80" ElementStyle="{StaticResource TrimmedCell}" />
@@ -80,7 +91,7 @@
                     <ui:Button Content="{Binding PickText}" Appearance="Primary" MinWidth="100" Margin="0,0,8,0" Command="{Binding PickCommand}" IsDefault="True"
                                ToolTip="Adds the checked Device Collections as rings, or picks the selected Device Collection when the window picks one."
                                AutomationProperties.Name="{Binding PickText}" AutomationProperties.AutomationId="btnPickerPick" />
-                    <ui:Button Content="Cancel" MinWidth="100" IsCancel="True" Command="{Binding CancelCommand}" AutomationProperties.AutomationId="btnPickerCancel" />
+                    <ui:Button ToolTip="Closes the picker without choosing a collection." Content="Cancel" MinWidth="100" IsCancel="True" Command="{Binding CancelCommand}" AutomationProperties.AutomationId="btnPickerCancel" />
                 </WrapPanel>
                 <TextBlock Text="{Binding Message}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0"
                            Foreground="{DynamicResource TextFillColorPrimaryBrush}" AutomationProperties.AutomationId="txtPickerMessage" AutomationProperties.LiveSetting="Assertive" />

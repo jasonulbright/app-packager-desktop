@@ -23,7 +23,6 @@ Views/Windows/PivotsParametersWindow.xaml
 Views/Windows/PowerShellImportWindow.xaml
 Views/Windows/PublishResultsWindow.xaml.cs
 Views/Windows/RemovalConfirmWindow.xaml
-Views/Windows/RingCollectionPickerWindow.xaml
 Views/Windows/SetupWindow.xaml
 Views/Windows/SidebarPresenter.cs
 Views/Windows/StagingAllowanceWindow.xaml
