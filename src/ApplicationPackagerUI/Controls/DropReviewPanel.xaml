@@ -28,7 +28,7 @@
                         <ComboBox x:Name="InstallModeBox" Width="200" HorizontalAlignment="Left"
                                   AutomationProperties.AutomationId="DropReviewInstallMode"
                                   SelectionChanged="InstallModeBox_SelectionChanged"
-                                  ToolTip="The installer accepts a mode switch. System installs to Program Files and registers under HKLM; User installs into the profile and registers under HKCU. Arguments, uninstaller, detection key and context change together.">
+                                  ToolTip="Chooses system or user mode. System installs to Program Files and HKLM. User installs into the profile and HKCU.">
                             <ComboBoxItem Content="System" Tag="AllUsers" />
                             <ComboBoxItem Content="User" Tag="CurrentUser" />
                         </ComboBox>
@@ -138,7 +138,7 @@
                 <ui:Button x:Name="SaveApplicationButton" Content="Save as Application" MinWidth="150"
                            AutomationProperties.AutomationId="DropReviewSaveApplication"
                            Click="SaveApplicationButton_Click"
-                           ToolTip="Keeps this installer as source revision 1 of a bring-your-own application, so it reopens in the Workbench without a download script. Its update source stays manual. Nothing is staged or deployed." />
+                           ToolTip="Saves this installer as source revision 1 of a bring-your-own application and opens it in the Workbench. Nothing is staged or deployed." />
             </Grid>
         </Grid>
     </StackPanel>
