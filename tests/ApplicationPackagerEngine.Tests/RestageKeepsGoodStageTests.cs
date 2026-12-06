@@ -595,6 +595,26 @@ public sealed class RestageKeepsGoodStageTests : IDisposable
         Assert.Equal([hold + ".owner"], Directory.GetFiles(_root, ".apd-restage-*"));
     }
 
+    [Fact]
+    public void ARestageAfterAnInterruptedOneThatOnlyCopied_NamesTheBackupFolder()
+    {
+        var version = GoodStage();
+        Tracked(version); // never finished
+        Assert.Empty(HoldFolders());
+        var owner = Assert.Single(Directory.GetFiles(_root, ".apd-restage-*.owner"));
+        var backup = File.ReadAllLines(owner)[1];
+        var messages = new List<string>();
+        var partial = new StagingService.PartialStage();
+
+        partial.Track(_root, version, messages.Add);
+        partial.Completed = true;
+        partial.RemoveUnlessCompleted(messages.Add);
+
+        Assert.Contains(messages, m => m.Contains("did not finish its cleanup") && m.Contains(backup));
+        Assert.Equal([owner], Directory.GetFiles(_root, ".apd-restage-*"));
+        RemoveBackups([backup]);
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

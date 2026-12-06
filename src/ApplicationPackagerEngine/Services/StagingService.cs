@@ -976,8 +976,9 @@ public sealed class StagingService
         private bool _heldStage;
         private readonly List<string> _leftovers = [];
 
-        // Beside a link folder, not in it: its content mirrors the stage folder.
+        // Names the folders of one snapshot. Beside the link folder, not in it: that folder mirrors the stage folder.
         private const string OwnerSuffix = ".owner";
+        private string? _owner;
 
         /// <summary>Test seam: false stands for a file system without hard links.</summary>
         internal bool UseHardLinks { get; init; } = true;
@@ -1015,6 +1016,9 @@ public sealed class StagingService
                 var backup = Path.Combine(Path.GetTempPath(), "apd-restage-" + id);
                 Directory.CreateDirectory(backup);
                 _backup = backup;
+                var owner = Path.Combine(root, ".apd-restage-" + id + OwnerSuffix);
+                File.WriteAllLines(owner, [folder, backup]);
+                _owner = owner;
                 _existing = folder;
                 _heldStage = File.Exists(Path.Combine(folder, "stage-manifest.json"));
                 foreach (var entry in StageFileAccess.Walk(folder))
@@ -1049,12 +1053,7 @@ public sealed class StagingService
                 || (small && (top || relative.StartsWith(@"Office\", StringComparison.OrdinalIgnoreCase)));
             if (!rewritten && UseHardLinks)
             {
-                if (_links is null)
-                {
-                    var links = Path.Combine(root, ".apd-restage-" + id);
-                    File.WriteAllLines(links + OwnerSuffix, [_existing!, _backup!]);
-                    _links = links;
-                }
+                _links ??= Path.Combine(root, ".apd-restage-" + id);
                 var link = Path.Combine(_links, relative);
                 Directory.CreateDirectory(Path.GetDirectoryName(link)!);
                 if (StageFileAccess.TryHardLink(link, file.FullName)) return Protection.Link;
@@ -1071,16 +1070,17 @@ public sealed class StagingService
             var backup = _backup;
             var links = _links;
             var existing = _existing;
-            _backup = _links = _existing = null;
+            var owner = _owner;
+            _backup = _links = _existing = _owner = null;
             var held = false;
             if (links is not null && existing is not null)
                 foreach (var kept in _files.Where(f => f.Protection == Protection.Link))
                     held |= !TryDropLink(Path.Combine(links, kept.Relative), Path.Combine(existing, kept.Relative));
-            if (backup is not null) TryDeleteFolder(backup);
-            if (links is null) return;
+            var gone = backup is null || TryDeleteFolder(backup);
             // A tree removal clears the attributes of a link that is still there, and with them those of the stage file.
-            if (held) _leftovers.Add(links);
-            else if (TryDeleteFolder(links)) TryDelete(links + OwnerSuffix);
+            if (held) _leftovers.Add(links!);
+            else if (links is not null) gone &= TryDeleteFolder(links);
+            if (owner is not null && gone && !held) TryDelete(owner);
         }
 
         private bool TryDeleteFolder(string folder)
