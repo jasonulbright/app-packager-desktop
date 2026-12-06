@@ -43,7 +43,7 @@
                         MinWidth="260" Margin="0,0,8,0" AutomationProperties.Name="Collection filter" AutomationProperties.AutomationId="txtPickerFilter" />
             <ui:Button Content="Check shown" Command="{Binding CheckShownCommand}" Margin="0,0,8,0" ToolTip="Checks every collection that the filter shows."
                        AutomationProperties.AutomationId="btnPickerCheckShown" />
-            <ui:Button Content="Clear" Command="{Binding ClearChecksCommand}" Margin="0,0,8,0" ToolTip="Uncheck every collection, including those the filter hides."
+            <ui:Button Content="Clear" Command="{Binding ClearChecksCommand}" Margin="0,0,8,0" ToolTip="Clears the check box of every collection, including those the filter hides."
                        AutomationProperties.AutomationId="btnPickerClear" />
             <TextBlock VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" AutomationProperties.AutomationId="txtPickerCount">
                 <Run Text="{Binding CheckedCount, Mode=OneWay}" />
@@ -87,7 +87,7 @@
             <DockPanel>
                 <WrapPanel DockPanel.Dock="Right">
                     <ui:Button Content="{Binding ActionText}" Appearance="Primary" MinWidth="110" Margin="0,0,8,0" Command="{Binding AcceptCommand}"
-                               ToolTip="Continue with the collections you checked. Check at least one collection first."
+                               ToolTip="Continues with the collections you checked. Check at least one collection first."
                                AutomationProperties.AutomationId="btnPickerAccept" />
                     <ui:Button ToolTip="Closes the picker without choosing a collection." Content="Cancel" MinWidth="100" IsCancel="True" Command="{Binding CancelCommand}" AutomationProperties.AutomationId="btnPickerCancel" />
                 </WrapPanel>

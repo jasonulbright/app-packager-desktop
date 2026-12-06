@@ -56,7 +56,7 @@
                     <TextBlock Text="{Binding TargetLabel}" FontSize="12" Margin="0,0,0,4" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                     <ComboBox x:Name="cmbTarget" ItemsSource="{Binding Targets}" SelectedItem="{Binding SelectedTarget}" DisplayMemberPath="Text" HorizontalAlignment="Stretch"
                               Visibility="{Binding IsFileMode, Converter={StaticResource BoolToVis}}" AutomationProperties.Name="Target site" AutomationProperties.AutomationId="cmbImportTarget"
-                              ToolTip="Merges into an existing site or creates a new site from the file. Existing values stay unless you choose Replace." />
+                              ToolTip="Sets whether the import merges into an existing site or creates a new site from the file. Existing values stay unless you choose Replace." />
                     <TextBlock Text="{Binding TargetText}" Visibility="{Binding IsSiteMode, Converter={StaticResource BoolToVis}}" FontSize="14" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,4,0,0"
                                AutomationProperties.AutomationId="txtImportTarget" ToolTip="The active site. It receives the values that you tick." />
                 </StackPanel>
@@ -73,7 +73,7 @@
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
                             <CheckBox IsChecked="{Binding Selected, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Center" MinWidth="0" Padding="0"
-                                      ToolTip="{Binding ToolTipText, Converter={StaticResource TipText}, ConverterParameter='Includes this setting in the import.'}" AutomationProperties.Name="{Binding Label}" />
+                                      ToolTip="{Binding ToolTipText, Converter={StaticResource TipText}, ConverterParameter='Includes this setting in the import.', FallbackValue='Includes this setting in the import.'}" AutomationProperties.Name="{Binding Label}" />
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
@@ -110,7 +110,7 @@
                                IsEnabled="{Binding CanImport}" AutomationProperties.AutomationId="btnImportSettings"
                                ToolTip="Copies the selected settings into the active site. Existing values stay unless you choose Replace. The source site is unchanged." />
                     <ui:Button Content="Cancel" MinWidth="100" IsCancel="True" Command="{Binding CancelCommand}" AutomationProperties.AutomationId="btnImportCancel"
-                               ToolTip="Closes the window and write nothing." />
+                               ToolTip="Closes the window and writes nothing." />
                 </WrapPanel>
                 <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
                     <TextBlock Text="{Binding Summary}" TextWrapping="Wrap" AutomationProperties.AutomationId="txtImportSummary" />

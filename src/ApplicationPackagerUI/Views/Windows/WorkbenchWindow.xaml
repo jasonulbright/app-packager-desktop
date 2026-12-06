@@ -160,10 +160,10 @@
                             <ComboBox helpers:TemplatePartNames.FromOwner="True" x:Name="cboApplication" mk:Mk.TextDrop="-1" Width="212" Height="35" Margin="8,0,0,0" AutomationProperties.Name="Application"
                                       AutomationProperties.HelpText="The application that the Workbench edits." IsEditable="True" IsTextSearchEnabled="True" StaysOpenOnEdit="True"
                                       ItemsSource="{Binding Applications}" SelectedItem="{Binding SelectedApplication}" DisplayMemberPath="DisplayName" TextSearch.TextPath="DisplayName"
-                                      ToolTip="{Binding SelectedApplication.DisplayLabel, Converter={StaticResource TipText}, ConverterParameter='Application that the Workbench edits: {0}|Chooses the application that the Workbench edits.'}" />
+                                      ToolTip="{Binding SelectedApplication.DisplayLabel, Converter={StaticResource TipText}, ConverterParameter='Application that the Workbench edits: {0}|Chooses the application that the Workbench edits.', FallbackValue='Chooses the application that the Workbench edits.'}" />
                             <TextBlock Text="Profile" FontWeight="Bold" VerticalAlignment="Center" Margin="8,0,0,0" Foreground="{DynamicResource MkTextBrush}" />
                             <ComboBox x:Name="cboProfile" mk:Mk.ArrowShift="-1" Width="160" Height="35" Margin="8,0,0,0" AutomationProperties.Name="Profile" AutomationProperties.HelpText="The profile of the application that the Workbench edits. Save as... makes a new profile."
-                                      ItemsSource="{Binding Profiles}" SelectedItem="{Binding SelectedProfile}" DisplayMemberPath="Name" ToolTip="{Binding SelectedProfile.Name, Converter={StaticResource TipText}, ConverterParameter='Profile that the Workbench edits: {0}|Chooses the profile of the application that the Workbench edits.'}" />
+                                      ItemsSource="{Binding Profiles}" SelectedItem="{Binding SelectedProfile}" DisplayMemberPath="Name" ToolTip="{Binding SelectedProfile.Name, Converter={StaticResource TipText}, ConverterParameter='Profile that the Workbench edits: {0}|Chooses the profile of the application that the Workbench edits.', FallbackValue='Chooses the profile of the application that the Workbench edits.'}" />
                             <Button x:Name="btnOpenDefinition" mk:Mk.Icon="folder_open" mk:Mk.IconDrop="1" Content="Open definition" Margin="8,0,0,0" Click="OpenDefinition_Click" AutomationProperties.AutomationId="btnOpenDefinition"
                                     ToolTip="Lists the definitions made by Add from file, the shipped definitions and the definitions made by Add from web." />
                             <Button x:Name="btnProfileRename" Content="Rename" Margin="8,0,0,0" Command="{Binding RenameProfileCommand}" ToolTip="Renames the selected custom profile." />
@@ -398,7 +398,7 @@
                             <Button x:Name="btnIconChoose" mk:Mk.Icon="folder_open" mk:Mk.IconDrop="1" mk:Mk.TextDrop="1" Content="Choose file" Margin="8,0,0,0" Padding="11,0,12,0" Command="{Binding ChooseIconCommand}"
                                     ToolTip="Select an image file (PNG, ICO, JPG or BMP) to use as the application icon." />
                             <Button x:Name="btnIconReset" mk:Mk.TextDrop="1" Content="Reset" Margin="8,0,0,0" Command="{Binding ResetIconCommand}" ToolTip="Removes your icon override and uses the icon from the packager definition." />
-                            <Button x:Name="btnIconRemove" mk:Mk.TextDrop="1" Content="Remove" Margin="8,0,0,0" Command="{Binding RemoveIconCommand}" ToolTip="Explicitly publish no icon, rather than inheriting the packager's icon." />
+                            <Button x:Name="btnIconRemove" mk:Mk.TextDrop="1" Content="Remove" Margin="8,0,0,0" Command="{Binding RemoveIconCommand}" ToolTip="Publishes no icon on purpose, and does not inherit the icon of the packager." />
                             <TextBlock x:Name="txtIconState" Text="{Binding IconStateText}" ToolTip="{Binding IconPreviewPath}" Style="{StaticResource Mk.Help}" Margin="8,0,0,0" VerticalAlignment="Center" TextWrapping="NoWrap">
                                 <TextBlock.RenderTransform>
                                     <TranslateTransform Y="1" />
@@ -430,7 +430,7 @@
                             </DataGrid>
                             <ui:Button x:Name="btnReplaceInstaller" Content="Replace installer..." MinWidth="150" HorizontalAlignment="Left"
                                        Command="{Binding ReplaceInstallerCommand}"
-                                       ToolTip="Analyze a new installer, compare its identity with the current revision, and add it as the next source revision. Earlier revisions are kept." />
+                                       ToolTip="Analyzes a new installer, compares its identity with the current revision, and adds it as the next source revision. Earlier revisions are kept." />
                         </StackPanel>
                     </StackPanel>
                 </ScrollViewer>
@@ -532,7 +532,7 @@
                                 <TextBox x:Name="txtScript" AutomationProperties.Name="Script" Style="{StaticResource WbCode}" BorderThickness="0"
                                          IsReadOnly="{Binding IsScriptReadOnly}"
                                          Text="{Binding ScriptText, UpdateSourceTrigger=PropertyChanged}"
-                                         ScrollViewer.ScrollChanged="Script_ScrollChanged" ToolTip="Edits the PowerShell script for the target you are editing. Parse results appear under Parse diagnostics." />
+                                         ScrollViewer.ScrollChanged="Script_ScrollChanged" ToolTip="Holds the PowerShell script for the target you are editing. Parse results appear under Parse diagnostics." />
                             </DockPanel>
                         </Border>
 
@@ -586,7 +586,7 @@
                         <TextBlock Grid.Column="0" Text="Detection" Style="{StaticResource WbLabel}" />
                         <ComboBox Grid.Column="1" x:Name="cboDetectionMode" AutomationProperties.Name="Detection" Style="{StaticResource WbCombo}"
                                   ItemsSource="{Binding DetectionModeOptions}" SelectedItem="{Binding DetectionMode}"
-                                  ToolTip="Inherit uses the packager's validated native rule. Custom takes ownership of the whole rule." />
+                                  ToolTip="Sets the detection rule. Inherit uses the validated native rule of the packager. Custom takes ownership of the whole rule." />
                         <TextBlock Grid.Column="2" Text="Type" Style="{StaticResource WbLabel}" Margin="16,0,12,8" />
                         <ComboBox Grid.Column="3" x:Name="cboDetectionType" AutomationProperties.Name="Detection type" Style="{StaticResource WbCombo}" IsEnabled="{Binding IsDetectionCustom}"
                                   ItemsSource="{Binding DetectionTypeOptions}" SelectedItem="{Binding DetectionType}" ToolTip="Select the type of detection rule. Available when Detection is Custom." />
@@ -704,7 +704,7 @@
                                     <TextBox x:Name="txtDetectScript" AutomationProperties.Name="Detection script" Style="{StaticResource WbCode}" BorderThickness="0"
                                              IsEnabled="{Binding IsDetectionCustom}"
                                              Text="{Binding DetectScript, UpdateSourceTrigger=PropertyChanged}"
-                                             ScrollViewer.ScrollChanged="DetectScript_ScrollChanged" ToolTip="Edits the PowerShell detection script. Exit code 0 with output on STDOUT means installed." />
+                                             ScrollViewer.ScrollChanged="DetectScript_ScrollChanged" ToolTip="Holds the PowerShell detection script. Exit code 0 with output on STDOUT means installed." />
                                 </DockPanel>
                             </Border>
                             <CheckBox Grid.Row="2" x:Name="chkIntuneScriptConversion" Margin="0,8,0,4" IsEnabled="{Binding IsDetectionCustom}"
@@ -777,7 +777,7 @@
                             <TextBlock Grid.Column="0" Text="Variant split" Style="{StaticResource WbLabel}" />
                             <ComboBox Grid.Column="1" x:Name="cboVariantSplit" AutomationProperties.Name="Variant split" Style="{StaticResource WbCombo}"
                                       ItemsSource="{Binding VariantSplitOptions}" SelectedItem="{Binding VariantSplit}" IsEnabled="{Binding VariantSplitEnabled}"
-                                      ToolTip="Stages one application with several deployment types. Offered only where the packager declares support." />
+                                      ToolTip="Sets whether the build stages one application with several deployment types. Offered only where the packager declares support." />
                             <TextBlock Grid.Row="1" Grid.Column="0" Text="Install for" Style="{StaticResource WbLabel}" />
                             <ComboBox Grid.Row="1" Grid.Column="1" x:Name="cboInstallForMode" AutomationProperties.Name="Install for" Style="{StaticResource WbCombo}"
                                       ItemsSource="{Binding InstallForOptions}" SelectedItem="{Binding InstallFor}" IsEnabled="{Binding InstallForEnabled}"
@@ -1035,7 +1035,7 @@
                     <Button x:Name="btnValidate" mk:Mk.Icon="checkmark_circle" Content="Validate" Command="{Binding ValidateCommand}" ToolTip="Checks this profile and shows the findings on the Review page. Nothing runs." />
                     <Button x:Name="btnStage" mk:Mk.Icon="box" Content="Stage" Margin="8,0,0,0" Command="{Binding StageCommand}" ToolTip="Stages this application with the saved profile. Unsaved edits are saved or discarded first, and blocking findings stop the run." />
                     <Button x:Name="btnPublishAll" Style="{StaticResource Mk.Button.Primary}" mk:Mk.Icon="arrow_right" Content="Review publish" Margin="8,0,0,0" Command="{Binding PublishAllCommand}"
-                            ToolTip="{Binding PublishAllToolTip, Converter={StaticResource TipText}, ConverterParameter='Shows the plan to publish the selected build to the systems in use.'}" ToolTipService.ShowOnDisabled="True" AutomationProperties.AutomationId="btnWorkbenchPublishAll" />
+                            ToolTip="{Binding PublishAllToolTip, Converter={StaticResource TipText}, ConverterParameter='Shows the plan to publish the selected build to the systems in use.', FallbackValue='Shows the plan to publish the selected build to the systems in use.'}" ToolTipService.ShowOnDisabled="True" AutomationProperties.AutomationId="btnWorkbenchPublishAll" />
                 </StackPanel>
             </mk:DialogFrame.FootRight>
         </mk:DialogFrame>

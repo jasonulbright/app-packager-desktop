@@ -28,7 +28,7 @@ None. A shortcut works only in the context that the table names.
 | Esc | During a sidebar drag | Cancels the drag. |
 | Ctrl+F | **Workbench** window | Shows the Find box. |
 | Enter | Find box of the **Workbench** | Finds the next match. |
-| Ctrl+Tab, Ctrl+Shift+Tab | Script editor of **Detection Tester** | Leaves the editor. The hint text is "Press Ctrl+Tab to leave the editor." |
+| Ctrl+Tab, Ctrl+Shift+Tab | Script editor of **Detection Tester** | Leaves the editor. The hint text is "Ctrl+Tab, or Ctrl+Shift+Tab, leaves the editor." |
 | Tab, Shift+Tab | Editors of **Pivots and Scripts**, with the text not changed in this visit | Leaves the editor. |
 | Tab | Editors of **Pivots and Scripts**, after a change of the text | Types a tab. |
 | Ctrl+Tab, Ctrl+Shift+Tab | Editors of **Pivots and Scripts** | Leaves the editor. |

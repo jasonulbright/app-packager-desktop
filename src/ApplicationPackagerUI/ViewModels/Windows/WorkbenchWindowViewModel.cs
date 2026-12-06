@@ -1145,7 +1145,7 @@ public partial class WorkbenchWindowViewModel : ObservableObject
         var state = PublishAllState.For(readiness);
         CanPublishAll = state.Enabled;
         PublishAllToolTip = !state.Enabled ? state.ToolTip
-            : "Publish the selected build to " + DestinationSet.FromTarget(state.Target).Describe() + " (Settings, Systems in Use). "
+            : "Publishes the selected build to " + DestinationSet.FromTarget(state.Target).Describe() + " (Settings, Systems in Use). "
               + "The publish review opens before anything is published.";
     }
 

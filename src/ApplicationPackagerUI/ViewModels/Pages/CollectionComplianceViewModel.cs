@@ -61,6 +61,8 @@ public sealed partial class CollectionComplianceViewModel : ObservableObject
     public const string InvalidCollectionId = "Enter a collection ID of eight characters, for example LAB00012.";
     public const string OpenedById = "1 collection, opened by ID. Refresh reads the whole list.";
     public const string BuiltInRefused = "A built-in collection cannot be changed or removed here.";
+    public const string NoCollectionSelected = "Select a collection first.";
+    public const string WriteRunning = "Wait for the run to end.";
     public const string EvaluateNote = "The update starts membership evaluation work on the site server.";
     public const string NoUndoNote = "Undo: not applicable.";
     public const string MembershipNote = "An include or exclude rule changes the membership evaluation of the collection.";
@@ -121,6 +123,8 @@ public sealed partial class CollectionComplianceViewModel : ObservableObject
     private void SetWriting(bool value)
     {
         _writing = value;
+        OnPropertyChanged(nameof(EditTooltip));
+        OnPropertyChanged(nameof(RemoveTooltip));
         ApplicationPackagerEngine.Services.SiteRunGuard.Set(_writeHold, value ? "a collection change is being written" : null);
     }
     private bool _background;
@@ -195,11 +199,14 @@ public sealed partial class CollectionComplianceViewModel : ObservableObject
     /// <summary>The tip of Remove when it can act.</summary>
     public const string RemoveTip = "Removes the selected collection from the site. The app shows a plan first.";
 
-    /// <summary>The tip of Edit: the reason while the selected collection is built in, otherwise what Edit does. It is never null.</summary>
-    public string EditTooltip => SelectedRow?.IsBuiltIn == true ? BuiltInRefused : EditTip;
+    /// <summary>Why Edit and Remove are off, or null when they can act (the same test as CanChangeSelected).</summary>
+    private string? ChangeRefusal => _writing ? WriteRunning : SelectedRow is null ? NoCollectionSelected : SelectedRow.IsBuiltIn ? BuiltInRefused : null;
 
-    /// <summary>The tip of Remove: the reason while the selected collection is built in, otherwise what Remove does. It is never null.</summary>
-    public string RemoveTooltip => SelectedRow?.IsBuiltIn == true ? BuiltInRefused : RemoveTip;
+    /// <summary>The tip of Edit: the reason while the button is off (no selection, a built-in collection, a run that writes), otherwise what Edit does. It is never null.</summary>
+    public string EditTooltip => ChangeRefusal ?? EditTip;
+
+    /// <summary>The tip of Remove: the reason while the button is off, otherwise what Remove does. It is never null.</summary>
+    public string RemoveTooltip => ChangeRefusal ?? RemoveTip;
 
     public IReadOnlyList<CollectionGridRow> SelectedRows => _selectedRows;
 

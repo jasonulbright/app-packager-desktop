@@ -661,17 +661,17 @@
                             <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Text="Raise alerts" />
                         </CheckBox>
                         <StackPanel Margin="28,0,0,0" IsEnabled="{Binding AlertsEnabled}">
-                            <CheckBox ToolTip="Raise an alert when a site component or site system has the status Critical." IsChecked="{Binding AlertSiteCritical}" Margin="0,0,0,4" AutomationProperties.Name="A site component or site system is critical" AutomationProperties.AutomationId="chkAlertSiteCritical">
+                            <CheckBox ToolTip="Raises an alert when a site component or site system has the status Critical." IsChecked="{Binding AlertSiteCritical}" Margin="0,0,0,4" AutomationProperties.Name="A site component or site system is critical" AutomationProperties.AutomationId="chkAlertSiteCritical">
                                 <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Text="A site component or site system is critical" />
                             </CheckBox>
-                            <CheckBox ToolTip="Raise an alert when a distribution point has the status Critical." IsChecked="{Binding AlertDpCritical}" Margin="0,0,0,4" AutomationProperties.Name="A distribution point is critical" AutomationProperties.AutomationId="chkAlertDpCritical">
+                            <CheckBox ToolTip="Raises an alert when a distribution point has the status Critical." IsChecked="{Binding AlertDpCritical}" Margin="0,0,0,4" AutomationProperties.Name="A distribution point is critical" AutomationProperties.AutomationId="chkAlertDpCritical">
                                 <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Text="A distribution point is critical" />
                             </CheckBox>
-                            <CheckBox ToolTip="Raise an alert when the content of a package or application failed on a distribution point." IsChecked="{Binding AlertContentFailed}" Margin="0,0,0,4" AutomationProperties.Name="A DP-content pair failed" AutomationProperties.AutomationId="chkAlertContentFailed">
+                            <CheckBox ToolTip="Raises an alert when the content of a package or application failed on a distribution point." IsChecked="{Binding AlertContentFailed}" Margin="0,0,0,4" AutomationProperties.Name="A DP-content pair failed" AutomationProperties.AutomationId="chkAlertContentFailed">
                                 <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Text="A DP-content pair failed" />
                             </CheckBox>
                             <WrapPanel>
-                                <CheckBox ToolTip="Raise an alert when the overall deployment compliance is below the percentage you select." IsChecked="{Binding AlertCompliance}" Margin="0,0,8,8" VerticalAlignment="Center" AutomationProperties.Name="Overall deployment compliance is below the floor"
+                                <CheckBox ToolTip="Raises an alert when the overall deployment compliance is below the percentage you select." IsChecked="{Binding AlertCompliance}" Margin="0,0,8,8" VerticalAlignment="Center" AutomationProperties.Name="Overall deployment compliance is below the floor"
                                           AutomationProperties.AutomationId="chkAlertCompliance">
                                     <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Text="Overall deployment compliance is below" />
                                 </CheckBox>

@@ -92,6 +92,8 @@ public sealed partial class MaintenanceWindowsViewModel : ObservableObject
     public const string RefreshFirst = "Refresh the list first.";
     public const string NothingToExport = "The list has no windows to export.";
     public const string NothingToUndo = "There is no change to undo.";
+    public const string NoWindowSelected = "Select a maintenance window first.";
+    public const string WriteRunning = "Wait for the run to end.";
     public const string ScheduleNotHeld =
         "ConfigMgr stores a schedule for this window that this page cannot show, for example an hourly interval. Here it can only be enabled or disabled. Use the ConfigMgr console to change it.";
     public const string NoOccurrencesShown = "This page cannot calculate the occurrences of this schedule.";
@@ -134,6 +136,8 @@ public sealed partial class MaintenanceWindowsViewModel : ObservableObject
     private void SetWriting(bool value)
     {
         _writing = value;
+        OnPropertyChanged(nameof(EditTooltip));
+        OnPropertyChanged(nameof(RemoveTooltip));
         ApplicationPackagerEngine.Services.SiteRunGuard.Set(_writeHold, value ? "a maintenance window change is being written" : null);
     }
     private bool _background;
@@ -211,10 +215,10 @@ public sealed partial class MaintenanceWindowsViewModel : ObservableObject
     public const string RemoveTip = "Removes the selected maintenance windows from their collections. The app shows a plan first.";
 
     /// <summary>Why Edit is disabled for the selected window, or null when Edit can act.</summary>
-    private string? EditRefusal => SelectedRow is { HasWindow: true, IsScheduleHeld: false } ? ScheduleNotHeld : null;
+    private string? EditRefusal => _writing ? WriteRunning : SelectedRow is not { HasWindow: true } ? NoWindowSelected : SelectedRow.IsScheduleHeld ? null : ScheduleNotHeld;
 
     /// <summary>Why Remove is disabled for the selection, or null when Remove can act.</summary>
-    private string? RemoveRefusal => _selectedWindows.Any(r => r.HasWindow && !r.IsScheduleHeld) ? ScheduleNotHeld : null;
+    private string? RemoveRefusal => _writing ? WriteRunning : !_selectedWindows.Any(r => r.HasWindow) ? NoWindowSelected : _selectedWindows.Any(r => r.HasWindow && !r.IsScheduleHeld) ? ScheduleNotHeld : null;
 
     /// <summary>The tip of Edit: the reason while the button is off, otherwise what it does. WPF shows no tip for null, so it is never null.</summary>
     public string EditTooltip => EditRefusal ?? EditTip;

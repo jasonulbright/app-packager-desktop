@@ -40,7 +40,7 @@
                            ToolTip="Applies the supersedence after the package is created."
                            AutomationProperties.AutomationId="btnSupersedeYes" />
                 <ui:Button x:Name="btnSkip" Content="_Skip" MinWidth="100" Margin="0,0,8,0" IsDefault="True" IsCancel="True" Click="OnSkip"
-                           ToolTip="Package the application without the supersedence."
+                           ToolTip="Packages the application without the supersedence."
                            AutomationProperties.AutomationId="btnSupersedeSkip" />
                 <ui:Button x:Name="btnNo" Content="_No" MinWidth="100" Click="OnNo"
                            ToolTip="Cancels: the whole package run stops and nothing is created for this application."

@@ -63,19 +63,19 @@ public sealed record PublishActionState
         return new PublishActionState
         {
             CheckMecmEnabled = mecmReady,
-            CheckMecmToolTip = mecmReady ? "Query ConfigMgr for the currently deployed version of each checked app" : "Check ConfigMgr: " + mecmReason,
+            CheckMecmToolTip = mecmReady ? "Checks ConfigMgr for the version that is deployed now of each checked application." : "Needs setup before it checks ConfigMgr. " + mecmReason,
             MecmEnabled = mecmReady,
-            MecmToolTip = mecmReady ? "Build a ConfigMgr Application and Deployment Type for every checked app" : "Publish to ConfigMgr: " + mecmReason,
+            MecmToolTip = mecmReady ? "Builds a ConfigMgr application and a deployment type for every checked application." : "Needs setup before it publishes to ConfigMgr. " + mecmReason,
             IntuneEnabled = intuneReady,
-            IntuneToolTip = intuneReady ? "Stage every checked app, build its .intunewin, and publish it to Intune" : "Publish to Intune: " + intuneReason,
+            IntuneToolTip = intuneReady ? "Stages every checked application, builds its .intunewin file and publishes it to Intune." : "Needs setup before it publishes to Intune. " + intuneReason,
             WsusEnabled = wsusReady,
             WsusToolTip = wsusReady
-                ? "Stage every checked app and publish its installer to WSUS as an update for computers that have an older version"
-                : "Publish to WSUS: " + wsusReason,
+                ? "Stages every checked application and publishes its installer to WSUS as an update for computers that have an older version."
+                : "Needs setup before it publishes to WSUS. " + wsusReason,
             WsusUpdatesEnabled = wsusReady,
             WsusUpdatesToolTip = wsusReady
-                ? "List the updates AppPackager published to WSUS; approve, decline, expire or remove them, or import from the Microsoft Update Catalog"
-                : "WSUS Updates: " + wsusReason,
+                ? "Lists the updates that AppPackager published to WSUS. Approve, decline, expire or remove them there, or import from the Microsoft Update Catalog."
+                : "Needs setup before it lists the WSUS updates. " + wsusReason,
             SkipMecmPreflight = !systems.ConfigMgr
         };
     }

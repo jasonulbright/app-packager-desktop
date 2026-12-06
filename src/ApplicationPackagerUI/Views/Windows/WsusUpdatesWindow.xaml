@@ -44,7 +44,7 @@
                 <DataGridTextColumn Header="Package ID" Binding="{Binding PackageId}" Width="290">
                     <DataGridTextColumn.HeaderStyle>
                         <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
-                            <Setter Property="ToolTip" Value="Package ID: the identifier of the update in the WSUS catalog." />
+                            <Setter Property="ToolTip" Value="Shows the package ID, the identifier of the update in the WSUS catalog." />
                         </Style>
                     </DataGridTextColumn.HeaderStyle>
                 </DataGridTextColumn>

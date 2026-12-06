@@ -221,7 +221,7 @@
                                     <TextBox Text="{Binding ScriptText, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" AcceptsTab="True"
                                              FontFamily="Cascadia Mono, Consolas, Courier New" FontSize="14" MinHeight="220" TextWrapping="NoWrap"
                                              HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
-                                             ToolTip="{Binding EditorKeyHint, Converter={StaticResource TipText}, ConverterParameter='Holds the detection script that the test runs on this computer.'}" PreviewKeyDown="OnScriptEditorPreviewKeyDown"
+                                             ToolTip="{Binding EditorKeyHint, Converter={StaticResource TipText}, ConverterParameter='Holds the detection script that the test runs on this computer.', FallbackValue='Holds the detection script that the test runs on this computer.'}" PreviewKeyDown="OnScriptEditorPreviewKeyDown"
                                              AutomationProperties.HelpText="{Binding EditorKeyHint}"
                                              AutomationProperties.Name="Detection script" AutomationProperties.AutomationId="txtScript" />
                                 </StackPanel>
@@ -323,7 +323,7 @@
                     <DockPanel Grid.Row="2" Margin="0,12,0,4">
                         <WrapPanel DockPanel.Dock="Right">
                             <ui:Button Content="Use selected" Icon="{ui:SymbolIcon ArrowUpLeft24}" Command="{Binding UseSelectedCommand}" Margin="0,0,8,0"
-                                       AutomationProperties.AutomationId="btnUseSelected" ToolTip="Fill the inputs from the selected test." />
+                                       AutomationProperties.AutomationId="btnUseSelected" ToolTip="Fills the inputs from the selected test." />
                             <ui:Button Content="Export CSV" Icon="{ui:SymbolIcon DocumentTable24}" Command="{Binding ExportCsvCommand}" Margin="0,0,8,0"
                                        ToolTip="Saves the test history as a CSV file."
                                        AutomationProperties.AutomationId="btnExportCsv" />
@@ -423,7 +423,7 @@
                                 <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
                                     <ui:Button Content="Use for detection" Appearance="Primary" Icon="{ui:SymbolIcon Beaker24}" HorizontalAlignment="Stretch"
                                                Command="{Binding UseForDetectionCommand}" Margin="0,0,0,8" AutomationProperties.AutomationId="btnUseForDetection"
-                                               ToolTip="Fill a registry value clause on this application's uninstall key." />
+                                               ToolTip="Fills a registry value clause on this application's uninstall key." />
                                     <ui:Button Content="Copy details" Icon="{ui:SymbolIcon Copy24}" HorizontalAlignment="Stretch"
                                                Command="{Binding CopyDetailsCommand}" AutomationProperties.AutomationId="btnCopyDetails"
                                                ToolTip="Copies the details of the selected application to the clipboard." />
@@ -450,17 +450,17 @@
                                                 <TextBlock Text="Version" Style="{StaticResource FieldLabel}" />
                                                 <TextBox ToolTip="Version of the selected installed application, as its uninstall registry key holds it." Text="{Binding Version, Mode=OneWay}" AutomationProperties.Name="Version" />
                                                 <TextBlock Text="Install date" Style="{StaticResource FieldLabel}" />
-                                                <TextBox ToolTip="Installs date of the selected installed application, as its uninstall registry key holds it." Text="{Binding InstallDate, Mode=OneWay}" AutomationProperties.Name="Install date" />
+                                                <TextBox ToolTip="Shows the install date of the selected installed application, as its uninstall registry key holds it." Text="{Binding InstallDate, Mode=OneWay}" AutomationProperties.Name="Install date" />
                                                 <TextBlock Text="Source" Style="{StaticResource FieldLabel}" />
                                                 <TextBox ToolTip="Registry hive and view where the entry was found: HKLM 64-bit, HKLM 32-bit or HKCU." Text="{Binding Source, Mode=OneWay}" AutomationProperties.Name="Source" />
                                                 <TextBlock Text="Registry key" Style="{StaticResource FieldLabel}" />
                                                 <TextBox ToolTip="Registry key of the selected installed application under Uninstall. Use it for a registry detection clause." Text="{Binding KeyPath, Mode=OneWay}" AutomationProperties.Name="Registry key" />
                                                 <TextBlock Text="Uninstall string" Style="{StaticResource FieldLabel}" />
-                                                <TextBox ToolTip="Uninstalls command of the selected application, as its registry key holds it." Text="{Binding UninstallString, Mode=OneWay}" AutomationProperties.Name="Uninstall string" />
+                                                <TextBox ToolTip="Shows the uninstall command of the selected application, as its registry key holds it." Text="{Binding UninstallString, Mode=OneWay}" AutomationProperties.Name="Uninstall string" />
                                                 <TextBlock Text="Quiet uninstall string" Style="{StaticResource FieldLabel}" />
                                                 <TextBox ToolTip="Silent uninstall command of the selected application, as its registry key holds it." Text="{Binding QuietUninstallString, Mode=OneWay}" AutomationProperties.Name="Quiet uninstall string" />
                                                 <TextBlock Text="Install location" Style="{StaticResource FieldLabel}" />
-                                                <TextBox ToolTip="Installs location of the selected application, as its uninstall registry key holds it." Text="{Binding InstallLocation, Mode=OneWay}" AutomationProperties.Name="Install location" />
+                                                <TextBox ToolTip="Shows the install location of the selected application, as its uninstall registry key holds it." Text="{Binding InstallLocation, Mode=OneWay}" AutomationProperties.Name="Install location" />
                                             </StackPanel>
                                         </Border>
                                     </StackPanel>

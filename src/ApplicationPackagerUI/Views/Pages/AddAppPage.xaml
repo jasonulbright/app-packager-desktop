@@ -103,7 +103,7 @@
                         <DockPanel LastChildFill="True" Height="32" UseLayoutRounding="False">
                             <Button DockPanel.Dock="Left" Style="{StaticResource Mk.Button}" mk:Mk.Icon="arrow_left" Content="Back" VerticalAlignment="Top"
                                     Command="{Binding PreviousStepCommand}" IsEnabled="{Binding CanGoBack}"
-                                    AutomationProperties.AutomationId="btnAddWebBack" ToolTip="Go back to the previous step." />
+                                    AutomationProperties.AutomationId="btnAddWebBack" ToolTip="Returns to the previous step." />
                             <ui:SplitButton x:Name="SaveSplit" DockPanel.Dock="Right" Style="{StaticResource WD.SplitButton}" Content="Save Definition"
                                             Command="{Binding SaveDefinitionCommand}" IsDefault="{Binding CanSave}"
                                             Visibility="{Binding CanSave, Converter={StaticResource BooleanToVisibilityConverter}}"
@@ -119,7 +119,7 @@
                             <Button DockPanel.Dock="Right" Style="{StaticResource Mk.Button.Primary}" mk:Mk.Icon="arrow_right" Content="{Binding NextText}"
                                     Command="{Binding NextStepCommand}" IsEnabled="{Binding CanGoNext}" IsDefault="{Binding CanGoNext}"
                                     Visibility="{Binding CanGoNext, Converter={StaticResource BooleanToVisibilityConverter}}"
-                                    AutomationProperties.AutomationId="btnAddWebNext" ToolTip="Go to the next step." />
+                                    AutomationProperties.AutomationId="btnAddWebNext" ToolTip="Moves to the next step." />
                             <TextBlock Text="{Binding StatusText}" Style="{StaticResource Mk.Muted}" VerticalAlignment="Center" Margin="8,0,8,0"
                                        TextTrimming="CharacterEllipsis" ToolTip="{Binding StatusText}" AutomationProperties.AutomationId="txtAddWebStatus" />
                         </DockPanel>

@@ -44,7 +44,7 @@ public partial class PackagesPage
         history.IsEnabled = HistoryRow() is not null;
         history.Click += ViewHistory_Click;
         var export = Item("Export Check Results...", "miExportCheckResults", SymbolRegular.DocumentTable24,
-            "Saves the result of the last Check ConfigMgr run as a CSV or JSON file. The file type in the dialog sets the format and which applications the file holds.");
+            "Saves the last Check ConfigMgr result as CSV or JSON: all checked applications or only those with an update available. Each run writes CheckConfigMgrResult.csv.");
         export.Command = vm.ExportCheckResultsCommand;
         var debug = new MenuItem { Header = "Show debug columns", IsCheckable = true, IsChecked = vm.ShowDebugColumns, ToolTip = "Shows the CMName, Script, Max EPSS, NVD updated and CVEs checked (UTC) columns." };
         AutomationProperties.SetAutomationId(debug, "miShowDebugColumns");

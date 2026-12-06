@@ -118,7 +118,7 @@
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0">
                             <TextBlock Text="Start date" Style="{StaticResource EditorLabel}" />
-                            <DatePicker helpers:TemplatePartNames.FromOwner="True" SelectedDate="{Binding StartDate}" SelectedDateFormat="Short" MinWidth="140" ToolTip="{Binding StartDateTip, Converter={StaticResource TipText}, ConverterParameter='Date when the maintenance window starts: {0}|Sets the date when the maintenance window starts.'}" DisplayDateStart="{Binding FirstStartDate, Mode=OneTime}"
+                            <DatePicker helpers:TemplatePartNames.FromOwner="True" SelectedDate="{Binding StartDate}" SelectedDateFormat="Short" MinWidth="140" ToolTip="{Binding StartDateTip, Converter={StaticResource TipText}, ConverterParameter='Date when the maintenance window starts: {0}|Sets the date when the maintenance window starts.', FallbackValue='Sets the date when the maintenance window starts.'}" DisplayDateStart="{Binding FirstStartDate, Mode=OneTime}"
                                         DisplayDateEnd="{Binding LastStartDate, Mode=OneTime}"
                                         AutomationProperties.Name="Start date" AutomationProperties.AutomationId="dpStartDate" />
                         </StackPanel>

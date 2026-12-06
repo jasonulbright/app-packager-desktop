@@ -55,7 +55,7 @@
                       AutomationProperties.AutomationId="chkApplyWithoutWindow" />
             <ui:Button Content="Check shown" Command="{Binding CheckShownCommand}" Margin="0,0,8,0" ToolTip="Checks every collection that the filter shows."
                        AutomationProperties.AutomationId="btnCheckShown" />
-            <ui:Button Content="Clear" Command="{Binding ClearChecksCommand}" Margin="0,0,8,0" ToolTip="Uncheck every collection, including those the filter hides."
+            <ui:Button Content="Clear" Command="{Binding ClearChecksCommand}" Margin="0,0,8,0" ToolTip="Clears the check box of every collection, including those the filter hides."
                        AutomationProperties.AutomationId="btnClearChecks" />
             <TextBlock VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" AutomationProperties.AutomationId="txtCheckedCount">
                 <Run Text="{Binding CheckedCount, Mode=OneWay}" />

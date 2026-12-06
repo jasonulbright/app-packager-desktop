@@ -111,9 +111,9 @@ public sealed record DeploymentTargetActionState
         return new DeploymentTargetActionState
         {
             CheckMecmEnabled = true,
-            CheckMecmToolTip = "Query ConfigMgr for the currently deployed version of each selected app",
+            CheckMecmToolTip = "Checks ConfigMgr for the version that is deployed now of each selected application.",
             PackageLabel = "Package",
-            PackageToolTip = "Build ConfigMgr Application + Deployment Type for every selected app",
+            PackageToolTip = "Builds a ConfigMgr application and a deployment type for every selected application.",
             SkipMecmPreflight = false
         };
     }

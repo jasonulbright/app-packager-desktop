@@ -187,11 +187,11 @@
                         <ui:Button Content="Copy" Icon="{ui:SymbolIcon Copy24}" Command="{Binding CopyCollectionCommand}"
                                    ToolTip="Creates a new Device Collection from the selected one. The app shows a plan first."
                                    Style="{StaticResource ToolButton}" AutomationProperties.AutomationId="btnCopyCollection" />
-                        <ui:Button Content="Edit" Icon="{ui:SymbolIcon Edit24}" Command="{Binding EditCollectionCommand}" ToolTip="{Binding EditTooltip, Converter={StaticResource TipText}, ConverterParameter='Opens the editor for the selected collection. The app shows a plan before it changes the site.'}"
+                        <ui:Button Content="Edit" Icon="{ui:SymbolIcon Edit24}" Command="{Binding EditCollectionCommand}" ToolTip="{Binding EditTooltip, Converter={StaticResource TipText}, ConverterParameter='Opens the editor for the selected collection. The app shows a plan before it changes the site.', FallbackValue='Opens the editor for the selected collection. The app shows a plan before it changes the site.'}"
                                    ToolTipService.ShowOnDisabled="True" Style="{StaticResource ToolButton}" AutomationProperties.AutomationId="btnEditCollection" />
                         <ui:Button Content="Evaluate" Icon="{ui:SymbolIcon ArrowClockwise24}" Command="{Binding EvaluateCommand}"
                                    ToolTip="Updates the membership of the selected collections now." Style="{StaticResource ToolButton}" AutomationProperties.AutomationId="btnEvaluate" />
-                        <ui:Button Content="Remove" Icon="{ui:SymbolIcon Delete24}" Appearance="Danger" Command="{Binding RemoveCollectionCommand}" ToolTip="{Binding RemoveTooltip, Converter={StaticResource TipText}, ConverterParameter='Removes the selected collection from the site. The app shows a plan first.'}"
+                        <ui:Button Content="Remove" Icon="{ui:SymbolIcon Delete24}" Appearance="Danger" Command="{Binding RemoveCollectionCommand}" ToolTip="{Binding RemoveTooltip, Converter={StaticResource TipText}, ConverterParameter='Removes the selected collection from the site. The app shows a plan first.', FallbackValue='Removes the selected collection from the site. The app shows a plan first.'}"
                                    ToolTipService.ShowOnDisabled="True" Style="{StaticResource ToolButton}" AutomationProperties.AutomationId="btnRemoveCollection" />
                         </WrapPanel>
                         <WrapPanel Orientation="Horizontal" Margin="0,0,16,0">
@@ -333,7 +333,7 @@
                                                                ToolTip="Removes the selected query rule from the collection. The app shows a plan first."
                                                                AutomationProperties.AutomationId="btnRemoveQueryRule" />
                                                 </WrapPanel>
-                                                <ListBox ToolTip="Queries rules of the selected collection. Select a rule to work with it." ItemsSource="{Binding QueryRules}" SelectedItem="{Binding SelectedQueryRule}" ItemTemplate="{StaticResource RuleItemTemplate}"
+                                                <ListBox ToolTip="Lists the query rules of the selected collection. Select a rule to work with it." ItemsSource="{Binding QueryRules}" SelectedItem="{Binding SelectedQueryRule}" ItemTemplate="{StaticResource RuleItemTemplate}"
                                                          ItemContainerStyle="{StaticResource SelectableListItem}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                                          AutomationProperties.Name="Query rules" AutomationProperties.AutomationId="lstQueryRules" />
                                             </DockPanel>
@@ -348,7 +348,7 @@
                                                                ToolTip="Removes the selected include rule from the collection. The app shows a plan first."
                                                                AutomationProperties.AutomationId="btnRemoveInclude" />
                                                 </WrapPanel>
-                                                <ListBox ToolTip="Includes rules of the selected collection. Select a rule to work with it." ItemsSource="{Binding IncludeRules}" SelectedItem="{Binding SelectedIncludeRule}" DisplayMemberPath="Text"
+                                                <ListBox ToolTip="Lists the include rules of the selected collection. Select a rule to work with it." ItemsSource="{Binding IncludeRules}" SelectedItem="{Binding SelectedIncludeRule}" DisplayMemberPath="Text"
                                                          ItemContainerStyle="{StaticResource SelectableListItem}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                                          AutomationProperties.Name="Include rules" AutomationProperties.AutomationId="lstIncludeRules" />
                                             </DockPanel>
@@ -363,7 +363,7 @@
                                                                ToolTip="Removes the selected exclude rule from the collection. The app shows a plan first."
                                                                AutomationProperties.AutomationId="btnRemoveExclude" />
                                                 </WrapPanel>
-                                                <ListBox ToolTip="Excludes rules of the selected collection. Select a rule to work with it." ItemsSource="{Binding ExcludeRules}" SelectedItem="{Binding SelectedExcludeRule}" DisplayMemberPath="Text"
+                                                <ListBox ToolTip="Lists the exclude rules of the selected collection. Select a rule to work with it." ItemsSource="{Binding ExcludeRules}" SelectedItem="{Binding SelectedExcludeRule}" DisplayMemberPath="Text"
                                                          ItemContainerStyle="{StaticResource SelectableListItem}" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                                          AutomationProperties.Name="Exclude rules" AutomationProperties.AutomationId="lstExcludeRules" />
                                             </DockPanel>
@@ -586,7 +586,7 @@
                             <DataGridTextColumn Header="Query ID" Binding="{Binding QueryId}" Width="100" MinWidth="100" ElementStyle="{StaticResource TrimmedCell}">
                                 <DataGridTextColumn.HeaderStyle>
                                     <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
-                                        <Setter Property="ToolTip" Value="Queries ID of the saved query on the site, for example XYZ00001." />
+                                        <Setter Property="ToolTip" Value="Shows the ID of the saved query on the site, for example XYZ00001." />
                                     </Style>
                                 </DataGridTextColumn.HeaderStyle>
                             </DataGridTextColumn>

@@ -99,7 +99,7 @@
                                   MinWidth="180" Margin="0,0,8,8" ToolTip="Shows only the collections in this folder of the Configuration Manager console."
                                   AutomationProperties.Name="Folder" AutomationProperties.AutomationId="cboFolderFilter" />
                         <CheckBox Content="Only collections with windows" IsChecked="{Binding OnlyCollectionsWithWindows}" Margin="0,0,12,8"
-                                  VerticalAlignment="Center" ToolTip="Hide the collections that have no maintenance window."
+                                  VerticalAlignment="Center" ToolTip="Hides the collections that have no maintenance window."
                                   AutomationProperties.AutomationId="chkOnlyWithWindows" />
                         <TextBlock Text="{Binding RowCount}" Style="{StaticResource Note}" VerticalAlignment="Center" Margin="0,0,0,8"
                                    AutomationProperties.AutomationId="txtRowCount" />
@@ -110,13 +110,13 @@
                                    ToolTip="Creates a maintenance window on a collection. The app shows a plan first."
                                    Style="{StaticResource ToolButton}" AutomationProperties.AutomationId="btnNewWindow" />
                         <ui:Button Content="Edit" Icon="{ui:SymbolIcon Edit24}" Command="{Binding EditWindowCommand}"
-                                   ToolTip="{Binding EditTooltip, Converter={StaticResource TipText}, ConverterParameter='Opens the editor for the selected maintenance window. The app shows a plan first.'}" ToolTipService.ShowOnDisabled="True"
+                                   ToolTip="{Binding EditTooltip, Converter={StaticResource TipText}, ConverterParameter='Opens the editor for the selected maintenance window. The app shows a plan first.', FallbackValue='Opens the editor for the selected maintenance window. The app shows a plan first.'}" ToolTipService.ShowOnDisabled="True"
                                    Style="{StaticResource ToolButton}" AutomationProperties.AutomationId="btnEditWindow" />
                         <ui:Button Content="Toggle Enabled" Icon="{ui:SymbolIcon ToggleLeft24}" Command="{Binding ToggleEnabledCommand}"
                                    ToolTip="Enables the selected maintenance windows that are disabled and disables the ones that are enabled. The app shows a plan first."
                                    Style="{StaticResource ToolButton}" AutomationProperties.AutomationId="btnToggleEnabled" />
                         <ui:Button Content="Remove" Icon="{ui:SymbolIcon Delete24}" Appearance="Danger" Command="{Binding RemoveWindowsCommand}"
-                                   ToolTip="{Binding RemoveTooltip, Converter={StaticResource TipText}, ConverterParameter='Removes the selected maintenance windows from their collections. The app shows a plan first.'}" ToolTipService.ShowOnDisabled="True"
+                                   ToolTip="{Binding RemoveTooltip, Converter={StaticResource TipText}, ConverterParameter='Removes the selected maintenance windows from their collections. The app shows a plan first.', FallbackValue='Removes the selected maintenance windows from their collections. The app shows a plan first.'}" ToolTipService.ShowOnDisabled="True"
                                    Style="{StaticResource ToolButton}" AutomationProperties.AutomationId="btnRemoveWindow" />
                         <ui:Button Content="Refresh" Icon="{ui:SymbolIcon ArrowSync24}" Command="{Binding RefreshCommand}"
                                    ToolTip="Queries the site again for the maintenance windows and collections."

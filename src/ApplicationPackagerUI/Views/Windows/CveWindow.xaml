@@ -147,7 +147,7 @@
             <StackPanel Orientation="Horizontal">
                 <ui:Button Content="Refresh" Icon="{ui:SymbolIcon ArrowSync24}" MinWidth="110" Margin="0,0,8,0" Click="Refresh_Click"
                            IsEnabled="{Binding CanRefresh}"
-                           ToolTip="Look the CVEs up again, bypassing the cache"
+                           ToolTip="Looks the CVEs up again and bypasses the cache."
                            AutomationProperties.AutomationId="btnCveRefresh" />
                 <ui:Button Content="Copy CVE IDs" Icon="{ui:SymbolIcon Copy24}" MinWidth="110" Margin="0,0,8,0" Click="Copy_Click"
                            AutomationProperties.AutomationId="btnCveCopy" ToolTip="Copies the CVE IDs of this application to the Clipboard, one on each line." />

@@ -37,7 +37,7 @@ public partial class ImportSettingRowViewModel : ObservableObject
     partial void OnChoiceIndexChanged(int value) => _changed();
 
     public string ToolTipText =>
-        $"{Label}. {Note} Tick it to copy it from the source site into the active site.";
+        $"{Label}. {Note} Ticking it copies it from the source site into the active site.";
 }
 
 /// <summary>A target of a site-file import: an existing site (merge) or a new site that the import creates.</summary>

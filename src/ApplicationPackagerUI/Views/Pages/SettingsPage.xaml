@@ -256,7 +256,7 @@
                                 <ui:Button Content="Check for updates" mk:Mk.Icon="arrow_sync" Margin="0,8,0,8"
                                            Click="CheckForUpdates_Click"
                                            AutomationProperties.AutomationId="btnCheckForUpdates"
-                                           ToolTip="Look up the latest release now." />
+                                           ToolTip="Looks up the latest release now." />
 
                     <TextBlock Text="Setup" Style="{StaticResource SubHeader}" />
                                 <ui:Button Content="Setup checklist" mk:Mk.Icon="list" Margin="0,0,0,8" HorizontalAlignment="Left"
@@ -403,7 +403,7 @@
                                     </Grid>
                                 </Grid>
                                 <TextBlock Text="Content share root (UNC)" Style="{StaticResource FieldLabel}" />
-                                <ui:TextBox ToolTip="{Binding FileShareRoot, Converter={StaticResource TipText}, ConverterParameter='UNC share that holds the content source of the applications. Current value: {0}|UNC share that holds the content source of the applications. No share is set.'}" Text="{Binding FileShareRoot, UpdateSourceTrigger=PropertyChanged}" helpers:SettingsSearchHints.Keywords="content share unc file"
+                                <ui:TextBox ToolTip="{Binding FileShareRoot, Converter={StaticResource TipText}, ConverterParameter='UNC share that holds the content source of the applications. Current value: {0}|UNC share that holds the content source of the applications. No share is set.', FallbackValue='UNC share that holds the content source of the applications. No share is set.'}" Text="{Binding FileShareRoot, UpdateSourceTrigger=PropertyChanged}" helpers:SettingsSearchHints.Keywords="content share unc file"
                                             PlaceholderText="\\fileserver\sccm$"
                                             AutomationProperties.AutomationId="txtFileShareRoot" AutomationProperties.Name="Content share root (UNC)"
                                             AutomationProperties.HelpText="The UNC share where the content of each application goes. The ConfigMgr site must reach it." />
@@ -434,7 +434,7 @@
                                         <ComboBox SelectedValue="{Binding Discovery.Source}" SelectedValuePath="Tag" HorizontalAlignment="Stretch"
                                                   helpers:SettingsSearchHints.Keywords="discover unmanaged software sql admin service adminservice rest sms provider https"
                                                   AutomationProperties.AutomationId="cboDiscoverySource" AutomationProperties.Name="Discovery source"
-                                                  ToolTip="Select where Discover reads the hardware inventory. Site database queries SQL Server. Administration service queries the SMS Provider over HTTPS with your Windows account.">
+                                                  ToolTip="Select where Discover reads. Site database reads the inventory views in SQL Server. Administration service queries the SMS Provider over HTTPS with your Windows account.">
                                             <ComboBoxItem Content="Site database (SQL)" Tag="SqlDatabase" />
                                             <ComboBoxItem Content="Administration service (SMS Provider, HTTPS)" Tag="AdminService" />
                                         </ComboBox>
@@ -521,7 +521,7 @@
                                                helpers:SettingsSearchHints.Title="Applications hidden from Discover" helpers:SettingsSearchHints.Keywords="discover unmanaged dismissed not offered clear list"
                                                helpers:SettingsSearchHints.Unavailable="The button is available when Discover hides at least one application."
                                                AutomationProperties.AutomationId="btnClearDiscoveryDismissed"
-                                               ToolTip="Offer these apps again in later discoveries. Takes effect on Save." />
+                                               ToolTip="Offers these apps again in later discoveries. Takes effect on Save." />
                                     <TextBlock DockPanel.Dock="Right" Text="{Binding Discovery.DismissedSummary}" VerticalAlignment="Center" Margin="0,0,8,0"
                                                Foreground="{DynamicResource MkMutedBrush}" AutomationProperties.AutomationId="txtDiscoveryDismissed"
                                                ToolTip="Apps that Discover unmanaged software leaves out after Don't ask again for selected." />
@@ -559,7 +559,7 @@
                                     <WrapPanel>
                                         <CheckBox Content="Encrypt the connection" helpers:SettingsSearchHints.Keywords="discovery sql" IsChecked="{Binding Discovery.EncryptConnection}" Margin="0,0,24,8"
                                                   VerticalAlignment="Center" AutomationProperties.AutomationId="chkDiscoveryEncrypt"
-                                                  ToolTip="Ask SQL Server for an encrypted connection (Encrypt=True). Leave it cleared to keep the default of the SQL client. Stored for this site." />
+                                                  ToolTip="Asks SQL Server for an encrypted connection (Encrypt=True). Leave it cleared to keep the default of the SQL client. Stored for this site." />
                                         <CheckBox Content="Trust server certificate" helpers:SettingsSearchHints.Keywords="discovery sql" IsChecked="{Binding Discovery.TrustServerCertificate}" Margin="0,0,24,8"
                                                   VerticalAlignment="Center" AutomationProperties.AutomationId="chkDiscoveryTrustCertificate"
                                                   ToolTip="Skips the check of the SQL Server certificate chain. Select it for a self-signed certificate. The connection stays encrypted." />
@@ -627,7 +627,7 @@
                                                     AutomationProperties.Name="WSUS port" AutomationProperties.AutomationId="txtWsusPort"
                                                     ToolTip="8530 for HTTP and 8531 for HTTPS on a default WSUS install." />
                                         <CheckBox Content="Use SSL" helpers:SettingsSearchHints.Keywords="wsus https tls" IsChecked="{Binding Wsus.UseSsl}" Margin="16,0,0,0" VerticalAlignment="Center"
-                                                  AutomationProperties.AutomationId="chkWsusSsl" ToolTip="Connect to the WSUS administration API over HTTPS." />
+                                                  AutomationProperties.AutomationId="chkWsusSsl" ToolTip="Connects to the WSUS administration API over HTTPS." />
                                     </StackPanel>
                                 </DockPanel>
                                 <TextBlock Text="{Binding Wsus.StatusText}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,8"
@@ -639,7 +639,7 @@
                                 <WrapPanel Margin="0,0,0,8">
                                     <ui:Button Content="Create self-signed..." helpers:SettingsSearchHints.Keywords="wsus signing certificate" Command="{Binding Wsus.CreateSelfSignedCommand}" Margin="0,0,8,4"
                                                AutomationProperties.AutomationId="btnWsusCertCreate" ToolTipService.ShowOnDisabled="True"
-                                               ToolTip="Has the WSUS server create and use a self-signed signing certificate." />
+                                               ToolTip="Has the WSUS server create a self-signed signing certificate. The server then uses it." />
                                     <ui:Button Content="Import PFX..." helpers:SettingsSearchHints.Keywords="wsus signing certificate" Command="{Binding Wsus.ImportPfxCommand}" Margin="0,0,8,4"
                                                AutomationProperties.AutomationId="btnWsusCertImport" ToolTipService.ShowOnDisabled="True"
                                                ToolTip="Sets a code-signing certificate with its private key from a PFX file, for example one issued by your PKI." />
@@ -667,7 +667,7 @@
                                                ToolTip="Lists the computer groups of the server in the box." />
                                     <ComboBox helpers:TemplatePartNames.FromOwner="True" IsEditable="True" ItemsSource="{Binding Wsus.Groups}" helpers:SettingsSearchHints.Keywords="wsus computer group approval load groups" Text="{Binding Wsus.ApprovalGroup, UpdateSourceTrigger=PropertyChanged}"
                                               AutomationProperties.Name="Approve for group" AutomationProperties.AutomationId="cboWsusGroup"
-                                              ToolTip="WSUS computer group that each published update is approved for. Leave empty to approve in WSUS Updates: the WSUS console does not list these updates." />
+                                              ToolTip="WSUS computer group that each published update is approved for. Leave empty to approve later in WSUS Updates." />
                                 </DockPanel>
                                 <CheckBox Content="Decline earlier versions of the same application after publishing" helpers:SettingsSearchHints.Keywords="wsus decline superseded supersedence" IsChecked="{Binding Wsus.DeclineSuperseded}" Margin="0,0,0,8"
                                           AutomationProperties.AutomationId="chkWsusDecline"
@@ -769,7 +769,7 @@
                                     <ui:Button DockPanel.Dock="Right" Content="Browse"
                                                Command="{Binding BrowseDownloadRootCommand}" helpers:SettingsSearchHints.Exclude="True" Margin="8,0,0,0"
                                                ToolTip="Select the Download Root folder." />
-                                    <ui:TextBox AutomationProperties.Name="Download Root (local staging)" Text="{Binding DownloadRoot, UpdateSourceTrigger=PropertyChanged}" ToolTip="{Binding DownloadRoot, Converter={StaticResource TipText}, ConverterParameter='Local folder where installers are downloaded and staged. Current value: {0}|Local folder where installers are downloaded and staged. No folder is set.'}" helpers:SettingsSearchHints.Keywords="stage download folder browse"
+                                    <ui:TextBox AutomationProperties.Name="Download Root (local staging)" Text="{Binding DownloadRoot, UpdateSourceTrigger=PropertyChanged}" ToolTip="{Binding DownloadRoot, Converter={StaticResource TipText}, ConverterParameter='Local folder where installers are downloaded and staged. Current value: {0}|Local folder where installers are downloaded and staged. No folder is set.', FallbackValue='Local folder where installers are downloaded and staged. No folder is set.'}" helpers:SettingsSearchHints.Keywords="stage download folder browse"
                                                 PlaceholderText="C:\temp\ap" />
                                 </DockPanel>
                     <TextBlock Text="{Binding StagingWarning}" TextWrapping="Wrap" Margin="0,0,0,8"
@@ -797,7 +797,7 @@
                                     <ui:Button DockPanel.Dock="Right" Content="Browse"
                                                Command="{Binding BrowsePackagersRootCommand}" helpers:SettingsSearchHints.Exclude="True" Margin="8,0,0,0"
                                                ToolTip="Opens a folder picker to select the Packagers folder." />
-                                    <ui:TextBox AutomationProperties.Name="Packagers Folder (leave empty for auto-detect)" ToolTip="{Binding PackagersRoot, Converter={StaticResource TipText}, ConverterParameter='Folder that holds the Packagers definitions. Current value: {0}|Folder that holds the Packagers definitions. It is detected when empty.'}" Text="{Binding PackagersRoot, UpdateSourceTrigger=PropertyChanged}" helpers:SettingsSearchHints.Keywords="catalog browse"
+                                    <ui:TextBox AutomationProperties.Name="Packagers Folder (leave empty for auto-detect)" ToolTip="{Binding PackagersRoot, Converter={StaticResource TipText}, ConverterParameter='Folder that holds the Packagers definitions. Current value: {0}|Folder that holds the Packagers definitions. It is detected when empty.', FallbackValue='Folder that holds the Packagers definitions. It is detected when empty.'}" Text="{Binding PackagersRoot, UpdateSourceTrigger=PropertyChanged}" helpers:SettingsSearchHints.Keywords="catalog browse"
                                                 PlaceholderText="Auto-detect" />
                                 </DockPanel>
                 </StackPanel>
@@ -1026,7 +1026,7 @@
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <CheckBox Style="{StaticResource Mk.CheckBox}" AutomationProperties.Name="Check" IsChecked="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Left"
-                                                          Margin="0,3,0,0" ToolTip="Checks this application to change it with the buttons above." />
+                                                          Margin="0,3,0,0" ToolTip="Marks this application, so that the buttons above change it." />
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
@@ -1240,7 +1240,7 @@
                                                   ToolTip="LEGACYFTAICONS: True hides the file-type icons of subscribed apps." />
                                         <TextBlock Text="DisableSetting" Style="{StaticResource FieldLabel}" />
                                         <ComboBox AutomationProperties.Name="DisableSetting" SelectedValue="{Binding CwaSwitches.Hdx.DisableSetting}" SelectedValuePath="Tag" HorizontalAlignment="Stretch"
-                                                  ToolTip="Hides the Shortcuts and Reconnect options in Advanced Preferences.">
+                                                  ToolTip="Sets whether Advanced Preferences hides the Shortcuts and Reconnect options.">
                                             <ComboBoxItem Content="(not set)" Tag="" />
                                             <ComboBoxItem Content="0 - show both" Tag="0" />
                                             <ComboBoxItem Content="1 - show Reconnect only" Tag="1" />
@@ -1267,7 +1267,7 @@
                                 <ComboBox SelectedValue="{Binding M365Channel}" helpers:SettingsSearchHints.Title="Channel" helpers:SettingsSearchHints.Keywords="update channel office microsoft 365" AutomationProperties.Name="Channel"
                                           SelectedValuePath="Tag"
                                           Width="320" HorizontalAlignment="Left" Margin="0,0,0,8"
-                                          ToolTip="Updates channel that the M365 Apps, Project and Visio packagers use.">
+                                          ToolTip="Shows the update channel that the M365 Apps, Project and Visio packagers use.">
                                     <ComboBoxItem Content="Monthly Enterprise Channel" Tag="MonthlyEnterprise" />
                                     <ComboBoxItem Content="Current Channel" Tag="Current" />
                                     <ComboBoxItem Content="Semi-Annual Enterprise Channel (kiosk)" Tag="SemiAnnual" />
@@ -1424,7 +1424,7 @@
                                             <DataGridTemplateColumn.CellTemplate>
                                                 <DataTemplate>
                                                     <CheckBox AutomationProperties.Name="Track" IsChecked="{Binding Tracked, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Center"
-                                                              ToolTip="Track this application in One Click." />
+                                                              ToolTip="Tracks this application in One Click." />
                                                 </DataTemplate>
                                             </DataGridTemplateColumn.CellTemplate>
                                         </DataGridTemplateColumn>

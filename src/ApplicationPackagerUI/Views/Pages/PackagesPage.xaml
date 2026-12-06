@@ -172,17 +172,17 @@
             <!-- A narrow window wraps the buttons. Each has 8 px under it, which the panel takes back, so one line keeps its place. -->
             <WrapPanel x:Name="AppPackagerToolbar" Margin="0,0,0,-8" VerticalAlignment="Top" UseLayoutRounding="False" AutomationProperties.AutomationId="pnlAppPackagerToolbar">
                 <Button x:Name="btnCheckLatest" Style="{StaticResource Mk.Button}" mk:Mk.Icon="arrow_sync" Content="Check latest" Command="{Binding CheckLatestCommand}" Margin="0,0,8,8"
-                        AutomationProperties.AutomationId="btnCheckLatest" ToolTip="Look up the latest version of each checked application." />
+                        AutomationProperties.AutomationId="btnCheckLatest" ToolTip="Looks up the latest version of each checked application." />
                 <Button x:Name="btnCheckConfigMgr" Style="{StaticResource Mk.Button}" mk:Mk.Icon="server" Content="Check ConfigMgr" Command="{Binding CheckMecmCommand}" Margin="0,0,8,8"
-                        AutomationProperties.AutomationId="btnCheckConfigMgr" ToolTip="{Binding CheckMecmToolTip, Converter={StaticResource TipText}, ConverterParameter='Looks up the ConfigMgr version of each checked application.'}" ToolTipService.ShowOnDisabled="True" />
+                        AutomationProperties.AutomationId="btnCheckConfigMgr" ToolTip="{Binding CheckMecmToolTip, Converter={StaticResource TipText}, ConverterParameter='Looks up the ConfigMgr version of each checked application.', FallbackValue='Looks up the ConfigMgr version of each checked application.'}" ToolTipService.ShowOnDisabled="True" />
                 <Button x:Name="btnCheckCves" Style="{StaticResource Mk.Button}" mk:Mk.Icon="shield" Content="Check CVEs" Command="{Binding CheckCvesCommand}" Margin="0,0,0,8"
                         AutomationProperties.AutomationId="btnCheckCves"
-                        ToolTip="Look up the CVEs fixed by updating each checked application from its ConfigMgr version to the latest version. Needs both versions and a CPE." />
+                        ToolTip="Looks up the CVEs fixed by updating each checked application from its ConfigMgr version to the latest version. Needs both versions and a CPE." />
                 <Rectangle Style="{StaticResource Mk.Divider}" Margin="12,0,12,8" />
                 <Button x:Name="btnStage" Style="{StaticResource Mk.Button}" mk:Mk.Icon="box" Content="Stage" Command="{Binding StageCommand}" Margin="0,0,8,8"
                         AutomationProperties.AutomationId="btnStage" ToolTip="Stages the installer content of each checked application." />
                 <Button x:Name="btnPublishAll" Style="{StaticResource Mk.Button.Primary}" mk:Mk.Icon="arrow_right" Content="Review publish" Command="{Binding PublishAllCommand}" Margin="0,0,8,8"
-                        ToolTip="{Binding PublishAllToolTip, Converter={StaticResource TipText}, ConverterParameter='Shows the plan to publish the checked applications to the systems in use.'}" ToolTipService.ShowOnDisabled="True" AutomationProperties.AutomationId="btnPublishAll" />
+                        ToolTip="{Binding PublishAllToolTip, Converter={StaticResource TipText}, ConverterParameter='Shows the plan to publish the checked applications to the systems in use.', FallbackValue='Shows the plan to publish the checked applications to the systems in use.'}" ToolTipService.ShowOnDisabled="True" AutomationProperties.AutomationId="btnPublishAll" />
                 <Button x:Name="btnOneClick" Style="{StaticResource Mk.Button}" mk:Mk.Icon="play" Content="One Click" Command="{Binding OneClickCommand}" Margin="0,0,0,8"
                         AutomationProperties.AutomationId="btnOneClick"
                         ToolTip="One Click check (and optionally Stage / Publish) against your tracked apps. Configure tracked apps, action, and destinations in Settings, One Click." />
@@ -210,7 +210,7 @@
                     </mk:Ico>
                     <ComboBox x:Name="StatusFilterList" Style="{StaticResource Mk.ComboBox}" Width="189" Height="35" Margin="8,0,0,0"
                               ItemsSource="{Binding StatusFilters}" DisplayMemberPath="Label" SelectedValuePath="Choice" SelectedValue="{Binding StatusTab, Mode=TwoWay}"
-                              AutomationProperties.AutomationId="cboStatusFilter" AutomationProperties.Name="Application status" ToolTip="{Binding StatusFilterToolTip, Converter={StaticResource TipText}, ConverterParameter='Shows only the applications that have the chosen status.'}" />
+                              AutomationProperties.AutomationId="cboStatusFilter" AutomationProperties.Name="Application status" ToolTip="{Binding StatusFilterToolTip, Converter={StaticResource TipText}, ConverterParameter='Shows only the applications that have the chosen status.', FallbackValue='Shows only the applications that have the chosen status.'}" />
                 </StackPanel>
                 <Button x:Name="SelectUpdatesButton" Style="{StaticResource Mk.Button}" mk:Mk.Icon="checkmark" mk:Mk.IconDrop="1" Content="Select updates" Command="{Binding SelectUpdateAvailableCommand}"
                         Margin="8,0,0,8"

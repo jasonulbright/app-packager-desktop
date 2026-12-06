@@ -92,7 +92,7 @@
 
                     <!-- Every system stages installers, so this field is not part of the ConfigMgr fields. -->
                     <TextBlock Text="Download Root" Style="{StaticResource FieldLabel}" />
-                    <ui:TextBox Text="{Binding DownloadRoot, UpdateSourceTrigger=PropertyChanged}" ToolTip="{Binding DownloadRoot, Converter={StaticResource TipText}, ConverterParameter='Local folder where installers are downloaded and staged. Current value: {0}|Local folder where installers are downloaded and staged. No folder is set.'}"
+                    <ui:TextBox Text="{Binding DownloadRoot, UpdateSourceTrigger=PropertyChanged}" ToolTip="{Binding DownloadRoot, Converter={StaticResource TipText}, ConverterParameter='Local folder where installers are downloaded and staged. Current value: {0}|Local folder where installers are downloaded and staged. No folder is set.', FallbackValue='Local folder where installers are downloaded and staged. No folder is set.'}"
                                 PlaceholderText="C:\temp\ap" Margin="0,0,0,12" AutomationProperties.AutomationId="txtSetupDownloadRoot"
                                 AutomationProperties.Name="Download Root" />
 
@@ -132,7 +132,7 @@
                                         ToolTip="8530 for HTTP, 8531 for HTTPS on a default WSUS install." />
                             <CheckBox Content="Use SSL" IsChecked="{Binding WsusUseSsl}" Margin="16,0,0,0" VerticalAlignment="Center"
                                       AutomationProperties.AutomationId="chkSetupWsusSsl"
-                                      ToolTip="Connect to the WSUS administration API over HTTPS." />
+                                      ToolTip="Connects to the WSUS administration API over HTTPS." />
                         </StackPanel>
                     </StackPanel>
 

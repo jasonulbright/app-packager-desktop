@@ -123,7 +123,7 @@ public partial class MainWindow : IDialogHostWindow
             {
                 Header = site.DisplayName,
                 IsChecked = string.Equals(folder, manager.ActiveFolderName, StringComparison.Ordinal),
-                ToolTip = $"Switch to site {folder}. Its settings and data are loaded; the data of the current site is not shown.",
+                ToolTip = $"Switches to site {folder}. Its settings and data are loaded; the data of the current site is not shown.",
             };
             System.Windows.Automation.AutomationProperties.SetAutomationId(item, "miSite" + folder.Replace("~", ""));
             item.Click += (_, _) => ShowSiteResult(manager.Switch(folder));
