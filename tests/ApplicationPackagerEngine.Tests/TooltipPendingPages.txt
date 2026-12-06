@@ -8,7 +8,6 @@ ViewModels/Pages/PackagesViewModel.cs
 Views/Pages/AddAppPage.xaml
 Views/Pages/AddFilePage.xaml
 Views/Pages/PackagesPage.xaml.cs
-Views/Pages/PivotsResultsPanel.xaml
 Views/Pages/PivotsScriptsPage.xaml.cs
 Views/Windows/CatalogDeployWindow.xaml
 Views/Windows/ChangePlanWindow.xaml
