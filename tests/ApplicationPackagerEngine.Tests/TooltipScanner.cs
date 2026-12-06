@@ -717,7 +717,7 @@ internal static class TooltipScanner
         var joined = expression.Contains(" + ", StringComparison.Ordinal);
         var line = LineOf(text, start);
         // An interpolated string can hold a string literal inside a hole ({(a ? "is" : "are")}): the hole belongs to the string.
-        var literal = new Regex(@"(?:^|\?\?|\?|:(?!:)|=>|\breturn\b)\s*(?<s>$@?""(?:[^""\{]|\.|\{\{|\{(?:[^{}""]|""(?:[^""\]|\.)*"")*\})*""|@?""(?:[^""\]|\.)*"")");
+        var literal = new Regex(@"(?:^|\?\?|\?|:(?!:)|=>|\breturn\b)\s*(?<s>\$@?""(?:[^""\{]|\.|\{\{|\{(?:[^{}""]|""(?:[^""\]|\.)*"")*\})*""|@?""(?:[^""\]|\.)*"")");
         foreach (Match m in literal.Matches(expression))
         {
             var raw = m.Groups["s"].Value;
