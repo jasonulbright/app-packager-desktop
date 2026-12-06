@@ -10,7 +10,6 @@ Views/Pages/AddFilePage.xaml
 Views/Pages/PackagesPage.xaml.cs
 Views/Pages/PivotsResultsPanel.xaml
 Views/Pages/PivotsScriptsPage.xaml.cs
-Views/Styles/AddFlow.xaml
 Views/Windows/CatalogDeployWindow.xaml
 Views/Windows/ChangePlanWindow.xaml
 Views/Windows/CiSettingEditorWindow.xaml
