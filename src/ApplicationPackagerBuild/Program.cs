@@ -45,7 +45,7 @@ public static class Program
                 Environment.SetEnvironmentVariable(AppDataPaths.DataRootVariable, Path.GetFullPath(options.DataRoot));
 
             // The command-line build reads the same site as the program: migration once, then the active site.
-            var site = SiteStartup.Initialize();
+            var site = SiteStartup.Initialize(countStarts: false);
 
             output.OpenLog(options.LogFolder ?? Path.Combine(AppDataPaths.LegacyRoot, "Logs"));
             if (output.LogPath is not null) output.Info($"Run log: {output.LogPath}");

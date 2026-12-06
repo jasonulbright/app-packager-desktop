@@ -406,7 +406,7 @@ public class SettingsService : IRunSettingsReader<AppSettings>
         if (!SiteContext.IsActive && _runOverrides is null && SiteDataPaths.IsValidSiteCode(settings.SiteCode))
         {
             // This runs on the UI thread: the wait for another process is short. A busy lock gives a notice, and the next start copies.
-            var started = SiteStartup.Initialize(lockWait: TimeSpan.FromMilliseconds(500));
+            var started = SiteStartup.Initialize(lockWait: TimeSpan.FromMilliseconds(500), countStarts: false);
             if (started.Notice is not null) lock (_gate) _pendingWarning = started.Notice;
             if (SiteContext.IsActive) Write(settings, operatorEdit: true);
         }

@@ -46,6 +46,12 @@ internal static class SiteMergeRules
         return IsPlaceholder(key, Reduce(value, KeepsFalse(key)));
     }
 
+    /// <summary>True for an object in which every field is empty, false or 0.</summary>
+    public static bool IsAllOff(string key, JsonNode? value) => value is JsonObject && Reduce(value, KeepsFalse(key)) is null;
+
+    /// <summary>True for a value that holds an explicit false or 0 and nothing else: a flag that is off, alone or in an object.</summary>
+    public static bool HasExplicitOff(JsonNode? value) => Reduce(value, keepFalse: true) is not null && Reduce(value, keepFalse: false) is null;
+
     /// <summary>True for a value that the app itself writes into a new settings file.</summary>
     private static bool IsPlaceholder(string key, JsonNode? reduced)
     {

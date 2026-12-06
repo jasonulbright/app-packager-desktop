@@ -892,45 +892,6 @@ public sealed class SiteDataRepairTests : IDisposable
     }
 
     [Fact]
-    public void AnObjectWithEveryFlagOffKeepsTheFlagAndTheDifferenceIsReported()
-    {
-        SeedProfile();
-        Write(Path.Combine(Site(), "settings.json"), """
-        { "SiteCode": "AB1", "ContentDistribution": { "AutoDistribute": false, "DpGroupName": "", "TestCollectionName": "" } }
-        """);
-        PowerShellMarker("AB1", completed: true);
-        using var scope = SiteContext.Scope(null, Data);
-
-        var result = Start();
-
-        var distribution = Json(Path.Combine(Site(), "settings.json"))["ContentDistribution"]!;
-        Assert.False((bool)distribution["AutoDistribute"]!);
-        Assert.Equal("AB1 DPs", (string?)distribution["DpGroupName"]);
-        Assert.Contains("Both copies are kept", result.Notice);
-        Assert.Contains("ContentDistribution.AutoDistribute", File.ReadAllText(Path.Combine(Site(), SiteStartup.KeptListFileName)));
-    }
-
-    [Fact]
-    public void AFileThatStaysInUseEndsTheRepeatedCopyWithOneNoticeThatNamesIt()
-    {
-        SeedProfile();
-        using var scope = SiteContext.Scope(null, Data);
-        Write(EarlierHistory + "-journal", "busy");
-
-        SiteStartupResult last = null!;
-        for (var start = 0; start < 5; start++) last = Start();
-
-        Assert.True(File.Exists(Path.Combine(Site(), SiteDataMigration.StampFileName)));
-        Assert.Contains("stopped copying", last.Notice);
-        Assert.Contains(EarlierHistory, last.Notice);
-        Assert.True(File.Exists(EarlierHistory));
-        SiteStartup.AcknowledgeNotice(Data);
-        var again = Start();
-        Assert.Null(again.Migration);
-        Assert.Null(again.Notice);
-    }
-
-    [Fact]
     public void ADifferenceThatOnlyTheDryRunFindsIsToldBeforeTheStamp()
     {
         SeedProfile();
@@ -948,30 +909,223 @@ public sealed class SiteDataRepairTests : IDisposable
         Assert.Contains("Server-Rings.json", File.ReadAllText(Path.Combine(Site(), SiteStartup.KeptListFileName)));
     }
 
+    // ---- findings of the third review ----
+
+    private void BusyHistory() => Write(EarlierHistory + "-journal", "busy");
+
+    private static string AttemptsFile(string data) => Path.Combine(data, "apd-migration-attempts.json");
+
     [Fact]
-    public void AJournalThatCannotBeReadIsNeverReplacedFromAnEmptyOne()
+    public void AFlagThatIsOffInASettingsFileOfTheUserKeepsItsValueAndTheBothValuesAreListed()
+    {
+        SeedProfile();
+        Write(Path.Combine(Site(), "settings.json"), """
+        { "SiteCode": "AB1", "FileShareRoot": "\\\\mine.example.com\\content$", "ContentDistribution": { "AutoDistribute": false, "DpGroupName": "", "TestCollectionName": "" } }
+        """);
+        PowerShellMarker("AB1", completed: true);
+        using var scope = SiteContext.Scope(null, Data);
+
+        var result = Start();
+
+        var distribution = Json(Path.Combine(Site(), "settings.json"))["ContentDistribution"]!;
+        Assert.False((bool)distribution["AutoDistribute"]!);
+        Assert.Equal("AB1 DPs", (string?)distribution["DpGroupName"]);
+        Assert.Contains("Both copies are kept", result.Notice);
+        Assert.Contains("ContentDistribution.AutoDistribute (site false, earlier true)", File.ReadAllText(Path.Combine(Site(), SiteStartup.KeptListFileName)));
+    }
+
+    [Fact]
+    public void ASettingsFileWithNoValueOfTheUserTakesTheEarlierFlagsAndNamesTheOldValues()
+    {
+        SeedProfile();
+        Launcher();
+        AffectedReleaseRanAndSaved();
+        using var scope = SiteContext.Scope(null, Data);
+
+        var result = Start();
+
+        var settings = Json(Path.Combine(Site(), "settings.json"));
+        Assert.True((bool)settings["ContentDistribution"]!["AutoDistribute"]!);
+        Assert.Contains("ContentDistribution.AutoDistribute (site false, earlier true)", File.ReadAllText(Path.Combine(Site(), SiteStartup.KeptListFileName)));
+        var backup = Directory.GetDirectories(Site(), SiteDataMigration.BackupFolderPrefix + "*").Single();
+        Assert.False((bool)Json(Path.Combine(backup, "settings.json"))["ContentDistribution"]!["AutoDistribute"]!);
+        Assert.Contains("Some off settings", result.Notice);
+    }
+
+    [Fact]
+    public void AFileThatStaysInUseEndsTheRepeatedCopyOfASiteInUseWithOneNotice()
+    {
+        SeedProfile();
+        Launcher();
+        AffectedReleaseRanAndSaved();
+        using var scope = SiteContext.Scope(null, Data);
+        BusyHistory();
+
+        SiteStartupResult last = null!;
+        for (var start = 0; start < 5; start++) last = Start();
+
+        Assert.True(File.Exists(Path.Combine(Site(), SiteDataMigration.StampFileName)));
+        Assert.Contains("could not copy", last.Notice);
+        Assert.Contains(EarlierHistory, File.ReadAllText(Path.Combine(Site(), "apd-data-not-copied.txt")));
+        Assert.True(File.Exists(EarlierHistory));
+        SiteStartup.AcknowledgeNotice(Data);
+        var again = Start();
+        Assert.Null(again.Migration);
+        Assert.Null(again.Notice);
+        Assert.False(File.Exists(AttemptsFile(Data)) && Json(AttemptsFile(Data)).ContainsKey("AB1"));
+    }
+
+    [Fact]
+    public void AFirstMigrationThatCannotFinishKeepsTheEarlierDataLiveAndWritesNoStamp()
+    {
+        SeedProfile();
+        using var scope = SiteContext.Scope(null, Data);
+        BusyHistory();
+
+        SiteStartupResult last = null!;
+        for (var start = 0; start < 6; start++) last = Start();
+
+        Assert.Null(last.ActiveFolder);
+        Assert.False(File.Exists(Path.Combine(Site(), SiteDataMigration.StampFileName)));
+        Assert.Contains("keeps using the earlier data", last.Notice);
+        SiteStartup.AcknowledgeNotice(Data);
+        Assert.Null(Start().Notice);
+        // The file is free: the copy completes and the site layout starts.
+        File.Delete(EarlierHistory + "-journal");
+        Assert.Equal("AB1", Start().ActiveFolder);
+        AssertEarlierDataArrived();
+    }
+
+    [Fact]
+    public void TheNoticeNamesTheFilesAfterAnUnreadableFileAndStaysShort()
+    {
+        SeedProfile();
+        Launcher();
+        AffectedReleaseRanAndSaved();
+        for (var n = 0; n < 60; n++) Write(Path.Combine(Root, "SiteHygiene", $"extra-{n:00}.json"), "{}");
+        using var scope = SiteContext.Scope(null, Data);
+        using var locked = new FileStream(Path.Combine(LegacyRoot, "CheckConfigMgrResult.csv"), FileMode.Open, FileAccess.Read, FileShare.None);
+
+        SiteStartupResult last = null!;
+        for (var start = 0; start < 5; start++) last = Start();
+
+        var list = File.ReadAllText(Path.Combine(Site(), "apd-data-not-copied.txt"));
+        Assert.Contains("CheckConfigMgrResult.csv", list);
+        Assert.Contains("extra-59.json", list);
+        Assert.Contains("suppressions.json", list);
+        Assert.Contains("could not copy", last.Notice);
+        Assert.True(last.Notice!.Length < 1500);
+    }
+
+    [Fact]
+    public void OnlyTheStartOfTheAppCountsAndACleanRunStartsTheCountAgain()
+    {
+        SeedProfile();
+        Launcher();
+        AffectedReleaseRanAndSaved();
+        using var scope = SiteContext.Scope(null, Data);
+        BusyHistory();
+        for (var n = 0; n < 8; n++) SiteStartup.Initialize(Root, LegacyRoot, Data, _ => null, countStarts: false);
+        Assert.False(File.Exists(Path.Combine(Site(), SiteDataMigration.StampFileName)));
+        Start();
+        Start();
+        Assert.Equal(2, (int)Json(AttemptsFile(Data))["AB1"]!);
+
+        File.Delete(EarlierHistory + "-journal");
+        Start();
+
+        Assert.False(Json(AttemptsFile(Data)).ContainsKey("AB1"));
+    }
+
+    [Fact]
+    public void AGiveUpStillTellsWhatWasCopiedAndWritesTheNoticeBeforeTheStamp()
+    {
+        SeedProfile();
+        Launcher();
+        AffectedReleaseRanAndSaved();
+        Write(AttemptsFile(Data), """{ "AB1": 4 }""");
+        BusyHistory();
+        using var scope = SiteContext.Scope(null, Data);
+
+        var result = Start();
+
+        Assert.True(File.Exists(Path.Combine(Site(), SiteDataMigration.StampFileName)));
+        Assert.Contains("copied earlier data", result.Notice);
+        Assert.Contains("could not copy", result.Notice);
+        Assert.True(File.Exists(Path.Combine(Site(), "deployments", "rings", "My-Rings.json")));
+    }
+
+    [Fact]
+    public void TheProviderOfTheSettingsPicksTheFolderWhenTheHistoryNamesNone()
+    {
+        SeedProfile(history: false);
+        SiteCatalog.Create("AB1", "other.ab1.example.com", dataRoot: Data);
+        SiteCatalog.Create("AB1", "cm.ab1.example.com", dataRoot: Data);
+        var first = Snapshot(Site("AB1"));
+        using var scope = SiteContext.Scope(null, Data);
+
+        var result = Start();
+
+        Assert.Equal("AB1~2", result.ActiveFolder);
+        Assert.True(File.Exists(Path.Combine(Site("AB1~2"), "deployments", "rings", "My-Rings.json")));
+        Assert.Equal(first, Snapshot(Site("AB1")));
+    }
+
+    [Fact]
+    public void AJournalThatCannotBeReadIsRenamedAndKeptAndTheRunGoesOn()
     {
         SeedProfile();
         using var scope = SiteContext.Scope(null, Data);
         var marker = Path.Combine(Site(), "migration.json");
         Write(marker, "{not json");
 
-        var atStart = SiteDataMigration.Run(Options());
+        var atStart = Start();
 
-        Assert.Equal("Failed", atStart.Outcome);
-        Assert.Equal("{not json", File.ReadAllText(marker));
+        var kept = Directory.GetFiles(Site(), "migration.json.unreadable-*");
+        Assert.Equal("{not json", File.ReadAllText(Assert.Single(kept)));
+        Assert.Contains(kept[0], atStart.Notice);
+        AssertEarlierDataArrived();
+        Assert.Contains(Json(marker)["items"]!.AsArray(), i => (string?)i!["id"] == "settings");
+
+        // The journal becomes unreadable while a run copies.
         File.Delete(marker);
+        File.Delete(Path.Combine(Site(), SiteDataMigration.StampFileName));
+        File.Delete(Path.Combine(Site(), "deployments", "audit.jsonl"));
         var damaged = false;
-
-        var duringRun = SiteDataMigration.Run(Options((stage, _) =>
+        var report = SiteDataMigration.Run(Options((stage, _) =>
         {
             if (damaged || stage != "temp-written") return;
             damaged = true;
             Write(marker, "{not json");
         }));
 
-        Assert.Equal("Failed", duringRun.Outcome);
-        Assert.Equal("{not json", File.ReadAllText(marker));
-        Assert.False(File.Exists(Path.Combine(Site(), SiteDataMigration.StampFileName)));
+        Assert.NotEqual("Failed", report.Outcome);
+        Assert.Equal(2, Directory.GetFiles(Site(), "migration.json.unreadable-*").Length);
+        Assert.True(File.Exists(Path.Combine(Site(), "deployments", "audit.jsonl")));
+    }
+
+    [Fact]
+    public void ARenamedSpellingIsReadByApdAndByThePowerShellApp()
+    {
+        SeedProfile();
+        Write(Path.Combine(Root, "settings.json"), """{ "SiteCode": "AB1", "SiteCodeSaved": true, "ContentDistribution": { "DpGroupName": "AB1 DPs" } }""");
+        Directory.Delete(Path.Combine(Root, "Deployments"), recursive: true);
+        Directory.Delete(Path.Combine(Root, "SiteHygiene"), recursive: true);
+        Write(Path.Combine(Site(), "settings.json"), """{ "SiteCode": "AB1", "ContentDistribution": { "DPGroupName": "AB1 DPs" } }""");
+        PowerShellMarker("AB1", completed: true);
+        using var scope = SiteContext.Scope(null, Data);
+
+        Start();
+
+        var text = File.ReadAllText(Path.Combine(Site(), "settings.json"));
+        var node = Json(Path.Combine(Site(), "settings.json"));
+        Assert.True(node["ContentDistribution"]!.AsObject().ContainsKey("DpGroupName"));
+        Assert.False(node["ContentDistribution"]!.AsObject().ContainsKey("DPGroupName"));
+        // APD reads the exact name; the PowerShell app reads the name without regard to case.
+        var apd = System.Text.Json.JsonSerializer.Deserialize<ApplicationPackagerUI.Models.AppSettings>(text)!;
+        Assert.Equal("AB1 DPs", apd.ContentDistribution.DpGroupName);
+        var powerShell = System.Text.Json.JsonSerializer.Deserialize<ApplicationPackagerUI.Models.AppSettings>(text,
+            new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true })!;
+        Assert.Equal("AB1 DPs", powerShell.ContentDistribution.DpGroupName);
     }
 }

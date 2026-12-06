@@ -88,6 +88,8 @@ public sealed class SiteMigrationOptions
     public string? Provider { get; init; }
     /// <summary>The folder of the site that receives the data (AB1 or AB1~2); null takes the folder named by the site code.</summary>
     public string? TargetFolder { get; init; }
+    /// <summary>A dry run goes on after an item that cannot be read, so the report names every item. A run always stops there.</summary>
+    public bool KeepGoing { get; init; }
     /// <summary>Time source for site.json and the marker.</summary>
     public Func<DateTime> UtcNow { get; init; } = () => DateTime.UtcNow;
 }
@@ -107,6 +109,8 @@ public static class SiteDataMigration
     public const string BackupFolderPrefix = "backup-before-data-repair-";
     public const string EarlierSettingsFileName = "earlier-settings.json";
     public const string EarlierAppStateFileName = "earlier-app-state.json";
+    /// <summary>Starts the part of a report row that names the off flags that the earlier data turned on.</summary>
+    internal const string ReplacedOffMarker = "replaced values that were off: ";
     private const string HistoryId = "history-db";
     private const string AppStateId = "app-state";
     public const string LegacyMarker = "legacy-single-site";
@@ -228,15 +232,17 @@ public static class SiteDataMigration
             return Refuse(dryRun, "NothingMigrated", $"The folder '{o.TargetFolder}' does not belong to site {siteCode}.");
         var siteFolder = SiteDataPaths.GetSiteFolder(o.TargetFolder ?? siteCode, dataRoot: o.DataRoot);
         var replaceDefaults = !File.Exists(Path.Combine(siteFolder, StampFileName));
+        var items = new List<SiteMigrationItem>();
         Marker startMarker;
-        try { startMarker = ReadMarkerStrict(Path.Combine(siteFolder, MarkerFileName)); }
+        try { startMarker = ReadOrQuarantineMarker(o, siteFolder, dryRun, items); }
         catch (IOException ex)
         {
             return new SiteMigrationReport(dryRun, siteCode, siteFolder, "Failed", "",
                 [new SiteMigrationItem("migration.json", "site", Path.Combine(siteFolder, MarkerFileName), "", "", SiteMigrationStatus.Failed, ex.Message)]);
         }
         var context = new Context(o, dryRun, startMarker, siteFolder, replaceDefaults);
-        var items = context.Items;
+        context.Items.AddRange(items);
+        items = context.Items;
 
         // The provider in settings.json belongs to the site of settings.json.
         var provider = !otherSite && settings["ProviderMachine"] is JsonValue pv && pv.TryGetValue<string>(out var ps) ? ps : "";
@@ -285,13 +291,14 @@ public static class SiteDataMigration
         var done = new List<MarkerEntry>();
         foreach (var c in candidates)
         {
-            if (failed) break;
+            if (failed && !(dryRun && o.KeepGoing)) break;
             var first = items.Count;
             var entry = ProcessCandidate(context, c);
             var added = items.Skip(first).ToList();
-            failed = added.Any(i => i.Status == SiteMigrationStatus.Failed);
+            var itemFailed = added.Any(i => i.Status == SiteMigrationStatus.Failed);
+            failed |= itemFailed;
             var copied = added.Any(i => i.Status == SiteMigrationStatus.Copied);
-            if (!dryRun && !failed && entry is not null)
+            if (!dryRun && !itemFailed && entry is not null)
             {
                 done.Add(entry);
                 if (copied && !TryWriteMarker(o, siteFolder, done, false, items)) { failed = true; break; }
@@ -328,7 +335,7 @@ public static class SiteDataMigration
     {
         try
         {
-            WriteMarker(o, siteFolder, done, complete);
+            WriteMarker(o, siteFolder, done, complete, items);
             return true;
         }
         catch (IOException ex)
@@ -603,7 +610,11 @@ public static class SiteDataMigration
         var ownKeys = own.SelectMany(m => m.Keys ?? []).ToHashSet(StringComparer.Ordinal);
         var listed = records.SelectMany(m => m.Keys ?? []).ToHashSet(StringComparer.Ordinal);
 
-        var merge = new Merge(context.ReplaceDefaults);
+        // A settings file in which no value is a choice was never set by the user: the app wrote its defaults. A flag that is off then
+        // gives way to the earlier flag. When any other value is set, an off flag counts as a choice and stays; the difference is listed.
+        var untouched = context.ReplaceDefaults && c.Id == "settings"
+            && existing.All(p => p.Key is "SiteCode" or "SMSProvider" || SiteMergeRules.IsDefault(p.Key, p.Value));
+        var merge = new Merge(context.ReplaceDefaults, untouched);
         var placed = new SortedSet<string>(ownKeys, StringComparer.Ordinal);
         foreach (var (key, value) in owned)
         {
@@ -641,6 +652,7 @@ public static class SiteDataMigration
             var bytes = Encoding.UTF8.GetBytes(ToStable(existing));
             var written = HashBytes(bytes);
             var detail = "adds or replaces keys: " + string.Join(", ", merge.Written);
+            if (merge.Replaced.Count > 0) detail += "; " + ReplacedOffMarker + string.Join(", ", merge.Replaced);
             if (context.DryRun) Row(context, c, SiteMigrationStatus.Planned, written, detail);
             else
             {
@@ -665,9 +677,10 @@ public static class SiteDataMigration
     }
 
     /// <summary>The result of the key by key comparison of one shared JSON file.</summary>
-    private sealed class Merge(bool replaceDefaults)
+    private sealed class Merge(bool replaceDefaults, bool untouched)
     {
         public List<string> Written { get; } = [];
+        public List<string> Replaced { get; } = [];
         public List<string> Conflicts { get; } = [];
         public List<string> Kept { get; } = [];
 
@@ -683,8 +696,33 @@ public static class SiteDataMigration
             }
             else if (SiteMergeRules.IsDefault(rule, earlier)) return;
             else if (replaceDefaults && SiteMergeRules.IsReplaceable(rule, value)) Take(current, name, earlier, label);
+            else if (replaceDefaults && untouched && SiteMergeRules.IsAllOff(rule, value)) Take(current, name, earlier, label);
             else if (replaceDefaults && value is JsonObject site && earlier is JsonObject from && SiteMergeRules.MergesChildren(rule)) Children(site, from, rule, label);
-            else Conflicts.Add(label);
+            else Conflicts.Add(Describe(label, value, earlier));
+        }
+
+        private static string Short(JsonNode? node)
+        {
+            var text = node is null ? "absent" : node.ToJsonString();
+            return text.Length > 60 ? text[..60] + "..." : text;
+        }
+
+        /// <summary>The label with both values, so the user sees what to set. A name that looks like a secret shows no value.</summary>
+        private static string Describe(string label, JsonNode? site, JsonNode? earlier) =>
+            SecretName.IsMatch(label) ? label : $"{label} (site {Short(site)}, earlier {Short(earlier)})";
+
+        /// <summary>Adds a note for each off flag of <paramref name="site"/> that the earlier data turns on.</summary>
+        private void NoteOffFlags(JsonNode? site, JsonNode? earlier, string label)
+        {
+            if (site is JsonObject a && earlier is JsonObject b)
+            {
+                foreach (var (name, child) in b)
+                {
+                    var own = a.Select(p => p.Key).FirstOrDefault(k => string.Equals(k, name, StringComparison.OrdinalIgnoreCase));
+                    if (own is not null) NoteOffFlags(a[own], child, $"{label}.{name}");
+                }
+            }
+            else if (SiteMergeRules.HasExplicitOff(site) && !SiteMergeRules.Equal(label, site, earlier)) Replaced.Add(Describe(label, site, earlier));
         }
 
         /// <summary>The fields of an object that the user changed stay. A field that is absent or empty in the site takes the earlier value.</summary>
@@ -698,9 +736,11 @@ public static class SiteDataMigration
                 if (own is not null && own != childName)
                 {
                     // The other app spelled the name in another case, which APD does not read: the value moves to the spelling of APD.
+                    // This counts as a change, so the file is written even when no other key changes.
                     var moved = site[own];
                     site.Remove(own);
                     site[childName] = moved;
+                    Written.Add($"{label}.{childName} (spelling)");
                     own = childName;
                 }
                 if (own is null)
@@ -715,6 +755,7 @@ public static class SiteDataMigration
 
         private void Take(JsonObject current, string name, JsonNode? earlier, string label)
         {
+            NoteOffFlags(current[name], earlier, label);
             current[name] = earlier?.DeepClone();
             Written.Add(label);
         }
@@ -878,6 +919,28 @@ public static class SiteDataMigration
     private static string? TextOf(JsonObject node, string name) =>
         Property(node, name) is JsonValue v && v.TryGetValue<string>(out var s) ? s : null;
 
+    /// <summary>Starts the Detail of the row that tells a journal was renamed.</summary>
+    internal const string JournalRenamed = "the journal could not be read and was kept as ";
+
+    /// <summary>
+    /// The marker for a run. A journal that exists and cannot be read after the retries is renamed (migration.json.unreadable-time) and
+    /// kept, so the run goes on with a new journal and the records in the old file stay for the user. A dry run changes nothing.
+    /// </summary>
+    private static Marker ReadOrQuarantineMarker(SiteMigrationOptions o, string siteFolder, bool dryRun, List<SiteMigrationItem> items)
+    {
+        var path = Path.Combine(siteFolder, MarkerFileName);
+        try { return ReadMarkerStrict(path); }
+        catch (IOException) when (dryRun) { return ReadMarkerFrom(new JsonObject()); }
+        catch (IOException)
+        {
+            var target = path + ".unreadable-" + o.UtcNow().ToUniversalTime().ToString("yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture);
+            for (var n = 2; File.Exists(target); n++) target = path + ".unreadable-" + n;
+            File.Move(path, target);
+            items.Add(new SiteMigrationItem("migration.json", "site", path, target, "", SiteMigrationStatus.AlreadyDone, JournalRenamed + target));
+            return ReadMarkerFrom(new JsonObject());
+        }
+    }
+
     /// <summary>The marker for a decision. A file that cannot be read counts as empty here; a write never uses this.</summary>
     private static Marker ReadMarker(string path)
     {
@@ -942,10 +1005,10 @@ public static class SiteDataMigration
     /// a true record. A record of this class replaces only its own earlier record of the same destination; records and fields
     /// of other writers stay. The file changes only when its content changes, so a second run does not touch it.
     /// </summary>
-    private static void WriteMarker(SiteMigrationOptions o, string siteFolder, List<MarkerEntry> done, bool complete)
+    private static void WriteMarker(SiteMigrationOptions o, string siteFolder, List<MarkerEntry> done, bool complete, List<SiteMigrationItem> items)
     {
         // Another app can add a record while this run copies: read the file again right before the write, so that record stays.
-        var previous = ReadMarkerStrict(Path.Combine(siteFolder, MarkerFileName));
+        var previous = ReadOrQuarantineMarker(o, siteFolder, false, items);
         var merged = previous.Items
             .Where(p => !IsOwn(p) || !done.Any(d => SamePath(d.Destination, p.Destination)))
             .Select(p => (p.Destination, p.Id, Node: p.Node!))

@@ -14,6 +14,7 @@
 - Keep a setting that you changed when the repair adds the other settings.
 - Do not leave a half backup when the repair stops, and do not wait for another process on the window thread.
 - Stop the repeated copy when an earlier file stays in use, and name the files that were not copied.
+- Keep the earlier data in use when a first copy cannot finish, rename an unreadable migration journal and keep it, and list the settings that the earlier data turned on.
 
 ## [2026.1205.71] - 2026-12-05
 

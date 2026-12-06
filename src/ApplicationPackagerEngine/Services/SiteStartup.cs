@@ -36,11 +36,11 @@ public static class SiteStartup
     /// <summary>How long a start waits for another process that copies data. A caller on the UI thread passes a short time or runs this on another thread.</summary>
     public static readonly TimeSpan DefaultLockWait = TimeSpan.FromSeconds(60);
 
-    public static SiteStartupResult Initialize(string? settingsRoot = null, string? legacyRoot = null, string? dataRoot = null, Func<string, string?>? getEnvironmentVariable = null, TimeSpan? lockWait = null)
+    public static SiteStartupResult Initialize(string? settingsRoot = null, string? legacyRoot = null, string? dataRoot = null, Func<string, string?>? getEnvironmentVariable = null, TimeSpan? lockWait = null, bool countStarts = true)
     {
         dataRoot ??= SiteDataPaths.DataRoot;
         var result = InitializeCore(settingsRoot ?? AppDataPaths.Root, legacyRoot ?? AppDataPaths.LegacyRoot, dataRoot,
-            getEnvironmentVariable ?? Environment.GetEnvironmentVariable, lockWait ?? DefaultLockWait);
+            getEnvironmentVariable ?? Environment.GetEnvironmentVariable, lockWait ?? DefaultLockWait, countStarts);
         _lastDataRoot = dataRoot;
         Last = result;
         return result;
@@ -57,7 +57,7 @@ public static class SiteStartup
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
     }
 
-    private static SiteStartupResult InitializeCore(string settingsRoot, string legacyRoot, string dataRoot, Func<string, string?> getEnvironmentVariable, TimeSpan lockWait)
+    private static SiteStartupResult InitializeCore(string settingsRoot, string legacyRoot, string dataRoot, Func<string, string?> getEnvironmentVariable, TimeSpan lockWait, bool countStarts)
     {
         SiteContext.UseDataRoot(dataRoot);
 
@@ -70,7 +70,7 @@ public static class SiteStartup
         // 1. Migration of the single-site data into one site.
         var migration = new Migration();
         if (hasLegacySite)
-            migration = Migrate(settingsRoot, legacyRoot, dataRoot, legacyCode!.ToUpperInvariant(), settings!, lockWait);
+            migration = Migrate(settingsRoot, legacyRoot, dataRoot, legacyCode!.ToUpperInvariant(), settings!, lockWait, countStarts);
         if (migration.KeepSingleSite)
         {
             SiteContext.Deactivate();
@@ -151,7 +151,7 @@ public static class SiteStartup
         return new SiteStartupResult(folder, source, migration.Report, texts.Count == 0 ? null : string.Join("\n\n", texts)) { NoticeIds = ids };
     }
 
-    private static Migration Migrate(string settingsRoot, string legacyRoot, string dataRoot, string settingsCode, JsonObject settings, TimeSpan lockWait)
+    private static Migration Migrate(string settingsRoot, string legacyRoot, string dataRoot, string settingsCode, JsonObject settings, TimeSpan lockWait, bool countStarts)
     {
         if (Decide(settingsRoot, legacyRoot, dataRoot, settingsCode, settings) is not { } first) return new Migration();
         // Two processes that start at once must not copy at the same time. The second one decides again after the first.
@@ -177,9 +177,13 @@ public static class SiteStartup
             Provider = target.Provider,
         });
 
+        NoticeJournal(dataRoot, target, report);
+        var unfinished = report.Outcome == "Failed" || report.Items.Any(i => i.Retry);
+        // A run that ends clean starts the count again. Only the start of the app counts: a build or a save in the app does not.
+        if (!unfinished) CountAttempt(dataRoot, target.Folder, reset: true);
         // A file that stays unreadable or in use must not make every start copy again and show the same message.
-        if ((report.Outcome == "Failed" || report.Items.Any(i => i.Retry)) && CountAttempt(dataRoot, target.Folder) >= MaxAttempts)
-            return GiveUp(settingsRoot, legacyRoot, dataRoot, target, report);
+        else if (countStarts && CountAttempt(dataRoot, target.Folder) >= MaxAttempts)
+            return GiveUp(settingsRoot, legacyRoot, dataRoot, settingsCode, target, report, usedBefore);
 
         if (report.Outcome == "Failed")
         {
@@ -190,6 +194,13 @@ public static class SiteStartup
                 : new Migration(report, "The data for the site could not be copied into the per-site layout. The earlier data stays in use and nothing was changed. " + detail, KeepSingleSite: true);
         }
 
+        // A first migration with a file in use is not complete: the earlier data stays the live data until it is.
+        return new Migration(report, AfterRun(dataRoot, target, settingsCode, report, usedBefore), KeepSingleSite: !usedBefore && report.Items.Any(i => i.Retry));
+    }
+
+    /// <summary>The steps after a run: the list of differences, the notices, the provider of the site. Returns the message for this start.</summary>
+    private static string? AfterRun(string dataRoot, Target target, string settingsCode, SiteMigrationReport report, bool usedBefore)
+    {
         var copied = report.Items.Any(i => i.Status == SiteMigrationStatus.Copied);
         string? message = null;
         ReportKept(dataRoot, target, report);
@@ -209,19 +220,33 @@ public static class SiteStartup
             try { SiteCatalog.AddProvider(target.Folder, provider, dataRoot); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
         }
-        return new Migration(report, message);
+        return message;
+    }
+
+    /// <summary>A journal that could not be read was renamed and kept: tell the user once, with the name of the kept file.</summary>
+    private static void NoticeJournal(string dataRoot, Target target, SiteMigrationReport report)
+    {
+        foreach (var item in report.Items.Where(i => i.Id == "migration.json" && i.Detail.StartsWith(SiteDataMigration.JournalRenamed, StringComparison.Ordinal)))
+            SiteDataNotices.Add(dataRoot, "journal:" + item.Destination,
+                $"The migration journal of ConfigMgr site {target.SiteCode} could not be read. It was kept as {item.Destination}, and App Packager Desktop started a new one. Nothing was deleted.");
     }
 
     private const int MaxAttempts = 5;
     private const string AttemptsFileName = "apd-migration-attempts.json";
+    private const string NotCopiedFileName = "apd-data-not-copied.txt";
 
-    /// <summary>Counts one start that ended with a failure or a file in use for a site folder. Returns the count.</summary>
-    private static int CountAttempt(string dataRoot, string folder)
+    /// <summary>Counts one start that ended with a failure or a file in use for a site folder and returns the count. With reset, forgets the count.</summary>
+    private static int CountAttempt(string dataRoot, string folder, bool reset = false)
     {
         var path = Path.Combine(dataRoot, AttemptsFileName);
         var node = SiteSettingsSplit.ReadObject(path) ?? new JsonObject();
-        var count = (node[folder] is JsonValue v && v.TryGetValue<int>(out var n) ? n : 0) + 1;
-        node[folder] = count;
+        var count = node[folder] is JsonValue v && v.TryGetValue<int>(out var n) ? n : 0;
+        if (reset)
+        {
+            if (!node.Remove(folder)) return 0;
+            count = 0;
+        }
+        else node[folder] = ++count;
         try
         {
             var temp = path + ".tmp";
@@ -233,11 +258,14 @@ public static class SiteStartup
     }
 
     /// <summary>
-    /// The failure lasted for several starts. The stamp ends the repeated copy and a notice names every earlier file that was not
-    /// copied, so the user can fix it. Nothing is deleted; the earlier files stay where they are.
+    /// The failure lasted for several starts. A notice names the earlier files that were not copied, with the full list in a file. A site
+    /// that the app already used gets the stamp, which ends the repeated copy. A site that the app did not use yet stays out of use:
+    /// the earlier data stays the live data until the files copy.
     /// </summary>
-    private static Migration GiveUp(string settingsRoot, string legacyRoot, string dataRoot, Target target, SiteMigrationReport report)
+    private static Migration GiveUp(string settingsRoot, string legacyRoot, string dataRoot, string settingsCode, Target target, SiteMigrationReport report, bool usedBefore)
     {
+        AfterRun(dataRoot, target, settingsCode, report, usedBefore);
+        // The dry run goes on after an unreadable file, so the files after it are named too.
         var plan = SiteDataMigration.Plan(new SiteMigrationOptions
         {
             Root = settingsRoot,
@@ -246,20 +274,31 @@ public static class SiteStartup
             TargetSite = target.SiteCode,
             TargetFolder = target.Folder,
             Provider = target.Provider,
+            KeepGoing = true,
         });
         var left = report.Items.Concat(plan.Items)
             .Where(i => i.Status is SiteMigrationStatus.Failed or SiteMigrationStatus.Planned || i.Retry)
             .Select(i => i.Source).Where(source => source.Length > 0 && !source.StartsWith('(')).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         var folder = SiteDataPaths.GetSiteFolder(target.Folder, dataRoot: dataRoot);
+        var list = Path.Combine(folder, NotCopiedFileName);
         try
         {
-            SiteDataMigration.WriteStamp(folder, target.SiteCode, DateTime.UtcNow);
+            File.WriteAllText(list, "Earlier files that were not copied. Nothing was deleted.\r\n" + string.Join("\r\n", left) + "\r\n", new UTF8Encoding(false));
+            var examples = string.Join("; ", left.Take(3).Select(Path.GetFileName));
+            var how = usedBefore
+                ? $"Fix the file or close the program that uses it, then delete {Path.Combine(folder, SiteDataMigration.StampFileName)} and start the app again."
+                : "App Packager Desktop keeps using the earlier data and tries again at each start.";
+            // The notice comes first: when the stamp is written, no later start repeats it.
             SiteDataNotices.Add(dataRoot, "gave-up:" + target.Folder,
-                $"App Packager Desktop stopped copying earlier data into ConfigMgr site {target.SiteCode} after {MaxAttempts} starts. These earlier files were not copied: {string.Join("; ", left)}. Nothing was deleted. "
-                + $"Fix the file or close the program that uses it, then delete {Path.Combine(folder, SiteDataMigration.StampFileName)} and start the app again.");
+                $"App Packager Desktop could not copy {left.Count} earlier files into ConfigMgr site {target.SiteCode} in {MaxAttempts} starts, for example {examples}. The list is in {list}. Nothing was deleted. {how}");
+            if (usedBefore)
+            {
+                SiteDataMigration.WriteStamp(folder, target.SiteCode, DateTime.UtcNow);
+                CountAttempt(dataRoot, target.Folder, reset: true);
+            }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
-        return new Migration(report);
+        return new Migration(report, null, KeepSingleSite: !usedBefore);
     }
 
     /// <summary>Writes the list of what differs on both sides, and a message that names the list. A list that did not change is not reported again.</summary>
@@ -267,7 +306,9 @@ public static class SiteStartup
     {
         var siteCode = target.SiteCode;
         var kept = report.Items.Where(i => i.Status == SiteMigrationStatus.Conflict || (i.Status == SiteMigrationStatus.Blocked && !i.Retry)).ToList();
-        if (kept.Count == 0) return;
+        // A flag that was off in the site and is on in the earlier data takes the earlier value; the user sees the old value here.
+        var taken = report.Items.Where(i => i.Status == SiteMigrationStatus.Copied && i.Detail.Contains(SiteDataMigration.ReplacedOffMarker, StringComparison.Ordinal)).ToList();
+        if (kept.Count == 0 && taken.Count == 0) return;
         var text = new StringBuilder($"Data that was not copied into ConfigMgr site {siteCode}. Nothing was deleted.\r\n");
         var identity = new StringBuilder(target.Folder);
         foreach (var item in kept)
@@ -282,12 +323,21 @@ public static class SiteStartup
             text.Append("Reason:       ").Append(item.Detail).Append("\r\n");
             identity.Append('|').Append(item.Source).Append('|').Append(item.Destination).Append(shared ? item.Detail : "");
         }
+        foreach (var item in taken)
+        {
+            var at = item.Detail.IndexOf(SiteDataMigration.ReplacedOffMarker, StringComparison.Ordinal);
+            text.Append("\r\nTaken from the earlier data in ").Append(item.Destination).Append(" (the site files from before are in ")
+                .Append(report.BackupFolder ?? "the backup").Append("):\r\n  ").Append(item.Detail[(at + SiteDataMigration.ReplacedOffMarker.Length)..]).Append("\r\n");
+            identity.Append("|taken|").Append(item.Detail[at..]);
+        }
         var list = Path.Combine(SiteDataPaths.GetSiteFolder(target.Folder, dataRoot: dataRoot), KeptListFileName);
         try { File.WriteAllText(list, text.ToString(), new UTF8Encoding(false)); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
         var id = "kept:" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(identity.ToString())));
         SiteDataNotices.Add(dataRoot, id,
-            $"Some data was not copied into the per-site layout because a file differs or is in use. Both copies are kept. The list is in {list}.");
+            kept.Count == 0
+                ? $"Some off settings of the site were turned on from the earlier data. The old values are in {list}."
+                : $"Some data was not copied into the per-site layout because a file differs or is in use. Both copies are kept. The list is in {list}.");
     }
 
     /// <summary>The site that needs a migration now, or null. Writes only a missing stamp and the message about an unknown site.</summary>
@@ -321,7 +371,9 @@ public static class SiteStartup
             return null;
         }
         // The site list can hold the code more than once (another provider). The files must show which one; a guess would mix two sites.
-        var (match, ambiguous) = Choose(origin.SiteCode, origin.Provider, dataRoot);
+        // The provider of settings.json belongs to the site of settings.json; the history names the provider of its own site.
+        var legacyProvider = origin.SiteCode == settingsCode && settings["ProviderMachine"] is JsonValue pv && pv.TryGetValue<string>(out var ps) ? ps : null;
+        var (match, ambiguous) = Choose(origin.SiteCode, origin.Provider ?? legacyProvider, dataRoot);
         if (ambiguous)
         {
             try
