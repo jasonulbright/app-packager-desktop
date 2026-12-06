@@ -28,7 +28,34 @@ internal static class TooltipScanner
     [
         "Button", "ToggleButton", "RepeatButton", "CheckBox", "RadioButton", "ComboBox", "TextBox", "PasswordBox", "DatePicker", "NumberBox",
         "AutoSuggestBox", "SplitButton", "DropDownButton", "ToggleSwitch", "Hyperlink", "MenuItem", "TreeViewItem", "ListBox", "ListView", "Slider",
-        "TabItem", "NavigationViewItem"
+        "TabItem", "NavigationViewItem", "Expander", "CardExpander", "ListBoxItem"
+    ];
+
+    /// <summary>
+    /// Kinds that the scan does not require a tip on, each with the reason. The test checks that every kind has a reason.
+    /// </summary>
+    internal static readonly Dictionary<string, string> ExemptKinds = new()
+    {
+        ["ComboBoxItem"] = "an option of a list; the tip of its ComboBox says what the choice sets, and the option text is the value",
+        ["DataGridRow"] = "a row holds data; the cells and the buttons in it carry the tips",
+        ["ProgressBar"] = "a busy or progress indicator; the text beside it states the step",
+        ["ProgressRing"] = "a busy indicator; the text beside it states the step",
+        ["SymbolIcon"] = "a decorative glyph; the text or the control next to it names the meaning",
+        ["Ico"] = "a decorative glyph; the text or the control next to it names the meaning"
+    };
+
+    /// <summary>
+    /// Templates whose parts are chrome of one control (its own template). A control inside any other template stands alone,
+    /// for example the Menu button inside the template of the navigation view, and needs a tip.
+    /// </summary>
+    private static readonly HashSet<string> ChromeTemplateTargets =
+    [
+        "Button", "ToggleButton", "RepeatButton", "CheckBox", "RadioButton", "ComboBox", "ComboBoxItem", "TextBox", "PasswordBox", "DatePicker",
+        "NumberBox", "AutoSuggestBox", "SplitButton", "DropDownButton", "ToggleSwitch", "Hyperlink", "MenuItem", "TreeViewItem", "ListBox", "ListView",
+        "Slider", "TabItem", "TabControl", "NavigationViewItem", "Expander", "CardExpander", "ListBoxItem", "ScrollBar", "ScrollViewer", "Calendar",
+        "CalendarItem", "CalendarDayButton", "CalendarButton", "DataGrid", "DataGridCell", "DataGridRow", "DataGridColumnHeader", "DataGridRowHeader",
+        "GroupBox", "ProgressBar", "ToolTip", "ContextMenu", "Menu", "Thumb", "Track", "ScrollContentPresenter", "Popup", "ItemsControl", "ContentControl",
+        "Label", "TextBlock", "Border", "ui:TextBox", "ui:Button", "ui:NumberBox", "ui:ToggleSwitch", "ui:CardExpander", "ui:SplitButton"
     ];
 
     private static readonly HashSet<string> ColumnKinds =
@@ -37,7 +64,12 @@ internal static class TooltipScanner
     ];
 
     /// <summary>Controls that code-behind creates.</summary>
-    private static readonly string[] CodeKinds = ["Button", "MenuItem", "CheckBox", "ToggleButton", "RadioButton", "ComboBox", "TextBox", "PasswordBox", "Hyperlink"];
+    private static readonly string[] CodeKinds =
+    [
+        "ListBoxItem", "ToggleButton", "RepeatButton", "RadioButton", "PasswordBox", "AutoSuggestBox", "SplitButton", "DropDownButton", "ToggleSwitch",
+        "CardExpander", "NavigationViewItem", "TreeViewItem", "DatePicker", "NumberBox", "Hyperlink", "MenuItem", "CheckBox", "ComboBox", "TextBox",
+        "ListBox", "ListView", "Expander", "TabItem", "Slider", "Button"
+    ];
 
     /// <summary>Words the style of the product does not allow in a tip. Each pattern names the allowed word.</summary>
     private static readonly (Regex Pattern, string Use)[] Banned =
@@ -51,6 +83,23 @@ internal static class TooltipScanner
         (new Regex(@"\bpull(s|ed|ing)?\b(?!-distribution| distribution| DP)",RegexOptions.IgnoreCase), "download, get, read"),
         (new Regex(@"!"), "no exclamation mark")
     ];
+
+    /// <summary>
+    /// Verbs in the base form. A tip speaks in the third person (Opens, Shows, Lists), so a tip that starts with one of these is an instruction.
+    /// A tip states what the control does or what the value means; it does not give the reader an order. The list leaves out Select, Choose,
+    /// Enter and Type: on an input control these name the action of the reader, and the third person is not a safe rewrite for them.
+    /// A fragment that starts with "Select to" is still refused.
+    /// </summary>
+    private static readonly HashSet<string> ImperativeVerbs = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "show", "open", "write", "convert", "add", "use", "set", "pick", "clear", "copy", "save", "run",
+        "start", "stop", "close", "create", "edit", "remove", "delete", "leave", "check", "turn", "change", "list", "apply", "read",
+        "keep", "skip", "include", "exclude", "make", "press", "drag", "tick", "mark", "hold", "wait", "see", "find", "search", "filter", "sort",
+        "load", "refresh", "reset", "restore", "undo", "repeat", "try", "review", "plan", "promote", "replace", "merge", "rename", "download",
+        "upload", "install", "uninstall", "sign", "test", "validate", "preview", "scan", "query", "compare", "import", "export", "expand",
+        "collapse", "enable", "disable", "allow", "accept", "confirm", "cancel", "view", "display", "browse", "move", "reorder", "specify",
+        "provide", "paste", "cut", "insert", "submit", "send", "stage", "publish", "deploy", "distribute", "redistribute", "update", "retry"
+    };
 
     private static readonly string[] SkipFolders = ["obj", "bin"];
 
@@ -71,6 +120,8 @@ internal static class TooltipScanner
         public required string Root { get; init; }
         public List<(string File, XDocument Doc)> Documents { get; } = [];
         public Dictionary<string, XElement> KeyedStyles { get; } = new(StringComparer.Ordinal);
+        /// <summary>Keyed styles by file: two files can use the same key for different styles (GridBase).</summary>
+        public Dictionary<(string File, string Key), XElement> FileStyles { get; } = [];
         public Dictionary<string, XElement> Keyed { get; } = new(StringComparer.Ordinal);
         public List<(string File, string Target, XElement Style)> ImplicitStyles { get; } = [];
     }
@@ -103,7 +154,7 @@ internal static class TooltipScanner
                 var key = (string?)e.Attribute(XamlNs + "Key");
                 if (key is not null) set.Keyed[key] = e;
                 if (e.Name.LocalName != "Style") continue;
-                if (key is not null) set.KeyedStyles[key] = e;
+                if (key is not null) { set.KeyedStyles[key] = e; set.FileStyles[(rel, key)] = e; }
                 else if (e.Attribute("TargetType") is not null) set.ImplicitStyles.Add((rel, StyleTarget(e), e));
             }
         }
@@ -113,15 +164,18 @@ internal static class TooltipScanner
     private static bool IsToolTipSetter(XElement setter) =>
         setter.Name.LocalName == "Setter" && ((string?)setter.Attribute("Property")) is "ToolTip" or "ToolTipService.ToolTip" or "FrameworkElement.ToolTip";
 
-    /// <summary>The tip values a style sets, following BasedOn (a keyed style) and the triggers.</summary>
-    private static IEnumerable<(XElement Setter, string? Value)> StyleTips(XamlSet set, XElement style, int depth = 0)
+    /// <summary>
+    /// The tip values a style sets for the control in every state: the direct setters of the style, following BasedOn (a keyed style).
+    /// A setter inside a trigger is not counted, because it applies only while the trigger holds.
+    /// </summary>
+    private static IEnumerable<(XElement Setter, string? Value)> StyleTips(XamlSet set, string file, XElement style, int depth = 0)
     {
         if (depth > 6) yield break;
-        foreach (var setter in style.Descendants().Where(IsToolTipSetter))
+        foreach (var setter in style.Elements().Where(IsToolTipSetter))
             yield return (setter, (string?)setter.Attribute("Value"));
         var basedOn = (string?)style.Attribute("BasedOn");
-        if (basedOn is not null && KeyOf(basedOn) is { } key && set.KeyedStyles.TryGetValue(key, out var parent))
-            foreach (var t in StyleTips(set, parent, depth + 1)) yield return t;
+        if (basedOn is not null && KeyOf(basedOn) is { } key && LookupStyle(set, file, key) is { } parent)
+            foreach (var t in StyleTips(set, file, parent, depth + 1)) yield return t;
     }
 
     private static string? KeyOf(string markup)
@@ -130,7 +184,10 @@ internal static class TooltipScanner
         return m.Success ? m.Groups[2].Value : null;
     }
 
-    /// <summary>The text that a tip element shows. Null when the element holds a binding or a markup extension that this scan cannot read.</summary>
+    /// <summary>
+    /// The text that a tip element shows. Dynamic is true when the element holds a binding that this scan cannot read.
+    /// A StringFormat of such a binding is read as text, with {0} replaced by a word.
+    /// </summary>
     private static (bool Dynamic, string Text) ElementText(XElement tip)
     {
         var dynamic = false;
@@ -143,7 +200,11 @@ internal static class TooltipScanner
                 foreach (var a in e.Attributes())
                 {
                     if (a.Name.LocalName is not ("Text" or "Content" or "Header")) continue;
-                    if (a.Value.StartsWith('{') && !a.Value.StartsWith("{}", StringComparison.Ordinal)) dynamic = true;
+                    if (a.Value.StartsWith('{') && !a.Value.StartsWith("{}", StringComparison.Ordinal))
+                    {
+                        dynamic = true;
+                        if (FormatOf(a.Value) is { } format) text.Append(format);
+                    }
                     else text.Append(a.Value);
                 }
                 if (e.Name.LocalName is "Binding" or "MultiBinding" or "Run" && e.Attribute("Path") is not null) dynamic = true;
@@ -152,40 +213,80 @@ internal static class TooltipScanner
         return (dynamic, text.ToString());
     }
 
-    /// <summary>The tip of one control: null when the control has none; otherwise how the tip reads.</summary>
-    private sealed record Tip(string? Literal, string? Problem);
+    /// <summary>The StringFormat text of a binding, with {0} replaced by a word, or null when the binding has no StringFormat.</summary>
+    private static string? FormatOf(string binding)
+    {
+        var m = Regex.Match(binding, @"StringFormat=(?:\{\}(?<text>(?:[^{}]|\{\d\})*)|(?<text>(?:[^,{}]|\{\d\})*))");
+        return m.Success ? Regex.Replace(m.Groups["text"].Value, @"\{\d\}", "Name") : null;
+    }
 
+    /// <summary>True when a tip element shows something: a text, a binding or a control that is not only a container or an empty text.</summary>
+    private static bool ElementHasContent(XElement tip) =>
+        tip.Descendants().Any(d =>
+        {
+            var n = d.Name.LocalName;
+            if (n is "ToolTip" or "StackPanel" or "Grid" or "WrapPanel" or "DockPanel" or "Border" or "TextBlock.Inlines" or "Span") return false;
+            if (n is "TextBlock" or "Label" or "ContentControl" or "ContentPresenter" or "Run")
+            {
+                foreach (var a in d.Attributes())
+                    if (a.Name.LocalName is "Text" or "Content" && (a.Value.StartsWith('{') || a.Value.Trim().Length > 0)) return true;
+                return d.Nodes().Any(x => x is XText { Value: var v } && v.Trim().Length > 0) || d.Elements().Any(c => c.Name.LocalName is not "TextBlock.Inlines");
+            }
+            return true;
+        });
+
+    /// <summary>The tip of one control: null when the control has none; otherwise how the tip reads.</summary>
+    private sealed record Tip(string? Literal, string? Problem, bool Bound = false);
+
+    /// <summary>
+    /// Finds the tip of a control. A local value (an attribute or an element) wins over every style at run time, so a local value that is empty
+    /// is a fault even when a style also sets a tip.
+    /// </summary>
     private static Tip? FindTip(XamlSet set, string file, XElement control)
     {
-        var tips = new List<Tip>();
+        var local = new List<Tip>();
         foreach (var a in control.Attributes().Where(a => a.Name.NamespaceName == "" && a.Name.LocalName is "ToolTip" or "ToolTipService.ToolTip"))
-            tips.Add(EvaluateValue(set, a.Value));
+            local.Add(EvaluateValue(set, a.Value));
         foreach (var child in control.Elements())
         {
             var n = child.Name.LocalName;
-            if (n.EndsWith(".ToolTip", StringComparison.Ordinal) || n == "ToolTipService.ToolTip")
-            {
-                var (dynamic, text) = ElementText(child);
-                var content = child.Descendants().Any(d => d != child && d.Name.LocalName is not ("ToolTip" or "StackPanel" or "Grid" or "WrapPanel" or "TextBlock.Inlines"));
-                tips.Add(dynamic ? new Tip(null, null)
-                    : text.Trim().Length > 0 ? new Tip(Normalize(text), null)
-                    : content ? new Tip(null, null)
-                    : new Tip(null, "the tip element is empty"));
-            }
+            if (!n.EndsWith(".ToolTip", StringComparison.Ordinal) && n != "ToolTipService.ToolTip") continue;
+            var (dynamic, text) = ElementText(child);
+            local.Add(dynamic ? new Tip(text.Trim().Length > 0 ? Normalize(text) : null, null, text.Trim().Length == 0)
+                : text.Trim().Length > 0 ? new Tip(Normalize(text), null)
+                : ElementHasContent(child) ? new Tip(null, null)
+                : new Tip(null, "the tip element is empty"));
         }
-        // A style that sets a tip: the Style attribute, a Style child, or the implicit style of the control type.
+        // The local value wins: a tip that is empty, x:Null or missing a resource on the control is not rescued by a style.
+        if (local.Count > 0) return local.FirstOrDefault(t => t.Problem is not null) ?? local[0];
+
+        // A style that sets a tip: the Style attribute, a Style child, or the implicit style that applies to the control here.
         var styles = new List<XElement>();
-        if ((string?)control.Attribute("Style") is { } styleRef && KeyOf(styleRef) is { } styleKey && set.KeyedStyles.TryGetValue(styleKey, out var keyed)) styles.Add(keyed);
+        if ((string?)control.Attribute("Style") is { } styleRef && KeyOf(styleRef) is { } styleKey && LookupStyle(set, file, styleKey) is { } keyed) styles.Add(keyed);
         foreach (var child in control.Elements().Where(c => c.Name.LocalName.EndsWith(".Style", StringComparison.Ordinal)))
             styles.AddRange(child.Elements().Where(e => e.Name.LocalName == "Style"));
         if (control.Attribute("Style") is null && !styles.Any())
             foreach (var (styleFile, target, style) in set.ImplicitStyles)
-                if (target == control.Name.LocalName && (styleFile == file || styleFile.StartsWith("Views/Styles/", StringComparison.Ordinal))) styles.Add(style);
+                if (target == control.Name.LocalName && ImplicitStyleApplies(styleFile, style, control, file)) styles.Add(style);
+        var tips = new List<Tip>();
         foreach (var style in styles)
-            foreach (var (setter, value) in StyleTips(set, style))
+            foreach (var (setter, value) in StyleTips(set, file, style))
                 tips.Add(value is not null ? EvaluateValue(set, value) : EvaluateSetterElement(setter));
         if (tips.Count == 0) return null;
         return tips.FirstOrDefault(t => t.Problem is null) ?? tips[0];
+    }
+
+    /// <summary>
+    /// An implicit style applies to a control when it sits in the resources of the app (App.xaml and Views/Styles) or in the resources of
+    /// an element that holds the control. A style in another part of the same file does not apply.
+    /// </summary>
+    private static bool ImplicitStyleApplies(string styleFile, XElement style, XElement control, string controlFile)
+    {
+        if (styleFile == "App.xaml" || styleFile.StartsWith("Views/Styles/", StringComparison.Ordinal)) return true;
+        if (styleFile != controlFile) return false;
+        var owner = style.Parent;
+        while (owner is not null && (owner.Name.LocalName == "ResourceDictionary" || owner.Name.LocalName.EndsWith(".Resources", StringComparison.Ordinal))) owner = owner.Parent;
+        return owner is not null && (owner == control || control.Ancestors().Contains(owner));
     }
 
     private static Tip EvaluateSetterElement(XElement setter)
@@ -193,7 +294,8 @@ internal static class TooltipScanner
         var value = setter.Elements().FirstOrDefault(e => e.Name.LocalName.EndsWith(".Value", StringComparison.Ordinal));
         if (value is null) return new Tip(null, "the setter has no value");
         var (dynamic, text) = ElementText(value);
-        return dynamic || text.Trim().Length > 0 ? new Tip(dynamic ? null : Normalize(text), null) : new Tip(null, null);
+        if (dynamic) return new Tip(text.Trim().Length > 0 ? Normalize(text) : null, null, text.Trim().Length == 0);
+        return text.Trim().Length > 0 ? new Tip(Normalize(text), null) : ElementHasContent(value) ? new Tip(null, null) : new Tip(null, "the tip element is empty");
     }
 
     private static string Normalize(string text) => Regex.Replace(text, @"\s+", " ").Trim();
@@ -215,9 +317,18 @@ internal static class TooltipScanner
                     return EvaluateStatic(set, raw);
                 case "Null":
                     return new Tip(null, "the tip is x:Null");
+                case "Binding" or "MultiBinding":
+                    // Run-time text. WPF shows no tip for null and the style hides an empty one, so the binding needs a default text:
+                    // Converter={StaticResource TipText} with ConverterParameter. The default is read as the literal tip.
+                    var parameter = Regex.Match(raw, @"ConverterParameter=(?:'(?<q>(?:[^']|\\')*)'|(?<p>[^,}]+))");
+                    var usesConverter = Regex.IsMatch(raw, @"Converter=\{\s*StaticResource\s+TipText\s*\}");
+                    if (!usesConverter || !parameter.Success)
+                        return new Tip(null, "a tip bound to run-time text needs a default: add Converter={StaticResource TipText} and ConverterParameter='the default tip'", true);
+                    var text2 = (parameter.Groups["q"].Success ? parameter.Groups["q"].Value : parameter.Groups["p"].Value).Trim();
+                    return new Tip(Regex.Replace(Normalize(text2), @"\{0\}", "Name"), null, true);
                 default:
-                    // Binding, MultiBinding, TemplateBinding and others read their text at run time. The run-time case is covered by the tooltip style (see ToolTips.xaml).
-                    return new Tip(null, null);
+                    // TemplateBinding and other extensions read their text at run time.
+                    return new Tip(null, null, true);
             }
         }
         var literal = Normalize(raw);
@@ -265,6 +376,23 @@ internal static class TooltipScanner
 
     private static string LabelOf(XElement e) => Attr(e, "Content") ?? Attr(e, "Header") ?? Attr(e, "Text") ?? "";
 
+    /// <summary>
+    /// True when the element is a part of the template of one control (chrome). A control inside the template of a container, such as the
+    /// Menu button in the template of the navigation view, stands alone and is scanned.
+    /// </summary>
+    private static bool InChromeTemplate(XElement e)
+    {
+        var template = e.Ancestors().FirstOrDefault(a => a.Name.LocalName == "ControlTemplate");
+        if (template is null) return false;
+        var target = Local((string?)template.Attribute("TargetType") ?? "");
+        if (target.Length == 0)
+        {
+            var style = template.Ancestors().FirstOrDefault(a => a.Name.LocalName == "Style");
+            target = style is null ? "" : StyleTarget(style);
+        }
+        return target.Length == 0 || ChromeTemplateTargets.Contains(target);
+    }
+
     private static bool Inside(XElement e, params string[] kinds) => e.Ancestors().Any(a => kinds.Contains(a.Name.LocalName));
 
     public static (List<TooltipOffender> Offenders, int Scanned) ScanXaml(string? uiRoot = null)
@@ -278,8 +406,8 @@ internal static class TooltipScanner
             foreach (var e in doc.Descendants())
             {
                 var kind = e.Name.LocalName;
-                if (ColumnKinds.Contains(kind) && !Inside(e, "ControlTemplate")) { CheckColumn(set, file, e, offenders); continue; }
-                if (!ControlKinds.Contains(kind) || Inside(e, "ControlTemplate")) continue;
+                if (ColumnKinds.Contains(kind) && !InChromeTemplate(e)) { CheckHeaderBase(set, file, e, offenders); CheckColumn(set, file, e, offenders); continue; }
+                if (!ControlKinds.Contains(kind) || InChromeTemplate(e)) continue;
                 scanned++;
                 var tip = FindTip(set, file, e);
                 if (tip is null)
@@ -294,6 +422,60 @@ internal static class TooltipScanner
         return (offenders, scanned);
     }
 
+    /// <summary>The keys of the styles that a style is based on, in order, following BasedOn.</summary>
+    private static List<string> BasedOnChain(XamlSet set, string file, XElement style)
+    {
+        var keys = new List<string>();
+        for (var current = style; current is not null && keys.Count < 8;)
+        {
+            var key = (string?)current.Attribute("BasedOn") is { } b ? KeyOf(b) : null;
+            if (key is null) break;
+            keys.Add(key);
+            current = LookupStyle(set, file, key);
+        }
+        return keys;
+    }
+
+    /// <summary>The style with the key: the one of the same file first, then the one of the app.</summary>
+    private static XElement? LookupStyle(XamlSet set, string file, string key) =>
+        set.FileStyles.GetValueOrDefault((file, key)) ?? set.KeyedStyles.GetValueOrDefault(key);
+
+    /// <summary>The key of the column header style that a grid uses: its attribute, or the setter of its style or of the styles that it is based on.</summary>
+    private static string? GridHeaderKey(XamlSet set, string file, XElement grid)
+    {
+        if (Attr(grid, "ColumnHeaderStyle") is { } direct && KeyOf(direct) is { } key) return key;
+        if (Attr(grid, "Style") is not { } styleRef || KeyOf(styleRef) is not { } styleKey) return null;
+        for (var depth = 0; depth < 8 && LookupStyle(set, file, styleKey) is { } style; depth++)
+        {
+            var setter = style.Elements().FirstOrDefault(e => e.Name.LocalName == "Setter" && Attr(e, "Property") == "ColumnHeaderStyle");
+            if (setter is not null && Attr(setter, "Value") is { } value && KeyOf(value) is { } found) return found;
+            if (Attr(style, "BasedOn") is not { } b || KeyOf(b) is not { } parent) return null;
+            styleKey = parent;
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// A column HeaderStyle replaces the header style of the grid. It must be based on that style, or the header loses its height, its font and
+    /// its template (on a Mk.Grid grid the style is Mk.GridHeader).
+    /// </summary>
+    private static void CheckHeaderBase(XamlSet set, string file, XElement column, List<TooltipOffender> offenders)
+    {
+        var styles = column.Elements().Where(c => c.Name.LocalName.EndsWith(".HeaderStyle", StringComparison.Ordinal))
+            .SelectMany(c => c.Elements().Where(e => e.Name.LocalName == "Style")).ToList();
+        if (styles.Count == 0) return;
+        var grid = column.Ancestors().FirstOrDefault(a => a.Name.LocalName == "DataGrid");
+        var required = grid is null ? null : GridHeaderKey(set, file, grid);
+        var id = Attr(column, "Header") is { Length: > 0 } h ? h : "(no header)";
+        foreach (var style in styles)
+        {
+            var chain = BasedOnChain(set, file, style);
+            if (chain.Count == 0) offenders.Add(new TooltipOffender(file, Line(column), "ColumnHeaderStyle", id, "the header style has no BasedOn, so it replaces the header style of the grid"));
+            else if (required is not null && !chain.Contains(required))
+                offenders.Add(new TooltipOffender(file, Line(column), "ColumnHeaderStyle", id, $"the header style is not based on {required}, the header style of its grid"));
+        }
+    }
+
     /// <summary>A column header needs a tip when it is not self-describing: an empty or glyph-only header, or one with an acronym.</summary>
     private static void CheckColumn(XamlSet set, string file, XElement column, List<TooltipOffender> offenders)
     {
@@ -302,10 +484,10 @@ internal static class TooltipScanner
         if (header.StartsWith('{')) return;
         if (!NeedsHeaderTip(header)) return;
         var styles = new List<XElement>();
-        if (Attr(column, "HeaderStyle") is { } r && KeyOf(r) is { } key && set.KeyedStyles.TryGetValue(key, out var keyed)) styles.Add(keyed);
+        if (Attr(column, "HeaderStyle") is { } r && KeyOf(r) is { } key && LookupStyle(set, file, key) is { } keyed) styles.Add(keyed);
         foreach (var child in column.Elements().Where(c => c.Name.LocalName.EndsWith(".HeaderStyle", StringComparison.Ordinal)))
             styles.AddRange(child.Elements().Where(e => e.Name.LocalName == "Style"));
-        var tips = styles.SelectMany(s => StyleTips(set, s)).Select(t => t.Value is not null ? EvaluateValue(set, t.Value) : EvaluateSetterElement(t.Setter)).ToList();
+        var tips = styles.SelectMany(s => StyleTips(set, file, s)).Select(t => t.Value is not null ? EvaluateValue(set, t.Value) : EvaluateSetterElement(t.Setter)).ToList();
         var id = header.Length == 0 ? "(no header)" : header;
         if (tips.Count == 0) offenders.Add(new TooltipOffender(file, Line(column), "ColumnHeader", id, "no tip on a header that is an acronym or a symbol"));
         else if (tips.FirstOrDefault(t => t.Problem is null) is null) offenders.Add(new TooltipOffender(file, Line(column), "ColumnHeader", id, tips[0].Problem!));
@@ -325,11 +507,16 @@ internal static class TooltipScanner
     // -------------------------------------------------------------------------------------------------------------- text rules
 
     /// <summary>The problems of one literal tip text: length, the label repeated, and words that the style does not allow.</summary>
-    internal static IEnumerable<string> TextProblems(string tip, string label)
+    internal static IEnumerable<string> TextProblems(string tip, string label, bool checkLength = true)
     {
         var words = tip.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length;
-        if (words < MinimumWords) yield return $"the tip has {words} words, the minimum is {MinimumWords}: \"{Clip(tip)}\"";
-        else if (words > MaximumWords) yield return $"the tip has {words} words, the maximum is {MaximumWords}: \"{Clip(tip)}\"";
+        if (checkLength && words < MinimumWords) yield return $"the tip has {words} words, the minimum is {MinimumWords}: \"{Clip(tip)}\"";
+        else if (checkLength && words > MaximumWords) yield return $"the tip has {words} words, the maximum is {MaximumWords}: \"{Clip(tip)}\"";
+        if (Regex.IsMatch(tip.TrimStart(), @"^(?:Select|Choose|Enter)\s+to|^Double-select", RegexOptions.IgnoreCase))
+            yield return $"the tip is a fragment or an instruction (\"Select to ...\", \"Double-select\"): state what the control does: \"{Clip(tip)}\"";
+        var first = Regex.Match(tip.TrimStart(), @"^[\p{L}][\p{L}\-]*").Value;
+        if (first.Length > 0 && ImperativeVerbs.Contains(first))
+            yield return $"the tip starts with the instruction \"{first}\": write the third person, \"{first}s ...\": \"{Clip(tip)}\"";
         var cleanLabel = Regex.Replace(label.Replace("_", ""), @"[^\p{L}\p{N}]+", " ").Trim();
         var cleanTip = Regex.Replace(tip, @"[^\p{L}\p{N}]+", " ").Trim();
         if (cleanLabel.Length > 0 && !label.Contains('{') && cleanTip.Equals(cleanLabel, StringComparison.OrdinalIgnoreCase))
@@ -348,66 +535,217 @@ internal static class TooltipScanner
         uiRoot ??= UiRoot();
         var offenders = new List<TooltipOffender>();
         var kinds = string.Join("|", CodeKinds);
-        var creation = new Regex(@"new\s+(?:[\w]+\.)*(?<kind>" + kinds + @")\s*(?:\([^()]*\))?\s*(?<brace>\{)?");
-        foreach (var file in Files(uiRoot, "*.cs"))
+        var creation = new Regex(@"new\s+(?:[\w]+\.)*(?<kind>" + kinds + @")\b\s*(?:\([^()]*\))?\s*(?<brace>\{)?");
+        var files = Files(uiRoot, "*.cs").Where(f => !f.EndsWith(".g.cs", StringComparison.Ordinal) && !f.EndsWith(".g.i.cs", StringComparison.Ordinal))
+            .Select(f => (Rel: Relative(uiRoot, f), Text: File.ReadAllText(f))).ToList();
+        // Methods with a string parameter that holds a tip: the literals that callers pass in that place are tips.
+        var carriers = new Dictionary<string, int>(StringComparer.Ordinal);
+        var definition = new Regex(@"(?:private|public|internal|protected)\s+(?:static\s+)?[\w<>?\.\[\]]+\s+(?<name>\w+)\s*\((?<params>[^()]*)\)");
+        foreach (var (_, text) in files)
+            foreach (Match d in definition.Matches(text))
+            {
+                var parameters = SplitArguments(d.Groups["params"].Value);
+                var index = parameters.FindIndex(p => Regex.IsMatch(p, @"\bstring\??\s+(?:tip|toolTip|tooltip|hint)\b"));
+                if (index >= 0) carriers[d.Groups["name"].Value] = index;
+            }
+        // The properties that a tip in a XAML file binds to: their literals are tips too.
+        var boundNames = Files(uiRoot, "*.xaml").SelectMany(f => Regex.Matches(File.ReadAllText(f), @"ToolTip(?:Service\.ToolTip)?=""\{Binding\s+(?:Path=)?(?<n>\w+)").Select(m => m.Groups["n"].Value))
+            .Where(n => n != "Tip" && n != "Name" && n != "Text").ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var (rel, text) in files)
         {
-            var rel = Relative(uiRoot, file);
-            if (rel.EndsWith(".g.cs", StringComparison.Ordinal) || rel.EndsWith(".g.i.cs", StringComparison.Ordinal)) continue;
-            var text = File.ReadAllText(file);
             foreach (Match m in creation.Matches(text))
             {
                 var body = m.Groups["brace"].Success ? Block(text, m.Groups["brace"].Index) : "";
                 var statementEnd = text.IndexOf(';', m.Groups["brace"].Success ? m.Groups["brace"].Index + body.Length : m.Index + m.Length);
                 var statement = statementEnd < 0 ? "" : text[m.Index..statementEnd];
-                var line = text.Take(m.Index).Count(c => c == '\n') + 1;
+                var line = LineOf(text, m.Index);
                 var variable = Regex.Match(text[Math.Max(0, m.Index - 120)..m.Index], @"(?:var|[\w.<>]+)\s+(?<v>\w+)\s*=\s*$|(?<v>\w+)\s*=\s*$");
                 var hasTip = Regex.IsMatch(body, @"ToolTip\s*=") || Regex.IsMatch(statement, @"ToolTip");
-                if (!hasTip && variable.Success)
-                {
-                    var v = Regex.Escape(variable.Groups["v"].Value);
-                    var tail = text[(statementEnd < 0 ? m.Index : statementEnd)..];
-                    hasTip = Regex.IsMatch(tail, $@"\b{v}\.ToolTip\s*=|SetToolTip\(\s*{v}\b|\b{v}\.SetBinding\(\s*(?:\w+\.)*ToolTipProperty|SetValue\(\s*(?:\w+\.)*ToolTipProperty");
-                }
+                if (!hasTip && variable.Success && statementEnd >= 0)
+                    hasTip = AssignedOnEveryPath(text, statementEnd, Regex.Escape(variable.Groups["v"].Value));
                 if (hasTip) continue;
                 var id = Regex.Match(body, @"(?:Content|Header|Text)\s*=\s*(?<t>""[^""]*"")").Groups["t"].Value.Trim('"');
-                offenders.Add(new TooltipOffender(rel, line, "new " + m.Groups["kind"].Value, id, "a control created in code has no tip"));
+                offenders.Add(new TooltipOffender(rel, line, "new " + m.Groups["kind"].Value, id, "a control created in code has no tip on every path"));
             }
-            foreach (Match m in Regex.Matches(text, @"\bToolTip\s*=\s*(?<s>\$?""(?:[^""\\]|\\.)*"")"))
+            // Every literal that is a tip: a ToolTip assignment (also inside ?: and ??), a tip argument and a tip member.
+            foreach (Match m in Regex.Matches(text, @"\bToolTip\s*=(?![=>])\s*"))
             {
-                var literal = m.Groups["s"].Value;
-                var line = text.Take(m.Index).Count(c => c == '\n') + 1;
-                var plain = !literal.StartsWith('$');
-                // A binding in a XAML string of the code is runtime text: the view model supplies it.
-                var content = literal.TrimStart('$').Trim('"').Replace("\\\"", "\"");
-                if (plain && content.TrimStart().StartsWith('{')) continue;
-                if (plain && content.Trim().Length == 0)
-                    offenders.Add(new TooltipOffender(rel, line, "ToolTip =", "\"\"", "the tip text is empty"));
-                else if (plain)
-                    foreach (var problem in TextProblems(content, ""))
-                        offenders.Add(new TooltipOffender(rel, line, "ToolTip =", Clip(content), problem));
-                else
-                    foreach (var (pattern, use) in Banned)
-                        if (pattern.Match(content) is { Success: true } b)
-                            offenders.Add(new TooltipOffender(rel, line, "ToolTip =", Clip(content), $"the tip uses \"{b.Value}\" (write: {use})"));
+                var start = m.Index + m.Length;
+                CheckExpression(rel, text, start, ExpressionEnd(text, start), offenders);
+            }
+            foreach (var (name, index) in carriers)
+                foreach (Match call in Regex.Matches(text, $@"(?<!\w){name}\s*\("))
+                {
+                    if (definition.Matches(text).Any(d => d.Groups["name"].Index == call.Index)) continue;
+                    var open = call.Index + call.Length;
+                    var close = ExpressionEnd(text, open);
+                    if (close >= text.Length || text[close] != ')') continue;
+                    var args = SplitArguments(text[open..close]);
+                    if (index < args.Count)
+                    {
+                        var argument = Regex.Replace(args[index], @"^\s*(?:tip|toolTip|tooltip|hint)\s*:\s*", "");
+                        var offset = text.IndexOf(argument, open, StringComparison.Ordinal);
+                        if (offset >= 0) CheckExpression(rel, text, offset, offset + argument.Length, offenders);
+                    }
+                }
+            foreach (Match member in Regex.Matches(text, @"\bstring\??\s+(?<name>\w+)\s*(?:\([^()]*\))?\s*(?<form>=>|=|\{)"))
+            {
+                var memberName = member.Groups["name"].Value.TrimStart('_');
+                if (!Regex.IsMatch(memberName, @"(?:Tip|ToolTip|Tooltip)$", RegexOptions.IgnoreCase) && !boundNames.Contains(memberName)) continue;
+                var start = member.Index + member.Length;
+                if (member.Groups["form"].Value == "{") start = member.Groups["form"].Index;
+                var end = member.Groups["form"].Value == "{" ? start + Block(text, start).Length : ExpressionEnd(text, start, stopAtComma: false);
+                CheckExpression(rel, text, start, end, offenders, member: true);
             }
         }
-        return offenders;
+        return offenders
+            .GroupBy(o => (o.File, o.Line, o.Kind, o.Id, o.Reason)).Select(g => g.First()).ToList();
+    }
+
+    private static int LineOf(string text, int index)
+    {
+        var line = 1;
+        for (var i = 0; i < index && i < text.Length; i++) if (text[i] == '\n') line++;
+        return line;
+    }
+
+    /// <summary>The index after a string, a character or a comment that starts at the index.</summary>
+    private static int SkipLiteral(string text, int i)
+    {
+        var c = text[i];
+        if (c == '/' && i + 1 < text.Length && text[i + 1] == '/')
+        {
+            while (i < text.Length && text[i] != '\n') i++;
+            return i;
+        }
+        if (c == '\'')
+        {
+            for (i++; i < text.Length && text[i] != '\''; i++) if (text[i] == '\\') i++;
+            return Math.Min(i + 1, text.Length);
+        }
+        if (c != '"') return i + 1;
+        if (i + 2 < text.Length && text[i + 1] == '"' && text[i + 2] == '"')
+        {
+            var close = text.IndexOf("\"\"\"", i + 3, StringComparison.Ordinal);
+            return close < 0 ? text.Length : close + 3;
+        }
+        var verbatim = i > 0 && (text[i - 1] == '@' || (i > 1 && text[i - 1] == '$' && text[i - 2] == '@') || (i > 1 && text[i - 1] == '@' && text[i - 2] == '$'));
+        for (i++; i < text.Length; i++)
+        {
+            if (verbatim) { if (text[i] == '"') { if (i + 1 < text.Length && text[i + 1] == '"') { i++; continue; } return i + 1; } }
+            else if (text[i] == '\\') i++;
+            else if (text[i] == '"') return i + 1;
+        }
+        return text.Length;
+    }
+
+    /// <summary>The index where the expression that starts at the index ends: at a semicolon, at a comma (optional) or at an unmatched closing bracket.</summary>
+    private static int ExpressionEnd(string text, int start, bool stopAtComma = true)
+    {
+        var depth = 0;
+        for (var i = start; i < text.Length;)
+        {
+            var c = text[i];
+            if (c is '"' or '\'' || (c == '/' && i + 1 < text.Length && text[i + 1] == '/')) { i = SkipLiteral(text, i); continue; }
+            if (c is '(' or '{' or '[') depth++;
+            else if (c is ')' or '}' or ']') { if (--depth < 0) return i; }
+            else if (depth == 0 && (c == ';' || (stopAtComma && c == ','))) return i;
+            i++;
+        }
+        return text.Length;
+    }
+
+    /// <summary>Splits the text of an argument list at the commas that are not nested.</summary>
+    private static List<string> SplitArguments(string text)
+    {
+        var list = new List<string>();
+        var depth = 0;
+        var from = 0;
+        for (var i = 0; i < text.Length;)
+        {
+            var c = text[i];
+            if (c is '"' or '\'') { i = SkipLiteral(text, i); continue; }
+            if (c is '(' or '{' or '[') depth++;
+            else if (c is ')' or '}' or ']') depth--;
+            else if (c == ',' && depth == 0) { list.Add(text[from..i]); from = i + 1; }
+            i++;
+        }
+        if (text[from..].Trim().Length > 0) list.Add(text[from..]);
+        return list;
+    }
+
+    /// <summary>True when the variable gets a tip on every path after its creation: an assignment at the level of the creation, not inside an if or a loop.</summary>
+    private static bool AssignedOnEveryPath(string text, int start, string variable)
+    {
+        var top = new System.Text.StringBuilder();
+        var depth = 0;
+        for (var i = start; i < text.Length;)
+        {
+            var c = text[i];
+            if (c is '"' or '\'' || (c == '/' && i + 1 < text.Length && text[i + 1] == '/'))
+            {
+                var end = SkipLiteral(text, i);
+                top.Append(' ', end - i);
+                i = end;
+                continue;
+            }
+            if (c == '{') depth++;
+            else if (c == '}' && --depth < 0) break;
+            top.Append(depth == 0 || c == '\n' ? c : ' ');
+            i++;
+        }
+        var region = top.ToString();
+        var assignment = new Regex($@"\b{variable}\.ToolTip\s*=(?![=>])|SetToolTip\(\s*{variable}\b|\b{variable}\.SetBinding\(\s*(?:\w+\.)*ToolTipProperty|SetValue\(\s*(?:\w+\.)*ToolTipProperty");
+        foreach (Match a in assignment.Matches(region))
+        {
+            var lineStart = region.LastIndexOf('\n', a.Index) + 1;
+            var before = region[lineStart..a.Index];
+            // An if without braces, a condition or a conditional expression on the same line means the tip is not set on every path.
+            if (!Regex.IsMatch(before, @"\bif\s*\(|\belse\b|\?|&&|\|\||\bfor(each)?\s*\(|\bwhile\s*\(")) return true;
+        }
+        return false;
+    }
+
+    /// <summary>Checks the literals that stand in the result position of a tip expression: after = ? : ?? => or return, or at the start.</summary>
+    private static void CheckExpression(string file, string text, int start, int end, List<TooltipOffender> offenders, bool member = false)
+    {
+        if (end <= start) return;
+        var expression = text[start..end];
+        // A text that is joined with other text (a + b) is a part of a tip, so the length rule does not apply to it.
+        var joined = expression.Contains(" + ", StringComparison.Ordinal);
+        var line = LineOf(text, start);
+        var literal = new Regex(@"(?:^|\?\?|\?|:(?!:)|=>|\breturn\b)\s*(?<s>[$@]*""(?:[^""\\]|\\.)*"")");
+        foreach (Match m in literal.Matches(expression))
+        {
+            var raw = m.Groups["s"].Value;
+            var plain = !raw.StartsWith('$');
+            var content = raw.TrimStart('$', '@').Trim('"').Replace("\\\"", "\"");
+            if (content.TrimStart().StartsWith('{')) continue;
+            if (plain && content.Trim().Length == 0)
+            {
+                // A member that returns "" for "no special tip" is covered by the default of the binding (Converter TipText).
+                if (!member) offenders.Add(new TooltipOffender(file, line, "ToolTip =", "\"\"", "the tip text is empty"));
+            }
+            else if (plain)
+                foreach (var problem in TextProblems(content, "", checkLength: !joined))
+                    offenders.Add(new TooltipOffender(file, line, "ToolTip =", Clip(content), problem));
+            else
+                foreach (var problem in TextProblems(Regex.Replace(content, @"\{[^{}]*\}", "x"), "", checkLength: false))
+                    offenders.Add(new TooltipOffender(file, line, "ToolTip =", Clip(content), problem));
+        }
     }
 
     /// <summary>The text of the braces that start at the index, with nesting and string literals.</summary>
     private static string Block(string text, int open)
     {
         var depth = 0;
-        for (var i = open; i < text.Length; i++)
+        for (var i = open; i < text.Length;)
         {
             var c = text[i];
-            if (c == '"')
-            {
-                for (i++; i < text.Length && text[i] != '"'; i++) if (text[i] == '\\') i++;
-                continue;
-            }
+            if (c is '"' or '\'') { i = SkipLiteral(text, i); continue; }
             if (c == '{') depth++;
             else if (c == '}' && --depth == 0) return text[open..(i + 1)];
+            i++;
         }
         return text[open..];
     }

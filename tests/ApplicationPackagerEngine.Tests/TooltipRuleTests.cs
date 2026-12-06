@@ -84,6 +84,25 @@ public sealed class TooltipRuleTests
     }
 
     [Fact]
+    public void EveryExemptKindHasAReason()
+    {
+        Assert.NotEmpty(TooltipScanner.ExemptKinds);
+        foreach (var (kind, reason) in TooltipScanner.ExemptKinds)
+            Assert.True(reason.Length >= 30, $"The kind {kind} is exempt without a reason.");
+    }
+
+    [Fact]
+    public void TheScanRefusesTheFaultsThatItMissedBefore()
+    {
+        // Each case is a tip that a plain "has a literal text" check lets through.
+        Assert.NotEmpty(TooltipScanner.TextProblems("Select to list only the collections that have none.", ""));
+        Assert.NotEmpty(TooltipScanner.TextProblems("Double-select one to put it in the query box.", ""));
+        Assert.NotEmpty(TooltipScanner.TextProblems("Open the editor for the selected item.", ""));
+        Assert.Empty(TooltipScanner.TextProblems("Opens the editor for the selected item.", ""));
+        Assert.Empty(TooltipScanner.TextProblems("Select the registry hive that holds the key.", ""));
+    }
+
+    [Fact]
     public void TheScannerWritesTheWholeReportOnRequest()
     {
         // Set TOOLTIP_REPORT to a file name in a scratch folder to get the list of every offender, allowed included.

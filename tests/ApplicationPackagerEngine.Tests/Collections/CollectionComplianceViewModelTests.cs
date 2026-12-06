@@ -427,6 +427,18 @@ public sealed class CollectionComplianceViewModelTests
     }
 
     [Fact]
+    public async Task EditAndRemoveHaveATipForANormalCollectionAndWhenNothingIsSelected()
+    {
+        var harness = new CollectionComplianceHarness();
+        var viewModel = await harness.OpenAsync();
+        // Q-222: WPF shows no tip for null, so the tip is a text in every state.
+        Assert.False(string.IsNullOrWhiteSpace(viewModel.BuiltInTooltip));
+        viewModel = await SelectAsync(viewModel, "LAB00011");
+        Assert.False(string.IsNullOrWhiteSpace(viewModel.BuiltInTooltip));
+        Assert.NotEqual(CollectionComplianceViewModel.BuiltInRefused, viewModel.BuiltInTooltip);
+    }
+
+    [Fact]
     public async Task ABuiltInCollectionCannotBeEditedOrRemoved()
     {
         var harness = new CollectionComplianceHarness();

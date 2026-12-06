@@ -16,7 +16,8 @@ public sealed class TooltipStyleTests
     {
         var path = Path.Combine(TooltipScanner.UiRoot(), "Views", "Styles", "ToolTips.xaml");
         var style = XDocument.Load(path).Descendants(Presentation + "Style").Single(s => ((string?)s.Attribute("TargetType") ?? "").Contains("ToolTip", StringComparison.Ordinal));
-        var trigger = style.Descendants(Presentation + "DataTrigger").Single(t => ((string?)t.Attribute("Value")) == "" && ((string?)t.Attribute("Binding") ?? "").Contains("Content", StringComparison.Ordinal));
+        var trigger = style.Descendants(Presentation + "DataTrigger").Single(t => ((string?)t.Attribute("Value")) == "True" && ((string?)t.Attribute("Binding") ?? "").Contains("Content", StringComparison.Ordinal)
+            && ((string?)t.Attribute("Binding") ?? "").Contains("TipIsEmpty", StringComparison.Ordinal));
         var setter = Assert.Single(trigger.Elements(Presentation + "Setter"));
         Assert.Equal("Visibility", (string?)setter.Attribute("Property"));
         Assert.Equal("Collapsed", (string?)setter.Attribute("Value"));

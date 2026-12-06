@@ -61,8 +61,27 @@ public sealed class MaintenanceWindowsServiceShapeTests
         Select(vm, "Nightly");
         Assert.True(vm.RemoveWindowsCommand.CanExecute(null));
         Assert.True(vm.EditWindowCommand.CanExecute(null));
-        Assert.Null(vm.EditTooltip);
-        Assert.Null(vm.RemoveTooltip);
+        // Q-222: WPF shows no tip for null, so a window that Edit and Remove can act on has a tip too, never null or empty.
+        Assert.False(string.IsNullOrWhiteSpace(vm.EditTooltip));
+        Assert.False(string.IsNullOrWhiteSpace(vm.RemoveTooltip));
+        Assert.NotEqual(MaintenanceWindowsViewModel.ScheduleNotHeld, vm.EditTooltip);
+        Assert.NotEqual(MaintenanceWindowsViewModel.ScheduleNotHeld, vm.RemoveTooltip);
+    }
+
+    [Fact]
+    public async Task EditAndRemoveHaveATipInEveryState()
+    {
+        var harness = new MaintenanceWindowsHarness();
+        harness.Service.Windows.Add(Hourly(harness.Kiosks));
+        var vm = await harness.OpenAsync();
+        // Nothing is selected yet.
+        Assert.False(string.IsNullOrWhiteSpace(vm.EditTooltip));
+        Assert.False(string.IsNullOrWhiteSpace(vm.RemoveTooltip));
+        Select(vm, "Hourly");
+        Assert.Equal(MaintenanceWindowsViewModel.ScheduleNotHeld, vm.EditTooltip);
+        Select(vm, "Nightly");
+        Assert.False(string.IsNullOrWhiteSpace(vm.EditTooltip));
+        Assert.False(string.IsNullOrWhiteSpace(vm.RemoveTooltip));
     }
 
     [Fact]
