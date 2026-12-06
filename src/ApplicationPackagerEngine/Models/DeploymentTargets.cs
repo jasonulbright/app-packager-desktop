@@ -67,38 +67,3 @@ public static class DeploymentTargets
     /// <summary>True when the target has no ConfigMgr destination: no site connection, no share copy, no ConfigMgr application.</summary>
     public static bool SkipsMecm(string? value) => !(DestinationSet.TryFromTarget(value)?.ConfigMgr ?? false);
 }
-
-/// <summary>
-/// Pre-run configuration gate. Each destination asks for its own settings and no other: ConfigMgr the site
-/// fields, Intune its credentials. A target without ConfigMgr never asks for a site, so a console-less workstation can still publish.
-/// </summary>
-public static class DeploymentTargetGate
-{
-    /// <summary>Returns the blocking reason, or null when the run may start.</summary>
-    public static string? Validate(
-        string? deploymentTarget,
-        string? siteCode,
-        string? fileShareRoot,
-        string? tenantId,
-        string? clientId,
-        bool hasClientSecret)
-    {
-        var target = DeploymentTargets.Normalize(deploymentTarget);
-
-        if (!DeploymentTargets.SkipsMecm(target))
-        {
-            if (string.IsNullOrWhiteSpace(siteCode))
-                return "Site Code is required. Open Settings.";
-            if (string.IsNullOrWhiteSpace(fileShareRoot))
-                return "Content share root (UNC) is required. Open Settings.";
-        }
-
-        if (DeploymentTargets.PublishesToIntune(target))
-        {
-            if (string.IsNullOrWhiteSpace(tenantId) || string.IsNullOrWhiteSpace(clientId) || !hasClientSecret)
-                return "Intune credentials are required. Open Settings and set Tenant ID, Client ID, and Client Secret.";
-        }
-
-        return null;
-    }
-}

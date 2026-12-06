@@ -11,7 +11,7 @@ public static class PublishAllState
         var set = new DestinationSet(systems?.ConfigMgr ?? false, systems?.Wsus ?? false, systems?.Intune ?? false);
         if (!set.ConfigMgr && !set.Wsus && !set.Intune)
             return (false, "Needs setup before it publishes. No system is in use: turn on ConfigMgr, Intune or WSUS in Settings, Systems in Use.", "");
-        return (true, "Shows the plan to publish the checked applications to " + set.Describe() + " in one run.", set.ToTargetName());
+        return (true, "Shows the plan, then publishes the checked applications to " + set.Describe() + " after you confirm.", set.ToTargetName());
     }
 
     /// <summary>
@@ -24,7 +24,10 @@ public static class PublishAllState
         if (!state.Enabled) return state;
         var blocked = PublishActionState.BlockedDestinations(state.Target, readiness);
         if (blocked.Count == 0) return state;
-        return (false, "Needs setup before it publishes. " + string.Join(" ", blocked.Select(b => b.Destination + ": " + b.Reason)), state.Target);
+        // The tip names the systems only. The long reasons are in the status line and the log (PublishActionState.DestinationGate), so the tip stays short.
+        var names = blocked.Select(b => b.Destination).ToList();
+        var list = names.Count == 1 ? names[0] : string.Join(", ", names.Take(names.Count - 1)) + " and " + names[^1];
+        return (false, "Needs setup before it publishes. Not ready: " + list + ". Open Settings to set " + (names.Count == 1 ? "it" : "each one") + ".", state.Target);
     }
 
 }

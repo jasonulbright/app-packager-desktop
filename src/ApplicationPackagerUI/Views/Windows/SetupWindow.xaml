@@ -56,7 +56,7 @@
 
                     <CheckBox Content="Intune" IsChecked="{Binding UseIntune}" Margin="0,0,0,4"
                               AutomationProperties.AutomationId="chkSetupIntune"
-                              ToolTip="Intune Win32 apps published through Microsoft Graph. Needs an app registration." />
+                              ToolTip="Publishes Intune Win32 apps through Microsoft Graph. Needs an app registration." />
                     <TextBlock Text="Intune Win32 apps published through Microsoft Graph. Needs an app registration."
                                Style="{StaticResource HintText}" Margin="28,0,0,8" />
 

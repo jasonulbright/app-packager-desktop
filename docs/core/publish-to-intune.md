@@ -38,7 +38,7 @@ A publish to Intune builds an `.intunewin` file from the staged content of each 
 
 ![The Intune page of Settings](../images/core-settings-intune-cve.png)
 
-If **Review publish** is disabled, point at it. The tooltip names each system that is not ready. For Intune it reads `Intune: Publish requires Intune credentials. Open Settings, Intune, to configure Tenant ID, Client ID, and Client Secret.` after `Needs setup before it publishes.`
+If **Review publish** is disabled, point at it. The tooltip names each system that is not ready. For Intune it reads `Needs setup before it publishes. Not ready: Intune. Open Settings to set it.` The status line holds the reason: `Publish requires Intune credentials. Open Settings, Intune, to configure Tenant ID, Client ID, and Client Secret.`
 
 ## What the publish does
 

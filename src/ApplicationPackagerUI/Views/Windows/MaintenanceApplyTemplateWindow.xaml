@@ -71,7 +71,7 @@
                 <DataGridTemplateColumn Header="" Width="64" MinWidth="64" CanUserSort="False">
                     <DataGridTemplateColumn.HeaderStyle>
                         <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
-                            <Setter Property="ToolTip" Value="Shows a box in each row. Tick it to create the maintenance window on that Device Collection." />
+                            <Setter Property="ToolTip" Value="Shows a check box in each row. Select it to create the maintenance window on that Device Collection." />
                         </Style>
                     </DataGridTemplateColumn.HeaderStyle>
                     <DataGridTemplateColumn.CellTemplate>

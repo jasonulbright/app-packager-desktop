@@ -199,7 +199,7 @@ There is one publish button. To publish to one system only, select only that sys
 
 **Discover unmanaged software**, **Supersedence** and **WSUS Updates** are not on this page. Discover is in [Settings](settings-page.md) and in the setup checklist. WSUS Updates is an entry of the sidebar. Supersedence is described in [Publish to ConfigMgr](publish-to-configmgr.md).
 
-**Review publish** is disabled, not hidden, when no system is in use, when a system in use is not ready, or while an operation runs. The app does not publish to a smaller set of systems than Settings names. With no system in use, the tooltip reads `Needs setup before it publishes. No system is in use: turn on ConfigMgr, Intune or WSUS in Settings, Systems in Use.` When a system is not ready, the tooltip starts with `Needs setup before it publishes.` and gives the name of each such system with its reason.
+**Review publish** is disabled, not hidden, when no system is in use, when a system in use is not ready, or while an operation runs. The app does not publish to a smaller set of systems than Settings names. With no system in use, the tooltip reads `Needs setup before it publishes. No system is in use: turn on ConfigMgr, Intune or WSUS in Settings, Systems in Use.` When a system is not ready, the tooltip starts with `Needs setup before it publishes.` and names each such system, for example `Not ready: ConfigMgr and Intune. Open Settings to set each one.` The reasons are in the status line and in the log.
 
 | Reason after the system name | Cause |
 |---|---|

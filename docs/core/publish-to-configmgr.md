@@ -95,7 +95,7 @@ When an older version is found, a window asks:
 
 The check box **Remember this answer** applies the answer to the other applications of the same run and asks no more in that run. The next run asks again. On the command line `--yes` is the answer Yes and a run without it takes Skip.
 
-![The same window with Remember this answer ticked](../images/core-packages-supersedence-confirm-remember.png)
+![The same window with Remember this answer selected](../images/core-packages-supersedence-confirm-remember.png)
 
 The log of a run with the answer Yes names the older version, the confirmation and the relation that was added. The image shows the end of that log:
 
@@ -155,8 +155,8 @@ See [Settings reference](../reference/settings.md).
 
 | Message | Cause | Fix |
 |---|---|---|
-| Tooltip: `Needs setup before it publishes. ConfigMgr: The ConfigMgr Console is required. It is not detected on this workstation.` | The console module is not found. | Install the Configuration Manager console. |
-| Tooltip: `Needs setup before it publishes. ConfigMgr: SiteCode is required. Open Settings to configure.` | The site code is empty. | Enter the site code. |
+| Tooltip: `Needs setup before it publishes. Not ready: ConfigMgr. Open Settings to set it.` Status line: `The ConfigMgr Console is required. It is not detected on this workstation.` | The console module is not found. | Install the Configuration Manager console. |
+| Tooltip: `Needs setup before it publishes. Not ready: ConfigMgr. Open Settings to set it.` Status line: `SiteCode is required. Open Settings to configure.` | The site code is empty. | Enter the site code. |
 | The review and the results have no **ConfigMgr** column. | **ConfigMgr** is not selected. | Select it under **Systems in Use**. Select **Save settings**. |
 | `This stage asks for the native MSIX deployment type of ConfigMgr, which App Packager no longer publishes. ...` | The manifest has the detection type `MSIX`: a stage from an older release, or a hand-written definition whose detection rule has the type `MSIX`. App Packager publishes an MSIX as a script deployment type. | Select **Stage** again. For a hand-written definition, change the detection rule to a registry key or a script rule first. |
 | `The application icon was not applied: <reason>` or `The application icon was not found: <path>` (in the detail of the ConfigMgr step in Operation History, and as `Application icon not applied` or `Application icon not found` in the log) | The application was created, but the site refused the icon or the icon file is not in the content folder. A missing icon does not stop the packaging, so the run counts as a success. | Check that the icon file is in the content folder and that the account can read it, then publish again with **Overwrite**, or set the icon in the console. |

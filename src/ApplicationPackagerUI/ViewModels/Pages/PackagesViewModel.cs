@@ -212,11 +212,12 @@ public partial class PackagesViewModel : ObservableObject
         ShowIntuneColumn = readiness.Systems.Intune;
         ShowConfigMgrIndicator = readiness.Systems.ConfigMgr;
         IsCheckMecmAvailable = state.CheckMecmEnabled;
-        CheckMecmToolTip = state.CheckMecmToolTip;
+        _checkMecmBaseTip = state.CheckMecmToolTip;
         IsPublishConfigMgrAvailable = state.MecmEnabled;
         IsPublishIntuneAvailable = state.IntuneEnabled;
         IsPublishWsusAvailable = state.WsusEnabled;
-        (IsPublishAllAvailable, PublishAllToolTip, _publishAllTarget) = PublishAllState.For(readiness);
+        (IsPublishAllAvailable, _publishAllBaseTip, _publishAllTarget) = PublishAllState.For(readiness);
+        ApplyRunningTips();
         DetailPublishingText = PackagesDetail.PublishingText(readiness.Systems, readiness.SiteCode);
         PublishScopeText = "Review publish: " + ScopeText.For(ScopeText.SetOf(readiness.Systems), ScopeSource.SystemsInUse, readiness.SiteCode);
         IsWsusUpdatesAvailable = state.WsusUpdatesEnabled;
@@ -233,6 +234,7 @@ public partial class PackagesViewModel : ObservableObject
         // The answer of the site that is left proves nothing about the next one.
         if (MecmConnectionStatus is "Connected" or "Failed") MecmConnectionStatus = "Unknown";
         _lastCheckResult = [];
+        _lastCheckRan = false;
         ExportCheckResultsCommand.NotifyCanExecuteChanged();
     }
 
@@ -288,6 +290,19 @@ public partial class PackagesViewModel : ObservableObject
 
     private bool CanRunOperation() => !IsOperationRunning;
 
+    /// <summary>The tip of a button that a running operation turns off.</summary>
+    public const string OperationRunningTip = "Needs the running operation to finish first.";
+
+    private string _checkMecmBaseTip = "";
+    private string _publishAllBaseTip = "";
+
+    /// <summary>While an operation runs, Check ConfigMgr and Review publish are off and their tips give that reason. Otherwise they give the state of the settings.</summary>
+    private void ApplyRunningTips()
+    {
+        CheckMecmToolTip = IsOperationRunning ? OperationRunningTip : _checkMecmBaseTip;
+        PublishAllToolTip = IsOperationRunning ? OperationRunningTip : _publishAllBaseTip;
+    }
+
     /// <summary>Disabled rather than hidden when ConfigMgr is not ready: the tooltip states why.</summary>
     private bool CanRunCheckMecm() => CanRunOperation() && IsCheckMecmAvailable;
 
@@ -300,6 +315,7 @@ public partial class PackagesViewModel : ObservableObject
         }
         else if (RunSummaryTitle == "Running") RunSummaryTitle = "Last check";
         if (!value) _runEnded = true;
+        ApplyRunningTips();
         ApplicationPackagerEngine.Services.SiteRunGuard.Set(this, value ? "a check, Stage or publish run is active" : null);
         NotifyActionCommands();
         Checklist?.RefreshBusy();
@@ -417,7 +433,7 @@ public partial class PackagesViewModel : ObservableObject
     ];
 
     /// <summary>The tooltip of the status list: what it does and the count of each status over every application.</summary>
-    public string StatusFilterToolTip => $"Shows every application, or one status. {TabAllText}, {TabUpdateText}, {TabNotFoundText}, {TabNotCheckedText}.";
+    public string StatusFilterToolTip => $"Filters the list to every application or to one status. {TabAllText}, {TabUpdateText}, {TabNotFoundText}, {TabNotCheckedText}.";
 
     /// <summary>The tab of the grid. A change filters the grid in place: the sort and the scroll position stay.</summary>
     [ObservableProperty] private PackagesTabChoice _statusTab = PackagesTabChoice.All;
@@ -603,6 +619,7 @@ public partial class PackagesViewModel : ObservableObject
 
     /// <summary>The rows of the last Check ConfigMgr run, as the export file carries them.</summary>
     private IReadOnlyList<CheckConfigMgrResultRow> _lastCheckResult = [];
+    private bool _lastCheckRan;
 
     private IReadOnlyList<CheckConfigMgrResultRow> BuildCheckResultRows(IEnumerable<PackagerInfo> rows, DateTime checkedAtUtc)
     {
@@ -624,6 +641,7 @@ public partial class PackagesViewModel : ObservableObject
     private void WriteCheckResultFile(IEnumerable<PackagerInfo> checkedRows, DateTime checkedAtUtc)
     {
         _lastCheckResult = BuildCheckResultRows(checkedRows, checkedAtUtc);
+        _lastCheckRan = true;
         ExportCheckResultsCommand.NotifyCanExecuteChanged();
         try
         {
@@ -639,12 +657,13 @@ public partial class PackagesViewModel : ObservableObject
     private bool CanExportCheckResults() => _lastCheckResult is { Count: > 0 } && !IsOperationRunning;
 
     /// <summary>The tip of Export Check Results: what it saves when it can run, and the reason when it cannot.</summary>
-    public string ExportCheckResultsToolTip => ExportCheckResultsTipFor(_lastCheckResult is { Count: > 0 }, IsOperationRunning);
+    public string ExportCheckResultsToolTip => ExportCheckResultsTipFor(_lastCheckResult is { Count: > 0 }, IsOperationRunning, _lastCheckRan);
 
-    internal static string ExportCheckResultsTipFor(bool hasResult, bool operationRunning) =>
-        !hasResult ? "Needs a Check ConfigMgr result. Run Check ConfigMgr first."
-        : operationRunning ? "Needs the running operation to finish first."
-        : "Saves the last Check ConfigMgr result as CSV or JSON: all applications or only those with an update available.";
+    internal static string ExportCheckResultsTipFor(bool hasResult, bool operationRunning, bool checkRan = true) =>
+        operationRunning ? OperationRunningTip
+        : hasResult ? "Saves the last Check ConfigMgr result as CSV or JSON: all checked applications or only those with an update available."
+        : checkRan ? "Needs rows to save. The last Check ConfigMgr run listed no application."
+        : "Needs a Check ConfigMgr result. Run Check ConfigMgr first.";
 
     /// <summary>Saves the result of the last Check ConfigMgr run; the file type in the dialog chooses the format and the filter.</summary>
     [RelayCommand(CanExecute = nameof(CanExportCheckResults))]

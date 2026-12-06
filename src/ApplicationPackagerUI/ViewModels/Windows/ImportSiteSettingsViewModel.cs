@@ -174,7 +174,7 @@ public partial class ImportSiteSettingsViewModel : ObservableObject
         var keep = report.Count(SiteImportOutcome.Keep);
         var already = report.Count(SiteImportOutcome.AlreadyDone);
         Summary = copy + replace + keep + already == 0
-            ? "Nothing is ticked that the source site has set."
+            ? "Nothing is selected that the source site has set."
             : $"The import will copy {copy}, replace {replace} and keep {keep}; {already} already the same. The source site is not changed.";
         CanImport = copy + replace > 0;
     }
@@ -186,7 +186,7 @@ public partial class ImportSiteSettingsViewModel : ObservableObject
         SiteImportOutcome.Keep => "Keeps the target value",
         SiteImportOutcome.AlreadyDone => "Already the same",
         SiteImportOutcome.NotInSource => "Not set in the source",
-        SiteImportOutcome.Skipped => "Not ticked",
+        SiteImportOutcome.Skipped => "Not selected",
         _ => r.Outcome,
     };
 

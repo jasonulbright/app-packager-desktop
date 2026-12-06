@@ -58,7 +58,7 @@
                               Visibility="{Binding IsFileMode, Converter={StaticResource BoolToVis}}" AutomationProperties.Name="Target site" AutomationProperties.AutomationId="cmbImportTarget"
                               ToolTip="Sets whether the import merges into an existing site or creates a new site from the file. Existing values stay unless you choose Replace." />
                     <TextBlock Text="{Binding TargetText}" Visibility="{Binding IsSiteMode, Converter={StaticResource BoolToVis}}" FontSize="14" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,4,0,0"
-                               AutomationProperties.AutomationId="txtImportTarget" ToolTip="The active site. It receives the values that you tick." />
+                               AutomationProperties.AutomationId="txtImportTarget" ToolTip="The active site. It receives the values that you select." />
                 </StackPanel>
             </Grid>
         </StackPanel>
@@ -88,7 +88,7 @@
                             <ComboBox ItemsSource="{Binding DataContext.Choices, RelativeSource={RelativeSource AncestorType=Window}}" SelectedIndex="{Binding ChoiceIndex, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                       IsEnabled="{Binding IsConflict}" MinHeight="0" Padding="8,0" HorizontalAlignment="Stretch"
                                       AutomationProperties.Name="{Binding Label, StringFormat=Conflict choice for {0}}"
-                                      ToolTip="Used when the active site already has another value. Keep is the default: the active site value stays." />
+                                      ToolTip="Sets what happens when the active site already has another value. Keep is the default: the active site value stays." />
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>

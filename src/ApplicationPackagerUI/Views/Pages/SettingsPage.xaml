@@ -329,7 +329,7 @@
                                               ToolTip="ConfigMgr applications. Needs the ConfigMgr console, a site and a content share." />
                                     <CheckBox Content="Intune" IsChecked="{Binding UseIntune}" Margin="0,0,24,0"
                                               AutomationProperties.AutomationId="chkSystemsIntune"
-                                              ToolTip="Intune Win32 apps published through Microsoft Graph. Needs an app registration." />
+                                              ToolTip="Publishes Intune Win32 apps through Microsoft Graph. Needs an app registration." />
                                     <CheckBox Content="WSUS" IsChecked="{Binding UseWsus}"
                                               AutomationProperties.AutomationId="chkSystemsWsus"
                                               ToolTip="Locally published WSUS updates for computers that have an older version. Needs a WSUS server." />
@@ -434,7 +434,7 @@
                                         <ComboBox SelectedValue="{Binding Discovery.Source}" SelectedValuePath="Tag" HorizontalAlignment="Stretch"
                                                   helpers:SettingsSearchHints.Keywords="discover unmanaged software sql admin service adminservice rest sms provider https"
                                                   AutomationProperties.AutomationId="cboDiscoverySource" AutomationProperties.Name="Discovery source"
-                                                  ToolTip="Select where Discover reads application names and versions: the site database in SQL Server, or the administration service of the SMS Provider.">
+                                                  ToolTip="Chooses where Discover reads names and versions: the SQL Server site database, or the SMS Provider administration service over HTTPS with your Windows account.">
                                             <ComboBoxItem Content="Site database (SQL)" Tag="SqlDatabase" />
                                             <ComboBoxItem Content="Administration service (SMS Provider, HTTPS)" Tag="AdminService" />
                                         </ComboBox>
@@ -910,7 +910,7 @@
                 <StackPanel x:Name="pnlApplicationSettings" VerticalAlignment="Top">
                     <DockPanel Height="26" Margin="0,0,0,14">
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="16,0,0,0" VerticalAlignment="Center" Background="Transparent"
-                                    ToolTip="The shipped values are Minimum and Off. The command line options --version-rule and --supersedence outrank these values. A package run asks before it applies supersedence.">
+                                    ToolTip="Applies the shipped values Minimum and Off. Command-line options outrank them. A run finds the older version by title and publisher, as Check ConfigMgr does.">
                             <mk:Ico Glyph="info" Foreground="{DynamicResource MkAccentBrush}" />
                             <TextBlock Text="Applies to new publishes" VerticalAlignment="Center" Margin="6,0,0,0" Foreground="{DynamicResource MkAccentBrush}"
                                        AutomationProperties.AutomationId="txtAppliesToNewPublishes" />
@@ -1442,7 +1442,7 @@
                                         <DataGridTemplateColumn Header="WSUS" Width="64" SortMemberPath="Wsus">
                                             <DataGridTemplateColumn.HeaderStyle>
                                                 <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource SettingsHeader}">
-                                                    <Setter Property="ToolTip" Value="Shows a box in each row. Tick it to publish the application to WSUS in a One Click run." />
+                                                    <Setter Property="ToolTip" Value="Shows a check box in each row. Select it to publish the application to WSUS in a One Click run." />
                                                 </Style>
                                             </DataGridTemplateColumn.HeaderStyle>
                                             <DataGridTemplateColumn.CellTemplate>

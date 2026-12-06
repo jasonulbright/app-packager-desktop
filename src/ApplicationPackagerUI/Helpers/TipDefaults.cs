@@ -11,20 +11,28 @@ namespace ApplicationPackagerUI.Helpers;
 public static class TipDefaults
 {
     private static readonly object Gate = new();
-    private static bool _registered;
+    private static bool _frameworkDone;
+    private static bool _contentDone;
 
-    /// <summary>Makes the tip of a disabled control show. Call it before the first window opens; a second call does nothing.</summary>
+    /// <summary>
+    /// Makes the tip of a disabled control show. Call it before the first window opens; a second call does nothing. Each type has its own flag, because OverrideMetadata
+    /// throws when it runs twice for one type: a call after a failure then does only the part that is missing, and the exception shows again if the part fails again.
+    /// </summary>
     public static void Register()
     {
-        // The lock makes a second thread wait until the overrides are in place. The flag is set after them, so a failed override can be tried again
-        // and no caller sees "registered" while the defaults are still missing. OverrideMetadata throws when it is called twice for one type.
         lock (Gate)
         {
-            if (_registered) return;
-            ToolTipService.ShowOnDisabledProperty.OverrideMetadata(typeof(FrameworkElement), new FrameworkPropertyMetadata(true));
-            // A Hyperlink and a Run are content elements, not framework elements: the default above does not reach them.
-            ToolTipService.ShowOnDisabledProperty.OverrideMetadata(typeof(FrameworkContentElement), new FrameworkPropertyMetadata(true));
-            _registered = true;
+            if (!_frameworkDone)
+            {
+                ToolTipService.ShowOnDisabledProperty.OverrideMetadata(typeof(FrameworkElement), new FrameworkPropertyMetadata(true));
+                _frameworkDone = true;
+            }
+            if (!_contentDone)
+            {
+                // A Hyperlink and a Run are content elements, not framework elements: the default above does not reach them.
+                ToolTipService.ShowOnDisabledProperty.OverrideMetadata(typeof(FrameworkContentElement), new FrameworkPropertyMetadata(true));
+                _contentDone = true;
+            }
         }
     }
 }

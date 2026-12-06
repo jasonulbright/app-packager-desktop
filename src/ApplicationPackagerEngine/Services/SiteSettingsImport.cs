@@ -138,7 +138,7 @@ public static class SiteSettingsImport
         new("apd.wsus", "WSUS server settings", GroupEnvironment, false, true, ["Wsus"],
             "Differs by environment."),
         new("apd.sql-server", "Discovery SQL Server", GroupEnvironment, false, true, ["DiscoverySqlServer"],
-            "A server of the source site. Tick it only when both sites use the same server."),
+            "A server of the source site. Select it only when both sites use the same server."),
         new("apd.sql-database", "Discovery SQL database", GroupEnvironment, false, true, ["DiscoverySqlDatabase"],
             "The database of the source site."),
         new("apd.provider", "SMS Provider (server FQDN)", GroupEnvironment, false, true, ["ProviderMachine"],
@@ -284,7 +284,7 @@ public static class SiteSettingsImport
         {
             var pending = rows.Count(r => r.Outcome is SiteImportOutcome.Copy or SiteImportOutcome.Replace);
             return new SiteImportReport(true, pending > 0 ? SiteImportReport.Done : SiteImportReport.NothingToDo,
-                pending > 0 ? "" : "Nothing to copy: the ticked items are already in the target, not set in the source, or kept.",
+                pending > 0 ? "" : "Nothing to copy: the selected items are already in the target, not set in the source, or kept.",
                 source.FolderName, target.FolderName, sourceHash, targetHash, rows, neverKeys);
         }
 
@@ -360,7 +360,7 @@ public static class SiteSettingsImport
 
         var did = finalRows.Count(r => r.Outcome is SiteImportOutcome.Copied or SiteImportOutcome.Replaced);
         return new SiteImportReport(false, did > 0 ? SiteImportReport.Done : SiteImportReport.NothingToDo,
-            did > 0 ? "" : "Nothing changed: the ticked items are already in the target, not set in the source, or kept.",
+            did > 0 ? "" : "Nothing changed: the selected items are already in the target, not set in the source, or kept.",
             source.FolderName, target.FolderName, sourceHash, targetHashAfter, finalRows, neverKeys, targetHashAfter != targetHash, warning.Trim());
     }
 

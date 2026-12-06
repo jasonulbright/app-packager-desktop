@@ -51,17 +51,17 @@ When you manage more than one site, you can copy the site-scoped settings of one
 1. Make the target the active site. Select the footer, then the target site, or add it with **Add site...**.
 2. Select the footer, then **Import settings from another site...**. The entry is disabled while a run is active, and while the app knows only one site.
 3. In **Copy from (source site)**, choose the site to copy from. The target is always the active site.
-4. Tick the settings to copy. The list shows each setting with its value in the source site and its value in the active site, and the **Result** column shows what the import will do. **Nothing is written until you select Import.**
+4. Select the settings to copy. The list shows each setting with its value in the source site and its value in the active site, and the **Result** column shows what the import will do. **Nothing is written until you select Import.**
 5. Select **Import**. A message tells how many settings were copied, replaced and kept.
 
 ### What the list offers
 
-| Kind | Settings | Ticked at first |
+| Kind | Settings | Selected at first |
 |---|---|---|
 | Site option | Content distribution (DP group and test collection names), distribution overrides of single applications, the One Click destination flags, the Site Hygiene options, and the Discover inventory source | Yes |
 | Environment value | Content share root (UNC), WSUS server settings, Discovery SQL Server, Discovery SQL database, and the SMS Provider (server FQDN) | No |
 
-An environment value belongs to one environment and usually differs between sites. It is copied only when you tick it. The names of a DP group or a collection are copied as text. The next connect shows each name that the active site does not have, and the app clears nothing.
+An environment value belongs to one environment and usually differs between sites. It is copied only when you select it. The names of a DP group or a collection are copied as text. The next connect shows each name that the active site does not have, and the app clears nothing.
 
 The settings that are global (the packaging options, the per-application settings, the templates, the theme) are the same in every site. They need no import.
 
@@ -145,6 +145,6 @@ The file never holds a secret. The export is a list of allowed settings, not a l
 1. Select the footer, then **Import site file...** and choose the file.
 2. The app checks the file before it shows anything: the manifest, the SHA-256 and the size of each part, the site code, and that the file holds only the allowed settings. A file that fails a check is refused and nothing is written. The message names the check.
 3. In **Copy into (target site)**, choose **Merge into** a site that you have, or the new site that the import creates. When you already have a site with the code of the file, the new site is a different environment with the same code (for example `AB1~2`).
-4. Tick the settings, read the preview and select **Import**. A value that the target site already has is kept unless you choose **Replace with source value**. A replace keeps a verified backup of the settings file. Nothing is written until you select **Import**.
+4. Select the settings, read the preview and select **Import**. A value that the target site already has is kept unless you choose **Replace with source value**. A replace keeps a verified backup of the settings file. Nothing is written until you select **Import**.
 
 A new site is not made active. Select the footer and choose the site to use it. The file is only read and is never changed.

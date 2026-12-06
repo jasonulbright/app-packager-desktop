@@ -137,7 +137,7 @@ public static class ApplicationColumns
         Func<SupersedenceRow, string?> notApplicable) => new()
     {
         Id = id, Header = header, AutomationName = $"{header} of the application", Width = 150, Choices = YesNo,
-        Tooltip = $"Yes publishes the application to {system} in One Click and sets it as its own choice. No leaves {system} out. Follow the default uses the One Click default destinations.",
+        Tooltip = $"Yes publishes to {system} in One Click as its own choice. No leaves {system} out. Follow the default uses the One Click defaults.",
         Get = (w, r) => w.OneClickRowOf(r.Uid) is { } oc ? (IsOwn(w, oc) ? (get(oc.Destinations) ? "Yes" : "No") : YesNoDefault) : YesNoDefault,
         Set = (w, r, v) =>
         {

@@ -67,7 +67,7 @@ Filters: a text box (**Filter by check, object, evidence or action**), a **Categ
 
 The result of an object is **Done**, **Unchanged**, **Failed** or **Skipped**. **Done** means that the read-back showed the change. If the write ran but the read-back failed, the result is **Failed** and says so. **Cancel** in the plan window finishes the object in progress and skips the rest.
 
-![The picker window with objects ticked](../images/tools-site-hygiene-picker.png)
+![The picker window with objects selected](../images/tools-site-hygiene-picker.png)
 
 ![The plan of a fix with the PowerShell text, the notes and the confirmation boxes](../images/tools-site-hygiene-plan-fix.png)
 
