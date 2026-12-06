@@ -1,5 +1,16 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- Copy the earlier data into the site folder when a PowerShell suite app wrote the folder first.
+- Repair a site folder that was opened without the earlier data, after a backup of its files.
+- Restore the earlier history when the history of the site holds no records of work.
+- Add the other settings of a site when one setting differs, and keep both values of that one.
+- Show where both copies are when data differs, in a message that stays until you close it.
+- Keep the records and fields that other apps write in the migration journal of a site.
+
 ## [2026.1205.71] - 2026-12-05
 
 ### Added

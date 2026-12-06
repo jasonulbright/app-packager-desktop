@@ -247,6 +247,24 @@ public partial class MainWindow : IDialogHostWindow
     private void ShowSiteResult(SiteSwitchResult result) =>
         ShowSiteMessage(result.Message, result.Succeeded ? ControlAppearance.Success : ControlAppearance.Caution);
 
+    /// <summary>
+    /// The message of the start about the user's data, such as where a copy is. It stays until the user closes it, because it
+    /// names files; after that it is not shown again.
+    /// </summary>
+    public async Task ShowDataNoticeAsync(string message)
+    {
+        var dialog = new ContentDialog
+        {
+            Title = "Site data",
+            Content = new System.Windows.Controls.TextBlock { Text = message, TextWrapping = TextWrapping.Wrap, MaxWidth = 640 },
+            CloseButtonText = "Close",
+            DefaultButton = ContentDialogButton.Close,
+            DialogHostEx = DialogHost,
+        };
+        await dialog.ShowAsync(CancellationToken.None);
+        SiteStartup.AcknowledgeNotice();
+    }
+
     private void ShowSiteMessage(string message, ControlAppearance appearance) =>
         _snackbarService.Show("Site", message, appearance,
             new SymbolIcon(appearance == ControlAppearance.Success ? SymbolRegular.Checkmark24 : SymbolRegular.Warning24), TimeSpan.FromSeconds(6));
@@ -291,8 +309,6 @@ public partial class MainWindow : IDialogHostWindow
         var settingsService = _serviceProvider.GetRequiredService<SettingsService>();
         var settings = settingsService.Load();
         if (_serviceProvider.GetService<SiteManager>() is { } siteManager) siteManager.Changed += OnSiteChanged;
-        if (SiteStartup.Last?.Notice is { } startupNotice)
-            ShowSiteMessage(startupNotice, ControlAppearance.Caution);
 
         if (settings.WindowLeft >= 0 && settings.WindowTop >= 0)
         {
@@ -307,9 +323,11 @@ public partial class MainWindow : IDialogHostWindow
 
         // The grid shows first. Setup never opens by itself: the setup checklist of the App Packager page opens it.
         // The update check runs in the background after the first render and never blocks the app.
-        void StartUpdateCheck(object? sender, EventArgs args)
+        async void StartUpdateCheck(object? sender, EventArgs args)
         {
             ContentRendered -= StartUpdateCheck;
+            // The message about the user's data comes first: a second dialog would replace it.
+            if (SiteStartup.Last?.Notice is { } startupNotice) await ShowDataNoticeAsync(startupNotice);
             if (_serviceProvider.GetService<UpdateCoordinator>() is { } updates) _ = updates.RunStartupCheckAsync(this);
             _ = Services.IconPackStartup.RunAsync();
         }

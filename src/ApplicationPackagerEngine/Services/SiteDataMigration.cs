@@ -38,7 +38,8 @@ public sealed record SiteMigrationItem(
     string Destination,
     string Sha256,
     string Status,
-    string Detail);
+    string Detail,
+    bool Retry = false);
 
 public sealed record SiteMigrationReport(
     bool DryRun,
@@ -48,6 +49,9 @@ public sealed record SiteMigrationReport(
     string Reason,
     IReadOnlyList<SiteMigrationItem> Items)
 {
+    /// <summary>The copy of the site files that was made before a value or file of the site was replaced; null when none was needed.</summary>
+    public string? BackupFolder { get; init; }
+
     public int Count(string status) => Items.Count(i => i.Status == status);
 
     /// <summary>True for a run (not a dry run) that wrote no file.</summary>
@@ -78,18 +82,33 @@ public sealed class SiteMigrationOptions
     public string DataRoot { get; init; } = SiteDataPaths.DataRoot;
     /// <summary>Test hook. Called with a stage ("temp-written", "item-done") and the destination path. A throw simulates a crash.</summary>
     public Action<string, string>? Hook { get; init; }
+    /// <summary>The site that receives the data; null takes the site code of settings.json.</summary>
+    public string? TargetSite { get; init; }
+    /// <summary>The provider of the data when settings.json holds none, or when the target is not the site of settings.json.</summary>
+    public string? Provider { get; init; }
+    /// <summary>Only history.db: the marker shows that the other items were handled.</summary>
+    public bool HistoryOnly { get; init; }
     /// <summary>Time source for site.json and the marker.</summary>
     public Func<DateTime> UtcNow { get; init; } = () => DateTime.UtcNow;
 }
 
 /// <summary>
-/// Migration of the single-site data of APD into the per-site layout (Q-112c). Copies, never moves: every old file
-/// stays and keeps its content. A copy is accepted only when its SHA-256 equals the source. A function call starts it;
-/// no start-up code calls it and no store reads the new paths yet (Q-112d). Secrets are never copied.
+/// Migration of the single-site data of APD into the per-site layout. Copies, never moves: every old file stays and
+/// keeps its content. A copy is accepted only when its SHA-256 equals the source. Secrets are never copied.
+/// A record of this class in migration.json shows what it placed, so a later run does not bring back what the user removed.
+/// Until <see cref="StampFileName"/> exists in the site folder, a value or file of the site that is only a default gives way to
+/// the single-site data. The site files are copied to a backup folder before one of them is replaced.
 /// </summary>
 public static class SiteDataMigration
 {
     public const string MarkerFileName = "migration.json";
+    /// <summary>Written by APD when its migration of a site is finished. Other apps write migration.json too, so that file alone does not show it.</summary>
+    public const string StampFileName = "apd-migrated.json";
+    public const string BackupFolderPrefix = "backup-before-data-repair-";
+    public const string EarlierSettingsFileName = "earlier-settings.json";
+    public const string EarlierAppStateFileName = "earlier-app-state.json";
+    private const string HistoryId = "history-db";
+    private const string AppStateId = "app-state";
     public const string LegacyMarker = "legacy-single-site";
 
     /// <summary>Scope manifest ids that the migration copies, by group. Tests check them against scope-manifest.json.</summary>
@@ -129,9 +148,47 @@ public static class SiteDataMigration
     /// <summary>One thing to copy. Content is set for a generated file. Owned is set for a shared JSON settings file: the top-level keys this migration owns.</summary>
     private sealed record Candidate(string Id, string Source, string Destination, byte[]? Content, JsonObject? Owned = null);
 
+    private sealed class Context(SiteMigrationOptions options, bool dryRun, Marker marker, string siteFolder, bool replaceDefaults)
+    {
+        public SiteMigrationOptions Options { get; } = options;
+        public bool DryRun { get; } = dryRun;
+        public Marker Marker { get; } = marker;
+        public string SiteFolder { get; } = siteFolder;
+        public bool ReplaceDefaults { get; } = replaceDefaults;
+        public List<SiteMigrationItem> Items { get; } = [];
+        public JsonObject? EarlierSettings { get; set; }
+        public JsonObject? EarlierAppState { get; set; }
+        public string? BackupFolder { get; private set; }
+
+        /// <summary>Copies every file of the site, and the single-site values of the two JSON files, once per run.</summary>
+        public void Backup()
+        {
+            if (DryRun || BackupFolder is not null) return;
+            var name = BackupFolderPrefix + Options.UtcNow().ToUniversalTime().ToString("yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture);
+            var target = Path.Combine(SiteFolder, name);
+            for (var n = 2; Directory.Exists(target); n++) target = Path.Combine(SiteFolder, name + "-" + n);
+            var files = Directory.EnumerateFiles(SiteFolder, "*", SearchOption.AllDirectories).ToList();
+            Directory.CreateDirectory(target);
+            foreach (var file in files)
+            {
+                var relative = Path.GetRelativePath(SiteFolder, file);
+                if (relative.StartsWith(BackupFolderPrefix, StringComparison.OrdinalIgnoreCase)
+                    || relative.EndsWith(".migrating", StringComparison.OrdinalIgnoreCase) || relative.EndsWith(".tmp", StringComparison.OrdinalIgnoreCase)
+                    || IsUnderReparsePoint(SiteFolder, file)) continue;
+                var copy = Path.Combine(target, relative);
+                Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
+                using var input = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+                using var output = new FileStream(copy, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+                input.CopyTo(output);
+            }
+            if (EarlierSettings is not null) File.WriteAllText(Path.Combine(target, EarlierSettingsFileName), ToStable(EarlierSettings), new UTF8Encoding(false));
+            if (EarlierAppState is not null) File.WriteAllText(Path.Combine(target, EarlierAppStateFileName), ToStable(EarlierAppState), new UTF8Encoding(false));
+            BackupFolder = target;
+        }
+    }
+
     private static SiteMigrationReport Execute(SiteMigrationOptions o, bool dryRun)
     {
-        var items = new List<SiteMigrationItem>();
         var settingsPath = Path.Combine(o.Root, "settings.json");
         JsonObject? settings = null;
         if (!File.Exists(settingsPath))
@@ -150,14 +207,19 @@ public static class SiteDataMigration
         if (!SiteDataPaths.IsValidSiteCode(code))
             return Refuse(dryRun, "NothingMigrated", $"No site code is configured: '{code}' is not a valid site code.");
 
-        var siteCode = code!.ToUpperInvariant();
+        var siteCode = (o.TargetSite ?? code!).ToUpperInvariant();
+        var otherSite = siteCode != code!.ToUpperInvariant();
         var siteFolder = SiteDataPaths.GetSiteFolder(siteCode, dataRoot: o.DataRoot);
-        var marker = ReadMarker(Path.Combine(siteFolder, MarkerFileName));
-        var failed = false;
+        var replaceDefaults = !File.Exists(Path.Combine(siteFolder, StampFileName));
+        var context = new Context(o, dryRun, ReadMarker(Path.Combine(siteFolder, MarkerFileName)), siteFolder, replaceDefaults);
+        var items = context.Items;
+
+        // The provider in settings.json belongs to the site of settings.json.
+        var provider = !otherSite && settings["ProviderMachine"] is JsonValue pv && pv.TryGetValue<string>(out var ps) ? ps : "";
+        if (string.IsNullOrWhiteSpace(provider)) provider = o.Provider ?? "";
 
         // 1. site.json: identity. Written once. An existing valid file stays as it is.
         var siteJson = Path.Combine(siteFolder, "site.json");
-        var provider = settings["ProviderMachine"] is JsonValue pv && pv.TryGetValue<string>(out var ps) ? ps : "";
         try { items.Add(HandleSiteJson(o, dryRun, siteCode, siteFolder, siteJson, provider)); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SiteMigrationVerifyException)
         {
@@ -168,15 +230,24 @@ public static class SiteDataMigration
         // 2. Composite items built from settings.json and monitor-config.json (never a secret).
         var candidates = new List<Candidate>();
         var settingsExtract = ExtractSiteSettings(settings, Path.Combine(o.Root, "monitor-config.json"), out var dropped);
+        if (otherSite)
+        {
+            settingsExtract["SiteCode"] = siteCode;
+            settingsExtract.Remove("ProviderMachine");
+            if (settingsExtract["CveMonitorSiteCode"] is JsonValue monitored && !string.Equals(monitored.ToString(), siteCode, StringComparison.OrdinalIgnoreCase))
+                settingsExtract.Remove("CveMonitorSiteCode");
+        }
+        if (provider.Length > 0 && string.IsNullOrWhiteSpace(settingsExtract["ProviderMachine"]?.ToString())) settingsExtract["ProviderMachine"] = provider;
+        context.EarlierSettings = settingsExtract;
+        context.EarlierAppState = ExtractAppState(settings);
         candidates.Add(new Candidate("settings", settingsPath, Path.Combine(siteFolder, "settings.json"), Encoding.UTF8.GetBytes(ToStable(settingsExtract)), settingsExtract));
-        var appState = ExtractAppState(settings);
-        if (appState is not null)
+        if (context.EarlierAppState is { } appState)
             candidates.Add(new Candidate("app-state", settingsPath, Path.Combine(siteFolder, "state", "app-state.json"), Encoding.UTF8.GetBytes(ToStable(appState)), appState));
 
         // 3. Plain files and folders.
         AddFile(candidates, "check-cm-result", Path.Combine(o.LegacyRoot, "CheckConfigMgrResult.csv"), Path.Combine(siteFolder, "results", "CheckConfigMgrResult.csv"));
         AddFile(candidates, "check-cm-result", Path.Combine(o.LegacyRoot, "CheckConfigMgrResult.json"), Path.Combine(siteFolder, "results", "CheckConfigMgrResult.json"));
-        AddFile(candidates, "history-db", Path.Combine(o.LegacyRoot, "history.db"), Path.Combine(siteFolder, "results", "history.db"));
+        AddFile(candidates, HistoryId, Path.Combine(o.LegacyRoot, SiteHistoryDatabase.FileName), Path.Combine(siteFolder, "results", SiteHistoryDatabase.FileName));
         AddFolder(candidates, "deployments", Path.Combine(o.Root, "Deployments", "Rings"), Path.Combine(siteFolder, "deployments", "rings"), items);
         AddFile(candidates, "deployments", Path.Combine(o.Root, "Deployments", "deployment-audit.jsonl"), Path.Combine(siteFolder, "deployments", "audit.jsonl"));
         AddFolder(candidates, "hygiene", Path.Combine(o.Root, "SiteHygiene"), Path.Combine(siteFolder, "hygiene"), items);
@@ -184,21 +255,29 @@ public static class SiteDataMigration
         AddFolder(candidates, "pivots", Path.Combine(o.Root, "PivotsScripts", "Sessions"), Path.Combine(siteFolder, "pivots", "sessions"), items, siteCode);
         AddFolder(candidates, "maintenance", Path.Combine(o.Root, "MaintenanceWindows", "Reports"), Path.Combine(siteFolder, "maintenance", "reports"), items);
         AddFolder(candidates, "collections", Path.Combine(o.Root, "Collections", "Reports"), Path.Combine(siteFolder, "collections", "reports"), items);
+        if (o.HistoryOnly)
+        {
+            candidates.RemoveAll(c => c.Id != HistoryId);
+            items.RemoveAll(i => i.Id != "site.json");
+        }
 
         // 4. Process. A failure stops the run: the old files stay in use and nothing later is copied.
+        var failed = false;
         var done = new List<MarkerEntry>();
         foreach (var c in candidates)
         {
             if (failed) break;
-            var item = ProcessCandidate(o, dryRun, c, marker, siteFolder);
-            items.Add(item);
-            if (item.Status == SiteMigrationStatus.Failed) failed = true;
-            if (!dryRun && item.Status is SiteMigrationStatus.Copied or SiteMigrationStatus.AlreadyDone)
+            var first = items.Count;
+            var entry = ProcessCandidate(context, c);
+            var added = items.Skip(first).ToList();
+            failed = added.Any(i => i.Status == SiteMigrationStatus.Failed);
+            var copied = added.Any(i => i.Status == SiteMigrationStatus.Copied);
+            if (!dryRun && !failed && entry is not null)
             {
-                done.Add(new MarkerEntry(item.Id, item.Source, item.Destination, item.Sha256));
-                if (item.Status == SiteMigrationStatus.Copied) WriteMarker(o, siteFolder, marker, done, complete: false);
+                done.Add(entry);
+                if (copied) WriteMarker(o, siteFolder, context.Marker, done, complete: false);
             }
-            if (!dryRun && item.Status == SiteMigrationStatus.Copied) o.Hook?.Invoke("item-done", c.Destination);
+            if (!dryRun && copied) o.Hook?.Invoke("item-done", c.Destination);
         }
 
         // 5. Global and secret entries: reported, never touched.
@@ -208,17 +287,51 @@ public static class SiteDataMigration
             items.Add(new SiteMigrationItem("settings", "secret", "settings.json", "", "", SiteMigrationStatus.SecretNotCopied, "dropped from the site copy: " + string.Join(", ", dropped)));
 
         var changed = items.Any(i => i.Status == SiteMigrationStatus.Copied);
+        var open = items.Any(i => i.Status is SiteMigrationStatus.Conflict or SiteMigrationStatus.Blocked);
         string outcome;
         if (failed) outcome = "Failed";
         else if (dryRun) outcome = "DryRun";
-        else if (changed) outcome = items.Any(i => i.Status is SiteMigrationStatus.Conflict or SiteMigrationStatus.Blocked) ? "MigratedWithConflicts" : "Migrated";
-        else outcome = items.Any(i => i.Status is SiteMigrationStatus.Conflict or SiteMigrationStatus.Blocked or SiteMigrationStatus.SourceChanged) ? "NothingChangedWithConflicts" : "NothingChanged";
+        else if (changed) outcome = open ? "MigratedWithConflicts" : "Migrated";
+        else outcome = open || items.Any(i => i.Status == SiteMigrationStatus.SourceChanged) ? "NothingChangedWithConflicts" : "NothingChanged";
 
-        if (!dryRun && !failed && !items.Any(i => i.Status is SiteMigrationStatus.Conflict or SiteMigrationStatus.Blocked))
-            WriteMarker(o, siteFolder, marker, done, complete: true);
+        if (!dryRun && !failed)
+        {
+            if (!open || done.Count > 0) WriteMarker(o, siteFolder, context.Marker, done, complete: !open);
+            // A file in use is tried again at the next start; every other result is final.
+            if (!items.Any(i => i.Retry)) WriteStamp(siteFolder, siteCode, o.UtcNow());
+        }
 
-        return new SiteMigrationReport(dryRun, siteCode, siteFolder, outcome, "", items);
+        return new SiteMigrationReport(dryRun, siteCode, siteFolder, outcome, "", items) { BackupFolder = context.BackupFolder };
     }
+
+    /// <summary>Writes <see cref="StampFileName"/> into a site folder when it is not there.</summary>
+    internal static void WriteStamp(string siteFolder, string siteCode, DateTime utcNow)
+    {
+        var path = Path.Combine(siteFolder, StampFileName);
+        if (File.Exists(path)) return;
+        Directory.CreateDirectory(siteFolder);
+        var node = new JsonObject
+        {
+            ["schemaVersion"] = 1,
+            ["siteCode"] = siteCode,
+            ["migratedUtc"] = UtcText(utcNow),
+        };
+        var temp = path + ".tmp";
+        File.WriteAllText(temp, ToStable(node), new UTF8Encoding(false));
+        File.Move(temp, path, overwrite: true);
+    }
+
+    private static string UtcText(DateTime value) =>
+        value.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>True when the marker of a site folder holds a record that this class wrote.</summary>
+    internal static bool HasOwnRecord(string siteFolder) => ReadMarker(Path.Combine(siteFolder, MarkerFileName)).Items.Any(IsOwn);
+
+    /// <summary>True when the marker of a site folder has a completion time.</summary>
+    internal static bool HasCompletedMarker(string siteFolder) => !string.IsNullOrEmpty(ReadMarker(Path.Combine(siteFolder, MarkerFileName)).CompletedUtc);
+
+    /// <summary>True when this class recorded history.db in the marker of a site folder.</summary>
+    internal static bool HasHistoryRecord(string siteFolder) => ReadMarker(Path.Combine(siteFolder, MarkerFileName)).Items.Any(m => m.Id == HistoryId);
 
     private static SiteMigrationReport Refuse(bool dryRun, string outcome, string reason) =>
         new(dryRun, null, null, outcome, reason, []);
@@ -313,88 +426,257 @@ public static class SiteDataMigration
         return new SiteMigrationItem(Id, "site", "(identity)", path, HashBytes(bytes), SiteMigrationStatus.Copied, "");
     }
 
-    private static SiteMigrationItem ProcessCandidate(SiteMigrationOptions o, bool dryRun, Candidate c, Marker marker, string siteFolder)
+    private static MarkerEntry? ProcessCandidate(Context context, Candidate c)
     {
-        var scope = "site";
         try
         {
-            if (Path.GetFileName(c.Source).Equals("history.db", StringComparison.OrdinalIgnoreCase))
-            {
-                foreach (var side in new[] { "-wal", "-journal" })
-                {
-                    var sidecar = c.Source + side;
-                    if (File.Exists(sidecar) && new FileInfo(sidecar).Length > 0)
-                        return new SiteMigrationItem(c.Id, scope, c.Source, c.Destination, "", SiteMigrationStatus.Blocked, $"the database is in use ({Path.GetFileName(sidecar)} is not empty); close the app and run again");
-                }
-            }
-            var srcHash = c.Content is null ? Hash(c.Source) : HashBytes(c.Content);
-            if (c.Owned is not null && File.Exists(c.Destination))
-                return ProcessMerge(o, dryRun, c, marker, scope);
-            if (File.Exists(c.Destination))
-            {
-                var destHash = Hash(c.Destination);
-                if (destHash == srcHash) return new SiteMigrationItem(c.Id, scope, c.Source, c.Destination, srcHash, SiteMigrationStatus.AlreadyDone, "");
-                var recorded = marker.Items.Any(m => string.Equals(m.Destination, c.Destination, StringComparison.OrdinalIgnoreCase) && string.Equals(m.Source, c.Source, StringComparison.OrdinalIgnoreCase) && m.Sha256 == destHash);
-                return recorded
-                    ? new SiteMigrationItem(c.Id, scope, c.Source, c.Destination, srcHash, SiteMigrationStatus.SourceChanged, "the source changed after the earlier copy; the copy is kept as it is")
-                    : new SiteMigrationItem(c.Id, scope, c.Source, c.Destination, srcHash, SiteMigrationStatus.Conflict, $"the destination exists with different content (SHA-256 {destHash}); both are kept");
-            }
-            if (Directory.Exists(c.Destination))
-                return new SiteMigrationItem(c.Id, scope, c.Source, c.Destination, srcHash, SiteMigrationStatus.Conflict, "the destination is a folder; kept");
-            if (dryRun) return new SiteMigrationItem(c.Id, scope, c.Source, c.Destination, srcHash, SiteMigrationStatus.Planned, "");
-
-            if (c.Content is not null) WriteVerified(c.Destination, c.Content, o.Hook, srcHash);
-            else CopyVerified(c.Source, c.Destination, srcHash, o.Hook);
-            return new SiteMigrationItem(c.Id, scope, c.Source, c.Destination, srcHash, SiteMigrationStatus.Copied, "");
+            return c.Owned is not null ? ProcessMerge(context, c) : ProcessFile(context, c);
         }
-        catch (SiteMigrationVerifyException ex)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SiteMigrationVerifyException)
         {
-            return new SiteMigrationItem(c.Id, scope, c.Source, c.Destination, "", SiteMigrationStatus.Failed, ex.Message);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            return new SiteMigrationItem(c.Id, scope, c.Source, c.Destination, "", SiteMigrationStatus.Failed, ex.Message);
+            context.Items.Add(new SiteMigrationItem(c.Id, "site", c.Source, c.Destination, "", SiteMigrationStatus.Failed, ex.Message));
+            return null;
         }
     }
 
+    /// <summary>Adds a report row. Returns the marker record of a row that the marker lists.</summary>
+    private static MarkerEntry? Row(Context context, Candidate c, string status, string sha, string detail, bool retry = false)
+    {
+        context.Items.Add(new SiteMigrationItem(c.Id, "site", c.Source, c.Destination, sha, status, detail, retry));
+        return status is SiteMigrationStatus.Copied or SiteMigrationStatus.AlreadyDone ? new MarkerEntry(c.Id, c.Source, c.Destination, sha, null) : null;
+    }
+
+    private static string? BusySidecar(string database)
+    {
+        foreach (var side in new[] { "-wal", "-journal" })
+        {
+            var sidecar = database + side;
+            if (File.Exists(sidecar) && new FileInfo(sidecar).Length > 0) return Path.GetFileName(sidecar);
+        }
+        return null;
+    }
+
+    private static MarkerEntry? ProcessFile(Context context, Candidate c)
+    {
+        var history = c.Id == HistoryId;
+        if (history && BusySidecar(c.Source) is { } busy)
+            return Row(context, c, SiteMigrationStatus.Blocked, "", $"the database is in use ({busy} is not empty); it is copied at a later start", retry: true);
+        var srcHash = Hash(c.Source);
+        var own = context.Marker.Items.Where(m => IsOwn(m) && SamePath(m.Destination, c.Destination)).ToList();
+        if (Directory.Exists(c.Destination))
+            return Row(context, c, SiteMigrationStatus.Conflict, srcHash, "the destination is a folder; kept");
+        if (!File.Exists(c.Destination))
+        {
+            if (own.Count > 0) return Row(context, c, SiteMigrationStatus.NotPresent, srcHash, "removed after the earlier copy; not copied again");
+            if (context.DryRun) return Row(context, c, SiteMigrationStatus.Planned, srcHash, "");
+            CopyVerified(c.Source, c.Destination, srcHash, context.Options.Hook);
+            return Row(context, c, SiteMigrationStatus.Copied, srcHash, "");
+        }
+
+        var destHash = Hash(c.Destination);
+        if (destHash == srcHash) return Row(context, c, SiteMigrationStatus.AlreadyDone, srcHash, "");
+        if (own.Any(m => SamePath(m.Source, c.Source)))
+            return Row(context, c, SiteMigrationStatus.SourceChanged, srcHash, "the copy and the earlier file differ since the earlier copy; the copy is kept as it is");
+        if (own.Count == 0 && context.ReplaceDefaults)
+        {
+            if (history) return RestoreHistory(context, c, srcHash, destHash);
+            if ((new FileInfo(c.Destination).Length == 0 && new FileInfo(c.Source).Length > 0)
+                || (c.Id == "deployments" && SiteMergeRules.IsUnchangedSeedPlan(c.Destination)))
+            {
+                if (context.DryRun) return Row(context, c, SiteMigrationStatus.Planned, srcHash, "replaces a default file");
+                context.Backup();
+                CopyVerified(c.Source, c.Destination, srcHash, context.Options.Hook, overwrite: true);
+                return Row(context, c, SiteMigrationStatus.Copied, srcHash, "replaced a default file");
+            }
+        }
+        return Row(context, c, SiteMigrationStatus.Conflict, srcHash, $"the destination exists with different content (SHA-256 {destHash}); both are kept");
+    }
+
+    /// <summary>The earlier history.db takes the place of a database that holds no work of the user. Rows that only the newer one holds move into it.</summary>
+    private static MarkerEntry? RestoreHistory(Context context, Candidate c, string srcHash, string destHash)
+    {
+        if (BusySidecar(c.Destination) is { } busy)
+            return Row(context, c, SiteMigrationStatus.Blocked, srcHash, $"the database of the site is in use ({busy} is not empty); it is copied at a later start", retry: true);
+        var earlier = SiteHistoryContent.Inspect(c.Source);
+        if (earlier == HistoryContent.Unreadable)
+            return Row(context, c, SiteMigrationStatus.Conflict, srcHash, "the earlier history cannot be read; both are kept");
+        if (earlier == HistoryContent.Empty)
+            return Row(context, c, SiteMigrationStatus.AlreadyDone, destHash, "the earlier history holds no records; the history of the site is kept");
+        var current = SiteHistoryContent.Inspect(c.Destination);
+        if (current == HistoryContent.Work)
+            return Row(context, c, SiteMigrationStatus.Conflict, srcHash, "both histories hold records; both are kept");
+        if (current == HistoryContent.Unreadable)
+            return Row(context, c, SiteMigrationStatus.Conflict, srcHash, "the history of the site cannot be read; both are kept");
+        if (context.DryRun) return Row(context, c, SiteMigrationStatus.Planned, srcHash, "replaces a history without records of work");
+
+        context.Backup();
+        var temp = c.Destination + ".migrating";
+        void CopyEarlier()
+        {
+            if (File.Exists(temp)) File.Delete(temp);
+            using (var input = new FileStream(c.Source, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+            using (var output = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                input.CopyTo(output);
+            context.Options.Hook?.Invoke("temp-written", c.Destination);
+            if (Hash(temp) == srcHash) return;
+            File.Delete(temp);
+            throw new SiteMigrationVerifyException($"The copy of {c.Destination} did not match its source.");
+        }
+        CopyEarlier();
+        if (current == HistoryContent.Observations)
+        {
+            try { SiteHistoryContent.CarryOver(c.Destination, temp); }
+            // The backup folder holds the replaced database with these rows.
+            catch (System.Data.SQLite.SQLiteException) { CopyEarlier(); }
+        }
+        var hash = Hash(temp);
+        try { File.Move(temp, c.Destination, overwrite: true); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            File.Delete(temp);
+            return Row(context, c, SiteMigrationStatus.Blocked, srcHash, "the database of the site is in use; it is copied at a later start. " + ex.Message, retry: true);
+        }
+        return Row(context, c, SiteMigrationStatus.Copied, hash, "restored the earlier history");
+    }
 
     /// <summary>
-    /// A shared JSON settings file (settings.json, statepp-state.json) that another app or an earlier run may have written.
-    /// Each owned top-level key is added when absent, accepted when equal, and a conflict when different. Existing keys are kept.
-    /// Nothing is written when any key conflicts.
+    /// A shared JSON settings file (settings.json, state\app-state.json) that another app or an earlier run may have written.
+    /// Each owned key is decided by itself: an absent key is added, an equal one is accepted, a default gives way to a value of the
+    /// user, and two different values of the user are a conflict that keeps the value of the site. A conflict on one key does not
+    /// stop the others. A key that a record of this class lists is not touched again, and a listed key that is absent stays absent.
     /// </summary>
-    private static SiteMigrationItem ProcessMerge(SiteMigrationOptions o, bool dryRun, Candidate c, Marker marker, string scope)
+    private static MarkerEntry? ProcessMerge(Context context, Candidate c)
     {
         var owned = c.Owned!;
-        var ownedHash = HashBytes(c.Content!);
-        JsonObject? existing;
-        try { existing = JsonNode.Parse(File.ReadAllText(c.Destination)) as JsonObject; }
-        catch (JsonException) { existing = null; }
+        var exists = File.Exists(c.Destination);
+        if (!exists && Directory.Exists(c.Destination))
+            return Row(context, c, SiteMigrationStatus.Conflict, HashBytes(c.Content!), "the destination is a folder; kept");
+        JsonObject? existing = new JsonObject();
+        if (exists)
+        {
+            try { existing = JsonNode.Parse(File.ReadAllText(c.Destination)) as JsonObject; }
+            catch (JsonException) { existing = null; }
+        }
         if (existing is null)
-            return new SiteMigrationItem(c.Id, scope, c.Source, c.Destination, ownedHash, SiteMigrationStatus.Conflict, "the destination exists and is not a JSON object; kept");
-        var conflicts = new List<string>();
-        var toAdd = new List<string>();
+            return Row(context, c, SiteMigrationStatus.Conflict, HashBytes(c.Content!), "the destination exists and is not a JSON object; kept");
+
+        var records = context.Marker.Items.Where(m => SamePath(m.Destination, c.Destination)).ToList();
+        var own = records.Where(IsOwn).ToList();
+        // A record without a key list, as earlier releases wrote it, stands for every key of its source.
+        var allOwn = own.Any(m => m.Keys is null && SamePath(m.Source, c.Source));
+        var ownKeys = own.SelectMany(m => m.Keys ?? []).ToHashSet(StringComparer.Ordinal);
+        var listed = records.SelectMany(m => m.Keys ?? []).ToHashSet(StringComparer.Ordinal);
+
+        var merge = new Merge(context.ReplaceDefaults);
+        var placed = new SortedSet<string>(ownKeys, StringComparer.Ordinal);
         foreach (var (key, value) in owned)
         {
-            if (!existing.ContainsKey(key)) toAdd.Add(key);
-            else if (Canonical(existing[key]) != Canonical(value)) conflicts.Add(key);
+            var isOwn = allOwn || ownKeys.Contains(key);
+            if (!existing.ContainsKey(key))
+            {
+                if (isOwn) placed.Add(key);
+                if (isOwn || listed.Contains(key)) continue;
+                existing[key] = value?.DeepClone();
+                merge.Written.Add(key);
+            }
+            else if (isOwn)
+            {
+                if (!SiteMergeRules.Equal(key, existing[key], value)) merge.Kept.Add(key);
+            }
+            else if (c.Id == AppStateId) merge.Application(existing, key, value);
+            else if (key == "OneClick" && existing[key] is JsonObject current && value is JsonObject earlier)
+            {
+                foreach (var (name, child) in earlier)
+                {
+                    if (current.ContainsKey(name)) merge.Value(current, name, name, child, $"{key}.{name}");
+                    else
+                    {
+                        current[name] = child?.DeepClone();
+                        merge.Written.Add($"{key}.{name}");
+                    }
+                }
+            }
+            else merge.Value(existing, key, key, value, key);
+            placed.Add(key);
         }
-        if (conflicts.Count > 0)
+
+        if (merge.Written.Count > 0)
         {
-            var destHash = Hash(c.Destination);
-            var recorded = marker.Items.Any(m => string.Equals(m.Destination, c.Destination, StringComparison.OrdinalIgnoreCase) && string.Equals(m.Source, c.Source, StringComparison.OrdinalIgnoreCase) && m.Sha256 == destHash);
-            return new SiteMigrationItem(c.Id, scope, c.Source, c.Destination, ownedHash,
-                recorded ? SiteMigrationStatus.SourceChanged : SiteMigrationStatus.Conflict,
-                (recorded ? "the source changed after the earlier copy; kept: " : "the destination has other values for: ") + string.Join(", ", conflicts) + "; both are kept");
+            var bytes = Encoding.UTF8.GetBytes(ToStable(existing));
+            var written = HashBytes(bytes);
+            var detail = "adds or replaces keys: " + string.Join(", ", merge.Written);
+            if (context.DryRun) Row(context, c, SiteMigrationStatus.Planned, written, detail);
+            else
+            {
+                if (exists) context.Backup();
+                WriteVerified(c.Destination, bytes, context.Options.Hook, written, overwrite: exists);
+                Row(context, c, SiteMigrationStatus.Copied, written, detail);
+            }
         }
-        if (toAdd.Count == 0)
-            return new SiteMigrationItem(c.Id, scope, c.Source, c.Destination, Hash(c.Destination), SiteMigrationStatus.AlreadyDone, "");
-        foreach (var key in toAdd) existing[key] = owned[key]!.DeepClone();
-        var bytes = Encoding.UTF8.GetBytes(ToStable(existing));
-        var hash = HashBytes(bytes);
-        if (dryRun) return new SiteMigrationItem(c.Id, scope, c.Source, c.Destination, hash, SiteMigrationStatus.Planned, "adds keys: " + string.Join(", ", toAdd));
-        WriteVerified(c.Destination, bytes, o.Hook, hash, overwrite: true);
-        return new SiteMigrationItem(c.Id, scope, c.Source, c.Destination, hash, SiteMigrationStatus.Copied, "adds keys: " + string.Join(", ", toAdd));
+        var sha = File.Exists(c.Destination) ? Hash(c.Destination) : "";
+        if (merge.Conflicts.Count > 0)
+        {
+            // The backup folder keeps the earlier values that could not replace a value of the site.
+            context.Backup();
+            Row(context, c, SiteMigrationStatus.Conflict, sha, "the destination has other values for: " + string.Join(", ", merge.Conflicts) + "; both are kept");
+        }
+        else if (merge.Written.Count == 0)
+        {
+            if (merge.Kept.Count > 0) Row(context, c, SiteMigrationStatus.SourceChanged, sha, "changed since the earlier copy; kept: " + string.Join(", ", merge.Kept));
+            else Row(context, c, SiteMigrationStatus.AlreadyDone, sha, "");
+        }
+        return sha.Length == 0 ? null : new MarkerEntry(c.Id, c.Source, c.Destination, sha, placed.ToList());
+    }
+
+    /// <summary>The result of the key by key comparison of one shared JSON file.</summary>
+    private sealed class Merge(bool replaceDefaults)
+    {
+        public List<string> Written { get; } = [];
+        public List<string> Conflicts { get; } = [];
+        public List<string> Kept { get; } = [];
+
+        /// <summary>One value that both sides hold.</summary>
+        public void Value(JsonObject current, string name, string rule, JsonNode? earlier, string label)
+        {
+            var value = current[name];
+            if (SiteMergeRules.Equal(rule, value, earlier))
+            {
+                // The other app can spell a property name in another case, which APD does not read.
+                if (replaceDefaults && rule is not ("SiteCode" or "ProviderMachine") && !SiteMergeRules.IsDefault(rule, earlier) && Canonical(value) != Canonical(earlier))
+                    Take(current, name, earlier, label);
+            }
+            else if (SiteMergeRules.IsDefault(rule, earlier)) return;
+            else if (replaceDefaults && SiteMergeRules.IsDefault(rule, value)) Take(current, name, earlier, label);
+            else Conflicts.Add(label);
+        }
+
+        private void Take(JsonObject current, string name, JsonNode? earlier, string label)
+        {
+            current[name] = earlier?.DeepClone();
+            Written.Add(label);
+        }
+
+        /// <summary>One application of app-state.json: field by field, and destination by destination inside a field.</summary>
+        public void Application(JsonObject current, string id, JsonNode? earlier)
+        {
+            if (current[id] is JsonObject entry && earlier is JsonObject from)
+            {
+                foreach (var (field, value) in from) Field(entry, field, value, $"{id}.{field}", nested: true);
+            }
+            else Field(current, id, earlier, id, nested: false);
+        }
+
+        private void Field(JsonObject target, string name, JsonNode? earlier, string label, bool nested)
+        {
+            if (SiteMergeRules.IsDefault(name, earlier)) return;
+            var value = target[name];
+            if (SiteMergeRules.IsDefault(name, value)) Take(target, name, earlier, label);
+            else if (nested && value is JsonObject inner && earlier is JsonObject source)
+            {
+                foreach (var (key, child) in source) Field(inner, key, child, $"{label}.{key}", nested: false);
+            }
+            else if (!SiteMergeRules.Equal(name, value, earlier)) Conflicts.Add(label);
+        }
     }
 
     /// <summary>Compact JSON with object keys in ordinal order, so two equal values compare equal.</summary>
@@ -416,7 +698,7 @@ public static class SiteDataMigration
 
     private sealed class SiteMigrationVerifyException(string message) : Exception(message);
 
-    private static void CopyVerified(string source, string destination, string expectedHash, Action<string, string>? hook)
+    private static void CopyVerified(string source, string destination, string expectedHash, Action<string, string>? hook, bool overwrite = false)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
         var temp = destination + ".migrating";
@@ -424,7 +706,7 @@ public static class SiteDataMigration
         using (var input = new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
         using (var output = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
             input.CopyTo(output);
-        FinishCopy(temp, destination, expectedHash, hook);
+        FinishCopy(temp, destination, expectedHash, hook, overwrite);
     }
 
     private static void WriteVerified(string destination, byte[] content, Action<string, string>? hook, string? expectedHash = null, bool overwrite = false)
@@ -489,9 +771,10 @@ public static class SiteDataMigration
             foreach (var key in new[] { "CurrentVersion", "LastStaged", "Published", "NotSupported" })
                 if (app[key] is JsonNode n) o[key] = n.DeepClone();
             Sanitize(o, "", new List<string>());
+            if (o.All(p => SiteMergeRules.IsDefault(p.Key, p.Value))) continue;
             result[id] = o;
         }
-        return result;
+        return result.Count == 0 ? null : result;
     }
 
     /// <summary>Removes every property whose name looks like a secret, at any depth. A secret never reaches a site folder.</summary>
@@ -516,61 +799,88 @@ public static class SiteDataMigration
 
     // ---- marker ----
 
-    private sealed record MarkerEntry(string Id, string Source, string Destination, string Sha256);
-    private sealed class Marker
-    {
-        public List<MarkerEntry> Items { get; set; } = [];
-        public string? CompletedUtc { get; set; }
-        public string? StartedUtc { get; set; }
-    }
+    /// <summary>One record of migration.json. Node is the record as read, with the fields that another writer added.</summary>
+    private sealed record MarkerEntry(string Id, string Source, string Destination, string Sha256, IReadOnlyList<string>? Keys, JsonObject? Node = null);
+
+    private sealed record Marker(JsonObject Root, List<MarkerEntry> Items, string? CompletedUtc, string? StartedUtc);
+
+    private static bool IsOwn(MarkerEntry entry) => SiteGroups.ContainsKey(entry.Id);
+
+    private static bool SamePath(string left, string right) => string.Equals(left, right, StringComparison.OrdinalIgnoreCase);
+
+    private static JsonNode? Property(JsonObject node, string name) =>
+        node.FirstOrDefault(p => string.Equals(p.Key, name, StringComparison.OrdinalIgnoreCase)).Value;
+
+    private static string? TextOf(JsonObject node, string name) =>
+        Property(node, name) is JsonValue v && v.TryGetValue<string>(out var s) ? s : null;
 
     private static Marker ReadMarker(string path)
     {
-        try
+        var root = SiteSettingsSplit.ReadObject(path) ?? new JsonObject();
+        List<JsonObject> nodes = Property(root, "items") switch
         {
-            if (!File.Exists(path)) return new Marker();
-            var m = JsonSerializer.Deserialize<Marker>(File.ReadAllText(path), new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
-            return m ?? new Marker();
+            JsonArray array => array.OfType<JsonObject>().ToList(),
+            JsonObject single => [single],
+            _ => [],
+        };
+        var entries = new List<MarkerEntry>();
+        foreach (var node in nodes)
+        {
+            IReadOnlyList<string>? keys = Property(node, "keys") switch
+            {
+                JsonArray array => array.Select(k => k is JsonValue v && v.TryGetValue<string>(out var s) ? s : null).OfType<string>().ToList(),
+                JsonValue v when v.TryGetValue<string>(out var one) => [one],
+                _ => null,
+            };
+            entries.Add(new MarkerEntry(TextOf(node, "id") ?? "", TextOf(node, "source") ?? "", TextOf(node, "destination") ?? "", TextOf(node, "sha256") ?? "", keys, node));
         }
-        catch (Exception ex) when (ex is JsonException or IOException) { return new Marker(); }
+        return new Marker(root, entries, TextOf(root, "completedUtc"), TextOf(root, "startedUtc"));
+    }
+
+    private static JsonObject ToNode(MarkerEntry entry, MarkerEntry? replaced)
+    {
+        var node = replaced?.Node is { } old ? (JsonObject)old.DeepClone() : new JsonObject();
+        node["id"] = entry.Id;
+        node["source"] = entry.Source;
+        node["destination"] = entry.Destination;
+        node["sha256"] = entry.Sha256;
+        if (entry.Keys is not null)
+        {
+            var keys = entry.Keys.Concat(replaced?.Keys ?? []).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal);
+            node["keys"] = new JsonArray(keys.Select(k => (JsonNode)JsonValue.Create(k)!).ToArray());
+        }
+        return node;
     }
 
     /// <summary>
     /// The marker lists every copied file with its hash. It is the journal: written after each copy, so a crash leaves
-    /// a true record. The file changes only when its item list changes, so a second run does not touch it.
+    /// a true record. A record of this class replaces only its own earlier record of the same destination; records and fields
+    /// of other writers stay. The file changes only when its content changes, so a second run does not touch it.
     /// </summary>
     private static void WriteMarker(SiteMigrationOptions o, string siteFolder, Marker previous, List<MarkerEntry> done, bool complete)
     {
         var merged = previous.Items
-            .Where(p => done.All(d => !string.Equals(d.Destination, p.Destination, StringComparison.OrdinalIgnoreCase)))
-            .Concat(done)
-            .OrderBy(e => e.Destination, StringComparer.OrdinalIgnoreCase)
+            .Where(p => !IsOwn(p) || !done.Any(d => SamePath(d.Destination, p.Destination)))
+            .Select(p => (p.Destination, p.Id, Node: p.Node!))
+            .Concat(done.Select(d => (d.Destination, d.Id, Node: ToNode(d, previous.Items.LastOrDefault(p => IsOwn(p) && SamePath(p.Destination, d.Destination))))))
+            .OrderBy(m => m.Destination, StringComparer.OrdinalIgnoreCase).ThenBy(m => m.Id, StringComparer.Ordinal)
             .ToList();
+
+        static string Content(IEnumerable<JsonObject> nodes) => string.Join("\n", nodes.Select(Canonical).Order(StringComparer.Ordinal));
         var path = Path.Combine(siteFolder, MarkerFileName);
-        var now = o.UtcNow().ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", System.Globalization.CultureInfo.InvariantCulture);
-        var started = previous.StartedUtc ?? now;
-        var completed = previous.CompletedUtc ?? (complete ? now : null);
-        var sameItems = previous.Items.Count == merged.Count
-            && previous.Items.OrderBy(e => e.Destination, StringComparer.OrdinalIgnoreCase).SequenceEqual(merged);
-        if (File.Exists(path) && sameItems && (previous.CompletedUtc is not null || !complete)) return;
-        var node = new JsonObject
-        {
-            ["schemaVersion"] = 1,
-            ["kind"] = LegacyMarker,
-            ["startedUtc"] = started,
-            ["completedUtc"] = completed,
-            ["keepOldFilesUntil"] = "the release after the one that switches the stores (Q-112d); a later cleanup needs the owner's approval",
-            ["items"] = new JsonArray(merged.Select(e => (JsonNode)new JsonObject
-            {
-                ["id"] = e.Id,
-                ["source"] = e.Source,
-                ["destination"] = e.Destination,
-                ["sha256"] = e.Sha256,
-            }).ToArray()),
-        };
+        var same = Content(previous.Items.Select(p => p.Node!)) == Content(merged.Select(m => m.Node));
+        if (File.Exists(path) && same && (previous.CompletedUtc is not null || !complete)) return;
+        var now = UtcText(o.UtcNow());
+        var root = (JsonObject)previous.Root.DeepClone();
+        root["schemaVersion"] ??= 1;
+        root["kind"] ??= LegacyMarker;
+        root["startedUtc"] = previous.StartedUtc ?? now;
+        root["completedUtc"] = previous.CompletedUtc ?? (complete ? now : null);
+        root["keepOldFilesUntil"] ??= "the release after the one that switches the stores (Q-112d); a later cleanup needs the owner's approval";
+        root["items"] = new JsonArray(merged.Select(m => (JsonNode)m.Node.DeepClone()).ToArray());
         var temp = path + ".tmp";
         Directory.CreateDirectory(siteFolder);
-        File.WriteAllText(temp, ToStable(node), new UTF8Encoding(false));
+        File.WriteAllText(temp, ToStable(root), new UTF8Encoding(false));
         File.Move(temp, path, overwrite: true);
     }
 
