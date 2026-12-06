@@ -2,9 +2,11 @@
 
 ## [Unreleased]
 
+## 21 fixes to site data and staging, and a database account setting
+
 ### Added
 
-- Add the setting Site database account: the signed-in Windows account, another Windows account or a SQL Server login.
+- Add the setting Site database account: the signed-in Windows account, another Windows account or a SQL Server login (thanks charlco).
 - Use the account for Discover, Test SQL and Site Hygiene Live.
 - Store the site database password encrypted for the Windows user.
 - Refuse to open the site database when the account of the site cannot be confirmed.
