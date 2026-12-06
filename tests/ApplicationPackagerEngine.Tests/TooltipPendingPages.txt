@@ -30,6 +30,5 @@ Views/Windows/SupersedenceConfirmWindow.xaml
 Views/Windows/TextPromptWindow.xaml
 Views/Windows/UpdateWindow.xaml
 Views/Windows/WorkbenchWindow.xaml.cs
-Views/Windows/WsusCatalogImportWindow.xaml
 Views/Windows/WsusPasswordWindow.xaml
 Views/Windows/WsusUpdatesWindow.xaml
