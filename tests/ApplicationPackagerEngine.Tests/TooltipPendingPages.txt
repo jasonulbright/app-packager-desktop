@@ -10,7 +10,6 @@ Views/Pages/AddFilePage.xaml
 Views/Pages/ComplianceSectionView.xaml
 Views/Pages/DeploymentHelperPage.xaml
 Views/Pages/DeploymentRingsView.xaml
-Views/Pages/DetectionTesterPage.xaml
 Views/Pages/DpContentManagerPage.xaml
 Views/Pages/MaintenanceWindowsPage.xaml
 Views/Pages/PackagesPage.xaml

@@ -72,7 +72,7 @@
                              Description="Author ConfigMgr detection clauses and test them on this computer. No ConfigMgr connection is used." />
 
         <TabControl Grid.Row="1" SelectedIndex="{Binding SelectedTabIndex}" AutomationProperties.AutomationId="tabDetectionTester">
-            <TabItem Header="Detection" AutomationProperties.AutomationId="tabDetection">
+            <TabItem ToolTip="Runs the detection clauses of a definition on this computer and shows which clauses are detected." Header="Detection" AutomationProperties.AutomationId="tabDetection">
                 <Grid Margin="0,12,0,0">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
@@ -89,12 +89,12 @@
                                       ToolTip="Select the type of detection clause to test: a registry key or value, a file, or a script."
                                       AutomationProperties.AutomationId="cboClauseType" AutomationProperties.Name="Clause type" />
                         </StackPanel>
-                        <CheckBox Content="Negative test (a clause that is not detected passes)" IsChecked="{Binding Negative}"
+                        <CheckBox ToolTip="Reverses the test: a clause that is not detected counts as passed." Content="Negative test (a clause that is not detected passes)" IsChecked="{Binding Negative}"
                                   VerticalAlignment="Bottom" Margin="0,0,12,4" AutomationProperties.AutomationId="chkNegative" />
                         <ui:Button Content="Run" Appearance="Primary" Icon="{ui:SymbolIcon Play24}" Command="{Binding RunCommand}"
                                    VerticalAlignment="Bottom" Margin="0,0,8,0" MinWidth="90" AutomationProperties.AutomationId="btnRun"
                                    ToolTip="Tests the clause on this computer and shows whether it detects the application." />
-                        <ui:Button Content="Cancel" Icon="{ui:SymbolIcon Dismiss24}" Command="{Binding CancelCommand}"
+                        <ui:Button ToolTip="Stops the detection test that is running now." Content="Cancel" Icon="{ui:SymbolIcon Dismiss24}" Command="{Binding CancelCommand}"
                                    VerticalAlignment="Bottom" Margin="0,0,8,0" AutomationProperties.AutomationId="btnCancel"
                                    Visibility="{Binding IsRunning, Converter={StaticResource BoolToVisibility}}" />
                         <ui:Button Content="Import stage-manifest.json" Icon="{ui:SymbolIcon DocumentArrowLeft24}" Command="{Binding ImportManifestCommand}"
@@ -297,10 +297,10 @@
                                         </ItemsControl>
                                         <StackPanel Visibility="{Binding ShowScriptOutput, Converter={StaticResource BoolToVisibility}}">
                                             <TextBlock Text="Output" Style="{StaticResource FieldLabel}" />
-                                            <TextBox Text="{Binding ScriptStdout, Mode=OneWay}" Style="{StaticResource Mono}"
+                                            <TextBox ToolTip="Shows the standard output of the detection script. You cannot edit it here." Text="{Binding ScriptStdout, Mode=OneWay}" Style="{StaticResource Mono}"
                                                      AutomationProperties.Name="Script output" AutomationProperties.AutomationId="txtStdout" />
                                             <TextBlock Text="Errors" Style="{StaticResource FieldLabel}" />
-                                            <TextBox Text="{Binding ScriptStderr, Mode=OneWay}" Style="{StaticResource Mono}"
+                                            <TextBox ToolTip="Shows the error output of the detection script. You cannot edit it here." Text="{Binding ScriptStderr, Mode=OneWay}" Style="{StaticResource Mono}"
                                                      AutomationProperties.Name="Script errors" AutomationProperties.AutomationId="txtStderr" />
                                             <TextBlock Style="{StaticResource FieldLabel}">
                                                 <Run Text="Exit code:" />
@@ -366,7 +366,7 @@
                 </Grid>
             </TabItem>
 
-            <TabItem Header="Installed Applications" AutomationProperties.AutomationId="tabInstalledApplications">
+            <TabItem ToolTip="Lists the applications installed on this computer. Select one to see its registry key and uninstall strings." Header="Installed Applications" AutomationProperties.AutomationId="tabInstalledApplications">
                 <Grid Margin="0,12,0,0">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
@@ -444,23 +444,23 @@
                                                     </Style>
                                                 </StackPanel.Resources>
                                                 <TextBlock Text="Name" Style="{StaticResource FieldLabel}" />
-                                                <TextBox Text="{Binding Name, Mode=OneWay}" AutomationProperties.Name="Name" />
+                                                <TextBox ToolTip="Display name of the selected installed application, as its uninstall registry key holds it." Text="{Binding Name, Mode=OneWay}" AutomationProperties.Name="Name" />
                                                 <TextBlock Text="Publisher" Style="{StaticResource FieldLabel}" />
-                                                <TextBox Text="{Binding Publisher, Mode=OneWay}" AutomationProperties.Name="Publisher" />
+                                                <TextBox ToolTip="Publisher of the selected installed application, as its uninstall registry key holds it." Text="{Binding Publisher, Mode=OneWay}" AutomationProperties.Name="Publisher" />
                                                 <TextBlock Text="Version" Style="{StaticResource FieldLabel}" />
-                                                <TextBox Text="{Binding Version, Mode=OneWay}" AutomationProperties.Name="Version" />
+                                                <TextBox ToolTip="Version of the selected installed application, as its uninstall registry key holds it." Text="{Binding Version, Mode=OneWay}" AutomationProperties.Name="Version" />
                                                 <TextBlock Text="Install date" Style="{StaticResource FieldLabel}" />
-                                                <TextBox Text="{Binding InstallDate, Mode=OneWay}" AutomationProperties.Name="Install date" />
+                                                <TextBox ToolTip="Install date of the selected installed application, as its uninstall registry key holds it." Text="{Binding InstallDate, Mode=OneWay}" AutomationProperties.Name="Install date" />
                                                 <TextBlock Text="Source" Style="{StaticResource FieldLabel}" />
-                                                <TextBox Text="{Binding Source, Mode=OneWay}" AutomationProperties.Name="Source" />
+                                                <TextBox ToolTip="Registry hive and view where the entry was found: HKLM 64-bit, HKLM 32-bit or HKCU." Text="{Binding Source, Mode=OneWay}" AutomationProperties.Name="Source" />
                                                 <TextBlock Text="Registry key" Style="{StaticResource FieldLabel}" />
-                                                <TextBox Text="{Binding KeyPath, Mode=OneWay}" AutomationProperties.Name="Registry key" />
+                                                <TextBox ToolTip="Registry key of the selected installed application under Uninstall. Use it for a registry detection clause." Text="{Binding KeyPath, Mode=OneWay}" AutomationProperties.Name="Registry key" />
                                                 <TextBlock Text="Uninstall string" Style="{StaticResource FieldLabel}" />
-                                                <TextBox Text="{Binding UninstallString, Mode=OneWay}" AutomationProperties.Name="Uninstall string" />
+                                                <TextBox ToolTip="Uninstall command of the selected application, as its registry key holds it." Text="{Binding UninstallString, Mode=OneWay}" AutomationProperties.Name="Uninstall string" />
                                                 <TextBlock Text="Quiet uninstall string" Style="{StaticResource FieldLabel}" />
-                                                <TextBox Text="{Binding QuietUninstallString, Mode=OneWay}" AutomationProperties.Name="Quiet uninstall string" />
+                                                <TextBox ToolTip="Silent uninstall command of the selected application, as its registry key holds it." Text="{Binding QuietUninstallString, Mode=OneWay}" AutomationProperties.Name="Quiet uninstall string" />
                                                 <TextBlock Text="Install location" Style="{StaticResource FieldLabel}" />
-                                                <TextBox Text="{Binding InstallLocation, Mode=OneWay}" AutomationProperties.Name="Install location" />
+                                                <TextBox ToolTip="Install location of the selected application, as its uninstall registry key holds it." Text="{Binding InstallLocation, Mode=OneWay}" AutomationProperties.Name="Install location" />
                                             </StackPanel>
                                         </Border>
                                     </StackPanel>
