@@ -130,7 +130,7 @@ public partial class MainWindow : IDialogHostWindow
             menu.Items.Add(item);
         }
         if (menu.Items.Count > 0) menu.Items.Add(new Separator());
-        var add = new System.Windows.Controls.MenuItem { Header = "Add site...", ToolTip = "Add a site by its site code and SMS Provider. If the code is already in use, you choose between the same site with another provider and a different environment." };
+        var add = new System.Windows.Controls.MenuItem { Header = "Add site...", ToolTip = "Adds a site by site code and SMS Provider. If the code is in use, choose another provider or a different environment." };
         System.Windows.Automation.AutomationProperties.SetAutomationId(add, "miAddSite");
         add.Click += (_, _) => AddSiteFromWindow(manager);
         menu.Items.Add(add);
