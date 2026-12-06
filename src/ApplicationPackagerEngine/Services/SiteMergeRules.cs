@@ -51,17 +51,23 @@ internal static class SiteMergeRules
 
     /// <summary>
     /// True for a key that the app writes into the settings file of a site by itself, with no choice of the user: the site identity and the
-    /// connection that it was started with, the empty destination lists and the default destinations, and every default value.
+    /// provider, the destination lists and the other One Click values at their defaults, and every default value. The SQL server, the database
+    /// and the site code of the monitor can be typed by the user, so they count only when they hold what the earlier data holds (what the
+    /// migration itself writes).
     /// </summary>
-    public static bool IsWrittenByApp(string key, JsonNode? value)
+    public static bool IsWrittenByApp(string key, JsonNode? value, JsonNode? earlier)
     {
-        if (key is "SiteCode" or "SMSProvider" or "ProviderMachine" or "DiscoverySqlServer" or "DiscoverySqlDatabase" or "CveMonitorSiteCode") return true;
+        if (key is "SiteCode" or "SMSProvider" or "ProviderMachine") return true;
+        if (key is "DiscoverySqlServer" or "DiscoverySqlDatabase" or "CveMonitorSiteCode") return IsDefault(key, value) || Equal(key, value, earlier);
         if (key == "OneClick")
             return value is JsonObject oneClick && oneClick.All(p => p.Key.ToLowerInvariant() switch
             {
                 "destinations" => Reduce(p.Value, keepFalse: true) is null,
                 "defaultdestinations" => IsDefault("DefaultDestinations", p.Value),
-                _ => false,
+                "action" => Reduce(p.Value, keepFalse: false) is null || Is(p.Value, "Report"),
+                "defaultcadencedays" => Reduce(p.Value, keepFalse: false) is null || p.Value?.ToJsonString() == "7",
+                "onexisting" => Reduce(p.Value, keepFalse: false) is null || Is(p.Value, "Skip"),
+                _ => Reduce(p.Value, keepFalse: false) is null,
             });
         return IsDefault(key, value);
     }

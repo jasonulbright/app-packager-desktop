@@ -1226,21 +1226,63 @@ public sealed class SiteDataRepairTests : IDisposable
         Assert.True(File.Exists(Path.Combine(Site(), "deployments", "rings", "My-Rings.json")));
     }
 
-    [Fact]
-    public void ADryRunDoesNotPlanARenameOfASpellingThatAWriterAlreadyMerged()
+    private void SpellingScenario(string siteSettings)
     {
         SeedProfile();
         Write(Path.Combine(Root, "settings.json"), """{ "SiteCode": "AB1", "SiteCodeSaved": true, "ContentDistribution": { "DpGroupName": "AB1 DPs" } }""");
         Directory.Delete(Path.Combine(Root, "Deployments"), recursive: true);
         Directory.Delete(Path.Combine(Root, "SiteHygiene"), recursive: true);
-        Write(Path.Combine(Site(), "settings.json"), """{ "SiteCode": "AB1", "ContentDistribution": { "DPGroupName": "AB1 DPs" } }""");
+        Write(Path.Combine(Site(), "settings.json"), siteSettings);
         PowerShellMarker("AB1", completed: true, ("ps.site-fields", "AppPackager.preferences.json", "settings.json", null));
+    }
+
+    private SiteMigrationReport PlanAb1() =>
+        SiteDataMigration.Plan(new SiteMigrationOptions { Root = Root, LegacyRoot = LegacyRoot, DataRoot = Data, TargetSite = "AB1", TargetFolder = "AB1" });
+
+    [Fact]
+    public void ADryRunPlansTheRenameOfASpellingThatOnlyTheOtherAppHolds()
+    {
+        SpellingScenario("""{ "SiteCode": "AB1", "ContentDistribution": { "DPGroupName": "AB1 DPs" } }""");
         using var scope = SiteContext.Scope(null, Data);
 
-        var plan = SiteDataMigration.Plan(new SiteMigrationOptions { Root = Root, LegacyRoot = LegacyRoot, DataRoot = Data, TargetSite = "AB1", TargetFolder = "AB1" });
+        var plan = PlanAb1();
+
+        var row = Assert.Single(plan.Items, i => i.Id == "settings");
+        Assert.Equal(SiteMigrationStatus.Planned, row.Status);
+        Assert.Contains(SiteDataMigration.RenamedMarker, row.Detail);
+    }
+
+    [Fact]
+    public void ADryRunDoesNotPlanAFileThatAlreadyHoldsTheSpellingOfApd()
+    {
+        SpellingScenario("""{ "SiteCode": "AB1", "ContentDistribution": { "DPGroupName": "AB1 DPs", "DpGroupName": "AB1 DPs" } }""");
+        using var scope = SiteContext.Scope(null, Data);
+
+        var plan = PlanAb1();
 
         Assert.DoesNotContain(plan.Items, i => i.Id == "settings" && i.Status == SiteMigrationStatus.Planned);
-        Assert.Contains("DPGroupName", File.ReadAllText(Path.Combine(Site(), "settings.json")));
+    }
+
+    [Fact]
+    public void ASettingsRowThatOnlyHoldsTheOtherSpellingIsRenamedBeforeTheStamp()
+    {
+        SpellingScenario("""{ "SiteCode": "AB1", "ContentDistribution": { "DPGroupName": "AB1 DPs" } }""");
+        using var scope = SiteContext.Scope(null, Data);
+        Start();
+        // The PowerShell app saves its spelling again and replaces the record of the settings file. APD records stay for the other files.
+        var settingsFile = Path.Combine(Site(), "settings.json");
+        Write(settingsFile, """{ "SiteCode": "AB1", "ContentDistribution": { "DPGroupName": "AB1 DPs" } }""");
+        var markerFile = Path.Combine(Site(), "migration.json");
+        var marker = Json(markerFile);
+        foreach (var item in marker["items"]!.AsArray().Where(i => (string?)i!["id"] == "settings")) item!["id"] = "ps.site-fields";
+        Write(markerFile, marker.ToJsonString());
+        File.Delete(Path.Combine(Site(), SiteDataMigration.StampFileName));
+
+        Start();
+
+        var text = File.ReadAllText(settingsFile);
+        Assert.True(File.Exists(Path.Combine(Site(), SiteDataMigration.StampFileName)));
+        Assert.Equal("AB1 DPs", System.Text.Json.JsonSerializer.Deserialize<ApplicationPackagerUI.Models.AppSettings>(text)!.ContentDistribution.DpGroupName);
     }
 
     [Fact]
@@ -1274,5 +1316,56 @@ public sealed class SiteDataRepairTests : IDisposable
         Assert.DoesNotContain("TOPSECRET-VALUE", list);
         Assert.DoesNotContain("TOPSECRET-VALUE", result.Notice ?? "");
         Assert.DoesNotContain("TOPSECRET-VALUE", File.ReadAllText(Path.Combine(Data, "apd-data-notices.json")));
+    }
+
+    [Fact]
+    public void AFirstCopyThatStopsAfterTheHistoryWasCopiedStillKeepsTheEarlierDataLive()
+    {
+        SeedProfile();
+        using var scope = SiteContext.Scope(null, Data);
+        var suppressions = Path.Combine(Root, "SiteHygiene", "suppressions.json");
+        using (new FileStream(suppressions, FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            Start();
+            Assert.True(File.Exists(Path.Combine(Site(), "results", "history.db")));
+            Assert.Null(Start().ActiveFolder);
+            for (var start = 0; start < 3; start++) Start();
+
+            Assert.True(File.Exists(Path.Combine(Site(), "apd-data-gave-up.txt")));
+            Assert.False(File.Exists(Path.Combine(Site(), SiteDataMigration.StampFileName)));
+            Assert.Null(Start().ActiveFolder);
+        }
+
+        File.Delete(Path.Combine(Site(), "apd-data-gave-up.txt"));
+        Assert.Equal("AB1", Start().ActiveFolder);
+        Assert.True(File.Exists(Path.Combine(Site(), SiteDataMigration.StampFileName)));
+        AssertEarlierDataArrived();
+    }
+
+    [Fact]
+    public void AMarkerOfAnotherSiteFolderDoesNotKeepThisSiteInTheSingleSiteLayout()
+    {
+        SeedProfile();
+        Write(Path.Combine(Site("CD2"), "apd-data-gave-up.txt"), "gave up");
+        using var scope = SiteContext.Scope(null, Data);
+
+        var result = Start();
+
+        Assert.Equal("AB1", result.ActiveFolder);
+        AssertEarlierDataArrived();
+    }
+
+    [Fact]
+    public void AGiveUpWhoseMarkerCannotBeWrittenStartsTheCountAgain()
+    {
+        SeedProfile();
+        using var scope = SiteContext.Scope(null, Data);
+        BusyHistory();
+        // A folder stands in the place of the marker file, so the write fails.
+        Directory.CreateDirectory(Path.Combine(Site(), "apd-data-gave-up.txt"));
+
+        for (var start = 0; start < 5; start++) Start();
+
+        Assert.False(File.Exists(AttemptsFile(Data)) && Json(AttemptsFile(Data)).ContainsKey("AB1"));
     }
 }

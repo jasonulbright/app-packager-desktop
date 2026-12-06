@@ -613,7 +613,7 @@ public static class SiteDataMigration
         // A settings file in which no value is a choice was never set by the user: the app wrote its defaults. A flag that is off then
         // gives way to the earlier flag. When any other value is set, an off flag counts as a choice and stays; the difference is listed.
         var untouched = context.ReplaceDefaults && c.Id == "settings"
-            && existing.All(p => SiteMergeRules.IsWrittenByApp(p.Key, p.Value));
+            && existing.All(p => SiteMergeRules.IsWrittenByApp(p.Key, p.Value, owned[p.Key]));
         var merge = new Merge(context.ReplaceDefaults, untouched);
         var placed = new SortedSet<string>(ownKeys, StringComparer.Ordinal);
         foreach (var (key, value) in owned)
@@ -647,8 +647,8 @@ public static class SiteDataMigration
             placed.Add(key);
         }
 
-        // A dry run does not plan a rename of a spelling when a writer merged the file before: the data is there, and the next write
-        // of the file moves the name. A first copy still plans it.
+        // A dry run does not plan a change that only adds empty fields to a value that is equal, when a writer merged the file before.
+        // A rename of a property name is always planned: APD reads the exact spelling, so the value is not there before the rename.
         var spellingOnly = context.DryRun && records.Count > 0 && merge.Written.Count > 0 && merge.Written.All(merge.Cosmetic.Contains);
         if (merge.Written.Count > 0 && !spellingOnly)
         {
@@ -656,6 +656,7 @@ public static class SiteDataMigration
             var written = HashBytes(bytes);
             var detail = "adds or replaces keys: " + string.Join(", ", merge.Written);
             if (merge.Replaced.Count > 0) detail += "; " + ReplacedOffMarker + string.Join(", ", merge.Replaced);
+            if (merge.Renamed.Count > 0) detail += "; " + RenamedMarker + string.Join(", ", merge.Renamed);
             if (context.DryRun) Row(context, c, SiteMigrationStatus.Planned, written, detail);
             else
             {
@@ -690,6 +691,9 @@ public static class SiteDataMigration
         /// <summary>Entries of <see cref="Written"/> that only change the spelling or the empty fields of a value that is equal as the apps read it.</summary>
         public HashSet<string> Cosmetic { get; } = new(StringComparer.Ordinal);
 
+        /// <summary>Values in which a property name moves to the spelling of APD.</summary>
+        public List<string> Renamed { get; } = [];
+
         /// <summary>One value that both sides hold.</summary>
         public void Value(JsonObject current, string name, string rule, JsonNode? earlier, string label)
         {
@@ -699,8 +703,10 @@ public static class SiteDataMigration
                 // The other app can spell a property name in another case, which APD does not read.
                 if (replaceDefaults && rule is not ("SiteCode" or "ProviderMachine") && !SiteMergeRules.IsDefault(rule, earlier) && Canonical(value) != Canonical(earlier))
                 {
+                    var renamed = SpellingDiffers(value, earlier);
                     Take(current, name, earlier, label);
-                    Cosmetic.Add(label);
+                    if (renamed) Renamed.Add(label);
+                    else Cosmetic.Add(label);
                 }
             }
             else if (SiteMergeRules.IsDefault(rule, earlier)) return;
@@ -708,6 +714,24 @@ public static class SiteDataMigration
             else if (replaceDefaults && untouched && SiteMergeRules.IsAllOff(rule, value)) Take(current, name, earlier, label);
             else if (replaceDefaults && value is JsonObject site && earlier is JsonObject from && SiteMergeRules.MergesChildren(rule)) Children(site, from, rule, label);
             else Conflicts.Add(Describe(label, value, earlier));
+        }
+
+        /// <summary>
+        /// True when a property of <paramref name="site"/> has the name of <paramref name="earlier"/> only in another case, and the exact name
+        /// of the earlier data is not in the object as well. APD reads the exact name, so such a value is not read until it is renamed.
+        /// </summary>
+        private static bool SpellingDiffers(JsonNode? site, JsonNode? earlier)
+        {
+            if (site is JsonObject a && earlier is JsonObject b)
+            {
+                foreach (var (name, child) in a)
+                {
+                    if (b.TryGetPropertyValue(name, out var same)) { if (SpellingDiffers(child, same)) return true; continue; }
+                    var other = b.Select(p => p.Key).FirstOrDefault(k => string.Equals(k, name, StringComparison.OrdinalIgnoreCase));
+                    if (other is not null && !a.ContainsKey(other)) return true;
+                }
+            }
+            return false;
         }
 
         private static string Short(JsonNode? node)
@@ -753,7 +777,7 @@ public static class SiteDataMigration
                     site.Remove(own);
                     site[childName] = moved;
                     Written.Add($"{label}.{childName} (spelling)");
-                    Cosmetic.Add($"{label}.{childName} (spelling)");
+                    Renamed.Add($"{label}.{childName}");
                     own = childName;
                 }
                 if (own is null)
@@ -933,6 +957,9 @@ public static class SiteDataMigration
         Property(node, name) is JsonValue v && v.TryGetValue<string>(out var s) ? s : null;
 
     /// <summary>Starts the Detail of the row that tells a journal was renamed.</summary>
+    /// <summary>Marks a planned or copied settings row in which a property name moves to the spelling of APD.</summary>
+    internal const string RenamedMarker = "renames the spelling of: ";
+
     internal const string JournalRenamed = "the journal could not be read and was kept as ";
 
     /// <summary>

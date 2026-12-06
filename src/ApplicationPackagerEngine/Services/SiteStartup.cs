@@ -153,22 +153,24 @@ public static class SiteStartup
 
     private static Migration Migrate(string settingsRoot, string legacyRoot, string dataRoot, string settingsCode, JsonObject settings, TimeSpan lockWait, bool countStarts)
     {
-        // A first copy that gave up keeps the single-site layout and does not plan or hash again. Deleting the marker tries again.
-        if (HasGivenUp(dataRoot)) return new Migration(KeepSingleSite: true);
         if (Decide(settingsRoot, legacyRoot, dataRoot, settingsCode, settings) is not { } first) return new Migration();
+        // A first copy that gave up keeps the single-site layout and does not run or plan again. Deleting the marker tries again.
+        if (File.Exists(Path.Combine(SiteDataPaths.GetSiteFolder(first.Folder, dataRoot: dataRoot), GaveUpFileName))) return new Migration(KeepSingleSite: true);
         // Two processes that start at once must not copy at the same time. The second one decides again after the first.
         using var held = AcquireLock(dataRoot, lockWait);
         if (held is null)
         {
             // The other process still copies. A site with no data of the app stays out of use, so the app does not open an empty site.
-            var used = File.Exists(Path.Combine(SiteDataPaths.GetSiteFolder(first.Folder, dataRoot: dataRoot), SiteContext.Areas.Results, SiteHistoryDatabase.FileName));
+            var used = InUse(SiteDataPaths.GetSiteFolder(first.Folder, dataRoot: dataRoot));
             var wait = "Another window or tool is copying the earlier data into the per-site layout. Nothing was changed. Close the other window or tool and start App Packager Desktop again.";
             return new Migration(null, wait, KeepSingleSite: !used);
         }
         if (Decide(settingsRoot, legacyRoot, dataRoot, settingsCode, settings) is not { } target) return new Migration();
 
         var siteFolder = SiteDataPaths.GetSiteFolder(target.Folder, dataRoot: dataRoot);
-        var usedBefore = File.Exists(Path.Combine(siteFolder, SiteContext.Areas.Results, SiteHistoryDatabase.FileName));
+        var usedBefore = InUse(siteFolder);
+        // The first copy brings the history file itself, so a copy that stops after it must not count as use. The marker stays until a run ends clean.
+        if (!usedBefore) WriteFirstCopyMarker(siteFolder);
         var report = SiteDataMigration.Run(new SiteMigrationOptions
         {
             Root = settingsRoot,
@@ -182,7 +184,12 @@ public static class SiteStartup
         NoticeJournal(dataRoot, target, report);
         var unfinished = report.Outcome == "Failed" || report.Items.Any(i => i.Retry);
         // A run that ends clean starts the count again. Only the start of the app counts: a build or a save in the app does not.
-        if (!unfinished) CountAttempt(dataRoot, target.Folder, reset: true);
+        if (!unfinished)
+        {
+            CountAttempt(dataRoot, target.Folder, reset: true);
+            try { File.Delete(Path.Combine(siteFolder, FirstCopyFileName)); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        }
         // A file that stays unreadable or in use must not make every start copy again and show the same message.
         else if (countStarts && CountAttempt(dataRoot, target.Folder) >= MaxAttempts)
             return GiveUp(settingsRoot, legacyRoot, dataRoot, settingsCode, target, report, usedBefore);
@@ -301,26 +308,33 @@ public static class SiteStartup
                 $"App Packager Desktop {what}. The list is in {list}. Nothing was deleted. {how}");
             if (usedBefore) SiteDataMigration.WriteStamp(folder, target.SiteCode, DateTime.UtcNow);
             else File.WriteAllText(Path.Combine(folder, GaveUpFileName), "App Packager Desktop gave up copying the earlier data. It keeps the single-site layout. Delete this file to try again.\r\n", new UTF8Encoding(false));
-            CountAttempt(dataRoot, target.Folder, reset: true);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        // The count starts again even when the marker could not be written: the next try is five starts away, not the next start.
+        CountAttempt(dataRoot, target.Folder, reset: true);
         return new Migration(report, null, KeepSingleSite: !usedBefore);
     }
 
     private const string GaveUpFileName = "apd-data-gave-up.txt";
 
-    /// <summary>True when a site folder with no history of the app holds the marker of a first copy that gave up.</summary>
-    private static bool HasGivenUp(string dataRoot)
+    private const string FirstCopyFileName = "apd-data-first-copy.txt";
+
+    /// <summary>
+    /// True when the app already works in the site folder: it holds its history, and the first copy that brings that history is over. A first
+    /// copy that stopped after the history file leaves the marker, so the earlier data stays the live data until a run ends clean.
+    /// </summary>
+    private static bool InUse(string siteFolder) =>
+        File.Exists(Path.Combine(siteFolder, SiteContext.Areas.Results, SiteHistoryDatabase.FileName)) && !File.Exists(Path.Combine(siteFolder, FirstCopyFileName));
+
+    private static void WriteFirstCopyMarker(string siteFolder)
     {
         try
         {
-            // The folders are read as they are: a folder whose site.json failed to write is not in the site list.
-            var sites = Path.Combine(dataRoot, "sites");
-            return Directory.Exists(sites) && Directory.EnumerateDirectories(sites)
-                .Any(folder => File.Exists(Path.Combine(folder, GaveUpFileName))
-                    && !File.Exists(Path.Combine(folder, SiteContext.Areas.Results, SiteHistoryDatabase.FileName)));
+            Directory.CreateDirectory(siteFolder);
+            var path = Path.Combine(siteFolder, FirstCopyFileName);
+            if (!File.Exists(path)) File.WriteAllText(path, "The first copy of the earlier data into this site is not finished.", new UTF8Encoding(false));
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return false; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
     }
 
     /// <summary>Writes the list of what differs on both sides, and a message that names the list. A list that did not change is not reported again.</summary>
@@ -371,7 +385,8 @@ public static class SiteStartup
             .Select(site => (site.SiteCode, site.FolderName, Folder: SiteDataPaths.GetSiteFolder(site.FolderName, dataRoot: dataRoot)))
             .Where(site => File.Exists(Path.Combine(site.Folder, SiteDataMigration.StampFileName)) || SiteDataMigration.HasOwnRecord(site.Folder))
             .ToList();
-        foreach (var holder in holders)
+        // A folder whose first copy gave up is not planned again: that is the work the marker saves.
+        foreach (var holder in holders.Where(h => !File.Exists(Path.Combine(h.Folder, GaveUpFileName))))
             if (IsFinished(settingsRoot, legacyRoot, dataRoot, holder.SiteCode, holder.FolderName, holder.Folder)) return null;
 
         if (holders.Count > 0)
@@ -441,13 +456,13 @@ public static class SiteStartup
         });
         if (plan.Outcome != "DryRun" || plan.Items.Any(i => i.Status is SiteMigrationStatus.Failed || i.Retry)) return false;
         // A shared settings file that another app wrote after APD merged it holds a record of that app in place of the record of APD.
-        // Keys that the user removed since then are not missing data.
+        // Keys that the user removed since then are not missing data. A name that still has the spelling of the other app is not read by APD, so that row stays.
         var apdRan = SiteDataMigration.HasOwnRecord(siteFolder);
         if (plan.Items.Any(i => i.Status == SiteMigrationStatus.Planned
-            && !(apdRan && i.Id is "settings" or "app-state" && SiteDataMigration.HasOtherWritersRecord(siteFolder, i.Destination)))) return false;
+            && !(apdRan && i.Id is "settings" or "app-state" && !i.Detail.Contains(SiteDataMigration.RenamedMarker, StringComparison.Ordinal) && SiteDataMigration.HasOtherWritersRecord(siteFolder, i.Destination)))) return false;
         // What differs on both sides is told once, as after a run.
         var shown = new SiteMigrationReport(plan.DryRun, plan.SiteCode, plan.SiteFolder, plan.Outcome, plan.Reason,
-            plan.Items.Where(i => !(apdRan && i.Id is "settings" or "app-state" && SiteDataMigration.HasOtherWritersRecord(siteFolder, i.Destination))).ToList());
+            plan.Items.Where(i => !(apdRan && i.Id is "settings" or "app-state" && !i.Detail.Contains(SiteDataMigration.RenamedMarker, StringComparison.Ordinal) && SiteDataMigration.HasOtherWritersRecord(siteFolder, i.Destination))).ToList());
         try
         {
             ReportKept(dataRoot, new Target(siteCode, folderName, null), shown);
