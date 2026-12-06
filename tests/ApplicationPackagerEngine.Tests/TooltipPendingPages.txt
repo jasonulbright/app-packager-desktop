@@ -7,7 +7,6 @@ Helpers/RowActions.cs
 ViewModels/Pages/PackagesViewModel.cs
 Views/Pages/AddAppPage.xaml
 Views/Pages/AddFilePage.xaml
-Views/Pages/PackagesPage.xaml
 Views/Pages/PackagesPage.xaml.cs
 Views/Pages/PivotsResultsPanel.xaml
 Views/Pages/PivotsScriptsPage.xaml.cs

@@ -375,7 +375,13 @@
 
                 <!-- One text for the CVE state of the row; the columns behind it are in the Columns menu. -->
                 <DataGridTextColumn Header="CVE check" Binding="{Binding CveCheckText}" SortMemberPath="CveCountSort" Width="186*" MinWidth="120" IsReadOnly="True"
-                                    ElementStyle="{StaticResource TrimCell}" />
+                                    ElementStyle="{StaticResource TrimCell}">
+                    <DataGridTextColumn.HeaderStyle>
+                        <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource Mk.GridHeader}">
+                            <Setter Property="ToolTip" Value="Result of the CVE check for this application: the number of known CVEs, or why no check ran." />
+                        </Style>
+                    </DataGridTextColumn.HeaderStyle>
+                </DataGridTextColumn>
 
                 <DataGridTemplateColumn Header="CVEs" Width="120" MinWidth="90" SortMemberPath="CveCountSort" IsReadOnly="True">
                     <DataGridTemplateColumn.CellTemplate>
@@ -387,16 +393,52 @@
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
-                <DataGridTextColumn Header="Max CVSS" Binding="{Binding CveCvss}" SortMemberPath="CveCvssSort" Width="116" MinWidth="116" IsReadOnly="True" ElementStyle="{StaticResource TrimCell}" />
-                <DataGridTextColumn Header="KEV" Binding="{Binding CveKev}" Width="66" MinWidth="66" IsReadOnly="True" ElementStyle="{StaticResource TrimCell}" />
+                <DataGridTextColumn Header="Max CVSS" Binding="{Binding CveCvss}" SortMemberPath="CveCvssSort" Width="116" MinWidth="116" IsReadOnly="True" ElementStyle="{StaticResource TrimCell}">
+                    <DataGridTextColumn.HeaderStyle>
+                        <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource Mk.GridHeader}">
+                            <Setter Property="ToolTip" Value="Highest CVSS (Common Vulnerability Scoring System) score among the known CVEs of this version." />
+                        </Style>
+                    </DataGridTextColumn.HeaderStyle>
+                </DataGridTextColumn>
+                <DataGridTextColumn Header="KEV" Binding="{Binding CveKev}" Width="66" MinWidth="66" IsReadOnly="True" ElementStyle="{StaticResource TrimCell}">
+                    <DataGridTextColumn.HeaderStyle>
+                        <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource Mk.GridHeader}">
+                            <Setter Property="ToolTip" Value="Shows whether a CVE of this version is in the CISA Known Exploited Vulnerabilities (KEV) catalog." />
+                        </Style>
+                    </DataGridTextColumn.HeaderStyle>
+                </DataGridTextColumn>
                 <DataGridTextColumn Header="In latest" Binding="{Binding CveFixed}" SortMemberPath="CveFixedSort" Width="94" MinWidth="94" IsReadOnly="True" ElementStyle="{StaticResource TrimCell}" />
-                <DataGridTextColumn Header="Newest CVE" Binding="{Binding CveNewest}" Width="120" MinWidth="120" IsReadOnly="True" ElementStyle="{StaticResource TrimCell}" />
+                <DataGridTextColumn Header="Newest CVE" Binding="{Binding CveNewest}" Width="120" MinWidth="120" IsReadOnly="True" ElementStyle="{StaticResource TrimCell}">
+                    <DataGridTextColumn.HeaderStyle>
+                        <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource Mk.GridHeader}">
+                            <Setter Property="ToolTip" Value="Newest known CVE that affects this version of the application." />
+                        </Style>
+                    </DataGridTextColumn.HeaderStyle>
+                </DataGridTextColumn>
                 <DataGridTextColumn x:Name="ColCveEpss" Header="Max EPSS" Binding="{Binding CveEpss}" SortMemberPath="CveEpssSort" Width="110" MinWidth="110" IsReadOnly="True" ElementStyle="{StaticResource TrimCell}"
-                                    Visibility="Collapsed" />
+                                    Visibility="Collapsed">
+                    <DataGridTextColumn.HeaderStyle>
+                        <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource Mk.GridHeader}">
+                            <Setter Property="ToolTip" Value="Highest EPSS (Exploit Prediction Scoring System) score among the known CVEs of this version." />
+                        </Style>
+                    </DataGridTextColumn.HeaderStyle>
+                </DataGridTextColumn>
                 <DataGridTextColumn x:Name="ColCveUpdated" Header="NVD updated" Binding="{Binding CveUpdated}" Width="130" MinWidth="130" IsReadOnly="True" ElementStyle="{StaticResource TrimCell}"
-                                    Visibility="Collapsed" />
+                                    Visibility="Collapsed">
+                    <DataGridTextColumn.HeaderStyle>
+                        <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource Mk.GridHeader}">
+                            <Setter Property="ToolTip" Value="Date when the National Vulnerability Database (NVD) last updated the data of these CVEs." />
+                        </Style>
+                    </DataGridTextColumn.HeaderStyle>
+                </DataGridTextColumn>
                 <DataGridTextColumn x:Name="ColCveChecked" Header="CVEs checked (UTC)" Binding="{Binding CveChecked}" Width="180" MinWidth="180" IsReadOnly="True" ElementStyle="{StaticResource TrimCell}"
-                                    Visibility="Collapsed" />
+                                    Visibility="Collapsed">
+                    <DataGridTextColumn.HeaderStyle>
+                        <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource Mk.GridHeader}">
+                            <Setter Property="ToolTip" Value="Date and time in UTC when the app last checked the CVEs of this application." />
+                        </Style>
+                    </DataGridTextColumn.HeaderStyle>
+                </DataGridTextColumn>
 
                 <DataGridTextColumn x:Name="ColIntune" Header="Intune" Binding="{Binding IntuneNote}" Width="*" MinWidth="110" IsReadOnly="True" ElementStyle="{StaticResource TrimCell}"
                                     Visibility="Collapsed" />
@@ -423,7 +465,7 @@
                 <DockPanel>
                     <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
                         <ui:Button DockPanel.Dock="Right" Content="Close" Icon="{ui:SymbolIcon Dismiss24}" Click="DetailClose_Click" Appearance="Transparent"
-                                   AutomationProperties.AutomationId="btnDetailPaneClose" ToolTip="Close the detail pane." />
+                                   AutomationProperties.AutomationId="btnDetailPaneClose" ToolTip="Closes the detail pane and shows the full list again." />
                         <Border DockPanel.Dock="Left" Width="22" Height="22" CornerRadius="3.5" BorderThickness="1" VerticalAlignment="Center" Margin="0,0,9,0"
                                 Background="{DynamicResource MkSubBrush}" BorderBrush="{DynamicResource MkEdgeBrush}" AutomationProperties.AutomationId="markDetail">
                             <Border.Style>
