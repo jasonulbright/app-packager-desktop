@@ -74,13 +74,17 @@ public sealed class TestsStayOutOfRealUserDataTests
         {
             Assert.False(IsUnder(path, Path.Combine(local, "SRLPackr")) || IsUnder(path, Path.Combine(local, "AppPackager")), $"{path} is in the real profile. {why}");
         }
+        // The site data folder falls back to %LOCALAPPDATA%\AppPackagerData when the variable is empty.
+        foreach (var path in new[] { SiteDataPaths.DataRoot, SiteContext.DataRoot })
+            Assert.False(IsUnder(path, Path.Combine(local, SiteDataPaths.DataRootFolderName)), $"{path} is in the real profile. {why}");
     }
 
     [Fact]
     public void TheFolderOfTheIntuneToolIsNotInTheRealProfile()
     {
         // The path is kept at the first use of the class. A test that built for Intune first may have kept a folder of its own, so the check is that it is not the real one.
-        var field = typeof(IntuneDeploymentService).GetField("ToolFolder", BindingFlags.Static | BindingFlags.NonPublic)!;
+        var field = typeof(IntuneDeploymentService).GetField("ToolFolder", BindingFlags.Static | BindingFlags.NonPublic);
+        Assert.True(field is not null, "IntuneDeploymentService has no static field ToolFolder any more; point this test at the field that holds the tool folder.");
         var folder = (string)field.GetValue(null)!;
         var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         Assert.False(IsUnder(folder, Path.Combine(local, "SRLPackr")) || IsUnder(folder, Path.Combine(local, "AppPackager")), $"The tool folder {folder} is in the real profile.");
