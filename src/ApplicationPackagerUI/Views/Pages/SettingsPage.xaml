@@ -511,7 +511,7 @@
                                                         helpers:SettingsSearchHints.Unavailable="The box is shown when Site database account is not the signed-in Windows account."
                                                         PlaceholderText="{Binding Discovery.PasswordHint}"
                                                         AutomationProperties.AutomationId="pwdDiscoveryPassword" AutomationProperties.Name="Site database password"
-                                                        ToolTip="Saving the settings stores the password encrypted for your Windows user. Leave it empty to keep the stored one. A site export does not hold it." />
+                                                        ToolTip="Saving the settings stores the password encrypted for your Windows user. Leave it empty to keep it. A site export does not hold it." />
                                     </StackPanel>
                                 </Grid>
                                 <TextBlock Text="{Binding Discovery.AccountNote}" Style="{StaticResource FieldSmall}" TextWrapping="Wrap" Margin="0,2,0,14"

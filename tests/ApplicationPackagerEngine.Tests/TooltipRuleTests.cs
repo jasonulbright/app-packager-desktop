@@ -119,6 +119,8 @@ public sealed class TooltipRuleTests
         Assert.NotEmpty(TooltipScanner.TextProblems("Open the editor for the selected item.", ""));
         Assert.Empty(TooltipScanner.TextProblems("Opens the editor for the selected item.", ""));
         Assert.Empty(TooltipScanner.TextProblems("Select the registry hive that holds the key.", ""));
+        Assert.NotEmpty(TooltipScanner.TextProblems("Click the row to open the menu of the result.", ""));
+        Assert.Empty(TooltipScanner.TextProblems("Opens the menu of the result row. Right-click the row to open it.", ""));
     }
 
     [Fact]

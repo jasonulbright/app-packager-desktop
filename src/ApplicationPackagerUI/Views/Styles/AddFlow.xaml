@@ -150,7 +150,7 @@
             <ui:TextBox Grid.Column="2" Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource AddField}" IsReadOnly="{Binding IsReadOnly}"
                         Visibility="{Binding IsText, Converter={StaticResource AddBoolToVisibility}}"
                         AutomationProperties.Name="{Binding Label}" AutomationProperties.AutomationId="{Binding AutomationId}"
-                         ToolTip="{Binding Label, Converter={StaticResource TipText}, ConverterParameter='Edit {0}. The marker at the end shows where the value comes from.'}">
+                         ToolTip="{Binding Label, Converter={StaticResource TipText}, ConverterParameter='Shows the value of {0}, which you can edit. The marker at the end shows where the value comes from.'}">
             </ui:TextBox>
             <ComboBox Grid.Column="2" ItemsSource="{Binding Options}" SelectedItem="{Binding Value}" Style="{StaticResource AddCombo}"
                       Visibility="{Binding IsChoice, Converter={StaticResource AddBoolToVisibility}}"

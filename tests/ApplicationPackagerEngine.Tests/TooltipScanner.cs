@@ -74,7 +74,7 @@ internal static class TooltipScanner
     /// <summary>Words the style of the product does not allow in a tip. Each pattern names the allowed word.</summary>
     private static readonly (Regex Pattern, string Use)[] Banned =
     [
-        (new Regex(@"(?<!One )\bclick(s|ed|ing)?\b", RegexOptions.IgnoreCase), "select"),
+        (new Regex(@"(?<!One |right-)\bclick(s|ed|ing)?\b", RegexOptions.IgnoreCase), "select"),
         (new Regex(@"\blog(s|ged|ging)? (in|on|out|off)\b", RegexOptions.IgnoreCase), "sign in"),
         (new Regex(@"\bMECM\b|\bMCM\b|\bMEMCM\b|\bSCCM\b"), "ConfigMgr"),
         (new Regex(@"\be\.g\.|\bi\.e\.|\betc\.", RegexOptions.IgnoreCase), "for example, and so on"),
