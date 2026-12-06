@@ -711,15 +711,34 @@ public partial class PackagesViewModel : ObservableObject
         return line;
     }
 
-    private static readonly string LogDir = Path.Combine(ApplicationPackagerEngine.Services.AppDataPaths.LegacyRoot, "Logs");
+    private static readonly string SessionLogName = $"packr-{DateTime.Now:yyyyMMdd-HHmmss}.log";
 
-    private static readonly string SessionLogPath = Path.Combine(
-        LogDir, $"packr-{DateTime.Now:yyyyMMdd-HHmmss}.log");
+    private static string? _logRoot;
+
+    // The folder of the session logs is resolved on first use and kept, as before. A test calls UseLogRoot to keep these files out of the data of its user.
+    private static string LogRoot => _logRoot ??= ApplicationPackagerEngine.Services.AppDataPaths.LegacyRoot;
+
+    private static string LogDir => Path.Combine(LogRoot, "Logs");
+
+    private static string SessionLogPath => Path.Combine(LogDir, SessionLogName);
 
     // Every session also appends to this one rolling log beside the per-session files.
-    private static readonly string PersistentLogPath = Path.Combine(ApplicationPackagerEngine.Services.AppDataPaths.LegacyRoot, "packr.log");
+    private static string PersistentLogPath => Path.Combine(LogRoot, "packr.log");
 
     private static bool _logInitialized;
+
+    // The first line writes the session header; every later line is appended. One lock keeps two threads from writing the header twice or from appending at the same time.
+    private static readonly Lock LogFileGate = new();
+
+    /// <summary>Points the session logs, the publish reports and the one-click reports at another folder instead of the data folder of the user. Null restores it. For tests.</summary>
+    internal static void UseLogRoot(string? root)
+    {
+        lock (LogFileGate)
+        {
+            _logRoot = root;
+            _logInitialized = false;
+        }
+    }
 
     private OperationLog? _logLines;
 
@@ -761,28 +780,31 @@ public partial class PackagesViewModel : ObservableObject
 
         try
         {
-            if (!_logInitialized)
+            lock (LogFileGate)
             {
-                Directory.CreateDirectory(LogDir);
-                var header = $"--- App Packager Desktop session started {DateTime.Now:yyyy-MM-dd HH:mm:ss} ---{Environment.NewLine}";
-                File.WriteAllText(SessionLogPath, header);
-                File.AppendAllText(PersistentLogPath, Environment.NewLine + header);
-                _logInitialized = true;
-
-                try
+                if (!_logInitialized)
                 {
-                    var oldLogs = Directory.GetFiles(LogDir, "packr-*.log")
-                        .OrderByDescending(f => f)
-                        .Skip(30);
-                    foreach (var old in oldLogs)
-                        File.Delete(old);
-                }
-                catch { }
-            }
+                    Directory.CreateDirectory(LogDir);
+                    var header = $"--- App Packager Desktop session started {DateTime.Now:yyyy-MM-dd HH:mm:ss} ---{Environment.NewLine}";
+                    File.WriteAllText(SessionLogPath, header);
+                    File.AppendAllText(PersistentLogPath, Environment.NewLine + header);
+                    _logInitialized = true;
 
-            var entry = line + Environment.NewLine;
-            File.AppendAllText(SessionLogPath, entry);
-            File.AppendAllText(PersistentLogPath, entry);
+                    try
+                    {
+                        var oldLogs = Directory.GetFiles(LogDir, "packr-*.log")
+                            .OrderByDescending(f => f)
+                            .Skip(30);
+                        foreach (var old in oldLogs)
+                            File.Delete(old);
+                    }
+                    catch { }
+                }
+
+                var entry = line + Environment.NewLine;
+                File.AppendAllText(SessionLogPath, entry);
+                File.AppendAllText(PersistentLogPath, entry);
+            }
         }
         catch { }
     }

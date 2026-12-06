@@ -130,6 +130,9 @@ function Invoke-SessionConnect {
     }
 
     try {
+        # A new CMSite drive fails with "The drive root is not valid" while the location is on a CMSite drive, and a
+        # drive in use cannot be removed.
+        Set-Location -LiteralPath $env:SystemRoot
         $drive = Get-PSDrive -Name $siteCode -PSProvider CMSite -ErrorAction SilentlyContinue
         if ($drive -and -not (Test-SameProviderHost -Left ([string]$drive.Root) -Right $provider)) {
             Remove-PSDrive -Name $siteCode -Force -ErrorAction Stop

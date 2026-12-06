@@ -30,6 +30,9 @@ public sealed record LiveViewResult(LiveView View, IReadOnlyList<string> Columns
     /// <summary>True when the view was not read at all; its rows are empty and its counts are null.</summary>
     public bool Skipped { get; init; }
 
+    /// <summary>True when the view was not read because the sign-in of an account other than the signed-in one failed.</summary>
+    public bool SignInFailed { get; init; }
+
     /// <summary>The provider or SQL queries the read of this view sent.</summary>
     public int QueryCount { get; init; }
 
@@ -70,6 +73,15 @@ public sealed record MetricSeries(string Column, IReadOnlyList<(DateTime T, doub
 /// </summary>
 public sealed record LiveSettings(string SqlServer, string SqlDatabase, bool TrustSqlCertificate, int RefreshMinutes, int InactiveDays, AlertSettings Alerts)
 {
+    /// <summary>The account of the site database connection (the Discover setting); null is the signed-in account.</summary>
+    public SiteDatabaseSignIn? SignIn { get; init; }
+
+    /// <summary>Encrypt the connection to the site database (the Discover setting).</summary>
+    public bool EncryptSql { get; init; }
+
+    /// <summary>Why this refresh does not read the SQL views, such as a failed sign-in that a timed refresh does not repeat; null reads them.</summary>
+    public string? SqlHold { get; init; }
+
     public const int MinRefreshMinutes = 5;
     public const int MaxRefreshMinutes = 24 * 60;
     public const int DefaultRefreshMinutes = 15;
@@ -301,6 +313,9 @@ public static class LiveAlertMetrics
 /// <summary>The view titles and the plain-text summary of a refresh for Copy summary.</summary>
 public static class LiveText
 {
+    /// <summary>The start of the message of a Test SQL that connected and read the view.</summary>
+    public const string TestSqlConnected = "Connected to ";
+
     public const string SqlNotSetUp = "SQL is not set up. Enter the SQL Server of the site database in Options, or set the site code and SMS Provider so the SQL Server can be found.";
 
     public static string Title(LiveView view) => view switch

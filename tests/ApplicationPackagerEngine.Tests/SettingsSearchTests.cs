@@ -450,6 +450,25 @@ public sealed class SettingsSearchTests : IDisposable
         Assert.False(host.ViewModel.HasUnsavedChanges, string.Join(", ", host.ViewModel.ChangedEntries()));
     });
 
+    [Fact]
+    public void TheAccountBoxOfAnUnknownKindKeepsTheStoredAccount() => WithPage(ApplicationTheme.Light, host =>
+    {
+        host.ViewModel.Discovery.Load(new AppSettings { SiteDatabaseSignIn = new SiteDatabaseSignInSettings { Account = "ManagedIdentity", UserName = "apd_reader" } });
+        host.Page.SelectPage("configmgr");
+        Settle(host.Window);
+        host.Page.SelectPage("general");
+        Settle(host.Window);
+        host.Page.SelectPage("configmgr");
+        Settle(host.Window);
+
+        var saved = new AppSettings();
+        host.ViewModel.Discovery.ApplyTo(saved);
+
+        Assert.Equal("ManagedIdentity", saved.SiteDatabaseSignIn?.Account);
+        Assert.False(host.ViewModel.Discovery.UsesOtherAccount);
+        Assert.Contains("ManagedIdentity", host.ViewModel.Discovery.AccountNote);
+    });
+
     private static void Open(Host host, SettingsSearchEntry entry)
     {
         host.Page.ShowSearch();

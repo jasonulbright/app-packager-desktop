@@ -44,7 +44,7 @@
       "ControlType": "Text",
       "DefaultValue": "",
       "CommandFragment": "--installPath \"{value}\"",
-      "ValueMaps": { "Detect": { "": "C:\\Program Files\\Microsoft SQL Server Management Studio 22\\Release" } },
+      "ValueMaps": { "Detect": { "(empty)": "C:\\Program Files\\Microsoft SQL Server Management Studio 22\\Release" } },
       "Group": "Install behavior",
       "Tooltip": "Leave empty for the default SSMS 22 path. A path set here is also used for detection and uninstall."
     },

@@ -629,7 +629,7 @@
 
                         <TextBlock Text="Live views" Style="{StaticResource CardTitle}" Margin="0,16,0,8" />
                         <TextBlock Style="{StaticResource Note}" Margin="0,0,0,8" AutomationProperties.AutomationId="txtLiveOptionsIntro"
-                                   Text="The Live views read the SMS Provider and the site database and change nothing. Client Health and Inactive Devices read the site database with Windows authentication. They need SQL access also when Discover uses the administration service. The SQL server and database are the ones Discover uses; empty values are found from the site." />
+                                   Text="The Live views read the SMS Provider and the site database and change nothing. Client Health and Inactive Devices read the site database with the account of Settings, ConfigMgr, Site database account. They need SQL access also when Discover uses the administration service. The SQL server and database are the ones Discover uses; empty values are found from the site." />
                         <WrapPanel x:Name="pnlLiveSql">
                             <ui:TextBox ToolTip="Enter the SQL server of the site database. Leave it empty to find it from the site." Text="{Binding LiveSqlServer, UpdateSourceTrigger=LostFocus}" PlaceholderText="SQL server, empty finds it from the site" MinWidth="300" Margin="0,0,8,8"
                                         AutomationProperties.Name="SQL server of the site database" AutomationProperties.AutomationId="txtLiveSqlServer" />

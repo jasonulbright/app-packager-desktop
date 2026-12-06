@@ -132,7 +132,7 @@ public sealed class StageFinalizer
         foreach (var name in LauncherFiles)
         {
             var path = Path.Combine(stageRoot, name);
-            if (File.Exists(path)) File.Delete(path);
+            StageFileAccess.Delete(path);
         }
         // Only the generated detector and requirement scripts go; the profile's own files stay.
         if (!Policy.AnySwitch) Signing.ScriptSigningOrchestrator.RemoveGeneratedScripts(stageRoot);
@@ -195,7 +195,7 @@ public sealed class StageFinalizer
         {
             if (string.Equals(WorkbenchJson.Get(profile, section + ".Mode").Text, "Extend", StringComparison.OrdinalIgnoreCase)) continue;
             var stale = Path.Combine(stageRoot, section.ToLowerInvariant() + "-generated.ps1");
-            if (File.Exists(stale)) File.Delete(stale);
+            StageFileAccess.Delete(stale);
         }
         StaleStageArtifacts.Prune(stageRoot, dataRoot, applicationId, profileId, snapshot.BuildId, onLog);
 
@@ -359,7 +359,7 @@ public sealed class StageFinalizer
                 throw new InvalidOperationException($"Custom icon '{source}' is not an .ico, .png or .jpg file.");
             RemoveStagedIcons(stageRoot);
             var name = "app-icon" + extension;
-            File.Copy(source, Path.Combine(stageRoot, name), overwrite: true);
+            StageFileAccess.ReplaceCopy(source, Path.Combine(stageRoot, name));
             manifest.Icon = name;
             customAssets.Add(new StageCustomAsset { Category = "Icon", RelativePath = name, Asset = iconAsset });
         }
@@ -475,7 +475,7 @@ public sealed class StageFinalizer
     {
         foreach (var stale in Directory.GetFiles(stageRoot, "app-icon.*"))
         {
-            try { File.Delete(stale); }
+            try { StageFileAccess.Delete(stale); }
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }
         }

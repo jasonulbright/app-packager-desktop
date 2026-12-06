@@ -548,7 +548,7 @@ public sealed class DiscoveryRunnerTests
         Assert.True(editor.EncryptConnection);
         Assert.True(editor.TrustServerCertificate);
         editor.TrustServerCertificate = false;
-        var target = new AppSettings();
+        var target = new AppSettings { SiteHygieneLive = new SiteHygieneLiveSettings { EncryptSql = true, TrustSqlCertificate = true } };
         editor.ApplyTo(target);
         Assert.NotEqual(true, target.SiteHygieneLive!.TrustSqlCertificate);
         Assert.True(target.SiteHygieneLive.EncryptSql);

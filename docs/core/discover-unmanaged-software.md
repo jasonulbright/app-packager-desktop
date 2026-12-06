@@ -30,8 +30,8 @@ For the source **Site database (SQL)**:
 
 - A **Site code** in Settings, **ConfigMgr**, or both **Discovery SQL Server** and **Discovery database**. The default site code is `MCM`. Save your own site code before you use Discover.
 - Windows PowerShell 5.1. Discover runs its query through `powershell.exe`.
-- A domain account on a domain-joined computer. A computer outside the domain cannot sign in to the database.
-- The role `db_datareader` on the site database `CM_<site code>` for that account. Discover uses Windows authentication only.
+- A [site database account](#site-database-account) that can sign in to SQL Server. The default is the signed-in Windows account: a domain account on a domain-joined computer.
+- The role `db_datareader` on the site database `CM_<site code>` for that account.
 
 The database views bypass the role-based access of ConfigMgr. The scan reads the inventory of all devices, whatever scope your console role has.
 
@@ -59,16 +59,59 @@ The rights of each page are in [Permissions](../reference/permissions.md).
 1. Select **Settings** in the sidebar.
 2. Select the page **ConfigMgr**. The heading is **ConfigMgr connection**. The Discover fields are in the group **Discover unmanaged software**.
 3. Check **Site code** and **SMS Provider host**.
-4. Select the **Discovery source**: **Site database (SQL)** or **Administration service (SMS Provider, HTTPS)**. For the administration service, do step 7 next. Steps 5 and 6 apply to the site database.
+4. Select the **Discovery source**: **Site database (SQL)** or **Administration service (SMS Provider, HTTPS)**. For the administration service, do step 8 next. Steps 5 to 7 apply to the site database.
 5. Optional: enter **Discovery SQL Server**. Enter the SQL Server instance of the site database, for example `sqlserver.example.com` or `server\instance`.
 6. Optional: enter **Discovery database**, for example `CM_MCM`.
-7. Select **Save settings**.
+7. Optional: select a [site database account](#site-database-account) other than the signed-in account.
+8. Select **Save settings**.
 
 With both optional boxes empty, Discover reads the SQL Server name and the database name from the SMS Provider. It uses DCOM first and WinRM second. When you fill both boxes, Discover needs no site code and no provider. When a site code is missing, fill both boxes.
 
 ![The ConfigMgr page of Settings with the Discovery fields](../images/core-discover-settings.png)
 
 The **Discovery SQL Server** box takes `name`, `name,port` or `name\instance`. To show **Encrypt the connection**, **Trust server certificate** and **Test connection**, right-click the group and select **Discovery connection options**. They also show after a scan or a test, and while one of the two check boxes is selected. **Encrypt the connection** asks SQL Server for an encrypted connection. **Trust server certificate** accepts a certificate that this computer does not trust (self-signed, or issued by an unknown authority); it is the same option as in Site Hygiene, Live, and it is stored for the site. **Test connection** connects with the values on the page, makes a small test read and shows the result or the error under the buttons. With the site database, it reads one row of the inventory views. With the administration service, it reads the site code of the SMS Provider, one application, and at most one row of each of the two inventory classes for one resource. **Encrypt the connection** and **Trust server certificate** apply to SQL only. With the administration service selected, **Test connection** shows without the right-click. When the **Discovery database** box is empty, Discover reads the database name from the site definition, and uses `CM_<site code>` when the definition has none.
+
+### Site database account
+
+**Site database account** selects the account of every connection to the site database: **Discover not selected**, **Discover all**, the setup checklist scan, **Test connection**, and [Site Hygiene Live](../tools/site-hygiene-live.md) (the two database views and **Test SQL**). The value is kept for each site.
+
+| Value | What SQL Server sees | What you need |
+|---|---|---|
+| **Signed-in Windows account** (default) | The Windows account that runs the app. | `db_datareader` for that account. |
+| **Another Windows account** | The account that you enter in **User name**, as `DOMAIN\user` or `user@domain`. | Its password, and `db_datareader` for it. |
+| **SQL Server login** | The SQL Server login that you enter in **User name**. | Its password, `db_datareader` for the login, and SQL Server authentication permitted on the SQL Server. |
+
+**The computer account.** The app has no separate choice for the computer account. Windows presents the computer account to a SQL Server on another computer only when the app itself runs as the local system account or the network service account. Then select **Signed-in Windows account**, and give `db_datareader` to the computer account, `DOMAIN\COMPUTER$`. An app that you start on your desktop with your own account never uses the computer account. The command-line build does not read the site database. See [LocalSystem account](https://learn.microsoft.com/windows/win32/services/localsystem-account).
+
+**Another Windows account.**
+
+- Only the connection to SQL Server uses this account. Files, the SMS Provider and the ConfigMgr console steps use the signed-in account.
+- When **Discovery SQL Server** or **Discovery database** is empty, the app reads the name from the SMS Provider with the signed-in account. If that account has no ConfigMgr rights, fill both boxes.
+- SQL Server checks the password. A wrong password counts toward the account lockout of the domain. Select **Test connection** after a change.
+- Windows uses these credentials for network connections only. After the connection opens, the app asks SQL Server which account it authorizes. If that is the signed-in account, the app stops and reads nothing.
+- Windows PowerShell must be able to compile code (`Add-Type`). Application control that blocks this stops the sign-in.
+- The sign-in uses [LogonUser](https://learn.microsoft.com/windows/win32/api/winbase/nf-winbase-logonuserw) with new credentials, inside the Windows PowerShell process that reads the database.
+
+**SQL Server login.**
+
+- SQL Server must permit [SQL Server authentication](https://learn.microsoft.com/sql/relational-databases/security/choose-an-authentication-mode) (mixed mode). ConfigMgr does not need mixed mode, and mixed mode adds logins that an attacker can try. Prefer a Windows account where you can. The app does not change the SQL Server.
+- SQL Server always encrypts the password when the SQL Server login signs in. To encrypt the data also, select **Encrypt the connection**. That check box applies to Discover, **Test connection** and Site Hygiene Live, with every account.
+- The SQL Server login name and the password have at most 128 characters.
+
+**The password.**
+
+- **Save settings** stores the password encrypted for your Windows user (DPAPI) in the global `settings.json`. It is never stored as plain text. It is not in the log, in a script file, on a command line, in a site file or in an import from another site. The app sends it to the Windows PowerShell process on its standard input.
+- A stored password fits one site, account, user name and **Discovery SQL Server** (the **SMS Provider host** while that box is empty). Another account needs one of these two boxes. After a change of one of these, enter the password again. Also enter it again on another computer or for another Windows user.
+- Leave the **Password** box empty to keep the stored password. Select **Signed-in Windows account** and **Save settings** to delete it.
+- Without a stored password that fits, a scan fails with a message. The app does not use the signed-in account instead.
+- **Test connection** shows the account that SQL Server saw.
+
+**When the app does not open the site database.**
+
+- A settings file of the site, or the global `settings.json`, cannot be read: it is damaged, or another program holds it. The app then does not know the account, and it does not use the signed-in account instead. The same holds when the settings file of the site is missing while a backup or copy of it names another account, and when `settings.json` is missing while the settings file of the site names another account. A writer that replaces a file for a moment does not cause this: the app waits for the file. The same holds when the settings file of a site that was used is missing while a password is stored for the site. A site that was added again has no settings file and no other files yet, and is not refused.
+- The site settings name an account kind that this version does not know, for example one that a later version saved. **Save settings** keeps the account and its password until you select a **Site database account**.
+- Another account is selected, and **Discovery SQL Server** and **SMS Provider host** are both empty.
+- Windows or SQL Server refused a sign-in with another account during Site Hygiene Live: a wrong password or user name, a disabled account, or an account that SQL Server does not admit. The timed refresh then does not read **Client Health** and **Inactive Devices**, and does not try the sign-in again, until you change the account, the password or the SQL server, select **Refresh all**, or **Test SQL** connects. A failure of the Windows sign-in handshake (SSPI) holds the refresh too. Its cause can be a locked or expired account, a wrong SQL Server name, or a domain controller that did not answer, and a repeat can count against the account. SQL Server does not tell the client why it refused a sign-in, so the hold also starts when SQL Server only started or the domain controller was not reachable. Check the account, then select **Test SQL** or **Refresh all**.
 
 ### Find the applications
 
@@ -122,9 +165,10 @@ The step **Discover unmanaged software** of the [setup checklist](../getting-sta
 | **Discovery source** | **Site database (SQL)** | Where Discover reads: the site database or the administration service. The value is kept for each site (`DiscoverySource`: `SqlDatabase` or `AdminService`). |
 | **Discovery SQL Server** | empty | Empty means the SQL Server of the site, read from the SMS Provider. |
 | **Discovery database** | empty | Empty means the database of the site, `CM_<site code>`. |
+| **Site database account**, **User name**, **Password** | **Signed-in Windows account** | The account of every connection to the site database. See [Site database account](#site-database-account). |
 | **Not offered by Discover** | empty | The applications that Discover no longer offers. **Clear list** empties it when you select **Save settings**. |
 
-Discover also changes two lists in `settings.json`: `DiscoveryDismissed` and `DiscoveryEnabled`. The settings file stores no credential. See [Settings](../reference/settings.md).
+Discover also changes two lists in `settings.json`: `DiscoveryDismissed` and `DiscoveryEnabled`. Neither list holds a credential. See [Settings](../reference/settings.md).
 
 The SMS Provider for the site lookup comes from these places, in this order: **SMS Provider host**; the environment variable `SUITE_CM_PROVIDER`; the CMSite drive that has the name of the site code; the first CMSite drive.
 

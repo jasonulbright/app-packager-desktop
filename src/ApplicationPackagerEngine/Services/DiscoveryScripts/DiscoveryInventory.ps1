@@ -145,7 +145,13 @@ function Invoke-DiscoveryInventory {
     $connection = $null
     $command = $null
     $adapter = $null
+    # Set only for an account that is not the signed-in one; SiteDatabaseSignIn.ps1 is then ahead of this text.
+    $signIn = [bool](Get-Variable -Name SiteSignInAccount -Scope Script -ValueOnly -ErrorAction SilentlyContinue)
     try {
+        if ($signIn) {
+            $script:DiscoveryStep = 'sign in'
+            Enter-SiteSignIn
+        }
         $script:DiscoveryStep = 'build the connection'
         # The builder is an IDictionary: PowerShell resolves $builder.DataSource as a
         # dictionary key, which the builder rejects. Keywords go through the indexer.
@@ -153,6 +159,8 @@ function Invoke-DiscoveryInventory {
         $builder['Data Source'] = $Server
         $builder['Initial Catalog'] = $Database
         $builder['Integrated Security'] = $true
+        if ($signIn -and $SiteSignInAccount -eq 'Sql') { $builder['Integrated Security'] = $false }
+        if ($signIn) { $builder['Pooling'] = $false }
         $builder['ApplicationIntent'] = 'ReadOnly'
         $builder['Application Name'] = 'Application Packager Discovery'
         $builder['Connect Timeout'] = [Math]::Max(1, $ConnectTimeout)
@@ -160,8 +168,13 @@ function Invoke-DiscoveryInventory {
         if ($Encrypt) { $builder['Encrypt'] = $true }
         if ($Trust) { $builder['TrustServerCertificate'] = $true }
         $connection = New-Object System.Data.SqlClient.SqlConnection $builder.ConnectionString
+        if ($signIn) { Set-SiteSignInCredential $connection }
         $script:DiscoveryStep = 'open the connection'
         $connection.Open()
+        if ($signIn) {
+            $script:DiscoveryStep = 'read the login'
+            Confirm-SiteSignInLogin $connection
+        }
         $script:DiscoveryStep = 'prepare the command'
         $command = $connection.CreateCommand()
         $command.CommandText = if ($TestOnly) { 'SELECT TOP (1) DisplayName0 FROM dbo.v_GS_ADD_REMOVE_PROGRAMS' } else { $DiscoveryInventoryQuery }
@@ -189,12 +202,15 @@ function Invoke-DiscoveryInventory {
         }
     }
     catch {
-        Write-DiscoveryError -Exception $_.Exception -Step $script:DiscoveryStep -RowCount $script:DiscoveryRowCount -Table $script:DiscoveryTable -Column $script:DiscoveryColumn
+        if (-not ($signIn -and (Write-SiteSignInProblem))) {
+            Write-DiscoveryError -Exception $_.Exception -Step $script:DiscoveryStep -RowCount $script:DiscoveryRowCount -Table $script:DiscoveryTable -Column $script:DiscoveryColumn
+        }
     }
     finally {
         if ($null -ne $adapter) { $adapter.Dispose() }
         if ($null -ne $command) { $command.Dispose() }
         if ($null -ne $connection) { $connection.Dispose() }
+        if ($signIn) { Exit-SiteSignIn }
     }
     [Console]::Out.WriteLine('{"t":"end"}')
 }

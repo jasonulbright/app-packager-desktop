@@ -180,8 +180,8 @@ public sealed class WorkbenchStorageRootTests : IDisposable
     public void DataRoot_DefaultsBesideTheDesktopSettingsFile()
     {
         Environment.SetEnvironmentVariable(WorkbenchPaths.DataRootVariable, null);
-        var expected = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AppPackager", "Workbench");
+        // The suite points APP_PACKAGER_DATA_ROOT at a folder of its own run (Q-220), so the default is the Workbench folder of the desktop root, not a folder of the real profile.
+        var expected = Path.Combine(AppDataPaths.Root, "Workbench");
         Assert.Equal(expected, WorkbenchPaths.ResolveDataRoot(create: false));
     }
 }

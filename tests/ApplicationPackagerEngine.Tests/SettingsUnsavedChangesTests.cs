@@ -99,6 +99,9 @@ public sealed class SettingsUnsavedChangesTests : IDisposable
         ["Discovery.SqlDatabase"] = v => v.Discovery.SqlDatabase = "CM_AB1",
         ["Discovery.EncryptConnection"] = v => v.Discovery.EncryptConnection = true,
         ["Discovery.TrustServerCertificate"] = v => v.Discovery.TrustServerCertificate = true,
+        ["Discovery.Account"] = v => v.Discovery.Account = "SqlLogin",
+        ["Discovery.UserName"] = v => { v.Discovery.Account = "WindowsAccount"; v.Discovery.UserName = @"CONTOSO\reader"; },
+        ["Discovery.Password"] = v => { v.Discovery.Account = "WindowsAccount"; v.Discovery.Password = "test-value"; },
         ["EstimatedRuntimeMins"] = v => v.EstimatedRuntimeMins = 21,
         ["MaximumRuntimeMins"] = v => v.MaximumRuntimeMins = 44,
         ["ContentFallback"] = v => v.ContentFallback = v.ContentFallback == "Deny" ? "Allow" : "Deny",
@@ -245,6 +248,77 @@ public sealed class SettingsUnsavedChangesTests : IDisposable
         // Save Settings trims this box, so spaces around the stored value are no edit.
         viewModel.ProviderMachine = "   ";
         AssertClean(viewModel, "spaces in a box that Save Settings trims");
+    });
+
+    [Fact]
+    public void ASaveOfSettingsKeepsTheCertificateOptionsThatTheLivePageChangedAfterThePageLoaded() => OnSta(() =>
+    {
+        var (viewModel, service) = Create(s => s.SiteHygieneLive = new SiteHygieneLiveSettings { EncryptSql = false, TrustSqlCertificate = false });
+        Assert.False(viewModel.Discovery.TrustServerCertificate);
+
+        // The Live page changes both values after the Settings page loaded.
+        var changed = service.Load();
+        changed.SiteHygieneLive!.EncryptSql = true;
+        changed.SiteHygieneLive.TrustSqlCertificate = true;
+        service.Save(changed);
+
+        viewModel.CompanyName = "Contoso Two";
+        viewModel.SaveSettingsCommand.Execute(null);
+
+        var stored = service.Load();
+        Assert.Equal("Contoso Two", stored.CompanyName);
+        Assert.True(stored.SiteHygieneLive!.EncryptSql);
+        Assert.True(stored.SiteHygieneLive.TrustSqlCertificate);
+    });
+
+    [Fact]
+    public void ACertificateOptionEditSurvivesASaveThatFailedAndIsWrittenByTheNextSave() => OnSta(() =>
+    {
+        var (viewModel, service) = Create(s => s.SiteHygieneLive = new SiteHygieneLiveSettings { EncryptSql = false, TrustSqlCertificate = false });
+        viewModel.Discovery.TrustServerCertificate = true;
+
+        // The first save fails: the settings file is held open without sharing.
+        using (new FileStream(SettingsService.SettingsPath, FileMode.Open, FileAccess.Read, FileShare.Read))
+            viewModel.SaveSettingsCommand.Execute(null);
+        Assert.False(service.Load().SiteHygieneLive!.TrustSqlCertificate);
+        Assert.True(viewModel.Discovery.TrustServerCertificate);
+
+        viewModel.SaveSettingsCommand.Execute(null);
+
+        Assert.True(service.Load().SiteHygieneLive!.TrustSqlCertificate);
+    });
+
+    [Fact]
+    public void AfterASaveTheCertificateBoxesShowTheStoredValues() => OnSta(() =>
+    {
+        var (viewModel, service) = Create(s => s.SiteHygieneLive = new SiteHygieneLiveSettings { EncryptSql = false, TrustSqlCertificate = false });
+        // The Live page sets Encrypt while this page is open; the operator sets Trust here.
+        var changed = service.Load();
+        changed.SiteHygieneLive!.EncryptSql = true;
+        service.Save(changed);
+        viewModel.Discovery.TrustServerCertificate = true;
+
+        viewModel.SaveSettingsCommand.Execute(null);
+
+        Assert.True(viewModel.Discovery.EncryptConnection);
+        Assert.True(viewModel.Discovery.TrustServerCertificate);
+        AssertClean(viewModel, "Save Settings");
+    });
+
+    [Fact]
+    public void ACertificateOptionThatTheOperatorChangedOnTheSettingsPageIsSavedAndTheOtherOneStaysAsStored() => OnSta(() =>
+    {
+        var (viewModel, service) = Create(s => s.SiteHygieneLive = new SiteHygieneLiveSettings { EncryptSql = false, TrustSqlCertificate = false });
+        var changed = service.Load();
+        changed.SiteHygieneLive!.EncryptSql = true;
+        service.Save(changed);
+
+        viewModel.Discovery.TrustServerCertificate = true;
+        viewModel.SaveSettingsCommand.Execute(null);
+
+        var stored = service.Load();
+        Assert.True(stored.SiteHygieneLive!.TrustSqlCertificate);
+        Assert.True(stored.SiteHygieneLive.EncryptSql);
     });
 
     [Fact]

@@ -34,7 +34,11 @@ public sealed record DiscoveryRequest(string SiteCode, string ProviderMachineNam
                                       string DatabaseOverride, IReadOnlyList<DiscoveryPackager> Packagers,
                                       IReadOnlyCollection<string> HiddenIds, IReadOnlyCollection<string> DismissedIds,
                                       int TimeoutSeconds = 600, bool Encrypt = false, bool TrustServerCertificate = false, bool TestOnly = false,
-                                      bool IncludeManaged = false, DiscoverySourceKind Source = DiscoverySourceKind.SqlDatabase);
+                                      bool IncludeManaged = false, DiscoverySourceKind Source = DiscoverySourceKind.SqlDatabase)
+{
+    /// <summary>The account of the site database connection; null is the signed-in account. The administration service does not use it.</summary>
+    public SiteDatabaseSignIn? SignIn { get; init; }
+}
 
 /// <summary>
 /// A packager whose application name and version appear in inventory. A scan without <see cref="DiscoveryRequest.IncludeManaged"/> leaves out a

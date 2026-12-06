@@ -133,6 +133,21 @@ public sealed class AppSettings
     /// <summary>ConfigMgr site database name; empty uses CM_ and the site code.</summary>
     public string DiscoverySqlDatabase { get; set; } = "";
 
+    /// <summary>The account of the site database connection. Null is the signed-in Windows account, the default.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public SiteDatabaseSignInSettings? SiteDatabaseSignIn { get; set; }
+
+    /// <summary>
+    /// Why the load that made this object could not read a settings file, or null. The values are then defaults or copies, and no site
+    /// database connection starts with them. Never written.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? ReadProblem { get; set; }
+
+    /// <summary>The passwords of the site database accounts, DPAPI-protected for the current Windows user, by site folder. Global file only.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<string, string>? SiteDatabasePasswordsProtected { get; set; }
+
     // Per-app version check state (Script name → last checked + latest version)
     public Dictionary<string, AppCheckState> AppStates { get; set; } = [];
 

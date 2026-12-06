@@ -19,9 +19,13 @@ public sealed class ConfigMgrModuleImportTests
             function Get-Command { [CmdletBinding()] param($Name) {{(loads ? "$Name" : "")}} }
             function Get-PSDrive { [CmdletBinding()] param($Name) [pscustomobject]@{ Name = $Name; Root = '{{driveRoot}}' } }
             function Remove-PSDrive { [CmdletBinding()] param($Name, [switch]$Force) Write-Host "REMOVED $Name" }
-            function New-PSDrive { [CmdletBinding()] param($Name, $PSProvider, $Root) Write-Host "CREATED $Name $Root" }
+            function New-PSDrive {
+                [CmdletBinding()] param($Name, $PSProvider, $Root)
+                if (-not $global:OffSiteDrive) { throw 'The drive root is not valid.' }
+                Write-Host "CREATED $Name $Root"
+            }
             function Get-CMSite { [CmdletBinding()] param($SiteCode) [pscustomobject]@{ SiteCode = $SiteCode } }
-            function Set-Location { param($Path) }
+            function Set-Location { param($Path, $LiteralPath) if ($LiteralPath -eq $env:SystemRoot) { $global:OffSiteDrive = $true } }
             function Start-CMContentDistribution { [CmdletBinding()] param($ApplicationName, $DistributionPointGroupName) Write-Host 'DISTRIBUTED' }
             """;
         var script = MecmTarget.BuildDistributionScript("Test App", "MCM", "All DPs", provider);

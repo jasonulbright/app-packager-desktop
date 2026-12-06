@@ -38,6 +38,8 @@ internal static class ConfigMgrModule
             sb.AppendLine("}");
         }
         sb.AppendLine("if (-not $cmDrive) {");
+        // A new CMSite drive fails with "The drive root is not valid" while the location is on a CMSite drive.
+        sb.AppendLine("    Set-Location -LiteralPath $env:SystemRoot");
         sb.AppendLine($"    New-PSDrive -Name '{name}' -PSProvider CMSite -Root {root} | Out-Null");
         sb.AppendLine("}");
     }
