@@ -78,7 +78,13 @@
                 <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="120" MinWidth="110" IsReadOnly="True" ElementStyle="{StaticResource StatusCell}" />
                 <DataGridTextColumn Header="Content" Binding="{Binding ContentName}" Width="3*" MinWidth="140" IsReadOnly="True" ElementStyle="{StaticResource TrimmedCell}" />
                 <DataGridTextColumn Header="PackageID" Binding="{Binding PackageId}" Width="104" MinWidth="100" IsReadOnly="True" ElementStyle="{StaticResource TrimmedCell}" />
-                <DataGridTextColumn Header="DP" Binding="{Binding DpName}" Width="2*" MinWidth="120" IsReadOnly="True" ElementStyle="{StaticResource TrimmedCell}" />
+                <DataGridTextColumn Header="DP" Binding="{Binding DpName}" Width="2*" MinWidth="120" IsReadOnly="True" ElementStyle="{StaticResource TrimmedCell}">
+                    <DataGridTextColumn.HeaderStyle>
+                        <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
+                            <Setter Property="ToolTip" Value="DP (distribution point): the distribution point of this content pair." />
+                        </Style>
+                    </DataGridTextColumn.HeaderStyle>
+                </DataGridTextColumn>
                 <DataGridTextColumn Header="State" Binding="{Binding StateName}" Width="*" MinWidth="110" IsReadOnly="True" ElementStyle="{StaticResource StatusCell}" />
             </DataGrid.Columns>
         </DataGrid>
@@ -91,7 +97,7 @@
                     <ui:Button x:Name="btnContinue" Content="Continue to the plan" MinWidth="150" Margin="0,0,8,0" Appearance="Primary" Command="{Binding ContinueCommand}"
                                ToolTip="Builds a plan from the checked pairs. Check at least one pair first. The app changes nothing until you confirm the plan."
                                AutomationProperties.AutomationId="btnPairsContinue" />
-                    <ui:Button x:Name="btnCancel" Content="_Cancel" MinWidth="100" IsCancel="True" Command="{Binding CancelCommand}" AutomationProperties.AutomationId="btnPairsCancel" />
+                    <ui:Button ToolTip="Closes the window without changing any content distribution." x:Name="btnCancel" Content="_Cancel" MinWidth="100" IsCancel="True" Command="{Binding CancelCommand}" AutomationProperties.AutomationId="btnPairsCancel" />
                 </WrapPanel>
             </DockPanel>
         </Border>
