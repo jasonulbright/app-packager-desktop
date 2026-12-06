@@ -470,7 +470,7 @@ public sealed class StagingService
             var baseRoot = Workbench.WorkbenchPaths.CombineUnder(downloadRoot, appFolder);
             var contentPath = Workbench.WorkbenchPaths.CombineUnder(baseRoot, AssertVersionSegment(displayVersion));
             stageLock = await StageLock.AcquireAsync(contentPath, $"{def.Application} {displayVersion}", StageLockTimeout, onProgress, ct);
-            partial.Track(downloadRoot, contentPath);
+            partial.Track(downloadRoot, contentPath, onProgress);
             Directory.CreateDirectory(contentPath);
 
             string downloadUrl;
@@ -540,7 +540,7 @@ public sealed class StagingService
 
                 try { Directory.Delete(extractDir, true); } catch { }
                 var originalZip = Path.Combine(contentPath, ResolveInstallerFileName(def, downloadUrl, displayVersion));
-                try { if (File.Exists(originalZip) && originalZip != installerPath) File.Delete(originalZip); } catch { }
+                try { if (originalZip != installerPath) StageFileAccess.Delete(originalZip); } catch { }
                 if (!File.Exists(originalZip)) finalizer.ForgetVerifiedPayload(originalZip);
             }
 
@@ -914,18 +914,17 @@ public sealed class StagingService
         if (name.Length == 0 || Path.GetFileName(name) != name || placed.Contains(name, StringComparer.OrdinalIgnoreCase)) return;
         var path = Path.Combine(Path.GetDirectoryName(manifestPath)!, name);
         if (!File.Exists(path)) return;
-        // A copy of a read-only installer is read-only, and File.Delete refuses such a file.
-        File.SetAttributes(path, FileAttributes.Normal);
-        File.Delete(path);
+        StageFileAccess.Delete(path);
         onProgress?.Invoke($"Removed the installer of the earlier {type} stage from the stage folder: {name}");
     }
 
     /// <summary>
-    /// The stage folder a run created, removed when the run ends without a successful result. A version folder
-    /// that existed before the run holds an earlier stage and is kept. Stages of one application and version are
-    /// serialized by <see cref="StageLock"/>, but a version folder that holds a stage manifest the run did not write is kept, because a
-    /// concurrent run of the same version can have completed there. A manifest from a failed write of the run is
-    /// removed with its folder. A parent folder the run created is removed only while it is empty.
+    /// The stage folder of one run. A folder the run created is removed when the run ends without a successful
+    /// result. A version folder that existed before the run is put back as it was: every file, subfolders
+    /// included. Stages of one application and version are serialized by <see cref="StageLock"/>, but a created
+    /// version folder that holds a stage manifest the run did not write is kept, because a concurrent run of the
+    /// same version can have completed there. A manifest from a failed write of the run is removed with its
+    /// folder. A parent folder the run created is removed only while it is empty.
     /// </summary>
     internal sealed class PartialStage
     {
@@ -937,8 +936,8 @@ public sealed class StagingService
         /// <summary>True from the point the run writes its own stage manifest; a manifest after that point is the run's own.</summary>
         public bool WritesManifest { get; set; }
 
-        /// <summary>Records <paramref name="contentPath"/> as created by this run when it does not exist yet.</summary>
-        public void Track(string root, string contentPath)
+        /// <summary>Records <paramref name="contentPath"/> as created by this run when it does not exist yet, else keeps what it holds.</summary>
+        public void Track(string root, string contentPath, Action<string>? onProgress = null)
         {
             var fullRoot = Path.TrimEndingDirectorySeparator(Path.GetFullPath(root));
             var current = Path.TrimEndingDirectorySeparator(Path.GetFullPath(contentPath));
@@ -946,7 +945,8 @@ public sealed class StagingService
                 return;
             if (Directory.Exists(current))
             {
-                SnapshotExisting(current);
+                ReportInterrupted(fullRoot, current, onProgress);
+                SnapshotExisting(fullRoot, current);
                 return;
             }
             _content = current;
@@ -957,25 +957,87 @@ public sealed class StagingService
             }
         }
 
-        // A version folder that held a stage before the run: the files at its top level that a run deletes or
-        // rewrites (launchers, generated scripts, manifest) are copied aside, so a failed run puts them back.
-        // A file over the size limit is an installer; a download lands in it by a move and is not copied.
+        // A file a run can rewrite in place is copied aside. Every other file gets a second hard link beside
+        // the stage folders, which keeps its bytes through a delete or a replacement without copying them.
+        // Without hard links a file up to the size limit is copied; a larger one is only recorded.
         private const long SnapshotFileLimit = 8L * 1024 * 1024;
+        private static readonly string[] RewrittenExtensions = [".ps1", ".psm1", ".bat", ".cmd", ".xml"];
+
+        private enum Protection { Copy, Link, None }
+
+        private sealed record KeptFile(string Relative, Protection Protection, FileAttributes Attributes, long Length, DateTime Written);
+
+        private readonly List<KeptFile> _files = [];
+        private readonly HashSet<string> _folders = new(StringComparer.OrdinalIgnoreCase);
         private string? _existing;
         private string? _backup;
+        private string? _links;
         private string? _unprotected;
+        private bool _heldStage;
+        private readonly List<string> _leftovers = [];
 
-        private void SnapshotExisting(string folder)
+        // Names the folders of one snapshot. Beside the link folder, not in it: that folder mirrors the stage folder.
+        private const string OwnerSuffix = ".owner";
+        private string? _owner;
+
+        /// <summary>Test seam: false stands for a file system without hard links.</summary>
+        internal bool UseHardLinks { get; init; } = true;
+
+        // The caller holds the stage lock of this folder, so a link folder that still names it is from a run that
+        // ended without its cleanup. It can hold the only copy of the earlier stage and is not removed here.
+        private static void ReportInterrupted(string root, string folder, Action<string>? onProgress)
         {
             try
             {
-                var backup = Path.Combine(Path.GetTempPath(), "apd-restage-" + Guid.NewGuid().ToString("N"));
+                foreach (var owner in Directory.EnumerateFiles(root, ".apd-restage-*" + OwnerSuffix))
+                {
+                    try
+                    {
+                        var lines = File.ReadAllLines(owner);
+                        if (lines.Length == 0 || !string.Equals(lines[0], folder, StringComparison.OrdinalIgnoreCase)) continue;
+                        var kept = new[] { owner[..^OwnerSuffix.Length] }.Concat(lines.Skip(1)).Where(Directory.Exists).ToList();
+                        if (kept.Count > 0)
+                            onProgress?.Invoke($"An earlier restage of {folder} did not finish its cleanup. Files of the earlier stage are in {string.Join(" and ", kept)}. " +
+                                $"When you do not need them, delete what is named here and {owner}.");
+                        else
+                            File.Delete(owner);
+                    }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        }
+
+        private void SnapshotExisting(string root, string folder)
+        {
+            try
+            {
+                var id = Guid.NewGuid().ToString("N");
+                var backup = Path.Combine(Path.GetTempPath(), "apd-restage-" + id);
                 Directory.CreateDirectory(backup);
                 _backup = backup;
+                // Only the message after an interrupted run needs this file, so a root that refuses it costs that message and nothing else.
+                var owner = Path.Combine(root, ".apd-restage-" + id + OwnerSuffix);
+                try
+                {
+                    File.WriteAllLines(owner, [folder, backup]);
+                    _owner = owner;
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { TryDelete(owner); }
                 _existing = folder;
-                foreach (var file in Directory.EnumerateFiles(folder))
-                    if (new FileInfo(file).Length <= SnapshotFileLimit)
-                        File.Copy(file, Path.Combine(backup, Path.GetFileName(file)));
+                _heldStage = File.Exists(Path.Combine(folder, "stage-manifest.json"));
+                foreach (var entry in StageFileAccess.Walk(folder))
+                {
+                    var relative = Path.GetRelativePath(folder, entry.FullName);
+                    if (entry is not FileInfo file)
+                    {
+                        _folders.Add(relative);
+                        continue;
+                    }
+                    var protection = Keep(root, file, relative, id);
+                    var stamp = StageFileAccess.Stamp(protection == Protection.Link ? Path.Combine(_links!, relative) : file.FullName);
+                    _files.Add(new KeptFile(relative, protection, stamp.Attributes, stamp.Length, stamp.Written));
+                }
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
@@ -986,32 +1048,238 @@ public sealed class StagingService
             }
         }
 
+        private Protection Keep(string root, FileInfo file, string relative, string id)
+        {
+            var small = file.Length <= SnapshotFileLimit;
+            var top = !relative.Contains(Path.DirectorySeparatorChar);
+            var rewritten = RewrittenExtensions.Contains(file.Extension, StringComparer.OrdinalIgnoreCase)
+                || relative.Equals("stage-manifest.json", StringComparison.OrdinalIgnoreCase)
+                || relative.StartsWith(@"scripts\", StringComparison.OrdinalIgnoreCase)
+                || (small && (top || relative.StartsWith(@"Office\", StringComparison.OrdinalIgnoreCase)));
+            if (!rewritten && UseHardLinks)
+            {
+                _links ??= Path.Combine(root, ".apd-restage-" + id);
+                var link = Path.Combine(_links, relative);
+                Directory.CreateDirectory(Path.GetDirectoryName(link)!);
+                if (StageFileAccess.TryHardLink(link, file.FullName)) return Protection.Link;
+            }
+            if (!rewritten && !small) return Protection.None;
+            var copy = Path.Combine(_backup!, relative);
+            Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
+            File.Copy(file.FullName, copy);
+            return Protection.Copy;
+        }
+
         private void DropBackup()
         {
             var backup = _backup;
-            _backup = null;
-            _existing = null;
-            if (backup is null) return;
-            try { Directory.Delete(backup, recursive: true); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+            var links = _links;
+            var existing = _existing;
+            var owner = _owner;
+            _backup = _links = _existing = _owner = null;
+            var held = false;
+            if (links is not null && existing is not null)
+                foreach (var kept in _files.Where(f => f.Protection == Protection.Link))
+                    held |= !TryDropLink(Path.Combine(links, kept.Relative), Path.Combine(existing, kept.Relative));
+            var gone = backup is null || TryDeleteFolder(backup);
+            // A tree removal clears the attributes of a link that is still there, and with them those of the stage file.
+            if (held) _leftovers.Add(links!);
+            else if (links is not null) gone &= TryDeleteFolder(links);
+            if (owner is not null && gone && !held) TryDelete(owner);
+        }
+
+        private bool TryDeleteFolder(string folder)
+        {
+            try
+            {
+                StageFileAccess.DeleteTree(folder);
+                return true;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                _leftovers.Add(folder);
+                return false;
+            }
+        }
+
+        private static void TrySetAttributes(string path, FileAttributes attributes)
+        {
+            try { File.SetAttributes(path, attributes); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        }
+
+        private static void TryDelete(string file)
+        {
+            try { File.Delete(file); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        }
+
+        // The attributes belong to the file, not to one of its names: a read-only stage file gets them back
+        // after the removal of its second name, whether that removal works or not.
+        private static bool TryDropLink(string link, string target)
+        {
+            try
+            {
+                if (!File.Exists(link)) return true;
+                var attributes = StageFileAccess.Stamp(link).Attributes;
+                var shared = StageFileAccess.IsSameFile(link, target);
+                // Unknown identity: an attribute change on the link could reach the stage file with no way to put it back.
+                if (shared is null && File.Exists(target)) return false;
+                try
+                {
+                    File.SetAttributes(link, FileAttributes.Normal);
+                    File.Delete(link);
+                }
+                finally
+                {
+                    if (shared == true) TrySetAttributes(target, attributes);
+                }
+                return true;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return false; }
         }
 
         private void RestoreExisting(Action<string>? onProgress)
         {
             if (_backup is null || _existing is null) return;
-            try
+            var failures = new List<string>();
+            if (_heldStage) RemoveAdded(_existing, failures);
+            foreach (var folder in _folders)
+                Attempt(folder, () => Directory.CreateDirectory(Path.Combine(_existing, folder)), failures);
+            foreach (var kept in _files)
+                Attempt(kept.Relative, () => Restore(kept), failures);
+
+            if (failures.Count == 0)
             {
-                foreach (var saved in Directory.EnumerateFiles(_backup))
-                    File.Copy(saved, Path.Combine(_existing, Path.GetFileName(saved)), overwrite: true);
                 onProgress?.Invoke($"The run failed. The earlier stage files are back in {_existing}");
+                DropBackup();
+                return;
             }
+            var where = _links is null ? _backup : $"{_backup} and {_links}";
+            onProgress?.Invoke($"The run failed and the earlier stage files could not be restored in {_existing}. " +
+                $"Not restored: {string.Join("; ", failures)}. The files that were kept are in {where}. Stage the version again.");
+            _backup = _links = _existing = null;
+        }
+
+        private static void Attempt(string name, Action action, List<string> failures)
+        {
+            try { action(); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                onProgress?.Invoke($"The run failed and the earlier stage files could not be restored in {_existing}. Stage the version again. {ex.Message}");
+                failures.Add($"{name} ({ex.Message.TrimEnd('.')})");
             }
-            finally { DropBackup(); }
+        }
+
+        // What the failed run added to a folder that held a stage would ship as content of that stage.
+        private void RemoveAdded(string folder, List<string> failures)
+        {
+            var known = _files.Select(f => f.Relative).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            Attempt("files the run added", () =>
+            {
+                var entries = StageFileAccess.Walk(folder).ToList();
+                foreach (var file in entries.OfType<FileInfo>())
+                {
+                    var relative = Path.GetRelativePath(folder, file.FullName);
+                    if (!known.Contains(relative))
+                        Attempt(relative, () => StageFileAccess.Delete(file.FullName), failures);
+                }
+                foreach (var added in entries.OfType<DirectoryInfo>().Reverse())
+                {
+                    var relative = Path.GetRelativePath(folder, added.FullName);
+                    if (!_folders.Contains(relative))
+                        Attempt(relative, () =>
+                        {
+                            StageFileAccess.MakeWritable(added.FullName);
+                            Directory.Delete(added.FullName);
+                        }, failures);
+                }
+            }, failures);
+        }
+
+        private void Restore(KeptFile kept)
+        {
+            var target = Path.Combine(_existing!, kept.Relative);
+            switch (kept.Protection)
+            {
+                case Protection.None:
+                    if (!IsAsRecorded(target, kept))
+                        throw new IOException("the run removed or changed it, and no copy of a file of this size could be kept");
+                    break;
+                case Protection.Link:
+                    var link = Path.Combine(_links!, kept.Relative);
+                    if (!IsAsRecorded(link, kept))
+                        throw new IOException("the run changed its content in place");
+                    if (StageFileAccess.IsSameFile(link, target) != true)
+                        Overwrite(target, () =>
+                        {
+                            StageFileAccess.Delete(target);
+                            File.SetAttributes(link, FileAttributes.Normal);
+                            if (!StageFileAccess.TryHardLink(target, link)) File.Copy(link, target);
+                        });
+                    break;
+                default:
+                    var copy = Path.Combine(_backup!, kept.Relative);
+                    if (!HasSameContent(copy, target))
+                        Overwrite(target, () =>
+                        {
+                            StageFileAccess.MakeWritable(target);
+                            File.Copy(copy, target, overwrite: true);
+                        });
+                    break;
+            }
+            SetRecordedAttributes(target, kept.Attributes);
+        }
+
+        private static void SetRecordedAttributes(string path, FileAttributes recorded)
+        {
+            const FileAttributes settable = FileAttributes.ReadOnly | FileAttributes.Hidden | FileAttributes.System | FileAttributes.Archive;
+            var current = StageFileAccess.Stamp(path).Attributes;
+            if ((current & settable) == (recorded & settable)) return;
+            var wanted = (current & ~(settable | FileAttributes.Normal)) | (recorded & settable);
+            File.SetAttributes(path, wanted == 0 ? FileAttributes.Normal : wanted);
+        }
+
+        // A target whose replacement fails keeps the attributes it had.
+        private static void Overwrite(string target, Action replace)
+        {
+            FileAttributes? before = File.Exists(target) ? File.GetAttributes(target) : null;
+            try { replace(); }
+            catch
+            {
+                if (before is { } attributes && File.Exists(target))
+                    try { File.SetAttributes(target, attributes); }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+                throw;
+            }
+        }
+
+        private static bool IsAsRecorded(string path, KeptFile kept)
+        {
+            if (!File.Exists(path)) return false;
+            var stamp = StageFileAccess.Stamp(path);
+            return stamp.Length == kept.Length && stamp.Written == kept.Written;
+        }
+
+        private static bool HasSameContent(string copy, string target)
+        {
+            if (!File.Exists(target) || new FileInfo(target).Length != new FileInfo(copy).Length) return false;
+            try { return string.Equals(ComputeSha256(copy), ComputeSha256(target), StringComparison.Ordinal); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return false; }
         }
 
         public void RemoveUnlessCompleted(Action<string>? onProgress)
+        {
+            try { Finish(onProgress); }
+            finally
+            {
+                foreach (var folder in _leftovers)
+                    onProgress?.Invoke($"A temporary restage folder could not be removed: {folder}. " +
+                        "Delete it when no other program holds its files.");
+                _leftovers.Clear();
+            }
+        }
+
+        private void Finish(Action<string>? onProgress)
         {
             if (Completed) { DropBackup(); return; }
             if (_unprotected is not null)
@@ -1025,7 +1293,7 @@ public sealed class StagingService
             }
             try
             {
-                if (Directory.Exists(_content)) Directory.Delete(_content, recursive: true);
+                StageFileAccess.DeleteTree(_content);
                 for (var parent = Path.GetDirectoryName(_content);
                      parent is not null && parent.Length >= _topCreated.Length
                          && Directory.Exists(parent) && !Directory.EnumerateFileSystemEntries(parent).Any();
@@ -1229,7 +1497,7 @@ public sealed class StagingService
             if (Directory.Exists(entry) || !ownedNames.Contains(Path.GetFileName(entry))) continue;
             if ((File.GetAttributes(entry) & FileAttributes.ReparsePoint) != 0)
                 throw new InvalidOperationException("Optional architecture payload file is a reparse point and cannot be safely removed.");
-            File.Delete(entry);
+            StageFileAccess.Delete(entry);
         }
     }
 
@@ -1257,7 +1525,7 @@ public sealed class StagingService
         var name = Path.GetFileName(installerPath);
         if (!File.Exists(installerPath))
         {
-            File.Copy(localInstaller, installerPath);
+            StageFileAccess.ReplaceCopy(localInstaller, installerPath);
             onProgress?.Invoke($"Copied local installer: {name}");
             return;
         }
@@ -1266,7 +1534,7 @@ public sealed class StagingService
             onProgress?.Invoke($"Installer already staged: {name}");
             return;
         }
-        File.Copy(localInstaller, installerPath, overwrite: true);
+        StageFileAccess.ReplaceCopy(localInstaller, installerPath);
         onProgress?.Invoke($"Staged installer differed from the local source; replaced: {name}");
     }
 
@@ -1307,11 +1575,11 @@ public sealed class StagingService
         {
             File.Copy(saved.Path, copy, overwrite: false);
             RequireSavedHash(saved, copy, "The copy was removed.");
-            File.Move(copy, installerPath, overwrite: true);
+            StageFileAccess.MoveOver(copy, installerPath);
         }
         finally
         {
-            if (File.Exists(copy)) File.Delete(copy);
+            StageFileAccess.Delete(copy);
         }
         onProgress?.Invoke($"Copied saved installer: {Path.GetFileName(installerPath)}");
     }
@@ -1402,7 +1670,7 @@ public sealed class StagingService
                 {
                     // The cache file is bad as well; a later stage then downloads a fresh copy.
                     foreach (var bad in new[] { installerPath, cachedPath })
-                        try { File.Delete(bad); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+                        try { StageFileAccess.Delete(bad); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
                     throw;
                 }
             }
@@ -1429,7 +1697,7 @@ public sealed class StagingService
                     catch when (addresses.Count > 1)
                     {
                         // A page or a partial file of the first address must not be taken for the installer of the second.
-                        try { File.Delete(installerPath); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+                        try { StageFileAccess.Delete(installerPath); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
                         throw;
                     }
                 }, onProgress);
@@ -1461,7 +1729,7 @@ public sealed class StagingService
             // hash on every later run while the file sits in the cache.
             // One fresh download separates that from a vendor-side change.
             onProgress?.Invoke($"Payload SHA256 mismatch; discarding the cached file and downloading once more: {installerFileName}");
-            File.Delete(installerPath);
+            StageFileAccess.Delete(installerPath);
             if (sharedCacheRoot is not null)
             {
                 // The purge, the fresh download and both checks run under the entry lock; a replacement
@@ -1745,7 +2013,7 @@ public sealed class StagingService
 
             AssertLayoutPathLength(contentPath, layout.MaxLayoutPathLength);
             stageLock = await StageLock.AcquireAsync(contentPath, $"{def.Application} {version}", StageLockTimeout, onProgress, ct);
-            partial.Track(downloadRoot, contentPath);
+            partial.Track(downloadRoot, contentPath, onProgress);
             Directory.CreateDirectory(contentPath);
 
             // The bundle refuses a layout target beneath the folder it runs from
@@ -2093,7 +2361,7 @@ public sealed class StagingService
             var baseRoot = Workbench.WorkbenchPaths.CombineUnder(downloadRoot, appFolder);
             var contentPath = Workbench.WorkbenchPaths.CombineUnder(baseRoot, AssertVersionSegment(version));
             stageLock = await StageLock.AcquireAsync(contentPath, $"{def.Application} {version}", StageLockTimeout, onProgress, ct);
-            partial.Track(downloadRoot, contentPath);
+            partial.Track(downloadRoot, contentPath, onProgress);
             Directory.CreateDirectory(contentPath);
 
             var setupExe = Path.Combine(baseRoot, "setup.exe");
@@ -3031,14 +3299,14 @@ public sealed class StagingService
 
             var contentPath = Path.Combine(downloadRoot, vendorFolder, appFolder, versionFolder);
             stageLock = await StageLock.AcquireAsync(contentPath, $"{appFolder} {versionFolder}", StageLockTimeout, onProgress, ct);
-            partial.Track(downloadRoot, contentPath);
+            partial.Track(downloadRoot, contentPath, onProgress);
             Directory.CreateDirectory(contentPath);
             ct.ThrowIfCancellationRequested();
 
             var stagedInstaller = Path.Combine(contentPath, manifest.InstallerFile);
             if (expected is null)
             {
-                File.Copy(sourceInstallerPath, stagedInstaller, true);
+                StageFileAccess.ReplaceCopy(sourceInstallerPath, stagedInstaller);
             }
             else
             {
@@ -3054,11 +3322,11 @@ public sealed class StagingService
                             ErrorMessage = $"The installer copied from {sourceInstallerPath} does not match {expected.Source}: its SHA-256 is {actual}, " +
                                            $"the recorded one is {expected.Sha256}. Nothing was staged."
                         };
-                    File.Move(copy, stagedInstaller, overwrite: true);
+                    StageFileAccess.MoveOver(copy, stagedInstaller);
                 }
                 finally
                 {
-                    if (File.Exists(copy)) File.Delete(copy);
+                    StageFileAccess.Delete(copy);
                 }
             }
             onProgress?.Invoke($"Staged installer: {stagedInstaller}");
@@ -3253,6 +3521,12 @@ public sealed class StagingService
     }
 
     /// <summary>
+    /// The table key that stands for an empty value. A definition cannot use an empty property name, because Windows
+    /// PowerShell 5.1 cannot read such a JSON file.
+    /// </summary>
+    public const string EmptyValueKey = "(empty)";
+
+    /// <summary>
     /// Applies a parameter's substitution table to a chosen value. A named map
     /// selects ValueMaps[mapName]; a null name selects ValueMap. A value the
     /// table does not list substitutes itself, so a table only has to spell out
@@ -3264,7 +3538,9 @@ public sealed class StagingService
             ? param.ValueMap
             : param.ValueMaps is not null && param.ValueMaps.TryGetValue(mapName, out var named) ? named : null;
 
-        return table is not null && table.TryGetValue(value, out var mapped) ? mapped : value;
+        if (table is null) return value;
+        if (table.TryGetValue(value, out var mapped)) return mapped;
+        return value.Length == 0 && table.TryGetValue(EmptyValueKey, out var forEmpty) ? forEmpty : value;
     }
 
     /// <summary>

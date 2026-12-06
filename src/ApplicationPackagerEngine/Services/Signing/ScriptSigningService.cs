@@ -264,7 +264,7 @@ public sealed class ScriptSigningService
 
         var timestamp = string.IsNullOrWhiteSpace(normalized.TimestampServer) ? null : normalized.TimestampServer;
         var signing = Task.Factory.StartNew(
-            () => SignFile(temp, cert, normalized.HashAlgorithm, timestamp),
+            () => _signer(temp, cert, normalized.HashAlgorithm, timestamp),
             CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
         try
         {

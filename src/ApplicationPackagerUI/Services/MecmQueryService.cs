@@ -36,6 +36,8 @@ public class MecmQueryService(SettingsService settingsService)
                     $drive = $null
                 }
                 if (-not $drive) {
+                    # A new CMSite drive fails with "The drive root is not valid" while the location is on a CMSite drive.
+                    Set-Location -LiteralPath $env:SystemRoot
                     New-PSDrive -Name $SiteCode -PSProvider CMSite -Root $provider -ErrorAction Stop | Out-Null
                 }
             } catch {
@@ -55,14 +57,20 @@ public class MecmQueryService(SettingsService settingsService)
             param([AllowEmptyString()][string]$Text)
             return [regex]::Replace([string]$Text, '\d+', [System.Text.RegularExpressions.MatchEvaluator] { param($m) $m.Value.PadLeft(20, '0') })
         }
-        # The release details of a version without the architecture label, as words and numbers in number order:
-        # "2024.10-10" is after "2024.10-9", "3.15.2-x64" is "3.15.2", and "24.09.0.0" is "24.09".
+        # The two sort keys of the release details of a version, without the architecture label. Fields: all dotted numbers
+        # without trailing zero fields ("24.09.0.0" is "24.09"). Suffix: the text after them, as words and numbers in number
+        # order ("2024.10-10" is after "2024.10-9", "3.15.2-x64" is "3.15.2"). Fields rank first: "1.0.0.0.3" is after "1.0.0.0-2".
         function Get-MecmReleaseOrderKey {
             param([AllowEmptyString()][string]$Text)
             $plain = ([string]$Text).Trim() -replace '(?i)[-_ ]\(?(x86_64|x64|x86|amd64|arm64|64-bit|32-bit)\)?(?![A-Za-z0-9])', ''
-            $plain = $plain -replace '^([vV]?\d+(?:\.\d+){0,3}?)(?:\.0+)+(?![.\d])', '$1'
-            $plain = $plain.ToLowerInvariant() -replace '[^0-9a-z]+', ' '
-            return [regex]::Replace($plain, '\d+', [System.Text.RegularExpressions.MatchEvaluator] { param($m) $m.Value.TrimStart('0').PadLeft(20, '0') })
+            $match = [regex]::Match($plain, '(?s)^[vV]?(\d+(?:\.\d+)*)(.*)$')
+            $fields = ''
+            if ($match.Success) { $fields = $match.Groups[1].Value -replace '(\.0+)+$', ''; $plain = $match.Groups[2].Value }
+            $keys = @($fields, $plain) | ForEach-Object {
+                $words = $_.ToLowerInvariant() -replace '[^0-9a-z]+', ' '
+                [regex]::Replace($words, '\d+', [System.Text.RegularExpressions.MatchEvaluator] { param($m) $m.Value.TrimStart('0').PadLeft(20, '0') })
+            }
+            return [pscustomobject]@{ Fields = [string]$keys[0]; Suffix = [string]$keys[1] }
         }
         function Get-MecmTitleExtraWordCount {
             param([string]$CMName, [string]$Title)
@@ -140,14 +148,16 @@ public class MecmQueryService(SettingsService settingsService)
                 $title = if ($_.LocalizedDisplayName) { [string]$_.LocalizedDisplayName } else { [string]$_.Name }
                 $exact = $_.LocalizedDisplayName -eq $CMName -or $_.Name -eq $CMName
                 $version = ConvertTo-CanonicalVersion ([string]$_.SoftwareVersion) $versions
+                $details = Get-MecmReleaseOrderKey $version
                 [pscustomobject]@{ App = $_; Exact = [int]$exact
                     Extra = $(if ($exact) { 0 } else { Get-MecmTitleExtraWordCount -CMName $CMName -Title $title })
                     Ver = (ConvertTo-ComparableVersion $version)
                     Release = [int]($version -notmatch '-(?!(x64|x86|amd64|arm64|bit)(?![A-Za-z]))[A-Za-z]| (alpha|beta|preview|rc)(?![A-Za-z])')
-                    ReleaseText = (Get-MecmReleaseOrderKey $version)
+                    Fields = $details.Fields
+                    ReleaseText = $details.Suffix
                     VerText = (Get-MecmNumberOrderKey $version); Title = (Get-MecmNumberOrderKey $title) }
             })
-        $chosen = ($scored | Sort-Object @{ Expression = 'Extra'; Descending = $false }, @{ Expression = 'Ver'; Descending = $true }, @{ Expression = 'Release'; Descending = $true }, @{ Expression = 'ReleaseText'; Descending = $true }, @{ Expression = 'Exact'; Descending = $true }, @{ Expression = 'VerText'; Descending = $true }, @{ Expression = 'Title'; Descending = $true } | Select-Object -First 1).App
+        $chosen = ($scored | Sort-Object @{ Expression = 'Extra'; Descending = $false }, @{ Expression = 'Ver'; Descending = $true }, @{ Expression = 'Release'; Descending = $true }, @{ Expression = 'Fields'; Descending = $true }, @{ Expression = 'ReleaseText'; Descending = $true }, @{ Expression = 'Exact'; Descending = $true }, @{ Expression = 'VerText'; Descending = $true }, @{ Expression = 'Title'; Descending = $true } | Select-Object -First 1).App
         $note = ''
         if ($tier -in 'prefix','arp' -or ($tier -eq 'name' -and [string]$chosen.LocalizedDisplayName -ne $CMName)) {
             $others = @($apps | Where-Object { [string]$_.LocalizedDisplayName -ne [string]$chosen.LocalizedDisplayName } | ForEach-Object { ([string]$_.LocalizedDisplayName) -replace '[|;]', ' ' })

@@ -867,7 +867,7 @@ public sealed class InstallerParameter
     /// <summary>
     /// Substitution table for the chosen value: the value is looked up here before
     /// it replaces {value} in CommandFragment or an unnamed {setting:Key} token.
-    /// A value absent from the table substitutes itself.
+    /// A value absent from the table substitutes itself. The key "(empty)" stands for an empty value.
     /// </summary>
     public Dictionary<string, string>? ValueMap { get; set; }
     /// <summary>

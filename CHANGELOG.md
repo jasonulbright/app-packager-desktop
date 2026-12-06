@@ -1,5 +1,19 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- Open a missing site drive when the current location is on another site drive.
+- Make the SSMS definition readable in Windows PowerShell 5.1.
+- Rank a fifth version number above a numeric release suffix.
+- Remove the restage backup folder when the earlier stage holds a read-only file.
+- Restore an earlier stage over read-only and hidden files after a failed run.
+- Restore subfolder files and large installers of an earlier stage after a failed run.
+- Remove the files that a failed run added to an earlier stage.
+- Restore every other file when one cannot be restored, and keep and name the backup.
+- Stage and replace read-only installers, side files and generated files without errors.
+
 ## [2026.1205.71] - 2026-12-05
 
 ### Added

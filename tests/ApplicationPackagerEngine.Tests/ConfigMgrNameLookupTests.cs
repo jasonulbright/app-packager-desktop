@@ -57,6 +57,7 @@ public sealed class ConfigMgrNameLookupTests : IDisposable
             }
             function New-PSDrive {
                 param([string]$Name, [string]$PSProvider, [string]$Root, $ErrorAction)
+                if ((Get-Location).Path -ne $env:SystemRoot) { throw 'The drive root is not valid.' }
                 Add-Content -LiteralPath '{{Path.Combine(_dir, "created.txt")}}' -Value "$Name|$PSProvider|$Root"
                 if ($Root -eq 'unreachable') { throw 'The SMS Provider reported an error.' }
                 Microsoft.PowerShell.Management\New-PSDrive -Name $Name -PSProvider FileSystem -Root '{{_dir}}' -Scope Global
@@ -195,6 +196,21 @@ public sealed class ConfigMgrNameLookupTests : IDisposable
     [InlineData("2.5", "2.5 rc", "2.5")]
     public void ALongerSpellingOrAPreReleaseWordDoesNotOutrankTheExactTitle(string named, string titled, string chosen) =>
         Assert.Equal(chosen, Lookup("Audacity", ("Audacity", named), ($"Audacity - {titled.Split(' ')[0]}", titled)).Split('|')[2]);
+
+    /// <summary>All dotted numbers rank before the release text after them, whichever title comes first.</summary>
+    [Theory]
+    [InlineData("1.0.0.0.3", "1.0.0.0-2", "1.0.0.0.3")]
+    [InlineData("1.0.0.0-2", "1.0.0.0.3", "1.0.0.0.3")]
+    [InlineData("1.0.0.0.9", "1.0.0.0.10", "1.0.0.0.10")]
+    [InlineData("1.2.3.4", "1.2.3.4.0.1", "1.2.3.4.0.1")]
+    [InlineData("1.2.3.4.5", "1.2.3.4.5.0", "1.2.3.4.5")]
+    [InlineData("1.2.3.4.5.0", "1.2.3.4.5", "1.2.3.4.5.0")]
+    [InlineData("1.0.0.0.3-2", "1.0.0.0.3-10", "1.0.0.0.3-10")]
+    public void AFifthNumberRanksAboveAReleaseSuffix(string named, string titled, string chosen)
+    {
+        Assert.Equal(chosen, Lookup("Audacity", ("Audacity", named), ($"Audacity - {titled}", titled)).Split('|')[2]);
+        Assert.Equal(chosen, Lookup("Audacity", ($"Audacity - {titled}", titled), ("Audacity", named)).Split('|')[2]);
+    }
 
     [Theory]
     [InlineData("3.15.2", "3.15.2-x64")]

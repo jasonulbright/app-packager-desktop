@@ -37,7 +37,7 @@ public static class StageFileCopier
         var folder = Path.GetDirectoryName(targetFull)!;
         Directory.CreateDirectory(folder);
         AssertNoReparsePoint(rootFull, folder);
-        File.Copy(sourcePath, targetFull, overwrite: true);
+        StageFileAccess.ReplaceCopy(sourcePath, targetFull);
         return targetFull;
     }
 

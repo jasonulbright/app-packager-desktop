@@ -56,7 +56,7 @@ public static class StaleStageArtifacts
                             continue;
                         }
                     }
-                    File.Delete(full);
+                    StageFileAccess.Delete(full);
                     removed.Add(relative);
                 }
                 var parent = Path.GetDirectoryName(full);
