@@ -299,6 +299,7 @@ public sealed class SiteHygieneLiveService : ISiteHygieneLiveService
         sb.Append("$LiveCommandTimeout = ").AppendLine(SqlCommandTimeoutSeconds.ToString(CultureInfo.InvariantCulture));
         sb.Append("$LiveCap = ").AppendLine(Math.Max(1, cap).ToString(CultureInfo.InvariantCulture));
         sb.Append("$LiveDays = ").AppendLine(LiveSettings.ClampInactive(days).ToString(CultureInfo.InvariantCulture));
+        sb.Append("$LiveEncrypt = ").AppendLine(target.Encrypt ? "$true" : "$false");
         sb.Append("$LiveTrust = ").AppendLine(trust ? "$true" : "$false");
         sb.Append("$LiveTestOnly = ").AppendLine(testOnly ? "$true" : "$false");
         sb.AppendLine("$LiveRun = $true");
@@ -372,11 +373,17 @@ public sealed class SiteHygieneLiveService : ISiteHygieneLiveService
     private async Task<IReadOnlyList<(LiveView View, LiveViewResult Result)>> ReadSqlViewsAsync(LiveSettings settings, ConfigMgrConnection? connection, IReadOnlyList<LiveView> views, CancellationToken ct)
     {
         IReadOnlyList<(LiveView, LiveViewResult)> All(Func<LiveView, LiveViewResult> make) => views.Select(v => (v, make(v))).ToList();
+        // Before the search for the site database: nothing starts for these views.
+        if ((settings.SignIn?.Refusal ?? settings.SqlHold) is { } refused)
+        {
+            _log?.Warning(LogArea, "The SQL views were not read: " + refused);
+            return All(v => Failed(v, refused));
+        }
         DiscoveryDatabaseTarget target;
         string? password;
         try
         {
-            target = await TargetAsync(settings, connection, ct).ConfigureAwait(false) with { SignIn = settings.SignIn };
+            target = await TargetAsync(settings, connection, ct).ConfigureAwait(false) with { SignIn = settings.SignIn, Encrypt = settings.EncryptSql };
             password = target.SignIn?.ReadPassword(target.Server);
         }
         catch (DiscoveryException ex)
@@ -417,9 +424,10 @@ public sealed class SiteHygieneLiveService : ISiteHygieneLiveService
         if (parsed.Error is { } error)
         {
             ForgetTarget();
-            var message = Scrub(DiscoveryService.SqlMessage(error, target, SqlCommandTimeoutSeconds).Replace("the inventory views", "the client health views", StringComparison.Ordinal), password);
+            var message = ErrorMessage(error, target, password);
             _log?.Warning(LogArea, "The SQL views failed: " + message);
-            return All(v => Failed(v, message, 1));
+            var signInFailed = target.SignIn is not null && DiscoveryService.IsSignInFailure(error);
+            return All(v => Failed(v, message, 1) with { SignInFailed = signInFailed });
         }
         if (parsed.UnreadableLines > 0)
             return All(v => Failed(v, "The site database query returned unreadable output.", 1));
@@ -449,11 +457,12 @@ public sealed class SiteHygieneLiveService : ISiteHygieneLiveService
     public async Task<string> TestSqlAsync(LiveSettings settings, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(settings);
+        if (settings.SignIn?.Refusal is { } refused) return refused;
         DiscoveryDatabaseTarget target;
         string? password;
         try
         {
-            target = await TargetAsync(settings, Connection(), ct).ConfigureAwait(false) with { SignIn = settings.SignIn };
+            target = await TargetAsync(settings, Connection(), ct).ConfigureAwait(false) with { SignIn = settings.SignIn, Encrypt = settings.EncryptSql };
             password = target.SignIn?.ReadPassword(target.Server);
         }
         catch (DiscoveryException ex)
@@ -488,11 +497,12 @@ public sealed class SiteHygieneLiveService : ISiteHygieneLiveService
         if (parsed.Error is { } error)
         {
             ForgetTarget();
-            return Scrub(DiscoveryService.SqlMessage(error, target, SqlCommandTimeoutSeconds).Replace("the inventory views", "the client health views", StringComparison.Ordinal), password);
+            return ErrorMessage(error, target, password);
         }
         if (parsed.UnreadableLines > 0) return "The SQL connection test returned unreadable output.";
         if (!parsed.Ended || parsed.TestCount is null) return $"The site database query on {target.Server} did not finish.";
-        var seen = parsed.Login.Length > 0 ? $" SQL Server saw the account {parsed.Login}." : "";
+        var login = SiteDatabaseSignIn.MaskOf(password) is { } mask ? mask(parsed.Login) : parsed.Login;
+        var seen = login.Length > 0 ? $" SQL Server saw the account {login}." : "";
         return $"Connected to {target.Database} on {target.Server}.{seen} The client health view holds {LiveText.Count(parsed.TestCount.Value, "row")}.";
     }
 
@@ -502,7 +512,9 @@ public sealed class SiteHygieneLiveService : ISiteHygieneLiveService
             _log?.Warning(LogArea, $"Unreadable SQL output line count: {parsed.UnreadableLines}. The output is not treated as complete.");
     }
 
-    private static string Scrub(string message, string? password) => password is null ? message : SiteDatabaseSignIn.Scrub(message, password);
+    private static string ErrorMessage(JsonElement error, DiscoveryDatabaseTarget target, string? password) =>
+        DiscoveryService.SqlMessage(error, target, SqlCommandTimeoutSeconds, SiteDatabaseSignIn.MaskOf(password))
+            .Replace("the inventory views", "the client health views", StringComparison.Ordinal);
 
     private static string Number(int n) => n.ToString("N0", CultureInfo.InvariantCulture);
 }

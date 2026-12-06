@@ -6,6 +6,12 @@
 
 - Add the setting Site database account for each site: the signed-in Windows account (default), another Windows account or a SQL Server login. Discover, Test connection and Site Hygiene Live use it.
 - Store the site database password encrypted for the Windows user. It is never in a log, a script file, a command line, a site file or an import between sites.
+- Do not open the site database while a settings file cannot be read, for an unknown account kind, or for another account without a SQL Server or SMS Provider name.
+- Stop the timed Site Hygiene Live refresh from repeating a failed sign-in with another account.
+
+### Fixed
+
+- Apply Encrypt the connection to Site Hygiene Live and Test SQL.
 
 ## [2026.1205.71] - 2026-12-05
 

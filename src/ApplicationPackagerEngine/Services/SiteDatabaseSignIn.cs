@@ -23,10 +23,18 @@ public static class SiteDatabaseAccounts
     /// <summary>The longest SQL Server login name and password that SqlCredential accepts.</summary>
     public const int MaxSqlLength = 128;
 
-    public static SiteDatabaseAccountKind Parse(string? value) =>
-        Enum.TryParse<SiteDatabaseAccountKind>(value?.Trim(), ignoreCase: true, out var kind) && Enum.IsDefined(kind)
-            ? kind
-            : SiteDatabaseAccountKind.SignedInAccount;
+    /// <summary>
+    /// The kind that a stored text names; no text is the signed-in account. Null for a text that names no known kind, such as one that a
+    /// later version wrote: such a setting is never read as another kind.
+    /// </summary>
+    public static SiteDatabaseAccountKind? Parse(string? value)
+    {
+        var text = value?.Trim() ?? "";
+        if (text.Length == 0) return SiteDatabaseAccountKind.SignedInAccount;
+        foreach (var kind in Enum.GetValues<SiteDatabaseAccountKind>())
+            if (string.Equals(kind.ToString(), text, StringComparison.OrdinalIgnoreCase)) return kind;
+        return null;
+    }
 
     /// <summary>What is wrong with the user name, or null. The signed-in account needs none.</summary>
     public static string? UserNameProblem(SiteDatabaseAccountKind account, string? userName)
@@ -72,6 +80,24 @@ public sealed class SiteDatabaseSignIn : IEquatable<SiteDatabaseSignIn>
         Stamp = stamp ?? "";
     }
 
+    private SiteDatabaseSignIn(string refusal)
+    {
+        Account = SiteDatabaseAccountKind.WindowsAccount;
+        UserName = "";
+        _readPassword = () => null;
+        Stamp = refusal;
+        Refusal = refusal;
+    }
+
+    /// <summary>
+    /// The sign-in of settings that must not open the site database, such as settings that cannot be read. A connection with it fails with
+    /// <paramref name="reason"/> before it starts; it never becomes the signed-in account.
+    /// </summary>
+    public static SiteDatabaseSignIn Refused(string reason) => new(reason ?? throw new ArgumentNullException(nameof(reason)));
+
+    /// <summary>Why no connection starts, or null.</summary>
+    public string? Refusal { get; }
+
     public SiteDatabaseAccountKind Account { get; }
     public string UserName { get; }
     public string Stamp { get; }
@@ -85,6 +111,7 @@ public sealed class SiteDatabaseSignIn : IEquatable<SiteDatabaseSignIn>
     /// </summary>
     internal string ReadPassword(string server)
     {
+        if (Refusal is not null) throw new DiscoveryException(Refusal);
         if (SiteDatabaseAccounts.UserNameProblem(Account, UserName) is { } problem)
             throw new DiscoveryException($"{problem} Correct it in {DiscoveryService.SettingsLocation}.");
         var password = _readPassword();
@@ -95,13 +122,17 @@ public sealed class SiteDatabaseSignIn : IEquatable<SiteDatabaseSignIn>
         return password;
     }
 
+    /// <summary>The mask of a run that sent this password, or null for a run that sent none.</summary>
+    internal static Func<string, string>? MaskOf(string? password) => password is null ? null : text => Scrub(text, password);
+
     /// <summary>The line that the script reads from standard input.</summary>
     internal static string InputLine(string password) => Convert.ToBase64String(Encoding.UTF8.GetBytes(password));
 
     /// <summary>
     /// The text without the password. No part of the application puts it in a text; this guards a text that
-    /// comes back from the child process. A password shorter than 4 characters is not replaced, because it
-    /// would replace ordinary text.
+    /// comes back from the child process or the server, and is applied to that text only, so a password that is
+    /// a common word does not change the words of the application. A password shorter than 4 characters is not
+    /// replaced, because it would replace ordinary text.
     /// </summary>
     internal static string Scrub(string text, string password)
     {
@@ -120,16 +151,17 @@ public sealed class SiteDatabaseSignIn : IEquatable<SiteDatabaseSignIn>
     }
 
     /// <summary>The message for a sign-in error line of a site database script.</summary>
-    internal string Message(JsonElement line, string server)
+    internal string Message(JsonElement line, string server, Func<string, string>? mask = null)
     {
         string Read(string name) => line.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() ?? "" : "";
+        string Child(string name) => mask is null ? Read(name) : mask(Read(name));
         var code = line.TryGetProperty("code", out var c) && c.TryGetInt32(out var number) ? number : 0;
-        var detail = DiscoveryService.OneLine(Read("detail"));
+        var detail = DiscoveryService.OneLine(Child("detail"));
         return Read("reason") switch
         {
             "read" => $"The script did not receive the password of {Description}. Nothing was read.",
             "logon" => $"Windows did not accept the sign-in of {Description} (Windows error {code.ToString(CultureInfo.InvariantCulture)}{(detail.Length > 0 ? ": " + detail : "")}). Check the user name and the password in {DiscoveryService.SettingsLocation}.",
-            "sameLogin" => $"SQL Server {server} saw the account {Read("login")}, not {Description}. Windows did not use that account for this connection, and SQL Server saw the signed-in account. Nothing was read. Check the user name, the password and the SQL Server name, use a SQL Server login, or run the app as that account.",
+            "sameLogin" => $"SQL Server {server} saw the account {Child("login")}, not {Description}. Windows did not use that account for this connection, and SQL Server saw the signed-in account. Nothing was read. Check the user name, the password and the SQL Server name, use a SQL Server login, or run the app as that account.",
             _ => $"The sign-in of {Description} could not be prepared{(detail.Length > 0 ? ": " + detail : "")}. Check that application control allows Windows PowerShell to compile code."
         };
     }

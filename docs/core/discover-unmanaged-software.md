@@ -87,7 +87,7 @@ The **Discovery SQL Server** box takes `name`, `name,port` or `name\instance`. T
 
 - Only the connection to SQL Server uses this account. Files, the SMS Provider and the ConfigMgr console steps use the signed-in account.
 - When **Discovery SQL Server** or **Discovery database** is empty, the app reads the name from the SMS Provider with the signed-in account. If that account has no ConfigMgr rights, fill both boxes.
-- SQL Server checks the password. A wrong password counts toward the account lockout of the domain, also at each automatic refresh of Site Hygiene Live. Select **Test connection** after a change.
+- SQL Server checks the password. A wrong password counts toward the account lockout of the domain. Select **Test connection** after a change.
 - Windows uses these credentials for network connections only. After the connection opens, the app asks SQL Server which account it authorizes. If that is the signed-in account, the app stops and reads nothing.
 - Windows PowerShell must be able to compile code (`Add-Type`). Application control that blocks this stops the sign-in.
 - The sign-in uses [LogonUser](https://learn.microsoft.com/windows/win32/api/winbase/nf-winbase-logonuserw) with new credentials, inside the Windows PowerShell process that reads the database.
@@ -95,16 +95,23 @@ The **Discovery SQL Server** box takes `name`, `name,port` or `name\instance`. T
 **SQL Server login.**
 
 - SQL Server must permit [SQL Server authentication](https://learn.microsoft.com/sql/relational-databases/security/choose-an-authentication-mode) (mixed mode). ConfigMgr does not need mixed mode, and mixed mode adds logins that an attacker can try. Prefer a Windows account where you can. The app does not change the SQL Server.
-- SQL Server always encrypts the password when the SQL Server login signs in. To encrypt the data also, select **Encrypt the connection**. That check box applies to Discover and **Test connection**.
+- SQL Server always encrypts the password when the SQL Server login signs in. To encrypt the data also, select **Encrypt the connection**. That check box applies to Discover, **Test connection** and Site Hygiene Live, with every account.
 - The SQL Server login name and the password have at most 128 characters.
 
 **The password.**
 
 - **Save settings** stores the password encrypted for your Windows user (DPAPI) in the global `settings.json`. It is never stored as plain text. It is not in the log, in a script file, on a command line, in a site file or in an import from another site. The app sends it to the Windows PowerShell process on its standard input.
-- A stored password fits one site, account, user name and **Discovery SQL Server** (the **SMS Provider host** while that box is empty). After a change of one of these, enter the password again. Also enter it again on another computer or for another Windows user.
+- A stored password fits one site, account, user name and **Discovery SQL Server** (the **SMS Provider host** while that box is empty). Another account needs one of these two boxes. After a change of one of these, enter the password again. Also enter it again on another computer or for another Windows user.
 - Leave the **Password** box empty to keep the stored password. Select **Signed-in Windows account** and **Save settings** to delete it.
 - Without a stored password that fits, a scan fails with a message. The app does not use the signed-in account instead.
 - **Test connection** shows the account that SQL Server saw.
+
+**When the app does not open the site database.**
+
+- A settings file of the site, or the global `settings.json`, cannot be read: it is damaged, or another program holds it. The app then does not know the account, and it does not use the signed-in account instead.
+- The site settings name an account kind that this version does not know, for example one that a later version saved. **Save settings** keeps the account and its password until you select a **Site database account**.
+- Another account is selected, and **Discovery SQL Server** and **SMS Provider host** are both empty.
+- A sign-in with another account failed during Site Hygiene Live. The timed refresh then does not read **Client Health** and **Inactive Devices**, and does not try the sign-in again, until you change the account, the password or the SQL server, or select **Refresh all**.
 
 ### Find the applications
 

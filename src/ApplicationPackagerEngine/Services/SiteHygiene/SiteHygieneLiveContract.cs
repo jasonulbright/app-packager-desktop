@@ -30,6 +30,9 @@ public sealed record LiveViewResult(LiveView View, IReadOnlyList<string> Columns
     /// <summary>True when the view was not read at all; its rows are empty and its counts are null.</summary>
     public bool Skipped { get; init; }
 
+    /// <summary>True when the view was not read because the sign-in of an account other than the signed-in one failed.</summary>
+    public bool SignInFailed { get; init; }
+
     /// <summary>The provider or SQL queries the read of this view sent.</summary>
     public int QueryCount { get; init; }
 
@@ -72,6 +75,12 @@ public sealed record LiveSettings(string SqlServer, string SqlDatabase, bool Tru
 {
     /// <summary>The account of the site database connection (the Discover setting); null is the signed-in account.</summary>
     public SiteDatabaseSignIn? SignIn { get; init; }
+
+    /// <summary>Encrypt the connection to the site database (the Discover setting).</summary>
+    public bool EncryptSql { get; init; }
+
+    /// <summary>Why this refresh does not read the SQL views, such as a failed sign-in that a timed refresh does not repeat; null reads them.</summary>
+    public string? SqlHold { get; init; }
 
     public const int MinRefreshMinutes = 5;
     public const int MaxRefreshMinutes = 24 * 60;

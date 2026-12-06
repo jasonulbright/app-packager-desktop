@@ -39,11 +39,18 @@ public static class SiteSettingsSplit
     public static string AppStatePathOf(string siteFolder) => Path.Combine(siteFolder, SiteContext.Areas.State, AppStateFileName);
 
     /// <summary>
+    /// A seam for tests: called with the path at the start of every read of a site file, on the thread of the read. A test locks the file at a
+    /// chosen read. Null in the program.
+    /// </summary>
+    public static Action<string>? ReadHook { get; set; }
+
+    /// <summary>
     /// The text of a file, or null when it does not exist. A writer that replaces the file or holds it for a moment (another instance, the
     /// command-line build) is waited for up to two seconds before the IOException passes on.
     /// </summary>
     private static string? ReadTextWithRetry(string path)
     {
+        ReadHook?.Invoke(path);
         var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(2);
         while (true)
         {

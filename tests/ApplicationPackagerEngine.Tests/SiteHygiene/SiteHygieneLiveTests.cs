@@ -1,6 +1,8 @@
 using System.Globalization;
 using ApplicationPackagerEngine.Services;
 using ApplicationPackagerUI.Models;
+using ApplicationPackagerUI.Services;
+using ApplicationPackagerEngine.Services.ConfigMgrSession;
 using ApplicationPackagerUI.ViewModels.Pages;
 using VM = ApplicationPackagerUI.ViewModels.Pages.SiteHygieneViewModel;
 
@@ -1049,5 +1051,65 @@ public sealed class SiteHygieneLiveTests
         Assert.EndsWith($" The notes are in {Path.GetFileName(HygieneReportWriter.AboutPath(path))}.", vm.StatusMessage);
         await vm.ExportHtmlCommand.ExecuteAsync(null);
         Assert.DoesNotContain("The notes are in", vm.StatusMessage);
+    }
+
+    // ---- a failed sign-in and the timer (Q-186 review) --------------------------------------------
+
+    /// <summary>The two SQL views from the real service over the stand-in SqlClient, every other view from the fake.</summary>
+    private sealed class RealSqlViews(ISiteHygieneLiveService sql, FakeLiveService rest) : ISiteHygieneLiveService
+    {
+        public async Task<LiveSnapshot> RefreshAsync(LiveSettings settings, IReadOnlySet<LiveView> views, IProgress<string> progress, CancellationToken ct)
+        {
+            var read = await sql.RefreshAsync(settings, new HashSet<LiveView> { LiveView.ClientHealth, LiveView.InactiveDevices }, progress, ct);
+            var others = await rest.RefreshAsync(settings, views, progress, ct);
+            var merged = others.Views.ToDictionary(v => v.Key, v => v.Value);
+            foreach (var (view, result) in read.Views) merged[view] = result;
+            return others with { Views = merged };
+        }
+
+        public Task<string> TestSqlAsync(LiveSettings settings, CancellationToken ct) => sql.TestSqlAsync(settings, ct);
+    }
+
+    private static async Task TickAsync(SiteHygienePageHarness h, VM vm)
+    {
+        var calls = Live(h).Service.RefreshCalls;
+        await WaitUntil(() => Live(h).Clock.Pending == 1, "No timer wait is pending.");
+        Assert.True(Live(h).Clock.Tick());
+        await WaitUntil(() => Live(h).Service.RefreshCalls == calls + 1 && !vm.IsRefreshing && Live(h).Clock.Pending == 1, "The timed refresh did not end.");
+    }
+
+    [Fact]
+    public async Task AfterAFailedSignInTheTimerReadsNoSqlViewUntilTheSignInChangesOrTheUserRefreshes()
+    {
+        using var scope = SiteContext.Scope(null);
+        var h = new SiteHygienePageHarness();
+        h.Settings.DiscoverySqlServer = "CM01.contoso.com";
+        h.Settings.DiscoverySqlDatabase = "CM_MCM";
+        h.Settings.SiteDatabaseSignIn = new SiteDatabaseSignInSettings { Account = "WindowsAccount", UserName = @"CONTOSO\reader" };
+        SiteDatabaseCredentialStore.Store(h.Settings, "Fake-Value-1");
+        var sql = new FakeSqlHost { OnOpen = "throw 'Cannot generate SSPI context.'" };
+        h.LiveService = new RealSqlViews(new SiteHygieneLiveService(new ThrowingSession(ConfigMgrFailure.DriveNotConnected), sql.Runner,
+            connection: () => new ConfigMgrConnection("MCM", "CM01"), runWithInput: sql.InputRunner), Live(h).Service);
+        var vm = await h.OpenAsync();
+
+        await vm.RefreshLiveAsync();
+        Assert.Single(sql.Inputs);
+
+        await TickAsync(h, vm);
+        await TickAsync(h, vm);
+        Assert.Single(sql.Inputs);
+        var held = vm.LastSnapshot!.Views[LiveView.ClientHealth];
+        Assert.True(held.Failed);
+        Assert.Contains("did not try the sign-in again", held.Message);
+        Assert.False(vm.LastSnapshot.Views[LiveView.Deployments].Failed);
+
+        await vm.RefreshLiveAsync();
+        Assert.Equal(2, sql.Inputs.Count);
+
+        SiteDatabaseCredentialStore.Store(h.Settings, "Fake-Value-2");
+        await TickAsync(h, vm);
+        Assert.Equal(3, sql.Inputs.Count);
+        await TickAsync(h, vm);
+        Assert.Equal(3, sql.Inputs.Count);
     }
 }

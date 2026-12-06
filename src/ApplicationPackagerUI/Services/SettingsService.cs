@@ -149,14 +149,18 @@ public class SettingsService : IRunSettingsReader<AppSettings>
             {
                 MarkUnreadable(ex.Message);
                 unreadable = true;
-                settings = new AppSettings { FirstRunCompleted = false, SiteCodeSaved = false, Systems = new SystemsInUse(), StagingRootMigrated = true };
+                settings = new AppSettings { FirstRunCompleted = false, SiteCodeSaved = false, Systems = new SystemsInUse(), StagingRootMigrated = true, ReadProblem = ex.Message };
             }
         }
 
         if (!unreadable)
             lock (_gate) _unreadableReason = null;
         // A damaged or locked site file is never replaced by defaults: no automatic save writes until the operator saves (the unreadable file is kept first).
-        if (siteProblem is not null) MarkUnreadable(siteProblem);
+        if (siteProblem is not null)
+        {
+            MarkUnreadable(siteProblem);
+            settings.ReadProblem = siteProblem;
+        }
         ApplyLauncherDefaults(settings);
         _runOverrides?.Invoke(settings);
         return settings;
@@ -172,15 +176,20 @@ public class SettingsService : IRunSettingsReader<AppSettings>
     {
         problem = null;
         if (SiteContext.ActiveFolderName is not { } folderName || SiteContext.ActiveSiteFolder is not { } siteFolder) return globalJson;
-        foreach (var file in new[] { SiteSettingsSplit.SettingsPathOf(siteFolder), SiteSettingsSplit.AppStatePathOf(siteFolder) })
-            if (SiteSettingsSplit.IsUnreadable(file)) { problem = $"site file {file} is damaged or locked"; return globalJson; }
+        // Each site file is read once, so a file that locks or breaks between a check and a read cannot pass the check and give no values.
+        var files = new[] { SiteSettingsSplit.SettingsPathOf(siteFolder), SiteSettingsSplit.AppStatePathOf(siteFolder) };
+        var read = new JsonObject?[files.Length];
+        for (var i = 0; i < files.Length; i++)
+        {
+            read[i] = SiteSettingsSplit.ReadObject(files[i]);
+            if (read[i] is null && File.Exists(files[i])) { problem = $"site file {files[i]} is damaged or locked"; return globalJson; }
+        }
         try
         {
             if (JsonNode.Parse(globalJson, documentOptions: new JsonDocumentOptions { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip }) is not JsonObject global) return globalJson;
             SiteDataPaths.TryParseFolderName(folderName, out var parsed);
             var info = SiteCatalog.Get(folderName);
-            var overlaid = SiteSettingsSplit.Overlay(global, SiteSettingsSplit.ReadObject(SiteSettingsSplit.SettingsPathOf(siteFolder)),
-                SiteSettingsSplit.ReadObject(SiteSettingsSplit.AppStatePathOf(siteFolder)), parsed!.SiteCode, info?.DefaultProvider);
+            var overlaid = SiteSettingsSplit.Overlay(global, read[0], read[1], parsed!.SiteCode, info?.DefaultProvider);
             // A site file that holds the key SiteCodeSaved is not read; the flag is global. A site that exists is a saved site.
             overlaid["SiteCodeSaved"] = true;
             return overlaid.ToJsonString(JsonOptions);

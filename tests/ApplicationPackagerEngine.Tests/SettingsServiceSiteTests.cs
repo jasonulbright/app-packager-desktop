@@ -1,6 +1,8 @@
 using System.Text.Json.Nodes;
 using ApplicationPackagerEngine.Models;
 using ApplicationPackagerEngine.Services;
+using ApplicationPackagerEngine.Services.ConfigMgrSession;
+using ApplicationPackagerEngine.Tests.SiteHygiene;
 using ApplicationPackagerUI.Models;
 using ApplicationPackagerUI.Services;
 
@@ -247,5 +249,93 @@ public sealed class SettingsServiceSiteTests : IDisposable
         Assert.Null(SiteContext.ActiveFolderName);
         Assert.Contains("sql.single.example.com", File.ReadAllText(SettingsService.SettingsPath));
         Assert.False(Directory.Exists(Path.Combine(AppDataPaths.Root, "sites")));
+    }
+
+    // ---- the site database connection while the settings cannot be read (Q-186 review) ----------
+
+    private static SettingsService WithSqlLogin()
+    {
+        var service = new SettingsService();
+        FirstSave(service);
+        var s = service.Load();
+        s.SiteDatabaseSignIn = new SiteDatabaseSignInSettings { Account = "SqlLogin", UserName = "apd_reader" };
+        s.DiscoverySqlDatabase = "CM_AB1";
+        SiteDatabaseCredentialStore.Store(s, "Fake-Value-1");
+        service.SaveOperatorEdit(s);
+        return service;
+    }
+
+    private static DiscoveryRunner Runner(SettingsService service, Action<DiscoveryRequest> capture) => new(
+        new CapturingDiscovery(capture), service.Load, service.Save,
+        _ => Task.FromResult<IReadOnlyList<DiscoveryPackager>>([]),
+        _ => Task.FromResult<IReadOnlyList<CmSiteDrive>>([]));
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task WhileTheSiteSettingsCannotBeReadNoSiteDatabaseConnectionStarts(bool locked)
+    {
+        using var scope = SiteContext.Scope(null);
+        var service = WithSqlLogin();
+        FileStream? hold = null;
+        if (locked) hold = new FileStream(SiteFile("AB1"), FileMode.Open, FileAccess.Read, FileShare.None);
+        else File.WriteAllText(SiteFile("AB1"), "{ ");
+        try
+        {
+            var requests = new List<DiscoveryRequest>();
+            var runner = Runner(service, requests.Add);
+            var scan = await runner.ScanAsync(CancellationToken.None);
+            var test = await runner.TestConnectionAsync(service.Load(), CancellationToken.None);
+
+            Assert.Empty(requests);
+            Assert.All(new[] { scan, test }, o =>
+            {
+                Assert.False(o.Ok);
+                Assert.Contains("The settings cannot be read", o.Message);
+            });
+
+            var sql = new FakeSqlHost();
+            var live = new SiteHygieneLiveService(new ThrowingSession(ConfigMgrFailure.DriveNotConnected), sql.Runner,
+                connection: () => new ConfigMgrConnection("AB1", "cm.ab1.example.com"), runWithInput: sql.InputRunner);
+            var settings = SiteHygieneLivePreferences.ToLiveSettings(service.Load()) with { SqlServer = "sql.ab1.example.com", SqlDatabase = "CM_AB1" };
+            var snapshot = await live.RefreshAsync(settings, new HashSet<LiveView> { LiveView.ClientHealth }, new Progress<string>(), CancellationToken.None);
+            var message = await live.TestSqlAsync(settings, CancellationToken.None);
+
+            Assert.Empty(sql.Scripts);
+            Assert.Contains("The settings cannot be read", snapshot.Views[LiveView.ClientHealth].Message);
+            Assert.Contains("The settings cannot be read", message);
+        }
+        finally { hold?.Dispose(); }
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void ASiteFileThatLocksDuringALoadNeverGivesAQuietLoadOfOtherValues(int atRead)
+    {
+        using var scope = SiteContext.Scope(null);
+        var service = WithSqlLogin();
+        var s = service.Load();
+        s.DiscoverySqlServer = "sql2.ab1.example.com";
+        service.SaveOperatorEdit(s);
+        var file = SiteFile("AB1");
+        var reads = 0;
+        FileStream? hold = null;
+        SiteSettingsSplit.ReadHook = path =>
+        {
+            if (string.Equals(path, file, StringComparison.OrdinalIgnoreCase) && ++reads == atRead) hold = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.None);
+        };
+        try
+        {
+            var loaded = service.Load();
+
+            Assert.True(service.IsFileUnreadable || loaded.DiscoverySqlServer == "sql2.ab1.example.com",
+                $"The load gave the SQL Server '{loaded.DiscoverySqlServer}' and no read problem.");
+        }
+        finally
+        {
+            SiteSettingsSplit.ReadHook = null;
+            hold?.Dispose();
+        }
     }
 }

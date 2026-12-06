@@ -25,7 +25,16 @@ public sealed partial class DiscoverySettingsEditor : ObservableObject
     /// <summary>The account, user name and SQL Server that the stored password fits; null while none is stored.</summary>
     private (string Account, string UserName, string SqlServer)? _storedFor;
 
-    private SiteDatabaseAccountKind AccountKind => SiteDatabaseAccounts.Parse(Account);
+    /// <summary>The SMS Provider host of the page: with an empty SQL Server, a stored password is bound to it.</summary>
+    [ObservableProperty] private string _providerMachine = "";
+
+    /// <summary>The stored account of a kind that this version does not know; it stays as stored until the user selects an account.</summary>
+    private SiteDatabaseSignInSettings? _unknownAccount;
+
+    /// <summary>True while no known account is selected in place of a stored kind that this version does not know.</summary>
+    private bool KeepsUnknownAccount => _unknownAccount is not null && (string.IsNullOrEmpty(Account) || SiteDatabaseAccounts.Parse(Account) is null);
+
+    private SiteDatabaseAccountKind AccountKind => SiteDatabaseAccounts.Parse(Account) ?? SiteDatabaseAccountKind.SignedInAccount;
 
     public bool UsesOtherAccount => AccountKind != SiteDatabaseAccountKind.SignedInAccount;
 
@@ -42,8 +51,12 @@ public sealed partial class DiscoverySettingsEditor : ObservableObject
     {
         get
         {
+            if (KeepsUnknownAccount)
+                return $"The site settings name the account kind '{_unknownAccount!.Account}', which this version does not know. Nothing is read from the site database. Save settings keeps it until you select an account.";
             if (!UsesOtherAccount) return "Discover and Site Hygiene Live read the site database with the Windows account that runs the app.";
             if (SiteDatabaseAccounts.UserNameProblem(AccountKind, UserName) is { } problem) return problem;
+            if (string.IsNullOrWhiteSpace(SqlServer) && string.IsNullOrWhiteSpace(ProviderMachine))
+                return "Enter the Discovery SQL Server or the SMS Provider host. The password is stored for one of the two.";
             if (!StoredPasswordFits && string.IsNullOrEmpty(Password))
                 return "Enter the password. A stored password is for one account and one SQL Server only.";
             return AccountKind == SiteDatabaseAccountKind.SqlLogin
@@ -56,6 +69,7 @@ public sealed partial class DiscoverySettingsEditor : ObservableObject
     partial void OnUserNameChanged(string value) => NotifyAccount();
     partial void OnPasswordChanged(string value) => NotifyAccount();
     partial void OnSqlServerChanged(string value) => NotifyAccount();
+    partial void OnProviderMachineChanged(string value) => NotifyAccount();
 
     private void NotifyAccount()
     {
@@ -88,12 +102,27 @@ public sealed partial class DiscoverySettingsEditor : ObservableObject
         SqlDatabase = settings.DiscoverySqlDatabase ?? "";
         EncryptConnection = settings.SiteHygieneLive?.EncryptSql ?? false;
         TrustServerCertificate = settings.SiteHygieneLive?.TrustSqlCertificate ?? false;
-        Account = SiteDatabaseAccounts.Parse(settings.SiteDatabaseSignIn?.Account).ToString();
+        var kind = SiteDatabaseAccounts.Parse(settings.SiteDatabaseSignIn?.Account);
+        _unknownAccount = kind is null ? settings.SiteDatabaseSignIn : null;
+        ProviderMachine = settings.ProviderMachine ?? "";
+        Account = kind?.ToString() ?? settings.SiteDatabaseSignIn!.Account!.Trim();
         UserName = settings.SiteDatabaseSignIn?.UserName ?? "";
         Password = "";
         NoteStoredPassword(settings);
         DismissedCount = (settings.DiscoveryDismissed ?? []).Count(id => !string.IsNullOrWhiteSpace(id));
         ClearPending = false;
+    }
+
+    /// <summary>After a save that wrote <paramref name="settings"/>: a typed password leaves the box only when it was stored.</summary>
+    public void AfterSave(AppSettings settings)
+    {
+        if (!KeepsUnknownAccount)
+        {
+            _unknownAccount = null;
+            UserName = settings.SiteDatabaseSignIn?.UserName ?? "";
+        }
+        NoteStoredPassword(settings);
+        if (!UsesOtherAccount || SiteDatabaseCredentialStore.HasPassword(settings)) Password = "";
     }
 
     /// <summary>Reads which account and server the stored password of <paramref name="settings"/> fits: after a load and after a save that wrote the file.</summary>
@@ -111,6 +140,11 @@ public sealed partial class DiscoverySettingsEditor : ObservableObject
     /// <summary>Puts the account of the page and a typed password into <paramref name="settings"/>, which holds the site and the server already.</summary>
     private void ApplyAccount(AppSettings settings)
     {
+        if (KeepsUnknownAccount)
+        {
+            settings.SiteDatabaseSignIn = _unknownAccount;
+            return;
+        }
         settings.SiteDatabaseSignIn = SignInSettings();
         if (!UsesOtherAccount) SiteDatabaseCredentialStore.Remove(settings);
         else if (!string.IsNullOrEmpty(Password)) SiteDatabaseCredentialStore.Store(settings, Password);
@@ -119,7 +153,7 @@ public sealed partial class DiscoverySettingsEditor : ObservableObject
     /// <summary>The settings as the page shows them now, for Test connection: nothing is stored.</summary>
     public AppSettings Snapshot(AppSettings basis)
     {
-        var copy = new AppSettings { SiteCode = basis.SiteCode, ProviderMachine = basis.ProviderMachine, Systems = basis.Systems,
+        var copy = new AppSettings { SiteCode = basis.SiteCode, ProviderMachine = basis.ProviderMachine, Systems = basis.Systems, ReadProblem = basis.ReadProblem,
             SiteHygieneLive = new SiteHygieneLiveSettings { EncryptSql = EncryptConnection, TrustSqlCertificate = TrustServerCertificate } };
         copy.DiscoverySource = DiscoverySources.Normalize(Source);
         copy.DiscoverySqlServer = (SqlServer ?? "").Trim();

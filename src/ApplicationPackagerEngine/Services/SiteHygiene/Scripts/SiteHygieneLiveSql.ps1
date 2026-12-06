@@ -85,11 +85,14 @@ function Write-LiveError {
     $numbers = New-Object System.Collections.Generic.List[int]
     $sspi = $false
     $anonymous = $false
+    # Only the flag leaves the process, so the message of a refused certificate can name the certificate.
+    $certificate = $false
     $current = $Exception
     while ($null -ne $current) {
         $text = [string]$current.Message
         if ($text -match 'SSPI') { $sspi = $true }
         if ($text -match 'ANONYMOUS LOGON') { $anonymous = $true }
+        if ($text -match 'certificate|SSL Provider|TLS|SSL Security|trust relationship') { $certificate = $true }
         if ($current -is [System.Data.SqlClient.SqlException]) {
             foreach ($e in $current.Errors) { $numbers.Add([int]$e.Number) }
             if ($numbers.Count -eq 0) { $numbers.Add([int]$current.Number) }
@@ -97,11 +100,11 @@ function Write-LiveError {
         $current = $current.InnerException
     }
     $flag = { param($b) if ($b) { 'true' } else { 'false' } }
-    [Console]::Out.WriteLine('{"t":"error","stage":"sql","numbers":[' + ($numbers -join ',') + '],"sspi":' + (& $flag $sspi) + ',"anonymous":' + (& $flag $anonymous) + '}')
+    [Console]::Out.WriteLine('{"t":"error","stage":"sql","numbers":[' + ($numbers -join ',') + '],"sspi":' + (& $flag $sspi) + ',"anonymous":' + (& $flag $anonymous) + ',"certificate":' + (& $flag $certificate) + '}')
 }
 
 function Invoke-LiveSql {
-    param([string]$Server, [string]$Database, [int]$ConnectTimeout, [int]$CommandTimeout, [int]$Cap, [int]$Days, [bool]$Trust, [bool]$TestOnly)
+    param([string]$Server, [string]$Database, [int]$ConnectTimeout, [int]$CommandTimeout, [int]$Cap, [int]$Days, [bool]$Encrypt, [bool]$Trust, [bool]$TestOnly)
     $connection = $null
     $command = $null
     $reader = $null
@@ -119,6 +122,7 @@ function Invoke-LiveSql {
         $builder['ApplicationIntent'] = 'ReadOnly'
         $builder['Application Name'] = 'Application Packager Site Hygiene'
         $builder['Connect Timeout'] = [Math]::Max(1, $ConnectTimeout)
+        if ($Encrypt) { $builder['Encrypt'] = $true }
         if ($Trust) { $builder['TrustServerCertificate'] = $true }
         $connection = New-Object System.Data.SqlClient.SqlConnection $builder.ConnectionString
         if ($signIn) { Set-SiteSignInCredential $connection }
@@ -155,5 +159,5 @@ function Invoke-LiveSql {
 }
 
 if (Get-Variable -Name LiveRun -Scope Script -ValueOnly -ErrorAction SilentlyContinue) {
-    Invoke-LiveSql -Server $LiveServer -Database $LiveDatabase -ConnectTimeout $LiveConnectTimeout -CommandTimeout $LiveCommandTimeout -Cap $LiveCap -Days $LiveDays -Trust $LiveTrust -TestOnly $LiveTestOnly
+    Invoke-LiveSql -Server $LiveServer -Database $LiveDatabase -ConnectTimeout $LiveConnectTimeout -CommandTimeout $LiveCommandTimeout -Cap $LiveCap -Days $LiveDays -Encrypt $LiveEncrypt -Trust $LiveTrust -TestOnly $LiveTestOnly
 }

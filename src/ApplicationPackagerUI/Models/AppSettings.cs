@@ -137,6 +137,13 @@ public sealed class AppSettings
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public SiteDatabaseSignInSettings? SiteDatabaseSignIn { get; set; }
 
+    /// <summary>
+    /// Why the load that made this object could not read a settings file, or null. The values are then defaults or copies, and no site
+    /// database connection starts with them. Never written.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? ReadProblem { get; set; }
+
     /// <summary>The passwords of the site database accounts, DPAPI-protected for the current Windows user, by site folder. Global file only.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public Dictionary<string, string>? SiteDatabasePasswordsProtected { get; set; }
