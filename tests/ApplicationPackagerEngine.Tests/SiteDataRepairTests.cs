@@ -842,4 +842,136 @@ public sealed class SiteDataRepairTests : IDisposable
         var settings = File.ReadAllText(FindRepoFile("src/ApplicationPackagerUI/Services/SettingsService.cs"));
         Assert.Contains("SiteStartup.Initialize(lockWait:", settings);
     }
+
+    // ---- findings of the second review ----
+
+    private static void Sql(string database, params string[] commands)
+    {
+        using var connection = new SQLiteConnection($"Data Source={database};Version=3;Pooling=False;");
+        connection.Open();
+        foreach (var text in commands)
+        {
+            using var command = connection.CreateCommand();
+            command.CommandText = text;
+            command.ExecuteNonQuery();
+        }
+    }
+
+    [Fact]
+    public void AMissingEmptyTableDoesNotHideRowsOfALaterTable()
+    {
+        Directory.CreateDirectory(_temp);
+        var part = Path.Combine(_temp, "part.db");
+        var whole = Path.Combine(_temp, "whole.db");
+        Sql(part, "CREATE TABLE aa_empty (x INTEGER)", "CREATE TABLE bb_rows (x INTEGER)", "INSERT INTO bb_rows VALUES (1)");
+        Sql(whole, "CREATE TABLE bb_rows (x INTEGER)");
+
+        Assert.False(SiteHistoryContent.Includes(whole, part));
+
+        Sql(whole, "INSERT INTO bb_rows VALUES (1)");
+        Assert.True(SiteHistoryContent.Includes(whole, part));
+    }
+
+    [Fact]
+    public void ACodeWithSeveralFoldersAndNoProviderInTheFilesIsNotGuessed()
+    {
+        SeedProfile(history: false);
+        SiteCatalog.Create("AB1", "other1.ab1.example.com", dataRoot: Data);
+        SiteCatalog.Create("AB1", "other2.ab1.example.com", dataRoot: Data);
+        var global = Json(Path.Combine(Root, "settings.json"));
+        global.Remove("ProviderMachine");
+        Write(Path.Combine(Root, "settings.json"), global.ToJsonString());
+        var sites = Snapshot(Path.Combine(Data, "sites"));
+        using var scope = SiteContext.Scope(null, Data);
+
+        var result = Start();
+
+        Assert.Null(result.Migration);
+        Assert.Contains("more than one provider", result.Notice);
+        Assert.Equal(sites, Snapshot(Path.Combine(Data, "sites")));
+    }
+
+    [Fact]
+    public void AnObjectWithEveryFlagOffKeepsTheFlagAndTheDifferenceIsReported()
+    {
+        SeedProfile();
+        Write(Path.Combine(Site(), "settings.json"), """
+        { "SiteCode": "AB1", "ContentDistribution": { "AutoDistribute": false, "DpGroupName": "", "TestCollectionName": "" } }
+        """);
+        PowerShellMarker("AB1", completed: true);
+        using var scope = SiteContext.Scope(null, Data);
+
+        var result = Start();
+
+        var distribution = Json(Path.Combine(Site(), "settings.json"))["ContentDistribution"]!;
+        Assert.False((bool)distribution["AutoDistribute"]!);
+        Assert.Equal("AB1 DPs", (string?)distribution["DpGroupName"]);
+        Assert.Contains("Both copies are kept", result.Notice);
+        Assert.Contains("ContentDistribution.AutoDistribute", File.ReadAllText(Path.Combine(Site(), SiteStartup.KeptListFileName)));
+    }
+
+    [Fact]
+    public void AFileThatStaysInUseEndsTheRepeatedCopyWithOneNoticeThatNamesIt()
+    {
+        SeedProfile();
+        using var scope = SiteContext.Scope(null, Data);
+        Write(EarlierHistory + "-journal", "busy");
+
+        SiteStartupResult last = null!;
+        for (var start = 0; start < 5; start++) last = Start();
+
+        Assert.True(File.Exists(Path.Combine(Site(), SiteDataMigration.StampFileName)));
+        Assert.Contains("stopped copying", last.Notice);
+        Assert.Contains(EarlierHistory, last.Notice);
+        Assert.True(File.Exists(EarlierHistory));
+        SiteStartup.AcknowledgeNotice(Data);
+        var again = Start();
+        Assert.Null(again.Migration);
+        Assert.Null(again.Notice);
+    }
+
+    [Fact]
+    public void ADifferenceThatOnlyTheDryRunFindsIsToldBeforeTheStamp()
+    {
+        SeedProfile();
+        using var scope = SiteContext.Scope(null, Data);
+        Start();
+        SiteStartup.AcknowledgeNotice(Data);
+        File.Delete(Path.Combine(Site(), SiteDataMigration.StampFileName));
+        Write(Path.Combine(Site(), "deployments", "rings", "Server-Rings.json"), UserPlan.Replace("My-Rings", "Mine-Here"));
+        Write(Path.Combine(Root, "Deployments", "Rings", "Server-Rings.json"), UserPlan.Replace("My-Rings", "Server-Rings"));
+
+        var result = Start();
+
+        Assert.True(File.Exists(Path.Combine(Site(), SiteDataMigration.StampFileName)));
+        Assert.Contains("Both copies are kept", result.Notice);
+        Assert.Contains("Server-Rings.json", File.ReadAllText(Path.Combine(Site(), SiteStartup.KeptListFileName)));
+    }
+
+    [Fact]
+    public void AJournalThatCannotBeReadIsNeverReplacedFromAnEmptyOne()
+    {
+        SeedProfile();
+        using var scope = SiteContext.Scope(null, Data);
+        var marker = Path.Combine(Site(), "migration.json");
+        Write(marker, "{not json");
+
+        var atStart = SiteDataMigration.Run(Options());
+
+        Assert.Equal("Failed", atStart.Outcome);
+        Assert.Equal("{not json", File.ReadAllText(marker));
+        File.Delete(marker);
+        var damaged = false;
+
+        var duringRun = SiteDataMigration.Run(Options((stage, _) =>
+        {
+            if (damaged || stage != "temp-written") return;
+            damaged = true;
+            Write(marker, "{not json");
+        }));
+
+        Assert.Equal("Failed", duringRun.Outcome);
+        Assert.Equal("{not json", File.ReadAllText(marker));
+        Assert.False(File.Exists(Path.Combine(Site(), SiteDataMigration.StampFileName)));
+    }
 }

@@ -177,6 +177,10 @@ public static class SiteStartup
             Provider = target.Provider,
         });
 
+        // A file that stays unreadable or in use must not make every start copy again and show the same message.
+        if ((report.Outcome == "Failed" || report.Items.Any(i => i.Retry)) && CountAttempt(dataRoot, target.Folder) >= MaxAttempts)
+            return GiveUp(settingsRoot, legacyRoot, dataRoot, target, report);
+
         if (report.Outcome == "Failed")
         {
             var detail = report.Items.FirstOrDefault(i => i.Status == SiteMigrationStatus.Failed)?.Detail;
@@ -206,6 +210,56 @@ public static class SiteStartup
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
         }
         return new Migration(report, message);
+    }
+
+    private const int MaxAttempts = 5;
+    private const string AttemptsFileName = "apd-migration-attempts.json";
+
+    /// <summary>Counts one start that ended with a failure or a file in use for a site folder. Returns the count.</summary>
+    private static int CountAttempt(string dataRoot, string folder)
+    {
+        var path = Path.Combine(dataRoot, AttemptsFileName);
+        var node = SiteSettingsSplit.ReadObject(path) ?? new JsonObject();
+        var count = (node[folder] is JsonValue v && v.TryGetValue<int>(out var n) ? n : 0) + 1;
+        node[folder] = count;
+        try
+        {
+            var temp = path + ".tmp";
+            File.WriteAllText(temp, SiteDataMigration.ToStable(node), new UTF8Encoding(false));
+            File.Move(temp, path, overwrite: true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        return count;
+    }
+
+    /// <summary>
+    /// The failure lasted for several starts. The stamp ends the repeated copy and a notice names every earlier file that was not
+    /// copied, so the user can fix it. Nothing is deleted; the earlier files stay where they are.
+    /// </summary>
+    private static Migration GiveUp(string settingsRoot, string legacyRoot, string dataRoot, Target target, SiteMigrationReport report)
+    {
+        var plan = SiteDataMigration.Plan(new SiteMigrationOptions
+        {
+            Root = settingsRoot,
+            LegacyRoot = legacyRoot,
+            DataRoot = dataRoot,
+            TargetSite = target.SiteCode,
+            TargetFolder = target.Folder,
+            Provider = target.Provider,
+        });
+        var left = report.Items.Concat(plan.Items)
+            .Where(i => i.Status is SiteMigrationStatus.Failed or SiteMigrationStatus.Planned || i.Retry)
+            .Select(i => i.Source).Where(source => source.Length > 0 && !source.StartsWith('(')).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        var folder = SiteDataPaths.GetSiteFolder(target.Folder, dataRoot: dataRoot);
+        try
+        {
+            SiteDataMigration.WriteStamp(folder, target.SiteCode, DateTime.UtcNow);
+            SiteDataNotices.Add(dataRoot, "gave-up:" + target.Folder,
+                $"App Packager Desktop stopped copying earlier data into ConfigMgr site {target.SiteCode} after {MaxAttempts} starts. These earlier files were not copied: {string.Join("; ", left)}. Nothing was deleted. "
+                + $"Fix the file or close the program that uses it, then delete {Path.Combine(folder, SiteDataMigration.StampFileName)} and start the app again.");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        return new Migration(report);
     }
 
     /// <summary>Writes the list of what differs on both sides, and a message that names the list. A list that did not change is not reported again.</summary>
@@ -283,12 +337,14 @@ public static class SiteStartup
 
     /// <summary>
     /// The folder for a code and a provider, by <see cref="SiteCatalog.Match"/>. Ambiguous is true when the code has more than one folder
-    /// and none of them lists the provider: the files then do not show which environment the data belongs to. A code with one folder takes it.
+    /// and none of them lists the provider, or no provider is named: the files then do not show which environment the data belongs to. A code with one folder takes it.
     /// </summary>
     private static (SiteInfo? Folder, bool Ambiguous) Choose(string siteCode, string? provider, string dataRoot)
     {
         var match = SiteCatalog.Match(siteCode, provider, dataRoot);
-        var several = match.Kind == SiteMatchKind.NeedsAnswer && SiteCatalog.List(dataRoot).Count(s => s.SiteCode == siteCode) > 1;
+        // With no provider named, Match takes the first folder: with several folders that is a guess.
+        var several = (match.Kind == SiteMatchKind.NeedsAnswer || string.IsNullOrWhiteSpace(provider))
+            && SiteCatalog.List(dataRoot).Count(s => s.SiteCode == siteCode) > 1;
         return (match.Existing, several);
     }
 
@@ -315,7 +371,14 @@ public static class SiteStartup
         var apdRan = SiteDataMigration.HasOwnRecord(siteFolder);
         if (plan.Items.Any(i => i.Status == SiteMigrationStatus.Planned
             && !(apdRan && i.Id is "settings" or "app-state" && SiteDataMigration.HasOtherWritersRecord(siteFolder, i.Destination)))) return false;
-        try { SiteDataMigration.WriteStamp(siteFolder, siteCode, DateTime.UtcNow); }
+        // What differs on both sides is told once, as after a run.
+        var shown = new SiteMigrationReport(plan.DryRun, plan.SiteCode, plan.SiteFolder, plan.Outcome, plan.Reason,
+            plan.Items.Where(i => !(apdRan && i.Id is "settings" or "app-state" && SiteDataMigration.HasOtherWritersRecord(siteFolder, i.Destination))).ToList());
+        try
+        {
+            ReportKept(dataRoot, new Target(siteCode, folderName, null), shown);
+            SiteDataMigration.WriteStamp(siteFolder, siteCode, DateTime.UtcNow);
+        }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
         return true;
     }

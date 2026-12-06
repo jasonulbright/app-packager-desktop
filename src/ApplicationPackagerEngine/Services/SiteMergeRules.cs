@@ -37,13 +37,12 @@ internal static class SiteMergeRules
     }
 
     /// <summary>
-    /// True when a value of a site may give way to a value of the earlier data: it is absent or empty, it is a placeholder that the app
-    /// writes, or it is an object in which every field is empty, false or 0. A single false or 0 is a choice of the user.
+    /// True when a value of a site may give way to a value of the earlier data: it is absent or empty, or it is a placeholder that the app
+    /// writes. A false or 0 is a choice of the user, also inside an object; the fields of an object are decided one by one.
     /// </summary>
     public static bool IsReplaceable(string key, JsonNode? value)
     {
         if (Reduce(value, keepFalse: true) is null) return true;
-        if (value is JsonObject && Reduce(value, KeepsFalse(key)) is null) return true;
         return IsPlaceholder(key, Reduce(value, KeepsFalse(key)));
     }
 

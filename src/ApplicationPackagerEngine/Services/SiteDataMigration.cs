@@ -228,7 +228,14 @@ public static class SiteDataMigration
             return Refuse(dryRun, "NothingMigrated", $"The folder '{o.TargetFolder}' does not belong to site {siteCode}.");
         var siteFolder = SiteDataPaths.GetSiteFolder(o.TargetFolder ?? siteCode, dataRoot: o.DataRoot);
         var replaceDefaults = !File.Exists(Path.Combine(siteFolder, StampFileName));
-        var context = new Context(o, dryRun, ReadMarker(Path.Combine(siteFolder, MarkerFileName)), siteFolder, replaceDefaults);
+        Marker startMarker;
+        try { startMarker = ReadMarkerStrict(Path.Combine(siteFolder, MarkerFileName)); }
+        catch (IOException ex)
+        {
+            return new SiteMigrationReport(dryRun, siteCode, siteFolder, "Failed", "",
+                [new SiteMigrationItem("migration.json", "site", Path.Combine(siteFolder, MarkerFileName), "", "", SiteMigrationStatus.Failed, ex.Message)]);
+        }
+        var context = new Context(o, dryRun, startMarker, siteFolder, replaceDefaults);
         var items = context.Items;
 
         // The provider in settings.json belongs to the site of settings.json.
@@ -287,7 +294,7 @@ public static class SiteDataMigration
             if (!dryRun && !failed && entry is not null)
             {
                 done.Add(entry);
-                if (copied) WriteMarker(o, siteFolder, done, complete: false);
+                if (copied && !TryWriteMarker(o, siteFolder, done, false, items)) { failed = true; break; }
             }
             if (!dryRun && copied) o.Hook?.Invoke("item-done", c.Destination);
         }
@@ -308,12 +315,27 @@ public static class SiteDataMigration
 
         if (!dryRun && !failed)
         {
-            if (!open || done.Count > 0) WriteMarker(o, siteFolder, done, complete: !open);
+            if ((!open || done.Count > 0) && !TryWriteMarker(o, siteFolder, done, !open, items)) outcome = "Failed";
             // A file in use is tried again at the next start; every other result is final.
-            if (!items.Any(i => i.Retry)) WriteStamp(siteFolder, siteCode, o.UtcNow());
+            else if (!items.Any(i => i.Retry)) WriteStamp(siteFolder, siteCode, o.UtcNow());
         }
 
         return new SiteMigrationReport(dryRun, siteCode, siteFolder, outcome, "", items) { BackupFolder = context.BackupFolder };
+    }
+
+    /// <summary>Writes the marker. False, with a Failed row, when the marker exists and cannot be read: nothing was written.</summary>
+    private static bool TryWriteMarker(SiteMigrationOptions o, string siteFolder, List<MarkerEntry> done, bool complete, List<SiteMigrationItem> items)
+    {
+        try
+        {
+            WriteMarker(o, siteFolder, done, complete);
+            return true;
+        }
+        catch (IOException ex)
+        {
+            items.Add(new SiteMigrationItem("migration.json", "site", Path.Combine(siteFolder, MarkerFileName), "", "", SiteMigrationStatus.Failed, ex.Message));
+            return false;
+        }
     }
 
     /// <summary>Writes <see cref="StampFileName"/> into a site folder when it is not there.</summary>
@@ -671,7 +693,16 @@ public static class SiteDataMigration
             foreach (var (childName, child) in from)
             {
                 var childRule = rule + "." + childName;
-                var own = site.Select(p => p.Key).FirstOrDefault(k => string.Equals(k, childName, StringComparison.OrdinalIgnoreCase));
+                var own = site.ContainsKey(childName) ? childName
+                    : site.Select(p => p.Key).FirstOrDefault(k => string.Equals(k, childName, StringComparison.OrdinalIgnoreCase));
+                if (own is not null && own != childName)
+                {
+                    // The other app spelled the name in another case, which APD does not read: the value moves to the spelling of APD.
+                    var moved = site[own];
+                    site.Remove(own);
+                    site[childName] = moved;
+                    own = childName;
+                }
                 if (own is null)
                 {
                     if (SiteMergeRules.IsDefault(childRule, child)) continue;
@@ -702,7 +733,8 @@ public static class SiteDataMigration
         {
             if (SiteMergeRules.IsDefault(name, earlier)) return;
             var value = target[name];
-            if (SiteMergeRules.IsReplaceable(name, value)) Take(target, name, earlier, label);
+            // The app writes false and 0 for a flag that was never set, so in app-state they stand for absent.
+            if (SiteMergeRules.IsReplaceable(name, value) || SiteMergeRules.IsDefault(name, value)) Take(target, name, earlier, label);
             else if (nested && value is JsonObject inner && earlier is JsonObject source)
             {
                 foreach (var (key, child) in source) Field(inner, key, child, $"{label}.{key}", nested: false);
@@ -846,9 +878,30 @@ public static class SiteDataMigration
     private static string? TextOf(JsonObject node, string name) =>
         Property(node, name) is JsonValue v && v.TryGetValue<string>(out var s) ? s : null;
 
+    /// <summary>The marker for a decision. A file that cannot be read counts as empty here; a write never uses this.</summary>
     private static Marker ReadMarker(string path)
     {
-        var root = SiteSettingsSplit.ReadObject(path) ?? new JsonObject();
+        try { return ReadMarkerStrict(path); }
+        catch (IOException) { return ReadMarkerFrom(new JsonObject()); }
+    }
+
+    /// <summary>
+    /// The marker for a write. A missing file is an empty marker. A file that exists and cannot be read as a JSON object, after
+    /// retries, throws: a write from an empty marker would drop the records of the other writers.
+    /// </summary>
+    private static Marker ReadMarkerStrict(string path)
+    {
+        for (var attempt = 0; attempt < 3; attempt++)
+        {
+            if (!File.Exists(path)) return ReadMarkerFrom(new JsonObject());
+            if (SiteSettingsSplit.ReadObject(path) is { } root) return ReadMarkerFrom(root);
+            Thread.Sleep(100 * (attempt + 1));
+        }
+        throw new IOException($"The migration journal {path} exists and cannot be read. Nothing was written to it.");
+    }
+
+    private static Marker ReadMarkerFrom(JsonObject root)
+    {
         List<JsonObject> nodes = Property(root, "items") switch
         {
             JsonArray array => array.OfType<JsonObject>().ToList(),
@@ -892,7 +945,7 @@ public static class SiteDataMigration
     private static void WriteMarker(SiteMigrationOptions o, string siteFolder, List<MarkerEntry> done, bool complete)
     {
         // Another app can add a record while this run copies: read the file again right before the write, so that record stays.
-        var previous = ReadMarker(Path.Combine(siteFolder, MarkerFileName));
+        var previous = ReadMarkerStrict(Path.Combine(siteFolder, MarkerFileName));
         var merged = previous.Items
             .Where(p => !IsOwn(p) || !done.Any(d => SamePath(d.Destination, p.Destination)))
             .Select(p => (p.Destination, p.Id, Node: p.Node!))

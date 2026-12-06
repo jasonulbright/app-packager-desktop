@@ -13,6 +13,7 @@
 - Copy into a second site folder of the same code when it holds the earlier data, and copy nothing when the files do not show which folder it is.
 - Keep a setting that you changed when the repair adds the other settings.
 - Do not leave a half backup when the repair stops, and do not wait for another process on the window thread.
+- Stop the repeated copy when an earlier file stays in use, and name the files that were not copied.
 
 ## [2026.1205.71] - 2026-12-05
 

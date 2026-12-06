@@ -126,7 +126,12 @@ internal static class SiteHistoryContent
             foreach (var table in Tables(connection, "part"))
             {
                 if (table.Equals("inventory_migrations", StringComparison.OrdinalIgnoreCase)) continue;
-                if (!have.Contains(table, StringComparer.OrdinalIgnoreCase)) return RowCount(connection, "part", table) == 0;
+                if (!have.Contains(table, StringComparer.OrdinalIgnoreCase))
+                {
+                    // A table that the whole lacks is fine when the part holds no row in it; the other tables still need their comparison.
+                    if (RowCount(connection, "part", table) == 0) continue;
+                    return false;
+                }
                 var shared = Columns(connection, "main", table).Intersect(Columns(connection, "part", table), StringComparer.OrdinalIgnoreCase).ToList();
                 if (table == "inventory_events") shared.RemoveAll(c => c.Equals("id", StringComparison.OrdinalIgnoreCase));
                 if (shared.Count == 0) continue;
