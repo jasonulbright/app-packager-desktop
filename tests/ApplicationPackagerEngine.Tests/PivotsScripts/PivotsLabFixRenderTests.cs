@@ -214,7 +214,7 @@ public sealed class PivotsLabFixRenderTests
             Release(window, page, editor, Key.LeftCtrl);
             Assert.Equal(other, FocusedId());
             Assert.Contains("Ctrl+Tab", PivotsScriptsPage.EditorKeyHint, StringComparison.Ordinal);
-            Assert.Contains("Esc and then Tab", PivotsScriptsPage.EditorKeyHint, StringComparison.Ordinal);
+            Assert.Contains("Ctrl+Tab leaves the editor", PivotsScriptsPage.EditorKeyHint, StringComparison.Ordinal);
         });
     }
 
