@@ -13,7 +13,6 @@ Views/Pages/DeploymentHelperPage.xaml
 Views/Pages/DeploymentRingsView.xaml
 Views/Pages/DetectionTesterPage.xaml
 Views/Pages/DpContentManagerPage.xaml
-Views/Pages/InstallerAnalysisPage.xaml
 Views/Pages/MaintenanceWindowsPage.xaml
 Views/Pages/PackagesPage.xaml
 Views/Pages/PackagesPage.xaml.cs

@@ -90,10 +90,10 @@
                     </Grid.ColumnDefinitions>
                     <TextBlock Grid.Column="0" Text="{Binding HashLabel}" Style="{StaticResource Note}" Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                                VerticalAlignment="Center" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" MaxWidth="320" Margin="0,0,8,0" ToolTip="{Binding HashLabel}" />
-                    <TextBox Grid.Column="1" Text="{Binding HashResult, Mode=OneWay}" IsReadOnly="True" VerticalAlignment="Center" FontFamily="Consolas"
+                    <TextBox ToolTip="Shows the hash value that the label names. Use Copy to put the whole value on the clipboard." Grid.Column="1" Text="{Binding HashResult, Mode=OneWay}" IsReadOnly="True" VerticalAlignment="Center" FontFamily="Consolas"
                              AutomationProperties.Name="{Binding HashLabel}" AutomationProperties.AutomationId="txtHash" />
                     <ui:Button Grid.Column="2" Content="Copy" Icon="{ui:SymbolIcon Copy24}" Command="{Binding CopyHashCommand}" Margin="8,0,0,0"
-                               ToolTip="Copies the SHA-256 value." AutomationProperties.Name="Copy the SHA-256" AutomationProperties.AutomationId="btnCopyHash" />
+                               ToolTip="Copies the SHA-256 hash value of the installer file to the clipboard." AutomationProperties.Name="Copy the SHA-256" AutomationProperties.AutomationId="btnCopyHash" />
                 </Grid>
             </DataTemplate>
 
@@ -141,7 +141,7 @@
                            ToolTip="Chooses an installer and analyzes it." AutomationProperties.AutomationId="btnOpenInstaller" />
                 <ui:Button Content="Re-analyze" Icon="{ui:SymbolIcon ArrowSync24}" Command="{Binding ReanalyzeCommand}" Margin="0,0,8,0"
                            ToolTip="Analyzes the opened installer again from the top level." AutomationProperties.AutomationId="btnReanalyze" />
-                <ui:Button Content="Cancel" Icon="{ui:SymbolIcon Dismiss24}" Command="{Binding CancelCommand}"
+                <ui:Button ToolTip="Stops the installer analysis that is running now." Content="Cancel" Icon="{ui:SymbolIcon Dismiss24}" Command="{Binding CancelCommand}"
                            Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" AutomationProperties.AutomationId="btnCancelAnalysis" />
             </WrapPanel>
         </Grid>
@@ -202,7 +202,7 @@
         </DockPanel>
 
         <TabControl Grid.Row="4" SelectedIndex="{Binding SelectedTabIndex}" AutomationProperties.AutomationId="tabInstallerAnalysis">
-            <TabItem Header="Overview" AutomationProperties.AutomationId="tabOverview">
+            <TabItem ToolTip="Shows the deployment fields and the install modes that the analysis found in the installer." Header="Overview" AutomationProperties.AutomationId="tabOverview">
                 <ScrollViewer x:Name="scrollOverview" Margin="0,12,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                               AutomationProperties.AutomationId="scrollOverview">
                     <StackPanel>
@@ -252,7 +252,13 @@
                                     <DataGridTextColumn Header="Install command" Binding="{Binding InstallCommand}" Width="1.5*" MinWidth="130" ElementStyle="{StaticResource TrimmedCell}" />
                                     <DataGridTextColumn Header="Install folder" Binding="{Binding InstallFolder}" Width="*" MinWidth="110" ElementStyle="{StaticResource TrimmedCell}" />
                                     <DataGridTextColumn Header="Uninstall command" Binding="{Binding UninstallCommand}" Width="1.5*" MinWidth="150" ElementStyle="{StaticResource TrimmedCell}" />
-                                    <DataGridTextColumn Header="ARP key" Binding="{Binding ArpKey}" Width="1.5*" MinWidth="90" ElementStyle="{StaticResource TrimmedCell}" />
+                                    <DataGridTextColumn Header="ARP key" Binding="{Binding ArpKey}" Width="1.5*" MinWidth="90" ElementStyle="{StaticResource TrimmedCell}">
+                                        <DataGridTextColumn.HeaderStyle>
+                                            <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource Mk.GridHeader}">
+                                                <Setter Property="ToolTip" Value="Name of the Add or Remove Programs (ARP) registry key that the installer creates under Uninstall." />
+                                            </Style>
+                                        </DataGridTextColumn.HeaderStyle>
+                                    </DataGridTextColumn>
                                     <DataGridTextColumn Header="Hive" Binding="{Binding Hive}" Width="70" MinWidth="70" ElementStyle="{StaticResource TrimmedCell}" />
                                     <DataGridTextColumn Header="View" Binding="{Binding View}" Width="70" MinWidth="70" ElementStyle="{StaticResource TrimmedCell}" />
                                     <DataGridTextColumn Header="Context" Binding="{Binding Context}" Width="90" MinWidth="90" ElementStyle="{StaticResource TrimmedCell}" />
@@ -286,7 +292,7 @@
                 </ScrollViewer>
             </TabItem>
 
-            <TabItem Header="MSI Properties" AutomationProperties.AutomationId="tabMsiProperties">
+            <TabItem ToolTip="Shows the property table of the MSI file, such as ProductCode and UpgradeCode." Header="MSI Properties" AutomationProperties.AutomationId="tabMsiProperties">
                 <ScrollViewer x:Name="scrollMsiTab" Margin="0,12,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                               AutomationProperties.AutomationId="scrollMsiTab">
                     <Grid Height="{Binding ViewportHeight, ElementName=scrollMsiTab}" MinHeight="340">
@@ -310,7 +316,7 @@
                 </ScrollViewer>
             </TabItem>
 
-            <TabItem Header="Payload" AutomationProperties.AutomationId="tabPayload">
+            <TabItem ToolTip="Lists the files that the installer carries. You can analyze, extract or hash a file." Header="Payload" AutomationProperties.AutomationId="tabPayload">
                 <ScrollViewer x:Name="scrollPayloadTab" Margin="0,12,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                               AutomationProperties.AutomationId="scrollPayloadTab">
                     <Grid Height="{Binding ViewportHeight, ElementName=scrollPayloadTab}" MinHeight="480">
@@ -346,13 +352,13 @@
                                   AutomationProperties.AutomationId="dgPayload" AutomationProperties.Name="Payload entries">
                             <DataGrid.ContextMenu>
                                 <ContextMenu>
-                                    <MenuItem Header="Analyze selected" Command="{Binding AnalyzeSelectedCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
-                                    <MenuItem Header="Extract to temp" Command="{Binding ExtractToTempCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                    <MenuItem ToolTip="Analyzes the selected entry as an installer of its own and shows the result." Header="Analyze selected" Command="{Binding AnalyzeSelectedCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                    <MenuItem ToolTip="Extracts the selected entry to a temporary folder so you can open it." Header="Extract to temp" Command="{Binding ExtractToTempCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
                                     <Separator />
-                                    <MenuItem Header="Copy name" Command="{Binding CopyNameCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
-                                    <MenuItem Header="Copy full path" Command="{Binding CopyPathCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                    <MenuItem ToolTip="Copies the name of the selected entry to the clipboard." Header="Copy name" Command="{Binding CopyNameCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                    <MenuItem ToolTip="Copies the full path of the selected entry to the clipboard." Header="Copy full path" Command="{Binding CopyPathCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
                                     <Separator />
-                                    <MenuItem Header="SHA-256" Command="{Binding HashCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                    <MenuItem ToolTip="Calculates the SHA-256 hash of the selected entry and shows it above." Header="SHA-256" Command="{Binding HashCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
                                 </ContextMenu>
                             </DataGrid.ContextMenu>
                             <DataGrid.Columns>
@@ -367,7 +373,7 @@
                 </ScrollViewer>
             </TabItem>
 
-            <TabItem Header="Inner Installers" AutomationProperties.AutomationId="tabInnerInstallers">
+            <TabItem ToolTip="Lists the installers that are inside this installer. You can analyze or extract each one." Header="Inner Installers" AutomationProperties.AutomationId="tabInnerInstallers">
                 <ScrollViewer x:Name="scrollInnerTab" Margin="0,12,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                               AutomationProperties.AutomationId="scrollInnerTab">
                     <Grid Height="{Binding ViewportHeight, ElementName=scrollInnerTab}" MinHeight="440">
@@ -399,13 +405,13 @@
                                   AutomationProperties.AutomationId="dgInner" AutomationProperties.Name="Inner installers">
                             <DataGrid.ContextMenu>
                                 <ContextMenu>
-                                    <MenuItem Header="Analyze selected" Command="{Binding AnalyzeSelectedCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
-                                    <MenuItem Header="Extract to temp" Command="{Binding ExtractToTempCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                    <MenuItem ToolTip="Analyzes the selected entry as an installer of its own and shows the result." Header="Analyze selected" Command="{Binding AnalyzeSelectedCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                    <MenuItem ToolTip="Extracts the selected entry to a temporary folder so you can open it." Header="Extract to temp" Command="{Binding ExtractToTempCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
                                     <Separator />
-                                    <MenuItem Header="Copy name" Command="{Binding CopyNameCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
-                                    <MenuItem Header="Copy full path" Command="{Binding CopyPathCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                    <MenuItem ToolTip="Copies the name of the selected entry to the clipboard." Header="Copy name" Command="{Binding CopyNameCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                    <MenuItem ToolTip="Copies the full path of the selected entry to the clipboard." Header="Copy full path" Command="{Binding CopyPathCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
                                     <Separator />
-                                    <MenuItem Header="SHA-256" Command="{Binding HashCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                    <MenuItem ToolTip="Calculates the SHA-256 hash of the selected entry and shows it above." Header="SHA-256" Command="{Binding HashCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
                                 </ContextMenu>
                             </DataGrid.ContextMenu>
                             <DataGrid.Columns>
@@ -419,7 +425,7 @@
                 </ScrollViewer>
             </TabItem>
 
-            <TabItem Header="File Browser" AutomationProperties.AutomationId="tabFileBrowser">
+            <TabItem ToolTip="Browse the files and folders that the installer carries. You can analyze, extract or hash a file." Header="File Browser" AutomationProperties.AutomationId="tabFileBrowser">
                 <ScrollViewer x:Name="scrollFilesTab" Margin="0,12,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                               AutomationProperties.AutomationId="scrollFilesTab">
                     <Grid Height="{Binding ViewportHeight, ElementName=scrollFilesTab}" MinHeight="440">
@@ -456,13 +462,13 @@
                                   AutomationProperties.AutomationId="dgFiles" AutomationProperties.Name="Files">
                             <DataGrid.ContextMenu>
                                 <ContextMenu>
-                                    <MenuItem Header="Analyze selected" Command="{Binding AnalyzeSelectedCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
-                                    <MenuItem Header="Extract to temp" Command="{Binding ExtractToTempCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                    <MenuItem ToolTip="Analyzes the selected entry as an installer of its own and shows the result." Header="Analyze selected" Command="{Binding AnalyzeSelectedCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                    <MenuItem ToolTip="Extracts the selected entry to a temporary folder so you can open it." Header="Extract to temp" Command="{Binding ExtractToTempCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
                                     <Separator />
-                                    <MenuItem Header="Copy name" Command="{Binding CopyNameCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
-                                    <MenuItem Header="Copy full path" Command="{Binding CopyPathCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                    <MenuItem ToolTip="Copies the name of the selected entry to the clipboard." Header="Copy name" Command="{Binding CopyNameCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                    <MenuItem ToolTip="Copies the full path of the selected entry to the clipboard." Header="Copy full path" Command="{Binding CopyPathCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
                                     <Separator />
-                                    <MenuItem Header="SHA-256" Command="{Binding HashCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                    <MenuItem ToolTip="Calculates the SHA-256 hash of the selected entry and shows it above." Header="SHA-256" Command="{Binding HashCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
                                 </ContextMenu>
                             </DataGrid.ContextMenu>
                             <DataGrid.Columns>
@@ -477,7 +483,7 @@
                 </ScrollViewer>
             </TabItem>
 
-            <TabItem Header="Registry Settings" AutomationProperties.AutomationId="tabRegistry">
+            <TabItem ToolTip="Shows the registry keys and values that the installer writes, with their origin and condition." Header="Registry Settings" AutomationProperties.AutomationId="tabRegistry">
                 <ScrollViewer x:Name="scrollRegistryTab" Margin="0,12,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                               AutomationProperties.AutomationId="scrollRegistryTab">
                     <Grid Height="{Binding ViewportHeight, ElementName=scrollRegistryTab}" MinHeight="480">
@@ -516,8 +522,8 @@
                                   AutomationProperties.AutomationId="dgRegistry" AutomationProperties.Name="Registry writes">
                             <DataGrid.ContextMenu>
                                 <ContextMenu>
-                                    <MenuItem Header="Copy key" Command="{Binding CopyRegistryKeyCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
-                                    <MenuItem Header="Copy value" Command="{Binding CopyRegistryValueCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                    <MenuItem ToolTip="Copies the registry key of the selected row to the clipboard." Header="Copy key" Command="{Binding CopyRegistryKeyCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                    <MenuItem ToolTip="Copies the registry value of the selected row to the clipboard." Header="Copy value" Command="{Binding CopyRegistryValueCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
                                 </ContextMenu>
                             </DataGrid.ContextMenu>
                             <DataGrid.Columns>
@@ -537,7 +543,7 @@
                 </ScrollViewer>
             </TabItem>
 
-            <TabItem Header="Strings" AutomationProperties.AutomationId="tabStrings">
+            <TabItem ToolTip="Lists the text strings that the analysis read from the installer file." Header="Strings" AutomationProperties.AutomationId="tabStrings">
                 <ScrollViewer x:Name="scrollStringsTab" Margin="0,12,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                               AutomationProperties.AutomationId="scrollStringsTab">
                     <Grid Height="{Binding ViewportHeight, ElementName=scrollStringsTab}" MinHeight="420">
@@ -561,7 +567,7 @@
                                   AutomationProperties.AutomationId="dgStrings" AutomationProperties.Name="Strings">
                             <DataGrid.ContextMenu>
                                 <ContextMenu>
-                                    <MenuItem Header="Copy string" Command="{Binding CopyStringCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                    <MenuItem ToolTip="Copies the selected string to the clipboard." Header="Copy string" Command="{Binding CopyStringCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
                                 </ContextMenu>
                             </DataGrid.ContextMenu>
                             <DataGrid.Columns>
