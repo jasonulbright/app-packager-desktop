@@ -58,6 +58,11 @@
                   AutomationProperties.Name="Collections">
             <DataGrid.Columns>
                 <DataGridTemplateColumn Header="" Width="64" MinWidth="64" CanUserSort="False">
+                    <DataGridTemplateColumn.HeaderStyle>
+                        <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
+                            <Setter Property="ToolTip" Value="Select the box in a row to include that Device Collection." />
+                        </Style>
+                    </DataGridTemplateColumn.HeaderStyle>
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
                             <CheckBox IsChecked="{Binding IsChecked, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Center" MinWidth="0" Padding="0"
@@ -67,7 +72,13 @@
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
                 <DataGridTextColumn Header="Collection" Binding="{Binding Name, Mode=OneWay}" Width="2*" MinWidth="180" IsReadOnly="True" ElementStyle="{StaticResource TrimmedCell}" />
-                <DataGridTextColumn Header="ID" Binding="{Binding CollectionId, Mode=OneWay}" Width="100" MinWidth="90" IsReadOnly="True" ElementStyle="{StaticResource TrimmedCell}" />
+                <DataGridTextColumn Header="ID" Binding="{Binding CollectionId, Mode=OneWay}" Width="100" MinWidth="90" IsReadOnly="True" ElementStyle="{StaticResource TrimmedCell}">
+                    <DataGridTextColumn.HeaderStyle>
+                        <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
+                            <Setter Property="ToolTip" Value="Collection ID of the Device Collection. It starts with the site code." />
+                        </Style>
+                    </DataGridTextColumn.HeaderStyle>
+                </DataGridTextColumn>
                 <DataGridTextColumn Header="Folder" Binding="{Binding FolderPath, Mode=OneWay}" Width="*" MinWidth="120" IsReadOnly="True" ElementStyle="{StaticResource TrimmedCell}" />
             </DataGrid.Columns>
         </DataGrid>
@@ -78,7 +89,7 @@
                     <ui:Button Content="{Binding ActionText}" Appearance="Primary" MinWidth="110" Margin="0,0,8,0" Command="{Binding AcceptCommand}"
                                ToolTip="Continue with the collections you checked. Check at least one collection first."
                                AutomationProperties.AutomationId="btnPickerAccept" />
-                    <ui:Button Content="Cancel" MinWidth="100" IsCancel="True" Command="{Binding CancelCommand}" AutomationProperties.AutomationId="btnPickerCancel" />
+                    <ui:Button ToolTip="Closes the picker without choosing a collection." Content="Cancel" MinWidth="100" IsCancel="True" Command="{Binding CancelCommand}" AutomationProperties.AutomationId="btnPickerCancel" />
                 </WrapPanel>
                 <TextBlock Text="{Binding ValidationMessage}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0"
                            Foreground="{DynamicResource SystemFillColorCautionBrush}" AutomationProperties.AutomationId="txtPickerMessage" AutomationProperties.LiveSetting="Assertive" />
