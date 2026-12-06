@@ -58,7 +58,7 @@
                                 <ColumnDefinition Width="*" MinWidth="200" MaxWidth="360" />
                             </Grid.ColumnDefinitions>
                             <TextBox x:Name="txtQuery" Grid.Column="0" Style="{StaticResource Editor}" Text="{Binding QueryText, UpdateSourceTrigger=PropertyChanged}" Height="170"
-                                     KeyboardNavigation.TabIndex="0" ToolTip="Ctrl+Space shows the starter list. Tab moves on until you edit, then it types a tab. Leave with Ctrl+Tab, or Esc and then Tab." AutomationProperties.HelpText="{x:Static pages:PivotsScriptsPage.EditorKeyHint}"
+                                     KeyboardNavigation.TabIndex="0" ToolTip="{x:Static pages:PivotsScriptsPage.EditorKeyHint}" AutomationProperties.HelpText="{x:Static pages:PivotsScriptsPage.EditorKeyHint}"
                                      AutomationProperties.Name="CMPivot query" AutomationProperties.AutomationId="txtQuery" />
                             <DockPanel Grid.Column="1" Margin="8,0,0,0" KeyboardNavigation.TabIndex="1" KeyboardNavigation.TabNavigation="Local">
                                 <ui:Button DockPanel.Dock="Bottom" Content="Use query" Icon="{ui:SymbolIcon ArrowLeft24}" Command="{Binding UseQueryItemCommand}" Margin="0,4,0,0"
@@ -197,7 +197,7 @@
                                             ToolTip="Enter the name the site shows for the new script. The name can hold up to 200 characters."
                                             KeyboardNavigation.TabIndex="0" AutomationProperties.Name="Script name" AutomationProperties.AutomationId="txtDraftName" />
                                 <TextBox x:Name="txtDraft" Grid.Row="2" Grid.Column="0" Style="{StaticResource Editor}" Text="{Binding DraftText, UpdateSourceTrigger=PropertyChanged}" Height="170"
-                                         KeyboardNavigation.TabIndex="1" ToolTip="Ctrl+Space shows the starter list. Tab moves on until you edit, then it types a tab. Leave with Ctrl+Tab, or Esc and then Tab." AutomationProperties.HelpText="{x:Static pages:PivotsScriptsPage.EditorKeyHint}"
+                                         KeyboardNavigation.TabIndex="1" ToolTip="{x:Static pages:PivotsScriptsPage.EditorKeyHint}" AutomationProperties.HelpText="{x:Static pages:PivotsScriptsPage.EditorKeyHint}"
                                          AutomationProperties.Name="Script text" AutomationProperties.AutomationId="txtDraft" />
                                 <DockPanel Grid.Row="1" Grid.RowSpan="2" Grid.Column="1" Margin="8,0,0,0" KeyboardNavigation.TabIndex="2" KeyboardNavigation.TabNavigation="Local">
                                     <ui:Button DockPanel.Dock="Bottom" Content="Use script" Icon="{ui:SymbolIcon ArrowLeft24}" Command="{Binding UseScriptItemCommand}" Margin="0,4,0,0"
