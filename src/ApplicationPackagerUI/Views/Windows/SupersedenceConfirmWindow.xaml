@@ -30,7 +30,7 @@
                        AutomationProperties.AutomationId="txtSupersedeNew" />
             <TextBlock x:Name="txtEffect" TextWrapping="Wrap" Margin="0,0,0,12" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                        AutomationProperties.AutomationId="txtSupersedeEffect" />
-            <CheckBox x:Name="chkRemember" Content="Remember this answer for the other applications of this run"
+            <CheckBox ToolTip="Applies your choice to the other applications of this run without asking again." x:Name="chkRemember" Content="Remember this answer for the other applications of this run"
                       AutomationProperties.AutomationId="chkSupersedeRemember" />
         </StackPanel>
 
