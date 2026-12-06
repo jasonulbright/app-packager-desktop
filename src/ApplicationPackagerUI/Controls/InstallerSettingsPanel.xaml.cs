@@ -152,9 +152,13 @@ public partial class InstallerSettingsPanel : UserControl
         return toggle;
     }
 
+    /// <summary>The tip of a created control: the text of the parameter, or a default that names the setting.</summary>
+    private static string TipFor(InstallerParameter param) =>
+        string.IsNullOrWhiteSpace(param.Tooltip) ? $"Sets the value of {param.Label} on the installer command line." : param.Tooltip;
+
     private ComboBox CreateDropdown(InstallerParameter param, string current)
     {
-        var combo = new ComboBox { Width = 200 };
+        var combo = new ComboBox { Width = 200, ToolTip = TipFor(param) };
         if (param.Options is not null)
         {
             foreach (var opt in param.Options)
@@ -174,7 +178,8 @@ public partial class InstallerSettingsPanel : UserControl
         var textBox = new Wpf.Ui.Controls.TextBox
         {
             Text = current,
-            Width = 240
+            Width = 240,
+            ToolTip = TipFor(param)
         };
         textBox.TextChanged += (_, _) => _values[param.Key] = textBox.Text;
         return textBox;
@@ -192,6 +197,7 @@ public partial class InstallerSettingsPanel : UserControl
         var all = new CheckBox
         {
             Content = new System.Windows.Controls.TextBlock { Text = "All languages" },
+            ToolTip = "Selects every language of the installer. The single languages are then not used.",
             IsChecked = stored.Contains("All"),
             Margin = new Thickness(0, 0, 0, 4)
         };
@@ -203,6 +209,7 @@ public partial class InstallerSettingsPanel : UserControl
             var box = new CheckBox
             {
                 Content = new System.Windows.Controls.TextBlock { Text = code },
+                ToolTip = $"Includes the language {code} in the installer settings.",
                 IsChecked = stored.Contains(code),
                 Width = 84,
                 Margin = new Thickness(0, 2, 0, 2)
