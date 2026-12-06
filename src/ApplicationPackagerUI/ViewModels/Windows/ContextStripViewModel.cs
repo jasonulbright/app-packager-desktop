@@ -5,7 +5,7 @@ using ApplicationPackagerUI.Services;
 namespace ApplicationPackagerUI.ViewModels.Windows;
 
 /// <summary>One system of the strip as the view draws it: the text, the glyph, the state key for the color and the reason as a tooltip.</summary>
-public sealed record StripSystemItem(string Text, string Glyph, string StateKey, string ToolTip)
+public sealed record StripSystemItem(string Text, string Glyph, string StateKey, string ToolTip, bool CanTest = false, System.Windows.Input.ICommand? TestCommand = null, string AutomationName = "")
 {
     // A screen reader reads the text of the item as the name of the list entry.
     public override string ToString() => Text;
@@ -25,7 +25,7 @@ public partial class ContextStripViewModel : ObservableObject
 
     public ContextStripViewModel() { }
 
-    public ContextStripViewModel(SiteStateService state)
+    public ContextStripViewModel(SiteStateService state, ConfigMgrReconnector? reconnector = null)
     {
         Apply(state.Current);
         // The service raises Changed on any thread; the strip is redrawn on the UI thread.

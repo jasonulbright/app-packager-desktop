@@ -41,11 +41,13 @@ public sealed class SiteStateService
 
     public ConfigMgrConnectionState ConfigMgr => _connection;
 
+    public string ConfigMgrFailure => "";
+
     /// <summary>Raised after <see cref="Current"/> changed. It can run on any thread; a view marshals to its own.</summary>
     public event Action? Changed;
 
     /// <summary>The Packages page writes the result of its connection test here.</summary>
-    public void SetConfigMgrConnection(ConfigMgrConnectionState connection)
+    public void SetConfigMgrConnection(ConfigMgrConnectionState connection, string failure = "")
     {
         lock (_gate)
         {

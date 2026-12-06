@@ -62,7 +62,7 @@ public sealed record ContextStripState(string SiteCode, string Host, IReadOnlyLi
     public SystemStatus For(string system) =>
         Systems.First(s => string.Equals(s.Name, system, StringComparison.OrdinalIgnoreCase));
 
-    public static ContextStripState From(PublishReadiness readiness, ConfigMgrConnectionState connection, string? siteCode, string? host)
+    public static ContextStripState From(PublishReadiness readiness, ConfigMgrConnectionState connection, string? siteCode, string? host, string failure = "")
     {
         SystemStatus Of(string name, bool inUse)
         {

@@ -21,4 +21,7 @@ public static class SiteQueryFailure
         _ when reason.StartsWith("query timed out", StringComparison.Ordinal) => "The site did not answer: the " + reason + ".",
         _ => reason
     };
+
+    /// <summary>The reason as a tooltip or a log line may show it.</summary>
+    public static string Safe(string? reason) => reason ?? "";
 }
