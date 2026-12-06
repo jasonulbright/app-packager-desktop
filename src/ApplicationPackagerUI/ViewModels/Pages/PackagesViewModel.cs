@@ -320,21 +320,55 @@ public partial class PackagesViewModel : ObservableObject
         "Failed" => ConfigMgrConnectionState.Failed,
         "Testing..." => ConfigMgrConnectionState.Testing,
         _ => ConfigMgrConnectionState.Unknown
-    }, value == "Failed" ? _mecmFailure : "");
+    }, value == "Failed" ? _mecmFailure : "", value == "Failed" && _mecmPermanent);
 
     /// <summary>Why the connection reads Failed, in words. The strip shows it in the tooltip of the status.</summary>
     private string _mecmFailure = "";
 
+    /// <summary>True when the failure is one that no wait cures (no console, another site code): the strip stops testing by itself.</summary>
+    private bool _mecmPermanent;
+
     /// <summary>Failed, with the reason. A second failure with another reason updates the reason although the status word does not change.</summary>
-    private void SetConnectionFailed(string reason)
+    private void SetConnectionFailed(string reason, bool permanent)
     {
-        _mecmFailure = reason;
-        if (MecmConnectionStatus == "Failed") _siteState?.SetConfigMgrConnection(ConfigMgrConnectionState.Failed, reason);
+        (_mecmFailure, _mecmPermanent) = (reason, permanent);
+        if (MecmConnectionStatus == "Failed") _siteState?.SetConfigMgrConnection(ConfigMgrConnectionState.Failed, reason, permanent);
         else MecmConnectionStatus = "Failed";
+    }
+
+    /// <summary>
+    /// "Not verified" because a proven connection was lost: a query of a run failed for a reason that does not say the site cannot be reached.
+    /// The state keeps the reason and a retest can cure it.
+    /// </summary>
+    private void SetConnectionUnverified(string reason)
+    {
+        MecmConnectionStatus = "Unknown";
+        _siteState?.SetConfigMgrConnection(ConfigMgrConnectionState.Unknown, reason);
     }
 
     /// <summary>True while a connection test of this page runs. No second test starts then, from the strip, the timer or a page load.</summary>
     private bool _connectionTestRunning;
+
+    /// <summary>The site that the running test asks, and the number of the newest test. A test of another site is not dropped.</summary>
+    private string? _connectionTestSite;
+    private int _connectionTestNumber;
+    private Task? _connectionTestTask;
+
+    /// <summary>True while the running test was started by nobody (the timer, the window): it shows no state and no notice. A test of the operator takes it over.</summary>
+    private bool _connectionTestBackground;
+
+    /// <summary>
+    /// The time limit of one test of this page. A query that never returns ends as Failed after this time, and the page can test again.
+    /// It is shorter than the limit of the reconnector, so the page releases itself first.
+    /// </summary>
+    internal TimeSpan ConnectionTestLimit
+    {
+        // A view model that a test builds without its constructor has no field values: zero then means the default.
+        get => _connectionTestLimit > TimeSpan.Zero ? _connectionTestLimit : TimeSpan.FromSeconds(90);
+        set => _connectionTestLimit = value;
+    }
+
+    private TimeSpan _connectionTestLimit;
 
     /// <summary>
     /// The connection test for the status of the context strip. <paramref name="background"/> is a test that nobody asked for (the timer, the
@@ -920,21 +954,45 @@ public partial class PackagesViewModel : ObservableObject
 
     private async Task GuardedConnectionTestAsync(bool background)
     {
-        if (_connectionTestRunning) return;
-        _connectionTestRunning = true;
-        try { await RunMecmConnectionTestAsync(background); }
-        finally { _connectionTestRunning = false; }
+        var site = _settingsService is { } settings ? SiteKeyOf(settings.Load()) : null;
+        // The same site: the running test answers. Another site (the host changed during the test): the answer of the old test is dropped
+        // when it returns (it reads the site again), so the new site is tested now.
+        if (_connectionTestRunning && _connectionTestSite == site && _connectionTestTask is { } running)
+        {
+            if (!background && _connectionTestBackground)
+            {
+                // The operator asked while a test that nobody asked for runs: that test now answers the operator, with the Testing state and a notice.
+                _connectionTestBackground = false;
+                MecmConnectionStatus = "Testing...";
+                AddLogLine($"ConfigMgr: Testing connection to site {_settingsService.Load().SiteCode}...");
+            }
+            // A background request has nothing to wait for; the operator waits for the result that the running test brings.
+            if (!background) await running.ConfigureAwait(true);
+            return;
+        }
+        var mine = ++_connectionTestNumber;
+        _connectionTestBackground = background;
+        (_connectionTestRunning, _connectionTestSite) = (true, site);
+        var task = RunMecmConnectionTestAsync();
+        _connectionTestTask = task;
+        try { await task.ConfigureAwait(true); }
+        finally
+        {
+            if (mine == _connectionTestNumber) (_connectionTestRunning, _connectionTestSite, _connectionTestTask) = (false, null, null);
+        }
     }
 
-    private async Task RunMecmConnectionTestAsync(bool background)
+    private async Task RunMecmConnectionTestAsync()
     {
+        var mine = _connectionTestNumber;
+        bool Background() => _connectionTestBackground && mine == _connectionTestNumber;
         var settings = _settingsService.Load();
 
         // Skipped before it can open a provider connection: a workstation without ConfigMgr has no site.
         if (_skipMecmPreflight)
         {
             MecmConnectionStatus = "Not used";
-            AddLogLine("ConfigMgr: pre-flight version query skipped; ConfigMgr is not in use (Settings, Systems in Use).");
+            if (!Background()) AddLogLine("ConfigMgr: pre-flight version query skipped; ConfigMgr is not in use (Settings, Systems in Use).");
             return;
         }
 
@@ -942,39 +1000,57 @@ public partial class PackagesViewModel : ObservableObject
         if (string.IsNullOrWhiteSpace(settings.SiteCode) || SetupChecklistRules.IsExampleSite(settings))
         {
             MecmConnectionStatus = "Not configured";
-            AddLogLine("ConfigMgr: Site code not configured. Open Settings.");
+            if (!Background()) AddLogLine("ConfigMgr: Site code not configured. Open Settings.");
             return;
         }
 
-        MecmConnectionStatus = "Testing...";
-        if (!background) AddLogLine($"ConfigMgr: Testing connection to site {settings.SiteCode}...");
+        // A test that nobody asked for publishes no Testing state: that would wipe the reason in the tip and show a flicker every few minutes.
+        if (!Background()) MecmConnectionStatus = "Testing...";
+        if (!Background()) AddLogLine($"ConfigMgr: Testing connection to site {settings.SiteCode}...");
         var asked = SiteKeyOf(settings);
         bool Switched() => SiteKeyOf(_settingsService.Load()) != asked;
 
         string failure;
+        var permanent = false;
         try
         {
             // A query for an application that does not exist proves the connection when the site answers it, NotFound included. The
             // query reports a timeout, a missing console or a refused site drive in its result and throws nothing.
-            var result = await _mecmQueryService.QueryVersionAsync("__CONNECTION_TEST__", CancellationToken.None);
-            if (Switched()) return;
-            if (!result.Failed)
+            using var limit = new CancellationTokenSource(ConnectionTestLimit);
+            var query = _mecmQueryService.QueryVersionAsync("__CONNECTION_TEST__", limit.Token);
+            // A query that never returns must not hold this page for good: after the limit the test ends as Failed and the next one can run.
+            var finished = await Task.WhenAny(query, Task.Delay(Timeout.Infinite, limit.Token).ContinueWith(_ => { }, TaskScheduler.Default)).ConfigureAwait(true);
+            if (finished != query)
             {
-                MecmConnectionStatus = "Connected";
-                AddLogLine($"ConfigMgr: Connected to site {settings.SiteCode}");
-                return;
+                _ = query.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted);
+                if (Switched() || mine != _connectionTestNumber) return;
+                failure = "The connection test did not finish in time.";
             }
-            failure = SiteQueryFailure.Words(result.FailureReason);
+            else
+            {
+                limit.Cancel();
+                var result = await query.ConfigureAwait(true);
+                if (Switched()) return;
+                if (!result.Failed)
+                {
+                    MecmConnectionStatus = "Connected";
+                    if (!Background()) AddLogLine($"ConfigMgr: Connected to site {settings.SiteCode}");
+                    return;
+                }
+                failure = SiteQueryFailure.Words(result.FailureReason);
+                permanent = SiteQueryFailure.IsPermanent(result.FailureReason);
+            }
         }
         catch (Exception ex)
         {
             if (Switched()) return;
-            failure = ex.Message;
+            failure = ex is OperationCanceledException ? "The connection test did not finish in time." : ex.Message;
         }
 
-        SetConnectionFailed(failure);
-        if (background) return;
-        AddLogLine($"ConfigMgr: Connection failed — {SiteQueryFailure.Safe(failure)}");
+        SetConnectionFailed(failure, permanent);
+        if (Background()) return;
+        // The log keeps the detail of the failure, with a credential masked.
+        AddLogLine($"ConfigMgr: Connection failed — {SiteQueryFailure.Mask(failure).Replace('\r', ' ').Replace('\n', ' ')}");
         // A view model that a test builds without its constructor has no snackbar.
         _snackbarService?.Show("ConfigMgr Connection",
             $"Could not connect to site {settings.SiteCode}. {SiteQueryFailure.Safe(failure)}",
@@ -992,8 +1068,8 @@ public partial class PackagesViewModel : ObservableObject
     private void NoteSiteQuery(MecmQueryResult result)
     {
         if (!result.Failed) MecmConnectionStatus = "Connected";
-        else if (SiteQueryFailure.SiteNotReached(result.FailureReason)) SetConnectionFailed(SiteQueryFailure.Words(result.FailureReason));
-        else if (MecmConnectionStatus == "Connected") MecmConnectionStatus = "Unknown";
+        else if (SiteQueryFailure.SiteNotReached(result.FailureReason)) SetConnectionFailed(SiteQueryFailure.Words(result.FailureReason), SiteQueryFailure.IsPermanent(result.FailureReason));
+        else if (MecmConnectionStatus == "Connected") SetConnectionUnverified(SiteQueryFailure.Words(result.FailureReason));
     }
 
     private async Task CheckLatestAsync()

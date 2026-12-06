@@ -15,6 +15,8 @@ public sealed class SiteStateService
     private readonly Func<bool> _consoleFound;
     private ConfigMgrConnectionState _connection = ConfigMgrConnectionState.Unknown;
     private string _failure = "";
+    private bool _lostProof;
+    private bool _permanent;
     private ContextStripState _current;
     private readonly object _gate = new();
 
@@ -28,11 +30,19 @@ public sealed class SiteStateService
         _load = load;
         _consoleFound = consoleFound;
         _current = Read();
-        onSettingsSaved?.Invoke(Refresh);
+        onSettingsSaved?.Invoke(() =>
+        {
+            // A failure that no wait cures (no console, another site code) is tested again after a save: the setting that caused it can be fixed.
+            lock (_gate)
+            {
+                if (_permanent) (_connection, _failure, _lostProof, _permanent) = (ConfigMgrConnectionState.Unknown, "", true, false);
+            }
+            Refresh();
+        });
         onSiteChanged?.Invoke(() =>
         {
             // A connection test belongs to one site.
-            lock (_gate) (_connection, _failure) = (ConfigMgrConnectionState.Unknown, "");
+            lock (_gate) (_connection, _failure, _lostProof, _permanent) = (ConfigMgrConnectionState.Unknown, "", false, false);
             Refresh();
         });
     }
@@ -42,23 +52,48 @@ public sealed class SiteStateService
 
     public ConfigMgrConnectionState ConfigMgr => _connection;
 
-    /// <summary>Why the last connection test failed, in one line with no credential; empty unless the state is Failed.</summary>
+    /// <summary>
+    /// Why the last connection test failed, or why a proven connection was lost (the last query of the site failed): one line with no
+    /// credential. Empty in every other state.
+    /// </summary>
     public string ConfigMgrFailure => _failure;
+
+    /// <summary>True when the state is Failed for a reason that no wait cures. A timer does not test again then; a save of the settings does.</summary>
+    public bool ConfigMgrFailurePermanent => _permanent;
+
+    /// <summary>
+    /// True when a test of the connection can cure the state: it is Failed for a reason that a wait can cure, or it is "not verified" because a
+    /// proven connection was lost. A "not verified" state that nothing tested yet (a new site) is not retestable: the page tests it when it loads.
+    /// </summary>
+    public bool ConfigMgrRetestable
+    {
+        get
+        {
+            lock (_gate)
+            {
+                var strip = _current.For(OneClickDestinations.ConfigMgr).State;
+                return (strip == SystemState.Failed && !_permanent) || (strip == SystemState.Ready && _lostProof);
+            }
+        }
+    }
 
     /// <summary>Raised after <see cref="Current"/> changed. It can run on any thread; a view marshals to its own.</summary>
     public event Action? Changed;
 
     /// <summary>
     /// The connection test writes its result here, and so does a query of a run that could not reach the site. <paramref name="failure"/> is the
-    /// reason of a failed test; it is cleaned of a credential and kept only with the Failed state.
+    /// reason of a failed test; it is cleaned of a credential. Unknown with a reason means that a proven connection was lost, and the state is
+    /// retestable. <paramref name="permanent"/> marks a failure that no wait cures.
     /// </summary>
-    public void SetConfigMgrConnection(ConfigMgrConnectionState connection, string failure = "")
+    public void SetConfigMgrConnection(ConfigMgrConnectionState connection, string failure = "", bool permanent = false)
     {
-        var reason = connection == ConfigMgrConnectionState.Failed ? SiteQueryFailure.Safe(failure) : "";
+        var reason = connection is ConfigMgrConnectionState.Failed or ConfigMgrConnectionState.Unknown ? SiteQueryFailure.Safe(failure) : "";
+        var lost = connection == ConfigMgrConnectionState.Unknown && reason.Length > 0;
+        var never = connection == ConfigMgrConnectionState.Failed && permanent;
         lock (_gate)
         {
-            if (_connection == connection && _failure == reason) return;
-            (_connection, _failure) = (connection, reason);
+            if (_connection == connection && _failure == reason && _lostProof == lost && _permanent == never) return;
+            (_connection, _failure, _lostProof, _permanent) = (connection, reason, lost, never);
         }
         Refresh();
     }
@@ -75,7 +110,7 @@ public sealed class SiteStateService
             var next = Read();
             if (next.SiteCode != _current.SiteCode || next.Host != _current.Host)
             {
-                (_connection, _failure) = (ConfigMgrConnectionState.Unknown, "");
+                (_connection, _failure, _lostProof, _permanent) = (ConfigMgrConnectionState.Unknown, "", false, false);
                 next = Read();
             }
             changed = !Same(next, _current);

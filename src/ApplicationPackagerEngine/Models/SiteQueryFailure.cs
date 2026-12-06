@@ -22,26 +22,91 @@ public static class SiteQueryFailure
         _ => reason
     };
 
+    /// <summary>True for a failure that no wait cures: the console or its module is missing, or the SMS Provider serves another site code. Only a change of the settings or the computer helps.</summary>
+    public static bool IsPermanent(string? reason) => reason is not null
+        && (reason.StartsWith("ERROR:CM_CMDLETS_NOT_AVAILABLE", StringComparison.Ordinal)
+            || reason.StartsWith("ERROR:SITE_CODE_MISMATCH", StringComparison.Ordinal));
+
     private const int MaximumLength = 200;
 
-    private static readonly System.Text.RegularExpressions.Regex Secret = new(
-        @"(?<name>password|passwd|pwd|secret|token|api[-_ ]?key)(?<sep>\s*[=:]\s*)(?:""[^""]*""|'[^']*'|[^\s;,]+)",
-        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+    // The names of a credential. The text before a name can be part of a longer word (access_token, AccessToken, DbPassword), so no word
+    // boundary stands before it, except for the short "pw". After a name come an optional quote and the separator, so "passwords=none" stays.
+    private const string Names = @"password|passwd|pwd|secret|token|api[-_ ]?key|(?<![A-Za-z])pw";
+    private const System.Text.RegularExpressions.RegexOptions Options =
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant;
 
-    private static readonly System.Text.RegularExpressions.Regex UrlAccount = new(
-        @"(?<=://)[^/\s:@]+:[^/\s@]*@", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+    // user:password@ of a URL, before the first slash of the path. The password can hold a slash, so the part runs to the last at-sign of the
+    // word. "host:80/path@x" is a port and a path, not an account: a number after the colon that a slash follows is a port.
+    private static readonly System.Text.RegularExpressions.Regex UrlAccount =
+        new(@"(?<=://)[^/\s:@]+:(?!\d+(?:/|\s|$))[^@\s]+@", Options);
+
+    // Bearer and Basic credentials of an Authorization header: a word of 8 characters or more. A Basic word that is only lower-case letters is
+    // a word of a sentence ("Basic settings are missing") and stays.
+    private static readonly System.Text.RegularExpressions.Regex Scheme =
+        new(@"\b(?<scheme>Bearer|Basic)\s+(?<token>[A-Za-z0-9._~+/=\-]{8,})", Options);
+
+    private static readonly System.Text.RegularExpressions.Regex LowerLetters = new(@"^[a-z]+$", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    // -Password value and --password value
+    private static readonly System.Text.RegularExpressions.Regex Flag =
+        new(@"(?<![\w-])(?<flag>-{1,2}(?:" + Names + @"))\s+(?:""[^""]*""|'[^']*'|\S+)", Options);
+
+    // name=value. An unquoted value runs to the next semicolon, ampersand or line end, so a value with spaces is masked whole.
+    private static readonly System.Text.RegularExpressions.Regex Assignment =
+        new(@"(?<name>[""']?(?:" + Names + @")[""']?)(?<sep>\s*=\s*)(?:""[^""]*""|'[^']*'|\{[^}]*\}|[^;&\r\n]+)", Options);
+
+    // name: value and "name":"value". A quoted value is masked. A bare value is masked with the words after it that hold a digit or a symbol
+    // ("API key: abc 123"), unless it is a word of a sentence ("The token: expired.").
+    private static readonly System.Text.RegularExpressions.Regex Colon =
+        new(@"(?<name>[""']?(?:" + Names + @")[""']?)(?<sep>\s*:\s*)(?:(?<quoted>""[^""]*""|'[^']*'|\{[^}]*\})|(?<word>[^\s;,&""']+)(?:\s+[A-Za-z]*[^\sA-Za-z;,&""'.][^\s;,&""']*)*)", Options);
+
+    // The words that follow "password:" or "token:" in a sentence of an error text; any other word there is taken as the value.
+    private static readonly HashSet<string> SentenceWords = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "a", "an", "the", "is", "was", "are", "were", "be", "been", "not", "no", "never", "always", "and", "or", "of", "to", "for", "in", "on", "at",
+        "by", "with", "that", "this", "these", "those", "it", "its", "your", "you", "must", "cannot", "can't", "could", "did", "does", "do", "has",
+        "had", "have", "will", "would", "should", "too", "either", "incorrect", "invalid", "expired", "missing", "required", "empty", "wrong",
+        "null", "none", "blank", "mismatch", "rejected", "refused", "denied", "revoked", "unavailable", "failed", "valid", "unknown", "unchanged",
+        "changed", "cleared", "reset", "locked", "disabled", "enabled", "set", "found", "used", "needed", "expected", "supplied", "provided",
+        "specified", "received", "accepted", "ok"
+    };
 
     /// <summary>
-    /// The reason as a tooltip or a log line may show it: one line of at most 200 characters, with a value that follows password, pwd,
-    /// secret, token or api key masked and the account part of a URL removed. A failure text is read from an exception of the
+    /// The reason with a credential masked, and nothing else changed: a value after password, pwd, pw, secret, token or api key (in the forms
+    /// name=value, name: value, "name":"value", -Password value and in a connection string; the name can end a longer word, as in access_token
+    /// or DbPassword), the account part of a URL and the value of a Bearer or Basic header. A failure text is read from an exception of the
     /// provider connection, and such a text can repeat what the caller sent.
+    /// </summary>
+    public static string Mask(string? reason)
+    {
+        if (string.IsNullOrEmpty(reason)) return "";
+        var text = UrlAccount.Replace(reason, "");
+        text = Scheme.Replace(text, m =>
+            m.Groups["scheme"].Value.Equals("Basic", StringComparison.OrdinalIgnoreCase) && LowerLetters.IsMatch(m.Groups["token"].Value)
+                ? m.Value
+                : m.Groups["scheme"].Value + " ***");
+        text = Flag.Replace(text, m => m.Groups["flag"].Value + " ***");
+        text = Assignment.Replace(text, m => m.Groups["name"].Value + m.Groups["sep"].Value + "***");
+        text = Colon.Replace(text, m =>
+        {
+            var word = m.Groups["word"];
+            if (word.Success && SentenceWords.Contains(word.Value.TrimEnd('.', ':', '!', '?'))) return m.Value;
+            return m.Groups["name"].Value + m.Groups["sep"].Value + "***";
+        });
+        return text;
+    }
+
+    /// <summary>
+    /// The reason as a tooltip or a notice may show it: masked, one line, at most 200 characters, never cut inside a surrogate pair. The log
+    /// line keeps the detail: it uses <see cref="Mask"/>.
     /// </summary>
     public static string Safe(string? reason)
     {
         if (string.IsNullOrWhiteSpace(reason)) return "";
-        var text = UrlAccount.Replace(reason, "");
-        text = Secret.Replace(text, m => m.Groups["name"].Value + m.Groups["sep"].Value + "***");
-        text = System.Text.RegularExpressions.Regex.Replace(text, @"\s+", " ").Trim();
-        return text.Length <= MaximumLength ? text : text[..(MaximumLength - 3)].TrimEnd() + "...";
+        var text = System.Text.RegularExpressions.Regex.Replace(Mask(reason), @"\s+", " ").Trim();
+        if (text.Length <= MaximumLength) return text;
+        var cut = MaximumLength - 3;
+        if (char.IsHighSurrogate(text[cut - 1])) cut--;
+        return text[..cut].TrimEnd() + "...";
     }
 }

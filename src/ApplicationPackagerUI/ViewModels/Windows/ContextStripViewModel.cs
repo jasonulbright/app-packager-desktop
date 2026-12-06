@@ -59,8 +59,12 @@ public partial class ContextStripViewModel : ObservableObject
 
     public ObservableCollection<StripSystemItem> Systems { get; } = [];
 
+    /// <summary>Raised on the UI thread with the result of a test that the operator started, for a screen reader.</summary>
+    public event Action<string>? Announced;
+
     private readonly System.Windows.Input.ICommand? _testCommand;
     private string _siteCode = "";
+    private readonly SiteStateService? _state;
 
     public ContextStripViewModel() { }
 
@@ -69,8 +73,13 @@ public partial class ContextStripViewModel : ObservableObject
     public ContextStripViewModel(SiteStateService state, ConfigMgrReconnector? reconnector = null)
     {
         // A second press while a test runs is ignored by the reconnector; the command stays enabled so the button keeps the keyboard focus.
+        _state = state;
         if (reconnector is not null)
-            _testCommand = new AsyncRelayCommand(reconnector.TestNowAsync, AsyncRelayCommandOptions.AllowConcurrentExecutions);
+            _testCommand = new AsyncRelayCommand(async () =>
+            {
+                // A press says the result only when a test ran, or when the press waited for the test that ran already.
+                if (await reconnector.TestNowAsync() && Announcement(state.Current) is { } message) Announced?.Invoke(message);
+            }, AsyncRelayCommandOptions.AllowConcurrentExecutions);
         Apply(state.Current);
         // The service raises Changed on any thread; the strip is redrawn on the UI thread.
         state.Changed += () =>
@@ -79,6 +88,15 @@ public partial class ContextStripViewModel : ObservableObject
             if (dispatcher is null || dispatcher.CheckAccess()) Apply(state.Current);
             else dispatcher.BeginInvoke(() => Apply(state.Current));
         };
+    }
+
+    /// <summary>The sentence for a screen reader after a test: the state, and the reason when there is one. Null while a test runs.</summary>
+    private static string? Announcement(ContextStripState state)
+    {
+        var system = state.For(OneClickDestinations.ConfigMgr);
+        if (system.State is SystemState.Testing or SystemState.Off or SystemState.NotConfigured) return null;
+        var reason = system.Reason.Trim();
+        return reason.Length == 0 ? system.Text + "." : $"{system.Text}. {(reason.EndsWith('.') ? reason : reason + ".")}";
     }
 
     public static SymbolRegular GlyphOf(SystemState state) => state switch
@@ -93,27 +111,33 @@ public partial class ContextStripViewModel : ObservableObject
     // ConfigMgr has a connection test: configured and not yet tested reads "not verified", as the mock writes it.
     private StripSystemItem? Item(SystemStatus system)
     {
-        if (system.Name != ApplicationPackagerEngine.Models.OneClickDestinations.ConfigMgr) return null;
+        if (system.Name != OneClickDestinations.ConfigMgr) return null;
         var testable = _testCommand is not null && system.State is SystemState.Ready or SystemState.Connected or SystemState.Failed or SystemState.Testing;
+        var reason = system.Reason.Length > 0 ? system.Reason.TrimEnd('.') + ". " : "";
+        // A failure that no wait cures is not retried by the app, so the tip does not promise it.
+        var retries = _state?.ConfigMgrFailurePermanent != true;
         if (system.State == SystemState.Ready)
-            return testable
-                ? Testable(system.Name + " not verified", "warning", "Unverified",
-                    $"Tests the connection to site {_siteCode} through the SMS Provider. The connection is not tested yet.")
-                : new StripSystemItem(system.Name + " not verified", "warning", "Unverified", "The connection to the site is not tested yet.");
+        {
+            if (!testable) return new StripSystemItem(system.Name + " not verified", "warning", "Unverified", reason.Length > 0 ? reason : "The connection to the site is not tested yet.");
+            // Not verified after a proven connection was lost (reason set): the app tests again in the background.
+            var tip = reason.Length > 0
+                ? $"Tests the connection to site {_siteCode} again. The last query of the site failed. {reason}The app also tests again in the background."
+                : $"Tests the connection to site {_siteCode} through the SMS Provider. The connection is not tested yet.";
+            return Testable(system.Name + " not verified", "warning", "Unverified", tip);
+        }
         if (!testable) return null;
-        var tip = system.State switch
+        var text = system.State switch
         {
             SystemState.Connected => $"Tests the connection to site {_siteCode} again. The last test succeeded.",
             SystemState.Testing => $"Tests the connection to site {_siteCode}. A test is running now.",
-            _ => $"Tests the connection to site {_siteCode} again. The last test failed. "
-                 + (system.Reason.Length > 0 ? system.Reason.TrimEnd('.') + ". " : "")
-                 + "The app also tests again in the background."
+            _ => $"Tests the connection to site {_siteCode} again. The last test failed. " + reason
+                 + (retries ? "The app also tests again in the background." : "The app does not test again until the settings change.")
         };
-        return Testable(system.Text, IconOf(system.State), system.State.ToString(), tip);
+        return Testable(system.Text, IconOf(system.State), system.State.ToString(), text);
     }
 
     private StripSystemItem Testable(string text, string glyph, string stateKey, string tip) =>
-        new(text, glyph, stateKey, tip, true, _testCommand, text + ", test connection");
+        new(text, glyph, stateKey, tip, true, _testCommand, "Test ConfigMgr connection");
 
     /// <summary>The glyph of the icon font for a state, as the mock draws it: a clock for off, a check for a system that is on.</summary>
     public static string IconOf(SystemState state) => state switch

@@ -30,10 +30,10 @@ public sealed class ConfigMgrReconnectTests
         public List<ConfigMgrConnectionState> Outcomes = [];
         public Func<Task>? Body;
 
-        public Harness(ConfigMgrConnectionState first = ConfigMgrConnectionState.Failed)
+        public Harness(ConfigMgrConnectionState first = ConfigMgrConnectionState.Failed, TimeSpan? timeout = null, Func<TimeSpan, CancellationToken, Task>? delay = null)
         {
             State = new SiteStateService(() => Settings, () => true, handler => Saved = handler);
-            Reconnector = new ConfigMgrReconnector(State, RunAsync, () => Now);
+            Reconnector = new ConfigMgrReconnector(State, RunAsync, () => Now, timeout, delay);
             if (first != ConfigMgrConnectionState.Unknown) State.SetConfigMgrConnection(first, first == ConfigMgrConnectionState.Failed ? "The site did not answer." : "");
         }
 
@@ -351,8 +351,384 @@ public sealed class ConfigMgrReconnectTests
             Assert.StartsWith("Tests ", tip);
             Assert.DoesNotMatch(@"(?i)\b(click|log in|login|MECM|MCM connection)\b", tip);
             Assert.False(string.IsNullOrWhiteSpace(item.AutomationName));
-            Assert.StartsWith(item.Text, item.AutomationName);
-            Assert.Contains("test", item.AutomationName, StringComparison.OrdinalIgnoreCase);
+            Assert.Equal("Test ConfigMgr connection", item.AutomationName);
         }
+    }
+
+    // Review 1, finding 1: orange is "not verified". A run query that fails with ERROR:QUERY_FAILED moves Connected to it.
+
+    private const string QueryFailed = "The site refused or did not complete the query.";
+
+    [Fact]
+    public void ANotVerifiedStateThatFollowsAProvenOneIsRetestedByItself()
+    {
+        var h = new Harness(ConfigMgrConnectionState.Connected);
+        h.State.SetConfigMgrConnection(ConfigMgrConnectionState.Unknown, QueryFailed);
+
+        Assert.Equal(SystemState.Ready, h.State.Current.For("ConfigMgr").State);
+        Assert.True(h.State.ConfigMgrRetestable);
+        Assert.NotNull(h.Reconnector.NextAttempt);
+        h.Advance(TimeSpan.FromSeconds(31));
+        h.Reconnector.Tick()!.GetAwaiter().GetResult();
+
+        Assert.Equal(ConfigMgrConnectionState.Connected, h.State.ConfigMgr);
+        Assert.Null(h.Reconnector.NextAttempt);
+        Assert.False(h.State.ConfigMgrRetestable);
+    }
+
+    [Fact]
+    public void ANotVerifiedStateThatNothingTestedYetIsNotRetestedByTheTimer()
+    {
+        var h = new Harness(ConfigMgrConnectionState.Unknown);
+        Assert.False(h.State.ConfigMgrRetestable);
+        Assert.Null(h.Reconnector.NextAttempt);
+        h.Advance(TimeSpan.FromHours(1));
+        Assert.Null(h.Reconnector.Tick());
+        Assert.Null(h.Reconnector.Nudge());
+        // The operator can still test it.
+        h.Reconnector.TestNowAsync().GetAwaiter().GetResult();
+        Assert.Equal(1, h.Runs);
+    }
+
+    [Fact]
+    public void ANotVerifiedStateAfterAProvenOneIsRetestedByANudgeAndByTheOperatorAndNamesTheReason()
+    {
+        var h = new Harness(ConfigMgrConnectionState.Connected);
+        h.State.SetConfigMgrConnection(ConfigMgrConnectionState.Unknown, QueryFailed);
+        var item = new ContextStripViewModel(h.State, h.Reconnector).Systems[0];
+        Assert.Equal("ConfigMgr not verified", item.Text);
+        Assert.True(item.CanTest);
+        Assert.Contains(QueryFailed, item.ToolTip);
+
+        h.Advance(TimeSpan.FromSeconds(11));
+        h.Reconnector.Nudge()!.GetAwaiter().GetResult();
+        Assert.Equal(ConfigMgrConnectionState.Connected, h.State.ConfigMgr);
+
+        h.State.SetConfigMgrConnection(ConfigMgrConnectionState.Unknown, QueryFailed);
+        h.Reconnector.TestNowAsync().GetAwaiter().GetResult();
+        Assert.Equal(ConfigMgrConnectionState.Connected, h.State.ConfigMgr);
+    }
+
+    [Fact]
+    public void ANewSiteDropsTheLostProofOfTheOldSite()
+    {
+        var h = new Harness(ConfigMgrConnectionState.Connected);
+        h.State.SetConfigMgrConnection(ConfigMgrConnectionState.Unknown, QueryFailed);
+        h.Settings = new AppSettings { SiteCode = "PS1", ProviderMachine = "ps1.contoso.com", FileShareRoot = "\\\\ps1\\share", Systems = new SystemsInUse { ConfigMgr = true } };
+        h.Saved!();
+        Assert.False(h.State.ConfigMgrRetestable);
+        Assert.Null(h.Reconnector.NextAttempt);
+    }
+
+    // Finding 3: only a test that the timer started spends the backoff.
+
+    [Fact]
+    public void ANudgeOrAClickThatFailsDoesNotSpendTheBackoffAndDoesNotMoveTheTimer()
+    {
+        var h = new Harness();
+        h.Outcomes = [ConfigMgrConnectionState.Failed];
+        var due = h.Reconnector.NextAttempt!.Value;
+        for (var i = 0; i < 3; i++)
+        {
+            h.Advance(TimeSpan.FromSeconds(31));
+            h.Reconnector.Nudge()!.GetAwaiter().GetResult();
+            h.Reconnector.TestNowAsync().GetAwaiter().GetResult();
+        }
+        Assert.Equal(6, h.Runs);
+        // The timer keeps its due time (review 2, N9): nudges and presses do not push it away.
+        Assert.Equal(due, h.Reconnector.NextAttempt!.Value);
+        h.Advance(TimeSpan.FromSeconds(11));
+        h.Reconnector.Tick()!.GetAwaiter().GetResult();
+        // The first timer failure counts once: the next wait is the second step.
+        Assert.Equal(TimeSpan.FromSeconds(60), h.Reconnector.NextAttempt!.Value - h.Now);
+    }
+
+    // Review 2, N9: an outage with many window activations (a modal dialog closes and the window is active again) starts a query every few seconds.
+
+    [Fact]
+    public void NudgesDuringAnOutageWaitAsLongAsTheBackoffOfTheFailuresSoFar()
+    {
+        var h = new Harness();
+        h.Outcomes = [ConfigMgrConnectionState.Failed];
+
+        h.Reconnector.Nudge()!.GetAwaiter().GetResult();
+        Assert.Equal(1, h.Runs);
+        for (var seconds = 10; seconds <= 20; seconds += 10)
+        {
+            h.Advance(TimeSpan.FromSeconds(10));
+            Assert.Null(h.Reconnector.Nudge());
+        }
+        Assert.Equal(1, h.Runs);
+
+        // The first wait is 30 seconds from the last start.
+        h.Advance(TimeSpan.FromSeconds(10));
+        h.Reconnector.Nudge()!.GetAwaiter().GetResult();
+        Assert.Equal(2, h.Runs);
+
+        // After a failure of the timer the wait of a nudge is the next step: 60 seconds.
+        h.Advance(TimeSpan.FromSeconds(31));
+        h.Reconnector.Tick()!.GetAwaiter().GetResult();
+        Assert.Equal(3, h.Runs);
+        h.Advance(TimeSpan.FromSeconds(40));
+        Assert.Null(h.Reconnector.Nudge());
+        h.Advance(TimeSpan.FromSeconds(21));
+        Assert.NotNull(h.Reconnector.Nudge());
+    }
+
+    // Finding 4: a failure that no wait cures is not retried until the settings change.
+
+    [Fact]
+    public void AFailureThatNoWaitCuresIsNotRetriedByTheTimerOrANudgeButTheOperatorCanTest()
+    {
+        var h = new Harness(ConfigMgrConnectionState.Unknown);
+        h.State.SetConfigMgrConnection(ConfigMgrConnectionState.Failed, "The Configuration Manager console and its PowerShell module are not available on this computer.", permanent: true);
+
+        Assert.True(h.State.ConfigMgrFailurePermanent);
+        Assert.Null(h.Reconnector.NextAttempt);
+        h.Advance(TimeSpan.FromHours(2));
+        Assert.Null(h.Reconnector.Tick());
+        Assert.Null(h.Reconnector.Nudge());
+        Assert.Equal(0, h.Runs);
+        h.Reconnector.TestNowAsync().GetAwaiter().GetResult();
+        Assert.Equal(1, h.Runs);
+    }
+
+    [Fact]
+    public void ASavedSettingTestsAPermanentFailureAgain()
+    {
+        var h = new Harness(ConfigMgrConnectionState.Unknown);
+        h.State.SetConfigMgrConnection(ConfigMgrConnectionState.Failed, "The SMS Provider does not serve this site code.", permanent: true);
+        h.Saved!();
+
+        Assert.False(h.State.ConfigMgrFailurePermanent);
+        Assert.True(h.State.ConfigMgrRetestable);
+        Assert.NotNull(h.Reconnector.NextAttempt);
+        h.Advance(TimeSpan.FromSeconds(31));
+        Assert.NotNull(h.Reconnector.Tick());
+    }
+
+    [Theory]
+    [InlineData("ERROR:CM_CMDLETS_NOT_AVAILABLE", true)]
+    [InlineData("ERROR:SITE_CODE_MISMATCH", true)]
+    [InlineData("ERROR:SITE_DRIVE_FAILED", false)]
+    [InlineData("ERROR:QUERY_FAILED", false)]
+    [InlineData("query timed out after 60s", false)]
+    [InlineData(null, false)]
+    public void OnlyTheCodesThatNoWaitCuresArePermanent(string? reason, bool permanent) => Assert.Equal(permanent, SiteQueryFailure.IsPermanent(reason));
+
+    // Finding 5: a test that never returns does not hold the service.
+
+    [Fact]
+    public void ATestThatNeverReturnsIsReleasedAfterTheTimeoutAndEndsFailed()
+    {
+        var h = new Harness(ConfigMgrConnectionState.Failed, TimeSpan.FromMilliseconds(150));
+        h.Body = () => new TaskCompletionSource().Task;
+
+        var task = h.Reconnector.TestNowAsync();
+        Assert.True(h.Reconnector.IsTesting);
+        Assert.True(task.Wait(TimeSpan.FromSeconds(10)), "The watchdog did not release the test.");
+
+        Assert.False(h.Reconnector.IsTesting);
+        Assert.Equal(ConfigMgrConnectionState.Failed, h.State.ConfigMgr);
+        Assert.Contains("did not finish", h.State.ConfigMgrFailure);
+        h.Body = null;
+        h.Reconnector.TestNowAsync().GetAwaiter().GetResult();
+        Assert.Equal(2, h.Runs);
+    }
+
+    [Fact]
+    public void TheDispatcherAdapterRunsTheTestOnTheDispatcherAndEndsWhenThereIsNone()
+    {
+        Assert.True(ConfigMgrReconnector.ThroughDispatcher(() => null, _ => throw new InvalidOperationException("ran")).Invoke(true).IsCompleted);
+
+        var ran = new TaskCompletionSource<int>();
+        System.Windows.Threading.Dispatcher? dispatcher = null;
+        var ready = new ManualResetEventSlim();
+        var thread = new Thread(() =>
+        {
+            dispatcher = System.Windows.Threading.Dispatcher.CurrentDispatcher;
+            ready.Set();
+            System.Windows.Threading.Dispatcher.Run();
+        }) { IsBackground = true };
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        ready.Wait();
+        var uiThread = thread.ManagedThreadId;
+        var adapter = ConfigMgrReconnector.ThroughDispatcher(() => dispatcher, background =>
+        {
+            ran.SetResult(Environment.CurrentManagedThreadId);
+            return Task.CompletedTask;
+        });
+        Assert.True(adapter(true).Wait(TimeSpan.FromSeconds(10)));
+        Assert.Equal(uiThread, ran.Task.Result);
+
+        // A dispatcher that is gone ends the call: the task is canceled or completed, never left pending.
+        dispatcher!.InvokeShutdown();
+        thread.Join();
+        var late = adapter(true);
+        var ended = ((IAsyncResult)late).AsyncWaitHandle.WaitOne(TimeSpan.FromSeconds(10));
+        Assert.True(ended, "The adapter left the call pending after the dispatcher shut down.");
+    }
+
+    // Finding 7: the Settings tip keeps the old text and adds the reason.
+
+    [Fact]
+    public void TheSettingsSignalTipNamesTheStateAndTheReason()
+    {
+        var h = new Harness();
+        var tip = ApplicationPackagerUI.ViewModels.Pages.SettingsViewModel.SignalToolTip(h.State.Current);
+        Assert.Contains("Connection to Site MCM failed", tip);
+        Assert.Contains("The site did not answer.", tip);
+
+        var missing = new SiteStateService(() => h.Settings, () => false);
+        Assert.Contains("ConfigMgr Console", ApplicationPackagerUI.ViewModels.Pages.SettingsViewModel.SignalToolTip(missing.Current));
+    }
+
+    // Review 2, N1: a press during a background test says the result of that test, not the old state.
+
+    [Fact]
+    public void APressDuringABackgroundTestWaitsForItAndAnnouncesItsResult()
+    {
+        var h = new Harness();
+        var gate = new TaskCompletionSource();
+        h.Body = () => gate.Task;
+        var vm = new ContextStripViewModel(h.State, h.Reconnector);
+        var said = new List<string>();
+        vm.Announced += said.Add;
+
+        var background = h.Reconnector.Nudge()!;
+        var press = ((CommunityToolkit.Mvvm.Input.IAsyncRelayCommand)vm.Systems[0].TestCommand!).ExecuteAsync(null);
+        Assert.Empty(said);
+        Assert.Equal(1, h.Runs);
+
+        gate.SetResult();
+        background.GetAwaiter().GetResult();
+        press.GetAwaiter().GetResult();
+
+        Assert.Equal(["ConfigMgr connected."], said);
+        Assert.Equal(1, h.Runs);
+    }
+
+    [Fact]
+    public void APressThatCanTestNothingAnnouncesNothing()
+    {
+        var h = new Harness();
+        var vm = new ContextStripViewModel(h.State, h.Reconnector);
+        var said = new List<string>();
+        vm.Announced += said.Add;
+        // A test of another part runs: the state reads Testing and this service starts nothing.
+        h.State.SetConfigMgrConnection(ConfigMgrConnectionState.Testing);
+
+        ((CommunityToolkit.Mvvm.Input.IAsyncRelayCommand)vm.Systems[0].TestCommand!).ExecuteAsync(null).GetAwaiter().GetResult();
+
+        Assert.Empty(said);
+        Assert.Equal(0, h.Runs);
+    }
+
+    // Review 2, N10: the timer of the time limit is canceled when the test ends first.
+
+    [Fact]
+    public void TheTimeLimitTimerIsCanceledWhenTheTestEndsFirst()
+    {
+        var tokens = new List<CancellationToken>();
+        var h = new Harness(delay: (_, token) => { tokens.Add(token); return Task.Delay(Timeout.Infinite, token); });
+
+        h.Reconnector.TestNowAsync().GetAwaiter().GetResult();
+
+        var token = Assert.Single(tokens);
+        Assert.True(token.IsCancellationRequested, "The timer of the time limit stays behind.");
+    }
+
+    // Review 2, minor: the tip of "not verified" does not use the word of the Check ConfigMgr action.
+
+    [Fact]
+    public void TheTipOfNotVerifiedNamesTheLastQueryOfTheSite()
+    {
+        var h = new Harness(ConfigMgrConnectionState.Connected);
+        h.State.SetConfigMgrConnection(ConfigMgrConnectionState.Unknown, QueryFailed);
+        var tip = new ContextStripViewModel(h.State, h.Reconnector).Systems[0].ToolTip;
+        Assert.Contains("The last query of the site failed.", tip);
+        Assert.DoesNotContain("last check", tip, StringComparison.OrdinalIgnoreCase);
+    }
+
+    // Finding 6: the masking.
+
+    [Theory]
+    [InlineData("{\"user\":\"svc\",\"password\":\"Hunter2\"}", "Hunter2")]
+    [InlineData("sqlcmd failed with -Password Hunter2 -Server cm01", "Hunter2")]
+    [InlineData("--password Hunter2 was refused", "Hunter2")]
+    [InlineData("The header was Authorization: Bearer abc.def-123/xyz= and then", "abc.def-123/xyz=")]
+    [InlineData("Basic dXNlcjpIdW50ZXIy was sent", "dXNlcjpIdW50ZXIy")]
+    [InlineData("login pw=Hunter2 failed", "Hunter2")]
+    [InlineData("Server=cm01;Password=my secret phrase;Database=CM_MCM", "phrase")]
+    [InlineData("password=\"a;b c\" was wrong", "b c")]
+    [InlineData("Password={Hun;ter2};Database=x", "ter2")]
+    [InlineData("Connect to https://svc:Hun/ter2@cm01/AdminService failed", "ter2")]
+    [InlineData("pwd: Hunter; retry", "Hunter")]
+    // Review 2, N4: names that end a longer word, Basic and Bearer of any letters, the colon form with words after it.
+    [InlineData("access_token=Hunter2", "Hunter2")]
+    [InlineData("refresh_token: Hunter2abc", "Hunter2abc")]
+    [InlineData("AccessToken=Hunter2", "Hunter2")]
+    [InlineData("DbPassword=Hunter2;x=1", "Hunter2")]
+    [InlineData("Authorization: Basic dXNlcjpwYXNz", "dXNlcjpwYXNz")]
+    [InlineData("Authorization: Bearer abcdefgh", "abcdefgh")]
+    [InlineData("password: letmein and more text", "letmein")]
+    [InlineData("API key: abc 123", "abc")]
+    [InlineData("API key: abc 123", "123")]
+    [InlineData("client_secret=Hunter2&grant=x", "Hunter2")]
+    public void TheMaskHidesEveryFormOfACredential(string text, string secret)
+    {
+        Assert.DoesNotContain(secret, SiteQueryFailure.Mask(text));
+        Assert.DoesNotContain(secret, SiteQueryFailure.Safe(text));
+    }
+
+    [Theory]
+    [InlineData("Password: The user name or password is incorrect")]
+    [InlineData("The password is incorrect for CONTOSO\\svc")]
+    [InlineData("The token expired at noon")]
+    // Review 2, N5: the colon form in a sentence, a port and a path with an at-sign, and a word that is not a header value.
+    [InlineData("The token: expired.")]
+    [InlineData("The secret: missing")]
+    [InlineData("http://cm01:80/foo@bar")]
+    [InlineData("Basic settings are missing")]
+    [InlineData("passwords=none")]
+    [InlineData("Server=cm01;Database=CM_MCM;Integrated Security=SSPI")]
+    public void TheMaskLeavesAnOrdinarySentenceAlone(string text) => Assert.Equal(text, SiteQueryFailure.Mask(text));
+
+    [Fact]
+    public void TheMaskStaysFastOnAHostileText()
+    {
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        foreach (var text in new[] { "password" + new string(' ', 200000), "Bearer " + new string('a', 200000), "://" + string.Concat(Enumerable.Repeat("a:", 100000)),
+                     "password: " + string.Concat(Enumerable.Repeat("x1 ", 50000)), "token: " + string.Concat(Enumerable.Repeat("1a ", 70000)), "://a:" + new string('b', 200000) })
+            SiteQueryFailure.Mask(text);
+        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(5), watch.Elapsed.ToString());
+    }
+
+    [Fact]
+    public void TheMaskKeepsTheDatabaseAndTheServerOfAConnectionString()
+    {
+        var masked = SiteQueryFailure.Mask("Server=cm01;Password=my secret phrase;Database=CM_MCM");
+        Assert.Contains("Server=cm01", masked);
+        Assert.Contains("Database=CM_MCM", masked);
+    }
+
+    [Fact]
+    public void TheSafeTextNeverCutsASurrogatePairAndTheLogKeepsTheFullDetail()
+    {
+        var text = new string('x', 196) + "\U0001F600\U0001F600";
+        var safe = SiteQueryFailure.Safe(text);
+        Assert.True(safe.Length <= 200);
+        for (var i = 0; i < safe.Length; i++)
+        {
+            if (char.IsHighSurrogate(safe[i])) Assert.True(i + 1 < safe.Length && char.IsLowSurrogate(safe[i + 1]), "A high surrogate has no partner.");
+            if (char.IsLowSurrogate(safe[i])) Assert.True(i > 0 && char.IsHighSurrogate(safe[i - 1]), "A low surrogate has no partner.");
+        }
+
+        var long2 = "first line\n" + new string('y', 400) + " password=Hunter2";
+        var masked = SiteQueryFailure.Mask(long2);
+        Assert.True(masked.Length > 400);
+        Assert.DoesNotContain("Hunter2", masked);
+        Assert.Contains("first line", masked);
     }
 }

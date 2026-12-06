@@ -40,36 +40,25 @@
                 </Style.Triggers>
             </Style>
 
-            <!-- The status of a system that can test its connection (Q-223). It looks like the plain status: no face and no edge. The pointer
-                 shows a tint behind it, and the keyboard focus shows the ring of the other buttons. The negative margin and the padding cancel,
-                 so the text stands where the plain status puts it. -->
-            <Style x:Key="StatusTestButton" TargetType="Button">
-                <Setter Property="Background" Value="Transparent" />
-                <Setter Property="BorderThickness" Value="0" />
-                <Setter Property="Padding" Value="6,0" />
-                <Setter Property="Margin" Value="-6,0" />
+            <!-- The small button next to the status of ConfigMgr (Q-223). It is a button of the app: an edge, a fill and bold text (D-07); the
+                 status text beside it stays normal. -->
+            <Style x:Key="StatusTestButton" TargetType="Button" BasedOn="{StaticResource Mk.Button}">
+                <Setter Property="FontSize" Value="12" />
+                <Setter Property="Height" Value="26" />
+                <Setter Property="MinHeight" Value="26" />
+                <Setter Property="Padding" Value="9,0" />
+                <Setter Property="Margin" Value="10,0,0,0" />
+                <Setter Property="VerticalAlignment" Value="Center" />
                 <Setter Property="Cursor" Value="Hand" />
+                <Setter Property="TabIndex" Value="0" />
                 <Setter Property="IsTabStop" Value="True" />
                 <Setter Property="Focusable" Value="True" />
-                <Setter Property="FocusVisualStyle" Value="{StaticResource Mk.Focus}" />
-                <Setter Property="Template">
-                    <Setter.Value>
-                        <ControlTemplate TargetType="Button">
-                            <Border x:Name="Hover" Background="{TemplateBinding Background}" CornerRadius="4" Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
-                                <ContentPresenter VerticalAlignment="Center" />
-                            </Border>
-                            <ControlTemplate.Triggers>
-                                <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter TargetName="Hover" Property="Background" Value="{DynamicResource MkTintBrush}" />
-                                </Trigger>
-                                <Trigger Property="IsPressed" Value="True">
-                                    <Setter TargetName="Hover" Property="Background" Value="{DynamicResource MkSubBrush}" />
-                                </Trigger>
-                            </ControlTemplate.Triggers>
-                        </ControlTemplate>
-                    </Setter.Value>
-                </Setter>
             </Style>
+
+            <!-- A long tip wraps in a box of limited width. -->
+            <DataTemplate x:Key="WrapTip">
+                <TextBlock Text="{Binding}" TextWrapping="Wrap" MaxWidth="360" />
+            </DataTemplate>
 
             <!-- The glyph and the word of one system. -->
             <DataTemplate x:Key="SystemFace">
@@ -84,13 +73,26 @@
                 <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource SystemFace}" ToolTip="{Binding ToolTip}" />
             </DataTemplate>
 
-            <!-- ConfigMgr when it can test: the status is a button. Enter and Space press it, and a press tests the connection again. -->
+            <!-- ConfigMgr when it can test: the status, then the button "Test". -->
             <DataTemplate x:Key="SystemTestable">
-                <Button Style="{StaticResource StatusTestButton}" Command="{Binding TestCommand}" Content="{Binding}" ContentTemplate="{StaticResource SystemFace}"
-                        ToolTip="{Binding ToolTip}" ToolTipService.ShowOnDisabled="True"
-                        AutomationProperties.AutomationId="btnContextTestConnection"
-                        AutomationProperties.Name="{Binding AutomationName}"
-                        AutomationProperties.HelpText="{Binding ToolTip}" />
+                <StackPanel Orientation="Horizontal">
+                    <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource SystemFace}">
+                        <ContentPresenter.ToolTip>
+                            <ToolTip DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}" Content="{Binding ToolTip}"
+                                     ContentTemplate="{StaticResource WrapTip}" />
+                        </ContentPresenter.ToolTip>
+                    </ContentPresenter>
+                    <Button Style="{StaticResource StatusTestButton}" Command="{Binding TestCommand}" Content="Test"
+                            ToolTipService.ShowOnDisabled="True"
+                            AutomationProperties.AutomationId="btnContextTestConnection"
+                            AutomationProperties.Name="Test ConfigMgr connection"
+                            AutomationProperties.HelpText="{Binding ToolTip}">
+                        <Button.ToolTip>
+                            <ToolTip DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}" Content="{Binding ToolTip}"
+                                     ContentTemplate="{StaticResource WrapTip}" />
+                        </Button.ToolTip>
+                    </Button>
+                </StackPanel>
             </DataTemplate>
         </ResourceDictionary>
     </UserControl.Resources>
@@ -98,8 +100,8 @@
     <!-- .context { height:51px; gap:18px; border-bottom:1px solid the color line); font-size:13px }: the site and the host, then one signal per
          system, then the link to the connection settings. -->
     <Border x:Name="Strip" Height="51" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource MkLineBrush}" SnapsToDevicePixels="True">
-        <DockPanel LastChildFill="False">
-            <Button x:Name="btnConnections" DockPanel.Dock="Right" Style="{StaticResource Mk.Button}" mk:Mk.Icon="settings" mk:Mk.IconDrop="-1" mk:Mk.FaceDrop="-1" Content="Connections" FontSize="13"
+        <DockPanel LastChildFill="False" KeyboardNavigation.TabNavigation="Local">
+            <Button x:Name="btnConnections" DockPanel.Dock="Right" TabIndex="1" Style="{StaticResource Mk.Button}" mk:Mk.Icon="settings" mk:Mk.IconDrop="-1" mk:Mk.FaceDrop="-1" Content="Connections" FontSize="13"
                     VerticalAlignment="Center" Margin="0,2,0,0" Click="Connections_Click"
                     ToolTip="Open Settings to change the site, the SMS Provider host and the systems in use."
                     AutomationProperties.AutomationId="btnContextConnections" />
@@ -107,12 +109,13 @@
                 <mk:Ico Glyph="server" Foreground="{DynamicResource MkTextBrush}" />
                 <TextBlock x:Name="txtStripSite" RenderTransform="{DynamicResource StripText}" Text="{Binding SiteText}" FontSize="13" FontWeight="Bold" Margin="8,1,0,0" VerticalAlignment="Center"
                            Foreground="{DynamicResource MkTextBrush}" AutomationProperties.AutomationId="txtStripSite" />
-                <TextBlock x:Name="txtStripHost" RenderTransform="{DynamicResource StripText}" Text="{Binding HostText}" FontSize="13" Margin="8,1,0,0" VerticalAlignment="Center"
+                <TextBlock x:Name="txtStripHost" RenderTransform="{DynamicResource StripText}" Text="{Binding HostText}" FontSize="13" Margin="8,1,0,0" VerticalAlignment="Center" MaxWidth="200" TextTrimming="CharacterEllipsis"
                            Foreground="{DynamicResource MkMutedBrush}" AutomationProperties.AutomationId="txtStripHost" />
             </StackPanel>
             <!-- The 6 px right margin of the site, the gap of 18 and the divider's own margin of 4. -->
             <Rectangle Style="{StaticResource Mk.Divider}" Margin="27,0,23,0" />
-            <ItemsControl ItemsSource="{Binding Systems}" VerticalAlignment="Center" Focusable="False" IsTabStop="False">
+            <!-- The Connections button stands first in the tree for the layout, but Tab goes to the signals on the left first. -->
+            <ItemsControl ItemsSource="{Binding Systems}" VerticalAlignment="Center" Focusable="False" IsTabStop="False" TabIndex="0">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
                         <!-- In a narrow window the signals that find no room go to a second line, not under the Connections button. -->

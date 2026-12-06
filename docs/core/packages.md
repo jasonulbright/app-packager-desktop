@@ -39,25 +39,31 @@ While the [setup checklist](../getting-started.md#the-setup-checklist) is open, 
 
 ## The context strip
 
-The strip shows the site (`Site <code>` or `Site not set`), the SMS Provider host (or `server not set`) and one state for each of ConfigMgr, Intune and WSUS. Each state has a symbol and a word. Point at a state to read the reason when the system is not configured.
+The strip shows the site (`Site <code>` or `Site not set`), the SMS Provider host (or `server not set`) and one state for each of ConfigMgr, Intune and WSUS. Each state has a symbol and a word. Point at a state to read the reason when the system is not configured, or when a ConfigMgr test failed.
 
 | Word | Meaning |
 |---|---|
 | `off` | The system is not selected under Systems in Use. |
 | `not configured` | The system is selected, and a requirement is missing. |
-| `not verified` | ConfigMgr only. The system is selected and configured, and no connection test has a result. |
+| `not verified` | ConfigMgr only. The system is selected and configured, and no connection test has a result, or a query of a run failed after the connection had passed. |
 | `enabled` | Intune or WSUS. The system is selected and configured. Intune and WSUS have no connection test. |
 | `testing` | The ConfigMgr connection test is running. |
 | `connected` | The last ConfigMgr connection test passed. |
 | `connection failed` | The last ConfigMgr connection test failed. |
 
+The button **Connections** at the right opens **Settings**. The strip has no box to edit. To change the site or add a site, use the site switcher at the lower right of the window. See [Sites](sites.md).
+
 ### Test the ConfigMgr connection again
 
-The ConfigMgr state is a button when ConfigMgr is in use and configured. It reads `not verified`, `testing`, `connected` or `connection failed`. To test the connection to the site again, select the state, or focus it with the Tab key and press Enter or Space. The state reads `testing` while the test runs, then `connected` or `connection failed`. A second press during a test starts no second test. Point at the state to read the site and, after a failure, the reason of the last test. The reason shows no password or other credential.
+The strip shows the button **Test** next to the ConfigMgr state when ConfigMgr is in use and configured. The state reads `not verified`, `testing`, `connected` or `connection failed`. To test the connection to the site again, select **Test**, or focus it with the Tab key and press Enter or Space. Tab goes to **Test** first and then to **Connections**. The state reads `testing` while the test runs, then `connected` or `connection failed`. A press while a test runs waits for that test and starts no second one. A screen reader says the result of a test that you started. Point at the state or at **Test** to read the site and, after a failure, the reason of the last test. The reason shows no password or other credential.
 
-After a failure, the app tests the connection again without your action. The first test runs 30 seconds after the failure. The waits then grow to 1, 2, 5 and 10 minutes, and stay at 10 minutes. The app also tests once when you switch back to the window and when Windows reports that the network is available again, and never more often than every 10 seconds. A background test shows no notice and writes no log line for a failure. The tests stop when the state reads `connected`, when ConfigMgr is not in use or not configured, and when you change the site code or the SMS Provider host. A change of the site code or the host starts again from `not verified`.
+After a failure, the app tests the connection again without your action. The first test runs 30 seconds after the failure. The waits then grow to 1, 2, 5 and 10 minutes, and stay at 10 minutes. The waits grow only with the tests that the timer starts: a press of **Test**, a switch back to the window and a network change do not use them up. The app also tests once when you switch back to the window and when Windows reports that the network is available again. A test of this kind does not start less than 30 seconds after the last test, and during a long outage the gap grows with the waits. A network change does not prove that the site answers, so the app tests then, and the state shows the result.
 
-The button **Connections** at the right opens **Settings**. The strip has no box to edit. To change the site or add a site, use the site switcher at the lower right of the window. See [Sites](sites.md).
+The app also tests again when the state reads `not verified` because a query of a run failed after the connection had passed. A state that reads `not verified` before any test is not tested by itself: select **Test**.
+
+A failure that no wait can cure is not tested again by itself: the console is not installed, or the SMS Provider does not serve the site code. Select **Test** after you fix the cause, or change the settings. Every other failure is tested again every 10 minutes at the longest wait, including a site drive that cannot be opened and an answer that the app does not know.
+
+A test that nobody asked for shows no `testing` state, no notice and no log line. If you select **Test** while such a test runs, that test answers you: the state reads `testing`, and the result shows with a notice and a log line. A test that you start writes the reason to the log with a credential masked. A test that does not finish within 90 seconds ends as `connection failed`. The tests stop when the state reads `connected`, when ConfigMgr is not in use or not configured, and when you change the site code or the SMS Provider host. A change of the site code or the host starts again from `not verified`.
 
 ## Steps
 

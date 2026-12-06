@@ -78,13 +78,9 @@ public partial class App : Application
                 });
                 // Tests the ConfigMgr connection again from the status of the strip, in the background after a failure, and when the window is
                 // activated or the network returns (Q-223). The test is the one of the Packages page, so every page shows the same result.
-                services.AddSingleton(sp => new ConfigMgrReconnector(sp.GetRequiredService<SiteStateService>(), background =>
-                {
-                    var dispatcher = System.Windows.Application.Current?.Dispatcher;
-                    return dispatcher is null
-                        ? Task.CompletedTask
-                        : dispatcher.InvokeAsync(() => sp.GetRequiredService<PackagesViewModel>().TestConnectionFromStripAsync(background)).Task.Unwrap();
-                }));
+                services.AddSingleton(sp => new ConfigMgrReconnector(sp.GetRequiredService<SiteStateService>(),
+                    ConfigMgrReconnector.ThroughDispatcher(() => System.Windows.Application.Current?.Dispatcher,
+                        background => sp.GetRequiredService<PackagesViewModel>().TestConnectionFromStripAsync(background))));
                 services.AddSingleton<ContextStripViewModel>();
                 services.AddTransient<AddSiteWindow>();
                 services.AddTransient<ApplicationPackagerUI.ViewModels.Windows.AddSiteViewModel>();

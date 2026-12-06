@@ -4,9 +4,10 @@
 
 ### Fixed
 
-- Test the ConfigMgr connection again from the status in the context strip.
-- Test a failed ConfigMgr connection again by itself, after a network loss.
-- Show the reason of a failed ConfigMgr connection test in the tip of the status.
+- Add the button Test to the context strip.
+- Test a failed ConfigMgr connection again by itself.
+- Test the ConfigMgr connection again after a failed query of a run.
+- Show the reason of a failed test in the state tip.
 
 ## [2026.1206.72] - 2026-12-06
 

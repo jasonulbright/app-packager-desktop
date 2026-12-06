@@ -1,25 +1,38 @@
 using System.Net.NetworkInformation;
+using System.Windows.Threading;
 using ApplicationPackagerEngine.Models;
 
 namespace ApplicationPackagerUI.Services;
 
 /// <summary>
-/// Q-223: tests the ConfigMgr connection again. A short network loss left the status of the context strip on "connection failed" until the
-/// operator saved the site again, because only a new test cleared it and nothing started one. This service starts the test
+/// Q-223: tests the ConfigMgr connection again. A short network loss left the status of the context strip on "connection failed", or on
+/// "not verified" after a run query lost the connection, until the operator saved the site again, because only a new test cleared it and
+/// nothing started one. This service starts the test
 /// <list type="bullet">
-/// <item>when the operator selects the status of the strip (<see cref="TestNowAsync"/>);</item>
-/// <item>by itself while the state is Failed, after 30 seconds, then 1, 2, 5 and 10 minutes, and every 10 minutes after that (<see cref="Tick"/>);</item>
-/// <item>once when the window is activated or the network comes back (<see cref="Nudge"/>), and not more often than every 10 seconds.</item>
+/// <item>when the operator selects the test button of the strip (<see cref="TestNowAsync"/>);</item>
+/// <item>by itself while the state is retestable (<see cref="SiteStateService.ConfigMgrRetestable"/>), after 30 seconds, then 1, 2, 5 and 10 minutes,
+/// and every 10 minutes after that (<see cref="Tick"/>); only a test that the timer started spends the backoff;</item>
+/// <item>once when the window is activated or the network comes back (<see cref="Nudge"/>), and not more often than the wait of the failures so far (30 seconds at least).</item>
 /// </list>
 /// It never starts a test while another one runs, here or in the Packages page (the state reads Testing), and it stops when the state is
-/// not Failed or the site settings are not set. The test itself and the clock are injected: the test writes its result to
-/// <see cref="SiteStateService"/>, so a test of this class needs no site and no wait. The service never blocks the thread of the caller:
-/// the test is the awaited task of the injected function.
+/// not retestable, when ConfigMgr is not in use or not configured, and after a failure that no wait cures until the settings change. A test
+/// that does not return within the time limit is released and reads Failed. The test and the clock are injected: the test writes its result to
+/// <see cref="SiteStateService"/>, so a test of this class needs no site and no wait. The service never blocks the thread of the caller.
 /// </summary>
 public sealed class ConfigMgrReconnector : IDisposable
 {
-    /// <summary>Not more often than this after the last start, whatever asks.</summary>
-    public static readonly TimeSpan MinimumGap = TimeSpan.FromSeconds(10);
+    /// <summary>
+    /// Not more often than this after the last start, whatever asks in the background. A window that becomes active again after each modal
+    /// dialog must not start a query every few seconds during an outage, so the gap of a nudge is the backoff of the failures so far
+    /// (<see cref="DelayAfter"/>), at least this long.
+    /// </summary>
+    public static readonly TimeSpan MinimumGap = TimeSpan.FromSeconds(30);
+
+    /// <summary>The time limit of one test. The query of the site has its own limit of 60 seconds; this one frees the service when nothing returns.</summary>
+    public static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(120);
+
+    /// <summary>The timer does not start a test less than this after another start (a nudge that ended just before the due time).</summary>
+    private static readonly TimeSpan TimerGap = TimeSpan.FromSeconds(10);
 
     /// <summary>How often <see cref="Start"/> looks at the clock.</summary>
     private static readonly TimeSpan PollInterval = TimeSpan.FromSeconds(5);
@@ -30,30 +43,49 @@ public sealed class ConfigMgrReconnector : IDisposable
     private readonly SiteStateService _state;
     private readonly Func<bool, Task> _runTest;
     private readonly Func<DateTimeOffset> _clock;
+    private readonly TimeSpan _timeout;
+    private readonly Func<TimeSpan, CancellationToken, Task> _delay;
     private readonly object _gate = new();
     private bool _running;
-    private bool _failedSeen;
+    private bool _armed;
     private int _failures;
     private DateTimeOffset? _next;
     private DateTimeOffset? _lastStart;
+    private Task? _current;
     private Timer? _timer;
     private bool _networkHooked;
     private bool _disposed;
 
     /// <param name="state">The shared state; the test writes its result there.</param>
     /// <param name="runTest">
-    /// Runs one connection test of the saved site and writes Testing, then Connected or Failed to <paramref name="state"/>. Its argument is true
-    /// for a test that nobody asked for (the timer, the window, the network): that test shows no notice and writes no line for a failure.
+    /// Runs one connection test of the saved site and writes the result to <paramref name="state"/>. Its argument is true for a test that nobody
+    /// asked for (the timer, the window, the network): that test publishes no Testing state, shows no notice and writes no line for a failure.
     /// </param>
     /// <param name="clock">The time; a test replaces it.</param>
-    public ConfigMgrReconnector(SiteStateService state, Func<bool, Task> runTest, Func<DateTimeOffset>? clock = null)
+    /// <param name="testTimeout">The time limit of one test; <see cref="DefaultTimeout"/> when null.</param>
+    /// <param name="delay">The wait of the time limit; <see cref="Task.Delay(TimeSpan, CancellationToken)"/> when null. A test replaces it.</param>
+    public ConfigMgrReconnector(SiteStateService state, Func<bool, Task> runTest, Func<DateTimeOffset>? clock = null, TimeSpan? testTimeout = null,
+        Func<TimeSpan, CancellationToken, Task>? delay = null)
     {
+        _delay = delay ?? Task.Delay;
         _state = state;
         _runTest = runTest;
         _clock = clock ?? (() => DateTimeOffset.UtcNow);
+        _timeout = testTimeout ?? DefaultTimeout;
         _state.Changed += OnStateChanged;
         OnStateChanged();
     }
+
+    /// <summary>
+    /// Makes a test function that runs on the dispatcher of the window: the test changes properties that views read. With no dispatcher, or one that
+    /// has shut down, the call ends at once and runs nothing.
+    /// </summary>
+    public static Func<bool, Task> ThroughDispatcher(Func<Dispatcher?> dispatcher, Func<bool, Task> test) => background =>
+    {
+        var target = dispatcher();
+        if (target is null || target.HasShutdownStarted || target.HasShutdownFinished) return Task.CompletedTask;
+        return target.InvokeAsync(() => test(background)).Task.Unwrap();
+    };
 
     /// <summary>The wait after the given number of failed tests: 30 seconds, 1, 2, 5, then 10 minutes.</summary>
     public static TimeSpan DelayAfter(int failures) => Backoff[Math.Clamp(failures, 0, Backoff.Length - 1)];
@@ -83,51 +115,79 @@ public sealed class ConfigMgrReconnector : IDisposable
     }
 
     /// <summary>
-    /// The operator selected the status: tests now, also when the state is Connected. Nothing starts when a test runs already; the returned
-    /// task then ends at once. An error of the test ends as Failed.
+    /// The operator selected the test button: tests now, also when the state is Connected. When a test of this service runs already, the press
+    /// waits for that test instead of starting a second one. The result is true when a test ran or was joined, and false when nothing could
+    /// be tested (a test of another part runs, ConfigMgr is off or not configured): the caller says nothing then. An error of the test ends as Failed.
     /// </summary>
-    public Task TestNowAsync() => StartTest(background: false) ?? Task.CompletedTask;
+    public async Task<bool> TestNowAsync()
+    {
+        Task? joined;
+        lock (_gate) joined = !_disposed && _running ? _current : null;
+        var task = joined ?? StartTest(background: false, byTimer: false);
+        if (task is null) return false;
+        await task.ConfigureAwait(false);
+        return true;
+    }
 
-    /// <summary>The timer asks. Starts a test when the state is Failed and the planned time has come. Returns the test, or null when none started.</summary>
+    /// <summary>The timer asks. Starts a test when the state is retestable and the planned time has come. Returns the test, or null when none started.</summary>
     public Task? Tick()
     {
         lock (_gate)
         {
             if (_next is not { } due || _clock() < due) return null;
         }
-        return StartTest(background: true);
+        return StartTest(background: true, byTimer: true);
     }
 
     /// <summary>
-    /// The window was activated or the network came back. Starts one test when the state is Failed, without waiting for the planned time,
-    /// unless a test started less than <see cref="MinimumGap"/> ago. Returns the test, or null when none started.
+    /// The window was activated or the network came back. Starts one test when the state is retestable, without waiting for the planned time,
+    /// unless a test started less than the wait of the failures so far ago (<see cref="DelayAfter"/>, at least <see cref="MinimumGap"/>). Returns the test, or null when none started.
     /// </summary>
-    public Task? Nudge() => StartTest(background: true);
+    public Task? Nudge() => StartTest(background: true, byTimer: false);
 
-    private Task? StartTest(bool background)
+    private Task? StartTest(bool background, bool byTimer)
     {
         lock (_gate)
         {
             if (_disposed || _running) return null;
             var now = _clock();
-            if (background && _lastStart is { } last && now - last < MinimumGap) return null;
-            var current = _state.Current.For(OneClickDestinations.ConfigMgr).State;
+            // A nudge waits as long as the backoff of the failures so far says; the timer has its own due time.
+            if (background && !byTimer && _lastStart is { } last && now - last < DelayAfter(_failures)) return null;
+            if (background && byTimer && _lastStart is { } started && now - started < TimerGap) return null;
             // A test of the Packages page, or of the checklist, runs: its result comes by the state, and a second one would double the query.
             if (_state.ConfigMgr == ConfigMgrConnectionState.Testing) return null;
-            if (background && current != SystemState.Failed) return null;
-            // The operator can test only a system that is in use and configured; the strip shows no control for the others.
+            var current = _state.Current.For(OneClickDestinations.ConfigMgr).State;
+            // The operator can test only a system that is in use and configured; the strip shows no button for the others.
             if (current is SystemState.Off or SystemState.NotConfigured) return null;
+            if (background && !_state.ConfigMgrRetestable) return null;
             _running = true;
             _lastStart = now;
         }
-        return RunAsync(background);
+        var task = RunAsync(background, byTimer);
+        lock (_gate) _current = task;
+        return task;
     }
 
-    private async Task RunAsync(bool background)
+    private async Task RunAsync(bool background, bool byTimer)
     {
         try
         {
-            await _runTest(background).ConfigureAwait(false);
+            var test = _runTest(background);
+            // The watchdog is canceled when the test wins, so no timer stays behind.
+            using var stop = new CancellationTokenSource();
+            var watchdog = _delay(_timeout, stop.Token);
+            if (await Task.WhenAny(test, watchdog).ConfigureAwait(false) == test)
+            {
+                stop.Cancel();
+                await test.ConfigureAwait(false);
+            }
+            else
+            {
+                // Nothing returned (a hung query, a dispatcher that is gone). The service is released; a late result still writes its state.
+                _ = test.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted);
+                if (_state.ConfigMgr != ConfigMgrConnectionState.Connected)
+                    _state.SetConfigMgrConnection(ConfigMgrConnectionState.Failed, "The connection test did not finish in time.");
+            }
         }
         catch (Exception ex)
         {
@@ -138,23 +198,26 @@ public sealed class ConfigMgrReconnector : IDisposable
         {
             lock (_gate) _running = false;
         }
-        Finished();
+        Finished(byTimer);
     }
 
-    private void Finished()
+    private void Finished(bool byTimer)
     {
         lock (_gate)
         {
             if (_disposed) return;
-            if (_state.ConfigMgr == ConfigMgrConnectionState.Failed && _state.Current.For(OneClickDestinations.ConfigMgr).State == SystemState.Failed)
+            if (_state.ConfigMgrRetestable)
             {
-                _failedSeen = true;
-                _failures++;
-                _next = _clock() + DelayAfter(_failures);
+                // Only a test that the timer started spends the backoff and moves the due time. A nudge or a press leaves the timer as it was:
+                // an outage with many window activations does not push the next test away.
+                var first = !_armed;
+                _armed = true;
+                if (byTimer) _failures++;
+                if (byTimer || first || _next is null) _next = _clock() + DelayAfter(_failures);
             }
             else if (_state.ConfigMgr != ConfigMgrConnectionState.Testing)
             {
-                (_failedSeen, _failures, _next) = (false, 0, null);
+                (_armed, _failures, _next) = (false, 0, null);
             }
         }
     }
@@ -164,18 +227,16 @@ public sealed class ConfigMgrReconnector : IDisposable
         lock (_gate)
         {
             if (_disposed) return;
-            var failed = _state.ConfigMgr == ConfigMgrConnectionState.Failed
-                && _state.Current.For(OneClickDestinations.ConfigMgr).State == SystemState.Failed;
-            if (failed)
+            if (_state.ConfigMgrRetestable)
             {
-                // A Failed that nobody here tested (the Packages page, a query of a run): the first retry comes after the shortest wait.
-                if (_failedSeen) return;
-                (_failedSeen, _failures, _next) = (true, 0, _clock() + DelayAfter(0));
+                // A state that nobody here tested (the Packages page, a query of a run): the first retest comes after the shortest wait.
+                if (_armed) return;
+                (_armed, _failures, _next) = (true, 0, _clock() + DelayAfter(0));
             }
             else if (_state.ConfigMgr != ConfigMgrConnectionState.Testing)
             {
-                // Connected, not tested yet (a new site code or host), or off: nothing to retry.
-                (_failedSeen, _failures, _next) = (false, 0, null);
+                // Connected, not tested yet (a new site code or host), a failure that no wait cures, or off: nothing to retest.
+                (_armed, _failures, _next) = (false, 0, null);
             }
         }
     }
