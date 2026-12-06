@@ -7,7 +7,6 @@ Helpers/RowActions.cs
 ViewModels/Pages/PackagesViewModel.cs
 Views/Pages/AddAppPage.xaml
 Views/Pages/AddFilePage.xaml
-Views/Pages/ComplianceSectionView.xaml
 Views/Pages/DeploymentHelperPage.xaml
 Views/Pages/DeploymentRingsView.xaml
 Views/Pages/DpContentManagerPage.xaml
