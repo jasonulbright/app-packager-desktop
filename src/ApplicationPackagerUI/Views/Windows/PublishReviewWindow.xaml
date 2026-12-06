@@ -247,7 +247,7 @@
         </mk:DialogFrame.FootLeft>
         <mk:DialogFrame.FootRight>
             <Button x:Name="btnReviewConfirm" Style="{StaticResource Mk.Button.Primary}" mk:Mk.Icon="cloud_arrow_up" Content="{Binding ConfirmText}" IsDefault="True"
-                    Command="{Binding AcceptCommand}" AutomationProperties.AutomationId="btnReviewConfirm" ToolTip="{Binding ConfirmToolTip}" ToolTipService.ShowOnDisabled="True"
+                    Command="{Binding AcceptCommand}" AutomationProperties.AutomationId="btnReviewConfirm" ToolTip="{Binding ConfirmToolTip, Converter={StaticResource TipText}, ConverterParameter='Confirms the review and starts the publish.'}" ToolTipService.ShowOnDisabled="True"
                     ToolTipService.ShowDuration="60000" AutomationProperties.HelpText="{Binding ConfirmToolTip, Mode=OneWay}" />
         </mk:DialogFrame.FootRight>
     </mk:DialogFrame>

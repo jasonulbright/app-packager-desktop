@@ -325,7 +325,9 @@ internal static class TooltipScanner
                     if (!usesConverter || !parameter.Success)
                         return new Tip(null, "a tip bound to run-time text needs a default: add Converter={StaticResource TipText} and ConverterParameter='the default tip'", true);
                     var text2 = (parameter.Groups["q"].Success ? parameter.Groups["q"].Value : parameter.Groups["p"].Value).Trim();
-                    return new Tip(Regex.Replace(Normalize(text2), @"\{0\}", "Name"), null, true);
+                    var halves = Normalize(text2).Split('|', 2);
+                    var emptyProblem = halves.Length > 1 ? TextProblems(halves[1], "").FirstOrDefault() : null;
+                    return new Tip(Regex.Replace(halves[0], @"\{0\}", "Name"), emptyProblem, true);
                 default:
                     // TemplateBinding and other extensions read their text at run time.
                     return new Tip(null, null, true);
@@ -512,7 +514,7 @@ internal static class TooltipScanner
         var words = tip.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length;
         if (checkLength && words < MinimumWords) yield return $"the tip has {words} words, the minimum is {MinimumWords}: \"{Clip(tip)}\"";
         else if (checkLength && words > MaximumWords) yield return $"the tip has {words} words, the maximum is {MaximumWords}: \"{Clip(tip)}\"";
-        if (Regex.IsMatch(tip.TrimStart(), @"^(?:Select|Choose|Enter)\s+to|^Double-select", RegexOptions.IgnoreCase))
+        if (Regex.IsMatch(tip.TrimStart(), @"^(?:Select|Choose|Enter)\s+to\b|^Double-select\b", RegexOptions.IgnoreCase))
             yield return $"the tip is a fragment or an instruction (\"Select to ...\", \"Double-select\"): state what the control does: \"{Clip(tip)}\"";
         var first = Regex.Match(tip.TrimStart(), @"^[\p{L}][\p{L}\-]*").Value;
         if (first.Length > 0 && ImperativeVerbs.Contains(first))

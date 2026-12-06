@@ -217,7 +217,7 @@
                                             <DataGridTextColumn Header="ID" Binding="{Binding CollectionId}" Width="167.1*" MinWidth="96" ElementStyle="{StaticResource TrimmedCell}">
                                                 <DataGridTextColumn.HeaderStyle>
                                                     <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
-                                                        <Setter Property="ToolTip" Value="Collection ID of the collection. It starts with the site code, for example XYZ0003F." />
+                                                        <Setter Property="ToolTip" Value="ID of the collection: the site code and five characters, for example XYZ0003F. Built-in collections start with SMS." />
                                                     </Style>
                                                 </DataGridTextColumn.HeaderStyle>
                                             </DataGridTextColumn>
@@ -281,7 +281,7 @@
                                         <StackPanel>
                                             <TextBlock Text="Available date" Style="{StaticResource FieldLabel}" />
                                             <DatePicker Style="{StaticResource WD.DatePicker}" helpers:TemplatePartNames.FromOwner="True" SelectedDate="{Binding AvailableDate}" SelectedDateFormat="Short"
-                                                        ToolTip="{Binding AvailableDateTip}" AutomationProperties.Name="Available date" AutomationProperties.AutomationId="dpAvailableDate" />
+                                                        ToolTip="{Binding AvailableDateTip, Converter={StaticResource TipText}, ConverterParameter='Date when the deployment becomes available: {0}|Sets the date when the deployment becomes available to devices.'}" AutomationProperties.Name="Available date" AutomationProperties.AutomationId="dpAvailableDate" />
                                         </StackPanel>
                                         <StackPanel Grid.Column="2">
                                             <TextBlock Text="Time" Style="{StaticResource FieldLabel}" />
@@ -372,7 +372,7 @@
                                             <StackPanel>
                                                 <TextBlock Text="Deadline date" Style="{StaticResource FieldLabel}" />
                                                 <DatePicker Style="{StaticResource WD.DatePicker}" helpers:TemplatePartNames.FromOwner="True" SelectedDate="{Binding DeadlineDate}" SelectedDateFormat="Short"
-                                                            ToolTip="{Binding DeadlineDateTip}" AutomationProperties.Name="Deadline date" AutomationProperties.AutomationId="dpDeadlineDate" />
+                                                            ToolTip="{Binding DeadlineDateTip, Converter={StaticResource TipText}, ConverterParameter='Date of the deadline, when the deployment installs: {0}|Sets the date of the deadline, when the deployment installs on devices.'}" AutomationProperties.Name="Deadline date" AutomationProperties.AutomationId="dpDeadlineDate" />
                                             </StackPanel>
                                             <StackPanel Grid.Column="2">
                                                 <TextBlock Text="Time" Style="{StaticResource FieldLabel}" />

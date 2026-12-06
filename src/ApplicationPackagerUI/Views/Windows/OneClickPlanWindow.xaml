@@ -117,7 +117,7 @@
                                     <ComboBox x:Name="cboPlanAction" Style="{StaticResource Mk.ComboBox}" Height="35" MinWidth="254" Margin="8,0,0,0"
                                               ItemsSource="{Binding ActionChoices}" SelectedItem="{Binding ActionChoice, Mode=OneWay}" IsEnabled="{Binding CanPlanOnly}"
                                               SelectionChanged="Action_SelectionChanged" AutomationProperties.AutomationId="txtPlanAction" AutomationProperties.Name="One Click action"
-                                              ToolTip="{Binding ActionToolTip}" ToolTipService.ShowDuration="60000" AutomationProperties.HelpText="{Binding ActionToolTip}" />
+                                              ToolTip="{Binding ActionToolTip, Converter={StaticResource TipText}, ConverterParameter='Sets the action that One Click runs for this application.'}" ToolTipService.ShowDuration="60000" AutomationProperties.HelpText="{Binding ActionToolTip}" />
                                 </StackPanel>
                             </DockPanel>
                             <ItemsControl x:Name="lstFlow" ItemsSource="{Binding FlowSteps}" Margin="0,14,0,0" Focusable="False" IsTabStop="False" AutomationProperties.AutomationId="txtPlanFlow">

@@ -73,7 +73,7 @@
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
                             <CheckBox IsChecked="{Binding Selected, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Center" MinWidth="0" Padding="0"
-                                      ToolTip="{Binding ToolTipText}" AutomationProperties.Name="{Binding Label}" />
+                                      ToolTip="{Binding ToolTipText, Converter={StaticResource TipText}, ConverterParameter='Includes this setting in the import.'}" AutomationProperties.Name="{Binding Label}" />
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>

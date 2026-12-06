@@ -204,11 +204,23 @@ public sealed partial class MaintenanceWindowsViewModel : ObservableObject
 
     public bool HasSelectedWindow => SelectedRow?.HasWindow == true;
 
-    /// <summary>Why Edit is disabled for the selected window, or null.</summary>
-    public string? EditTooltip => SelectedRow is { HasWindow: true, IsScheduleHeld: false } ? ScheduleNotHeld : null;
+    /// <summary>The tip of Edit when the button can act.</summary>
+    public const string EditTip = "Opens the editor for the selected maintenance window. The app shows a plan first.";
 
-    /// <summary>Why Remove is disabled for the selection, or null.</summary>
-    public string? RemoveTooltip => _selectedWindows.Any(r => r.HasWindow && !r.IsScheduleHeld) ? ScheduleNotHeld : null;
+    /// <summary>The tip of Remove when the button can act.</summary>
+    public const string RemoveTip = "Removes the selected maintenance windows from their collections. The app shows a plan first.";
+
+    /// <summary>Why Edit is disabled for the selected window, or null when Edit can act.</summary>
+    private string? EditRefusal => SelectedRow is { HasWindow: true, IsScheduleHeld: false } ? ScheduleNotHeld : null;
+
+    /// <summary>Why Remove is disabled for the selection, or null when Remove can act.</summary>
+    private string? RemoveRefusal => _selectedWindows.Any(r => r.HasWindow && !r.IsScheduleHeld) ? ScheduleNotHeld : null;
+
+    /// <summary>The tip of Edit: the reason while the button is off, otherwise what it does. WPF shows no tip for null, so it is never null.</summary>
+    public string EditTooltip => EditRefusal ?? EditTip;
+
+    /// <summary>The tip of Remove: the reason while the button is off, otherwise what it does.</summary>
+    public string RemoveTooltip => RemoveRefusal ?? RemoveTip;
     public bool HasConnectionMessage => ConnectionMessage.Length > 0;
     public bool HasResults => LastResults.Count > 0;
     public bool HasUndo => LastPlan is not null;
@@ -980,7 +992,7 @@ public sealed partial class MaintenanceWindowsViewModel : ObservableObject
 
     private bool CanChangeSelection() => !_writing && _selectedWindows.Any(r => r.HasWindow);
 
-    private bool CanRemoveSelection() => CanChangeSelection() && RemoveTooltip is null;
+    private bool CanRemoveSelection() => CanChangeSelection() && RemoveRefusal is null;
 
     [RelayCommand(CanExecute = nameof(CanChangeSelection))]
     private async Task ToggleEnabled()
@@ -1013,7 +1025,7 @@ public sealed partial class MaintenanceWindowsViewModel : ObservableObject
     private async Task RemoveWindows()
     {
         var windows = SelectedWindowInfos();
-        if (windows.Count == 0 || RemoveTooltip is not null) return;
+        if (windows.Count == 0 || RemoveRefusal is not null) return;
         var requests = windows.Select(w => new MaintenanceChange(ChangeKind.Remove, w.CollectionId, w.CollectionName, w.WindowName, null, w, null)).ToList();
         var run = await RunPlanAsync(requests, prepared =>
         {

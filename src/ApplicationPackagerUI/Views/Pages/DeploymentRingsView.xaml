@@ -97,7 +97,7 @@
                         <StackPanel Margin="0,0,16,8">
                             <TextBlock Text="Plan start" Style="{StaticResource FieldLabel}" />
                             <StackPanel Orientation="Horizontal">
-                                <DatePicker Style="{StaticResource WD.DatePicker}" helpers:TemplatePartNames.FromOwner="True" SelectedDate="{Binding PlanStartDate}" SelectedDateFormat="Short" ToolTip="{Binding PlanStartDateTip}" Width="150" Margin="0,0,8,0"
+                                <DatePicker Style="{StaticResource WD.DatePicker}" helpers:TemplatePartNames.FromOwner="True" SelectedDate="{Binding PlanStartDate}" SelectedDateFormat="Short" ToolTip="{Binding PlanStartDateTip, Converter={StaticResource TipText}, ConverterParameter='Date when the first ring starts: {0}|Sets the date when the first ring of the plan starts.'}" Width="150" Margin="0,0,8,0"
                                             AutomationProperties.Name="Plan start date" AutomationProperties.AutomationId="dpRingStart" />
                                 <TextBox Text="{Binding PlanStartTimeText, UpdateSourceTrigger=PropertyChanged}" Width="90" mk:Mk.Placeholder="08:00"
                                             ToolTip="Enter the time of day the plan starts, as hours and minutes, for example 08:00."
@@ -206,7 +206,7 @@
                                    ToolTip="Reads every open run, resolves rings left Creating, marks a ring Removed only when its deployment is gone and closes finished runs."
                                    AutomationProperties.AutomationId="btnRingReconcile" />
                         <Button Style="{StaticResource ToolButton}" mk:Mk.Icon="arrow_right" Content="Promote" Command="{Binding PromoteRingCommand}"
-                                   ToolTip="{Binding PromoteReason}" ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="Promote the next held ring"
+                                   ToolTip="{Binding PromoteReason, Converter={StaticResource TipText}, ConverterParameter='Promotes the next held ring of the selected run. Select a run first.'}" ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="Promote the next held ring"
                                    AutomationProperties.AutomationId="btnRingPromote" />
                         <Button Style="{StaticResource ToolButton}" Content="Undo run" Command="{Binding UndoRunCommand}"
                                    ToolTip="Shows a plan that removes the deployments this run created, cancels its held rings and closes it."
@@ -214,7 +214,7 @@
                         <Button Style="{StaticResource ToolButton}" Content="Close run" Command="{Binding CloseRunCommand}"
                                    ToolTip="Shows a plan that closes the run. No deployment is changed." AutomationProperties.AutomationId="btnRingClose" />
                         <Button Style="{StaticResource ToolButton}" mk:Mk.Icon="error_circle" Content="Abandon ring" Command="{Binding AbandonRingCommand}"
-                                   ToolTip="Returns a ring in Creating to Held when Reconcile cannot prove its create. A deployment of the ring may exist."
+                                   ToolTip="Shows a plan that returns a ring in Creating to Held when Reconcile cannot confirm its deployment. A deployment may exist."
                                    ToolTipService.ShowOnDisabled="True" AutomationProperties.AutomationId="btnRingAbandon" />
                         <CheckBox Content="Show closed runs" IsChecked="{Binding ShowClosedRuns}" Style="{StaticResource Option}" VerticalAlignment="Center"
                                   ToolTip="Includes closed runs in the list of runs."

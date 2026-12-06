@@ -86,7 +86,7 @@
                 <DataGridTextColumn Header="ID" Binding="{Binding CollectionId, Mode=OneWay}" Width="100" MinWidth="90" IsReadOnly="True" ElementStyle="{StaticResource TrimmedCell}">
                     <DataGridTextColumn.HeaderStyle>
                         <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
-                            <Setter Property="ToolTip" Value="Collection ID of the collection. It starts with the site code, for example XYZ0003F." />
+                            <Setter Property="ToolTip" Value="ID of the collection: the site code and five characters, for example XYZ0003F. Built-in collections start with SMS." />
                         </Style>
                     </DataGridTextColumn.HeaderStyle>
                 </DataGridTextColumn>

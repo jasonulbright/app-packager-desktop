@@ -187,11 +187,11 @@
                         <ui:Button Content="Copy" Icon="{ui:SymbolIcon Copy24}" Command="{Binding CopyCollectionCommand}"
                                    ToolTip="Create a new Device Collection from the selected one. The app shows a plan first."
                                    Style="{StaticResource ToolButton}" AutomationProperties.AutomationId="btnCopyCollection" />
-                        <ui:Button Content="Edit" Icon="{ui:SymbolIcon Edit24}" Command="{Binding EditCollectionCommand}" ToolTip="{Binding BuiltInTooltip}"
+                        <ui:Button Content="Edit" Icon="{ui:SymbolIcon Edit24}" Command="{Binding EditCollectionCommand}" ToolTip="{Binding EditTooltip, Converter={StaticResource TipText}, ConverterParameter='Opens the editor for the selected collection. The app shows a plan before it changes the site.'}"
                                    ToolTipService.ShowOnDisabled="True" Style="{StaticResource ToolButton}" AutomationProperties.AutomationId="btnEditCollection" />
                         <ui:Button Content="Evaluate" Icon="{ui:SymbolIcon ArrowClockwise24}" Command="{Binding EvaluateCommand}"
                                    ToolTip="Update the membership of the selected collections now." Style="{StaticResource ToolButton}" AutomationProperties.AutomationId="btnEvaluate" />
-                        <ui:Button Content="Remove" Icon="{ui:SymbolIcon Delete24}" Appearance="Danger" Command="{Binding RemoveCollectionCommand}" ToolTip="{Binding BuiltInTooltip}"
+                        <ui:Button Content="Remove" Icon="{ui:SymbolIcon Delete24}" Appearance="Danger" Command="{Binding RemoveCollectionCommand}" ToolTip="{Binding RemoveTooltip, Converter={StaticResource TipText}, ConverterParameter='Removes the selected collection from the site. The app shows a plan first.'}"
                                    ToolTipService.ShowOnDisabled="True" Style="{StaticResource ToolButton}" AutomationProperties.AutomationId="btnRemoveCollection" />
                         </WrapPanel>
                         <WrapPanel Orientation="Horizontal" Margin="0,0,16,0">
@@ -241,7 +241,7 @@
                                 <DataGridTextColumn Header="ID" Binding="{Binding CollectionId}" Width="96" MinWidth="96" ElementStyle="{StaticResource TrimmedCell}">
                                     <DataGridTextColumn.HeaderStyle>
                                         <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
-                                            <Setter Property="ToolTip" Value="Collection ID of the collection. It starts with the site code, for example XYZ0003F." />
+                                            <Setter Property="ToolTip" Value="ID of the collection: the site code and five characters, for example XYZ0003F. Built-in collections start with SMS." />
                                         </Style>
                                     </DataGridTextColumn.HeaderStyle>
                                 </DataGridTextColumn>

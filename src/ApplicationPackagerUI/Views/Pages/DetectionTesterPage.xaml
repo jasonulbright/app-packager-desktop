@@ -221,7 +221,7 @@
                                     <TextBox Text="{Binding ScriptText, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" AcceptsTab="True"
                                              FontFamily="Cascadia Mono, Consolas, Courier New" FontSize="14" MinHeight="220" TextWrapping="NoWrap"
                                              HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
-                                             ToolTip="{Binding EditorKeyHint}" PreviewKeyDown="OnScriptEditorPreviewKeyDown"
+                                             ToolTip="{Binding EditorKeyHint, Converter={StaticResource TipText}, ConverterParameter='Holds the detection script that the test runs on this computer.'}" PreviewKeyDown="OnScriptEditorPreviewKeyDown"
                                              AutomationProperties.HelpText="{Binding EditorKeyHint}"
                                              AutomationProperties.Name="Detection script" AutomationProperties.AutomationId="txtScript" />
                                 </StackPanel>

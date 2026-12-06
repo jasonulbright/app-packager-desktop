@@ -93,7 +93,7 @@
                     <TextBox ToolTip="Shows the hash value that the label names. Use Copy to put the whole value on the clipboard." Grid.Column="1" Text="{Binding HashResult, Mode=OneWay}" IsReadOnly="True" VerticalAlignment="Center" FontFamily="Consolas"
                              AutomationProperties.Name="{Binding HashLabel}" AutomationProperties.AutomationId="txtHash" />
                     <ui:Button Grid.Column="2" Content="Copy" Icon="{ui:SymbolIcon Copy24}" Command="{Binding CopyHashCommand}" Margin="8,0,0,0"
-                               ToolTip="Copies the SHA-256 hash value of the installer file to the clipboard." AutomationProperties.Name="Copy the SHA-256" AutomationProperties.AutomationId="btnCopyHash" />
+                               ToolTip="Copies the SHA-256 hash value shown in the box to the clipboard." AutomationProperties.Name="Copy the SHA-256" AutomationProperties.AutomationId="btnCopyHash" />
                 </Grid>
             </DataTemplate>
 
@@ -128,7 +128,7 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <ui:TextBox Grid.Column="0" Text="{Binding PathText, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Path of an installer, then press Enter"
-                        Margin="0,0,8,0" VerticalAlignment="Center" ToolTip="{Binding PathText}"
+                        Margin="0,0,8,0" VerticalAlignment="Center" ToolTip="{Binding PathText, Converter={StaticResource TipText}, ConverterParameter='Path of the installer file that the analysis reads: {0}|Shows the path of the installer file that the analysis reads.'}"
                         AutomationProperties.Name="Installer path" AutomationProperties.AutomationId="txtInstallerPath">
                 <ui:TextBox.InputBindings>
                     <KeyBinding Key="Return" Command="{Binding AnalyzeCommand}" />
@@ -194,7 +194,7 @@
                             <TextBlock Text="&gt;" Margin="0,0,4,0" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                             <ui:Button Content="{Binding Name}" IsEnabled="{Binding CanGo}" MaxWidth="260" Padding="8,4"
                                        Command="{Binding DataContext.GoToLevelCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                       CommandParameter="{Binding}" ToolTip="{Binding Name}" AutomationProperties.Name="{Binding Name}" />
+                                       CommandParameter="{Binding}" ToolTip="{Binding Name, Converter={StaticResource TipText}, ConverterParameter='Goes back to {0} in the installer file browser.'}" AutomationProperties.Name="{Binding Name}" />
                         </StackPanel>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>

@@ -41,14 +41,14 @@ public sealed class TooltipRuntimeTests
     }
 
     [Fact]
-    public void ATipThatIsNotATextKeepsItsValue()
+    public void ATipThatIsNotATextKeepsItsValue() => StaTestHelper.Run(() =>
     {
         var element = new TextBlock { Text = "x" };
         Assert.Same(element, Convert(element, "Default tip text for this control."));
-    }
+    });
 
     [Fact]
-    public void TheTipStyleHidesATipWithNoContent()
+    public void TheTipStyleHidesATipWithNoContent() => StaTestHelper.Run(() =>
     {
         Assert.True(TipIsEmptyConverter.IsEmpty(""));
         Assert.True(TipIsEmptyConverter.IsEmpty("  \t"));
@@ -58,7 +58,7 @@ public sealed class TooltipRuntimeTests
         Assert.False(TipIsEmptyConverter.IsEmpty("A tip."));
         Assert.False(TipIsEmptyConverter.IsEmpty(new TextBlock { Text = "A tip." }));
         Assert.False(TipIsEmptyConverter.IsEmpty(new StackPanel()));
-    }
+    });
 
     [Fact]
     public void EveryControlShowsItsTipWhileItIsOff() => StaTestHelper.Run(() =>

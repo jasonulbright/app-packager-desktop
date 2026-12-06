@@ -110,13 +110,13 @@
                                    ToolTip="Create a maintenance window on a collection. The app shows a plan first."
                                    Style="{StaticResource ToolButton}" AutomationProperties.AutomationId="btnNewWindow" />
                         <ui:Button Content="Edit" Icon="{ui:SymbolIcon Edit24}" Command="{Binding EditWindowCommand}"
-                                   ToolTip="{Binding EditTooltip}" ToolTipService.ShowOnDisabled="True"
+                                   ToolTip="{Binding EditTooltip, Converter={StaticResource TipText}, ConverterParameter='Opens the editor for the selected maintenance window. The app shows a plan first.'}" ToolTipService.ShowOnDisabled="True"
                                    Style="{StaticResource ToolButton}" AutomationProperties.AutomationId="btnEditWindow" />
                         <ui:Button Content="Toggle Enabled" Icon="{ui:SymbolIcon ToggleLeft24}" Command="{Binding ToggleEnabledCommand}"
                                    ToolTip="Enable the selected maintenance windows that are disabled and disable the ones that are enabled. The app shows a plan first."
                                    Style="{StaticResource ToolButton}" AutomationProperties.AutomationId="btnToggleEnabled" />
                         <ui:Button Content="Remove" Icon="{ui:SymbolIcon Delete24}" Appearance="Danger" Command="{Binding RemoveWindowsCommand}"
-                                   ToolTip="{Binding RemoveTooltip}" ToolTipService.ShowOnDisabled="True"
+                                   ToolTip="{Binding RemoveTooltip, Converter={StaticResource TipText}, ConverterParameter='Removes the selected maintenance windows from their collections. The app shows a plan first.'}" ToolTipService.ShowOnDisabled="True"
                                    Style="{StaticResource ToolButton}" AutomationProperties.AutomationId="btnRemoveWindow" />
                         <ui:Button Content="Refresh" Icon="{ui:SymbolIcon ArrowSync24}" Command="{Binding RefreshCommand}"
                                    ToolTip="Query the site again for the maintenance windows and collections."
@@ -255,7 +255,7 @@
                             <DataGridTextColumn Header="ID" Binding="{Binding CollectionId}" Width="100" MinWidth="90" ElementStyle="{StaticResource TrimmedCell}">
                                 <DataGridTextColumn.HeaderStyle>
                                     <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
-                                        <Setter Property="ToolTip" Value="Collection ID of the collection. It starts with the site code, for example XYZ0003F." />
+                                        <Setter Property="ToolTip" Value="ID of the collection: the site code and five characters, for example XYZ0003F. Built-in collections start with SMS." />
                                     </Style>
                                 </DataGridTextColumn.HeaderStyle>
                             </DataGridTextColumn>

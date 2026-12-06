@@ -432,10 +432,11 @@ public sealed class CollectionComplianceViewModelTests
         var harness = new CollectionComplianceHarness();
         var viewModel = await harness.OpenAsync();
         // Q-222: WPF shows no tip for null, so the tip is a text in every state.
-        Assert.False(string.IsNullOrWhiteSpace(viewModel.BuiltInTooltip));
+        Assert.False(string.IsNullOrWhiteSpace(viewModel.EditTooltip));
+        Assert.False(string.IsNullOrWhiteSpace(viewModel.RemoveTooltip));
         viewModel = await SelectAsync(viewModel, "LAB00011");
-        Assert.False(string.IsNullOrWhiteSpace(viewModel.BuiltInTooltip));
-        Assert.NotEqual(CollectionComplianceViewModel.BuiltInRefused, viewModel.BuiltInTooltip);
+        Assert.Equal(CollectionComplianceViewModel.EditTip, viewModel.EditTooltip);
+        Assert.Equal(CollectionComplianceViewModel.RemoveTip, viewModel.RemoveTooltip);
     }
 
     [Fact]
@@ -445,7 +446,8 @@ public sealed class CollectionComplianceViewModelTests
         var viewModel = await SelectAsync(await harness.OpenAsync(), "SMS00001");
         Assert.False(viewModel.EditCollectionCommand.CanExecute(null));
         Assert.False(viewModel.RemoveCollectionCommand.CanExecute(null));
-        Assert.Equal(CollectionComplianceViewModel.BuiltInRefused, viewModel.BuiltInTooltip);
+        Assert.Equal(CollectionComplianceViewModel.BuiltInRefused, viewModel.EditTooltip);
+        Assert.Equal(CollectionComplianceViewModel.BuiltInRefused, viewModel.RemoveTooltip);
         await viewModel.RemoveCollectionCommand.ExecuteAsync(null);
         Assert.Empty(harness.Plans.Shown);
         Assert.True(viewModel.CopyCollectionCommand.CanExecute(null));

@@ -152,7 +152,7 @@ public sealed partial class CollectionComplianceViewModel : ObservableObject
     [ObservableProperty] private string _openByIdText = "";
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasSelectedRow), nameof(BuiltInTooltip))]
+    [NotifyPropertyChangedFor(nameof(HasSelectedRow), nameof(EditTooltip), nameof(RemoveTooltip))]
     [NotifyCanExecuteChangedFor(nameof(EditCollectionCommand), nameof(CopyCollectionCommand), nameof(RemoveCollectionCommand),
         nameof(AddDirectMembersCommand), nameof(AddIncludeRuleCommand), nameof(AddExcludeRuleCommand))]
     private CollectionGridRow? _selectedRow;
@@ -189,8 +189,17 @@ public sealed partial class CollectionComplianceViewModel : ObservableObject
     public bool HasUndo => LastPlan is not null;
     public bool IsDataLoaded => _collections is not null;
 
-    /// <summary>Why Edit and Remove are disabled for the selected collection, or null.</summary>
-    public string? BuiltInTooltip => SelectedRow?.IsBuiltIn == true ? BuiltInRefused : null;
+    /// <summary>The tip of Edit when it can act.</summary>
+    public const string EditTip = "Opens the editor for the selected collection. The app shows a plan before it changes the site.";
+
+    /// <summary>The tip of Remove when it can act.</summary>
+    public const string RemoveTip = "Removes the selected collection from the site. The app shows a plan first.";
+
+    /// <summary>The tip of Edit: the reason while the selected collection is built in, otherwise what Edit does. It is never null.</summary>
+    public string EditTooltip => SelectedRow?.IsBuiltIn == true ? BuiltInRefused : EditTip;
+
+    /// <summary>The tip of Remove: the reason while the selected collection is built in, otherwise what Remove does. It is never null.</summary>
+    public string RemoveTooltip => SelectedRow?.IsBuiltIn == true ? BuiltInRefused : RemoveTip;
 
     public IReadOnlyList<CollectionGridRow> SelectedRows => _selectedRows;
 

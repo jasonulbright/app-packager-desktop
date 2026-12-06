@@ -9,6 +9,7 @@ namespace ApplicationPackagerUI.Helpers;
 /// <list type="bullet">
 /// <item>A text without a placeholder is the default. The tip is the bound text, or the default when the bound text is null or white space.</item>
 /// <item>A text with {0} is a format. The tip is the format with the bound text in place of {0}, and "this value" when the bound text is empty.
+/// A format can carry a second part after a bar, "format|text": that text is the tip when the bound text is empty.
 /// Binding.StringFormat does not apply to the object-typed ToolTip property, so the format goes through this converter and the tip is a string.</item>
 /// </list>
 /// </summary>
@@ -21,7 +22,12 @@ public sealed class TipTextConverter : IValueConverter
         var text = value as string;
         var fallback = parameter as string ?? "";
         if (fallback.Contains("{0}", StringComparison.Ordinal))
-            return string.Format(culture, fallback, string.IsNullOrWhiteSpace(text) ? "this value" : text);
+        {
+            // "format|text when empty": the second part is the tip when the bound text is empty.
+            var parts = fallback.Split('|', 2);
+            if (string.IsNullOrWhiteSpace(text) && parts.Length > 1) return parts[1];
+            return string.Format(culture, parts[0], string.IsNullOrWhiteSpace(text) ? "this value" : text);
+        }
         if (!string.IsNullOrWhiteSpace(text)) return text;
         // A tip that is not a text (an element) keeps its value; only an empty text takes the default.
         return value is null or string ? fallback : value;
