@@ -85,7 +85,7 @@
                 <WrapPanel HorizontalAlignment="Right">
                     <ui:Button ToolTip="Builds the plan for the selected findings. Nothing changes until you confirm the plan." Content="Continue to the plan" MinWidth="150" Margin="0,0,8,0" Appearance="Primary" Command="{Binding ContinueCommand}"
                                AutomationProperties.AutomationId="btnHygienePickContinue" />
-                    <ui:Button Content="_Cancel" MinWidth="100" IsCancel="True" Command="{Binding CancelCommand}" AutomationProperties.AutomationId="btnHygienePickCancel" />
+                    <ui:Button ToolTip="Closes the picker without choosing any finding." Content="_Cancel" MinWidth="100" IsCancel="True" Command="{Binding CancelCommand}" AutomationProperties.AutomationId="btnHygienePickCancel" />
                 </WrapPanel>
             </DockPanel>
         </Border>
