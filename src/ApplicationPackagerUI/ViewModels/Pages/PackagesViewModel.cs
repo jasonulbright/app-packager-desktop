@@ -2072,6 +2072,7 @@ public partial class PackagesViewModel : ObservableObject
         var applyToAll = new System.Windows.Controls.CheckBox
         {
             Content = "Do this for all remaining conflicts in this run",
+            ToolTip = "Applies your choice to every remaining conflict in this run without asking again.",
             Margin = new System.Windows.Thickness(0, 12, 0, 0)
         };
 
