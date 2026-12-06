@@ -6,5 +6,11 @@
          The dictionary is merged after the control library, so the base style resolves when a tooltip opens. -->
     <Style TargetType="{x:Type ToolTip}" BasedOn="{StaticResource DefaultToolTipStyle}">
         <Setter Property="TextBlock.TextAlignment" Value="Left" />
+        <!-- A tip that is bound to a text which is empty at run time would open as an empty box. The empty tip stays hidden. -->
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding Content, RelativeSource={RelativeSource Self}}" Value="">
+                <Setter Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+        </Style.Triggers>
     </Style>
 </ResourceDictionary>
