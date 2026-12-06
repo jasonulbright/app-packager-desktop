@@ -37,7 +37,7 @@
                            IsEnabled="{Binding IsChecked, ElementName=chkAcknowledge}" Click="OnAccept"
                            ToolTip="Allows staging in this folder and closes the window. The button is disabled until you select the check box."
                            AutomationProperties.AutomationId="btnAllowAccept" />
-                <ui:Button x:Name="btnCancel" Content="_Cancel" MinWidth="100" Appearance="Primary" IsDefault="True" IsCancel="True"
+                <ui:Button ToolTip="Closes the window and does not allow the staging." x:Name="btnCancel" Content="_Cancel" MinWidth="100" Appearance="Primary" IsDefault="True" IsCancel="True"
                            AutomationProperties.AutomationId="btnAllowCancel" />
             </WrapPanel>
         </Border>
