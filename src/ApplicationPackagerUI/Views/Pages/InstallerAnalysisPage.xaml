@@ -254,7 +254,7 @@
                                     <DataGridTextColumn Header="Uninstall command" Binding="{Binding UninstallCommand}" Width="1.5*" MinWidth="150" ElementStyle="{StaticResource TrimmedCell}" />
                                     <DataGridTextColumn Header="ARP key" Binding="{Binding ArpKey}" Width="1.5*" MinWidth="90" ElementStyle="{StaticResource TrimmedCell}">
                                         <DataGridTextColumn.HeaderStyle>
-                                            <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource Mk.GridHeader}">
+                                            <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
                                                 <Setter Property="ToolTip" Value="Name of the Add or Remove Programs (ARP) registry key that the installer creates under Uninstall." />
                                             </Style>
                                         </DataGridTextColumn.HeaderStyle>
