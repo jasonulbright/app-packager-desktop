@@ -92,15 +92,52 @@ public sealed class TooltipRuntimeTests
     {
         // The tests above call Register themselves, so they stay green when the app stops calling it. This test reads the start code of the app.
         var start = File.ReadAllText(Path.Combine(TooltipScanner.UiRoot(), "App.xaml.cs"));
-        var body = start[start.IndexOf("void OnStartup", StringComparison.Ordinal)..];
-        Assert.Contains("TipDefaults.Register();", body);
-        Assert.True(body.IndexOf("TipDefaults.Register();", StringComparison.Ordinal) < body.IndexOf("_host", StringComparison.Ordinal),
-            "The app must register the tip defaults before it builds the host and opens a window.");
+        Assert.True(RegistersBeforeTheHost(start), "App.OnStartup must call TipDefaults.Register(); as a statement of its own, at the level of the method body, before Host.CreateDefaultBuilder.");
+    }
+
+    /// <summary>
+    /// True when OnStartup holds a line that is only the call TipDefaults.Register(); at the indentation of its first statement (so not inside an if or a block, not in a
+    /// comment), before the first line that holds Host.CreateDefaultBuilder.
+    /// </summary>
+    internal static bool RegistersBeforeTheHost(string startCode)
+    {
+        var at = startCode.IndexOf("void OnStartup", StringComparison.Ordinal);
+        if (at < 0) return false;
+        var lines = startCode[at..].Replace("\r\n", "\n").Split('\n');
+        var bodyStart = Array.FindIndex(lines, l => l.Trim() == "{");
+        if (bodyStart < 0 || bodyStart + 1 >= lines.Length) return false;
+        var indent = lines[bodyStart + 1].Length - lines[bodyStart + 1].TrimStart().Length;
+        for (var i = bodyStart + 1; i < lines.Length; i++)
+        {
+            if (lines[i].Contains("Host.CreateDefaultBuilder", StringComparison.Ordinal)) return false;
+            var level = lines[i].Length - lines[i].TrimStart().Length;
+            if (level == indent && System.Text.RegularExpressions.Regex.IsMatch(lines[i], @"^\s*(?:Helpers\.)?TipDefaults\.Register\(\);\s*$")) return true;
+        }
+        return false;
+    }
+
+    [Theory]
+    [InlineData("        base.OnStartup(e);\n        Helpers.TipDefaults.Register();\n        var h = Host.CreateDefaultBuilder();\n", true)]
+    [InlineData("        base.OnStartup(e);\n        // Helpers.TipDefaults.Register();\n        var h = Host.CreateDefaultBuilder();\n", false)]
+    [InlineData("        base.OnStartup(e);\n        if (false)\n        {\n            TipDefaults.Register();\n        }\n        var h = Host.CreateDefaultBuilder();\n", false)]
+    [InlineData("        base.OnStartup(e);\n        var h = Host.CreateDefaultBuilder();\n        TipDefaults.Register();\n", false)]
+    [InlineData("        base.OnStartup(e);\n        var s = \"TipDefaults.Register();\";\n        var h = Host.CreateDefaultBuilder();\n", false)]
+    public void TheStartCodeCheckNeedsTheCallAsAStatementBeforeTheHost(string body, bool expected) =>
+        Assert.Equal(expected, RegistersBeforeTheHost("class A {\n    protected override async void OnStartup(StartupEventArgs e)\n    {\n" + body + "    }\n}"));
+
+    [Fact]
+    public void EveryTipTextBindingOfTheRealXamlHasAFallbackValue()
+    {
+        // The next test only shows what WPF does. This one reads the real XAML: a TipText binding with no FallbackValue is an offender of the scan.
+        var (found, scanned) = TooltipScanner.ScanXaml();
+        Assert.True(scanned > 700);
+        Assert.DoesNotContain(found, o => o.Reason.Contains("FallbackValue", StringComparison.Ordinal));
     }
 
     [Fact]
-    public void ATipBoundToAPathThatCannotResolveShowsTheFallbackText() => StaTestHelper.Run(() =>
+    public void WpfUsesTheFallbackValueWhenABindingPathCannotResolveAndSkipsTheConverter() => StaTestHelper.Run(() =>
     {
+        // This test documents WPF, not the app: EveryTipTextBindingOfTheRealXamlHasAFallbackValue is the test of the app.
         // The window has no profile yet: SelectedProfile is null, the path breaks, WPF uses FallbackValue and skips the converter.
         var model = new { SelectedProfile = (object?)null };
         var without = new Button { DataContext = model };

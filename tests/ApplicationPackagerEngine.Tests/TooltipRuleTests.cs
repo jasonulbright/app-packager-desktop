@@ -40,15 +40,22 @@ namespace ApplicationPackagerEngine.Tests;
 ///  6. Wording. A literal tip (in XAML, in a C# ToolTip or Tooltip assignment of the UI project, in the engine and the view models when
 ///     a XAML tip binds to the member, in a tip parameter of a helper such as Item(header, id, glyph, tip), and in a member that ends in
 ///     Tip or ToolTip) has 5 to 25 words, does not repeat its label, and speaks in the third person.
-///     Word form (TooltipScanner.WordFormProblems): the first word ends in s (Shows, Opens, Removes), or it is one of the words in
-///     TooltipScanner.StartWords (Select, Enter, Choose, Type on an input control, and the nouns and names that start a description of
-///     a value: The, Name, ID, Default, WSUS ...). Any other first word is an instruction ("Go back", "Raise an alert", "Look up"), so
-///     the list of verbs is open: a new verb needs no entry. A verb in s that is no descriptive verb, with "of" as the second or third
-///     word ("Queries ID of the saved query"), is a noun phrase with a false verb and is refused. After the first verb, "and" does not
-///     join a base verb with an object ("Saves the list and reload the grid").
+///     Word form (TooltipScanner.WordFormProblems). The first word ends in s (Shows, Opens, Removes) and not in ss (Pass, Bypass, Dismiss,
+///     Access, Compress, Address, Discuss, Process) and is not Focus. Or it is a function word (The, For, When, All ...). Or it is a noun,
+///     a name, a number or an adjective (Time of day, Port that, Number of, Tenant ID, WSUS): no list holds the nouns. A first word that
+///     does not end in s is an instruction, and is refused, when it is in the verb lists (ImperativeVerbs, BaseVerbs) or when a determiner
+///     follows it ("Reveal the column", "Hide it"). A verb in s that is no descriptive verb, with "of" as the second or third word
+///     ("Queries ID of the saved query") or with the, a property noun and "of" ("Installs the date of the application"), is a noun phrase
+///     with a false verb. "all of", "one of" and "each of" are quantities and pass ("Removes all of the rows"). In every sentence, "and"
+///     does not join a base verb with what follows ("Saves the list and reload it"), unless to, of or for follows the verb.
+///     Select, Enter, Choose and Type (InputWordProblems) start a tip only on a TextBox, ComboBox, DatePicker, NumberBox, ListBox or
+///     PasswordBox. A button, a menu item, a header, any other element and a string in code state what the control does instead.
+///     Every element with a tip is checked, not only the control kinds: GridSplitter, TextBlock, Border and a column header that needs no
+///     tip (L11).
 ///     Control kind (ValueControlProblems): a text box, a password box, a number box, a list, a combo box and a column header hold or
 ///     show a value. Their tip starts with a descriptive verb (Shows, Holds, Lists, Sets, Names, Gives, Counts, Filters, Searches,
-///     Narrows, Limits, Chooses, Selects, Picks) or with a noun. A verb that names the action of a button (Edits, Pastes, Installs,
+///     Narrows, Limits, Chooses, Selects, Picks) or with a noun. A combo box is a list to select from, so its tip starts with Sets,
+///     Chooses or Lists, not with Shows or Holds. A verb that names the action of a button (Edits, Pastes, Installs,
 ///     Updates) is a false verb there. The list in TooltipScanner.ImperativeVerbs still gives the better message for a base verb.
 ///     A fragment such as "Select to ..." or "Double-select ..." is not allowed. It does not use a word that the style of the
 ///     product replaces: click (write select), log in (write sign in), MECM or MCM (write ConfigMgr), e.g., i.e., etc., filler words,
@@ -59,7 +66,9 @@ namespace ApplicationPackagerEngine.Tests;
 ///     Mk.Grid must be based on Mk.GridHeader, or the column loses the header look of the grid (CheckHeaderBase).
 ///  8. Code. A control that code-behind creates (new Button, new MenuItem, and so on) gets a ToolTip in its initializer or on every
 ///     path of the code that follows (a ternary in the initializer counts, a tip inside one branch of an if does not). The scan reads the
-///     UI project and the engine project (ApplicationPackagerEngine): an engine member is a tip when a TipText binding of the UI reads it.
+///     UI project and the engine project (ApplicationPackagerEngine): an engine member is a tip when a TipText binding of the UI reads it,
+///     or when code of the UI hands it to a control (label.ToolTip = param.Tooltip). A method of the engine that a view model calls to
+///     fill a bound tip (PublishAllToolTip = PublishAllState.For(...)) has every string of its return tuples scanned.
 ///
 /// ALLOW-LIST. TooltipAllowList.txt holds the controls where a tip makes no sense. One line each: file|control type|identity|reason.
 /// An entry that matches no offender fails the test, so the list cannot grow stale.
@@ -189,6 +198,164 @@ public sealed class TooltipRuleTests
     [InlineData("Saves the list and reload the grid of the App Packager.")]
     [InlineData("Closes the window and write nothing to the site.")]
     public void AThirdPersonVerbJoinedToABaseVerbIsRefused(string tip) => Assert.NotEmpty(TooltipScanner.WordFormProblems(tip));
+
+    [Theory]
+    [InlineData("Time of day that the scheduled check runs on the site.")]
+    [InlineData("Port that the administration service listens on at the site.")]
+    [InlineData("Number of days that a version check stays valid in the cache.")]
+    [InlineData("Tenant ID of the Entra directory that the app signs in to.")]
+    [InlineData("Server that holds the update catalog for the site.")]
+    [InlineData("Label that the report shows for the selected application.")]
+    public void ANounThatStartsATipNeedsNoEntryInAList(string tip) => Assert.Empty(TooltipScanner.WordFormProblems(tip));
+
+    [Theory]
+    [InlineData("Reveal the hidden columns of the list in the grid.")]
+    [InlineData("Hide it from the list of applications on the site.")]
+    [InlineData("Reload them from the site when the list changes.")]
+    [InlineData("Uncheck the box to keep the collection in the list.")]
+    public void AnImperativeThatNoListHoldsIsRefusedByTheDeterminerAfterIt(string tip) => Assert.NotEmpty(TooltipScanner.WordFormProblems(tip));
+
+    [Theory]
+    [InlineData("Bypass the prompt that the installer shows at the start.")]
+    [InlineData("Dismiss the message that the page shows after a save.")]
+    [InlineData("Focus the search box of the page when it opens.")]
+    [InlineData("Process the checked applications one by one on the site.")]
+    [InlineData("Access the files of the selected application on the share.")]
+    [InlineData("Compress the content of the package before it is sent.")]
+    [InlineData("Address of the server that the check connects to now.")]
+    [InlineData("Pass /qn to the MSI that the setup runs on the device.")]
+    [InlineData("Discuss the open items of the plan with the owner.")]
+    public void AFirstWordThatEndsInSsIsAnInstruction(string tip) => Assert.NotEmpty(TooltipScanner.WordFormProblems(tip));
+
+    [Theory]
+    [InlineData("Installs the date of the selected installed application.")]
+    [InlineData("Queries the ID of the saved query on the site.")]
+    [InlineData("Queries ID of the saved query on the site.")]
+    [InlineData("Installs the location of the selected installed application.")]
+    public void ANounPhraseWithAFalseVerbIsRefusedWithAndWithoutTheArticle(string tip) => Assert.NotEmpty(TooltipScanner.WordFormProblems(tip));
+
+    [Theory]
+    [InlineData("Removes all of the rows that the filter shows in the grid.")]
+    [InlineData("Removes one of the checked rows from the list of the page.")]
+    [InlineData("Removes the rows of the selected list from the page.")]
+    [InlineData("Deletes each of the checked collections from the site.")]
+    public void ARealVerbWithAQuantityOrANounBeforeOfPasses(string tip) => Assert.Empty(TooltipScanner.WordFormProblems(tip));
+
+    [Theory]
+    [InlineData("Saves the list and reload it from the site.")]
+    [InlineData("Saves the list and reload them from the site.")]
+    [InlineData("Closes the window. Saves the list and reload now.")]
+    [InlineData("Saves the settings. Closes the window and write nothing to disk.")]
+    public void AnAndBaseVerbIsRefusedInEverySentence(string tip) => Assert.NotEmpty(TooltipScanner.WordFormProblems(tip));
+
+    [Theory]
+    [InlineData("Holds the name and filter of the saved query on the site.")]
+    [InlineData("Shows the name and path to the log file of the install run.")]
+    [InlineData("Opens the page for the name and the version of the update.")]
+    public void AnAndWordThatIsFollowedByToOfOrForPasses(string tip) => Assert.Empty(TooltipScanner.WordFormProblems(tip));
+
+    [Theory]
+    [InlineData("Button", "Select the Download Root folder for the app.")]
+    [InlineData("MenuItem", "Select an image file for the icon of the package.")]
+    [InlineData("ColumnHeader", "Select EXE or MSI to set the type of the installer.")]
+    [InlineData("TextBlock", "Choose an object to see its details in the pane.")]
+    [InlineData(null, "Select EXE or MSI to set the type of the installer.")]
+    [InlineData("GridSplitter", "Enter a value to change the height of the pane.")]
+    public void SelectEnterChooseAndTypeStartATipOnlyOnAnInputControl(string? kind, string tip) => Assert.NotEmpty(TooltipScanner.InputWordProblems(kind, tip));
+
+    [Theory]
+    [InlineData("TextBox", "Enter the name of the profile in the box.")]
+    [InlineData("ComboBox", "Select the update channel that the packagers use.")]
+    [InlineData("DatePicker", "Select the date that the check starts on.")]
+    [InlineData("NumberBox", "Enter the number of days that a check stays valid.")]
+    [InlineData("ListBox", "Select a rule to work with it in the editor.")]
+    [InlineData("PasswordBox", "Enter the client secret of the app registration.")]
+    [InlineData("Button", "Opens the folder picker for the Download Root folder.")]
+    public void AnInputControlMayStartWithAnInputWord(string kind, string tip) => Assert.Empty(TooltipScanner.InputWordProblems(kind, tip));
+
+    [Theory]
+    [InlineData("Shows the update channel that the M365 Apps packagers use.")]
+    [InlineData("Holds the update channel that the M365 Apps packagers use.")]
+    public void AComboBoxIsAListToSelectFromAndDoesNotStartWithShowsOrHolds(string tip) => Assert.NotEmpty(TooltipScanner.ValueControlProblems("ComboBox", tip));
+
+    [Fact]
+    public void ASetsTipOnAComboBoxPassesAndAShowsTipOnATextBoxPasses()
+    {
+        Assert.Empty(TooltipScanner.ValueControlProblems("ComboBox", "Sets the update channel that the M365 Apps packagers use."));
+        Assert.Empty(TooltipScanner.ValueControlProblems("TextBox", "Shows the update channel that the M365 Apps packagers use."));
+    }
+
+    private static string TempRoot(out string ui, out string engine)
+    {
+        var root = Path.Combine(Path.GetTempPath(), "q222-scan-" + Guid.NewGuid().ToString("N"));
+        ui = Path.Combine(root, "ApplicationPackagerUI");
+        engine = Path.Combine(root, "ApplicationPackagerEngine");
+        Directory.CreateDirectory(ui);
+        Directory.CreateDirectory(engine);
+        return root;
+    }
+
+    [Fact]
+    public void ThePublishAllTuplesAndTheStringsOfAMethodThatFillsABoundTipAreScanned()
+    {
+        // M1 of the second delta review: the tip of a disabled Review publish came from return (false, "...", "") of PublishAllState, which the scan did not read.
+        var root = TempRoot(out var ui, out var engine);
+        try
+        {
+            File.WriteAllText(Path.Combine(ui, "P.xaml"), "<Page xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\"><Button Content=\"A\" ToolTip=\"{Binding PublishAllToolTip, Converter={StaticResource TipText}, ConverterParameter='Shows the plan of the page.', FallbackValue='Shows the plan of the page.'}\"/></Page>");
+            File.WriteAllText(Path.Combine(ui, "VM.cs"), "class VM { void F() { (IsAvailable, PublishAllToolTip, _target) = PublishAllState.For(readiness); } public string PublishAllToolTip { get; set; } }");
+            File.WriteAllText(Path.Combine(engine, "S.cs"), "static class PublishAllState { public static (bool, string, string) For(int x) { if (x == 0) return (false, \"Review publish: no system is in use.\", \"\"); return (true, \"Shows the plan to publish the checked applications in one run.\", \"t\"); } }");
+            File.WriteAllText(Path.Combine(engine, "Other.cs"), "static class Other { public static (bool, string) For(int x) { return (false, \"Review publish: not scanned.\"); } }");
+            var found = TooltipScanner.ScanCode(ui);
+            Assert.Contains(found, o => o.File.EndsWith("S.cs", StringComparison.Ordinal) && o.Id.Contains("Review publish: no system"));
+            Assert.DoesNotContain(found, o => o.File.EndsWith("Other.cs", StringComparison.Ordinal));
+            Assert.DoesNotContain(found, o => o.Id.StartsWith("Shows the plan", StringComparison.Ordinal));
+        }
+        finally { Directory.Delete(root, true); }
+    }
+
+    [Fact]
+    public void ATooltipPropertyOfTheEngineThatTheUiHandsToAControlIsScanned()
+    {
+        // M2 of the second delta review: InstallerSettingsGenerator holds Tooltip = "..." that the panel hands to label.ToolTip = param.Tooltip.
+        var root = TempRoot(out var ui, out var engine);
+        try
+        {
+            File.WriteAllText(Path.Combine(ui, "Panel.cs"), "class Panel { void F(Param param, Label label) { label.ToolTip = param.Tooltip; } }");
+            File.WriteAllText(Path.Combine(engine, "G.cs"), "class G { static P[] All = [ new P { Key = \"Quiet\", Tooltip = \"Run installer with no UI (/qn)\" }, new P { Key = \"Ok\", Tooltip = \"Runs the installer with no UI. The switch /qn does this.\" } ]; }");
+            var found = TooltipScanner.ScanCode(ui);
+            Assert.Contains(found, o => o.File.EndsWith("G.cs", StringComparison.Ordinal) && o.Id.StartsWith("Run installer", StringComparison.Ordinal));
+            Assert.DoesNotContain(found, o => o.Id.StartsWith("Runs the installer", StringComparison.Ordinal));
+        }
+        finally { Directory.Delete(root, true); }
+    }
+
+    [Fact]
+    public void ATipOnASplitterATextAndAPlainHeaderFollowsTheTextRules()
+    {
+        // L11 of the second delta review: tips on elements that are no control kind, and on a header that needs no tip, were never read.
+        var root = Path.Combine(Path.GetTempPath(), "q222-scan-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try
+        {
+            File.WriteAllText(Path.Combine(root, "P.xaml"), """
+                <Page xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation">
+                  <Grid>
+                    <GridSplitter ToolTip="Drag, or press the arrow keys to change the height."/>
+                    <TextBlock Text="Detail" ToolTip="Select an object to see the details of it."/>
+                    <Border ToolTip="Shows the border of the card around the details."/>
+                    <DataGrid><DataGrid.Columns><DataGridTextColumn Header="Name"><DataGridTextColumn.HeaderStyle><Style TargetType="DataGridColumnHeader"><Setter Property="ToolTip" Value="Select the name of the application."/></Style></DataGridTextColumn.HeaderStyle></DataGridTextColumn></DataGrid.Columns></DataGrid>
+                  </Grid>
+                </Page>
+                """);
+            var (found, _) = TooltipScanner.ScanXaml(root);
+            Assert.Contains(found, o => o.Kind == "GridSplitter");
+            Assert.Contains(found, o => o.Kind == "TextBlock");
+            Assert.DoesNotContain(found, o => o.Kind == "Border");
+            Assert.Contains(found, o => o.Kind == "ColumnHeader");
+        }
+        finally { Directory.Delete(root, true); }
+    }
 
     [Fact]
     public void ATipFromAnEngineStringOrAMemberThatTheXamlBindsIsScanned()
