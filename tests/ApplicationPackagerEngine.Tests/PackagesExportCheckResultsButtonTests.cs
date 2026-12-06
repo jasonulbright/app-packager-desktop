@@ -44,7 +44,8 @@ public sealed class PackagesExportCheckResultsButtonTests
             Assert.False(items["miShowDetails"].IsEnabled, "Show details needs a selected row.");
             var export = Convert.ToString(items["miExportCheckResults"].ToolTip);
             Assert.Contains("Check ConfigMgr", export);
-            Assert.Contains("which applications the file holds", export);
+            Assert.Contains("only those with an update available", export);
+            Assert.Contains("CheckConfigMgrResult.csv", export);
 
             Assert.Equal(["miAddFromWeb", "miAddFromFile", "miConvertFromCm", "miImportFromUrl"], Ids(page.BuildAddOrImportMenu()));
         });

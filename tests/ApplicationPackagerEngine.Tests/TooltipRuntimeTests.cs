@@ -63,6 +63,8 @@ public sealed class TooltipRuntimeTests
     [Fact]
     public void EveryControlShowsItsTipWhileItIsOff() => StaTestHelper.Run(() =>
     {
+        // Register is idempotent and the setting is per process, so the order of the tests does not matter: the first call sets it, every later call does nothing.
+        TipDefaults.Register();
         TipDefaults.Register();
         FrameworkElement[] controls =
         [
@@ -75,6 +77,37 @@ public sealed class TooltipRuntimeTests
         var off = new Button { ToolTip = "Why this button is off.", IsEnabled = false };
         Assert.True(ToolTipService.GetShowOnDisabled(off));
     });
+
+    [Fact]
+    public void AHyperlinkAndEveryOtherContentElementShowItsTipWhileItIsOff() => StaTestHelper.Run(() =>
+    {
+        TipDefaults.Register();
+        // A Hyperlink is a FrameworkContentElement, not a FrameworkElement: the default for FrameworkElement does not reach it.
+        Assert.True(ToolTipService.GetShowOnDisabled(new System.Windows.Documents.Hyperlink()));
+        Assert.True(ToolTipService.GetShowOnDisabled(new System.Windows.Documents.Run("x")));
+    });
+
+    [Fact]
+    public void TheAppRegistersTheTipDefaultsWhenItStarts()
+    {
+        // The tests above call Register themselves, so they stay green when the app stops calling it. This test reads the start code of the app.
+        var start = File.ReadAllText(Path.Combine(TooltipScanner.UiRoot(), "App.xaml.cs"));
+        var body = start[start.IndexOf("void OnStartup", StringComparison.Ordinal)..];
+        Assert.Contains("TipDefaults.Register();", body);
+        Assert.True(body.IndexOf("TipDefaults.Register();", StringComparison.Ordinal) < body.IndexOf("_host", StringComparison.Ordinal),
+            "The app must register the tip defaults before it builds the host and opens a window.");
+    }
+
+    [Fact]
+    public void ATipBoundToAPathThatCannotResolveShowsTheFallbackText() => StaTestHelper.Run(() =>
+    {
+        // The window has no profile yet: SelectedProfile is null, the path breaks, WPF uses FallbackValue and skips the converter.
+        var model = new { SelectedProfile = (object?)null };
+        var without = new Button { DataContext = model };
+        without.SetBinding(FrameworkElement.ToolTipProperty, new System.Windows.Data.Binding("SelectedProfile.Name") { Converter = TipTextConverter.Instance, ConverterParameter = "Profile: {0}|Chooses the profile." });
+        Assert.NotEqual("Chooses the profile.", without.ToolTip);
+        var with = new Button { DataContext = model };
+        with.SetBinding(FrameworkElement.ToolTipProperty, new System.Windows.Data.Binding("SelectedProfile.Name") { Converter = TipTextConverter.Instance, ConverterParameter = "Profile: {0}|Chooses the profile.", FallbackValue = "Chooses the profile." });
+        Assert.Equal("Chooses the profile.", with.ToolTip);
+    });
 }
-
-

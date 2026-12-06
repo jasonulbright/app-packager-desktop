@@ -51,7 +51,7 @@ public sealed class PublishActionStateTests
         var s = State(intune: true, wsusServer: "wsus01");
         Assert.True(s.CheckMecmEnabled && s.MecmEnabled && s.IntuneEnabled && s.WsusEnabled && s.WsusUpdatesEnabled);
         Assert.Contains("older version", s.WsusToolTip);
-        Assert.Equal("Build a ConfigMgr Application and Deployment Type for every checked app", s.MecmToolTip);
+        Assert.Equal("Builds a ConfigMgr application and a deployment type for every checked application.", s.MecmToolTip);
     }
 
     [Fact]
@@ -74,7 +74,7 @@ public sealed class PublishActionStateTests
     {
         var s = State(intune: true, wsusServer: "wsus01", inUse: ["ConfigMgr", "Intune"]);
         Assert.False(s.WsusEnabled || s.WsusUpdatesEnabled);
-        Assert.StartsWith("Publish to WSUS: WSUS is not in use", s.WsusToolTip);
+        Assert.StartsWith("Needs setup before it publishes to WSUS. WSUS is not in use", s.WsusToolTip);
         Assert.True(s.MecmEnabled && s.IntuneEnabled);
     }
 

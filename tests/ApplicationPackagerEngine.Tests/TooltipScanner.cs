@@ -252,7 +252,7 @@ internal static class TooltipScanner
             var n = child.Name.LocalName;
             if (!n.EndsWith(".ToolTip", StringComparison.Ordinal) && n != "ToolTipService.ToolTip") continue;
             var (dynamic, text) = ElementText(child);
-            local.Add(dynamic ? new Tip(text.Trim().Length > 0 ? Normalize(text) : null, null, text.Trim().Length == 0)
+            local.Add(dynamic ? new Tip(null, ElementBindingProblem, true)
                 : text.Trim().Length > 0 ? new Tip(Normalize(text), null)
                 : ElementHasContent(child) ? new Tip(null, null)
                 : new Tip(null, "the tip element is empty"));
@@ -289,12 +289,15 @@ internal static class TooltipScanner
         return owner is not null && (owner == control || control.Ancestors().Contains(owner));
     }
 
+    /// <summary>An element tip with a binding is refused: the style trigger reads the content once and does not read it again when the bound text changes, so the tip can stay hidden. Bind the tip itself with TipText.</summary>
+    internal const string ElementBindingProblem = "the tip is an element that holds a binding; bind the tip itself: ToolTip=\"{Binding X, Converter={StaticResource TipText}, ConverterParameter='default', FallbackValue='default'}\"";
+
     private static Tip EvaluateSetterElement(XElement setter)
     {
         var value = setter.Elements().FirstOrDefault(e => e.Name.LocalName.EndsWith(".Value", StringComparison.Ordinal));
         if (value is null) return new Tip(null, "the setter has no value");
         var (dynamic, text) = ElementText(value);
-        if (dynamic) return new Tip(text.Trim().Length > 0 ? Normalize(text) : null, null, text.Trim().Length == 0);
+        if (dynamic) return new Tip(null, ElementBindingProblem, true);
         return text.Trim().Length > 0 ? new Tip(Normalize(text), null) : ElementHasContent(value) ? new Tip(null, null) : new Tip(null, "the tip element is empty");
     }
 
@@ -327,6 +330,15 @@ internal static class TooltipScanner
                     var text2 = (parameter.Groups["q"].Success ? parameter.Groups["q"].Value : parameter.Groups["p"].Value).Trim();
                     var halves = Normalize(text2).Split('|', 2);
                     var emptyProblem = halves.Length > 1 ? TextProblems(halves[1], "").FirstOrDefault() : null;
+                    // A format needs a text for the empty value, or the converter writes "this value" into the tip.
+                    if (halves[0].Contains("{0}") && halves.Length == 1)
+                        emptyProblem ??= "the tip has a {0} format and no text for an empty value: add \"|text when empty\" to the ConverterParameter";
+                    // A binding path that cannot resolve (SelectedProfile is null) skips the converter. FallbackValue carries the default text then.
+                    var expected = halves.Length > 1 ? halves[1] : halves[0];
+                    var fallback = Regex.Match(raw, @"FallbackValue=(?:'(?<q>(?:[^']|\\')*)'|(?<p>[^,}]+))");
+                    var fallbackText = fallback.Success ? Normalize(fallback.Groups["q"].Success ? fallback.Groups["q"].Value : fallback.Groups["p"].Value) : null;
+                    if (raw.TrimStart('{').TrimStart().StartsWith("Binding", StringComparison.Ordinal) && fallbackText != expected)
+                        emptyProblem ??= "the tip binding has no FallbackValue equal to its default text; a path that cannot resolve shows no tip: add FallbackValue='" + Clip(expected) + "'";
                     return new Tip(Regex.Replace(halves[0], @"\{0\}", "Name"), emptyProblem, true);
                 default:
                     // TemplateBinding and other extensions read their text at run time.
@@ -417,7 +429,7 @@ internal static class TooltipScanner
                 else if (tip.Problem is not null)
                     offenders.Add(new TooltipOffender(file, Line(e), kind, IdOf(e), tip.Problem));
                 else if (tip.Literal is not null)
-                    foreach (var problem in TextProblems(tip.Literal, LabelOf(e)))
+                    foreach (var problem in TextProblems(tip.Literal, LabelOf(e)).Concat(ValueControlProblems(kind, tip.Literal)))
                         offenders.Add(new TooltipOffender(file, Line(e), kind, IdOf(e), problem));
             }
         }
@@ -494,7 +506,7 @@ internal static class TooltipScanner
         if (tips.Count == 0) offenders.Add(new TooltipOffender(file, Line(column), "ColumnHeader", id, "no tip on a header that is an acronym or a symbol"));
         else if (tips.FirstOrDefault(t => t.Problem is null) is null) offenders.Add(new TooltipOffender(file, Line(column), "ColumnHeader", id, tips[0].Problem!));
         else if (tips.FirstOrDefault(t => t.Literal is not null) is { } literal)
-            foreach (var problem in TextProblems(literal.Literal!, header))
+            foreach (var problem in TextProblems(literal.Literal!, header).Concat(ValueControlProblems("ColumnHeader", literal.Literal!)))
                 offenders.Add(new TooltipOffender(file, Line(column), "ColumnHeader", id, problem));
     }
 
@@ -519,6 +531,7 @@ internal static class TooltipScanner
         var first = Regex.Match(tip.TrimStart(), @"^[\p{L}][\p{L}\-]*").Value;
         if (first.Length > 0 && ImperativeVerbs.Contains(first))
             yield return $"the tip starts with the instruction \"{first}\": write the third person, \"{first}s ...\": \"{Clip(tip)}\"";
+        foreach (var problem in WordFormProblems(tip)) yield return problem;
         var cleanLabel = Regex.Replace(label.Replace("_", ""), @"[^\p{L}\p{N}]+", " ").Trim();
         var cleanTip = Regex.Replace(tip, @"[^\p{L}\p{N}]+", " ").Trim();
         if (cleanLabel.Length > 0 && !label.Contains('{') && cleanTip.Equals(cleanLabel, StringComparison.OrdinalIgnoreCase))
@@ -527,6 +540,79 @@ internal static class TooltipScanner
             if (pattern.Match(tip) is { Success: true } m)
                 yield return $"the tip uses \"{m.Value}\" (write: {use}): \"{Clip(tip)}\"";
     }
+
+    /// <summary>First words that are not a verb in the third person and are fine: the action words of an input control, and the nouns, numbers and names that start a description of a value.</summary>
+    internal static readonly HashSet<string> StartWords = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Select", "Enter", "Choose", "Type",
+        "The", "A", "An", "One", "No", "To", "For", "At", "With", "When", "Where", "What", "Off", "On", "Optional", "Exact", "Maximum", "Minimum",
+        "Default", "Current", "Selected", "Checked", "Cleared", "Used", "Sealed", "Versioned", "Shortened", "Generated", "Declined", "Shipped", "Estimated",
+        "Newest", "Unique", "Native", "Local", "Locally", "System", "Silent", "Highest", "Comma-separated", "Right-click", "Saving",
+        "ID", "Name", "Date", "Path", "Size", "Result", "Position", "Publisher", "Version", "Host", "Share", "Folder", "Report", "Resource",
+        "Distribution", "Detection", "Computer", "Machine", "Application", "Profile", "Site", "Deployment", "Registry",
+        "Icon", "Supersedence", "Taken", "You", "Latest", "Ctrl", "Days",
+        "WSUS", "ConfigMgr", "Intune", "SQL", "MSI", "NativeMSI", "EXE", "CVE", "CVSS", "EPSS", "DP", "APD", "UNC", "LTSR", "LEGACYFTAICONS", "HttpRegex", "CurrentUser",
+    };
+
+    /// <summary>Third-person verbs that describe what a value or a list IS or HOLDS. A text box, a list or a column may start with one of these (or with a noun).</summary>
+    private static readonly HashSet<string> DescriptiveVerbs = new(StringComparer.OrdinalIgnoreCase) { "shows", "holds", "lists", "sets", "names", "gives", "counts", "marks" };
+
+    /// <summary>True when the word is a known verb in the third person: the stem (Queries to query, Pastes to paste, Installs to install) is in BaseVerbs.</summary>
+    private static bool IsVerbForm(string word)
+    {
+        var w = word.ToLowerInvariant();
+        if (!w.EndsWith('s')) return false;
+        var stems = new List<string> { w[..^1] };
+        if (w.EndsWith("es", StringComparison.Ordinal)) stems.Add(w[..^2]);
+        if (w.EndsWith("ies", StringComparison.Ordinal)) stems.Add(w[..^3] + "y");
+        return stems.Any(BaseVerbs.Contains);
+    }
+
+    /// <summary>
+    /// The word form of a tip. The tip speaks in the third person. Rule 6 of the header of TooltipRuleTests:
+    /// (a) the first word ends in s, or it is in StartWords; any other first word is an instruction ("Go back", "Raise an alert") or a stray word;
+    /// (b) a third-person verb (not Shows, Holds, Lists, Sets, Names) with "of" as the second or third word is a noun phrase with a false verb
+    ///     ("Queries ID of the saved query", "Installs date of the application"): describe the value with Shows, Holds, Lists, Sets or Names;
+    /// (c) after the first verb, "and" does not join a base verb with an object to it ("Saves the list and reload the grid").
+    /// The kind of the control adds ValueControlProblems: a text box, a list or a column does not start with the action word of a button.
+    /// </summary>
+    internal static IEnumerable<string> WordFormProblems(string tip)
+    {
+        var text = tip.TrimStart();
+        var words = Regex.Matches(text, @"[\p{L}\p{N}][\p{L}\p{N}\-]*").Select(m => m.Value).ToList();
+        var first = Regex.Match(text, @"^[\p{L}][\p{L}\-]*").Value;
+        if (first.Length == 0 || words.Count < 2) yield break;
+        var plural = first.EndsWith("s", StringComparison.OrdinalIgnoreCase);
+        if (!plural && !StartWords.Contains(first))
+            yield return $"the tip starts with \"{first}\", which is not a third-person verb in s (Shows, Holds, Lists ...) and not a noun start: write what the control does or holds: \"{Clip(tip)}\"";
+        if (!plural) yield break;
+        if (IsVerbForm(first) && !DescriptiveVerbs.Contains(first) && (words[1].Equals("of", StringComparison.OrdinalIgnoreCase) || (words.Count > 2 && words[2].Equals("of", StringComparison.OrdinalIgnoreCase))))
+            yield return $"the tip starts with \"{first}\" and then \"of\": the first word is a noun here, not a verb. Describe the value with Shows, Holds, Lists, Sets or Names: \"{Clip(tip)}\"";
+        var firstSentence = Regex.Split(text, @"(?<=[.!?])\s")[0];
+        var mixed = Regex.Match(firstSentence, @"\b(?<before>\w+)\s+and\s+(?<v>[a-z]+)\s+(?:the|a|an|this|that|its|it|each|every|all|any|nothing)\b");
+        if (mixed.Success && BaseVerbs.Contains(mixed.Groups["v"].Value))
+            yield return $"the tip joins a base verb to a third-person verb with \"and {mixed.Groups["v"].Value}\": write \"{mixed.Groups["v"].Value}s\": \"{Clip(tip)}\"";
+    }
+
+    private static readonly HashSet<string> ValueKinds = new(StringComparer.Ordinal) { "TextBox", "PasswordBox", "NumberBox", "ListBox", "ListView", "ColumnHeader", "ComboBox" };
+
+    /// <summary>Verbs that may start the tip of a text box, a list or a column: they say what the control shows or holds, or what the text in it does to a list.</summary>
+    private static readonly HashSet<string> ValueVerbs = new(StringComparer.OrdinalIgnoreCase) { "shows", "holds", "lists", "sets", "names", "gives", "counts", "filters", "searches", "narrows", "limits", "chooses", "selects", "picks" };
+
+    /// <summary>
+    /// A text box, a list and a column hold or show a value. Its tip starts with a descriptive verb (Shows, Holds, Lists, Sets, Names, Gives, Counts, Filters,
+    /// Searches, Narrows, Limits) or with a noun, or with Select or Enter. A verb such as "Edits", "Pastes" or "Installs" names what a button does, and on a
+    /// value control it is a false verb.
+    /// </summary>
+    internal static IEnumerable<string> ValueControlProblems(string kind, string tip)
+    {
+        if (!ValueKinds.Contains(kind)) yield break;
+        var first = Regex.Match(tip.TrimStart(), @"^[\p{L}][\p{L}\-]*").Value;
+        if (IsVerbForm(first) && !ValueVerbs.Contains(first))
+            yield return $"the tip of a {(kind == "ColumnHeader" ? "column header" : kind)} starts with \"{first}\", the action word of a button: start with Shows, Holds, Lists, Sets or Names, or with a noun: \"{Clip(tip)}\"";
+    }
+
+    private static readonly HashSet<string> BaseVerbs = new(ImperativeVerbs.Where(v => v is not ("select" or "enter" or "choose" or "type")).Concat(["write", "reload", "go", "ask", "raise", "fill", "hide", "connect", "build", "get", "store", "block", "continue", "refuse", "offer", "track", "switch", "analyze", "look"]), StringComparer.OrdinalIgnoreCase);
 
     private static string Clip(string text) => text.Length <= 70 ? text : text[..70] + "...";
 
@@ -538,8 +624,14 @@ internal static class TooltipScanner
         var offenders = new List<TooltipOffender>();
         var kinds = string.Join("|", CodeKinds);
         var creation = new Regex(@"new\s+(?:[\w]+\.)*(?<kind>" + kinds + @")\b\s*(?:\([^()]*\))?\s*(?<brace>\{)?");
+        // The engine holds tips too (the state of the publish buttons), so it is scanned with the UI project.
+        var engineRoot = Path.GetFullPath(Path.Combine(uiRoot, "..", "ApplicationPackagerEngine"));
         var files = Files(uiRoot, "*.cs").Where(f => !f.EndsWith(".g.cs", StringComparison.Ordinal) && !f.EndsWith(".g.i.cs", StringComparison.Ordinal))
-            .Select(f => (Rel: Relative(uiRoot, f), Text: File.ReadAllText(f))).ToList();
+            .Select(f => (Rel: Relative(uiRoot, f), Text: File.ReadAllText(f)))
+            .Concat(Directory.Exists(engineRoot)
+                ? Files(engineRoot, "*.cs").Select(f => (Rel: "../ApplicationPackagerEngine/" + Relative(engineRoot, f), Text: File.ReadAllText(f)))
+                : [])
+            .ToList();
         // Methods with a string parameter that holds a tip: the literals that callers pass in that place are tips.
         var carriers = new Dictionary<string, int>(StringComparer.Ordinal);
         var definition = new Regex(@"(?:private|public|internal|protected)\s+(?:static\s+)?[\w<>?\.\[\]]+\s+(?<name>\w+)\s*\((?<params>[^()]*)\)");
@@ -551,8 +643,10 @@ internal static class TooltipScanner
                 if (index >= 0) carriers[d.Groups["name"].Value] = index;
             }
         // The properties with wording that a tip in a XAML file binds to (a reason or a hint): their literals are tips too. A bound value that only repeats data, such as a status or a path, is no wording.
-        var boundNames = Files(uiRoot, "*.xaml").SelectMany(f => Regex.Matches(File.ReadAllText(f), @"ToolTip(?:Service\.ToolTip)?=""\{Binding\s+(?:Path=)?(?<n>\w+)").Select(m => m.Groups["n"].Value))
-            .Where(n => Regex.IsMatch(n, "(?:Reason|Hint)$")).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        // A binding with a default text and no {0} format reads wording from the member. A binding with a {0} format reads a value, and that is no wording.
+        var boundNames = Files(uiRoot, "*.xaml").SelectMany(f => Regex.Matches(File.ReadAllText(f), @"ToolTip(?:Service\.ToolTip)?=""(?<b>\{Binding\s+(?:Path=)?(?<n>\w+)[^""]*)""")
+                .Where(m => m.Groups["b"].Value.Contains("TipText") && !m.Groups["b"].Value.Contains("{0}")).Select(m => m.Groups["n"].Value))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (var (rel, text) in files)
         {
             foreach (Match m in creation.Matches(text))
@@ -570,10 +664,12 @@ internal static class TooltipScanner
                 offenders.Add(new TooltipOffender(rel, line, "new " + m.Groups["kind"].Value, id, "a control created in code has no tip on every path"));
             }
             // Every literal that is a tip: a ToolTip assignment (also inside ?: and ??), a tip argument and a tip member.
-            foreach (Match m in Regex.Matches(text, @"\bToolTip\s*=(?![=>])\s*"))
+            foreach (Match m in Regex.Matches(text, @"\b(?<n>\w*(?:ToolTip|Tooltip))\s*=(?![=>])\s*"))
             {
+                // In the engine only a member that a tip binding of the UI reads is a tip. Other ToolTip fields hold status text for cells and rows.
+                if (rel.StartsWith("../", StringComparison.Ordinal) && !boundNames.Contains(m.Groups["n"].Value.TrimStart('_'))) continue;
                 var start = m.Index + m.Length;
-                CheckExpression(rel, text, start, ExpressionEnd(text, start), offenders);
+                CheckExpression(rel, text, start, ExpressionEnd(text, start), offenders, member: m.Groups["n"].Value != "ToolTip" || boundNames.Contains("ToolTip"));
             }
             foreach (var (name, index) in carriers)
                 foreach (Match call in Regex.Matches(text, $@"(?<!\w){name}\s*\("))
@@ -593,7 +689,8 @@ internal static class TooltipScanner
             foreach (Match member in Regex.Matches(text, @"\bstring\??\s+(?<name>\w+)\s*(?:\([^()]*\))?\s*(?<form>=>|=|\{)"))
             {
                 var memberName = member.Groups["name"].Value.TrimStart('_');
-                if (!Regex.IsMatch(memberName, @"(?:Tip|ToolTip|Tooltip)$", RegexOptions.IgnoreCase) && !boundNames.Contains(memberName)) continue;
+                if (rel.StartsWith("../", StringComparison.Ordinal) ? !boundNames.Contains(memberName)
+                    : !Regex.IsMatch(memberName, @"(?:Tip|ToolTip|Tooltip)$", RegexOptions.IgnoreCase) && !boundNames.Contains(memberName)) continue;
                 var start = member.Index + member.Length;
                 if (member.Groups["form"].Value == "{") start = member.Groups["form"].Index;
                 var end = member.Groups["form"].Value == "{" ? start + Block(text, start).Length : ExpressionEnd(text, start, stopAtComma: false);

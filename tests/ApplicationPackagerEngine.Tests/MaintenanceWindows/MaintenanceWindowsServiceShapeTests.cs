@@ -74,9 +74,10 @@ public sealed class MaintenanceWindowsServiceShapeTests
         var harness = new MaintenanceWindowsHarness();
         harness.Service.Windows.Add(Hourly(harness.Kiosks));
         var vm = await harness.OpenAsync();
-        // Nothing is selected yet.
-        Assert.False(string.IsNullOrWhiteSpace(vm.EditTooltip));
-        Assert.False(string.IsNullOrWhiteSpace(vm.RemoveTooltip));
+        // Nothing is selected yet: the buttons are off and the tip gives the reason (Q-222, review M2).
+        Assert.False(vm.EditWindowCommand.CanExecute(null));
+        Assert.Equal(MaintenanceWindowsViewModel.NoWindowSelected, vm.EditTooltip);
+        Assert.Equal(MaintenanceWindowsViewModel.NoWindowSelected, vm.RemoveTooltip);
         Select(vm, "Hourly");
         Assert.Equal(MaintenanceWindowsViewModel.ScheduleNotHeld, vm.EditTooltip);
         Select(vm, "Nightly");

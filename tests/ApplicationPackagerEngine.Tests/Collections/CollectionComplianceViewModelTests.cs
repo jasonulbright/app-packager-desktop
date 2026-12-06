@@ -434,6 +434,10 @@ public sealed class CollectionComplianceViewModelTests
         // Q-222: WPF shows no tip for null, so the tip is a text in every state.
         Assert.False(string.IsNullOrWhiteSpace(viewModel.EditTooltip));
         Assert.False(string.IsNullOrWhiteSpace(viewModel.RemoveTooltip));
+        // A button that is off gives the reason, not the text of what it does when it can act (Q-222, review M2).
+        Assert.False(viewModel.EditCollectionCommand.CanExecute(null));
+        Assert.Equal(CollectionComplianceViewModel.NoCollectionSelected, viewModel.EditTooltip);
+        Assert.Equal(CollectionComplianceViewModel.NoCollectionSelected, viewModel.RemoveTooltip);
         viewModel = await SelectAsync(viewModel, "LAB00011");
         Assert.Equal(CollectionComplianceViewModel.EditTip, viewModel.EditTooltip);
         Assert.Equal(CollectionComplianceViewModel.RemoveTip, viewModel.RemoveTooltip);

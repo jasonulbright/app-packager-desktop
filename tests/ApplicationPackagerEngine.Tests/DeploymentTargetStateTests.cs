@@ -16,8 +16,8 @@ public sealed class DeploymentTargetStateTests
         Assert.True(state.CheckMecmEnabled);
         Assert.False(state.SkipMecmPreflight);
         Assert.Equal("Package", state.PackageLabel);
-        Assert.Contains("ConfigMgr Application", state.PackageToolTip);
-        Assert.Contains("currently deployed version", state.CheckMecmToolTip);
+        Assert.Contains("ConfigMgr application", state.PackageToolTip);
+        Assert.Contains("version that is deployed now", state.CheckMecmToolTip);
     }
 
     [Fact]

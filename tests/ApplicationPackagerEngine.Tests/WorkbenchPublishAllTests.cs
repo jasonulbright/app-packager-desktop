@@ -26,7 +26,7 @@ public sealed class WorkbenchPublishAllTests
 
         viewModel.ApplyPublishState(Readiness(configMgr: true, intune: false, wsus: false));
         Assert.True(viewModel.PublishAllCommand.CanExecute(null));
-        Assert.Equal("Publish the selected build to ConfigMgr (Settings, Systems in Use). The publish review opens before anything is published.",
+        Assert.Equal("Publishes the selected build to ConfigMgr (Settings, Systems in Use). The publish review opens before anything is published.",
             viewModel.PublishAllToolTip);
 
         viewModel.ApplyPublishState(Readiness(configMgr: true, intune: true, wsus: false));
@@ -39,7 +39,7 @@ public sealed class WorkbenchPublishAllTests
 
         viewModel.ApplyPublishState(Readiness(configMgr: false, intune: false, wsus: true));
         Assert.True(viewModel.PublishAllCommand.CanExecute(null));
-        Assert.Equal("Publish the selected build to WSUS (Settings, Systems in Use). The publish review opens before anything is published.",
+        Assert.Equal("Publishes the selected build to WSUS (Settings, Systems in Use). The publish review opens before anything is published.",
             viewModel.PublishAllToolTip);
     }
 
