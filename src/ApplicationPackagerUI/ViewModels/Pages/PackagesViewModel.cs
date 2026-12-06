@@ -168,7 +168,7 @@ public partial class PackagesViewModel : ObservableObject
         _detailPaneWidth = _settingsService.Load().PackagesDetailPaneWidth;
         InitializeDiscovery(discovery, discoveryPrompt);
         Checklist = new SetupChecklistViewModel(_settingsService, _scanStore, () => _siteState.ConfigMgr, () => IsOperationRunning,
-            RunChecklistDiscoveryAsync, () => TestMecmConnectionAsync());
+            RunChecklistDiscoveryAsync, TestMecmConnectionAsync);
         _siteState.Changed += () => OnUiThread(() => Checklist?.Refresh());
 
         RefreshPublishActionState();
@@ -341,7 +341,7 @@ public partial class PackagesViewModel : ObservableObject
     /// window, the network): it shows no notice for a failure and writes no line for a failure, so a lost network gives no message every
     /// few minutes. The page raises the test on the UI thread; the query of the site runs off it.
     /// </summary>
-    public Task TestConnectionFromStripAsync(bool background) => TestMecmConnectionAsync(background);
+    public Task TestConnectionFromStripAsync(bool background) => GuardedConnectionTestAsync(background);
 
     private IEnumerable<PackagerInfo> SelectedPackagers =>
         Packagers.Where(p => p.IsSelected && p.IsRunnable);
@@ -916,7 +916,9 @@ public partial class PackagesViewModel : ObservableObject
         return null;
     }
 
-    private async Task TestMecmConnectionAsync(bool background = false)
+    private Task TestMecmConnectionAsync() => GuardedConnectionTestAsync(background: false);
+
+    private async Task GuardedConnectionTestAsync(bool background)
     {
         if (_connectionTestRunning) return;
         _connectionTestRunning = true;
