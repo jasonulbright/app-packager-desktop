@@ -40,14 +40,20 @@ namespace ApplicationPackagerEngine.Tests;
 ///  6. Wording. A literal tip (in XAML, in a C# ToolTip or Tooltip assignment of the UI project, in the engine and the view models when
 ///     a XAML tip binds to the member, in a tip parameter of a helper such as Item(header, id, glyph, tip), and in a member that ends in
 ///     Tip or ToolTip) has 5 to 25 words, does not repeat its label, and speaks in the third person.
-///     Word form (TooltipScanner.WordFormProblems). The first word ends in s (Shows, Opens, Removes) and not in ss (Pass, Bypass, Dismiss,
-///     Access, Compress, Address, Discuss, Process) and is not Focus. Or it is a function word (The, For, When, All ...). Or it is a noun,
-///     a name, a number or an adjective (Time of day, Port that, Number of, Tenant ID, WSUS): no list holds the nouns. A first word that
-///     does not end in s is an instruction, and is refused, when it is in the verb lists (ImperativeVerbs, BaseVerbs) or when a determiner
-///     follows it ("Reveal the column", "Hide it"). A verb in s that is no descriptive verb, with "of" as the second or third word
+///     Word form (TooltipScanner.WordFormProblems). The first word ends in s (Shows, Opens, Removes) and not in ss when it is one of the
+///     verbs Bypass, Dismiss, Focus, Process, Access, Compress, Address, Pass and Discuss followed by a determiner or an object (a noun such
+///     as "Progress of" or "Access token" passes). Or it is a function word (The, For, When, All ...), an -ing word that is no base verb
+///     ("Bring the ..." is refused), an acronym, a capitalized name, or a noun in TooltipScanner.AllowedNouns (Name, Date, Port ...).
+///     Any other first word has no third-person form and is an instruction or a participle ("Hit Enter", "Navigate to", "Ensure that",
+///     "Note that", "Do not close", "Used when"): it is refused. A determiner after a word only flags it and never exempts it.
+///     In every sentence, "and" does not join a base verb with the words before it ("Copies the name to the clipboard and close the
+///     window"): the clause of the two words before "and" is checked, unless to, of or for follows the verb. A bound member is checked
+///     against the XAML control kind that binds it (StatusFilterToolTip is the tip of a ComboBox), also its interpolated text, and
+///     every literal of a joined tip (a + b) is checked. A tip in a chrome template is checked for the text rules (not the kind rules).
+///     The words tick, ticked and untick are refused (write select). "per-machine" and "machine scope" are allowed.
+///     A verb in s that is no descriptive verb, with "of" as the second or third word
 ///     ("Queries ID of the saved query") or with the, a property noun and "of" ("Installs the date of the application"), is a noun phrase
-///     with a false verb. "all of", "one of" and "each of" are quantities and pass ("Removes all of the rows"). In every sentence, "and"
-///     does not join a base verb with what follows ("Saves the list and reload it"), unless to, of or for follows the verb.
+///     with a false verb. "all of", "one of" and "each of" are quantities and pass ("Removes all of the rows").
 ///     Select, Enter, Choose and Type (InputWordProblems) start a tip only on a TextBox, ComboBox, DatePicker, NumberBox, ListBox or
 ///     PasswordBox. A button, a menu item, a header, any other element and a string in code state what the control does instead.
 ///     Every element with a tip is checked, not only the control kinds: GridSplitter, TextBlock, Border and a column header that needs no
@@ -192,7 +198,21 @@ public sealed class TooltipRuleTests
     [InlineData("Uncheck the box to keep the collection in the list.")]
     [InlineData("Continue with the collection that the list shows now.")]
     [InlineData("Switch to the site that the list shows now.")]
-    public void AnInstructionThatIsNotInTheClosedVerbListIsRefused(string tip) => Assert.NotEmpty(TooltipScanner.WordFormProblems(tip));
+    [InlineData("Hit Enter to run the search of the page.")]
+    [InlineData("Navigate to the page that you want to see.")]
+    [InlineData("Toggle between the two views of the list.")]
+    [InlineData("Hover over the row to see the details.")]
+    [InlineData("Scroll to the end of the list of rows.")]
+    [InlineData("Ensure that the share exists on the site.")]
+    [InlineData("Note that the check needs the console.")]
+    [InlineData("Do not close the window during a run.")]
+    [InlineData("Be sure that the share exists on the site.")]
+    [InlineData("Hide columns that you do not need in the grid.")]
+    [InlineData("Right-click anywhere in the grid to open the menu.")]
+    [InlineData("Frobnicate everything in the list of rows now.")]
+    [InlineData("Reveal hidden columns in the grid of the page.")]
+    [InlineData("Bring the list back to the first row of the page.")]
+    public void AnInstructionThatNoListHoldsIsRefusedBecauseItHasNoThirdPersonForm(string tip) => Assert.NotEmpty(TooltipScanner.WordFormProblems(tip));
 
     [Theory]
     [InlineData("Saves the list and reload the grid of the App Packager.")]
@@ -222,7 +242,7 @@ public sealed class TooltipRuleTests
     [InlineData("Process the checked applications one by one on the site.")]
     [InlineData("Access the files of the selected application on the share.")]
     [InlineData("Compress the content of the package before it is sent.")]
-    [InlineData("Address of the server that the check connects to now.")]
+    [InlineData("Address the finding that the check reports in the plan.")]
     [InlineData("Pass /qn to the MSI that the setup runs on the device.")]
     [InlineData("Discuss the open items of the plan with the owner.")]
     public void AFirstWordThatEndsInSsIsAnInstruction(string tip) => Assert.NotEmpty(TooltipScanner.WordFormProblems(tip));
@@ -246,6 +266,8 @@ public sealed class TooltipRuleTests
     [InlineData("Saves the list and reload them from the site.")]
     [InlineData("Closes the window. Saves the list and reload now.")]
     [InlineData("Saves the settings. Closes the window and write nothing to disk.")]
+    [InlineData("Copies the name to the clipboard and close the window.")]
+    [InlineData("Saves the list to the site and reload the grid.")]
     public void AnAndBaseVerbIsRefusedInEverySentence(string tip) => Assert.NotEmpty(TooltipScanner.WordFormProblems(tip));
 
     [Theory]
@@ -357,6 +379,63 @@ public sealed class TooltipRuleTests
         finally { Directory.Delete(root, true); }
     }
 
+    [Theory]
+    [InlineData("Address of the server that the check connects to now.")]
+    [InlineData("Access token of the signed-in account for the site.")]
+    [InlineData("Progress of the run shows in the list for you.")]
+    [InlineData("Saving the settings stores the password encrypted for the user.")]
+    [InlineData("HttpRegex: a regular expression with one capture group for the version.")]
+    [InlineData("ConfigMgr applications that the check finds on the site.")]
+    [InlineData("Checked applies to the rows with a check mark in the grid.")]
+    public void ANounThatEndsInSsAndAGerundAndANameAreNoInstruction(string tip) => Assert.Empty(TooltipScanner.WordFormProblems(tip));
+
+    [Theory]
+    [InlineData("Tick the box to include that Device Collection in the ring.")]
+    [InlineData("Shows the values that you tick in the list of the window.")]
+    [InlineData("Shows a box. Untick it to remove the collection from the ring.")]
+    public void TheWordTickIsBanned(string tip) => Assert.Contains(TooltipScanner.TextProblems(tip, ""), p => p.Contains("select"));
+
+    [Fact]
+    public void ASelectInstructionOnAHeaderStaysFineInTheSecondSentenceAndMachineScopeIsAllowed()
+    {
+        Assert.Empty(TooltipScanner.TextProblems("Shows a check box in each row. Select it to include that Device Collection.", ""));
+        Assert.Empty(TooltipScanner.TextProblems("Sets the per-machine install for all users of the device here.", ""));
+        Assert.Empty(TooltipScanner.TextProblems("Sets the machine scope of the install for all users here.", ""));
+        Assert.NotEmpty(TooltipScanner.TextProblems("Opens the machine list of the site for the check now.", ""));
+        Assert.Empty(TooltipScanner.ValueControlProblems("ComboBox", "Sorts the list by the column that you pick here."));
+        Assert.Empty(TooltipScanner.ValueControlProblems("ComboBox", "Switches the view of the list to the one that you pick."));
+    }
+
+    [Fact]
+    public void ABoundMemberIsCheckedAgainstTheKindOfTheControlThatBindsIt()
+    {
+        // M2 of the third delta review: StatusFilterToolTip is the live tip of a ComboBox and started with Shows.
+        var root = TempRoot(out var ui, out var engine);
+        try
+        {
+            File.WriteAllText(Path.Combine(ui, "P.xaml"), "<Page xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\"><ComboBox ToolTip=\"{Binding StatusFilterToolTip, Converter={StaticResource TipText}, ConverterParameter='Filters the list to one status.', FallbackValue='Filters the list to one status.'}\"/><Button ToolTip=\"{Binding RunToolTip, Converter={StaticResource TipText}, ConverterParameter='Shows the plan of the run.', FallbackValue='Shows the plan of the run.'}\"/></Page>");
+            File.WriteAllText(Path.Combine(ui, "VM.cs"), "class VM { public string StatusFilterToolTip => $\"Shows every application, or one status. {Count}.\"; public string RunToolTip => \"Shows the plan of the run for the site.\"; }");
+            var found = TooltipScanner.ScanCode(ui);
+            Assert.Contains(found, o => o.Reason.Contains("ComboBox") && o.Id.StartsWith("Shows every application", StringComparison.Ordinal));
+            Assert.DoesNotContain(found, o => o.Id.StartsWith("Shows the plan of the run", StringComparison.Ordinal));
+        }
+        finally { Directory.Delete(root, true); }
+    }
+
+    [Fact]
+    public void EveryLiteralOfAJoinedTipIsCheckedAndATipInTheChromeOfATemplateFollowsTheTextRules()
+    {
+        var root = TempRoot(out var ui, out _);
+        try
+        {
+            File.WriteAllText(Path.Combine(ui, "C.cs"), "class C { void F(Button b, string x) { b.ToolTip = \"Opens the page for the site now.\" + x + \" one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty twentyone twentytwo twentythree twentyfour twentyfive twentysix\"; } }");
+            File.WriteAllText(Path.Combine(ui, "T.xaml"), "<ResourceDictionary xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\"><ControlTemplate TargetType=\"PasswordBox\"><ToggleButton ToolTip=\"Show or hide the typed characters.\"/></ControlTemplate></ResourceDictionary>");
+            Assert.Contains(TooltipScanner.ScanCode(ui), o => o.File == "C.cs" && o.Reason.Contains("maximum"));
+            Assert.Contains(TooltipScanner.ScanXaml(ui).Offenders, o => o.File == "T.xaml");
+        }
+        finally { Directory.Delete(root, true); }
+    }
+
     [Fact]
     public void ATipFromAnEngineStringOrAMemberThatTheXamlBindsIsScanned()
     {
@@ -388,9 +467,9 @@ public sealed class TooltipRuleTests
                 <Page xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation">
                   <StackPanel>
                     <Button Content="A"><Button.ToolTip><TextBlock Text="{Binding X}"/></Button.ToolTip></Button>
-                    <Button Content="B" ToolTip="{Binding SelectedProfile.Name, Converter={StaticResource TipText}, ConverterParameter='Profile that the editor holds: {0}|Chooses the profile that the editor holds.'}"/>
+                    <Button Content="B" ToolTip="{Binding SelectedProfile.Name, Converter={StaticResource TipText}, ConverterParameter='Shows the profile that the editor holds: {0}|Chooses the profile that the editor holds.'}"/>
                     <Button Content="C" ToolTip="{Binding Name, Converter={StaticResource TipText}, ConverterParameter='Goes back to {0} in the browser.'}"/>
-                    <Button Content="D" ToolTip="{Binding SelectedProfile.Name, Converter={StaticResource TipText}, ConverterParameter='Profile that the editor holds: {0}|Chooses the profile that the editor holds.', FallbackValue='Chooses the profile that the editor holds.'}"/>
+                    <Button Content="D" ToolTip="{Binding SelectedProfile.Name, Converter={StaticResource TipText}, ConverterParameter='Shows the profile that the editor holds: {0}|Chooses the profile that the editor holds.', FallbackValue='Chooses the profile that the editor holds.'}"/>
                   </StackPanel>
                 </Page>
                 """);

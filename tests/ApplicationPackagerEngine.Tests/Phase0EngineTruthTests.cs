@@ -265,19 +265,17 @@ public sealed class Phase0EngineTruthTests
         var (enabled, tip, target) = PublishAllState.For(Ready(true, true, true, creds: false));
         Assert.False(enabled);
         Assert.Equal(PublishRunTargets.ConfigMgrAndIntuneAndWsus, target);
-        Assert.Contains("Intune", tip);
-        Assert.Contains("Intune credentials", tip);
-        Assert.StartsWith("Needs setup before it publishes. ", tip);
-        Assert.DoesNotContain("Needs setup before it publishes. Needs", tip);
-        Assert.DoesNotContain("WSUS server", tip);
+        Assert.Equal("Needs setup before it publishes. Not ready: Intune. Open Settings to set it.", tip);
 
         var noConsole = PublishAllState.For(Ready(true, false, false, console: false));
         Assert.False(noConsole.Enabled);
-        Assert.Contains("ConfigMgr Console", noConsole.ToolTip);
+        Assert.Equal("Needs setup before it publishes. Not ready: ConfigMgr. Open Settings to set it.", noConsole.ToolTip);
 
         var noServer = PublishAllState.For(Ready(false, false, true, server: false));
         Assert.False(noServer.Enabled);
-        Assert.Contains("WSUS server", noServer.ToolTip);
+        Assert.Equal("Needs setup before it publishes. Not ready: WSUS. Open Settings to set it.", noServer.ToolTip);
+        // The long reasons stay in the run gate, for the status line and the log.
+        Assert.Contains("Intune credentials", PublishActionState.DestinationGate("Intune", Ready(true, true, true, creds: false))!);
     }
 
     [Fact]

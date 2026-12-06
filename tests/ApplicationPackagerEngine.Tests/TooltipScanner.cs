@@ -74,13 +74,14 @@ internal static class TooltipScanner
     /// <summary>Words the style of the product does not allow in a tip. Each pattern names the allowed word.</summary>
     private static readonly (Regex Pattern, string Use)[] Banned =
     [
-        (new Regex(@"(?<!One |right-)\bclick(s|ed|ing)?\b", RegexOptions.IgnoreCase), "select"),
-        (new Regex(@"\blog(s|ged|ging)? (in|on|out|off)\b", RegexOptions.IgnoreCase), "sign in"),
+        (new Regex(@"(?<!One |right-)\bclick(s|ed|ing)?\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant), "select"),
+        (new Regex(@"\blog(s|ged|ging)? (in|on|out|off)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant), "sign in"),
         (new Regex(@"\bMECM\b|\bMCM\b|\bMEMCM\b|\bSCCM\b"), "ConfigMgr"),
-        (new Regex(@"\be\.g\.|\bi\.e\.|\betc\.", RegexOptions.IgnoreCase), "for example, and so on"),
-        (new Regex(@"\b(simply|just|actually|basically|easily|please|obviously)\b", RegexOptions.IgnoreCase), "no filler"),
-        (new Regex(@"\bmachines?\b(?! installs?\b)(?! context)", RegexOptions.IgnoreCase), "device or endpoint"),
-        (new Regex(@"\bpull(s|ed|ing)?\b(?!-distribution| distribution| DP)",RegexOptions.IgnoreCase), "download, get, read"),
+        (new Regex(@"\be\.g\.|\bi\.e\.|\betc\.", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant), "for example, and so on"),
+        (new Regex(@"\b(simply|just|actually|basically|easily|please|obviously)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant), "no filler"),
+        (new Regex(@"(?<!per-)\bmachines?\b(?! installs?\b)(?! context)(?! scope)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant), "device or endpoint"),
+        (new Regex(@"\b(un)?tick(s|ed|ing)?\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant), "select"),
+        (new Regex(@"\bpull(s|ed|ing)?\b(?!-distribution| distribution| DP)",RegexOptions.IgnoreCase | RegexOptions.CultureInvariant), "download, get, read"),
         (new Regex(@"!"), "no exclamation mark")
     ];
 
@@ -98,7 +99,9 @@ internal static class TooltipScanner
         "load", "refresh", "reset", "restore", "undo", "repeat", "try", "review", "plan", "promote", "replace", "merge", "rename", "download",
         "upload", "install", "uninstall", "sign", "test", "validate", "preview", "scan", "query", "compare", "import", "export", "expand",
         "collapse", "enable", "disable", "allow", "accept", "confirm", "cancel", "view", "display", "browse", "move", "reorder", "specify",
-        "provide", "paste", "cut", "insert", "submit", "send", "stage", "publish", "deploy", "distribute", "redistribute", "update", "retry"
+        "provide", "paste", "cut", "insert", "submit", "send", "stage", "publish", "deploy", "distribute", "redistribute", "update", "retry",
+        "hit", "tap", "touch", "hover", "navigate", "toggle", "scroll", "ensure", "note", "avoid", "do", "don't", "be", "let", "unlock", "rerun", "reload",
+        "right-click", "go", "look", "continue", "switch", "ask", "raise", "fill", "hide", "connect", "build", "get", "store", "block", "refuse", "offer", "track", "analyze", "untick", "uncheck", "unselect", "deselect"
     };
 
     private static readonly string[] SkipFolders = ["obj", "bin"];
@@ -421,6 +424,15 @@ internal static class TooltipScanner
             {
                 var kind = e.Name.LocalName;
                 if (ColumnKinds.Contains(kind) && !InChromeTemplate(e)) { CheckHeaderBase(set, file, e, offenders); CheckColumn(set, file, e, offenders); continue; }
+                if (InChromeTemplate(e) && HasOwnTip(e))
+                {
+                    // A tip inside the template of a control (a part of its chrome): the kind rules do not apply, the text rules do.
+                    var chrome = FindTip(set, file, e);
+                    if (chrome?.Literal is not null)
+                        foreach (var problem in TextProblems(chrome.Literal, LabelOf(e)))
+                            offenders.Add(new TooltipOffender(file, Line(e), kind, IdOf(e), problem));
+                    continue;
+                }
                 if (!ControlKinds.Contains(kind) && !InChromeTemplate(e) && HasOwnTip(e))
                 {
                     // A tip on a splitter, a text, a border or any other element: not required, but when it is there it follows the same text rules.
@@ -540,16 +552,14 @@ internal static class TooltipScanner
     // -------------------------------------------------------------------------------------------------------------- text rules
 
     /// <summary>The problems of one literal tip text: length, the label repeated, and words that the style does not allow.</summary>
-    internal static IEnumerable<string> TextProblems(string tip, string label, bool checkLength = true)
+    internal static IEnumerable<string> TextProblems(string tip, string label, bool checkLength = true, bool checkMaximum = true)
     {
         var words = tip.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length;
+        if (!checkLength && checkMaximum && words > MaximumWords) yield return $"the tip text has {words} words, the maximum is {MaximumWords}: \"{Clip(tip)}\"";
         if (checkLength && words < MinimumWords) yield return $"the tip has {words} words, the minimum is {MinimumWords}: \"{Clip(tip)}\"";
         else if (checkLength && words > MaximumWords) yield return $"the tip has {words} words, the maximum is {MaximumWords}: \"{Clip(tip)}\"";
-        if (Regex.IsMatch(tip.TrimStart(), @"^(?:Select|Choose|Enter)\s+to\b|^Double-select\b", RegexOptions.IgnoreCase))
+        if (Regex.IsMatch(tip.TrimStart(), @"^(?:Select|Choose|Enter)\s+to\b|^Double-select\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
             yield return $"the tip is a fragment or an instruction (\"Select to ...\", \"Double-select\"): state what the control does: \"{Clip(tip)}\"";
-        var first = Regex.Match(tip.TrimStart(), @"^[\p{L}][\p{L}\-]*").Value;
-        if (first.Length > 0 && ImperativeVerbs.Contains(first))
-            yield return $"the tip starts with the instruction \"{first}\": write the third person, \"{first}s ...\": \"{Clip(tip)}\"";
         foreach (var problem in WordFormProblems(tip)) yield return problem;
         var cleanLabel = Regex.Replace(label.Replace("_", ""), @"[^\p{L}\p{N}]+", " ").Trim();
         var cleanTip = Regex.Replace(tip, @"[^\p{L}\p{N}]+", " ").Trim();
@@ -570,6 +580,25 @@ internal static class TooltipScanner
         "By", "From", "Of", "Each", "Every", "All", "Any", "Your", "Its", "This", "That", "These", "Those", "You", "Only", "Both"
     };
 
+    /// <summary>
+    /// Nouns and adjectives that start a tip about a value and are not an instruction. A first word that does not end in s has no third-person form, so it is refused unless it is a function
+    /// word, an input word, an acronym, a name with a capital inside (ConfigMgr, HttpRegex), a participle or an adverb (-ed, -est, -ly), a gerund of six letters or more, or a word in this list.
+    /// A new noun start needs a new entry here: the test file says so, and an unknown word never passes as a noun.
+    /// </summary>
+    internal static readonly HashSet<string> AllowedNouns = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Computer", "Ctrl", "Current", "Date", "Default", "Deployment", "Detection", "Distribution", "Exact", "Folder", "Host", "ID", "Machine", "Maximum", "Minimum", "Name", "Native",
+        "Off", "Optional", "Position", "Publisher", "Registry", "Report", "Resource", "Result", "Share", "Silent", "Site", "Size", "Supersedence", "System", "Unique", "Version",
+        "Time", "Port", "Number", "Tenant", "Server", "Label", "Days", "Icon", "Taken", "Latest", "Local", "Count", "Path", "Value", "Status", "Level", "Source", "Text", "Title", "Type", "Mode"
+    };
+
+    private static bool IsAcceptedNounStart(string first) =>
+        FunctionWords.Contains(first) || AllowedNouns.Contains(first)
+        || (first.Length >= 2 && first.All(c => !char.IsLower(c)))
+        || first.Skip(1).Any(c => char.IsUpper(c) || char.IsDigit(c))
+        || (first.Length >= 5 && (first.EndsWith("ed", StringComparison.OrdinalIgnoreCase) || first.EndsWith("est", StringComparison.OrdinalIgnoreCase) || first.EndsWith("ly", StringComparison.OrdinalIgnoreCase)))
+        || (first.Length >= 6 && first.EndsWith("ing", StringComparison.OrdinalIgnoreCase) && !BaseVerbs.Contains(first));
+
     /// <summary>The action words of an input control. A control that takes input may start with one of them; no other control may (InputWordProblems).</summary>
     internal static readonly HashSet<string> InputWords = new(StringComparer.OrdinalIgnoreCase) { "Select", "Enter", "Choose", "Type" };
 
@@ -582,11 +611,14 @@ internal static class TooltipScanner
         "the", "a", "an", "this", "these", "those", "its", "it", "them", "each", "every", "all", "any", "your", "their", "both", "nothing"
     };
 
-    /// <summary>
-    /// A first word that ends in s and is still an instruction: every word that ends in "ss" (Pass, Bypass, Dismiss, Access, Compress, Address, Discuss, Process)
-    /// and the imperatives in this list that end in "us". Write the third person: Passes, Bypasses, Dismisses, Focuses.
-    /// </summary>
-    private static bool IsSFormImperative(string word) => word.Any(char.IsLower) && (word.EndsWith("ss", StringComparison.OrdinalIgnoreCase) || word.Equals("Focus", StringComparison.OrdinalIgnoreCase));
+    /// <summary>Verbs that end in "ss" or "us" and give an order when a tip starts with one of them ("Bypass the prompt", "Pass /qn to the MSI"). A noun that ends in ss (Progress of, Access token, Address of) is no order.</summary>
+    private static readonly HashSet<string> SsVerbs = new(StringComparer.OrdinalIgnoreCase) { "bypass", "dismiss", "focus", "process", "access", "compress", "address", "pass", "discuss", "press", "assess", "suppress", "express", "miss", "possess", "impress" };
+
+    /// <summary>A second word after which the ss word is a noun ("Access token", "Access level", "Process of").</summary>
+    private static readonly HashSet<string> SsNounFollowers = new(StringComparer.OrdinalIgnoreCase) { "of", "token", "tokens", "level", "rights", "control", "point", "denied", "key", "list", "mode", "time", "id", "name", "type" };
+
+    private static bool IsSFormImperative(string word, string? second = null) =>
+        SsVerbs.Contains(word) && !(second is not null && SsNounFollowers.Contains(second));
 
     /// <summary>Third-person verbs that describe what a value or a list IS or HOLDS. A text box, a list or a column may start with one of these (or with a noun).</summary>
     private static readonly HashSet<string> DescriptiveVerbs = new(StringComparer.OrdinalIgnoreCase) { "shows", "holds", "lists", "sets", "names", "gives", "counts", "marks" };
@@ -649,14 +681,16 @@ internal static class TooltipScanner
         var first = Regex.Match(text, @"^[\p{L}][\p{L}\-]*").Value;
         if (first.Length == 0 || words.Count < 2) yield break;
         var plural = first.EndsWith("s", StringComparison.OrdinalIgnoreCase);
-        if (plural && IsSFormImperative(first))
+        if (IsSFormImperative(first, words[1]))
             yield return $"the tip starts with \"{first}\", an instruction that ends in s: write the third person (Passes, Bypasses, Dismisses, Focuses): \"{Clip(tip)}\"";
-        else if (!plural && !FunctionWords.Contains(first) && !InputWords.Contains(first))
+        else if (!plural && ImperativeVerbs.Contains(first))
+            yield return $"the tip starts with the instruction \"{first}\": write the third person, \"{first}s ...\": \"{Clip(tip)}\"";
+        else if (!plural && !InputWords.Contains(first))
         {
-            // A gerund (Saving the settings ...) and a word with a colon after it (HttpRegex: a regular expression) are no instruction.
-            var determinerFollows = Regex.IsMatch(text, @"^[\p{L}\p{N}\-]+\s+(?:" + string.Join("|", Determiners) + @")\b", RegexOptions.IgnoreCase);
-            if (!ImperativeVerbs.Contains(first) && (BaseVerbs.Contains(first) || (determinerFollows && !first.EndsWith("ing", StringComparison.OrdinalIgnoreCase))))
-                yield return $"the tip starts with \"{first}\", an instruction: write what the control does in the third person, or start with a noun: \"{Clip(tip)}\"";
+            // A word with a colon after it (HttpRegex: a regular expression) and a gerund (Saving the settings ...) are no instruction. A determiner after the first word only flags: it never makes a word pass.
+            var determinerFollows = Regex.IsMatch(text, @"^[\p{L}\p{N}\-]+\s+(?:" + string.Join("|", Determiners) + @")\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+            if (BaseVerbs.Contains(first) || !IsAcceptedNounStart(first) || (determinerFollows && !FunctionWords.Contains(first) && !first.EndsWith("ing", StringComparison.OrdinalIgnoreCase)))
+                yield return $"the tip starts with \"{first}\", which has no third-person form and is no noun of the list: write what the control does in the third person (Opens, Shows, Hides ...), or start with a noun: \"{Clip(tip)}\"";
         }
         if (plural && IsVerbForm(first) && !DescriptiveVerbs.Contains(first))
         {
@@ -671,13 +705,14 @@ internal static class TooltipScanner
         {
             // Only a sentence that opens with a third-person verb (Saves, Closes, Opens) can join a base verb to it by mistake. A sentence that opens with Select or another instruction, or with a noun, has its own grammar.
             var opener = Regex.Match(sentence, @"^[\p{L}][\p{L}\-]*").Value;
-            if (!(opener.EndsWith('s') && opener.Any(char.IsLower) && !IsSFormImperative(opener) && !InputWords.Contains(opener))) continue;
+            if (!(opener.EndsWith('s') && opener.Any(char.IsLower) && !SsVerbs.Contains(opener) && !InputWords.Contains(opener))) continue;
             var mixed = Regex.Match(sentence, @"\band\s+(?<v>[a-z]+)\b(?:\s+(?<next>[A-Za-z]+))?");
             while (mixed.Success)
             {
                 var next = mixed.Groups["next"].Value;
+                // Only the clause around "and" counts: the two words before it. A "to" earlier in the sentence ("Saves the list to the site and reload ...") does not excuse it.
                 var before = sentence[..mixed.Index];
-                var infinitive = Regex.Matches(before, @"[A-Za-z]+").Any(w => InfinitiveMarkers.Contains(w.Value));
+                var infinitive = Regex.Matches(before, @"[A-Za-z]+").TakeLast(2).Any(w => InfinitiveMarkers.Contains(w.Value));
                 if (!infinitive && BaseVerbs.Contains(mixed.Groups["v"].Value) && !NounLikeBaseVerbs.Contains(mixed.Groups["v"].Value) && !(next is "to" or "of" or "for"))
                     yield return $"the tip joins a base verb to a third-person verb with \"and {mixed.Groups["v"].Value}\": write \"{mixed.Groups["v"].Value}s\": \"{Clip(tip)}\"";
                 mixed = mixed.NextMatch();
@@ -699,7 +734,7 @@ internal static class TooltipScanner
     private static readonly HashSet<string> ValueKinds = new(StringComparer.Ordinal) { "TextBox", "PasswordBox", "NumberBox", "ListBox", "ListView", "ColumnHeader", "ComboBox" };
 
     /// <summary>Verbs that may start the tip of a text box, a list or a column: they say what the control shows or holds, or what the text in it does to a list.</summary>
-    private static readonly HashSet<string> ValueVerbs = new(StringComparer.OrdinalIgnoreCase) { "shows", "holds", "lists", "sets", "names", "gives", "counts", "filters", "searches", "narrows", "limits", "chooses", "selects", "picks" };
+    private static readonly HashSet<string> ValueVerbs = new(StringComparer.OrdinalIgnoreCase) { "shows", "holds", "lists", "sets", "names", "gives", "counts", "filters", "searches", "narrows", "limits", "chooses", "selects", "picks", "sorts", "switches" };
 
     /// <summary>
     /// A text box, a list and a column hold or show a value. Its tip starts with a descriptive verb (Shows, Holds, Lists, Sets, Names, Gives, Counts, Filters,
@@ -718,6 +753,10 @@ internal static class TooltipScanner
 
     private static readonly HashSet<string> BaseVerbs = new(ImperativeVerbs.Where(v => v is not ("select" or "enter" or "choose" or "type")).Concat(["write", "reload", "go", "ask", "raise", "fill", "hide", "connect", "build", "get", "store", "block", "continue", "refuse", "offer", "track", "switch", "analyze", "look"]), StringComparer.OrdinalIgnoreCase);
 
+    // A C# raw string literal ("""...""") holds XAML for a template: the XAML scan covers the tips of that markup, so the code scan skips it.
+    internal static string BlankRawStrings(string text) =>
+        Regex.Replace(text, "\"\"\"[\\s\\S]*?\"\"\"", m => Regex.Replace(m.Value, @"[^\r\n]", " "), RegexOptions.CultureInvariant);
+
     private static string Clip(string text) => text.Length <= 70 ? text : text[..70] + "...";
 
     // ---------------------------------------------------------------------------------------------------------------- C#
@@ -731,9 +770,9 @@ internal static class TooltipScanner
         // The engine holds tips too (the state of the publish buttons), so it is scanned with the UI project.
         var engineRoot = Path.GetFullPath(Path.Combine(uiRoot, "..", "ApplicationPackagerEngine"));
         var files = Files(uiRoot, "*.cs").Where(f => !f.EndsWith(".g.cs", StringComparison.Ordinal) && !f.EndsWith(".g.i.cs", StringComparison.Ordinal))
-            .Select(f => (Rel: Relative(uiRoot, f), Text: File.ReadAllText(f)))
+            .Select(f => (Rel: Relative(uiRoot, f), Text: BlankRawStrings(File.ReadAllText(f))))
             .Concat(Directory.Exists(engineRoot)
-                ? Files(engineRoot, "*.cs").Select(f => (Rel: "../ApplicationPackagerEngine/" + Relative(engineRoot, f), Text: File.ReadAllText(f)))
+                ? Files(engineRoot, "*.cs").Select(f => (Rel: "../ApplicationPackagerEngine/" + Relative(engineRoot, f), Text: BlankRawStrings(File.ReadAllText(f))))
                 : [])
             .ToList();
         // Methods with a string parameter that holds a tip: the literals that callers pass in that place are tips.
@@ -755,14 +794,32 @@ internal static class TooltipScanner
         var codeBound = files.Where(f => !f.Rel.StartsWith("../", StringComparison.Ordinal))
             .SelectMany(f => Regex.Matches(f.Text, @"\.ToolTip\s*=\s*(?:\w+\.)+(?<n>\w+)\s*;").Select(m => m.Groups["n"].Value))
             .Concat(boundNames).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        // The types whose methods return the text of a bound tip: Name = Type.Method(...) or (a, Name, b) = Type.Method(...) in the view models. Every tuple that such a method returns holds tips.
-        var sourceTypes = files.Where(f => !f.Rel.StartsWith("../", StringComparison.Ordinal))
-            .SelectMany(f => Regex.Matches(f.Text, @"^(?<lhs>[^\n;=]*[^\n;=!<>])=\s*(?<t>[A-Z]\w*)\.\w+\(", RegexOptions.Multiline)
-                .Where(m => Regex.Matches(m.Groups["lhs"].Value, @"\w+").Any(w => boundNames.Contains(w.Value))).Select(m => m.Groups["t"].Value))
-            .ToHashSet(StringComparer.Ordinal);
+        // The control kinds of each bound member: PackagesViewModel.StatusFilterToolTip is the live tip of a ComboBox, so the kind rules apply to its text.
+        var boundKinds = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
+        foreach (var f in Files(uiRoot, "*.xaml"))
+            foreach (Match m in Regex.Matches(File.ReadAllText(f), @"<(?<k>[\w:.]+)\b[^<>]*?\bToolTip=""\{Binding\s+(?:Path=)?(?<n>\w+)(?<rest>[^""]*)""", RegexOptions.Singleline | RegexOptions.CultureInvariant))
+            {
+                if (!m.Groups["rest"].Value.Contains("TipText") || m.Groups["rest"].Value.Contains("{0}")) continue;
+                var kind = m.Groups["k"].Value.Split(':', '.')[^1];
+                if (!boundKinds.TryGetValue(m.Groups["n"].Value, out var set)) boundKinds[m.Groups["n"].Value] = set = [];
+                set.Add(kind);
+            }
+        HashSet<string>? KindsOf(string name) => boundKinds.GetValueOrDefault(name.TrimStart('_'));
+        // The types whose methods return the text of a bound tip: Tip = Type.Method(...) or (a, Tip, b) = Type.Method(...) in the view models. Only a left-hand name that is a bound member
+        // and ends in Tip, ToolTip, Hint or Reason counts, so a generic bound name (Name, Label) does not pull an unrelated engine type into the scan.
+        var sourceTypes = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
+        foreach (var f in files.Where(f => !f.Rel.StartsWith("../", StringComparison.Ordinal)))
+            foreach (Match m in Regex.Matches(f.Text, @"^(?<lhs>[^\n;=]*[^\n;=!<>])=\s*(?<t>[A-Z]\w*)\.\w+\(", RegexOptions.Multiline | RegexOptions.CultureInvariant))
+                foreach (Match w in Regex.Matches(m.Groups["lhs"].Value, @"\w+"))
+                    if (boundNames.Contains(w.Value.TrimStart('_')) && Regex.IsMatch(w.Value, @"(?:Tip|ToolTip|Tooltip|Hint|Reason)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
+                    {
+                        if (!sourceTypes.TryGetValue(m.Groups["t"].Value, out var set)) sourceTypes[m.Groups["t"].Value] = set = [];
+                        set.UnionWith(KindsOf(w.Value) ?? []);
+                    }
         foreach (var (rel, text) in files)
         {
-            if (rel.StartsWith("../", StringComparison.Ordinal) && sourceTypes.Any(t => Regex.IsMatch(text, $@"\b(?:static\s+class|class|record|struct)\s+{t}\b")))
+            var tupleKinds = sourceTypes.Where(t => rel.StartsWith("../", StringComparison.Ordinal) && Regex.IsMatch(text, $@"\b(?:static\s+class|class|record|struct)\s+{t.Key}\b")).SelectMany(t => t.Value).ToHashSet(StringComparer.Ordinal);
+            if (rel.StartsWith("../", StringComparison.Ordinal) && sourceTypes.Keys.Any(t => Regex.IsMatch(text, $@"\b(?:static\s+class|class|record|struct)\s+{t}\b")))
                 foreach (Match r in Regex.Matches(text, @"\breturn\s*\("))
                 {
                     var open = r.Index + r.Length;
@@ -770,7 +827,7 @@ internal static class TooltipScanner
                     foreach (var argument in SplitArguments(text[open..close]))
                     {
                         var offset = text.IndexOf(argument, open, StringComparison.Ordinal);
-                        if (offset >= 0) CheckExpression(rel, text, offset, offset + argument.Length, offenders, member: true);
+                        if (offset >= 0) CheckExpression(rel, text, offset, offset + argument.Length, offenders, member: true, kinds: tupleKinds);
                     }
                 }
             foreach (Match m in creation.Matches(text))
@@ -793,7 +850,7 @@ internal static class TooltipScanner
                 // In the engine only a member that a tip binding of the UI reads is a tip. Other ToolTip fields hold status text for cells and rows.
                 if (rel.StartsWith("../", StringComparison.Ordinal) && !codeBound.Contains(m.Groups["n"].Value.TrimStart('_'))) continue;
                 var start = m.Index + m.Length;
-                CheckExpression(rel, text, start, ExpressionEnd(text, start), offenders, member: m.Groups["n"].Value != "ToolTip" || boundNames.Contains("ToolTip"));
+                CheckExpression(rel, text, start, ExpressionEnd(text, start), offenders, member: m.Groups["n"].Value != "ToolTip" || boundNames.Contains("ToolTip"), kinds: KindsOf(m.Groups["n"].Value));
             }
             foreach (var (name, index) in carriers)
                 foreach (Match call in Regex.Matches(text, $@"(?<!\w){name}\s*\("))
@@ -814,11 +871,11 @@ internal static class TooltipScanner
             {
                 var memberName = member.Groups["name"].Value.TrimStart('_');
                 if (rel.StartsWith("../", StringComparison.Ordinal) ? !boundNames.Contains(memberName)
-                    : !Regex.IsMatch(memberName, @"(?:Tip|ToolTip|Tooltip)$", RegexOptions.IgnoreCase) && !boundNames.Contains(memberName)) continue;
+                    : !Regex.IsMatch(memberName, @"(?:Tip|ToolTip|Tooltip)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant) && !boundNames.Contains(memberName)) continue;
                 var start = member.Index + member.Length;
                 if (member.Groups["form"].Value == "{") start = member.Groups["form"].Index;
                 var end = member.Groups["form"].Value == "{" ? start + Block(text, start).Length : ExpressionEnd(text, start, stopAtComma: false);
-                CheckExpression(rel, text, start, end, offenders, member: true);
+                CheckExpression(rel, text, start, end, offenders, member: true, kinds: KindsOf(memberName));
             }
         }
         return offenders
@@ -930,7 +987,7 @@ internal static class TooltipScanner
     }
 
     /// <summary>Checks the literals that stand in the result position of a tip expression: after = ? : ?? => or return, or at the start.</summary>
-    private static void CheckExpression(string file, string text, int start, int end, List<TooltipOffender> offenders, bool member = false)
+    private static void CheckExpression(string file, string text, int start, int end, List<TooltipOffender> offenders, bool member = false, IEnumerable<string>? kinds = null)
     {
         if (end <= start) return;
         var expression = text[start..end];
@@ -939,6 +996,11 @@ internal static class TooltipScanner
         var line = LineOf(text, start);
         // An interpolated string can hold a string literal inside a hole ({(a ? "is" : "are")}): the hole belongs to the string.
         var literal = new Regex(@"(?:^|\?\?|\?|:(?!:)|=>|\breturn\b)\s*(?<s>\$@?""(?:[^""\\{]|\\.|\{\{|\{(?:[^{}""]|""(?:[^""\\]|\\.)*"")*\})*""|@?""(?:[^""\\]|\\.)*"")");
+        if (joined)
+            // A text that is joined from parts: no part may be longer than the maximum, and the first part is read like any other literal below.
+            foreach (Match part in Regex.Matches(expression, @"(?<![$@])""(?:[^""\\]|\\.)*"""))
+                if (part.Value.Trim('"').Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length > MaximumWords)
+                    offenders.Add(new TooltipOffender(file, line, "ToolTip =", Clip(part.Value.Trim('"')), $"a part of the tip text has more than {MaximumWords} words, the maximum"));
         foreach (Match m in literal.Matches(expression))
         {
             var raw = m.Groups["s"].Value;
@@ -951,12 +1013,20 @@ internal static class TooltipScanner
                 if (!member) offenders.Add(new TooltipOffender(file, line, "ToolTip =", "\"\"", "the tip text is empty"));
             }
             else if (plain)
-                foreach (var problem in TextProblems(content, "", checkLength: !joined).Concat(InputWordProblems(null, content)))
+                foreach (var problem in TextProblems(content, "", checkLength: !joined).Concat(KindProblems(kinds, content)))
                     offenders.Add(new TooltipOffender(file, line, "ToolTip =", Clip(content), problem));
             else
-                foreach (var problem in TextProblems(Regex.Replace(content, @"\{(?:[^{}""]|""[^""]*"")*\}", "x"), "", checkLength: false))
+                foreach (var problem in TextProblems(Regex.Replace(content, @"\{(?:[^{}""]|""[^""]*"")*\}", "x"), "", checkLength: false).Concat(KindProblems(kinds, Regex.Replace(content, @"\{(?:[^{}""]|""[^""]*"")*\}", "x"))))
                     offenders.Add(new TooltipOffender(file, line, "ToolTip =", Clip(content), problem));
         }
+    }
+
+    /// <summary>The kind rules of the controls that a bound member feeds. A member that no XAML control binds is a string in code (kind null).</summary>
+    private static IEnumerable<string> KindProblems(IEnumerable<string>? kinds, string tip)
+    {
+        var list = kinds?.ToList() ?? [];
+        if (list.Count == 0) return InputWordProblems(null, tip);
+        return list.SelectMany(k => InputWordProblems(k, tip).Concat(ValueControlProblems(k, tip))).Distinct();
     }
 
     /// <summary>The text of the braces that start at the index, with nesting and string literals.</summary>

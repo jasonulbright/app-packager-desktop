@@ -31,7 +31,7 @@ public sealed class WorkbenchPublishAllTests
 
         viewModel.ApplyPublishState(Readiness(configMgr: true, intune: true, wsus: false));
         Assert.False(viewModel.PublishAllCommand.CanExecute(null));
-        Assert.StartsWith("Needs setup before it publishes. Intune:", viewModel.PublishAllToolTip);
+        Assert.Equal("Needs setup before it publishes. Not ready: Intune. Open Settings to set it.", viewModel.PublishAllToolTip);
 
         viewModel.ApplyPublishState(Readiness(configMgr: false, intune: false, wsus: false));
         Assert.False(viewModel.PublishAllCommand.CanExecute(null));

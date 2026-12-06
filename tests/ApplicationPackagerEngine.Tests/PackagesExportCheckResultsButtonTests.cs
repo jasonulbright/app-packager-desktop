@@ -48,7 +48,7 @@ public sealed class PackagesExportCheckResultsButtonTests
             Assert.Equal(viewModel.ExportCheckResultsToolTip, export);
             Assert.Equal("Needs the running operation to finish first.", PackagesViewModel.ExportCheckResultsTipFor(true, true));
             var ready = PackagesViewModel.ExportCheckResultsTipFor(true, false);
-            Assert.Equal("Saves the last Check ConfigMgr result as CSV or JSON: all applications or only those with an update available.", ready);
+            Assert.Equal("Saves the last Check ConfigMgr result as CSV or JSON: all checked applications or only those with an update available.", ready);
             Assert.True(ready.Split(' ').Length <= 25);
 
             Assert.Equal(["miAddFromWeb", "miAddFromFile", "miConvertFromCm", "miImportFromUrl"], Ids(page.BuildAddOrImportMenu()));
