@@ -32,7 +32,7 @@
         <TextBlock Grid.Row="1" x:Name="txtLogNote" Margin="16,0,16,8" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
                    AutomationProperties.AutomationId="txtLogNote" />
 
-        <ListBox Grid.Row="2" x:Name="lstLog" Margin="16,0,16,8" SelectionMode="Extended" FontFamily="Consolas" FontSize="12"
+        <ListBox ToolTip="Lists the log lines of this session. Select lines to copy them." Grid.Row="2" x:Name="lstLog" Margin="16,0,16,8" SelectionMode="Extended" FontFamily="Consolas" FontSize="12"
                  VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
                  ScrollViewer.HorizontalScrollBarVisibility="Auto"
                  AutomationProperties.AutomationId="lstLog" AutomationProperties.Name="Log lines" />

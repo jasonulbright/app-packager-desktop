@@ -5,7 +5,6 @@ Helpers/RowActions.cs
 ViewModels/Pages/PackagesViewModel.cs
 Views/Pages/PackagesPage.xaml.cs
 Views/Pages/PivotsScriptsPage.xaml.cs
-Views/Windows/LogWindow.xaml
 Views/Windows/MainWindow.xaml.cs
 Views/Windows/OneClickHistoryWindow.xaml
 Views/Windows/PublishResultsWindow.xaml.cs
