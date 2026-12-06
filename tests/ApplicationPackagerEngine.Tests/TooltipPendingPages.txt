@@ -15,7 +15,6 @@ Views/Windows/CiSettingEditorWindow.xaml
 Views/Windows/CollectionEditorWindow.xaml
 Views/Windows/CollectionPickerWindow.xaml
 Views/Windows/ConvertFromCmWindow.xaml
-Views/Windows/CveWindow.xaml
 Views/Windows/DpContentPairsWindow.xaml
 Views/Windows/HygieneBlockersWindow.xaml
 Views/Windows/HygieneFindingsPickerWindow.xaml
