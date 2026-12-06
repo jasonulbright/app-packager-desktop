@@ -9,7 +9,6 @@ Views/Pages/PivotsScriptsPage.xaml.cs
 Views/Windows/CatalogDeployWindow.xaml
 Views/Windows/HygieneBlockersWindow.xaml
 Views/Windows/HygieneFindingsPickerWindow.xaml
-Views/Windows/HygieneImportWindow.xaml
 Views/Windows/ImportSiteSettingsWindow.xaml
 Views/Windows/LogWindow.xaml
 Views/Windows/MainWindow.xaml.cs
