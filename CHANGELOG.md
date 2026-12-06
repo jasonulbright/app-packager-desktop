@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [2026.1206.72] - 2026-12-06
 
 ## 21 fixes to site data and staging, and a database account setting
 
