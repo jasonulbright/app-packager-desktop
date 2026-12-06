@@ -89,7 +89,7 @@
                     <ui:Button Content="Clear" MinWidth="80" Margin="0,0,8,0" Command="{Binding ClearChecksCommand}" Visibility="{Binding MultiSelect, Converter={StaticResource PickerVisibility}}"
                                ToolTip="Clears the check of every Device Collection, including those the filter hides." AutomationProperties.Name="Clear every check" AutomationProperties.AutomationId="btnPickerClear" />
                     <ui:Button Content="{Binding PickText}" Appearance="Primary" MinWidth="100" Margin="0,0,8,0" Command="{Binding PickCommand}" IsDefault="True"
-                               ToolTip="Adds the checked Device Collections as rings, or picks the selected Device Collection when the window picks one."
+                               ToolTip="Adds the selected Device Collections as rings, or picks the selected Device Collection when the window picks one."
                                AutomationProperties.Name="{Binding PickText}" AutomationProperties.AutomationId="btnPickerPick" />
                     <ui:Button ToolTip="Closes the picker without choosing a collection." Content="Cancel" MinWidth="100" IsCancel="True" Command="{Binding CancelCommand}" AutomationProperties.AutomationId="btnPickerCancel" />
                 </WrapPanel>

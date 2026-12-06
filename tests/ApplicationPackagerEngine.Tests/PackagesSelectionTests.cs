@@ -97,8 +97,8 @@ public sealed class PackagesSelectionCycleTests
 
         Assert.Equal(["Delta"], gone);
         Assert.Equal("--a", Picked(after));
-        Assert.Equal("1 checked application is no longer in the grid, so its check was dropped: Delta.", SelectionKeeper.GoneLine(gone));
-        Assert.StartsWith("2 checked applications are no longer in the grid, so their checks were dropped: ", SelectionKeeper.GoneLine(["A", "B"]));
+        Assert.Equal("1 selected application is no longer in the grid, so its check was dropped: Delta.", SelectionKeeper.GoneLine(gone));
+        Assert.StartsWith("2 selected applications are no longer in the grid, so their checks were dropped: ", SelectionKeeper.GoneLine(["A", "B"]));
     }
 
     [Fact]

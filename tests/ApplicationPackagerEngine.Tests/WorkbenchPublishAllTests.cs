@@ -44,6 +44,23 @@ public sealed class WorkbenchPublishAllTests
     }
 
     [Fact]
+    public void TheFooterHoldsTheFullReasonOfEachBlockedSystem()
+    {
+        var viewModel = new WorkbenchWindowViewModel(null!, null!, null!, null!);
+        Assert.False(viewModel.HasPublishBlockedText);
+
+        viewModel.ApplyPublishState(Readiness(configMgr: true, intune: true, wsus: false));
+        Assert.True(viewModel.HasPublishBlockedText);
+        Assert.StartsWith("Review publish is not ready. Intune: Publish requires Intune credentials.", viewModel.PublishBlockedText);
+        // The tip names the system; the footer line gives the reason.
+        Assert.DoesNotContain("credentials", viewModel.PublishAllToolTip);
+
+        viewModel.ApplyPublishState(Readiness(configMgr: true, intune: false, wsus: false));
+        Assert.False(viewModel.HasPublishBlockedText);
+        Assert.Equal("", viewModel.PublishBlockedText);
+    }
+
+    [Fact]
     public void TheValidationLineHoldsTheThreeResults()
     {
         var viewModel = new WorkbenchWindowViewModel(null!, null!, null!, null!);

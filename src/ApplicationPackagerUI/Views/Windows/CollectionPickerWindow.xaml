@@ -47,7 +47,7 @@
                        AutomationProperties.AutomationId="btnPickerClear" />
             <TextBlock VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" AutomationProperties.AutomationId="txtPickerCount">
                 <Run Text="{Binding CheckedCount, Mode=OneWay}" />
-                <Run Text="checked" />
+                <Run Text="selected" />
             </TextBlock>
         </WrapPanel>
 
@@ -87,7 +87,7 @@
             <DockPanel>
                 <WrapPanel DockPanel.Dock="Right">
                     <ui:Button Content="{Binding ActionText}" Appearance="Primary" MinWidth="110" Margin="0,0,8,0" Command="{Binding AcceptCommand}"
-                               ToolTip="Continues with the collections you checked. Check at least one collection first."
+                               ToolTip="Continues with the collections you selected. Select at least one collection first."
                                AutomationProperties.AutomationId="btnPickerAccept" />
                     <ui:Button ToolTip="Closes the picker without choosing a collection." Content="Cancel" MinWidth="100" IsCancel="True" Command="{Binding CancelCommand}" AutomationProperties.AutomationId="btnPickerCancel" />
                 </WrapPanel>

@@ -18,7 +18,7 @@ Select a column header to sort the grid. Drag a column header to move the column
 
 | Column | Content | Shown |
 |---|---|---|
-| (check box) | Marks the row for the next operation. The header check box cycles each time you select it: it checks every visible row, then leaves only the visible rows that have an update checked, then unchecks the visible rows. The box shows a dash while only some applications are checked. A checked row that the view hides stays checked. Each step writes a line to the log. | Always |
+| (check box) | Marks the row for the next operation. The header check box cycles each time you select it: it checks every visible row, then leaves only the visible rows that have an update selected, then clears the visible rows. The box shows a dash while only some applications are selected. A selected row that the view hides stays selected. Each step writes a line to the log. | Always |
 | **Application** | Name of the application. Before the name, the icon of the icon pack or two characters of the name. | Always |
 | **Vendor** | Vendor name. | New installations, **Columns** |
 | **ConfigMgr version** | Version in ConfigMgr from the last **Check ConfigMgr**. After a reload, the last stored version. | New installations, **Columns** |
@@ -43,7 +43,7 @@ The columns **CVEs**, **Max CVSS**, **In latest** and **Max EPSS** sort by numbe
 
 The check box in the first column and the highlighted row are two states. The check box marks a row for an operation. The highlighted row is the row you selected. The detail pane, **Edit application...** and the other context menu entries act on the highlighted row.
 
-The status list, the count of checked rows and the detail pane are described in [App Packager page](packages.md).
+The status list, the count of selected rows and the detail pane are described in [App Packager page](packages.md).
 
 ## Status values
 
@@ -64,7 +64,7 @@ The color of the status text follows the value. Green: **Staged**, **Packaged**,
 | **Error** | **Check latest** found no version or failed, or **Check ConfigMgr** failed. The log holds the reason, and the tooltip of a failed **Check latest** shows it. |
 | **Cancelled** | You cancelled the operation while the row was working. |
 | **Staging...**, **Staged** | **Stage** is working, or **Stage** succeeded. |
-| **Stage error** | **Stage** ended with an exit code other than 0. The row stays checked. |
+| **Stage error** | **Stage** ended with an exit code other than 0. The row stays selected. |
 | **Skipped** | The row was left out. The reason is a canceled **Configure** dialog, an existing application that you kept, or a local source folder that you did not choose. |
 | **Packaging...**, **Packaged** | A publish run with ConfigMgr in use is working, or it succeeded. |
 | **Package error** | The ConfigMgr publish ended with an exit code other than 0. |
@@ -99,7 +99,7 @@ A double-click on the check box or on a column header does not open the Workbenc
 
 Each **Check ConfigMgr** run writes the result to two files in the legacy data folder, `%LOCALAPPDATA%\SRLPackr` by default: `CheckConfigMgrResult.csv` and `CheckConfigMgrResult.json`. The next run overwrites them. The log shows the path. The files hold one row for each application the run checked, except a row that ended in **Error** or **Cancelled**, or that has no vendor version. The Update rollout view of [Deployment Helper](../tools/deployment-helper.md) reads the file to list the applications that are behind. The PowerShell App Packager writes the same format.
 
-**More**, **Export Check Results...** saves the result of the last run to a file that you choose. The entry is disabled until a **Check ConfigMgr** run ends. The **Save as type** list in the dialog chooses the format and the filter: CSV or JSON, all checked applications or only the applications with an update available.
+**More**, **Export Check Results...** saves the result of the last run to a file that you choose. The entry is disabled until a **Check ConfigMgr** run ends. The **Save as type** list in the dialog chooses the format and the filter: CSV or JSON, all selected applications or only the applications with an update available.
 
 ![The Export Check Results command](../images/core-packages-export-check-results.png)
 
@@ -118,7 +118,7 @@ The CSV is UTF-8 with a byte order mark. Every field is in quotes. The columns:
 
 ## Line under the grid
 
-The line starts with `Last check`, `Running` or `Run complete`. `Run complete` shows after a publish. The text after it is the progress, for example `Latest check: 2 of 10 — <application>`, or the result of the run. While an operation runs, **Cancel** shows in this line. A progress bar shows for some operations. The button **Operation history** opens the history of the selected row, or of the first checked row. The button **Logs** opens the window **Log**.
+The line starts with `Last check`, `Running` or `Run complete`. `Run complete` shows after a publish. The text after it is the progress, for example `Latest check: 2 of 10 — <application>`, or the result of the run. While an operation runs, **Cancel** shows in this line. A progress bar shows for some operations. The button **Operation history** opens the history of the selected row, or of the first selected row. The button **Logs** opens the window **Log**.
 
 The status bar at the bottom of the main window reads `Running` while an operation of this page runs, and else `Ready`.
 

@@ -166,26 +166,31 @@
         <!-- The three checks, then Stage, Review publish and One Click; the count of the checked applications at the right. -->
         <DockPanel x:Name="BatchBar" Grid.Row="1" MinHeight="32" Margin="0,0,0,14" LastChildFill="False" UseLayoutRounding="False"
                    AutomationProperties.AutomationId="pnlBatchBar" AutomationProperties.Name="Actions">
+            <!-- Why Review publish is off. It has its own line, so the status line and the details pane never hide it. -->
+            <TextBlock x:Name="txtPublishBlocked" DockPanel.Dock="Bottom" Text="{Binding PublishBlockedText}" FontSize="12" TextWrapping="Wrap" Margin="0,6,0,0"
+                       Foreground="{DynamicResource MkMutedBrush}" Visibility="{Binding HasPublishBlockedText, Converter={StaticResource BooleanToVisibilityConverter}}"
+                       AutomationProperties.AutomationId="txtPublishBlocked" AutomationProperties.LiveSetting="Polite"
+                       ToolTip="{Binding PublishBlockedText, Converter={StaticResource TipText}, ConverterParameter='Shows why Review publish is off.', FallbackValue='Shows why Review publish is off.'}" />
             <TextBlock DockPanel.Dock="Right" Text="{Binding SelectionText}" FontWeight="Bold" VerticalAlignment="Center" Margin="0,1,0,0"
                        Foreground="{DynamicResource MkTextBrush}" AutomationProperties.AutomationId="txtSelectionCount" AutomationProperties.LiveSetting="Polite"
-                       ToolTip="The checked applications. Stage and Review publish act on all of them, also on those that the search or the filter hides." />
+                       ToolTip="The selected applications. Stage and Review publish act on all of them, also on those that the search or the filter hides." />
             <!-- A narrow window wraps the buttons. Each has 8 px under it, which the panel takes back, so one line keeps its place. -->
             <WrapPanel x:Name="AppPackagerToolbar" Margin="0,0,0,-8" VerticalAlignment="Top" UseLayoutRounding="False" AutomationProperties.AutomationId="pnlAppPackagerToolbar">
                 <Button x:Name="btnCheckLatest" Style="{StaticResource Mk.Button}" mk:Mk.Icon="arrow_sync" Content="Check latest" Command="{Binding CheckLatestCommand}" Margin="0,0,8,8"
-                        AutomationProperties.AutomationId="btnCheckLatest" ToolTip="Looks up the latest version of each checked application." />
+                        AutomationProperties.AutomationId="btnCheckLatest" ToolTip="{Binding CheckLatestToolTip, Converter={StaticResource TipText}, ConverterParameter='Looks up the latest version of each selected application.', FallbackValue='Looks up the latest version of each selected application.'}" />
                 <Button x:Name="btnCheckConfigMgr" Style="{StaticResource Mk.Button}" mk:Mk.Icon="server" Content="Check ConfigMgr" Command="{Binding CheckMecmCommand}" Margin="0,0,8,8"
-                        AutomationProperties.AutomationId="btnCheckConfigMgr" ToolTip="{Binding CheckMecmToolTip, Converter={StaticResource TipText}, ConverterParameter='Looks up the ConfigMgr version of each checked application.', FallbackValue='Looks up the ConfigMgr version of each checked application.'}" ToolTipService.ShowOnDisabled="True" />
+                        AutomationProperties.AutomationId="btnCheckConfigMgr" ToolTip="{Binding CheckMecmToolTip, Converter={StaticResource TipText}, ConverterParameter='Looks up the ConfigMgr version of each selected application.', FallbackValue='Looks up the ConfigMgr version of each selected application.'}" ToolTipService.ShowOnDisabled="True" />
                 <Button x:Name="btnCheckCves" Style="{StaticResource Mk.Button}" mk:Mk.Icon="shield" Content="Check CVEs" Command="{Binding CheckCvesCommand}" Margin="0,0,0,8"
                         AutomationProperties.AutomationId="btnCheckCves"
-                        ToolTip="Looks up the CVEs fixed by updating each checked application from its ConfigMgr version to the latest version. Needs both versions and a CPE." />
+                        ToolTip="{Binding CheckCvesToolTip, Converter={StaticResource TipText}, ConverterParameter='Looks up the CVEs fixed by updating each selected application from its ConfigMgr version to the latest version. Needs both versions and a CPE.', FallbackValue='Looks up the CVEs fixed by updating each selected application from its ConfigMgr version to the latest version. Needs both versions and a CPE.'}" />
                 <Rectangle Style="{StaticResource Mk.Divider}" Margin="12,0,12,8" />
                 <Button x:Name="btnStage" Style="{StaticResource Mk.Button}" mk:Mk.Icon="box" Content="Stage" Command="{Binding StageCommand}" Margin="0,0,8,8"
-                        AutomationProperties.AutomationId="btnStage" ToolTip="Stages the installer content of each checked application." />
+                        AutomationProperties.AutomationId="btnStage" ToolTip="{Binding StageToolTip, Converter={StaticResource TipText}, ConverterParameter='Stages the installer content of each selected application.', FallbackValue='Stages the installer content of each selected application.'}" />
                 <Button x:Name="btnPublishAll" Style="{StaticResource Mk.Button.Primary}" mk:Mk.Icon="arrow_right" Content="Review publish" Command="{Binding PublishAllCommand}" Margin="0,0,8,8"
-                        ToolTip="{Binding PublishAllToolTip, Converter={StaticResource TipText}, ConverterParameter='Shows the plan to publish the checked applications to the systems in use.', FallbackValue='Shows the plan to publish the checked applications to the systems in use.'}" ToolTipService.ShowOnDisabled="True" AutomationProperties.AutomationId="btnPublishAll" />
+                        ToolTip="{Binding PublishAllToolTip, Converter={StaticResource TipText}, ConverterParameter='Shows the plan to publish the selected applications to the systems in use.', FallbackValue='Shows the plan to publish the selected applications to the systems in use.'}" ToolTipService.ShowOnDisabled="True" AutomationProperties.AutomationId="btnPublishAll" />
                 <Button x:Name="btnOneClick" Style="{StaticResource Mk.Button}" mk:Mk.Icon="play" Content="One Click" Command="{Binding OneClickCommand}" Margin="0,0,0,8"
                         AutomationProperties.AutomationId="btnOneClick"
-                        ToolTip="One Click check (and optionally Stage / Publish) against your tracked apps. Configure tracked apps, action, and destinations in Settings, One Click." />
+                        ToolTip="{Binding OneClickToolTip, Converter={StaticResource TipText}, ConverterParameter='Checks your tracked applications, and can stage and publish them. Settings, One Click holds the tracked applications, action and destinations.', FallbackValue='Checks your tracked applications, and can stage and publish them. Settings, One Click holds the tracked applications, action and destinations.'}" />
             </WrapPanel>
         </DockPanel>
 
@@ -250,7 +255,7 @@
                                     AutomationProperties.AutomationId="btnLogs" ToolTip="Opens the log of this session." />
                             <Button x:Name="btnOperationHistory" DockPanel.Dock="Right" Style="{StaticResource Mk.Button.Line}" mk:Mk.Icon="history" Content="Operation history"
                                     Click="ViewHistory_Click" AutomationProperties.AutomationId="btnOperationHistory"
-                                    ToolTip="Views the recorded operations of the selected application, or of the first checked one." />
+                                    ToolTip="Views the recorded operations of the selected application, or of the first selected one." />
                             <!-- Cancel and the progress show while a run is active. -->
                             <Button x:Name="btnCancelOperation" DockPanel.Dock="Right" Style="{StaticResource Mk.Button.Line}" mk:Mk.Icon="dismiss" Content="Cancel" Margin="10,0,10,0"
                                     Command="{Binding CancelOperationCommand}" AutomationProperties.AutomationId="btnCancelOperation" ToolTip="Stops the run that is active."
@@ -435,7 +440,7 @@
                                     Visibility="Collapsed">
                     <DataGridTextColumn.HeaderStyle>
                         <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource Mk.GridHeader}">
-                            <Setter Property="ToolTip" Value="Date and time in UTC when the app last checked the CVEs of this application." />
+                            <Setter Property="ToolTip" Value="Date and time in UTC when the app last looked up the CVEs of this application." />
                         </Style>
                     </DataGridTextColumn.HeaderStyle>
                 </DataGridTextColumn>

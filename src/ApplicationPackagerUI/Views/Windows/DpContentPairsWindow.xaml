@@ -95,7 +95,7 @@
                            Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                 <WrapPanel HorizontalAlignment="Right">
                     <ui:Button x:Name="btnContinue" Content="Continue to the plan" MinWidth="150" Margin="0,0,8,0" Appearance="Primary" Command="{Binding ContinueCommand}"
-                               ToolTip="Builds a plan from the checked pairs. Check at least one pair first. The app changes nothing until you confirm the plan."
+                               ToolTip="Builds a plan from the selected pairs. Select at least one pair first. The app changes nothing until you confirm the plan."
                                AutomationProperties.AutomationId="btnPairsContinue" />
                     <ui:Button ToolTip="Closes the window without changing any content distribution." x:Name="btnCancel" Content="_Cancel" MinWidth="100" IsCancel="True" Command="{Binding CancelCommand}" AutomationProperties.AutomationId="btnPairsCancel" />
                 </WrapPanel>

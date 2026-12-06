@@ -165,7 +165,7 @@
                                   MinWidth="150" Margin="0,0,8,8" ToolTip="Filters the list to all collections, the built-in collections or the custom collections."
                                   AutomationProperties.Name="Type" AutomationProperties.AutomationId="cboTypeFilter" />
                         <ComboBox ItemsSource="{Binding Folders}" SelectedValue="{Binding FolderFilter}" SelectedValuePath="Value" DisplayMemberPath="Text"
-                                  MinWidth="180" Margin="0,0,8,8" ToolTip="Filters the list to the collections in this folder of the Configuration Manager console."
+                                  MinWidth="180" Margin="0,0,8,8" ToolTip="Filters the list to the collections in this folder of the ConfigMgr console."
                                   AutomationProperties.Name="Folder" AutomationProperties.AutomationId="cboFolderFilter" />
                         <CheckBox Content="Empty" IsChecked="{Binding OnlyEmpty}" Margin="0,0,12,8" VerticalAlignment="Center"
                                   ToolTip="Shows only the collections that have no members." AutomationProperties.AutomationId="chkOnlyEmpty" />

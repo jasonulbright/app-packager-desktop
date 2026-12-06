@@ -73,7 +73,7 @@
                     <RadioButton Content="UTC" GroupName="RingPlanBasis" IsChecked="{Binding IsUtc}" AutomationProperties.AutomationId="rbRingPlanUtc"
                                  ToolTip="Bases the available and deadline times of every ring on UTC, so every device uses the same moment." />
                 </StackPanel>
-                <CheckBox ToolTip="Creates only the first ring in a run. Promote creates each later ring after you checked the previous ring." Content="Hold later rings: a run creates the first ring, and Promote creates each later ring after the previous ring was checked"
+                <CheckBox ToolTip="Creates only the first ring in a run. Promote creates each later ring after the check of the previous ring." Content="Hold later rings: a run creates the first ring, and Promote creates each later ring after the previous ring was checked"
                           IsChecked="{Binding HoldLaterRings}" Style="{StaticResource Option}" Margin="0,8,0,4" AutomationProperties.AutomationId="chkRingPlanHold" />
 
                 <TextBlock Text="Rings, in order" Style="{StaticResource FieldLabel}" />
@@ -90,7 +90,7 @@
                                ToolTip="Copies the selected ring and its offsets and success threshold below it. The copy has no Device Collection until you pick one."
                                AutomationProperties.AutomationId="btnRingDuplicate" />
                     <ui:Button Content="Add rings from collections" Icon="{ui:SymbolIcon Organization24}" Command="{Binding AddRingsFromCollectionsCommand}" Style="{StaticResource ToolButton}"
-                               ToolTip="Adds one ring for each collection you check, named after the collection, with the offsets below." AutomationProperties.AutomationId="btnRingsFromCollections" />
+                               ToolTip="Adds one ring for each collection you select, named after the collection, with the offsets below." AutomationProperties.AutomationId="btnRingsFromCollections" />
                     <CheckBox Content="Sort the new rings by collection name (Zone 2 before Zone 10); clear it to keep the order the picker shows"
                               IsChecked="{Binding SortNewRingsByName}" Style="{StaticResource Option}" VerticalAlignment="Center"
                               ToolTip="Sorts the rings that Add rings from collections creates by Device Collection name. Clear it to keep the order the picker shows."
@@ -137,7 +137,7 @@
                 <StackPanel>
                 <WrapPanel Margin="0,8,0,0">
                     <ui:Button Content="Apply to all rings" Icon="{ui:SymbolIcon CopySelect24}" Command="{Binding ApplyToAllCommand}" Style="{StaticResource ToolButton}"
-                               ToolTip="Copies the checked settings of the selected ring to every ring of the plan." AutomationProperties.Name="Apply the settings of the selected ring to all rings"
+                               ToolTip="Copies the selected settings of the selected ring to every ring of the plan." AutomationProperties.Name="Apply the settings of the selected ring to all rings"
                                AutomationProperties.AutomationId="btnRingApplyAll" />
                     <CheckBox Content="Purpose" IsChecked="{Binding ApplyPurpose}" Style="{StaticResource Option}" VerticalAlignment="Center" ToolTip="Includes the purpose of the selected ring when you apply its settings to all rings." AutomationProperties.AutomationId="chkApplyPurpose" />
                     <CheckBox Content="User notification" IsChecked="{Binding ApplyNotification}" Style="{StaticResource Option}" VerticalAlignment="Center" ToolTip="Includes the user notification of the selected ring when you apply its settings to all rings." AutomationProperties.AutomationId="chkApplyNotification" />

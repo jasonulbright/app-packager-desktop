@@ -588,7 +588,7 @@
                               AutomationProperties.AutomationId="scrollOptionsTab">
                     <StackPanel>
                         <TextBlock Text="Scan areas" Style="{StaticResource CardTitle}" />
-                        <TextBlock Text="The scan reads the objects of the checked areas and runs the checks of those areas. Only a scan of every area becomes the last scan that the New column compares with."
+                        <TextBlock Text="The scan reads the objects of the selected areas and runs the checks of those areas. Only a scan of every area becomes the last scan that the New column compares with."
                                    Style="{StaticResource Note}" Margin="0,0,0,8" />
                         <WrapPanel Margin="0,0,0,4">
                             <ui:Button ToolTip="Selects every area for the next scan." Content="Select all" Command="{Binding SelectAllAreasCommand}" Style="{StaticResource ToolButton}" AutomationProperties.Name="Select every scan area"

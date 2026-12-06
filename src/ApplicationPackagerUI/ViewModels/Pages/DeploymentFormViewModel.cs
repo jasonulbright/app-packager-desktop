@@ -28,7 +28,7 @@ public sealed partial class DeploymentFormViewModel : DeploymentTabViewModel
     public const string StalePlanMarker = "Skipped: the plan is stale";
     public const string StalePlanText =
         "The object or the collection changed after the checks ran, so nothing was created. The form is kept. Select Validate again, then Deploy.";
-    public const string NoGroupsChecked = "Check at least one distribution point group.";
+    public const string NoGroupsChecked = "Select at least one distribution point group.";
     public const string TemplateSaveFailed = "The template could not be saved. The log has the details.";
     public const string TemplateNameTaken = "A shipped template has this name. Choose another name.";
     public const string TimeFormatMessage = "Enter the time as hours and minutes, for example 08:30.";

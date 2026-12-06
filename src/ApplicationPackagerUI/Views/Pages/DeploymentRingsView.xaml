@@ -104,7 +104,7 @@
                                             AutomationProperties.Name="Plan start time" AutomationProperties.AutomationId="txtRingStartTime" />
                             </StackPanel>
                         </StackPanel>
-                        <CheckBox ToolTip="Creates the first ring now. Promote creates each later ring after the previous ring was checked." Content="Hold later rings: create the first ring now, Promote creates each later ring" IsChecked="{Binding HoldLaterRings}"
+                        <CheckBox ToolTip="Creates the first ring now. Promote creates each later ring after the check of the previous ring." Content="Hold later rings: create the first ring now, Promote creates each later ring" IsChecked="{Binding HoldLaterRings}"
                                   Style="{StaticResource Option}" VerticalAlignment="Bottom" AutomationProperties.AutomationId="chkRingHold" />
                     </WrapPanel>
                     <TextBlock Text="{Binding PlanBasisNote}" Style="{StaticResource Note}" Margin="0,0,0,8" AutomationProperties.AutomationId="txtRingBasisNote" />

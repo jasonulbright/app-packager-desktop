@@ -38,28 +38,28 @@ public partial class PackagesPage
     {
         var vm = (PackagesViewModel)DataContext!;
         var report = Item("CVE Report", "miCveReport", SymbolRegular.DocumentTable24,
-            "Writes the CVE report for the checked applications, or for all when none is checked, in five formats and opens the HTML page.");
+            vm.IsOperationRunning ? PackagesViewModel.OperationRunningTip : "Writes the CVE report for the selected applications, or for all when none is selected, in five formats and opens the HTML page.");
         report.Command = vm.CveReportCommand;
         var history = Item("Operation history...", "miOperationHistory", SymbolRegular.TextBulletListSquare24, "Shows the recorded operations for the selected application.");
         history.IsEnabled = HistoryRow() is not null;
         history.Click += ViewHistory_Click;
         var export = Item("Export Check Results...", "miExportCheckResults", SymbolRegular.DocumentTable24, vm.ExportCheckResultsToolTip);
         export.Command = vm.ExportCheckResultsCommand;
-        var debug = new MenuItem { Header = "Show debug columns", IsCheckable = true, IsChecked = vm.ShowDebugColumns, ToolTip = "Shows the CMName, Script, Max EPSS, NVD updated and CVEs checked (UTC) columns." };
+        var debug = new MenuItem { Header = "Show debug columns", IsCheckable = true, IsChecked = vm.ShowDebugColumns, ToolTip = "Shows the CMName, Script, Max EPSS, NVD updated and CVE lookup time columns." };
         AutomationProperties.SetAutomationId(debug, "miShowDebugColumns");
         debug.Click += (_, _) => vm.ShowDebugColumns = debug.IsChecked;
         var convert = Item("Convert from ConfigMgr", "miMoreConvertFromCm", SymbolRegular.ArrowSwap24, "Converts a ConfigMgr application to Intune apps.");
         convert.Click += ConvertFromCm_Click;
-        var import = Item("Import from URL", "miMoreImportFromUrl", SymbolRegular.ArrowDownload24, "Opens the window that imports vendor definitions from a feed address.");
+        var import = Item("Import from URL", "miMoreImportFromUrl", SymbolRegular.ArrowDownload24, vm.IsOperationRunning ? PackagesViewModel.OperationRunningTip : "Opens the window that imports vendor definitions from a feed address.");
         import.Command = vm.ImportFromUrlCommand;
         var details = Item("Show details", "miShowDetails", SymbolRegular.PanelRight24, "Opens the details of the selected application beside the grid, with the comment of the next run.");
         details.IsEnabled = GetSelectedPackager() is not null;
         details.Click += (_, _) => ShowDetails();
-        var showChecked = Item("Show checked applications", "miShowSelected", SymbolRegular.CheckboxChecked24,
-            "Shows only the checked applications, so that you see the ones that the search or the status list hides.");
+        var showChecked = Item("Show selected applications", "miShowSelected", SymbolRegular.CheckboxChecked24,
+            "Shows only the selected applications, so that you see the ones that the search or the status list hides.");
         showChecked.IsEnabled = vm.HasSelection;
         showChecked.Command = vm.ShowSelectedCommand;
-        var clear = Item("Clear selection", "miClearSelection", SymbolRegular.CheckboxUnchecked24, "Unchecks every application, also those that the search or the status list hides.");
+        var clear = Item("Clear selection", "miClearSelection", SymbolRegular.CheckboxUnchecked24, "Clears the selection of every application, also those that the search or the status list hides.");
         clear.IsEnabled = vm.HasSelection;
         clear.Command = vm.ClearSelectionCommand;
         var menu = new System.Windows.Controls.ContextMenu();

@@ -81,8 +81,8 @@ public sealed partial class HygieneFindingsPickerViewModel : ObservableObject
     private void ShowCount()
     {
         CountText = Rows.Count == _all.Count
-            ? $"{SiteHygieneLabels.Number(CheckedCount)} of {SiteHygieneLabels.Count(_all.Count, "object")} checked."
-            : $"{SiteHygieneLabels.Number(CheckedCount)} of {SiteHygieneLabels.Count(_all.Count, "object")} checked. The filter shows {SiteHygieneLabels.Number(Rows.Count)}.";
+            ? $"{SiteHygieneLabels.Number(CheckedCount)} of {SiteHygieneLabels.Count(_all.Count, "object")} selected."
+            : $"{SiteHygieneLabels.Number(CheckedCount)} of {SiteHygieneLabels.Count(_all.Count, "object")} selected. The filter shows {SiteHygieneLabels.Number(Rows.Count)}.";
     }
 
     [RelayCommand]

@@ -53,6 +53,10 @@ public partial class SettingsViewModel : ObservableObject, ISettingsReload
     /// <summary>Settings, Discover all: scans every product.</summary>
     public IAsyncRelayCommand DiscoverAllCommand => _packagesViewModel.DiscoverAllCommand;
 
+    /// <summary>The tips of the two Discover buttons: the cause while they are off, otherwise what they do.</summary>
+    public string DiscoverNotSelectedToolTip => _packagesViewModel.DiscoverNotSelectedToolTip;
+    public string DiscoverAllToolTip => _packagesViewModel.DiscoverAllToolTip;
+
     /// <summary>Why the two Discover buttons are off, or what they do.</summary>
     public string DiscoverToolTip => _packagesViewModel.DiscoverToolTip;
 
@@ -199,10 +203,10 @@ public partial class SettingsViewModel : ObservableObject, ISettingsReload
     [ObservableProperty] private string _bulkColumn = "Supersedence";
     [ObservableProperty] private string _bulkValue = "Off";
 
-    /// <summary>The scope of a bulk action: Checked applications, Filtered applications (those the search box shows) or All applications.</summary>
-    public IReadOnlyList<string> BulkScopes { get; } = ["Checked applications", "Filtered applications", "All applications"];
+    /// <summary>The scope of a bulk action: Selected applications, Filtered applications (those the search box shows) or All applications.</summary>
+    public IReadOnlyList<string> BulkScopes { get; } = ["Selected applications", "Filtered applications", "All applications"];
 
-    [ObservableProperty] private string _bulkScope = "Checked applications";
+    [ObservableProperty] private string _bulkScope = "Selected applications";
 
     /// <summary>The text of the search box: the grid shows the applications whose name or vendor contains it.</summary>
     [ObservableProperty] private string _applicationFilter = "";
@@ -286,6 +290,8 @@ public partial class SettingsViewModel : ObservableObject, ISettingsReload
         _packagesViewModel.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(PackagesViewModel.DiscoverStatus)) OnPropertyChanged(nameof(DiscoverStatus));
+            if (e.PropertyName is nameof(PackagesViewModel.DiscoverNotSelectedToolTip) or nameof(PackagesViewModel.DiscoverAllToolTip))
+                OnPropertyChanged(e.PropertyName);
         };
         _discoveryService = discoveryService;
         Wsus = new WsusPublishingEditor(wsusClient, prompts: wsusPrompts);
@@ -496,7 +502,7 @@ public partial class SettingsViewModel : ObservableObject, ISettingsReload
         var module = string.IsNullOrWhiteSpace(adminUi) ? null : Path.GetFullPath(Path.Combine(adminUi, "..", "ConfigurationManager.psd1"));
         ConsoleStatus = module is not null && File.Exists(module)
             ? $"Found: {module}"
-            : "Not found. Install the Configuration Manager console; ConfigMgr packaging runs its PowerShell module.";
+            : "Not found. Install the ConfigMgr console; ConfigMgr packaging runs its PowerShell module.";
 
         var sevenZip = ArchiveExtractionService.FindSevenZip();
         SevenZipStatus = sevenZip is not null

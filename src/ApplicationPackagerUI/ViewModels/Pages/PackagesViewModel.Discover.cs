@@ -78,9 +78,22 @@ public partial class PackagesViewModel
         AddLogLine(DiscoveryRunner.LogPrefix + "test connection: " + (outcome.Ok ? outcome.Message : outcome.Message));
     }
 
+    /// <summary>The tip of Discover not selected: the cause while an operation runs or while Discover is not set up, otherwise what the button does.</summary>
+    public string DiscoverNotSelectedToolTip => DiscoverButtonTip("Queries the products that you did not select in the Catalog or dismiss. It starts at once; the result shows below.");
+
+    /// <summary>The tip of Discover all, with the same causes.</summary>
+    public string DiscoverAllToolTip => DiscoverButtonTip("Queries every product, also those that you selected or dismissed. It starts at once; the result shows below.");
+
+    private string DiscoverButtonTip(string whatItDoes) =>
+        IsOperationRunning ? OperationRunningTip
+        : !IsDiscoverAvailable ? "Needs setup before it queries. " + DiscoverToolTip.Replace(DiscoveryRunner.LogPrefix, "", StringComparison.Ordinal)
+        : whatItDoes;
+
     private void RefreshDiscoverState(AppSettings settings)
     {
         (IsDiscoverAvailable, DiscoverToolTip) = DiscoveryRunner.Availability(settings);
+        OnPropertyChanged(nameof(DiscoverNotSelectedToolTip));
+        OnPropertyChanged(nameof(DiscoverAllToolTip));
         DiscoverCommand.NotifyCanExecuteChanged();
         DiscoverAllCommand.NotifyCanExecuteChanged();
     }
@@ -133,7 +146,7 @@ public partial class PackagesViewModel
         foreach (var row in Packagers)
             if (ids.Contains(row.Uid)) { row.IsSelected = true; count++; }
         if (count == 0) return;
-        StatusText = $"{count} app(s) checked in the grid.";
+        StatusText = $"{count} app(s) selected in the grid.";
         DiscoverStatus = StatusText;
         AddLogLine(DiscoveryRunner.LogPrefix + StatusText);
     }

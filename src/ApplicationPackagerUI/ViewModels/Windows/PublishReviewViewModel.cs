@@ -426,7 +426,7 @@ public partial class PublishReviewViewModel : ObservableObject
 
     /// <summary>"N checked applications are outside the current view. They are published too."; empty when none is.</summary>
     public string HiddenText => Plan.HiddenCount == 0 ? ""
-        : $"{Plan.HiddenCount} checked {(Plan.HiddenCount == 1 ? "application is" : "applications are")} outside the current view. {(Plan.HiddenCount == 1 ? "It is" : "They are")} published too.";
+        : $"{Plan.HiddenCount} selected {(Plan.HiddenCount == 1 ? "application is" : "applications are")} outside the current view. {(Plan.HiddenCount == 1 ? "It is" : "They are")} published too.";
 
     [ObservableProperty] private string _comment;
 

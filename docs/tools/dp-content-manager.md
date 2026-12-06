@@ -57,10 +57,10 @@ The DP Content Manager page shows which content is on which distribution point (
    - **Validate** on the **Content** tab: the pairs of the selected content.
    - **Remove from DP** on the **Content** tab: the pairs of the selected content.
    - **Redistribute selected** and **Remove failures** on the **Status Issues** tab.
-2. A pair window opens. Each row has an **Include** check box. Clear each pair that must not change. For **Remove from DP**, check each pair to remove. A removal starts with the pairs that you selected in the status list, or with no pair checked.
+2. A pair window opens. Each row has an **Include** check box. Clear each pair that must not change. For **Remove from DP**, check each pair to remove. A removal starts with the pairs that you selected in the status list, or with no pair selected.
 3. Use **Check shown** and **Clear** to set many check boxes. Press Space to check or clear the selected row.
 4. Select **Continue to the plan**.
-5. The page reads the current state of the checked pairs. A pair that changed on the site since you looked is left out, and the plan says why.
+5. The page reads the current state of the selected pairs. A pair that changed on the site since you looked is left out, and the plan says why.
 6. Review the plan. It lists every pair, the state now, the DPs that hold the content after the plan, and the deployments that use the content.
 7. For a removal, select the check boxes of the plan (see [Confirmation boxes of a removal](#confirmation-boxes-of-a-removal)).
 8. Select the action button, for example **Redistribute 3 pairs**. Select **Cancel** to change nothing.

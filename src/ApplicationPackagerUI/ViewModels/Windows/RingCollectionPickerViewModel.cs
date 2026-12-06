@@ -28,7 +28,7 @@ public sealed partial class RingCollectionChoice(CollectionRow row) : Observable
 /// </summary>
 public sealed partial class RingCollectionPickerViewModel : ObservableObject
 {
-    public const string NoneChecked = "Check at least one collection.";
+    public const string NoneChecked = "Select at least one collection.";
 
     private readonly IReadOnlyList<RingCollectionChoice> _all;
 

@@ -38,7 +38,7 @@
                             Text="{Binding ApplicationName, UpdateSourceTrigger=PropertyChanged}"
                             IsEnabled="{Binding Idle}" PlaceholderText="Exact name in the console"
                             AutomationProperties.AutomationId="txtCmApplicationName"
-                            AutomationProperties.Name="Application name" ToolTip="Enter the exact name of the Application in the Configuration Manager console. This value is required." />
+                            AutomationProperties.Name="Application name" ToolTip="Enter the exact name of the Application in the ConfigMgr console. This value is required." />
                 <TextBlock Grid.Row="1" Text="Output folder" VerticalAlignment="Center" />
                 <ui:TextBox Grid.Row="1" Grid.Column="1"
                             Text="{Binding OutputFolder, UpdateSourceTrigger=PropertyChanged}"

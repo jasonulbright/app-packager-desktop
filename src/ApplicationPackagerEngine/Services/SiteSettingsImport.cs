@@ -138,7 +138,7 @@ public static class SiteSettingsImport
         new("apd.wsus", "WSUS server settings", GroupEnvironment, false, true, ["Wsus"],
             "Differs by environment."),
         new("apd.sql-server", "Discovery SQL Server", GroupEnvironment, false, true, ["DiscoverySqlServer"],
-            "A server of the source site. Select it only when both sites use the same server."),
+            "A server of the source site. Use it only when both sites use the same server."),
         new("apd.sql-database", "Discovery SQL database", GroupEnvironment, false, true, ["DiscoverySqlDatabase"],
             "The database of the source site."),
         new("apd.provider", "SMS Provider (server FQDN)", GroupEnvironment, false, true, ["ProviderMachine"],

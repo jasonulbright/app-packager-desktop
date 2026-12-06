@@ -79,16 +79,15 @@ public class TooltipTextReachTests
 
     [Fact]
     public void TheConsoleInLowerCaseIsAccepted() =>
-        Assert.DoesNotContain(TooltipScanner.TextProblems("Needs the Configuration Manager console on this computer.", ""), p => p.Contains("Console", StringComparison.Ordinal));
+        Assert.DoesNotContain(TooltipScanner.TextProblems("Needs the ConfigMgr console on this computer.", ""), p => p.Contains("onsole", StringComparison.Ordinal));
 
     [Fact]
-    public void NoTextOfTheProgramOrTheDocsWritesConsoleWithACapitalOrTick()
+    public void NoTextOfTheProgramOrTheDocsWritesConsoleWithACapital()
     {
-        // Every string literal in the source and every line of the user docs: the console is "console", and the user selects, never ticks.
+        // Every string literal in the source and every line of the user docs: the console is "console"; TooltipReview6Tests holds the tick rule.
         var root = Compliance.CatalogServiceTests.RepositoryRoot();
         var bad = new List<string>();
         var console = new Regex(@"\b(?:ConfigMgr|Configuration Manager) Console\b", RegexOptions.CultureInvariant);
-        var tick = new Regex(@"\b(?:un)?tick(?:ed|ing)\b|\b(?:un)?tick(?:s)? (?:it|them|the|a|each|that)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         var literal = new Regex("\"(?:[^\"\\\\\\r\\n]|\\\\.)*\"", RegexOptions.CultureInvariant);
         foreach (var file in Directory.EnumerateFiles(Path.Combine(root, "src"), "*.*", SearchOption.AllDirectories)
                      .Where(f => (f.EndsWith(".cs", StringComparison.Ordinal) || f.EndsWith(".xaml", StringComparison.Ordinal))
@@ -101,14 +100,14 @@ public class TooltipTextReachTests
                 var isXaml = file.EndsWith(".xaml", StringComparison.Ordinal);
                 var texts = isXaml ? [line] : literal.Matches(line).Select(m => m.Value).ToArray();
                 foreach (var text in texts)
-                    if (console.IsMatch(text) || tick.IsMatch(text)) bad.Add($"{Path.GetRelativePath(root, file)}:{i + 1}: {text.Trim()[..Math.Min(100, text.Trim().Length)]}");
+                    if (console.IsMatch(text)) bad.Add($"{Path.GetRelativePath(root, file)}:{i + 1}: {text.Trim()[..Math.Min(100, text.Trim().Length)]}");
             }
         }
         foreach (var doc in Directory.EnumerateFiles(Path.Combine(root, "docs"), "*.md", SearchOption.AllDirectories))
         {
             var lines = File.ReadAllLines(doc);
             for (var i = 0; i < lines.Length; i++)
-                if (console.IsMatch(lines[i]) || tick.IsMatch(lines[i])) bad.Add($"{Path.GetRelativePath(root, doc)}:{i + 1}: {lines[i].Trim()[..Math.Min(100, lines[i].Trim().Length)]}");
+                if (console.IsMatch(lines[i])) bad.Add($"{Path.GetRelativePath(root, doc)}:{i + 1}: {lines[i].Trim()[..Math.Min(100, lines[i].Trim().Length)]}");
         }
         Assert.True(bad.Count == 0, string.Join(Environment.NewLine, bad));
     }
@@ -126,17 +125,11 @@ public class TooltipTextReachTests
         new(new SystemsInUse { ConfigMgr = configMgr, Intune = intune, Wsus = wsus }, consoleFound, site, share, intuneSet ? "t" : "", intuneSet ? "c" : "", intuneSet, wsusServer);
 
     [Fact]
-    public void ABlockedPublishAllGivesTheFullReasonOfEachSystemForTheStatusLine()
+    public void ABlockedReviewPublishKeepsItsTipShortAndTheReasonsInTheLine()
     {
-        var line = PublishAllState.BlockedLine(Readiness(true, true, true, consoleFound: false, "", @"\\cm01\share", intuneSet: false, ""));
-        Assert.NotNull(line);
-        Assert.StartsWith("Publish all is not ready. ConfigMgr: The Configuration Manager console is required.", line);
-        Assert.Contains("Intune: Publish requires Intune credentials.", line);
-        Assert.Contains("WSUS: Publish requires a WSUS server.", line);
-        // The tip stays short: it names the systems and holds no reason.
+        // The tip names the systems and holds no reason; TooltipReview6Tests checks the line.
         var tip = PublishAllState.For(Readiness(true, true, true, false, "", @"\\cm01\share", false, "")).ToolTip;
         Assert.DoesNotContain("required", tip);
-        Assert.Null(PublishAllState.BlockedLine(Readiness(true, false, false, true, "MCM", @"\\cm01\share", false, "")));
         Assert.Null(PublishAllState.BlockedLine(Readiness(false, false, false, true, "MCM", @"\\cm01\share", false, "")));
     }
 
@@ -162,7 +155,7 @@ public class TooltipTextReachTests
                 tips.Add(PublishAllState.For(Readiness((mask & 1) != 0, (mask & 2) != 0, (mask & 4) != 0, ready, "MCM", @"\\x\y", ready, ready ? "w" : "")).ToolTip);
             }
         tips.Add(PublishAllState.For(new SystemsInUse { ConfigMgr = false, Intune = false, Wsus = false }).ToolTip);
-        var starts = new[] { "The Configuration Manager console is required", "SiteCode is required", "Content share root (UNC) is required", "Publish requires Intune credentials", "Publish requires a WSUS server" };
+        var starts = new[] { "The ConfigMgr console is required", "SiteCode is required", "Content share root (UNC) is required", "Publish requires Intune credentials", "Publish requires a WSUS server" };
         var tipTexts = new Regex(@"Needs setup before it publishes\.[^`|\r\n]*?(?:Open Settings to set (?:it|each one)\.|Systems in Use\.)");
         var notReady = new Regex(@"Not ready: [^`|\r\n]*?Open Settings to set (?:it|each one)\.");
         foreach (var doc in new[] { "docs/core/packages.md", "docs/core/publish-to-configmgr.md", "docs/core/publish-to-intune.md", "docs/troubleshooting.md", "docs/reference/error-messages.md" })

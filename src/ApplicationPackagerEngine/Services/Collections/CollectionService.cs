@@ -1066,7 +1066,7 @@ public sealed partial class CollectionService : ICollectionService
         ConfigMgrFailure.AccessDenied => $"The SMS Provider denied access. {AccessHint}",
         ConfigMgrFailure.InvalidSiteCode => $"The site code is not valid. Correct it in {ConfigMgrSessionHost.SettingsLocation}.",
         ConfigMgrFailure.PowerShellNotStarted => "Windows PowerShell 5.1 (powershell.exe) could not start. ConfigMgr commands need it.",
-        ConfigMgrFailure.ModuleNotFound => "The ConfigurationManager PowerShell module was not found. Install the Configuration Manager console on this computer.",
+        ConfigMgrFailure.ModuleNotFound => "The ConfigurationManager PowerShell module was not found. Install the ConfigMgr console on this computer.",
         ConfigMgrFailure.DriveNotConnected => $"The connection to the ConfigMgr site failed. Check the site code and the SMS Provider in {ConfigMgrSessionHost.SettingsLocation}.",
         ConfigMgrFailure.Timeout => "ConfigMgr did not answer in time. Try again.",
         ConfigMgrFailure.ProcessDied => "The Windows PowerShell session for ConfigMgr ended. Try again; the next command starts a new session.",

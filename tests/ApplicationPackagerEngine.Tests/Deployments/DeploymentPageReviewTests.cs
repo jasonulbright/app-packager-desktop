@@ -134,7 +134,7 @@ public sealed class DeploymentPageReviewTests
     [Fact]
     public void TheCreateNowHintNamesBothChoices()
     {
-        Assert.Contains("with the box checked, the deployment is created at once", DeploymentText.CreateNowHint);
+        Assert.Contains("with the box selected, the deployment is created at once", DeploymentText.CreateNowHint);
         Assert.Contains("Without it, the deployment is created only when the content check passes", DeploymentText.CreateNowHint);
     }
 

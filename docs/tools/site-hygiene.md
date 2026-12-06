@@ -59,7 +59,7 @@ Filters: a text box (**Filter by check, object, evidence or action**), a **Categ
 
 1. On the **Findings** tab, select one or more findings. All selected findings must have the same fix.
 2. Select **Run fix**. The page checks each finding again on the site.
-3. If you selected more than one finding, a list opens. Clear each object that must stay. For a delete the text reads: "Clear each object that must stay. Only the checked objects are checked again on the site and planned. A delete cannot be undone." Use **Check shown** and **Clear** to change many rows. Select **Continue to the plan**.
+3. If you selected more than one finding, a list opens. Clear each object that must stay. For a delete the text reads: "Clear each object that must stay. Only the selected objects are checked again on the site and planned. A delete cannot be undone." Use **Check shown** and **Clear** to change many rows. Select **Continue to the plan**.
 4. The plan window opens. Review the object list, the notes and the **Equivalent PowerShell** text. The notes show the impact and the checks of the prepared change.
 5. For a delete, select both confirmation boxes. The first reads: "I checked the list of objects above and the impact lines." The second reads: "Delete N objects from the site. A delete cannot be undone." A change plan has no box.
 6. Select the confirm button. Its text is the fix name and the object count, for example **Delete package: 2 objects**.
@@ -126,7 +126,7 @@ Select the **Options** tab.
 
 | Setting | Effect | Default |
 |---|---|---|
-| Scan areas, **Select all**, **Clear** | The scan reads the objects of the checked areas and runs the checks of those areas. | All 18 areas |
+| Scan areas, **Select all**, **Clear** | The scan reads the objects of the selected areas and runs the checks of those areas. | All 18 areas |
 | **Pause between provider calls** | A pause of 0, 50, 100, 250, 500 or 1000 ms lowers the load on a busy SMS Provider. Each pause adds to the scan time, once for each provider call. | 0 ms |
 | **Content source probe** | The scan connects to the file servers of the content source paths of the deployment types, for a limited number of paths and with a time limit. | Off |
 
@@ -157,7 +157,7 @@ The page saves its choices in `settings.json` under the key `SiteHygiene`. It wr
 
 | Message | Cause | Fix |
 |---|---|---|
-| Select at least one scan area on the Options tab. | All areas are cleared. | Check at least one area. |
+| Select at least one scan area on the Options tab. | All areas are cleared. | Select at least one area. |
 | Nothing was scanned yet. Select Scan first. | No result is shown. | Select **Scan**. |
 | The scan could not read the site. The earlier result stays. The log has the details. | A read failed. | Check the site code and the provider in Settings. Review the application log. |
 | The site settings changed during the scan, so its result was discarded. Scan again. | You changed the site or the provider during a scan. | Select **Scan**. |

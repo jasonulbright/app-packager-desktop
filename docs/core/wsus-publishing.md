@@ -2,7 +2,7 @@
 
 ## What it does
 
-A publish to WSUS sends the installer of each checked application to a WSUS server as a locally published update. The update applies only to a computer that has an older version of the application. A computer without the application does not get the update.
+A publish to WSUS sends the installer of each selected application to a WSUS server as a locally published update. The update applies only to a computer that has an older version of the application. A computer without the application does not get the update.
 
 App Packager Desktop refuses an application that WSUS cannot carry. The refusal shows a code and a reason. Nothing reaches the server when it refuses.
 

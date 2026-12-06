@@ -115,7 +115,7 @@ See [One Click](../core/one-click.md).
 | `Existing ConfigMgr app` | `OneClick.OnExisting` | `Skip` | Choices: `Skip the application` (`Skip`), `Overwrite it` (`Overwrite`). A run does not ask. |
 | `Track` (grid) | `OneClick.TrackedApplications` | empty list | The tracked definition or packager IDs. `Track all`, `Track none` and `Refresh list` change the grid. |
 | `Cadence (days)` (grid) | `OneClick.CadenceOverrides` | empty | The cadence per application. |
-| `ConfigMgr` / `WSUS` / `Intune` (grid) | `OneClick.Destinations` | empty | The destinations per application. Rows without an entry follow the default. A row with no box checked is skipped. |
+| `ConfigMgr` / `WSUS` / `Intune` (grid) | `OneClick.Destinations` | empty | The destinations per application. Rows without an entry follow the default. A row with no box selected is skipped. |
 
 ## Tools
 
@@ -123,7 +123,7 @@ This section shows the state of three tools. It stores no setting.
 
 | UI label | What it shows |
 |---|---|
-| `Configuration Manager console` | Found, or the text "Not found. Install the Configuration Manager console; ConfigMgr packaging runs its PowerShell module." |
+| `ConfigMgr console` | Found, or the text "Not found. Install the ConfigMgr console; ConfigMgr packaging runs its PowerShell module." |
 | `7-Zip command line` | Found, or the text "Not found. Install 7-Zip; installer analysis and archive extraction need 7z.exe." |
 | `Win32 Content Prep Tool` and `Download` | Found, or the text "Not downloaded yet. Fetched on first Intune build, or download it now." `Download` fetches the tool. See [Network calls](network.md). |
 
@@ -156,7 +156,7 @@ See [Stage and publish](../core/stage-and-publish.md).
 | `ConfigMgr version rule` | `Supersedence.ConfigMgrVersionRule` | `Minimum` | `Minimum` writes `GreaterEquals` (this version or newer) to the version clause of the ConfigMgr detection, as the definition says. `Exact` writes `IsEquals` (this version only), and only when a value read from the installed product equals the expected value. |
 | `Intune version rule` | `Supersedence.IntuneVersionRule` | `Minimum` | The same for the Intune detection rule (`greaterThanOrEqual` or `equal`). It applies to the app that is published, never to an older app. |
 | `ConfigMgr supersedence` | `Supersedence.Mode` | `Off` | `Off`, `Replace` or `Replace and uninstall`. `Replace and uninstall` needs the ConfigMgr version rule `Exact`; a publish with `Minimum` is refused. The default for every application; an application without its own setting follows it. With `Replace` or `Replace and uninstall` the version is part of the application title, and a package run asks (Yes, Skip, No) before it sets the relation on the new application. Nothing is switched on by an update: a stored value is kept, and a default of `Off` stays `Off`. The same mode and the same answers apply to an Intune publish: `Replace` creates an Intune supersedence of the type update, `Replace and uninstall` of the type replace (see [Supersedence in Intune](../core/publish-to-intune.md#supersedence-in-intune)). No setting is added for Intune. |
-| (none) | `Supersedence.TitleOverrides` | empty | Per-application override of the version rule and the mode, keyed by the definition identifier (for example `catalog:vendor-app`). Set in Settings, Application Settings (the grid: one application, the checked applications, all applications, none) or in the settings file. |
+| (none) | `Supersedence.TitleOverrides` | empty | Per-application override of the version rule and the mode, keyed by the definition identifier (for example `catalog:vendor-app`). Set in Settings, Application Settings (the grid: one application, the selected applications, all applications, none) or in the settings file. |
 | (none) | `Supersedence.InstalledValues` | empty | Installed values that a test install read, keyed `<definition identifier>|<version>`. The Exact guard compares them with the expected value of a clause. |
 | (none) | `Supersedence.AcceptedExactBlocks` | empty | Blocks of the Exact guard that the administrator accepted, keyed `<definition identifier>|<version>`. The clause is then written as `Minimum`. |
 | (none) | `Intune.AcceptedRequirementDrops` | empty | Requirement rules that have no Intune rule and may be left out of an Intune app. The button **Accept dropped requirements and continue** in the Intune review window adds the entries. Each entry is the identity tag of the application, a bar and the condition id; the blocking finding prints the entry. See [Publish to Intune](../core/publish-to-intune.md#requirement-rules). |

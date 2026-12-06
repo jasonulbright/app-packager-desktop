@@ -211,7 +211,7 @@
                                 <DataGridTextColumn Header="Percent OK" Binding="{Binding PercentOk}" SortMemberPath="PercentOk" Width="100" MinWidth="96" ElementStyle="{StaticResource TrimmedCell}">
                                     <DataGridTextColumn.HeaderStyle>
                                         <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
-                                            <Setter Property="ToolTip" Value="Share of the content that is installed on the distribution point (installed divided by total)." />
+                                            <Setter Property="ToolTip" Value="Percentage of the content that is installed on the distribution point (installed divided by total)." />
                                         </Style>
                                     </DataGridTextColumn.HeaderStyle>
                                 </DataGridTextColumn>
@@ -295,7 +295,7 @@
                                 <DataGridTextColumn Header="Percent OK" Binding="{Binding PercentOk}" SortMemberPath="PercentOk" Width="100" MinWidth="96" ElementStyle="{StaticResource TrimmedCell}">
                                     <DataGridTextColumn.HeaderStyle>
                                         <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
-                                            <Setter Property="ToolTip" Value="Share of the distribution points that have this content installed (installed divided by total)." />
+                                            <Setter Property="ToolTip" Value="Percentage of the distribution points that have this content installed (installed divided by total)." />
                                         </Style>
                                     </DataGridTextColumn.HeaderStyle>
                                 </DataGridTextColumn>

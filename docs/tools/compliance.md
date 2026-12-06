@@ -135,7 +135,7 @@ The result area under the tabs shows the summary of the last change set. `Rows` 
 | A required collection is missing. Create it or pick another collection, then deploy. | A needed collection does not exist. | Select `Create` in the dialog, or pick another collection. |
 | No device collection named <name> exists. | The name in a collection field matches no device collection. | Use `Pick`. |
 | <name> is a built-in collection. Pick another collection. | A built-in collection was entered. | Pick a custom collection. |
-| Check one collection. | The picker has no checked row, or more than one. | Check exactly one collection. |
+| Select one collection. | The picker has no selected row, or more than one. | Select exactly one collection. |
 | The deployment already targets this collection. | `Reassign` to the same collection. | Pick another collection. |
 | The result of the catalog deploy is not known: ConfigMgr could not be read after the builder. Check in ConfigMgr ... Undo is not available. | The read after the builder failed. | Check the objects in the console. |
 | The configuration items and baselines could not be read. The log has the details. | The `Live CI/CB` read failed. | Review the log. Select `Refresh`. |

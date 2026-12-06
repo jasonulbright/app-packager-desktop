@@ -331,7 +331,7 @@ public static class ApplicationColumns
         {
             Id = "tracked", Header = "In One Click", AutomationName = "One Click inclusion of the application", Width = 150,
             Choices = ["No", "Yes"],
-            Tooltip = "Yes includes the application in a One Click run: it is checked, and staged or published as the One Click action says.",
+            Tooltip = "Yes includes the application in a One Click run: it is selected, and staged or published as the One Click action says.",
             Get = (w, r) => w.OneClickRowOf(r.Uid) is { Tracked: true } ? "Yes" : "No",
             Set = (w, r, v) => { if (w.OneClickRowOf(r.Uid) is not { } oc || (v != "Yes" && v != "No")) return false; oc.Tracked = v == "Yes"; return true; },
             NotApplicable = (w, r) => w.OneClickRowOf(r.Uid) is null ? "One Click does not list this application." : null

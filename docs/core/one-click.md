@@ -36,7 +36,7 @@ The rights of each destination are in [Permissions](../reference/permissions.md)
 4. Check **Default destinations**: **ConfigMgr**, **WSUS** and **Intune**.
 5. Select **Existing ConfigMgr app**: **Skip the application** or **Overwrite it**.
 6. In the grid, check **Track** for each application to track. Use **Track all** or **Track none** to change all rows. Use **Refresh list** to rebuild the list from the applications that the App Packager page shows.
-7. Optional: change the check boxes **ConfigMgr**, **WSUS** and **Intune** of one row. A row with its own choice does not follow the default. A row with no box checked is skipped.
+7. Optional: change the check boxes **ConfigMgr**, **WSUS** and **Intune** of one row. A row with its own choice does not follow the default. A row with no box selected is skipped.
 8. Optional: enter **Cadence (days)** for one row.
 9. Select **Save settings**.
 
@@ -46,7 +46,7 @@ The rights of each destination are in [Permissions](../reference/permissions.md)
 
 1. Select **App Packager** in the sidebar.
 2. Optional: select the applications that you want to view in the grid. The plan does not depend on the checks of the grid.
-3. Select **One Click**. One Click runs **Check latest**, **Check ConfigMgr** and **Check CVEs** on every tracked application. Then the **One Click** window opens with the checked versions. Select **Cancel** during a check to stop before the plan opens. The window does not stop your work in the main window.
+3. Select **One Click**. One Click runs **Check latest**, **Check ConfigMgr** and **Check CVEs** on every tracked application. Then the **One Click** window opens with the selected versions. Select **Cancel** during a check to stop before the plan opens. The window does not stop your work in the main window.
 4. View the plan under the heading **Review One Click plan**. See [What the plan shows](#what-the-plan-shows). To change the saved action, select **One Click settings**, or choose another entry of the **Action** list. The plan window closes and **Settings** opens on the page **One Click**. Save the change, then select **One Click** again. Both controls are disabled while a run is active.
 5. Optional: before step 3, select **More**, **Show details** on the App Packager page, and enter text in **Administrative comments**. In a plan whose action publishes, the box **Administrative comment** shows when this comment was not empty as the plan opened. You can change it there. A publish uses this text.
 6. Optional: clear **Include** for a row. When the action publishes, you can also change the destination boxes of a row. A box is disabled while its system is not in use. These changes apply to this run only.

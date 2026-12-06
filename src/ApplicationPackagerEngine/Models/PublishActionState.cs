@@ -52,7 +52,7 @@ public sealed record PublishActionState
         return new PublishActionState
         {
             CheckMecmEnabled = mecmReady,
-            CheckMecmToolTip = mecmReady ? "Looks up the version of each checked application that ConfigMgr holds." : "Needs setup before it checks ConfigMgr. " + mecmReason,
+            CheckMecmToolTip = mecmReady ? "Looks up the version of each selected application that ConfigMgr holds." : "Needs setup before it checks ConfigMgr. " + mecmReason,
             MecmEnabled = mecmReady,
             IntuneEnabled = intuneReady,
             WsusEnabled = wsusReady,
@@ -79,7 +79,7 @@ public sealed record PublishActionState
                     : "Publish requires a WSUS server. Open Settings, WSUS, to configure it.";
             default:
                 if (!readiness.ConsoleFound)
-                    return "The Configuration Manager console is required. It is not detected on this workstation.";
+                    return "The ConfigMgr console is required. It is not detected on this workstation.";
                 if (string.IsNullOrWhiteSpace(readiness.SiteCode))
                     return "SiteCode is required. Open Settings to configure.";
                 if (string.IsNullOrWhiteSpace(readiness.FileShareRoot))

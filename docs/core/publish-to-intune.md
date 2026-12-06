@@ -2,7 +2,7 @@
 
 ## What it does
 
-A publish to Intune builds an `.intunewin` file from the staged content of each checked application. It then publishes the file as a Win32 app through Microsoft Graph. The app does not create assignments. You assign the app in Intune.
+A publish to Intune builds an `.intunewin` file from the staged content of each selected application. It then publishes the file as a Win32 app through Microsoft Graph. The app does not create assignments. You assign the app in Intune.
 
 ## When to use it
 
@@ -38,7 +38,7 @@ A publish to Intune builds an `.intunewin` file from the staged content of each 
 
 ![The Intune page of Settings](../images/core-settings-intune-cve.png)
 
-If **Review publish** is disabled, point at it. The tooltip names each system that is not ready. For Intune it reads `Needs setup before it publishes. Not ready: Intune. Open Settings to set it.` The status line holds the reason: `Publish all is not ready. Intune: Publish requires Intune credentials. Open Settings, Intune, to configure Tenant ID, Client ID, and Client Secret.`
+If **Review publish** is disabled, point at it. The tooltip names each system that is not ready. For Intune it reads `Needs setup before it publishes. Not ready: Intune. Open Settings to set it.` A line under the buttons holds the reason: `Review publish is not ready. Intune: Publish requires Intune credentials. Open Settings, Intune, to configure Tenant ID, Client ID, and Client Secret.`
 
 ## What the publish does
 

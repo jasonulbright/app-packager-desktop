@@ -429,13 +429,13 @@
                                         </DataGrid.Columns>
                                     </DataGrid>
                                     <CheckBox Content="Distribute to checked groups when deploying" IsChecked="{Binding DistributeFirst}" Margin="0,15,0,-1" Height="29" HorizontalAlignment="Left"
-                                              ToolTip="Distributes the content to the checked groups first when you deploy. The plan offers to create the deployment while the content distributes."
+                                              ToolTip="Distributes the content to the selected groups first when you deploy. The plan offers to create the deployment while the content distributes."
                                               mk:Mk.IconDrop="-1" AutomationProperties.AutomationId="chkDistributeFirst" />
                                     <WrapPanel Margin="0,13,0,1" UseLayoutRounding="False">
                                         <Button Style="{StaticResource Mk.Button}" mk:Mk.Icon="arrow_sync" mk:Mk.IconDrop="1" mk:Mk.FaceDrop="1" Content="Refresh status" Command="{Binding RefreshDpGroupsCommand}" Margin="0,0,8,0"
                                                 ToolTip="Reads the content status of the selected object again." AutomationProperties.AutomationId="btnRefreshDpGroups" />
                                         <Button Style="{StaticResource Mk.Button}" mk:Mk.Icon="cloud_arrow_up" mk:Mk.IconDrop="1" mk:Mk.FaceDrop="1" Content="Distribute content" Command="{Binding DistributeCommand}"
-                                                ToolTip="Shows a plan that sends the content to the checked groups." AutomationProperties.AutomationId="btnDistribute" />
+                                                ToolTip="Shows a plan that sends the content to the selected groups." AutomationProperties.AutomationId="btnDistribute" />
                                     </WrapPanel>
                                     <TextBlock Text="{Binding DpMessage}" Style="{StaticResource QuietNote}" Margin="0,8,0,0" AutomationProperties.AutomationId="txtDpMessage" AutomationProperties.LiveSetting="Polite" />
                                 </StackPanel>

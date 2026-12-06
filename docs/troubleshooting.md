@@ -23,7 +23,7 @@ None. Some fixes need rights on the ConfigMgr site or on the SQL Server of the s
 
 ## Review publish and settings
 
-A disabled **Review publish** button shows a tooltip. It starts with `Review publish:` and names each system in use that is not ready, with its reason. The reasons are the messages under [Messages when a run starts](#messages-when-a-run-starts). A disabled **Check ConfigMgr** button and the **WSUS Updates** entry also name the missing setting. While an operation runs, the button is also disabled.
+A disabled **Review publish** button shows a tooltip. It starts with `Needs setup before it publishes.` and names each system in use that is not ready. A line under the buttons holds the full reason of each system, the messages under [Messages when a run starts](#messages-when-a-run-starts). A disabled **Check ConfigMgr** button and the **WSUS Updates** entry also name the missing setting. While an operation runs, the button is also disabled.
 
 | Message | Cause | Fix |
 |---|---|---|
@@ -39,11 +39,11 @@ A disabled **Review publish** button shows a tooltip. It starts with `Review pub
 |---|---|---|
 | Publish requires Intune credentials. Open Settings, Intune, to configure Tenant ID, Client ID, and Client Secret. | An Intune publish started without credentials. | Enter the credentials in **Settings**. |
 | Publish requires a WSUS server. Open Settings, WSUS, to configure it. | A WSUS publish started without a server name. | Enter the server in **Settings**. |
-| The Configuration Manager console is required. It is not detected on this workstation. | The environment variable `SMS_ADMIN_UI_PATH` is missing, or the module file is missing. | Install the Configuration Manager console on this computer. |
+| The ConfigMgr console is required. It is not detected on this workstation. | The environment variable `SMS_ADMIN_UI_PATH` is missing, or the module file is missing. | Install the ConfigMgr console on this computer. |
 | SiteCode is required. Open Settings to configure. | The site code is empty. | Enter the site code. |
 | Content share root (UNC) is required. Open Settings to configure. | The share root is empty. | Enter the UNC path under **Content share root (UNC)**. |
 | SiteCode is required. Open Settings. | **Check ConfigMgr** ran with an empty site code. | Enter the site code. |
-| No packagers selected. | A button was selected and no row is checked. | Check at least one row. |
+| No packagers selected. | A button was selected and no row is selected. | Select at least one row. |
 
 ## Install and start
 
@@ -59,7 +59,7 @@ A disabled **Review publish** button shows a tooltip. It starts with `Review pub
 | Message | Cause | Fix |
 |---|---|---|
 | Could not connect to site `<code>`. Check Settings and ensure the Configuration Manager console is available. | The connection test failed when the list loaded. The log shows "ConfigMgr: Connection failed" and the reason. | Check **Site code** and **SMS Provider host**. Check that the console is on this computer. |
-| The ConfigurationManager PowerShell module was not found. Install the Configuration Manager console on this computer. | The module file is missing. | Install the console. |
+| The ConfigurationManager PowerShell module was not found. Install the ConfigMgr console on this computer. | The module file is missing. | Install the console. |
 | The SMS Provider `<p>` denied access. The account needs a ConfigMgr security role for site `<code>`. | The provider refused the account. | Give the account a ConfigMgr security role for the site. |
 | The CMSite drive for site `<code>` on `<provider>` could not connect. Check the site code and the SMS Provider in Settings, ConfigMgr. | The CMSite drive did not connect. | Check **Site code** and **SMS Provider host**. |
 

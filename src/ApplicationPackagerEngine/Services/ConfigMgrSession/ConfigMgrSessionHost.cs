@@ -271,7 +271,7 @@ public sealed partial class ConfigMgrSessionHost : IConfigMgrSession, IDisposabl
             {
                 null => null,
                 "module" => Fail(ConfigMgrFailure.ModuleNotFound,
-                    "The ConfigurationManager PowerShell module was not found. Install the Configuration Manager console on this computer."),
+                    "The ConfigurationManager PowerShell module was not found. Install the ConfigMgr console on this computer."),
                 "access" => Fail(ConfigMgrFailure.AccessDenied, AccessDeniedMessage(connection)),
                 _ => Fail(ConfigMgrFailure.DriveNotConnected,
                     $"The CMSite drive for site {connection.NormalizedSiteCode} on {ProviderText(connection)} could not connect. Check the site code and the SMS Provider in {SettingsLocation}.")

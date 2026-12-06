@@ -859,7 +859,7 @@ public sealed class CollectionCompliancePageTests
                 AssertReadableRowsAndVisibleSelection(pickerWindow, grid, $"Picker-{theme}", i => grid.SelectedIndex = i);
                 picker.Items[0].IsChecked = true;
                 Settle(pickerWindow);
-                Assert.Equal("1 checked", ById<TextBlock>(pickerWindow, "txtPickerCount").Text.Trim());
+                Assert.Equal("1 selected", ById<TextBlock>(pickerWindow, "txtPickerCount").Text.Trim());
                 var names = UIElementAutomationPeer.CreatePeerForElement(grid).GetChildren().OfType<DataGridItemAutomationPeer>().Select(p => p.GetName()).ToList();
                 Assert.Equal(["Pilot (LAB00012)", "Servers (LAB00010)", "Workstations (LAB00011)"], names);
             }

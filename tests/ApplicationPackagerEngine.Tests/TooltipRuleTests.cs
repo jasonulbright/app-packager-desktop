@@ -47,10 +47,10 @@ namespace ApplicationPackagerEngine.Tests;
 ///     Any other first word has no third-person form and is an instruction or a participle ("Hit Enter", "Navigate to", "Ensure that",
 ///     "Note that", "Do not close", "Used when"): it is refused. A determiner after a word only flags it and never exempts it.
 ///     In every sentence, "and" does not join a base verb with the words before it ("Copies the name to the clipboard and close the
-///     window"): the clause of the two words before "and" is checked, unless to, of or for follows the verb. A bound member is checked
+///     window"): the clause of "and" is checked (after the last comma, semicolon or colon): a marker (to, can, may, will, you, then, or, if, when ...) excuses it only when a base verb follows the marker ("to filter the list and sort it" passes, "to disk and reload it" and "or path and reload it" are refused). A capitalized name before "and" ("with Save and open in Workbench") is an entry name and passes. The first word of a tip that ends in ed, est, ly or ing is no proof of a noun: a participle or an adverb must be in TooltipScanner.ParticipleOrAdverb, and Request, Suggest, Reply, Supply, Embed, Report and Share are verbs. A bound member is checked
 ///     against the XAML control kind that binds it (StatusFilterToolTip is the tip of a ComboBox), also its interpolated text, and
 ///     every literal of a joined tip (a + b) is checked. A tip in a chrome template is checked for the text rules (not the kind rules).
-///     The words tick, ticked and untick are refused (write select). "per-machine" and "machine scope" are allowed.
+///     The words tick, ticks, ticked and untick are refused (write select), and so are checked, unchecked and uncheck for a check box (write selected, cleared, clear; "Check ConfigMgr" is a button name and passes). login, log-in and logon are refused (write sign in; SQL login and Windows login are nouns of SQL Server and pass). "per machine", "per-machine" and "machine scope" are allowed (LX-004), and so are right-click and double-click (LX-022). The console is "ConfigMgr console": Console with a capital and "Configuration Manager console" are refused in a tip, and TooltipReview6Tests checks the strings of the program for the same spelling.
 ///     A verb in s that is no descriptive verb, with "of" as the second or third word
 ///     ("Queries ID of the saved query") or with the, a property noun and "of" ("Installs the date of the application"), is a noun phrase
 ///     with a false verb. "all of", "one of" and "each of" are quantities and pass ("Removes all of the rows").
@@ -74,7 +74,9 @@ namespace ApplicationPackagerEngine.Tests;
 ///     path of the code that follows (a ternary in the initializer counts, a tip inside one branch of an if does not). The scan reads the
 ///     UI project and the engine project (ApplicationPackagerEngine): an engine member is a tip when a TipText binding of the UI reads it,
 ///     or when code of the UI hands it to a control (label.ToolTip = param.Tooltip). A method of the engine that a view model calls to
-///     fill a bound tip (PublishAllToolTip = PublishAllState.For(...)) has every string of its return tuples scanned.
+///     fill a bound tip (PublishAllToolTip = PublishAllState.For(...)) has every string of its return tuples scanned. A left-hand name that ends in Tip, ToolTip, Hint or
+///     Reason counts, also a private field that no XAML reads (_publishAllBaseTip): TooltipScanner.TipSourceTypes is tested on the real view models. A string member or method of the UI project
+///     with Tip or ToolTip as a word of its name (ExportCheckResultsTipFor) is scanned: TooltipScanner.IsTipMemberName.
 ///
 /// ALLOW-LIST. TooltipAllowList.txt holds the controls where a tip makes no sense. One line each: file|control type|identity|reason.
 /// An entry that matches no offender fails the test, so the list cannot grow stale.
@@ -326,7 +328,7 @@ public sealed class TooltipRuleTests
         {
             File.WriteAllText(Path.Combine(ui, "P.xaml"), "<Page xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\"><Button Content=\"A\" ToolTip=\"{Binding PublishAllToolTip, Converter={StaticResource TipText}, ConverterParameter='Shows the plan of the page.', FallbackValue='Shows the plan of the page.'}\"/></Page>");
             File.WriteAllText(Path.Combine(ui, "VM.cs"), "class VM { void F() { (IsAvailable, PublishAllToolTip, _target) = PublishAllState.For(readiness); } public string PublishAllToolTip { get; set; } }");
-            File.WriteAllText(Path.Combine(engine, "S.cs"), "static class PublishAllState { public static (bool, string, string) For(int x) { if (x == 0) return (false, \"Review publish: no system is in use.\", \"\"); return (true, \"Shows the plan to publish the checked applications in one run.\", \"t\"); } }");
+            File.WriteAllText(Path.Combine(engine, "S.cs"), "static class PublishAllState { public static (bool, string, string) For(int x) { if (x == 0) return (false, \"Review publish: no system is in use.\", \"\"); return (true, \"Shows the plan to publish the selected applications in one run.\", \"t\"); } }");
             File.WriteAllText(Path.Combine(engine, "Other.cs"), "static class Other { public static (bool, string) For(int x) { return (false, \"Review publish: not scanned.\"); } }");
             var found = TooltipScanner.ScanCode(ui);
             Assert.Contains(found, o => o.File.EndsWith("S.cs", StringComparison.Ordinal) && o.Id.Contains("Review publish: no system"));
@@ -386,7 +388,7 @@ public sealed class TooltipRuleTests
     [InlineData("Saving the settings stores the password encrypted for the user.")]
     [InlineData("HttpRegex: a regular expression with one capture group for the version.")]
     [InlineData("ConfigMgr applications that the check finds on the site.")]
-    [InlineData("Checked applies to the rows with a check mark in the grid.")]
+    [InlineData("Selected applies to the rows with a selected check box in the grid.")]
     public void ANounThatEndsInSsAndAGerundAndANameAreNoInstruction(string tip) => Assert.Empty(TooltipScanner.WordFormProblems(tip));
 
     [Theory]

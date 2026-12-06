@@ -84,8 +84,8 @@ public sealed partial class DpContentPairsViewModel : ObservableObject
     private void ShowCount()
     {
         CountText = Rows.Count == _all.Count
-            ? $"{DpContentLabels.Number(CheckedCount)} of {DpContentLabels.Count(_all.Count, "pair")} checked."
-            : $"{DpContentLabels.Number(CheckedCount)} of {DpContentLabels.Count(_all.Count, "pair")} checked. The filter shows {DpContentLabels.Number(Rows.Count)}.";
+            ? $"{DpContentLabels.Number(CheckedCount)} of {DpContentLabels.Count(_all.Count, "pair")} selected."
+            : $"{DpContentLabels.Number(CheckedCount)} of {DpContentLabels.Count(_all.Count, "pair")} selected. The filter shows {DpContentLabels.Number(Rows.Count)}.";
     }
 
     [RelayCommand]

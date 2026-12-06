@@ -326,13 +326,13 @@
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                                     <CheckBox Content="ConfigMgr" IsChecked="{Binding UseConfigMgr}" Margin="0,0,24,0"
                                               AutomationProperties.AutomationId="chkSystemsConfigMgr"
-                                              ToolTip="Publishes ConfigMgr applications. Needs the ConfigMgr console, a site and a content share." />
+                                              ToolTip="Turns on publishing to ConfigMgr and Check ConfigMgr. Needs the ConfigMgr console, a site and a content share." />
                                     <CheckBox Content="Intune" IsChecked="{Binding UseIntune}" Margin="0,0,24,0"
                                               AutomationProperties.AutomationId="chkSystemsIntune"
-                                              ToolTip="Publishes Intune Win32 apps through Microsoft Graph. Needs an app registration." />
+                                              ToolTip="Turns on publishing to Intune and the Intune column. Needs an app registration." />
                                     <CheckBox Content="WSUS" IsChecked="{Binding UseWsus}"
                                               AutomationProperties.AutomationId="chkSystemsWsus"
-                                              ToolTip="Publishes local WSUS updates for computers that have an older version. Needs a WSUS server." />
+                                              ToolTip="Turns on publishing local WSUS updates and the WSUS Updates entry. Needs a WSUS server." />
                                 </StackPanel>
                 </StackPanel>
             </ScrollViewer>
@@ -527,10 +527,10 @@
                                                ToolTip="Apps that Discover unmanaged software leaves out after Don't ask again for selected." />
                                     <ui:Button DockPanel.Dock="Left" Content="Discover not selected" mk:Mk.Icon="search" Command="{Binding DiscoverNotSelectedCommand}"
                                                AutomationProperties.AutomationId="btnDiscoverNotSelected"
-                                               ToolTip="Queries the products that you did not select in the Catalog or dismiss. It starts at once; the result shows below." />
+                                               ToolTip="{Binding DiscoverNotSelectedToolTip, Converter={StaticResource TipText}, ConverterParameter='Queries the products that you did not select in the Catalog or dismiss. It starts at once; the result shows below.', FallbackValue='Queries the products that you did not select in the Catalog or dismiss. It starts at once; the result shows below.'}" />
                                     <ui:Button DockPanel.Dock="Left" Content="Discover all" mk:Mk.Icon="search" Command="{Binding DiscoverAllCommand}" Margin="8,0,0,0"
                                                AutomationProperties.AutomationId="btnDiscoverAll"
-                                               ToolTip="Queries every product, also those that you selected or dismissed. It starts at once; the result shows below." />
+                                               ToolTip="{Binding DiscoverAllToolTip, Converter={StaticResource TipText}, ConverterParameter='Queries every product, also those that you selected or dismissed. It starts at once; the result shows below.', FallbackValue='Queries every product, also those that you selected or dismissed. It starts at once; the result shows below.'}" />
                                 </DockPanel>
                                 <!-- The connection options and the result of a run: shown on request, after a run or a test, and while an option is set. -->
                                 <StackPanel x:Name="pnlDiscoveryOptions" Margin="0,14,0,0">
@@ -606,7 +606,7 @@
                 <StackPanel Margin="0,0,0,8" MaxWidth="960" HorizontalAlignment="Left">
                                 <mk:TrackedText Text="WSUS" Style="{StaticResource SectionHeader}" />
                                 <TextBlock Foreground="{DynamicResource MkMutedBrush}" Margin="0,0,0,8" TextWrapping="Wrap"
-                                           Text="A publish to WSUS sends the installer of each checked app to the server as a locally published update. The WSUS Updates entry of the sidebar lists and manages the published updates. This computer needs the WSUS console or RSAT WSUS tools at the server's version, an account in the WSUS Administrators group, and file-share access to the server. When this computer is not the WSUS server, it must also trust the signing certificate." />
+                                           Text="A publish to WSUS sends the installer of each selected app to the server as a locally published update. The WSUS Updates entry of the sidebar lists and manages the published updates. This computer needs the WSUS console or RSAT WSUS tools at the server's version, an account in the WSUS Administrators group, and file-share access to the server. When this computer is not the WSUS server, it must also trust the signing certificate." />
 
                                 <TextBlock Text="Server" Style="{StaticResource SubHeader}" />
                                 <TextBlock Text="WSUS server" Style="{StaticResource FieldLabel}" />
@@ -910,7 +910,7 @@
                 <StackPanel x:Name="pnlApplicationSettings" VerticalAlignment="Top">
                     <DockPanel Height="26" Margin="0,0,0,14">
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="16,0,0,0" VerticalAlignment="Center" Background="Transparent"
-                                    ToolTip="Applies the shipped values Minimum and Off. Command-line options outrank them. A run finds the older version by title and publisher, as Check ConfigMgr does.">
+                                    ToolTip="The shipped values are Minimum and Off. Command-line options outrank them. A run asks before it supersedes the older version found by title and publisher.">
                             <mk:Ico Glyph="info" Foreground="{DynamicResource MkAccentBrush}" />
                             <TextBlock Text="Applies to new publishes" VerticalAlignment="Center" Margin="6,0,0,0" Foreground="{DynamicResource MkAccentBrush}"
                                        AutomationProperties.AutomationId="txtAppliesToNewPublishes" />
@@ -961,8 +961,8 @@
                                 <DockPanel VerticalAlignment="Center">
                                     <mk:Ico DockPanel.Dock="Left" Glyph="warning" Margin="0,3,3.8,0" Foreground="{DynamicResource MkTextBrush}" />
                                     <TextBlock VerticalAlignment="Center" Margin="0,-1,0,0" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource MkTextBrush}"
-                                               ToolTip="The mode Replace and uninstall needs the ConfigMgr version rule Exact. A publish with Minimum and this mode is refused. Intune supersedence is not available."
-                                               AutomationProperties.AutomationId="txtSupersedenceWarning"><Run FontWeight="Bold" Text="Replace and uninstall requires Exact." /><Run Text=" Intune supersedence is unavailable in APD." /></TextBlock>
+                                               ToolTip="The mode Replace and uninstall needs the ConfigMgr version rule Exact. A publish with Minimum and this mode is refused. Intune uses the same mode."
+                                               AutomationProperties.AutomationId="txtSupersedenceWarning"><Run FontWeight="Bold" Text="Replace and uninstall requires Exact." /><Run Text=" Intune uses the same mode." /></TextBlock>
                                 </DockPanel>
                             </Border>
                         </StackPanel>
@@ -986,7 +986,7 @@
                                               ToolTip="Select the value that the button writes, or type text. The first value of a column returns the application to its default." />
                                     <ComboBox ItemsSource="{Binding BulkScopes}" SelectedItem="{Binding BulkScope}" Width="195" Style="{StaticResource TallList}" Margin="0,0,8,0"
                                               AutomationProperties.Name="Applications to set" AutomationProperties.AutomationId="cboBulkScope"
-                                              ToolTip="Checked applies to the rows with a check mark. Filtered applies to the rows that the search box shows. All applies to every row." />
+                                              ToolTip="Selected applies to the rows with a selected check box. Filtered applies to the rows that the search box shows. All applies to every row." />
                                     <ui:Button Content="Apply" Command="{Binding ApplyBulkNowCommand}" helpers:SettingsSearchHints.Exclude="True" Margin="0,0,8,0" VerticalAlignment="Center" mk:Mk.FaceDrop="-1" AutomationProperties.AutomationId="btnBulkApply"
                                                ToolTip="Writes the selected value into the selected column for the selected applications." />
                                     <ui:Button Content="Reset all overrides" Command="{Binding ResetAllApplicationsCommand}" helpers:SettingsSearchHints.Exclude="True" Margin="0,0,8,0" VerticalAlignment="Center" mk:Mk.FaceDrop="-1" AutomationProperties.AutomationId="btnBulkNone"
@@ -994,7 +994,7 @@
                                 </WrapPanel>
                                 <DockPanel Margin="0,14,0,0" UseLayoutRounding="False">
                                     <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" Margin="8,-1,0,0" Foreground="{DynamicResource MkMutedBrush}" AutomationProperties.AutomationId="txtCheckedCount">
-                                        <Run Text="{Binding SupersedenceSelectedCount, Mode=OneWay}" /><Run Text=" checked" />
+                                        <Run Text="{Binding SupersedenceSelectedCount, Mode=OneWay}" /><Run Text=" selected" />
                                     </TextBlock>
                                     <WrapPanel Margin="0,0,-8,0" MinHeight="34">
                                         <Grid Margin="0,0,8,0">
@@ -1092,17 +1092,17 @@
                                     <StackPanel Grid.Column="0">
                                         <TextBlock Text="Installation" Style="{StaticResource SubHeader}" />
                                         <CheckBox Content="Clean install" IsThreeState="True" IsChecked="{Binding CwaSwitches.Installation.CleanInstall}" Margin="0,0,0,4"
-                                                  ToolTip="Checked passes /CleanInstall. Cleared or shaded passes nothing." />
+                                                  ToolTip="Selected passes /CleanInstall. Cleared or shaded passes nothing." />
                                         <CheckBox Content="Include SSON" IsThreeState="True" IsChecked="{Binding CwaSwitches.Installation.IncludeSSON}" Margin="0,0,0,4"
-                                                  ToolTip="Checked passes /includeSSON. Cleared or shaded passes nothing." />
+                                                  ToolTip="Selected passes /includeSSON. Cleared or shaded passes nothing." />
                                         <CheckBox Content="Enable SSON" IsThreeState="True" IsChecked="{Binding CwaSwitches.Installation.EnableSSON}" Margin="16,0,0,4"
                                                   ToolTip="The parameter ENABLE_SSON is passed only together with Include SSON." />
                                         <CheckBox Content="startAppProtection" IsThreeState="True" IsChecked="{Binding CwaSwitches.Installation.AppProtection}" Margin="0,0,0,4"
                                                   ToolTip="Starts the App Protection component. Since version 2212 the installer already installs it. Needs an admin install." />
                                         <CheckBox Content="Session pre-launch" IsThreeState="True" IsChecked="{Binding CwaSwitches.Installation.SessionPreLaunch}" Margin="0,0,0,4"
-                                                  ToolTip="Checked passes ENABLEPRELAUNCH=True and cleared passes ENABLEPRELAUNCH=False. Shaded passes nothing." />
+                                                  ToolTip="Selected passes ENABLEPRELAUNCH=True and cleared passes ENABLEPRELAUNCH=False. Shaded passes nothing." />
                                         <CheckBox Content="Self-service mode" IsThreeState="True" IsChecked="{Binding CwaSwitches.Installation.SelfServiceMode}" Margin="0,0,0,4"
-                                                  ToolTip="Checked passes SELFSERVICEMODE=True and cleared passes SELFSERVICEMODE=False. Shaded passes nothing." />
+                                                  ToolTip="Selected passes SELFSERVICEMODE=True and cleared passes SELFSERVICEMODE=False. Shaded passes nothing." />
                                         <CheckBox Content="forceinstall" IsThreeState="True" IsChecked="{Binding CwaSwitches.Installation.ForceInstall}" Margin="0,0,0,4"
                                                   ToolTip="Cleans old Citrix data when an install or an upgrade of an unsupported version fails. Use it as a retry package. It replaces rcu." />
                                         <TextBlock Text="Device name (fixed)" Style="{StaticResource FieldLabel}" />
@@ -1114,15 +1114,15 @@
                                         <CheckBox Content="Microsoft Teams" IsThreeState="True" IsChecked="{Binding CwaSwitches.Plugins.MSTeamsPlugin}" Margin="0,0,0,4"
                                                   ToolTip="Current Release only: /InstallMSTeamsPlugin=Y|N. LTSR documents no switch and ignores it." />
                                         <CheckBox Content="Zoom" IsThreeState="True" IsChecked="{Binding CwaSwitches.Plugins.ZoomPlugin}" Margin="0,0,0,4"
-                                                  ToolTip="Current Release: cleared passes Installzoomplugin=N. LTSR: checked adds ZoomVDIPlugin to ADDONS." />
+                                                  ToolTip="Current Release: cleared passes Installzoomplugin=N. LTSR: selected adds ZoomVDIPlugin to ADDONS." />
                                         <CheckBox Content="Webex" IsThreeState="True" IsChecked="{Binding CwaSwitches.Plugins.WebExPlugin}" Margin="0,0,0,4"
-                                                  ToolTip="Checked adds WebexVDIPlugin to ADDONS. Cleared or shaded passes nothing." />
+                                                  ToolTip="Selected adds WebexVDIPlugin to ADDONS. Cleared or shaded passes nothing." />
                                         <CheckBox Content="uberAgent" IsThreeState="True" IsChecked="{Binding CwaSwitches.Plugins.UberAgent}" Margin="0,0,0,4"
-                                                  ToolTip="Checked passes /InstallUberAgent. Cleared or shaded passes nothing." />
+                                                  ToolTip="Selected passes /InstallUberAgent. Cleared or shaded passes nothing." />
                                         <CheckBox Content="Skip uberAgent upgrade" IsThreeState="True" IsChecked="{Binding CwaSwitches.Plugins.UberAgentSkipUpgrade}" Margin="16,0,0,4"
-                                                  ToolTip="Checked passes /SkipUberAgentUpgrade, and only together with uberAgent. Cleared or shaded passes nothing." />
+                                                  ToolTip="Selected passes /SkipUberAgentUpgrade, and only together with uberAgent. Cleared or shaded passes nothing." />
                                         <CheckBox Content="EPA client" IsThreeState="True" IsChecked="{Binding CwaSwitches.Plugins.EPAClient}" Margin="0,0,0,4"
-                                                  ToolTip="Cleared passes InstallEPAClient=N. Checked or shaded passes nothing." />
+                                                  ToolTip="Cleared passes InstallEPAClient=N. Selected or shaded passes nothing." />
                                         <CheckBox Content="Session recording" IsThreeState="True" IsChecked="{Binding CwaSwitches.Plugins.SessionRecording}" Margin="0,0,0,4"
                                                   ToolTip="Current Release only: /InstallSRAgent. LTSR documents no switch and ignores it." />
                                         <CheckBox Content="Skip session recording agent upgrade" IsThreeState="True" IsChecked="{Binding CwaSwitches.Plugins.SessionRecordingSkipUpgrade}" Margin="16,0,0,4"
@@ -1131,25 +1131,25 @@
                                     <StackPanel Grid.Column="4">
                                         <TextBlock Text="Components" Style="{StaticResource SubHeader}" />
                                         <CheckBox Content="Customize (ADDLOCAL)" IsThreeState="True" IsChecked="{Binding CwaSwitches.Components.Customize}" Margin="0,0,0,4"
-                                                  ToolTip="Checked passes ADDLOCAL with the components that you check below. Cleared or shaded passes no ADDLOCAL." />
+                                                  ToolTip="Selected passes ADDLOCAL with the components that you select below. Cleared or shaded passes no ADDLOCAL." />
                                         <CheckBox Content="ReceiverInside" IsThreeState="True" IsChecked="{Binding CwaSwitches.Components.ReceiverInside}" Margin="16,0,0,4"
-                                                  ToolTip="Checked adds ReceiverInside to ADDLOCAL. Works only when Customize (ADDLOCAL) is checked." />
+                                                  ToolTip="Selected adds ReceiverInside to ADDLOCAL. Works only when Customize (ADDLOCAL) is selected." />
                                         <CheckBox Content="ICA__Client" IsThreeState="True" IsChecked="{Binding CwaSwitches.Components.ICA_Client}" Margin="16,0,0,4"
-                                                  ToolTip="Checked adds ICA_Client to ADDLOCAL. Works only when Customize (ADDLOCAL) is checked." />
+                                                  ToolTip="Selected adds ICA_Client to ADDLOCAL. Works only when Customize (ADDLOCAL) is selected." />
                                         <CheckBox Content="AM" IsThreeState="True" IsChecked="{Binding CwaSwitches.Components.AM}" Margin="16,0,0,4"
-                                                  ToolTip="Checked adds AM to ADDLOCAL. Works only when Customize (ADDLOCAL) is checked." />
+                                                  ToolTip="Selected adds AM to ADDLOCAL. Works only when Customize (ADDLOCAL) is selected." />
                                         <CheckBox Content="SelfService" IsThreeState="True" IsChecked="{Binding CwaSwitches.Components.SelfService}" Margin="16,0,0,4"
-                                                  ToolTip="Checked adds SelfService to ADDLOCAL. Works only when Customize (ADDLOCAL) is checked." />
+                                                  ToolTip="Selected adds SelfService to ADDLOCAL. Works only when Customize (ADDLOCAL) is selected." />
                                         <CheckBox Content="DesktopViewer" IsThreeState="True" IsChecked="{Binding CwaSwitches.Components.DesktopViewer}" Margin="16,0,0,4"
-                                                  ToolTip="Checked adds DesktopViewer to ADDLOCAL. Works only when Customize (ADDLOCAL) is checked." />
+                                                  ToolTip="Selected adds DesktopViewer to ADDLOCAL. Works only when Customize (ADDLOCAL) is selected." />
                                         <CheckBox Content="WebHelper" IsThreeState="True" IsChecked="{Binding CwaSwitches.Components.WebHelper}" Margin="16,0,0,4"
-                                                  ToolTip="Checked adds WebHelper to ADDLOCAL. Works only when Customize (ADDLOCAL) is checked." />
+                                                  ToolTip="Selected adds WebHelper to ADDLOCAL. Works only when Customize (ADDLOCAL) is selected." />
                                         <CheckBox Content="BCR__Client" IsThreeState="True" IsChecked="{Binding CwaSwitches.Components.BCR_Client}" Margin="16,0,0,4"
-                                                  ToolTip="Checked adds BCR_Client to ADDLOCAL. Works only when Customize (ADDLOCAL) is checked." />
+                                                  ToolTip="Selected adds BCR_Client to ADDLOCAL. Works only when Customize (ADDLOCAL) is selected." />
                                         <CheckBox Content="USB" IsThreeState="True" IsChecked="{Binding CwaSwitches.Components.USB}" Margin="16,0,0,4"
-                                                  ToolTip="Checked adds USB to ADDLOCAL. Works only when Customize (ADDLOCAL) is checked." />
+                                                  ToolTip="Selected adds USB to ADDLOCAL. Works only when Customize (ADDLOCAL) is selected." />
                                         <CheckBox Content="SSON" IsThreeState="True" IsChecked="{Binding CwaSwitches.Components.SSON}" Margin="16,0,0,4"
-                                                  ToolTip="Checked adds SSON to ADDLOCAL. Works only when Customize (ADDLOCAL) is checked." />
+                                                  ToolTip="Selected adds SSON to ADDLOCAL. Works only when Customize (ADDLOCAL) is selected." />
                                         <CheckBox Content="CitrixEnterpriseBrowser" IsThreeState="True" IsChecked="{Binding CwaSwitches.Components.CitrixEnterpriseBrowser}" Margin="16,0,0,4"
                                                   ToolTip="LTSR only. Installs the Citrix Enterprise Browser. Current releases do not carry it." />
                                     </StackPanel>
@@ -1178,9 +1178,9 @@
                                             <ComboBoxItem Content="disabled" Tag="disabled" />
                                         </ComboBox>
                                         <CheckBox Content="EnableCEIP" IsThreeState="True" IsChecked="{Binding CwaSwitches.UpdateAndTelemetry.EnableCEIP}" Margin="0,8,0,4"
-                                                  ToolTip="Checked passes EnableCEIP=True and cleared passes EnableCEIP=False. Shaded passes nothing." />
+                                                  ToolTip="Selected passes EnableCEIP=True and cleared passes EnableCEIP=False. Shaded passes nothing." />
                                         <CheckBox Content="EnableTracing" IsThreeState="True" IsChecked="{Binding CwaSwitches.UpdateAndTelemetry.EnableTracing}" Margin="0,0,0,4"
-                                                  ToolTip="Checked passes EnableTracing=true and cleared passes EnableTracing=false. Shaded passes nothing." />
+                                                  ToolTip="Selected passes EnableTracing=true and cleared passes EnableTracing=false. Shaded passes nothing." />
                                         <TextBlock Text="AutoUpdateStream" Style="{StaticResource FieldLabel}" />
                                         <ComboBox AutomationProperties.Name="AutoUpdateStream" SelectedValue="{Binding CwaSwitches.UpdateAndTelemetry.AutoUpdateStream}" SelectedValuePath="Tag" HorizontalAlignment="Stretch"
                                                   ToolTip="Selects the update channel. Works only with AutoUpdateCheck. Use LTSR on devices that stay on a long-term build.">
@@ -1229,7 +1229,7 @@
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0">
                                         <CheckBox Content="Bidirectional content redirection" IsThreeState="True" IsChecked="{Binding CwaSwitches.Hdx.BidirectionalContentRedirection}" Margin="0,0,0,4"
-                                                  ToolTip="The parameter ALLOW_BIDIRCONTENTREDIRECTION allows content redirection between the client and the host in both directions. Checked passes 1, cleared passes 0." />
+                                                  ToolTip="The parameter ALLOW_BIDIRCONTENTREDIRECTION allows content redirection between the client and the host in both directions. Selected passes 1, cleared passes 0." />
                                         <CheckBox Content="Local App Access" IsThreeState="True" IsChecked="{Binding CwaSwitches.Hdx.LocalAppAccess}" Margin="0,0,0,4"
                                                   ToolTip="The parameter FORCE_LAA installs the Local App Access component. Needs an admin install." />
                                         <CheckBox Content="URL redirection" IsThreeState="True" IsChecked="{Binding CwaSwitches.Hdx.ClientHostedAppsUrl}" Margin="0,0,0,4"
@@ -1364,7 +1364,7 @@
                                         <TextBlock Text="Action on update" Style="{StaticResource FieldLabel}" />
                                         <ComboBox SelectedValue="{Binding OneClickAction}" SelectedValuePath="Tag" HorizontalAlignment="Stretch"
                                                   AutomationProperties.Name="Action on update" AutomationProperties.AutomationId="cboOneClickAction"
-                                                  ToolTip="Report only lists newer versions. Stage downloads and prepares them. Stage and Publish also publishes each application to its destinations.">
+                                                  ToolTip="The mode Report only lists newer versions. Stage downloads and prepares them. Stage and Publish also publishes each application to its destinations.">
                                             <ComboBoxItem Content="Report only" Tag="Report" />
                                             <ComboBoxItem Content="Stage" Tag="Stage" />
                                             <ComboBoxItem Content="Stage and Publish" Tag="StageAndPackage" />
@@ -1375,7 +1375,7 @@
                                         <ui:NumberBox AutomationProperties.Name="Default cadence (days)" Value="{Binding OneClickCadenceDays, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" helpers:SettingsSearchHints.Keywords="days check fresh"
                                                       Minimum="1" Maximum="365" SmallChange="1" LargeChange="7"
                                                       SpinButtonPlacementMode="Compact" Width="140" HorizontalAlignment="Left"
-                                                      ToolTip="Days a version check stays fresh. A Report only run skips a tracked application checked more recently than this." />
+                                                      ToolTip="Days a version check stays fresh. A Report only run skips a tracked application that a check looked up more recently than this." />
                                     </StackPanel>
                                 </Grid>
 
@@ -1564,7 +1564,7 @@
                 <StackPanel Margin="0,0,0,8" MaxWidth="960" HorizontalAlignment="Left">
                                 <mk:TrackedText Text="Tools" Style="{StaticResource SectionHeader}" />
 
-                                <TextBlock Text="Configuration Manager console" Style="{StaticResource FieldLabel}" helpers:SettingsSearchHints.Keywords="configmgr adminui" />
+                                <TextBlock Text="ConfigMgr console" Style="{StaticResource FieldLabel}" helpers:SettingsSearchHints.Keywords="configmgr adminui" />
                                 <TextBlock Text="{Binding ConsoleStatus}" Foreground="{DynamicResource MkMutedBrush}"
                                            TextWrapping="Wrap" Margin="0,0,0,8" />
 

@@ -22,7 +22,7 @@ The site cannot change while a check, Stage, publish, ConfigMgr conversion or to
 
 ### What a switch closes and clears
 
-A switch clears the checked rows and the line under the grid of the App Packager page. It reads the publish buttons and the **Publishing** line of the detail pane again. It closes the **One Click**, **CVE**, **Catalog** and ConfigMgr conversion windows. **Export Check ConfigMgr Results** has nothing to export until the next check. Every tool page of the old site goes, with its lists, selections, plans, results and **Undo last change**. The page that shows opens again and reads the new site. An import into the active site does the same.
+A switch clears the selected rows and the line under the grid of the App Packager page. It reads the publish buttons and the **Publishing** line of the detail pane again. It closes the **One Click**, **CVE**, **Catalog** and ConfigMgr conversion windows. **Export Check ConfigMgr Results** has nothing to export until the next check. Every tool page of the old site goes, with its lists, selections, plans, results and **Undo last change**. The page that shows opens again and reads the new site. An import into the active site does the same.
 
 ## Add a site
 

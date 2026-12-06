@@ -111,7 +111,7 @@ public sealed class SiteSwitchAndClippingTests : IDisposable
     }
 
     [Fact]
-    public void ABlockedPublishAllShowsTheFullReasonOnTheStatusLineAndNeverReplacesAnotherLine()
+    public void ABlockedReviewPublishShowsTheFullReasonOnItsOwnLineWhateverTheStatusLineSays()
     {
         using var scope = SiteContext.Scope(null);
         var settings = new SettingsService();
@@ -119,26 +119,31 @@ public sealed class SiteSwitchAndClippingTests : IDisposable
         var edited = settings.Load();
         edited.FileShareRoot = "";
         settings.SaveOperatorEdit(edited);
-        var viewModel = Packages(settings, new PublishRunKit.Dialogs());
-        viewModel.RefreshPublishActionState();
-        Assert.False(viewModel.IsPublishAllAvailable);
-        // The tip names the system. The status line holds the full reason.
+        // A grid that holds rows: the status line of a loaded grid reads "Loaded N packager(s). Ready.", never empty.
+        var viewModel = Packages(settings, new PublishRunKit.Dialogs(),
+            new PackagerInfo { Uid = "a", Application = "Alpha", LatestVersion = "2.0" }, new PackagerInfo { Uid = "b", Application = "Beta", LatestVersion = "1.0" });
+        foreach (var line in new[] { "Ready", "Loaded 2 packager(s). Ready.", "Published to site AB1.", "" })
+        {
+            viewModel.StatusText = line;
+            viewModel.RefreshPublishActionState();
+            Assert.False(viewModel.IsPublishAllAvailable);
+            Assert.True(viewModel.HasPublishBlockedText, "status line: " + line);
+            Assert.StartsWith("Review publish is not ready. ConfigMgr: ", viewModel.PublishBlockedText);
+            Assert.DoesNotContain("Publish all", viewModel.PublishBlockedText);
+            // The line of an operation is never touched and never replaced.
+            Assert.Equal(line, viewModel.StatusText);
+        }
+        // The tip names the system and holds no reason.
         Assert.StartsWith("Needs setup before it publishes. Not ready: ConfigMgr.", viewModel.PublishAllToolTip);
-        Assert.StartsWith("Publish all is not ready. ConfigMgr: ", viewModel.StatusText);
         Assert.DoesNotContain(" is required", viewModel.PublishAllToolTip);
 
-        // A line of an operation stays.
-        viewModel.StatusText = "Published to site AB1.";
-        viewModel.RefreshPublishActionState();
-        Assert.Equal("Published to site AB1.", viewModel.StatusText);
-
-        // The reason goes when the system is ready.
-        viewModel.StatusText = "";
-        viewModel.RefreshPublishActionState();
-        Assert.StartsWith("Publish all is not ready.", viewModel.StatusText);
+        // The reason goes when the system is ready, and the status line stays as it was.
+        viewModel.StatusText = "Loaded 2 packager(s). Ready.";
         Save(settings, "AB1", configMgr: true, wsus: false);
         viewModel.RefreshPublishActionState();
-        Assert.DoesNotContain("not ready", viewModel.StatusText);
+        Assert.False(viewModel.HasPublishBlockedText);
+        Assert.Equal("", viewModel.PublishBlockedText);
+        Assert.Equal("Loaded 2 packager(s). Ready.", viewModel.StatusText);
     }
 
     [Fact]

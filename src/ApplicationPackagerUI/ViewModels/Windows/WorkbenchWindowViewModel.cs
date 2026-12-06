@@ -1139,11 +1139,17 @@ public partial class WorkbenchWindowViewModel : ObservableObject
     [ObservableProperty] [NotifyCanExecuteChangedFor(nameof(PublishAllCommand))] private bool _canPublishAll = true;
     [ObservableProperty] private string _publishAllToolTip = "Publishes the selected build to the systems in Settings, Systems in Use.";
 
+    /// <summary>The full reason of each system that blocks Review publish. The footer shows it, because the tip names the systems only. Empty when nothing blocks.</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasPublishBlockedText))] private string _publishBlockedText = "";
+
+    public bool HasPublishBlockedText => !string.IsNullOrEmpty(PublishBlockedText);
+
     /// <summary>Applies the publish readiness of the stored settings to the footer button.</summary>
     public void ApplyPublishState(PublishReadiness readiness)
     {
         var state = PublishAllState.For(readiness);
         CanPublishAll = state.Enabled;
+        PublishBlockedText = PublishAllState.BlockedLine(readiness) ?? "";
         PublishAllToolTip = !state.Enabled ? state.ToolTip
             : "Publishes the selected build to " + DestinationSet.FromTarget(state.Target).Describe() + " (Settings, Systems in Use). "
               + "The publish review opens before anything is published.";
@@ -1158,7 +1164,7 @@ public partial class WorkbenchWindowViewModel : ObservableObject
         if (!state.Enabled)
         {
             ApplyPublishState(readiness);
-            if (Prompts is not null) await Prompts.InfoAsync("Review publish", state.ToolTip);
+            if (Prompts is not null) await Prompts.InfoAsync("Review publish", PublishAllState.BlockedLine(readiness) is { } reasons ? state.ToolTip + " " + reasons : state.ToolTip);
             return;
         }
         await RunAsync(WorkbenchBuildOperation.Package, state.Target);

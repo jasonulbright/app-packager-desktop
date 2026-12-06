@@ -2,7 +2,7 @@
 
 ## What it does
 
-A publish to ConfigMgr takes the staged content of each checked application to a Configuration Manager site. It copies the content to the file share, checks the copy, and creates the ConfigMgr application with its deployment types. Optionally it then distributes the content to a distribution point group and creates an Available deployment to a test collection.
+A publish to ConfigMgr takes the staged content of each selected application to a Configuration Manager site. It copies the content to the file share, checks the copy, and creates the ConfigMgr application with its deployment types. Optionally it then distributes the content to a distribution point group and creates an Available deployment to a test collection.
 
 ## When to use it
 
@@ -47,7 +47,7 @@ A publish to ConfigMgr takes the staged content of each checked application to a
 
 ## What the publish does
 
-For each checked row, in this order:
+For each selected row, in this order:
 
 1. It checks that the content share is reachable.
 2. It looks for an application with the same title on the site. The result decides the existing-application answer.
@@ -155,8 +155,8 @@ See [Settings reference](../reference/settings.md).
 
 | Message | Cause | Fix |
 |---|---|---|
-| Tooltip: `Needs setup before it publishes. Not ready: ConfigMgr. Open Settings to set it.` Status line: `Publish all is not ready. ConfigMgr: The Configuration Manager console is required. It is not detected on this workstation.` | The console module is not found. | Install the Configuration Manager console. |
-| Tooltip: `Needs setup before it publishes. Not ready: ConfigMgr. Open Settings to set it.` Status line: `Publish all is not ready. ConfigMgr: SiteCode is required. Open Settings to configure.` | The site code is empty. | Enter the site code. |
+| Tooltip: `Needs setup before it publishes. Not ready: ConfigMgr. Open Settings to set it.` Line under the buttons: `Review publish is not ready. ConfigMgr: The ConfigMgr console is required. It is not detected on this workstation.` | The console module is not found. | Install the ConfigMgr console. |
+| Tooltip: `Needs setup before it publishes. Not ready: ConfigMgr. Open Settings to set it.` Line under the buttons: `Review publish is not ready. ConfigMgr: SiteCode is required. Open Settings to configure.` | The site code is empty. | Enter the site code. |
 | The review and the results have no **ConfigMgr** column. | **ConfigMgr** is not selected. | Select it under **Systems in Use**. Select **Save settings**. |
 | `This stage asks for the native MSIX deployment type of ConfigMgr, which App Packager no longer publishes. ...` | The manifest has the detection type `MSIX`: a stage from an older release, or a hand-written definition whose detection rule has the type `MSIX`. App Packager publishes an MSIX as a script deployment type. | Select **Stage** again. For a hand-written definition, change the detection rule to a registry key or a script rule first. |
 | `The application icon was not applied: <reason>` or `The application icon was not found: <path>` (in the detail of the ConfigMgr step in Operation History, and as `Application icon not applied` or `Application icon not found` in the log) | The application was created, but the site refused the icon or the icon file is not in the content folder. A missing icon does not stop the packaging, so the run counts as a success. | Check that the icon file is in the content folder and that the account can read it, then publish again with **Overwrite**, or set the icon in the console. |
@@ -166,7 +166,7 @@ See [Settings reference](../reference/settings.md).
 | `Staged content does not match its manifest: <list>` | A staged file changed after Stage. | Stage again. |
 | `Network content folder holds files the stage manifest does not list; nothing was written to the share: <list>` | The share folder holds extra files. | Remove the listed files from the share folder. |
 | `Network content verification failed: <list>` | The copy on the share does not match the manifest. | Check the share, then publish again. |
-| `The ConfigurationManager PowerShell module was not found. Install the Configuration Manager console on this computer.` | The module file is missing. | Install the console. |
+| `The ConfigurationManager PowerShell module was not found. Install the ConfigMgr console on this computer.` | The module file is missing. | Install the console. |
 | `The SMS Provider <name> denied access. The account needs a ConfigMgr security role for site <code>.` | Your account has no role on the site. | Ask the ConfigMgr administrator for a role. |
 | `The CMSite drive for site <code> on <provider> could not connect. Check the site code and the SMS Provider in Settings, ConfigMgr.` | The site code or the provider name is wrong. | Correct the values in Settings. |
 | `Distribution failed: <reason>` or `Test deployment failed: <reason>` (log), and `ConfigMgr application created, but a step after it failed: <step> to '<target>' failed: <reason>` (run result, exit code 1) | A Post Packaging step failed. The application exists, but clients cannot install it. The inventory shows the ConfigMgr destination as Partial. | Fix the cause. Then distribute the content or deploy the application in the ConfigMgr console, or publish again with Overwrite. A publish with Skip finds the application and does not run the Post Packaging steps again. In One Click, the version counts as published, so a new run skips it: select Force together with Existing ConfigMgr app = Overwrite, or use the console. |

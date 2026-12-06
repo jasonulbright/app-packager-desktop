@@ -1088,7 +1088,7 @@ public sealed partial class CollectionComplianceViewModel
                 entries.Add(CollectionPlanEntry.Write(new ChangePlanItem("Add", target, $"Query rule {template.Name}: {wql}. Undo removes it."), change));
             }
             var writes = entries.Count(e => e.Change is not null);
-            if (writes == 0) return (null, $"Every checked collection already has a rule named {template.Name}. Nothing to change.");
+            if (writes == 0) return (null, $"Every selected collection already has a rule named {template.Name}. Nothing to change.");
             return (new CollectionPlan("Apply template", $"Apply template {template.Name}", $"Add {CollectionsText.Count(writes, "rule")}", entries), null);
         }, picker.ShowMessage);
         return Done(run, picker.ShowMessage);

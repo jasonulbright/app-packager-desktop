@@ -99,7 +99,7 @@
             <DockPanel>
                 <WrapPanel DockPanel.Dock="Right">
                     <ui:Button Content="Show plan" Appearance="Primary" MinWidth="110" Margin="0,0,8,0" Command="{Binding ApplyCommand}"
-                               ToolTip="Shows the plan for the checked collections. The app writes nothing until you confirm the plan."
+                               ToolTip="Shows the plan for the selected collections. The app writes nothing until you confirm the plan."
                                AutomationProperties.AutomationId="btnApplyShowPlan" />
                     <ui:Button ToolTip="Closes the window without applying the template to any collection." Content="Cancel" MinWidth="100" IsCancel="True" Command="{Binding CancelCommand}"
                                AutomationProperties.AutomationId="btnApplyCancel" />
