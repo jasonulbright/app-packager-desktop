@@ -28,6 +28,8 @@ internal static class IsolatedLogRoot
         AppDomain.CurrentDomain.ProcessExit += (_, _) =>
         {
             Environment.SetEnvironmentVariable(AppDataPaths.DataRootVariable, before);
+            // Pooled database connections keep their files open until the pools are cleared.
+            try { System.Data.SQLite.SQLiteConnection.ClearAllPools(); } catch { }
             try { Directory.Delete(DataRoot, true); } catch { }
         };
     }

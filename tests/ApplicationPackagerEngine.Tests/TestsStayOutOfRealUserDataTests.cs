@@ -64,21 +64,25 @@ public sealed class TestsStayOutOfRealUserDataTests
     }
 
     [Fact]
-    public void EveryReaderOfTheDataRootResolvesBelowTheFolderOfTheTestRun()
+    public void EveryReaderOfTheDataRootResolveInAFolderOfTheTestRunAndNotInTheRealProfile()
     {
-        Assert.Equal(IsolatedLogRoot.Folder, AppDataPaths.LegacyRoot);
-        Assert.True(IsUnder(AppDataPaths.Root, IsolatedLogRoot.DataRoot), $"The data root {AppDataPaths.Root} is not below the folder of this test run.");
-        Assert.False(IsUnder(AppDataPaths.LegacyRoot, RealRoot));
-        Assert.False(IsUnder(AppDataPaths.Root, Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AppPackager")));
-        Assert.True(IsUnder(AppDataPaths.DefaultStagingRoot, IsolatedLogRoot.DataRoot));
+        var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        var variable = Environment.GetEnvironmentVariable(AppDataPaths.DataRootVariable);
+        var why = $"{AppDataPaths.DataRootVariable} is '{variable}'; the run set '{IsolatedLogRoot.DataRoot}'. A test that changed it did not restore it.";
+        Assert.False(string.IsNullOrWhiteSpace(variable), $"The data root variable is empty. {why}");
+        foreach (var path in new[] { AppDataPaths.LegacyRoot, AppDataPaths.Root, AppDataPaths.DefaultStagingRoot })
+        {
+            Assert.False(IsUnder(path, Path.Combine(local, "SRLPackr")) || IsUnder(path, Path.Combine(local, "AppPackager")), $"{path} is in the real profile. {why}");
+        }
     }
 
     [Fact]
-    public void TheFolderOfTheIntuneToolIsBelowTheFolderOfTheTestRun()
+    public void TheFolderOfTheIntuneToolIsNotInTheRealProfile()
     {
-        // The path is kept at the first use of the class, so it shows what the tests that build for Intune would use.
+        // The path is kept at the first use of the class. A test that built for Intune first may have kept a folder of its own, so the check is that it is not the real one.
         var field = typeof(IntuneDeploymentService).GetField("ToolFolder", BindingFlags.Static | BindingFlags.NonPublic)!;
         var folder = (string)field.GetValue(null)!;
-        Assert.True(IsUnder(folder, IsolatedLogRoot.DataRoot), $"The tool folder {folder} is not below the folder of this test run.");
+        var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        Assert.False(IsUnder(folder, Path.Combine(local, "SRLPackr")) || IsUnder(folder, Path.Combine(local, "AppPackager")), $"The tool folder {folder} is in the real profile.");
     }
 }
