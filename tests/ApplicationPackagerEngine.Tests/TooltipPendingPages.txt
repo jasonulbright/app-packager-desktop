@@ -12,7 +12,6 @@ Views/Windows/HygieneFindingsPickerWindow.xaml
 Views/Windows/LogWindow.xaml
 Views/Windows/MainWindow.xaml.cs
 Views/Windows/OneClickHistoryWindow.xaml
-Views/Windows/PivotsCommentWindow.xaml
 Views/Windows/PivotsParametersWindow.xaml
 Views/Windows/PowerShellImportWindow.xaml
 Views/Windows/PublishResultsWindow.xaml.cs
