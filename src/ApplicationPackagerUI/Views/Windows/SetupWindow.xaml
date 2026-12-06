@@ -77,7 +77,7 @@
                         <TextBlock Text="Site Code" Style="{StaticResource FieldLabel}" />
                         <ui:TextBox AutomationProperties.Name="Site Code" Text="{Binding SiteCode, UpdateSourceTrigger=PropertyChanged}"
                                     PlaceholderText="MCM" Margin="0,0,0,12" IsReadOnly="{Binding SiteCodeLocked, Mode=OneWay}"
-                                    ToolTip="Enter the three-character site code of your ConfigMgr site. When a site is active, use the site switcher at the lower right to add or change a site." />
+                                    ToolTip="Enter the three-character site code of your ConfigMgr site. You can add or change a site later with the site switcher." />
 
                         <TextBlock Text="Site Server / SMS Provider" Style="{StaticResource FieldLabel}" />
                         <ui:TextBox AutomationProperties.Name="Site Server / SMS Provider" Text="{Binding ProviderMachine, UpdateSourceTrigger=PropertyChanged}"

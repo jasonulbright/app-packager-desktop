@@ -7,7 +7,6 @@ Views/Pages/PackagesPage.xaml.cs
 Views/Pages/PivotsScriptsPage.xaml.cs
 Views/Windows/MainWindow.xaml.cs
 Views/Windows/PublishResultsWindow.xaml.cs
-Views/Windows/SetupWindow.xaml
 Views/Windows/SidebarPresenter.cs
 Views/Windows/StagingAllowanceWindow.xaml
 Views/Windows/SupersedenceConfirmWindow.xaml
