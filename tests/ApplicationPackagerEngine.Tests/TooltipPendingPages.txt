@@ -20,4 +20,3 @@ Views/Windows/StagingAllowanceWindow.xaml
 Views/Windows/SupersedenceConfirmWindow.xaml
 Views/Windows/TextPromptWindow.xaml
 Views/Windows/WorkbenchWindow.xaml.cs
-Views/Windows/WsusUpdatesWindow.xaml
