@@ -27,9 +27,6 @@ namespace ApplicationPackagerEngine.Tests;
 ///
 /// ALLOW-LIST. TooltipAllowList.txt holds the controls where a tip makes no sense. One line each: file|control type|identity|reason.
 /// An entry that matches no offender fails the test, so the list cannot grow stale.
-///
-/// PENDING PAGES. TooltipPendingPages.txt lists the files that the Q-222 work has not reached yet. Their offenders are reported as
-/// text, not as a failure, and a page that has no offender any more must leave the list. The list only gets shorter.
 /// </summary>
 public sealed class TooltipRuleTests
 {
@@ -53,12 +50,11 @@ public sealed class TooltipRuleTests
             + string.Join(nl, list.OrderBy(o => o.File, StringComparer.Ordinal).ThenBy(o => o.Line).Select(o => o.ToString()));
     }
 
-    /// <summary>The offenders that are neither allowed nor on a pending page.</summary>
+    /// <summary>The offenders that the allow-list does not name.</summary>
     private static List<TooltipOffender> Failing(List<TooltipOffender> all)
     {
         var allowed = ListLines("TooltipAllowList.txt").Select(l => string.Join("|", l.Split('|').Take(3).Select(p => p.Trim()))).ToHashSet(StringComparer.Ordinal);
-        var pending = ListLines("TooltipPendingPages.txt").ToHashSet(StringComparer.Ordinal);
-        return all.Where(o => !allowed.Contains(o.Key) && !pending.Contains(o.File)).ToList();
+        return all.Where(o => !allowed.Contains(o.Key)).ToList();
     }
 
     [Fact]
@@ -88,17 +84,9 @@ public sealed class TooltipRuleTests
     }
 
     [Fact]
-    public void EveryPendingPageStillHasAnOffender()
-    {
-        var files = All().Select(o => o.File).ToHashSet(StringComparer.Ordinal);
-        foreach (var page in ListLines("TooltipPendingPages.txt"))
-            Assert.True(files.Contains(page), $"The page has no offender and must leave TooltipPendingPages.txt: {page}");
-    }
-
-    [Fact]
     public void TheScannerWritesTheWholeReportOnRequest()
     {
-        // Set TOOLTIP_REPORT to a file name in a scratch folder to get the list of every offender, allowed or pending included.
+        // Set TOOLTIP_REPORT to a file name in a scratch folder to get the list of every offender, allowed included.
         var path = Environment.GetEnvironmentVariable("TOOLTIP_REPORT");
         if (string.IsNullOrEmpty(path)) return;
         File.WriteAllText(path, Summary(All()));
