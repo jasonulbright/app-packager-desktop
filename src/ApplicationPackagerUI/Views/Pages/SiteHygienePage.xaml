@@ -260,9 +260,9 @@
                         <WrapPanel Grid.Row="0" x:Name="pnlFindingFilter" KeyboardNavigation.TabNavigation="Local" KeyboardNavigation.TabIndex="0">
                             <ui:TextBox ToolTip="Enter text to show only the findings that contain it." x:Name="txtFindingFilter" Text="{Binding FindingText, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Filter by check, object, evidence or action" Icon="{ui:SymbolIcon Search24}"
                                         MinWidth="300" Margin="0,0,8,8" AutomationProperties.Name="Finding filter" AutomationProperties.AutomationId="txtFindingFilter" />
-                            <ComboBox ToolTip="Show only the findings of one category, or all categories." ItemsSource="{Binding Categories}" SelectedItem="{Binding CategoryFilter}" MinWidth="190" Margin="0,0,8,8"
+                            <ComboBox ToolTip="Shows only the findings of one category, or all categories." ItemsSource="{Binding Categories}" SelectedItem="{Binding CategoryFilter}" MinWidth="190" Margin="0,0,8,8"
                                       AutomationProperties.Name="Category" AutomationProperties.AutomationId="cboFindingCategory" />
-                            <ComboBox ToolTip="Show only the findings of one severity, or all severities." ItemsSource="{Binding Severities}" SelectedItem="{Binding SeverityFilter}" MinWidth="130" Margin="0,0,8,8"
+                            <ComboBox ToolTip="Shows only the findings of one severity, or all severities." ItemsSource="{Binding Severities}" SelectedItem="{Binding SeverityFilter}" MinWidth="130" Margin="0,0,8,8"
                                       AutomationProperties.Name="Severity" AutomationProperties.AutomationId="cboFindingSeverity" />
                             <CheckBox Content="Show suppressed" IsChecked="{Binding ShowSuppressed}" Margin="0,0,12,8" VerticalAlignment="Center"
                                       ToolTip="Shows the suppressed findings in the list as well." AutomationProperties.AutomationId="chkShowSuppressed" />
@@ -352,7 +352,7 @@
                                     <WrapPanel Grid.Row="0" Margin="0,0,0,4">
                                         <ui:TextBox ToolTip="Enter text to show only the relationships that contain it." Text="{Binding EdgeText, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Filter by application, key or health" Icon="{ui:SymbolIcon Search24}"
                                                     MinWidth="280" Margin="0,0,8,8" AutomationProperties.Name="Relationship filter" AutomationProperties.AutomationId="txtEdgeFilter" />
-                                        <ComboBox ToolTip="Show only one kind of relationship between objects, or all kinds." ItemsSource="{Binding EdgeKinds}" SelectedItem="{Binding EdgeKind}" MinWidth="150" Margin="0,0,8,8"
+                                        <ComboBox ToolTip="Shows only one kind of relationship between objects, or all kinds." ItemsSource="{Binding EdgeKinds}" SelectedItem="{Binding EdgeKind}" MinWidth="150" Margin="0,0,8,8"
                                                   AutomationProperties.Name="Relationship kind" AutomationProperties.AutomationId="cboEdgeKind" />
                                         <TextBlock Text="{Binding EdgeCount}" Style="{StaticResource Note}" VerticalAlignment="Center" Margin="0,0,0,8" AutomationProperties.AutomationId="txtEdgeCount" />
                                     </WrapPanel>
@@ -423,7 +423,7 @@
                         <WrapPanel Grid.Row="1" x:Name="pnlLiveFilter" KeyboardNavigation.TabNavigation="Local" KeyboardNavigation.TabIndex="1">
                             <ComboBox ToolTip="Select the live view to show. Each view reads the SMS Provider or the site database and changes nothing." x:Name="cboLiveView" ItemsSource="{Binding LiveViews}" SelectedItem="{Binding SelectedLiveView}" MinWidth="200" Margin="0,0,8,8"
                                       AutomationProperties.Name="Live view" AutomationProperties.AutomationId="cboLiveView" />
-                            <ComboBox ToolTip="Show only the rows with one status, or all rows." ItemsSource="{Binding LiveStatusChoices}" SelectedItem="{Binding LiveStatusFilter}" MinWidth="130" Margin="0,0,8,8"
+                            <ComboBox ToolTip="Shows only the rows with one status, or all rows." ItemsSource="{Binding LiveStatusChoices}" SelectedItem="{Binding LiveStatusFilter}" MinWidth="130" Margin="0,0,8,8"
                                       Visibility="{Binding IsGridPane, Converter={StaticResource BoolToVisibility}}"
                                       AutomationProperties.Name="Status" AutomationProperties.AutomationId="cboLiveStatus" />
                             <ui:TextBox ToolTip="Enter text to show only the rows of the live view that contain it." Text="{Binding LiveFilterText, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Filter the rows by any text" Icon="{ui:SymbolIcon Search24}"
@@ -604,7 +604,7 @@
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate DataType="{x:Type pages:HygieneAreaChoice}">
-                                    <CheckBox ToolTip="Include this area in the scan." IsChecked="{Binding IsChecked}" Width="340" Margin="0,0,8,4" AutomationProperties.Name="{Binding Title}"
+                                    <CheckBox ToolTip="Includes this area in the scan." IsChecked="{Binding IsChecked}" Width="340" Margin="0,0,8,4" AutomationProperties.Name="{Binding Title}"
                                               AutomationProperties.AutomationId="{Binding Id, StringFormat=chkArea{0}}">
                                         <TextBlock Text="{Binding Title}" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
                                     </CheckBox>
@@ -712,7 +712,7 @@
 
         <!-- Collapsed, the card is one line: the result summary, or the audit warning in its place, which the status line also holds with the summary.
              Open, it shows at most ResultLines result rows; more rows scroll. -->
-        <Expander Grid.Row="4" x:Name="pnlHygieneResults" Margin="0,8,0,0" Style="{StaticResource ResultCard}" IsExpanded="{Binding ResultsExpanded}"
+        <Expander Grid.Row="4" x:Name="pnlHygieneResults" ToolTip="Shows or hides the findings of the last check." Margin="0,8,0,0" Style="{StaticResource ResultCard}" IsExpanded="{Binding ResultsExpanded}"
                   Visibility="{Binding ShowsResultPanel, Converter={StaticResource BoolToVisibility}}"
                   AutomationProperties.Name="Results of the last fix" AutomationProperties.AutomationId="pnlHygieneResults">
             <Expander.Header>

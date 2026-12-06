@@ -45,7 +45,7 @@ public partial class PivotsScriptsPage : INavigationAware
         }
     }
 
-    public const string EditorKeyHint = "Ctrl+Space shows the starter list. Tab moves on until you edit, then it types a tab. Leave with Ctrl+Tab, or Esc and then Tab.";
+    public const string EditorKeyHint = "Ctrl+Space shows the starter list. Tab moves to the next control until you change the text, then types a tab. Ctrl+Tab leaves the editor.";
 
     /// <summary>The editor whose text changed while it had the focus: Tab types a tab there.</summary>
     private TextBox? _edited;

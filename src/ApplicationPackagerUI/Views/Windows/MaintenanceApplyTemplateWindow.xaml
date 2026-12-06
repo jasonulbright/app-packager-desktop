@@ -49,11 +49,11 @@
 
         <WrapPanel Grid.Row="2" Margin="16,0,16,8">
             <ui:TextBox Text="{Binding Filter, UpdateSourceTrigger=PropertyChanged, Delay=250}" PlaceholderText="Filter by name, ID or folder" Icon="{ui:SymbolIcon Search24}"
-                        ToolTip="Show only the collections whose name, ID or folder contains this text."
+                        ToolTip="Shows only the collections whose name, ID or folder contains this text."
                         MinWidth="260" Margin="0,0,8,0" AutomationProperties.Name="Collection filter" AutomationProperties.AutomationId="txtApplyFilter" />
             <CheckBox ToolTip="Lists only the Device Collections that have no maintenance window." Content="Only collections without a window" IsChecked="{Binding OnlyWithoutWindow}" Margin="0,0,8,0" VerticalAlignment="Center"
                       AutomationProperties.AutomationId="chkApplyWithoutWindow" />
-            <ui:Button Content="Check shown" Command="{Binding CheckShownCommand}" Margin="0,0,8,0" ToolTip="Check every collection that the filter shows."
+            <ui:Button Content="Check shown" Command="{Binding CheckShownCommand}" Margin="0,0,8,0" ToolTip="Checks every collection that the filter shows."
                        AutomationProperties.AutomationId="btnCheckShown" />
             <ui:Button Content="Clear" Command="{Binding ClearChecksCommand}" Margin="0,0,8,0" ToolTip="Uncheck every collection, including those the filter hides."
                        AutomationProperties.AutomationId="btnClearChecks" />
@@ -77,7 +77,7 @@
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
                             <CheckBox IsChecked="{Binding IsChecked, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Center" MinWidth="0" Padding="0"
-                                      ToolTip="Create a maintenance window on this Device Collection."
+                                      ToolTip="Creates a maintenance window on this Device Collection."
                                       AutomationProperties.Name="{Binding Name}" />
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
@@ -99,7 +99,7 @@
             <DockPanel>
                 <WrapPanel DockPanel.Dock="Right">
                     <ui:Button Content="Show plan" Appearance="Primary" MinWidth="110" Margin="0,0,8,0" Command="{Binding ApplyCommand}"
-                               ToolTip="Show the plan for the checked collections. The app writes nothing until you confirm the plan."
+                               ToolTip="Shows the plan for the checked collections. The app writes nothing until you confirm the plan."
                                AutomationProperties.AutomationId="btnApplyShowPlan" />
                     <ui:Button ToolTip="Closes the window without applying the template to any collection." Content="Cancel" MinWidth="100" IsCancel="True" Command="{Binding CancelCommand}"
                                AutomationProperties.AutomationId="btnApplyCancel" />

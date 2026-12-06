@@ -48,21 +48,21 @@
             </Grid>
             <WrapPanel>
                 <CheckBox Content="Assign by group" Margin="0,0,16,0" IsChecked="{Binding AssignByGroup}" IsEnabled="{Binding Idle}"
-                          ToolTip="Make one app per variant group of deployment types, instead of one per deployment type."
+                          ToolTip="Makes one app per variant group of deployment types, instead of one per deployment type."
                           AutomationProperties.AutomationId="chkAssignByGroup" />
                 <CheckBox Content="Native detection only" Margin="0,0,16,0" IsChecked="{Binding NativeDetectionOnly}" IsEnabled="{Binding Idle}"
                           ToolTip="Refuse a deployment type whose detection needs a script."
                           AutomationProperties.AutomationId="chkNativeOnly" />
                 <CheckBox Content="Allow untranslated requirements" Margin="0,0,16,0" IsChecked="{Binding AllowUntranslated}" IsEnabled="{Binding Idle}"
-                          ToolTip="Convert even when a requirement has no Intune equivalent. The report lists each one."
+                          ToolTip="Converts even when a requirement has no Intune equivalent. The report lists each one."
                           AutomationProperties.AutomationId="chkAllowUntranslated" />
                 <CheckBox Content="Skip content" Margin="0,0,16,0" IsChecked="{Binding SkipContent}" IsEnabled="{Binding Idle}"
-                          ToolTip="Write the plan and the reports without copying the content."
+                          ToolTip="Writes the plan and the reports without copying the content."
                           AutomationProperties.AutomationId="chkSkipContent" />
                 <CheckBox Content="Build the .intunewin files" Margin="0,0,16,0" IsChecked="{Binding BuildIntuneWin}" IsEnabled="{Binding Idle}"
                           AutomationProperties.AutomationId="chkBuildIntuneWin" ToolTip="Build an .intunewin file for each converted app. Selecting Skip content clears this check box." />
                 <CheckBox Content="Publish to Intune" IsChecked="{Binding Publish}" IsEnabled="{Binding Idle}"
-                          ToolTip="Publish each app with the Intune values stored in Settings."
+                          ToolTip="Publishes each app with the Intune values stored in Settings."
                           AutomationProperties.AutomationId="chkPublish" />
             </WrapPanel>
             <TextBlock Text="{Binding StatusText}" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"
@@ -92,7 +92,7 @@
                            AutomationProperties.AutomationId="btnConvertPreview" />
                 <ui:Button Content="_Convert" Appearance="Primary" MinWidth="110" Margin="0,0,8,0"
                            Command="{Binding ConvertCommand}"
-                           ToolTip="Copy the content and write the files. Builds and publishes when you ask for it."
+                           ToolTip="Copies the content and writes the files. Builds and publishes when you ask for it."
                            AutomationProperties.AutomationId="btnConvertRun" />
                 <ui:Button ToolTip="Stops the conversion that is running now. Steps that finished stay as they are." Content="C_ancel" MinWidth="100" Margin="0,0,8,0" Command="{Binding CancelCommand}"
                            AutomationProperties.AutomationId="btnConvertCancel" />

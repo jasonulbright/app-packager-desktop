@@ -65,7 +65,7 @@
                                            ToolTip="Puts the selected query of the library into the editor." AutomationProperties.AutomationId="btnUseQuery" />
                                 <TextBlock DockPanel.Dock="Top" Text="Query library" FontSize="14" Margin="0,0,0,4"
                                            Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                                <ListBox ToolTip="Lists saved CMPivot queries. Double-select one to put it in the query box." ItemsSource="{Binding QueryLibrary}" SelectedItem="{Binding SelectedQueryItem}" ItemTemplate="{StaticResource LibraryItem}" Height="100"
+                                <ListBox ToolTip="Lists saved CMPivot queries. Double-selecting one puts it in the query box." ItemsSource="{Binding QueryLibrary}" SelectedItem="{Binding SelectedQueryItem}" ItemTemplate="{StaticResource LibraryItem}" Height="100"
                                          ItemContainerStyle="{StaticResource LibraryListItem}" MouseDoubleClick="OnQueryLibraryDoubleClick"
                                          AutomationProperties.Name="Query library" AutomationProperties.AutomationId="lstQueryLibrary" />
                             </DockPanel>
@@ -204,7 +204,7 @@
                                                ToolTip="Puts the selected script of the library into the editor." AutomationProperties.AutomationId="btnUseScript" />
                                     <TextBlock DockPanel.Dock="Top" Text="Script library" FontSize="14" Margin="0,0,0,4"
                                                Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                                    <ListBox ToolTip="Lists saved scripts. Double-select one to put it in the script box." ItemsSource="{Binding ScriptLibrary}" SelectedItem="{Binding SelectedScriptItem}" ItemTemplate="{StaticResource LibraryItem}" Height="100"
+                                    <ListBox ToolTip="Lists saved scripts. Double-selecting one puts it in the script box." ItemsSource="{Binding ScriptLibrary}" SelectedItem="{Binding SelectedScriptItem}" ItemTemplate="{StaticResource LibraryItem}" Height="100"
                                              ItemContainerStyle="{StaticResource LibraryListItem}" MouseDoubleClick="OnScriptLibraryDoubleClick"
                                              AutomationProperties.Name="Script library" AutomationProperties.AutomationId="lstScriptLibrary" />
                                 </DockPanel>

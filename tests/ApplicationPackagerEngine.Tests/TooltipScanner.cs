@@ -550,9 +550,9 @@ internal static class TooltipScanner
                 var index = parameters.FindIndex(p => Regex.IsMatch(p, @"\bstring\??\s+(?:tip|toolTip|tooltip|hint)\b"));
                 if (index >= 0) carriers[d.Groups["name"].Value] = index;
             }
-        // The properties that a tip in a XAML file binds to: their literals are tips too.
+        // The properties with wording that a tip in a XAML file binds to (a reason or a hint): their literals are tips too. A bound value that only repeats data, such as a status or a path, is no wording.
         var boundNames = Files(uiRoot, "*.xaml").SelectMany(f => Regex.Matches(File.ReadAllText(f), @"ToolTip(?:Service\.ToolTip)?=""\{Binding\s+(?:Path=)?(?<n>\w+)").Select(m => m.Groups["n"].Value))
-            .Where(n => n != "Tip" && n != "Name" && n != "Text").ToHashSet(StringComparer.OrdinalIgnoreCase);
+            .Where(n => Regex.IsMatch(n, "(?:Reason|Hint)$")).ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (var (rel, text) in files)
         {
             foreach (Match m in creation.Matches(text))

@@ -40,9 +40,9 @@
             <DockPanel>
                 <WrapPanel DockPanel.Dock="Right">
                     <ui:Button Content="Add site" Appearance="Primary" MinWidth="110" Margin="0,0,8,0" Command="{Binding AcceptCommand}" IsDefault="True"
-                               AutomationProperties.AutomationId="btnAddSiteAccept" ToolTip="Add the site and make it the active site. A message appears when the site code is not valid." />
+                               AutomationProperties.AutomationId="btnAddSiteAccept" ToolTip="Adds the site and makes it the active site. A message appears when the site code is not valid." />
                     <ui:Button Content="Cancel" MinWidth="100" IsCancel="True" Command="{Binding CancelCommand}" AutomationProperties.AutomationId="btnAddSiteCancel"
-                               ToolTip="Close the window without adding a site." />
+                               ToolTip="Closes the window without adding a site." />
                 </WrapPanel>
                 <TextBlock Text="{Binding ValidationMessage}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0"
                            Foreground="{DynamicResource SystemFillColorCautionBrush}" AutomationProperties.AutomationId="txtAddSiteMessage" AutomationProperties.LiveSetting="Assertive" />

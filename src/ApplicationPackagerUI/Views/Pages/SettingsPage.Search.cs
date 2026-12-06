@@ -248,7 +248,7 @@ public partial class SettingsPage
         for (var i = 0; i < shown.Count; i++) lstSettingsSearch.Items.Add(ResultItem(shown[i], i));
         if (shown.Count == 0)
         {
-            var none = new ListBoxItem { Content = SettingsSearch.NoResultText, IsEnabled = false };
+            var none = new ListBoxItem { Content = SettingsSearch.NoResultText, IsEnabled = false, ToolTip = "No setting matches the text in the search box." };
             AutomationProperties.SetAutomationId(none, "settingsResultNone");
             lstSettingsSearch.Items.Add(none);
         }
@@ -276,7 +276,11 @@ public partial class SettingsPage
             lines.Children.Add(why);
         }
 
-        var item = new ListBoxItem { Content = lines, Tag = entry };
+        var item = new ListBoxItem
+        {
+            Content = lines, Tag = entry,
+            ToolTip = reason is null ? $"Goes to the setting {entry.ResultText} on its page." : $"Goes to the setting on its page. {reason}"
+        };
         AutomationProperties.SetName(item, reason is null ? entry.ResultText : $"{entry.ResultText}. {reason}");
         AutomationProperties.SetAutomationId(item, $"settingsResult{number}");
         return item;

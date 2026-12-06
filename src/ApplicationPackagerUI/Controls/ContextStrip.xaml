@@ -48,7 +48,7 @@
         <DockPanel LastChildFill="False">
             <Button x:Name="btnConnections" DockPanel.Dock="Right" Style="{StaticResource Mk.Button}" mk:Mk.Icon="settings" mk:Mk.IconDrop="-1" mk:Mk.FaceDrop="-1" Content="Connections" FontSize="13"
                     VerticalAlignment="Center" Margin="0,2,0,0" Click="Connections_Click"
-                    ToolTip="Open Settings to change the site, the SMS Provider host and the systems in use."
+                    ToolTip="Opens Settings to change the site, the SMS Provider host and the systems in use."
                     AutomationProperties.AutomationId="btnContextConnections" />
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                 <mk:Ico Glyph="server" Foreground="{DynamicResource MkTextBrush}" />

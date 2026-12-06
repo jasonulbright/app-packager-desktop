@@ -151,12 +151,12 @@
                 <Grid>
                 <Button Style="{StaticResource Mk.Button}" mk:Mk.Icon="arrow_right" mk:Mk.FaceDrop="-1" Content="Skip for now" Command="{Binding Checklist.CloseCommand}"
                         Visibility="Collapsed" Tag="skip" HorizontalAlignment="Right" Margin="0,1,0,0" AutomationProperties.AutomationId="btnSetupClose"
-                        ToolTip="Close the checklist. Nothing is stored. An unfinished checklist opens again at the next start." />
+                        ToolTip="Closes the checklist. Nothing is stored. An unfinished checklist opens again at the next start." />
                 <StackPanel Orientation="Horizontal" Margin="0,2,0,0" Tag="actions">
                     <Button Style="{StaticResource Mk.Button}" mk:Mk.Icon="list" mk:Mk.FaceDrop="-1" Content="Catalog" Click="Catalog_Click"
-                            ToolTip="Show or hide applications in this grid." AutomationProperties.AutomationId="btnCatalog" />
+                            ToolTip="Shows or hides applications in this grid." AutomationProperties.AutomationId="btnCatalog" />
                     <Button Style="{StaticResource Mk.Button}" mk:Mk.TrailingIcon="chevron_down" mk:Mk.FaceDrop="-1" Content="Add or import" Margin="8,0,0,0" Click="AddOrImport_Click"
-                            ToolTip="Add an application from the web or from a file, convert a ConfigMgr application, or import vendor definitions."
+                            ToolTip="Adds an application from the web or from a file, converts a ConfigMgr application, or imports vendor definitions."
                             AutomationProperties.AutomationId="btnAddOrImport" />
                 </StackPanel>
                 </Grid>
@@ -180,7 +180,7 @@
                         ToolTip="Look up the CVEs fixed by updating each checked application from its ConfigMgr version to the latest version. Needs both versions and a CPE." />
                 <Rectangle Style="{StaticResource Mk.Divider}" Margin="12,0,12,8" />
                 <Button x:Name="btnStage" Style="{StaticResource Mk.Button}" mk:Mk.Icon="box" Content="Stage" Command="{Binding StageCommand}" Margin="0,0,8,8"
-                        AutomationProperties.AutomationId="btnStage" ToolTip="Stage the installer content of each checked application." />
+                        AutomationProperties.AutomationId="btnStage" ToolTip="Stages the installer content of each checked application." />
                 <Button x:Name="btnPublishAll" Style="{StaticResource Mk.Button.Primary}" mk:Mk.Icon="arrow_right" Content="Review publish" Command="{Binding PublishAllCommand}" Margin="0,0,8,8"
                         ToolTip="{Binding PublishAllToolTip, Converter={StaticResource TipText}, ConverterParameter='Shows the plan to publish the checked applications to the systems in use.'}" ToolTipService.ShowOnDisabled="True" AutomationProperties.AutomationId="btnPublishAll" />
                 <Button x:Name="btnOneClick" Style="{StaticResource Mk.Button}" mk:Mk.Icon="play" Content="One Click" Command="{Binding OneClickCommand}" Margin="0,0,0,8"
@@ -214,7 +214,7 @@
                 </StackPanel>
                 <Button x:Name="SelectUpdatesButton" Style="{StaticResource Mk.Button}" mk:Mk.Icon="checkmark" mk:Mk.IconDrop="1" Content="Select updates" Command="{Binding SelectUpdateAvailableCommand}"
                         Margin="8,0,0,8"
-                        AutomationProperties.AutomationId="btnSelectUpdates" ToolTip="Check every application whose status shows that an update is available." />
+                        AutomationProperties.AutomationId="btnSelectUpdates" ToolTip="Checks every application whose status shows that an update is available." />
             </WrapPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" Height="35" VerticalAlignment="Top">
                 <Button x:Name="btnColumns" Style="{StaticResource Mk.Button}" mk:Mk.TrailingIcon="chevron_down" mk:Mk.IconDrop="1" Content="Columns" Click="Columns_Click" Margin="8,0,0,0"
@@ -247,13 +247,13 @@
                             BorderBrush="{DynamicResource MkLineBrush}" AutomationProperties.AutomationId="pnlLogBar">
                         <DockPanel>
                             <Button x:Name="btnLogs" DockPanel.Dock="Right" Style="{StaticResource Mk.Button.Line}" mk:Mk.Icon="document" Content="Logs" Margin="10,0,0,0" Click="Logs_Click"
-                                    AutomationProperties.AutomationId="btnLogs" ToolTip="Open the log of this session." />
+                                    AutomationProperties.AutomationId="btnLogs" ToolTip="Opens the log of this session." />
                             <Button x:Name="btnOperationHistory" DockPanel.Dock="Right" Style="{StaticResource Mk.Button.Line}" mk:Mk.Icon="history" Content="Operation history"
                                     Click="ViewHistory_Click" AutomationProperties.AutomationId="btnOperationHistory"
-                                    ToolTip="View the recorded operations of the selected application, or of the first checked one." />
+                                    ToolTip="Views the recorded operations of the selected application, or of the first checked one." />
                             <!-- Cancel and the progress show while a run is active. -->
                             <Button x:Name="btnCancelOperation" DockPanel.Dock="Right" Style="{StaticResource Mk.Button.Line}" mk:Mk.Icon="dismiss" Content="Cancel" Margin="10,0,10,0"
-                                    Command="{Binding CancelOperationCommand}" AutomationProperties.AutomationId="btnCancelOperation" ToolTip="Stop the run that is active."
+                                    Command="{Binding CancelOperationCommand}" AutomationProperties.AutomationId="btnCancelOperation" ToolTip="Stops the run that is active."
                                     Visibility="{Binding IsOperationRunning, Converter={StaticResource BooleanToVisibilityConverter}}" />
                             <ProgressBar DockPanel.Dock="Right" Width="200" Height="8" Minimum="0" Maximum="{Binding ProgressTotal}" Value="{Binding ProgressCurrent}"
                                          Visibility="{Binding ShowProgress, Converter={StaticResource BooleanToVisibilityConverter}}" VerticalAlignment="Center" />
@@ -306,14 +306,14 @@
                                   IsThreeState="True"
                                   AutomationProperties.AutomationId="chkSelectAllPackages"
                                   AutomationProperties.Name="Select applications"
-                                  Click="SelectAllCheckBox_Click" ToolTip="Select to cycle: every visible application, only those with an update available, then none." />
+                                  Click="SelectAllCheckBox_Click" ToolTip="Cycles the check marks: every visible application, only those with an update available, then none." />
                     </DataGridTemplateColumn.Header>
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
                             <CheckBox Style="{StaticResource Mk.CheckBox}" HorizontalAlignment="Left" VerticalAlignment="Center"
                                       IsChecked="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}"
                                       AutomationProperties.Name="{Binding Application, StringFormat=Include {0}}"
-                                      IsEnabled="{Binding IsRunnable}" ToolTip="Include this application in the run." />
+                                      IsEnabled="{Binding IsRunnable}" ToolTip="Includes this application in the run." />
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
@@ -387,7 +387,7 @@
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
                             <Button Style="{StaticResource CveCellButton}" Click="CveCell_Click"
-                                    ToolTip="Open the CVE list with links for this application"
+                                    ToolTip="Opens the CVE list with links for this application"
                                     AutomationProperties.AutomationId="btnCveCell"
                                     AutomationProperties.Name="{Binding CveCellName}" />
                         </DataTemplate>
@@ -484,7 +484,7 @@
                     </DockPanel>
                     <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
                         <ui:Button Content="Open in Workbench" Icon="{ui:SymbolIcon Wrench24}" Click="DetailOpenWorkbench_Click" HorizontalAlignment="Stretch"
-                                   AutomationProperties.AutomationId="btnDetailWorkbench" ToolTip="Open the Application Workbench on the selected application." />
+                                   AutomationProperties.AutomationId="btnDetailWorkbench" ToolTip="Opens the Application Workbench on the selected application." />
                         <ui:Button x:Name="btnDetailMoreActions" Content="More actions" Icon="{ui:SymbolIcon MoreHorizontal24}" Click="DetailMoreActions_Click"
                                    HorizontalAlignment="Stretch" Margin="0,8,0,0" AutomationProperties.AutomationId="btnDetailMoreActions"
                                    ToolTip="The same actions as the menu of the grid row: history, folders, version, vendor page and CVEs.">
@@ -548,7 +548,7 @@
                     <TextBlock Text="{Binding DetailPublishingText}" FontSize="14" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                                AutomationProperties.AutomationId="txtDetailPublishing" />
                     <ui:Button Content="Change Systems in Use" Appearance="Transparent" Padding="8,4" HorizontalAlignment="Left" Click="DetailSystems_Click"
-                               AutomationProperties.AutomationId="btnDetailSystems" ToolTip="Open Settings, Systems in Use, to change the systems that Review publish reaches." />
+                               AutomationProperties.AutomationId="btnDetailSystems" ToolTip="Opens Settings, Systems in Use, to change the systems that Review publish reaches." />
                     </StackPanel>
                     </ScrollViewer>
                 </DockPanel>

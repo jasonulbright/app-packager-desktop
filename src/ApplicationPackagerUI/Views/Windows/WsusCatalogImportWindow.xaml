@@ -35,7 +35,7 @@
             <TextBox Grid.Row="1" x:Name="txtInput" Text="{Binding InputText, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True"
                      TextWrapping="NoWrap" FontFamily="Consolas" FontSize="12" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
                      VerticalContentAlignment="Top" AutomationProperties.Name="Update IDs" AutomationProperties.AutomationId="txtInput"
-                     ToolTip="Paste the update IDs or catalog links to import, one or more per line." />
+                     ToolTip="Pastes the update IDs or catalog links to import, one or more per line." />
             <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,8,0,8">
                 <ui:Button x:Name="btnImport" Content="Import" Appearance="Primary" MinWidth="110" Margin="0,0,8,0"
                            Command="{Binding ImportCommand}" ToolTip="Imports each update ID in the box into the WSUS server. Each ID gets its own result line."

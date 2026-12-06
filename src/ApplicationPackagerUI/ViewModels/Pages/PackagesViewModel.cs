@@ -425,7 +425,7 @@ public partial class PackagesViewModel : ObservableObject
     ];
 
     /// <summary>The tooltip of the status list: what it does and the count of each status over every application.</summary>
-    public string StatusFilterToolTip => $"Show every application, or one status. {TabAllText}, {TabUpdateText}, {TabNotFoundText}, {TabNotCheckedText}.";
+    public string StatusFilterToolTip => $"Shows every application, or one status. {TabAllText}, {TabUpdateText}, {TabNotFoundText}, {TabNotCheckedText}.";
 
     /// <summary>The tab of the grid. A change filters the grid in place: the sort and the scroll position stay.</summary>
     [ObservableProperty] private PackagesTabChoice _statusTab = PackagesTabChoice.All;

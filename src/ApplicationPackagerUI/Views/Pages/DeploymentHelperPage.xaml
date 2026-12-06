@@ -91,7 +91,7 @@
         </Border>
 
         <TabControl Grid.Row="2" Style="{StaticResource WD.TabControl}" SelectedIndex="{Binding SelectedTabIndex}" AutomationProperties.AutomationId="tabDeploymentHelper">
-            <TabItem ToolTip="Creates a deployment of the selected object to a device collection, with a purpose, a schedule and options." Header="Deploy" AutomationProperties.AutomationId="tabDeploy" DataContext="{Binding Deploy}">
+            <TabItem ToolTip="Creates a deployment of the selected object to a Device Collection, with a purpose, a schedule and options." Header="Deploy" AutomationProperties.AutomationId="tabDeploy" DataContext="{Binding Deploy}">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="*" />
@@ -113,7 +113,7 @@
                                 <RowDefinition Height="Auto" MinHeight="36" />
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
-                            <ListBox ToolTip="Select the object type to deploy, such as an application, a package or a task sequence." Style="{StaticResource WD.ObjectTabs}" ItemsSource="{Binding TypeNames}" SelectedIndex="{Binding TypeIndex}" VerticalAlignment="Top"
+                            <ListBox ToolTip="Select the object type to deploy, such as an Application, a Package or a Task Sequence." Style="{StaticResource WD.ObjectTabs}" ItemsSource="{Binding TypeNames}" SelectedIndex="{Binding TypeIndex}" VerticalAlignment="Top"
                                      AutomationProperties.Name="Object type" AutomationProperties.AutomationId="lstObjectType" />
                             <TextBlock Grid.Column="1" Text="{Binding TemplateMessage}" Style="{StaticResource QuietNote}" VerticalAlignment="Center" Margin="12,0,12,0"
                                        HorizontalAlignment="Right" TextTrimming="CharacterEllipsis" ToolTip="{Binding TemplateMessage}"
@@ -306,7 +306,7 @@
                                         <StackPanel Margin="0,14,14,0" Visibility="{Binding IsPackage, Converter={StaticResource BoolToVisibility}}">
                                             <TextBlock Text="Fast network" Style="{StaticResource FieldLabel}" />
                                             <ComboBox ItemsSource="{Binding NetworkBehaviors}" SelectedItem="{Binding NetworkBehavior}" DisplayMemberPath="Text" Width="350"
-                                                      AutomationProperties.Name="Fast network" ToolTip="Select how devices on a fast network get the content: download it and run locally, or run from the distribution point." AutomationProperties.AutomationId="cboNetwork" />
+                                                      AutomationProperties.Name="Fast network" ToolTip="For a Package: select whether devices on a fast network download the content and run it locally, or run the program from the distribution point." AutomationProperties.AutomationId="cboNetwork" />
                                         </StackPanel>
                                         <StackPanel Margin="0,14,0,0" Visibility="{Binding IsPackage, Converter={StaticResource BoolToVisibility}}">
                                             <TextBlock Text="Slow network" Style="{StaticResource FieldLabel}" />
@@ -415,7 +415,7 @@
                                                 <DataGridTemplateColumn.CellTemplate>
                                                     <DataTemplate>
                                                         <CheckBox IsChecked="{Binding IsChecked, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,6.5,0,2"
-                                                                  ToolTip="Include this distribution point group when you distribute the content."
+                                                                  ToolTip="Includes this distribution point group when you distribute the content."
                                                                   AutomationProperties.Name="{Binding Name}" />
                                                     </DataTemplate>
                                                 </DataGridTemplateColumn.CellTemplate>
@@ -735,7 +735,7 @@
                                AutomationProperties.AutomationId="btnDeploymentUndo" ToolTip="Shows a plan that removes the deployments of the last change."
                                Visibility="{Binding Shared.HasUndo, Converter={StaticResource BoolToVisibility}}" />
                     <CheckBox DockPanel.Dock="Right" Content="Rows" IsChecked="{Binding Shared.ShowResultRows}" Margin="12,0,12,0" VerticalAlignment="Center"
-                              ToolTip="Show or hide the result of each change under the summary." AutomationProperties.AutomationId="chkDeploymentResultRows" />
+                              ToolTip="Shows or hides the result of each change under the summary." AutomationProperties.AutomationId="chkDeploymentResultRows" />
                     <TextBlock Text="{Binding Shared.ResultSummary}" TextWrapping="Wrap" VerticalAlignment="Center"
                                Foreground="{DynamicResource TextFillColorPrimaryBrush}" AutomationProperties.AutomationId="txtDeploymentResultSummary" />
                 </DockPanel>

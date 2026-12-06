@@ -41,7 +41,7 @@
                                 <DockPanel Margin="16,0">
                                     <Button x:Name="PART_Close" DockPanel.Dock="Right" Style="{DynamicResource Close}" mk:Mk.Icon="dismiss" Width="42"
                                             WindowChrome.IsHitTestVisibleInChrome="True" AutomationProperties.Name="Close window" AutomationProperties.AutomationId="btnWindowClose"
-                                            ToolTip="Close the window." />
+                                            ToolTip="Closes this window and returns to the app." />
                                     <TextBlock Text="{TemplateBinding Title}" FontWeight="Bold" VerticalAlignment="Center" Foreground="{DynamicResource MkTextBrush}" />
                                 </DockPanel>
                             </Border>

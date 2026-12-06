@@ -158,15 +158,16 @@ public partial class PackagesPage
         var shown = viewModel.ShownColumns;
         foreach (var header in Helpers.PackagesColumns.Toggleable)
         {
-            var item = new System.Windows.Controls.MenuItem { Header = header, IsCheckable = true, IsChecked = shown.Contains(header), StaysOpenOnClick = true };
-            if (header is "Source" or "Intune")
-                item.ToolTip = header == "Source" ? "Shows while an application has an imported source." : "Shows while Intune is in Settings, Systems in Use.";
+            var item = new System.Windows.Controls.MenuItem { Header = header, IsCheckable = true, IsChecked = shown.Contains(header), StaysOpenOnClick = true,
+                ToolTip = header == "Source" ? "Shows while an application has an imported source."
+                    : header == "Intune" ? "Shows while Intune is in Settings, Systems in Use."
+                    : $"Shows or hides the {header} column of the grid." };
             System.Windows.Automation.AutomationProperties.SetAutomationId(item, "miColumn" + new string(header.Where(char.IsLetterOrDigit).ToArray()));
             item.Click += (_, _) => { viewModel.SetColumnVisible(header, item.IsChecked); ApplySavedColumns(); };
             menu.Items.Add(item);
         }
         menu.Items.Add(new System.Windows.Controls.Separator());
-        var compact = new System.Windows.Controls.MenuItem { Header = "Compact view", ToolTip = "Show Vendor, ConfigMgr version, Latest version, Status and CVE check only." };
+        var compact = new System.Windows.Controls.MenuItem { Header = "Compact view", ToolTip = "Shows Vendor, ConfigMgr version, Latest version, Status and CVE check only." };
         System.Windows.Automation.AutomationProperties.SetAutomationId(compact, "miColumnsCompact");
         compact.Click += (_, _) => { viewModel.ShowCompactColumns(); ApplySavedColumns(); };
         menu.Items.Add(compact);

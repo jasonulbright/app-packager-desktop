@@ -87,16 +87,16 @@
                     <WrapPanel Grid.Row="0" Margin="0,0,0,8">
                         <ui:TextBox Text="{Binding TextFilter, UpdateSourceTrigger=PropertyChanged, Delay=250}" PlaceholderText="Filter by collection, window or schedule"
                                     Icon="{ui:SymbolIcon Search24}" MinWidth="280" Margin="0,0,8,8"
-                                    ToolTip="Show only the rows whose collection, window or schedule contains this text."
+                                    ToolTip="Shows only the rows whose collection, window or schedule contains this text."
                                     AutomationProperties.Name="Filter" AutomationProperties.AutomationId="txtWindowFilter" />
                         <ComboBox ItemsSource="{Binding TypeFilters}" SelectedValue="{Binding TypeFilter}" SelectedValuePath="Value" DisplayMemberPath="Text"
-                                  MinWidth="160" Margin="0,0,8,8" ToolTip="Show only the maintenance windows of this type."
+                                  MinWidth="160" Margin="0,0,8,8" ToolTip="Shows only the maintenance windows of this type."
                                   AutomationProperties.Name="Type" AutomationProperties.AutomationId="cboTypeFilter" />
                         <ComboBox ItemsSource="{Binding EnabledFilters}" SelectedItem="{Binding EnabledFilter}"
-                                  MinWidth="120" Margin="0,0,8,8" ToolTip="Show all maintenance windows, only the enabled ones or only the disabled ones."
+                                  MinWidth="120" Margin="0,0,8,8" ToolTip="Shows all maintenance windows, only the enabled ones or only the disabled ones."
                                   AutomationProperties.Name="Status" AutomationProperties.AutomationId="cboEnabledFilter" />
                         <ComboBox ItemsSource="{Binding Folders}" SelectedValue="{Binding FolderFilter}" SelectedValuePath="Value" DisplayMemberPath="Text"
-                                  MinWidth="180" Margin="0,0,8,8" ToolTip="Show only the collections in this folder of the Configuration Manager console."
+                                  MinWidth="180" Margin="0,0,8,8" ToolTip="Shows only the collections in this folder of the Configuration Manager console."
                                   AutomationProperties.Name="Folder" AutomationProperties.AutomationId="cboFolderFilter" />
                         <CheckBox Content="Only collections with windows" IsChecked="{Binding OnlyCollectionsWithWindows}" Margin="0,0,12,8"
                                   VerticalAlignment="Center" ToolTip="Hide the collections that have no maintenance window."
@@ -107,7 +107,7 @@
 
                     <WrapPanel Grid.Row="1" Margin="0,0,0,4">
                         <ui:Button Content="New Window" Appearance="Primary" Icon="{ui:SymbolIcon Add24}" Command="{Binding NewWindowCommand}"
-                                   ToolTip="Create a maintenance window on a collection. The app shows a plan first."
+                                   ToolTip="Creates a maintenance window on a collection. The app shows a plan first."
                                    Style="{StaticResource ToolButton}" AutomationProperties.AutomationId="btnNewWindow" />
                         <ui:Button Content="Edit" Icon="{ui:SymbolIcon Edit24}" Command="{Binding EditWindowCommand}"
                                    ToolTip="{Binding EditTooltip, Converter={StaticResource TipText}, ConverterParameter='Opens the editor for the selected maintenance window. The app shows a plan first.'}" ToolTipService.ShowOnDisabled="True"
@@ -119,16 +119,16 @@
                                    ToolTip="{Binding RemoveTooltip, Converter={StaticResource TipText}, ConverterParameter='Removes the selected maintenance windows from their collections. The app shows a plan first.'}" ToolTipService.ShowOnDisabled="True"
                                    Style="{StaticResource ToolButton}" AutomationProperties.AutomationId="btnRemoveWindow" />
                         <ui:Button Content="Refresh" Icon="{ui:SymbolIcon ArrowSync24}" Command="{Binding RefreshCommand}"
-                                   ToolTip="Query the site again for the maintenance windows and collections."
+                                   ToolTip="Queries the site again for the maintenance windows and collections."
                                    Style="{StaticResource ToolButton}" AutomationProperties.AutomationId="btnRefresh" />
                         <ui:Button ToolTip="Stops the loading of the maintenance windows that is running now." Content="Cancel" Icon="{ui:SymbolIcon Dismiss24}" Command="{Binding CancelLoadCommand}"
                                    Style="{StaticResource ToolButton}" AutomationProperties.AutomationId="btnCancelLoad"
                                    Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisibility}}" />
                         <ui:Button Content="Export CSV" Icon="{ui:SymbolIcon DocumentTable24}" Command="{Binding ExportCsvCommand}"
-                                   ToolTip="Save the maintenance windows in the list to a CSV report."
+                                   ToolTip="Saves the maintenance windows in the list to a CSV report."
                                    Style="{StaticResource ToolButton}" AutomationProperties.AutomationId="btnExportCsv" />
                         <ui:Button Content="Export HTML" Icon="{ui:SymbolIcon Globe24}" Command="{Binding ExportHtmlCommand}"
-                                   ToolTip="Save the maintenance windows in the list to an HTML report."
+                                   ToolTip="Saves the maintenance windows in the list to an HTML report."
                                    Style="{StaticResource ToolButton}" AutomationProperties.AutomationId="btnExportHtml" />
                     </WrapPanel>
 
@@ -214,14 +214,14 @@
                     <WrapPanel Grid.Row="0" Margin="0,0,0,4">
                         <ui:Button Content="Apply template" Appearance="Primary" Icon="{ui:SymbolIcon CalendarAdd24}" Command="{Binding ApplyTemplateToSelectedCommand}"
                                    Style="{StaticResource ToolButton}" AutomationProperties.AutomationId="btnApplyTemplateCoverage"
-                                   ToolTip="Create a window from a template on the selected collections. A plan lists every change first." />
+                                   ToolTip="Creates a window from a template on the selected collections. A plan lists every change first." />
                         <ui:Button Content="Refresh" Icon="{ui:SymbolIcon ArrowSync24}" Command="{Binding RefreshCommand}"
-                                   ToolTip="Query the site again for the maintenance windows and collections."
+                                   ToolTip="Queries the site again for the maintenance windows and collections."
                                    Style="{StaticResource ToolButton}" AutomationProperties.AutomationId="btnRefreshCoverage" />
                         <ComboBox ItemsSource="{Binding Folders}" SelectedValue="{Binding FolderFilter}" SelectedValuePath="Value" DisplayMemberPath="Text"
-                                  MinWidth="180" Margin="0,0,8,8" ToolTip="Show only the collections in this folder of the Configuration Manager console."
+                                  MinWidth="180" Margin="0,0,8,8" ToolTip="Shows only the collections in this folder of the Configuration Manager console."
                                   AutomationProperties.Name="Folder" AutomationProperties.AutomationId="cboCoverageFolder" />
-                        <CheckBox ToolTip="Select to list only the collections that have no maintenance window." Content="Only collections without a window" IsChecked="{Binding CoverageWithoutWindowOnly}" Margin="0,0,12,8"
+                        <CheckBox ToolTip="Lists only the collections that have no maintenance window." Content="Only collections without a window" IsChecked="{Binding CoverageWithoutWindowOnly}" Margin="0,0,12,8"
                                   VerticalAlignment="Center" AutomationProperties.AutomationId="chkWithoutWindow" />
                         <TextBlock Text="{Binding CoverageCount}" Style="{StaticResource Note}" VerticalAlignment="Center" Margin="0,0,0,8"
                                    AutomationProperties.AutomationId="txtCoverageCount" />
@@ -281,7 +281,7 @@
                     </Grid.ColumnDefinitions>
                     <WrapPanel Grid.Row="0" Grid.ColumnSpan="3" Margin="0,0,0,4">
                         <ui:Button Content="New Template" Icon="{ui:SymbolIcon Add24}" Command="{Binding NewTemplateCommand}"
-                                   ToolTip="Create a template for maintenance windows. The app saves it on this computer."
+                                   ToolTip="Creates a template for maintenance windows. The app saves it on this computer."
                                    Style="{StaticResource ToolButton}" AutomationProperties.AutomationId="btnNewTemplate" />
                         <ui:Button Content="Edit" Icon="{ui:SymbolIcon Edit24}" Command="{Binding EditTemplateCommand}"
                                    Style="{StaticResource ToolButton}" AutomationProperties.AutomationId="btnEditTemplate"
@@ -290,7 +290,7 @@
                                    Style="{StaticResource ToolButton}" AutomationProperties.AutomationId="btnDeleteTemplate"
                                    ToolTip="Shipped templates cannot be deleted." />
                         <ui:Button Content="Apply" Appearance="Primary" Icon="{ui:SymbolIcon CalendarAdd24}" Command="{Binding ApplySelectedTemplateCommand}"
-                                   ToolTip="Create a window from the selected template on the collections you choose. A plan lists every change first."
+                                   ToolTip="Creates a window from the selected template on the collections you choose. A plan lists every change first."
                                    Style="{StaticResource ToolButton}" AutomationProperties.AutomationId="btnApplyTemplate" />
                     </WrapPanel>
                     <DataGrid Grid.Row="1" Grid.Column="0" ItemsSource="{Binding Templates}" SelectedItem="{Binding SelectedTemplate}"

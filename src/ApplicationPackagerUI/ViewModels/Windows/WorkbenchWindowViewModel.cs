@@ -1137,7 +1137,7 @@ public partial class WorkbenchWindowViewModel : ObservableObject
 
     // The one publish button of the footer (D-47): the same enabled state and systems as Review publish of the App Packager page.
     [ObservableProperty] [NotifyCanExecuteChangedFor(nameof(PublishAllCommand))] private bool _canPublishAll = true;
-    [ObservableProperty] private string _publishAllToolTip = "Publish the selected build to the systems in Settings, Systems in Use.";
+    [ObservableProperty] private string _publishAllToolTip = "Publishes the selected build to the systems in Settings, Systems in Use.";
 
     /// <summary>Applies the publish readiness of the stored settings to the footer button.</summary>
     public void ApplyPublishState(PublishReadiness readiness)

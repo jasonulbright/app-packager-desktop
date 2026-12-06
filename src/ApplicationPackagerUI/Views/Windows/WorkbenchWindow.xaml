@@ -166,9 +166,9 @@
                                       ItemsSource="{Binding Profiles}" SelectedItem="{Binding SelectedProfile}" DisplayMemberPath="Name" ToolTip="{Binding SelectedProfile.Name, Converter={StaticResource TipText}, ConverterParameter='Profile that the Workbench edits: {0}|Chooses the profile of the application that the Workbench edits.'}" />
                             <Button x:Name="btnOpenDefinition" mk:Mk.Icon="folder_open" mk:Mk.IconDrop="1" Content="Open definition" Margin="8,0,0,0" Click="OpenDefinition_Click" AutomationProperties.AutomationId="btnOpenDefinition"
                                     ToolTip="Lists the definitions made by Add from file, the shipped definitions and the definitions made by Add from web." />
-                            <Button x:Name="btnProfileRename" Content="Rename" Margin="8,0,0,0" Command="{Binding RenameProfileCommand}" ToolTip="Rename the selected custom profile." />
+                            <Button x:Name="btnProfileRename" Content="Rename" Margin="8,0,0,0" Command="{Binding RenameProfileCommand}" ToolTip="Renames the selected custom profile." />
                             <Button x:Name="btnBundle" mk:Mk.TrailingIcon="chevron_down" mk:Mk.IconDrop="1" Content="Bundle" Margin="8,0,0,0" Click="Bundle_Click"
-                                    ToolTip="Export this application with its profiles and assets as a portable bundle, or import a bundle.">
+                                    ToolTip="Exports this application with its profiles and assets as a portable bundle, or imports a bundle.">
                                 <Button.ContextMenu>
                                     <ContextMenu>
                                         <MenuItem ToolTip="Saves the stored profiles of the selected application as one bundle file that you can move to another computer." Header="Export bundle..." Click="ExportBundle_Click" />
@@ -300,7 +300,7 @@
                         <mk:TrackedText Style="{StaticResource Mk.H2}" Text="Application" />
                         <DockPanel Margin="0,14,0,0">
                             <Button DockPanel.Dock="Right" x:Name="btnDisplayNameReset" mk:Mk.TextDrop="1" Content="Reset" Margin="8,0,0,0" VerticalAlignment="Bottom" Command="{Binding ResetFieldCommand}"
-                                    CommandParameter="Application.DisplayName" ToolTip="Remove your override and use the display name from the packager definition." />
+                                    CommandParameter="Application.DisplayName" ToolTip="Removes your override and uses the display name from the packager definition." />
                             <StackPanel>
                                 <TextBlock Text="Display name" Style="{StaticResource Mk.FieldName}" />
                                 <TextBox x:Name="txtDisplayName" Margin="0,5,0,0" Height="34" mk:Mk.Placeholder="{Binding DisplayNameHint}" AutomationProperties.Name="Display name"
@@ -316,7 +316,7 @@
                         </DockPanel>
                         <DockPanel Margin="0,14,0,0">
                             <Button DockPanel.Dock="Right" x:Name="btnPublisherReset" mk:Mk.TextDrop="1" Content="Reset" Margin="8,0,0,0" VerticalAlignment="Bottom" Command="{Binding ResetFieldCommand}"
-                                    CommandParameter="Application.Publisher" ToolTip="Remove your override and use the publisher from the packager definition." />
+                                    CommandParameter="Application.Publisher" ToolTip="Removes your override and uses the publisher from the packager definition." />
                             <StackPanel>
                                 <TextBlock Text="Publisher" Style="{StaticResource Mk.FieldName}" />
                                 <TextBox x:Name="txtPublisher" Margin="0,5,0,0" Height="34" mk:Mk.Placeholder="{Binding PublisherHint}" AutomationProperties.Name="Publisher"
@@ -332,7 +332,7 @@
                         </DockPanel>
                         <DockPanel Margin="0,14,0,0">
                             <Button DockPanel.Dock="Right" x:Name="btnDescriptionReset" mk:Mk.TextDrop="1" Content="Reset" Margin="8,0,0,0" VerticalAlignment="Bottom" Command="{Binding ResetFieldCommand}"
-                                    CommandParameter="Application.Description" ToolTip="Remove your override and use the description from the packager definition." />
+                                    CommandParameter="Application.Description" ToolTip="Removes your override and uses the description from the packager definition." />
                             <StackPanel>
                                 <TextBlock Text="Description" Style="{StaticResource Mk.FieldName}" />
                                 <Grid>
@@ -366,7 +366,7 @@
                         </DockPanel>
                         <DockPanel Margin="0,14,0,0">
                             <Button DockPanel.Dock="Right" x:Name="btnTitleModeReset" mk:Mk.TextDrop="1" Content="Reset" Margin="8,0,0,0" VerticalAlignment="Bottom" Command="{Binding ResetFieldCommand}"
-                                    CommandParameter="Application.TitleMode" ToolTip="Remove your override and use the application title mode from the packager definition." />
+                                    CommandParameter="Application.TitleMode" ToolTip="Removes your override and uses the application title mode from the packager definition." />
                             <StackPanel>
                                 <TextBlock Text="Application title" Style="{StaticResource Mk.FieldName}" ToolTip="{Binding TitleModeSource}" />
                                 <ComboBox x:Name="cboTitleMode" mk:Mk.IconDrop="-1" Margin="0,5,0,0" Height="35" AutomationProperties.Name="Application title" ItemsSource="{Binding TitleModeOptions}" SelectedItem="{Binding TitleMode}"
@@ -397,7 +397,7 @@
                             </TextBlock>
                             <Button x:Name="btnIconChoose" mk:Mk.Icon="folder_open" mk:Mk.IconDrop="1" mk:Mk.TextDrop="1" Content="Choose file" Margin="8,0,0,0" Padding="11,0,12,0" Command="{Binding ChooseIconCommand}"
                                     ToolTip="Select an image file (PNG, ICO, JPG or BMP) to use as the application icon." />
-                            <Button x:Name="btnIconReset" mk:Mk.TextDrop="1" Content="Reset" Margin="8,0,0,0" Command="{Binding ResetIconCommand}" ToolTip="Remove your icon override and use the icon from the packager definition." />
+                            <Button x:Name="btnIconReset" mk:Mk.TextDrop="1" Content="Reset" Margin="8,0,0,0" Command="{Binding ResetIconCommand}" ToolTip="Removes your icon override and uses the icon from the packager definition." />
                             <Button x:Name="btnIconRemove" mk:Mk.TextDrop="1" Content="Remove" Margin="8,0,0,0" Command="{Binding RemoveIconCommand}" ToolTip="Explicitly publish no icon, rather than inheriting the packager's icon." />
                             <TextBlock x:Name="txtIconState" Text="{Binding IconStateText}" ToolTip="{Binding IconPreviewPath}" Style="{StaticResource Mk.Help}" Margin="8,0,0,0" VerticalAlignment="Center" TextWrapping="NoWrap">
                                 <TextBlock.RenderTransform>
@@ -469,7 +469,7 @@
                         <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="4" x:Name="lblInstallModeSrc" Text="{Binding InstallModeSource}" Style="{StaticResource WbSource}"
                                    Margin="0,0,0,8" HorizontalAlignment="Left" />
                         <ui:Button Grid.Column="4" x:Name="btnInstallReset" Content="Reset section" Style="{StaticResource WbInlineButton}"
-                                   HorizontalAlignment="Left" Margin="12,0,8,8" Command="{Binding ResetInstallSectionCommand}" ToolTip="Remove your overrides on this page for the target you are editing (Install or Uninstall) and use the packager values." />
+                                   HorizontalAlignment="Left" Margin="12,0,8,8" Command="{Binding ResetInstallSectionCommand}" ToolTip="Removes your overrides on this page for the target you are editing (Install or Uninstall) and uses the packager values." />
                     </Grid>
 
                     <!-- Return codes has its own row: beside Reboot and Working dir it gets too little width to show its text. -->
@@ -532,7 +532,7 @@
                                 <TextBox x:Name="txtScript" AutomationProperties.Name="Script" Style="{StaticResource WbCode}" BorderThickness="0"
                                          IsReadOnly="{Binding IsScriptReadOnly}"
                                          Text="{Binding ScriptText, UpdateSourceTrigger=PropertyChanged}"
-                                         ScrollViewer.ScrollChanged="Script_ScrollChanged" ToolTip="Edit the PowerShell script for the target you are editing. Parse results appear under Parse diagnostics." />
+                                         ScrollViewer.ScrollChanged="Script_ScrollChanged" ToolTip="Edits the PowerShell script for the target you are editing. Parse results appear under Parse diagnostics." />
                             </DockPanel>
                         </Border>
 
@@ -552,7 +552,7 @@
                             <TextBox Grid.Row="3" x:Name="txtHookAfter" AutomationProperties.Name="After hook" Style="{StaticResource WbCode}" Margin="0,0,0,4"
                                      IsEnabled="{Binding HooksEnabled}" Text="{Binding HookAfter, UpdateSourceTrigger=PropertyChanged}" ToolTip="Enter the PowerShell that runs after the generated step. Available when the mode is Extend generated." />
                             <CheckBox Grid.Row="4" x:Name="chkAfterOnFailure" IsEnabled="{Binding HooksEnabled}"
-                                      IsChecked="{Binding AfterRunsOnFailure}" ToolTip="Run the After hook even when the generated step fails.">
+                                      IsChecked="{Binding AfterRunsOnFailure}" ToolTip="Runs the After hook even when the generated step fails.">
                                 <TextBlock Text="After hook runs even when the generated step fails" TextWrapping="Wrap" />
                             </CheckBox>
                         </Grid>
@@ -591,7 +591,7 @@
                         <ComboBox Grid.Column="3" x:Name="cboDetectionType" AutomationProperties.Name="Detection type" Style="{StaticResource WbCombo}" IsEnabled="{Binding IsDetectionCustom}"
                                   ItemsSource="{Binding DetectionTypeOptions}" SelectedItem="{Binding DetectionType}" ToolTip="Select the type of detection rule. Available when Detection is Custom." />
                         <ui:Button Grid.Column="4" x:Name="btnDetectionReset" Content="Reset section" Style="{StaticResource WbInlineButton}"
-                                   HorizontalAlignment="Left" Margin="12,0,8,8" Command="{Binding ResetDetectionSectionCommand}" ToolTip="Remove your detection override and use the packager's native detection rule." />
+                                   HorizontalAlignment="Left" Margin="12,0,8,8" Command="{Binding ResetDetectionSectionCommand}" ToolTip="Removes your detection override and uses the packager's native detection rule." />
                     </Grid>
 
                     <!-- The inherited text of the mode stands under the lists: beside them it leaves too little width for the button. -->
@@ -670,8 +670,8 @@
                                 <DockPanel Grid.Row="6" Grid.Column="0" Grid.ColumnSpan="4" Margin="0,8,0,4">
                                     <TextBlock DockPanel.Dock="Left" Text="Clauses" Style="{StaticResource WbHeading}" Margin="0,0,12,0" VerticalAlignment="Center" />
                                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
-                                        <ui:Button x:Name="btnDetClauseAdd" Content="Add clause" mk:Mk.Icon="add" Style="{StaticResource WbInlineButton}" Command="{Binding AddClauseCommand}" ToolTip="Add a clause to the detection rule." />
-                                        <ui:Button x:Name="btnDetClauseRemove" Content="Remove" Style="{StaticResource WbInlineButton}" Margin="0,0,0,8" Command="{Binding RemoveClauseCommand}" ToolTip="Remove the selected clause from the detection rule." />
+                                        <ui:Button x:Name="btnDetClauseAdd" Content="Add clause" mk:Mk.Icon="add" Style="{StaticResource WbInlineButton}" Command="{Binding AddClauseCommand}" ToolTip="Adds a clause to the detection rule." />
+                                        <ui:Button x:Name="btnDetClauseRemove" Content="Remove" Style="{StaticResource WbInlineButton}" Margin="0,0,0,8" Command="{Binding RemoveClauseCommand}" ToolTip="Removes the selected clause from the detection rule." />
                                     </StackPanel>
                                 </DockPanel>
 
@@ -704,7 +704,7 @@
                                     <TextBox x:Name="txtDetectScript" AutomationProperties.Name="Detection script" Style="{StaticResource WbCode}" BorderThickness="0"
                                              IsEnabled="{Binding IsDetectionCustom}"
                                              Text="{Binding DetectScript, UpdateSourceTrigger=PropertyChanged}"
-                                             ScrollViewer.ScrollChanged="DetectScript_ScrollChanged" ToolTip="Edit the PowerShell detection script. Exit code 0 with output on STDOUT means installed." />
+                                             ScrollViewer.ScrollChanged="DetectScript_ScrollChanged" ToolTip="Edits the PowerShell detection script. Exit code 0 with output on STDOUT means installed." />
                                 </DockPanel>
                             </Border>
                             <CheckBox Grid.Row="2" x:Name="chkIntuneScriptConversion" Margin="0,8,0,4" IsEnabled="{Binding IsDetectionCustom}"
@@ -744,9 +744,9 @@
                                 <ComboBox x:Name="cboReqTemplate" AutomationProperties.Name="Site condition" AutomationProperties.HelpText="{Binding ToolTip, RelativeSource={RelativeSource Self}, Converter={x:Static helpers:ToolTipTextConverter.Instance}}" Width="180" Margin="0,0,8,8"
                                           ItemsSource="{Binding RequirementTemplates}" SelectedItem="{Binding SelectedRequirementTemplate}"
                                           ToolTip="Site conditions, named below; a rule attaches one to this application." />
-                                <ui:Button x:Name="btnReqAdd" Content="Add" mk:Mk.Icon="add" Style="{StaticResource WbInlineButton}" MinWidth="70" Command="{Binding AddRequirementCommand}" ToolTip="Add a requirement operation for the selected site condition." />
-                                <ui:Button x:Name="btnReqReplace" Content="Replace" Style="{StaticResource WbInlineButton}" Command="{Binding ReplaceRequirementCommand}" ToolTip="Set the selected requirement operation to Replace." />
-                                <ui:Button x:Name="btnReqRemove" Content="Remove" Style="{StaticResource WbInlineButton}" Margin="0,0,0,8" Command="{Binding RemoveRequirementCommand}" ToolTip="Set the selected requirement operation to Remove. The row stays in the list and suppresses the rule the packager would otherwise add." />
+                                <ui:Button x:Name="btnReqAdd" Content="Add" mk:Mk.Icon="add" Style="{StaticResource WbInlineButton}" MinWidth="70" Command="{Binding AddRequirementCommand}" ToolTip="Adds a requirement operation for the selected site condition." />
+                                <ui:Button x:Name="btnReqReplace" Content="Replace" Style="{StaticResource WbInlineButton}" Command="{Binding ReplaceRequirementCommand}" ToolTip="Sets the selected requirement operation to Replace." />
+                                <ui:Button x:Name="btnReqRemove" Content="Remove" Style="{StaticResource WbInlineButton}" Margin="0,0,0,8" Command="{Binding RemoveRequirementCommand}" ToolTip="Sets the selected requirement operation to Remove. The row stays in the list and suppresses the rule the packager would otherwise add." />
                             </StackPanel>
                         </DockPanel>
 
@@ -777,21 +777,21 @@
                             <TextBlock Grid.Column="0" Text="Variant split" Style="{StaticResource WbLabel}" />
                             <ComboBox Grid.Column="1" x:Name="cboVariantSplit" AutomationProperties.Name="Variant split" Style="{StaticResource WbCombo}"
                                       ItemsSource="{Binding VariantSplitOptions}" SelectedItem="{Binding VariantSplit}" IsEnabled="{Binding VariantSplitEnabled}"
-                                      ToolTip="Stage one application with several deployment types. Offered only where the packager declares support." />
+                                      ToolTip="Stages one application with several deployment types. Offered only where the packager declares support." />
                             <TextBlock Grid.Row="1" Grid.Column="0" Text="Install for" Style="{StaticResource WbLabel}" />
                             <ComboBox Grid.Row="1" Grid.Column="1" x:Name="cboInstallForMode" AutomationProperties.Name="Install for" Style="{StaticResource WbCombo}"
                                       ItemsSource="{Binding InstallForOptions}" SelectedItem="{Binding InstallFor}" IsEnabled="{Binding InstallForEnabled}"
                                       ToolTip="System installs for all users; User installs for the signed-in user. Arguments, uninstall command, detection hive and view follow this choice." />
                             <TextBlock Grid.Row="1" Grid.Column="2" x:Name="lblVariantSrc" Text="{Binding VariantSource}" Style="{StaticResource WbSource}" />
                             <ui:Button Grid.Row="1" Grid.Column="3" x:Name="btnInstallForReset" Content="Reset" Style="{StaticResource WbInlineButton}"
-                                       Command="{Binding ResetFieldCommand}" CommandParameter="InstallMode" ToolTip="Remove your override and use the Install for value from the packager definition." />
+                                       Command="{Binding ResetFieldCommand}" CommandParameter="InstallMode" ToolTip="Removes your override and uses the Install for value from the packager definition." />
                             <TextBlock Grid.Row="2" Grid.Column="0" Text="Installer type" Style="{StaticResource WbLabel}" />
                             <ComboBox Grid.Row="2" Grid.Column="1" x:Name="cboInstallerType" AutomationProperties.Name="Installer type" Style="{StaticResource WbCombo}"
                                       ItemsSource="{Binding InstallerTypeOptions}" SelectedItem="{Binding InstallerType}" IsEnabled="{Binding InstallerTypeEnabled}"
                                       ToolTip="EXE or MSI. The application stages with that installer, its own silent switches and its own detection. Offered only where the vendor ships both types." />
                             <TextBlock Grid.Row="2" Grid.Column="2" x:Name="lblInstallerTypeSrc" Text="{Binding InstallerTypeSource}" Style="{StaticResource WbSource}" />
                             <ui:Button Grid.Row="2" Grid.Column="3" x:Name="btnInstallerTypeReset" Content="Reset" Style="{StaticResource WbInlineButton}"
-                                       Command="{Binding ResetFieldCommand}" CommandParameter="InstallerType" ToolTip="Remove your override and use the Installer type that the packager definition ships." />
+                                       Command="{Binding ResetFieldCommand}" CommandParameter="InstallerType" ToolTip="Removes your override and uses the Installer type that the packager definition ships." />
                         </Grid>
 
                         <TextBlock Grid.Row="4" Text="Variant overrides" Style="{StaticResource WbHeading}" />
@@ -867,7 +867,7 @@
                                    Text="Both values describe endpoint deployment behavior, not download or staging time. They inherit independently." />
 
                         <CheckBox Grid.Row="1" Grid.Column="0" x:Name="chkEstimatedDefault" Margin="0,0,12,8" VerticalAlignment="Center"
-                                  Content="Use default estimated install duration" IsChecked="{Binding EstimatedUseDefault}" ToolTip="Use the estimated install duration from the packager definition. Clear the check box to enter your own value." />
+                                  Content="Use default estimated install duration" IsChecked="{Binding EstimatedUseDefault}" ToolTip="Uses the estimated install duration from the packager definition. Clear the check box to enter your own value." />
                         <ui:TextBox Grid.Row="1" Grid.Column="1" x:Name="txtEstimatedMinutes" AutomationProperties.Name="Estimated install duration in minutes" Style="{StaticResource WbField}"
                                     IsEnabled="{Binding EstimatedUseDefault, Converter={StaticResource InverseBool}}"
                                     Text="{Binding EstimatedMinutes, UpdateSourceTrigger=PropertyChanged}" ToolTip="Enter the estimated install duration in minutes." />
@@ -875,7 +875,7 @@
                         <TextBlock Grid.Row="1" Grid.Column="3" x:Name="lblEstimatedEffective" Text="{Binding EstimatedEffective}" Style="{StaticResource WbSource}" HorizontalAlignment="Left" />
 
                         <CheckBox Grid.Row="2" Grid.Column="0" x:Name="chkMaximumDefault" Margin="0,0,12,8" VerticalAlignment="Center"
-                                  Content="Use default maximum runtime" IsChecked="{Binding MaximumUseDefault}" ToolTip="Use the maximum runtime from the packager definition. Clear the check box to enter your own value." />
+                                  Content="Use default maximum runtime" IsChecked="{Binding MaximumUseDefault}" ToolTip="Uses the maximum runtime from the packager definition. Clear the check box to enter your own value." />
                         <ui:TextBox Grid.Row="2" Grid.Column="1" x:Name="txtMaximumMinutes" AutomationProperties.Name="Maximum allowed runtime in minutes" Style="{StaticResource WbField}"
                                     IsEnabled="{Binding MaximumUseDefault, Converter={StaticResource InverseBool}}"
                                     Text="{Binding MaximumMinutes, UpdateSourceTrigger=PropertyChanged}" ToolTip="Enter the maximum allowed runtime in minutes." />
@@ -905,7 +905,7 @@
                                   ItemsSource="{Binding ExecScriptHostOptions}" SelectedItem="{Binding ExecScriptHost}"
                                   ToolTip="Detection and requirement scripts run in the host selected here; Intune maps this to the 32-bit flag." />
                         <ui:Button Grid.Row="8" Grid.Column="3" x:Name="btnTimingReset" Content="Reset section" Style="{StaticResource WbInlineButton}"
-                                   HorizontalAlignment="Left" Margin="12,0,8,8" Command="{Binding ResetTimingSectionCommand}" ToolTip="Remove your overrides for the durations and execution settings on this page and use the packager values." />
+                                   HorizontalAlignment="Left" Margin="12,0,8,8" Command="{Binding ResetTimingSectionCommand}" ToolTip="Removes your overrides for the durations and execution settings on this page and uses the packager values." />
                     </Grid>
                 </ScrollViewer>
 
@@ -927,7 +927,7 @@
                             <ui:Button x:Name="btnSourceAddFile" Content="Add file..." mk:Mk.Icon="add" Style="{StaticResource WbInlineButton}" Command="{Binding AddSourceFileCommand}" ToolTip="Select one or more files to bundle in the package content." />
                             <ui:Button x:Name="btnSourceAddFolder" Content="Add folder..." mk:Mk.Icon="add" Style="{StaticResource WbInlineButton}" Command="{Binding AddSourceFolderCommand}" ToolTip="Select a folder to bundle every file under it in the package content." />
                             <ui:Button x:Name="btnSourceReplace" Content="Replace..." Style="{StaticResource WbInlineButton}" Command="{Binding ReplaceSourceFileCommand}" ToolTip="Select a file to replace the selected source file." />
-                            <ui:Button x:Name="btnSourceRemove" Content="Remove" Style="{StaticResource WbInlineButton}" Margin="0,0,0,8" Command="{Binding RemoveSourceFileCommand}" ToolTip="Remove the selected source file from the bundle." />
+                            <ui:Button x:Name="btnSourceRemove" Content="Remove" Style="{StaticResource WbInlineButton}" Margin="0,0,0,8" Command="{Binding RemoveSourceFileCommand}" ToolTip="Removes the selected source file from the bundle." />
                         </StackPanel>
                     </DockPanel>
 
@@ -1021,10 +1021,10 @@
             <mk:DialogFrame.FootLeft>
                 <StackPanel Orientation="Horizontal" UseLayoutRounding="False">
                     <Button x:Name="btnUseDefaults" Content="Use defaults" Command="{Binding UseDefaultsCommand}" ToolTip="Clear every override in this profile and inherit the packager defaults." />
-                    <Button x:Name="btnSave" mk:Mk.Icon="save" Content="Save" Margin="8,0,0,0" Command="{Binding SaveCommand}" ToolTip="Save this profile. The packager default profile asks for a name and is saved as a new profile." />
-                    <Button x:Name="btnSaveAs" Content="Save as" Margin="8,0,0,0" Command="{Binding SaveAsCommand}" ToolTip="Save a copy of this profile under a new name." />
+                    <Button x:Name="btnSave" mk:Mk.Icon="save" Content="Save" Margin="8,0,0,0" Command="{Binding SaveCommand}" ToolTip="Saves this profile. The packager default profile asks for a name and is saved as a new profile." />
+                    <Button x:Name="btnSaveAs" Content="Save as" Margin="8,0,0,0" Command="{Binding SaveAsCommand}" ToolTip="Saves a copy of this profile under a new name." />
                     <ToggleButton x:Name="btnDetails" Content="Details" MinWidth="96" Margin="8,0,0,0" Click="Details_Click" Visibility="Collapsed"
-                                  ToolTip="Show the identity, the source and the validation results in place of the editor." AutomationProperties.AutomationId="btnWorkbenchDetails" />
+                                  ToolTip="Shows the identity, the source and the validation results in place of the editor." AutomationProperties.AutomationId="btnWorkbenchDetails" />
                     <!-- A narrow window has no side panel, so the validation line stands here. -->
                     <TextBlock x:Name="txtValidationLine" FontSize="12" VerticalAlignment="Center" Margin="12,0,0,0" MaxWidth="420" TextTrimming="CharacterEllipsis"
                                Foreground="{DynamicResource MkTextBrush}" Text="{Binding ValidationLine}" />
@@ -1032,8 +1032,8 @@
             </mk:DialogFrame.FootLeft>
             <mk:DialogFrame.FootRight>
                 <StackPanel Orientation="Horizontal" UseLayoutRounding="False">
-                    <Button x:Name="btnValidate" mk:Mk.Icon="checkmark_circle" Content="Validate" Command="{Binding ValidateCommand}" ToolTip="Check this profile and show the findings on the Review page. Nothing runs." />
-                    <Button x:Name="btnStage" mk:Mk.Icon="box" Content="Stage" Margin="8,0,0,0" Command="{Binding StageCommand}" ToolTip="Stage this application with the saved profile. Unsaved edits are saved or discarded first, and blocking findings stop the run." />
+                    <Button x:Name="btnValidate" mk:Mk.Icon="checkmark_circle" Content="Validate" Command="{Binding ValidateCommand}" ToolTip="Checks this profile and shows the findings on the Review page. Nothing runs." />
+                    <Button x:Name="btnStage" mk:Mk.Icon="box" Content="Stage" Margin="8,0,0,0" Command="{Binding StageCommand}" ToolTip="Stages this application with the saved profile. Unsaved edits are saved or discarded first, and blocking findings stop the run." />
                     <Button x:Name="btnPublishAll" Style="{StaticResource Mk.Button.Primary}" mk:Mk.Icon="arrow_right" Content="Review publish" Margin="8,0,0,0" Command="{Binding PublishAllCommand}"
                             ToolTip="{Binding PublishAllToolTip, Converter={StaticResource TipText}, ConverterParameter='Shows the plan to publish the selected build to the systems in use.'}" ToolTipService.ShowOnDisabled="True" AutomationProperties.AutomationId="btnWorkbenchPublishAll" />
                 </StackPanel>

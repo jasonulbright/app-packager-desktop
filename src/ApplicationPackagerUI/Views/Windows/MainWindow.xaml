@@ -111,7 +111,7 @@
                     Content="Settings"
                     mk:Mk.Icon="settings"
                     Style="{StaticResource Mk.NavItem}"
-                    ToolTip="Open Settings: the connections, folders, packaging defaults, supersedence and security options of the application."
+                    ToolTip="Opens Settings: the connections, folders, packaging defaults, supersedence and security options of the application."
                     Icon="{ui:SymbolIcon Settings24}"
                     TargetPageType="{x:Type pages:SettingsPage}" />
             </ui:NavigationView.FooterMenuItems>

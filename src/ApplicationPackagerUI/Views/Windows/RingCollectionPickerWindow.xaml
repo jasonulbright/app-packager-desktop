@@ -63,7 +63,7 @@
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
                             <CheckBox IsChecked="{Binding IsChecked, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanCheck}" HorizontalAlignment="Center" MinWidth="0" Padding="0"
-                                      ToolTip="Include this Device Collection in the plan."
+                                      ToolTip="Includes this Device Collection in the plan."
                                       AutomationProperties.Name="{Binding Name}" />
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>

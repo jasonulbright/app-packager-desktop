@@ -72,7 +72,7 @@
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
                             <CheckBox IsChecked="{Binding Selected, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Center"
-                                      AutomationProperties.Name="{Binding Name}" ToolTip="Include this application when you select Enable selected or Don't ask again for selected." />
+                                      AutomationProperties.Name="{Binding Name}" ToolTip="Includes this application when you select Enable selected or Don't ask again for selected." />
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
@@ -103,17 +103,17 @@
             <WrapPanel HorizontalAlignment="Right">
                 <ui:Button x:Name="btnEnableSelected" Content="_Enable selected" Icon="{ui:SymbolIcon Checkmark24}" Appearance="Primary" MinWidth="130" Margin="0,0,8,0" IsDefault="True"
                            Command="{Binding EnableSelectedCommand}" AutomationProperties.AutomationId="btnEnableSelected"
-                           ToolTip="Show the checked apps in the App Packager grid." />
+                           ToolTip="Shows the checked apps in the App Packager grid." />
                 <ui:Button x:Name="btnEnableAll" Content="Enable _all" Icon="{ui:SymbolIcon CheckmarkCircle24}" MinWidth="110" Margin="0,0,8,0"
                            Command="{Binding EnableAllCommand}" AutomationProperties.AutomationId="btnEnableAll"
-                           ToolTip="Show every app in this list in the App Packager grid." />
+                           ToolTip="Shows every app in this list in the App Packager grid." />
                 <ui:Button x:Name="btnNotNow" Content="_Not now" Icon="{ui:SymbolIcon Dismiss24}" MinWidth="100" Margin="0,0,8,0" IsCancel="True"
                            Command="{Binding NotNowCommand}" AutomationProperties.AutomationId="btnNotNow"
-                           ToolTip="Close without a change. The next discovery offers these apps again." />
+                           ToolTip="Closes without a change. The next discovery offers these apps again." />
                 <ui:Button x:Name="btnDismiss" Content="_Don't ask again for selected" MinWidth="200"
                            Visibility="{Binding OffersDismiss, Converter={StaticResource BooleanToVisibilityConverter}}"
                            Command="{Binding DismissSelectedCommand}" AutomationProperties.AutomationId="btnDismiss"
-                           ToolTip="Keep the checked apps hidden and leave them out of later discoveries. Clear the list in Settings, ConfigMgr." />
+                           ToolTip="Keeps the checked apps hidden and leaves them out of later discoveries. You clear the list in Settings, ConfigMgr." />
             </WrapPanel>
         </Border>
     </Grid>

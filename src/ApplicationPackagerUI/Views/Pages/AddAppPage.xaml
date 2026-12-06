@@ -291,7 +291,7 @@
                                     <ItemsControl ItemsSource="{Binding AnalysisRows}" ItemTemplate="{StaticResource WebProposalRow}" Grid.IsSharedSizeScope="True"
                                                   Focusable="False" AutomationProperties.Name="Proposed values" AutomationProperties.AutomationId="lstAddWebProposals" />
                                     <CheckBox IsChecked="{Binding AcceptDetection}" Margin="0,0,0,8" AutomationProperties.AutomationId="chkAddWebAcceptDetection"
-                                              AutomationProperties.Name="Use the proposed detection" ToolTip="Use the detection rule that the analysis proposed. Clear the check box to set the detection yourself.">
+                                              AutomationProperties.Name="Use the proposed detection" ToolTip="Uses the detection rule that the analysis proposed. Clear the check box to set the detection yourself.">
                                         <TextBlock Text="{Binding ProposedDetectionText}" TextWrapping="Wrap" MaxWidth="740" />
                                     </CheckBox>
                                     <ItemsControl ItemsSource="{Binding AnalysisNotes}" Focusable="False" Margin="0,0,0,8" AutomationProperties.Name="Notes">

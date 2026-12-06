@@ -115,7 +115,7 @@
 
         <CheckBox Content="64-bit registry and file view" IsChecked="{Binding Is64Bit}" Margin="0,0,0,8"
                   Visibility="{Binding Show64Bit, Converter={StaticResource AddBoolToVisibility}}"
-                  ToolTip="Clear for a 32-bit application on a 64-bit computer."
+                  ToolTip="Runs the check in the 64-bit registry and file view. Clear the check box for a 32-bit application on a 64-bit computer."
                   AutomationProperties.AutomationId="chkDetection64Bit" />
     </StackPanel>
 </UserControl>

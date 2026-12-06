@@ -425,7 +425,7 @@
                 </ScrollViewer>
             </TabItem>
 
-            <TabItem ToolTip="Browse the files and folders that the installer carries. You can analyze, extract or hash a file." Header="File Browser" AutomationProperties.AutomationId="tabFileBrowser">
+            <TabItem ToolTip="Browses the files and folders that the installer carries. You can analyze, extract or hash a file." Header="File Browser" AutomationProperties.AutomationId="tabFileBrowser">
                 <ScrollViewer x:Name="scrollFilesTab" Margin="0,12,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                               AutomationProperties.AutomationId="scrollFilesTab">
                     <Grid Height="{Binding ViewportHeight, ElementName=scrollFilesTab}" MinHeight="440">

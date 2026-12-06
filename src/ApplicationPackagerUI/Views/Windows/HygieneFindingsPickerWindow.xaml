@@ -67,7 +67,7 @@
                 <DataGridTemplateColumn Header="Include" Width="72" MinWidth="72" CanUserResize="True">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
-                            <CheckBox ToolTip="Include this finding in the plan." IsChecked="{Binding IsChecked, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Center" MinWidth="0" Padding="0" Focusable="False"
+                            <CheckBox ToolTip="Includes this finding in the plan." IsChecked="{Binding IsChecked, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Center" MinWidth="0" Padding="0" Focusable="False"
                                       AutomationProperties.Name="{Binding CheckName}" />
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>

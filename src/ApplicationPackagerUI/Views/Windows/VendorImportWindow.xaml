@@ -41,9 +41,9 @@
                     <TextBox x:Name="txtFeedAddress" Grid.Column="0" Text="{Binding Address, UpdateSourceTrigger=PropertyChanged}"
                              VerticalContentAlignment="Center" AutomationProperties.AutomationId="txtFeedAddress" ToolTip="Enter the HTTPS address of the feed document to import." />
                     <ui:Button x:Name="btnFetchFeed" Grid.Column="2" Content="Fetch" Icon="{ui:SymbolIcon ArrowDownload24}" MinWidth="100" Appearance="Primary"
-                               FontWeight="SemiBold" Command="{Binding FetchCommand}" AutomationProperties.AutomationId="btnFetchFeed" ToolTip="Download the feed document from the address and show its definitions and findings. Nothing is stored until you select Import." />
+                               FontWeight="SemiBold" Command="{Binding FetchCommand}" AutomationProperties.AutomationId="btnFetchFeed" ToolTip="Downloads the feed document from the address and shows its definitions and findings. Nothing is stored until you select Import." />
                     <ui:Button x:Name="btnCancelFetch" Grid.Column="4" Content="Cancel Fetch" Icon="{ui:SymbolIcon Dismiss24}" MinWidth="110" FontWeight="SemiBold"
-                               Command="{Binding CancelFetchCommand}" AutomationProperties.AutomationId="btnCancelFetch" ToolTip="Cancel the download that is running." />
+                               Command="{Binding CancelFetchCommand}" AutomationProperties.AutomationId="btnCancelFetch" ToolTip="Cancels the download that is running." />
                 </Grid>
 
                 <TextBlock Text="Pinned SHA-256 of the document (optional, from the vendor's other channel)" FontWeight="SemiBold" Margin="0,0,0,4" />
@@ -91,7 +91,7 @@
                                     <DataTemplate>
                                         <CheckBox IsChecked="{Binding Replace, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Center"
                                                   Visibility="{Binding IsShippedConflict, Converter={StaticResource BooleanToVisibilityConverter}}"
-                                                  AutomationProperties.Name="{Binding Id}" ToolTip="Replace the shipped definition that has the same Id with this imported definition." />
+                                                  AutomationProperties.Name="{Binding Id}" ToolTip="Replaces the shipped definition that has the same Id with this imported definition." />
                                     </DataTemplate>
                                 </DataGridTemplateColumn.CellTemplate>
                             </DataGridTemplateColumn>
@@ -121,7 +121,7 @@
                     <TextBox ToolTip="Shows the findings of the validation of the document. You cannot edit it here." x:Name="txtImportFindings" Text="{Binding FindingsText, Mode=OneWay}" Style="{StaticResource DetailBox}" MaxHeight="120" Margin="0,0,0,8"
                              AutomationProperties.Name="Findings of the validation, read only" AutomationProperties.AutomationId="txtImportFindings" />
 
-                    <CheckBox ToolTip="Select to confirm that you accept the state of this document before you import it." x:Name="chkConfirmNotVerified" IsChecked="{Binding ConfirmedNotVerified}" Margin="0,0,0,8"
+                    <CheckBox ToolTip="Confirms that you accept the state of this document before you import it." x:Name="chkConfirmNotVerified" IsChecked="{Binding ConfirmedNotVerified}" Margin="0,0,0,8"
                               Visibility="{Binding NeedsNotVerifiedConfirmation, Converter={StaticResource BooleanToVisibilityConverter}}"
                               Content="I confirm the state of this document: Definition document NOT verified. Nothing proves where it came from."
                               AutomationProperties.AutomationId="chkConfirmNotVerified" />
@@ -148,7 +148,7 @@
                     <ui:Button x:Name="btnApplyUpdate" Content="Apply Update" Margin="0,0,8,8" Appearance="Primary" Command="{Binding ApplyUpdateCommand}"
                                AutomationProperties.AutomationId="btnApplyUpdate" ToolTip="Store the update of the selected feed after you review the changes. A confirmation appears first." />
                     <ui:Button x:Name="btnRemoveFeed" Content="Remove Feed" Icon="{ui:SymbolIcon Delete24}" MinWidth="130" Margin="0,0,8,8" Appearance="Danger"
-                               Command="{Binding RemoveFeedCommand}" AutomationProperties.AutomationId="btnRemoveFeed" ToolTip="Remove the selected feed and its definitions after a confirmation. Stages that already exist stay, and you cannot undo this." />
+                               Command="{Binding RemoveFeedCommand}" AutomationProperties.AutomationId="btnRemoveFeed" ToolTip="Removes the selected feed and its definitions after a confirmation. Stages that already exist stay, and you cannot undo this." />
                 </WrapPanel>
                 <TextBlock Text="Access to an authenticated feed" Margin="0,8,0,4" />
                 <TextBlock Text="{Binding AccessStatus}" TextWrapping="Wrap" Margin="0,0,0,8" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
@@ -214,21 +214,21 @@
                     </StackPanel>
                 </WrapPanel>
                 <WrapPanel Margin="0,0,0,8">
-                    <ui:Button x:Name="btnAddAccess" Content="Add and Test" Icon="{ui:SymbolIcon Add24}" Margin="0,0,8,8" Command="{Binding AddAccessCommand}" AutomationProperties.AutomationId="btnAddAccess" ToolTip="Save this access entry and test it against the feed address." />
+                    <ui:Button x:Name="btnAddAccess" Content="Add and Test" Icon="{ui:SymbolIcon Add24}" Margin="0,0,8,8" Command="{Binding AddAccessCommand}" AutomationProperties.AutomationId="btnAddAccess" ToolTip="Saves this access entry and tests it against the feed address." />
                     <ui:Button x:Name="btnRotateAccess" Content="Rotate Secret" Margin="0,0,8,8" Command="{Binding RotateAccessCommand}"
                                ToolTip="Replaces the secret of the selected entry with the one in the box." AutomationProperties.AutomationId="btnRotateAccess" />
                     <ui:Button x:Name="btnRemoveAccess" Content="Remove Access" Icon="{ui:SymbolIcon Delete24}" Margin="0,0,8,8" Appearance="Danger" Command="{Binding RemoveAccessCommand}"
-                               AutomationProperties.AutomationId="btnRemoveAccess" ToolTip="Remove the selected access entry and its secret from the Windows Credential Manager after a confirmation. Imported definitions stay." />
+                               AutomationProperties.AutomationId="btnRemoveAccess" ToolTip="Removes the selected access entry and its secret from the Windows Credential Manager after a confirmation. Imported definitions stay." />
                 </WrapPanel>
                 <StackPanel Visibility="{Binding HasUpdate, Converter={StaticResource BooleanToVisibilityConverter}}">
                     <TextBlock Text="Update of the selected feed (read only)" Margin="0,0,0,4" />
                     <TextBox ToolTip="Shows the changes that the update makes to the stored document. You cannot edit it here." x:Name="txtUpdateDiff" Text="{Binding UpdateText, Mode=OneWay}" Style="{StaticResource DetailBox}" FontFamily="Consolas" MinHeight="100" MaxHeight="240"
                              Margin="0,0,0,8" AutomationProperties.Name="Changes of the update, read only" AutomationProperties.AutomationId="txtUpdateDiff" />
-                    <CheckBox ToolTip="Select to confirm that you accept the state of the updated document before you apply it." x:Name="chkConfirmUpdateNotVerified" IsChecked="{Binding ConfirmedUpdateNotVerified}" Margin="0,0,0,8"
+                    <CheckBox ToolTip="Confirms that you accept the state of the updated document before you apply it." x:Name="chkConfirmUpdateNotVerified" IsChecked="{Binding ConfirmedUpdateNotVerified}" Margin="0,0,0,8"
                               Visibility="{Binding NeedsUpdateNotVerifiedConfirmation, Converter={StaticResource BooleanToVisibilityConverter}}"
                               Content="I confirm the state of this document: Definition document NOT verified. Nothing proves where it came from."
                               AutomationProperties.AutomationId="chkConfirmUpdateNotVerified" />
-                    <CheckBox ToolTip="Select to accept the older document, whose Updated date is earlier than the stored one." x:Name="chkConfirmOlder" IsChecked="{Binding ConfirmedOlder}" Margin="0,0,0,8"
+                    <CheckBox ToolTip="Accepts the older document, whose Updated date is earlier than the stored one." x:Name="chkConfirmOlder" IsChecked="{Binding ConfirmedOlder}" Margin="0,0,0,8"
                               Visibility="{Binding NeedsOlderConfirmation, Converter={StaticResource BooleanToVisibilityConverter}}"
                               Content="I want the older document: its Updated is earlier than the stored one."
                               AutomationProperties.AutomationId="chkConfirmOlder" />

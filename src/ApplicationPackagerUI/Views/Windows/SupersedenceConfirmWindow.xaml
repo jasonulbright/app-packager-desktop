@@ -37,13 +37,13 @@
         <Border Grid.Row="2" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" Padding="16,8">
             <WrapPanel HorizontalAlignment="Right">
                 <ui:Button x:Name="btnYes" Content="_Yes" MinWidth="100" Margin="0,0,8,0" Appearance="Primary" Click="OnYes"
-                           ToolTip="Apply the supersedence after the package is created."
+                           ToolTip="Applies the supersedence after the package is created."
                            AutomationProperties.AutomationId="btnSupersedeYes" />
                 <ui:Button x:Name="btnSkip" Content="_Skip" MinWidth="100" Margin="0,0,8,0" IsDefault="True" IsCancel="True" Click="OnSkip"
                            ToolTip="Package the application without the supersedence."
                            AutomationProperties.AutomationId="btnSupersedeSkip" />
                 <ui:Button x:Name="btnNo" Content="_No" MinWidth="100" Click="OnNo"
-                           ToolTip="Cancel: the whole package run stops and nothing is created for this application."
+                           ToolTip="Cancels: the whole package run stops and nothing is created for this application."
                            AutomationProperties.AutomationId="btnSupersedeNo" />
             </WrapPanel>
         </Border>

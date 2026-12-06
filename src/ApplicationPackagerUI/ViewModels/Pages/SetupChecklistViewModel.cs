@@ -209,11 +209,11 @@ public sealed partial class SetupStepItem : ObservableObject
 
     public string ActionTip => Key switch
     {
-        SetupStepKey.Folders when _needsShare => "Open Settings, ConfigMgr: the content share root. The Download Root is on Settings, Folders.",
-        SetupStepKey.Site => "Open Settings, ConfigMgr: the site code, the SMS Provider host and the content share.",
-        SetupStepKey.Folders => "Open Settings, Folders: where installers are staged and where package content is written.",
-        SetupStepKey.Discovery => "Read application names and versions from the site inventory. You then choose the products.",
-        _ => "Open Settings, Systems in Use."
+        SetupStepKey.Folders when _needsShare => "Opens Settings, ConfigMgr: the content share root. The Download Root is on Settings, Folders.",
+        SetupStepKey.Site => "Opens Settings, ConfigMgr: the site code, the SMS Provider host and the content share.",
+        SetupStepKey.Folders => "Opens Settings, Folders: where installers are staged and where package content is written.",
+        SetupStepKey.Discovery => "Reads application names and versions from the site inventory. You then choose the products.",
+        _ => "Opens Settings, Systems in Use."
     };
 
     /// <summary>Places the step in the list: the first step that is not done has the filled button.</summary>

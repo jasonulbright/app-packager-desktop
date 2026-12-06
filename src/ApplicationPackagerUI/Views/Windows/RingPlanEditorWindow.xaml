@@ -139,8 +139,8 @@
                     <ui:Button Content="Apply to all rings" Icon="{ui:SymbolIcon CopySelect24}" Command="{Binding ApplyToAllCommand}" Style="{StaticResource ToolButton}"
                                ToolTip="Copies the checked settings of the selected ring to every ring of the plan." AutomationProperties.Name="Apply the settings of the selected ring to all rings"
                                AutomationProperties.AutomationId="btnRingApplyAll" />
-                    <CheckBox Content="Purpose" IsChecked="{Binding ApplyPurpose}" Style="{StaticResource Option}" VerticalAlignment="Center" ToolTip="Include the purpose of the selected ring when you apply its settings to all rings." AutomationProperties.AutomationId="chkApplyPurpose" />
-                    <CheckBox Content="User notification" IsChecked="{Binding ApplyNotification}" Style="{StaticResource Option}" VerticalAlignment="Center" ToolTip="Include the user notification of the selected ring when you apply its settings to all rings." AutomationProperties.AutomationId="chkApplyNotification" />
+                    <CheckBox Content="Purpose" IsChecked="{Binding ApplyPurpose}" Style="{StaticResource Option}" VerticalAlignment="Center" ToolTip="Includes the purpose of the selected ring when you apply its settings to all rings." AutomationProperties.AutomationId="chkApplyPurpose" />
+                    <CheckBox Content="User notification" IsChecked="{Binding ApplyNotification}" Style="{StaticResource Option}" VerticalAlignment="Center" ToolTip="Includes the user notification of the selected ring when you apply its settings to all rings." AutomationProperties.AutomationId="chkApplyNotification" />
                     <CheckBox ToolTip="Applies the maintenance window, metered connection, package, task sequence and software update group options to the deployments." Content="Maintenance window, metered, package, task sequence and software update group options" IsChecked="{Binding ApplyOptions}" Style="{StaticResource Option}"
                               VerticalAlignment="Center" AutomationProperties.AutomationId="chkApplyOptions" />
                 </WrapPanel>
@@ -220,7 +220,7 @@
                                       DisplayMemberPath="Text" MinWidth="240" MaxWidth="420" ToolTip="Select when Configuration Manager reruns the Package program on a device that ran it before." AutomationProperties.Name="Rerun behavior of the ring" AutomationProperties.AutomationId="cboRingRerun" />
                         </StackPanel>
                     </WrapPanel>
-                    <Expander Header="Advanced options: task sequence and software update group" Margin="0,8,0,0" AutomationProperties.Name="Advanced options of the ring"
+                    <Expander Header="Advanced options: task sequence and software update group" ToolTip="Shows or hides the task sequence and software update group options of the ring." Margin="0,8,0,0" AutomationProperties.Name="Advanced options of the ring"
                               AutomationProperties.AutomationId="expRingAdvanced">
                         <StackPanel Margin="0,4,0,0">
                             <TextBlock Text="Task sequence options (a run of another type ignores them)" Style="{StaticResource FieldLabel}" />

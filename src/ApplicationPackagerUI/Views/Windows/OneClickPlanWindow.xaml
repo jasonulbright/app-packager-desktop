@@ -177,7 +177,7 @@
                                     Command="{Binding ToggleSupersededNamesCommand}" HorizontalAlignment="Left" Margin="0,6,0,0"
                                     Visibility="{Binding HasSupersededNames, Converter={StaticResource BoolToVisibility}}"
                                     AutomationProperties.AutomationId="btnPlanSupersededNames" AutomationProperties.HelpText="{Binding RiskDetail, TargetNullValue=''}" ToolTipService.Placement="Right"
-                                    ToolTip="Show or hide the names." />
+                                    ToolTip="Shows or hides the names." />
                             <TextBlock Text="{Binding SupersededNames}" TextWrapping="Wrap" Margin="0,6,0,0" Foreground="{DynamicResource MkTextBrush}"
                                        AutomationProperties.AutomationId="txtPlanSuperseded">
                                 <TextBlock.Style>
@@ -253,7 +253,7 @@
                                             <CheckBox Style="{StaticResource Mk.CheckBox}" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,5,0,0" mk:Mk.IconDrop="{DynamicResource CheckDrop}"
                                                       IsChecked="{Binding Include, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"
                                                       IsEnabled="{Binding DataContext.CanPlanOnly, RelativeSource={RelativeSource AncestorType=DataGrid}}"
-                                                      ToolTip="Include this application in this run. The choice applies to this run only. You cannot change it while a run is active."
+                                                      ToolTip="Includes this application in this run. The choice applies to this run only. You cannot change it while a run is active."
                                                       AutomationProperties.Name="{Binding Application, StringFormat=Include {0}}" />
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
@@ -277,7 +277,7 @@
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
                             <CheckBox Style="{StaticResource Mk.CheckBox}" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="1,5,-1,0" mk:Mk.IconDrop="{DynamicResource CheckDrop}"
-                                      IsChecked="{Binding ConfigMgr, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}" IsEnabled="{Binding DataContext.ConfigMgrInUse, RelativeSource={RelativeSource AncestorType=DataGrid}}" ToolTip="Publish this application to ConfigMgr in this run."
+                                      IsChecked="{Binding ConfigMgr, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}" IsEnabled="{Binding DataContext.ConfigMgrInUse, RelativeSource={RelativeSource AncestorType=DataGrid}}" ToolTip="Publishes this application to ConfigMgr in this run."
                                       AutomationProperties.Name="{Binding Application, StringFormat=ConfigMgr for {0}}" />
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
@@ -291,7 +291,7 @@
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
                             <CheckBox Style="{StaticResource Mk.CheckBox}" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,5,0,0" mk:Mk.IconDrop="{DynamicResource CheckDrop}"
-                                      IsChecked="{Binding Wsus, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}" IsEnabled="{Binding DataContext.WsusInUse, RelativeSource={RelativeSource AncestorType=DataGrid}}" ToolTip="Publish this application to WSUS in this run."
+                                      IsChecked="{Binding Wsus, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}" IsEnabled="{Binding DataContext.WsusInUse, RelativeSource={RelativeSource AncestorType=DataGrid}}" ToolTip="Publishes this application to WSUS in this run."
                                       AutomationProperties.Name="{Binding Application, StringFormat=WSUS for {0}}" />
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
@@ -300,7 +300,7 @@
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
                             <CheckBox Style="{StaticResource Mk.CheckBox}" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,5,0,0" mk:Mk.IconDrop="{DynamicResource CheckDrop}"
-                                      IsChecked="{Binding Intune, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}" IsEnabled="{Binding DataContext.IntuneInUse, RelativeSource={RelativeSource AncestorType=DataGrid}}" ToolTip="Publish this application to Intune in this run."
+                                      IsChecked="{Binding Intune, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}" IsEnabled="{Binding DataContext.IntuneInUse, RelativeSource={RelativeSource AncestorType=DataGrid}}" ToolTip="Publishes this application to Intune in this run."
                                       AutomationProperties.Name="{Binding Application, StringFormat=Intune for {0}}" />
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
@@ -364,7 +364,7 @@
                 <StackPanel Orientation="Horizontal" UseLayoutRounding="False">
                     <Button x:Name="btnCancelRun" Style="{StaticResource Mk.Button}" mk:Mk.Icon="dismiss" Content="Cancel" Margin="0,0,8,0" Command="{Binding CancelCommand}"
                             Visibility="{Binding IsRunning, Converter={StaticResource BoolToVisibility}}" AutomationProperties.AutomationId="btnCancelRun"
-                            ToolTip="Stop the run that is active." />
+                            ToolTip="Stops the run that is active." />
                     <Button ToolTip="Closes the plan window. The button is off while a run is active." x:Name="btnClose" Style="{StaticResource Mk.Button}" Content="Close" Click="Close_Click" IsEnabled="{Binding CanClose}" IsCancel="True" AutomationProperties.AutomationId="btnClose" />
                     <Button x:Name="btnRun" Style="{StaticResource Mk.Button.Primary}" mk:Mk.Icon="play" Content="{Binding RunText}" Margin="8,0,0,0" Command="{Binding RunCommand}"
                             ToolTipService.ShowOnDisabled="True" AutomationProperties.AutomationId="btnRun"

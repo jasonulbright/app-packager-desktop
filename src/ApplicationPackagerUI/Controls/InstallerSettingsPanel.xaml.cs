@@ -72,6 +72,7 @@ public partial class InstallerSettingsPanel : UserControl
             {
                 Header = group.Key,
                 IsExpanded = true,
+                ToolTip = $"Shows or hides the installer settings of the group {group.Key}.",
                 Margin = new Thickness(0, 4, 0, 4)
             };
 
@@ -145,7 +146,8 @@ public partial class InstallerSettingsPanel : UserControl
     {
         var toggle = new ToggleSwitch
         {
-            IsChecked = current.Equals("true", StringComparison.OrdinalIgnoreCase)
+            IsChecked = current.Equals("true", StringComparison.OrdinalIgnoreCase),
+            ToolTip = TipFor(param)
         };
         toggle.Checked += (_, _) => _values[param.Key] = "true";
         toggle.Unchecked += (_, _) => _values[param.Key] = "false";
@@ -247,7 +249,8 @@ public partial class InstallerSettingsPanel : UserControl
             Minimum = param.Minimum ?? 0,
             Maximum = param.Maximum ?? 99999,
             SpinButtonPlacementMode = Wpf.Ui.Controls.NumberBoxSpinButtonPlacementMode.Compact,
-            Width = 140
+            Width = 140,
+            ToolTip = TipFor(param)
         };
         numberBox.ValueChanged += (_, _) => _values[param.Key] = (numberBox.Value ?? 0).ToString();
         return numberBox;

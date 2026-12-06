@@ -198,7 +198,7 @@ public partial class OneClickPlanWindow : ApplicationPackagerUI.Services.IDialog
         var details = new System.Windows.Controls.MenuItem
         {
             Header = "Change details", IsCheckable = true, IsChecked = row?.ShowDetails ?? false, IsEnabled = row?.HasChangeDetails ?? false,
-            ToolTip = "Show what this run creates in each destination for the application."
+            ToolTip = "Shows what this run creates in each destination for the application."
         };
         System.Windows.Automation.AutomationProperties.SetAutomationId(details, "btnChangeDetails");
         details.Click += (_, _) => { if (row is not null) row.ShowDetails = details.IsChecked; };

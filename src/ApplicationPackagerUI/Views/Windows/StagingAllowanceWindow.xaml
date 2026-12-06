@@ -27,7 +27,7 @@
             <TextBlock x:Name="txtReason" TextWrapping="Wrap" Margin="0,0,0,12" Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                        AutomationProperties.AutomationId="txtAllowReason" />
             <CheckBox x:Name="chkAcknowledge" Content="I understand the risk and allow staging in this folder."
-                      ToolTip="Select to confirm that you accept the risk of staging in this folder. Accept stays disabled until you do."
+                      ToolTip="Confirms that you accept the risk of staging in this folder. Accept stays disabled until you do."
                       AutomationProperties.AutomationId="chkAllowAcknowledge" />
         </StackPanel>
 

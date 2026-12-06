@@ -149,7 +149,7 @@
             <DockPanel>
                 <CheckBox DockPanel.Dock="Left" Content="Don't show this again"
                           IsChecked="{Binding DontShowAgain}" VerticalAlignment="Center"
-                          ToolTip="Select to stop opening the setup checklist when you select Skip. Nothing is configured." />
+                          ToolTip="Stops the setup checklist from opening when you select Skip. Nothing is configured." />
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                     <ui:Button Content="Back" Icon="{ui:SymbolIcon ArrowLeft24}" Command="{Binding BackCommand}" Margin="0,0,8,0"
                                ToolTip="Returns to the selection of systems."
