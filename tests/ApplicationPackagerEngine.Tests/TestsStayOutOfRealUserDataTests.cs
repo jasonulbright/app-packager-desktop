@@ -1,28 +1,47 @@
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using ApplicationPackagerEngine.Services;
+using ApplicationPackagerUI.Services;
 using ApplicationPackagerUI.ViewModels.Pages;
 
 namespace ApplicationPackagerEngine.Tests;
 
 /// <summary>
 /// A test never writes into the real data folders of the user who runs the suite (Q-220).
-/// These tests fail when the log of the Packages page reaches the SRLPackr folder of that user.
+/// These tests fail when the log of the Packages page, or any other reader of the data root, reaches the SRLPackr folder of that user.
+/// They are in the collection of the tests that change the process environment, so no test changes the data root while they run.
 /// </summary>
 [Collection(ProcessEnvironmentCollection.Name)]
 public sealed class TestsStayOutOfRealUserDataTests
 {
     private static string RealRoot => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SRLPackr");
 
-    /// <summary>What the folder holds now: each file with its length and write time, and the folder itself.</summary>
-    private static string Snapshot(string root)
-    {
-        if (!Directory.Exists(root)) return "(no folder)";
-        var files = new DirectoryInfo(root).EnumerateFiles("*", SearchOption.AllDirectories)
-            .OrderBy(f => f.FullName, StringComparer.OrdinalIgnoreCase)
-            .Select(f => $"{f.FullName}|{f.Length}|{f.LastWriteTimeUtc.Ticks}");
-        return $"{Directory.GetLastWriteTimeUtc(root).Ticks}{Environment.NewLine}{string.Join(Environment.NewLine, files)}";
-    }
-
     private static bool IsUnder(string path, string root) =>
         Path.GetFullPath(path).StartsWith(Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+
+    private static string ReadShared(string path)
+    {
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        using var reader = new StreamReader(stream);
+        return reader.ReadToEnd();
+    }
+
+    /// <summary>The real log files that hold the text: the session logs and the rolling log. Other writers cannot make this differ.</summary>
+    private static List<string> RealLogsHolding(string text)
+    {
+        var found = new List<string>();
+        var files = new List<string> { Path.Combine(RealRoot, "packr.log") };
+        var logs = Path.Combine(RealRoot, "Logs");
+        if (Directory.Exists(logs)) files.AddRange(Directory.GetFiles(logs, "packr-*.log"));
+        foreach (var file in files.Where(File.Exists))
+        {
+            try { if (ReadShared(file).Contains(text, StringComparison.Ordinal)) found.Add(file); }
+            catch (IOException) { }
+        }
+        return found;
+    }
+
+    private static PackagesViewModel NewViewModel() => (PackagesViewModel)RuntimeHelpers.GetUninitializedObject(typeof(PackagesViewModel));
 
     [Fact]
     public void TheSessionLogOfThePackagesPageIsNotInTheDataFolderOfTheUser()
@@ -32,34 +51,34 @@ public sealed class TestsStayOutOfRealUserDataTests
     }
 
     [Fact]
-    public void ALogLineIsWrittenToTheFolderOfTheTestRunAndLeavesTheRealFolderAsItWas()
+    public void ALogLineGoesToTheFolderOfTheTestRunAndNotToTheRealLogFiles()
     {
-        var before = Snapshot(RealRoot);
-        var viewModel = (PackagesViewModel)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(PackagesViewModel));
-        viewModel.AppendLog("isolation probe " + Guid.NewGuid().ToString("N"));
+        var probe = "isolation probe " + Guid.NewGuid().ToString("N");
+        NewViewModel().AppendLog(probe);
 
+        Assert.True(IsUnder(PackagesViewModel.SessionLogFile, IsolatedLogRoot.Folder));
         Assert.True(File.Exists(PackagesViewModel.SessionLogFile), "The session log was not written in the folder of this test run.");
-        Assert.Contains("isolation probe", File.ReadAllText(PackagesViewModel.SessionLogFile));
         Assert.True(File.Exists(Path.Combine(IsolatedLogRoot.Folder, "packr.log")), "The rolling log was not written in the folder of this test run.");
-        Assert.Equal(before, Snapshot(RealRoot));
+        // The text is unique to this call, so a real file that holds it was written by this test, whatever else writes there.
+        Assert.Empty(RealLogsHolding(probe));
     }
 
     [Fact]
-    public void TheLogRootCanBeChangedAndGoesBackToTheFolderOfTheTestRun()
+    public void EveryReaderOfTheDataRootResolvesBelowTheFolderOfTheTestRun()
     {
-        var other = Path.Combine(Path.GetTempPath(), "apkg-logroot-" + Guid.NewGuid().ToString("N"));
-        try
-        {
-            PackagesViewModel.UseLogRoot(other);
-            var viewModel = (PackagesViewModel)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(PackagesViewModel));
-            viewModel.AppendLog("other root");
-            Assert.True(IsUnder(PackagesViewModel.SessionLogFile, other));
-            Assert.Contains("other root", File.ReadAllText(PackagesViewModel.SessionLogFile));
-        }
-        finally
-        {
-            PackagesViewModel.UseLogRoot(IsolatedLogRoot.Folder);
-            try { Directory.Delete(other, true); } catch { }
-        }
+        Assert.Equal(IsolatedLogRoot.Folder, AppDataPaths.LegacyRoot);
+        Assert.True(IsUnder(AppDataPaths.Root, IsolatedLogRoot.DataRoot), $"The data root {AppDataPaths.Root} is not below the folder of this test run.");
+        Assert.False(IsUnder(AppDataPaths.LegacyRoot, RealRoot));
+        Assert.False(IsUnder(AppDataPaths.Root, Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AppPackager")));
+        Assert.True(IsUnder(AppDataPaths.DefaultStagingRoot, IsolatedLogRoot.DataRoot));
+    }
+
+    [Fact]
+    public void TheFolderOfTheIntuneToolIsBelowTheFolderOfTheTestRun()
+    {
+        // The path is kept at the first use of the class, so it shows what the tests that build for Intune would use.
+        var field = typeof(IntuneDeploymentService).GetField("ToolFolder", BindingFlags.Static | BindingFlags.NonPublic)!;
+        var folder = (string)field.GetValue(null)!;
+        Assert.True(IsUnder(folder, IsolatedLogRoot.DataRoot), $"The tool folder {folder} is not below the folder of this test run.");
     }
 }

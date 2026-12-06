@@ -727,11 +727,17 @@ public partial class PackagesViewModel : ObservableObject
 
     private static bool _logInitialized;
 
+    // The first line writes the session header; every later line is appended. One lock keeps two threads from writing the header twice or from appending at the same time.
+    private static readonly Lock LogFileGate = new();
+
     /// <summary>Points the session logs, the publish reports and the one-click reports at another folder instead of the data folder of the user. Null restores it. For tests.</summary>
     internal static void UseLogRoot(string? root)
     {
-        _logRoot = root;
-        _logInitialized = false;
+        lock (LogFileGate)
+        {
+            _logRoot = root;
+            _logInitialized = false;
+        }
     }
 
     private OperationLog? _logLines;
@@ -774,28 +780,31 @@ public partial class PackagesViewModel : ObservableObject
 
         try
         {
-            if (!_logInitialized)
+            lock (LogFileGate)
             {
-                Directory.CreateDirectory(LogDir);
-                var header = $"--- App Packager Desktop session started {DateTime.Now:yyyy-MM-dd HH:mm:ss} ---{Environment.NewLine}";
-                File.WriteAllText(SessionLogPath, header);
-                File.AppendAllText(PersistentLogPath, Environment.NewLine + header);
-                _logInitialized = true;
-
-                try
+                if (!_logInitialized)
                 {
-                    var oldLogs = Directory.GetFiles(LogDir, "packr-*.log")
-                        .OrderByDescending(f => f)
-                        .Skip(30);
-                    foreach (var old in oldLogs)
-                        File.Delete(old);
-                }
-                catch { }
-            }
+                    Directory.CreateDirectory(LogDir);
+                    var header = $"--- App Packager Desktop session started {DateTime.Now:yyyy-MM-dd HH:mm:ss} ---{Environment.NewLine}";
+                    File.WriteAllText(SessionLogPath, header);
+                    File.AppendAllText(PersistentLogPath, Environment.NewLine + header);
+                    _logInitialized = true;
 
-            var entry = line + Environment.NewLine;
-            File.AppendAllText(SessionLogPath, entry);
-            File.AppendAllText(PersistentLogPath, entry);
+                    try
+                    {
+                        var oldLogs = Directory.GetFiles(LogDir, "packr-*.log")
+                            .OrderByDescending(f => f)
+                            .Skip(30);
+                        foreach (var old in oldLogs)
+                            File.Delete(old);
+                    }
+                    catch { }
+                }
+
+                var entry = line + Environment.NewLine;
+                File.AppendAllText(SessionLogPath, entry);
+                File.AppendAllText(PersistentLogPath, entry);
+            }
         }
         catch { }
     }
