@@ -41,7 +41,7 @@
         <TextBlock Grid.Row="2" Text="{Binding PageSummary}" Style="{StaticResource Note}" Margin="0,0,0,8" AutomationProperties.AutomationId="txtPivotsSummary" />
 
         <TabControl Grid.Row="3" SelectedIndex="{Binding SelectedTabIndex}" AutomationProperties.AutomationId="tabPivots">
-            <TabItem Header="Pivot" AutomationProperties.AutomationId="tabPivot">
+            <TabItem ToolTip="Runs a CMPivot query on the devices of a collection and shows the live result." Header="Pivot" AutomationProperties.AutomationId="tabPivot">
                 <ScrollViewer x:Name="scrollPivotTab" Margin="0,12,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                               AutomationProperties.AutomationId="scrollPivotTab">
                     <Grid Height="{Binding ViewportHeight, ElementName=scrollPivotTab}" MinHeight="1000" KeyboardNavigation.TabNavigation="Local">
@@ -58,14 +58,14 @@
                                 <ColumnDefinition Width="*" MinWidth="200" MaxWidth="360" />
                             </Grid.ColumnDefinitions>
                             <TextBox x:Name="txtQuery" Grid.Column="0" Style="{StaticResource Editor}" Text="{Binding QueryText, UpdateSourceTrigger=PropertyChanged}" Height="170"
-                                     KeyboardNavigation.TabIndex="0" ToolTip="{x:Static pages:PivotsScriptsPage.EditorKeyHint}" AutomationProperties.HelpText="{x:Static pages:PivotsScriptsPage.EditorKeyHint}"
+                                     KeyboardNavigation.TabIndex="0" ToolTip="Ctrl+Space shows the starter list. Tab moves on until you edit, then it types a tab. Leave with Ctrl+Tab, or Esc and then Tab." AutomationProperties.HelpText="{x:Static pages:PivotsScriptsPage.EditorKeyHint}"
                                      AutomationProperties.Name="CMPivot query" AutomationProperties.AutomationId="txtQuery" />
                             <DockPanel Grid.Column="1" Margin="8,0,0,0" KeyboardNavigation.TabIndex="1" KeyboardNavigation.TabNavigation="Local">
                                 <ui:Button DockPanel.Dock="Bottom" Content="Use query" Icon="{ui:SymbolIcon ArrowLeft24}" Command="{Binding UseQueryItemCommand}" Margin="0,4,0,0"
                                            ToolTip="Puts the selected query of the library into the editor." AutomationProperties.AutomationId="btnUseQuery" />
                                 <TextBlock DockPanel.Dock="Top" Text="Query library" FontSize="14" Margin="0,0,0,4"
                                            Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                                <ListBox ItemsSource="{Binding QueryLibrary}" SelectedItem="{Binding SelectedQueryItem}" ItemTemplate="{StaticResource LibraryItem}" Height="100"
+                                <ListBox ToolTip="Lists saved CMPivot queries. Double-select one to put it in the query box." ItemsSource="{Binding QueryLibrary}" SelectedItem="{Binding SelectedQueryItem}" ItemTemplate="{StaticResource LibraryItem}" Height="100"
                                          ItemContainerStyle="{StaticResource LibraryListItem}" MouseDoubleClick="OnQueryLibraryDoubleClick"
                                          AutomationProperties.Name="Query library" AutomationProperties.AutomationId="lstQueryLibrary" />
                             </DockPanel>
@@ -82,7 +82,7 @@
                 </ScrollViewer>
             </TabItem>
 
-            <TabItem Header="Script" AutomationProperties.AutomationId="tabScript">
+            <TabItem ToolTip="Runs an approved script on the devices of a collection with ConfigMgr Run Scripts." Header="Script" AutomationProperties.AutomationId="tabScript">
                 <ScrollViewer x:Name="scrollScriptTab" Margin="0,12,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                               AutomationProperties.AutomationId="scrollScriptTab">
                     <Grid Height="{Binding ViewportHeight, ElementName=scrollScriptTab}" MinHeight="1080" KeyboardNavigation.TabNavigation="Local">
@@ -125,7 +125,7 @@
                 </ScrollViewer>
             </TabItem>
 
-            <TabItem Header="Site scripts" AutomationProperties.AutomationId="tabSiteScripts">
+            <TabItem ToolTip="Lists the scripts that exist on the site, with their version, author and approver." Header="Site scripts" AutomationProperties.AutomationId="tabSiteScripts">
                 <ScrollViewer x:Name="scrollSiteScriptsTab" Margin="0,12,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                               AutomationProperties.AutomationId="scrollSiteScriptsTab">
                     <Grid Height="{Binding ViewportHeight, ElementName=scrollSiteScriptsTab}" MinHeight="860" KeyboardNavigation.TabNavigation="Local">
@@ -150,7 +150,13 @@
                                 <DataGridTextColumn Header="Version" Binding="{Binding Version}" Width="84" MinWidth="80" ElementStyle="{StaticResource TrimmedCell}" />
                                 <DataGridTextColumn Header="Author" Binding="{Binding Author}" Width="*" MinWidth="170" ElementStyle="{StaticResource TrimmedCell}" />
                                 <DataGridTextColumn Header="Approver" Binding="{Binding Approver}" Width="*" MinWidth="170" ElementStyle="{StaticResource TrimmedCell}" />
-                                <DataGridTextColumn Header="GUID" Binding="{Binding Guid}" Width="340" MinWidth="340" ElementStyle="{StaticResource TrimmedCell}" />
+                                <DataGridTextColumn Header="GUID" Binding="{Binding Guid}" Width="340" MinWidth="340" ElementStyle="{StaticResource TrimmedCell}">
+                                    <DataGridTextColumn.HeaderStyle>
+                                        <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
+                                            <Setter Property="ToolTip" Value="Unique ID of the script on the site (GUID)." />
+                                        </Style>
+                                    </DataGridTextColumn.HeaderStyle>
+                                </DataGridTextColumn>
                             </DataGrid.Columns>
                         </DataGrid>
                         <StackPanel Grid.Row="2" Margin="0,8,0,8" KeyboardNavigation.TabIndex="2" KeyboardNavigation.TabNavigation="Local">
@@ -191,14 +197,14 @@
                                             ToolTip="Enter the name the site shows for the new script. The name can hold up to 200 characters."
                                             KeyboardNavigation.TabIndex="0" AutomationProperties.Name="Script name" AutomationProperties.AutomationId="txtDraftName" />
                                 <TextBox x:Name="txtDraft" Grid.Row="2" Grid.Column="0" Style="{StaticResource Editor}" Text="{Binding DraftText, UpdateSourceTrigger=PropertyChanged}" Height="170"
-                                         KeyboardNavigation.TabIndex="1" ToolTip="{x:Static pages:PivotsScriptsPage.EditorKeyHint}" AutomationProperties.HelpText="{x:Static pages:PivotsScriptsPage.EditorKeyHint}"
+                                         KeyboardNavigation.TabIndex="1" ToolTip="Ctrl+Space shows the starter list. Tab moves on until you edit, then it types a tab. Leave with Ctrl+Tab, or Esc and then Tab." AutomationProperties.HelpText="{x:Static pages:PivotsScriptsPage.EditorKeyHint}"
                                          AutomationProperties.Name="Script text" AutomationProperties.AutomationId="txtDraft" />
                                 <DockPanel Grid.Row="1" Grid.RowSpan="2" Grid.Column="1" Margin="8,0,0,0" KeyboardNavigation.TabIndex="2" KeyboardNavigation.TabNavigation="Local">
                                     <ui:Button DockPanel.Dock="Bottom" Content="Use script" Icon="{ui:SymbolIcon ArrowLeft24}" Command="{Binding UseScriptItemCommand}" Margin="0,4,0,0"
                                                ToolTip="Puts the selected script of the library into the editor." AutomationProperties.AutomationId="btnUseScript" />
                                     <TextBlock DockPanel.Dock="Top" Text="Script library" FontSize="14" Margin="0,0,0,4"
                                                Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                                    <ListBox ItemsSource="{Binding ScriptLibrary}" SelectedItem="{Binding SelectedScriptItem}" ItemTemplate="{StaticResource LibraryItem}" Height="100"
+                                    <ListBox ToolTip="Lists saved scripts. Double-select one to put it in the script box." ItemsSource="{Binding ScriptLibrary}" SelectedItem="{Binding SelectedScriptItem}" ItemTemplate="{StaticResource LibraryItem}" Height="100"
                                              ItemContainerStyle="{StaticResource LibraryListItem}" MouseDoubleClick="OnScriptLibraryDoubleClick"
                                              AutomationProperties.Name="Script library" AutomationProperties.AutomationId="lstScriptLibrary" />
                                 </DockPanel>
@@ -220,7 +226,7 @@
                 </ScrollViewer>
             </TabItem>
 
-            <TabItem Header="History" AutomationProperties.AutomationId="tabPivotsHistory">
+            <TabItem ToolTip="Lists the audit records of the queries and scripts that you ran from this page. Select a record to see its detail." Header="History" AutomationProperties.AutomationId="tabPivotsHistory">
                 <ScrollViewer x:Name="scrollPivotsHistoryTab" Margin="0,12,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                               AutomationProperties.AutomationId="scrollPivotsHistoryTab">
                     <Grid Height="{Binding ViewportHeight, ElementName=scrollPivotsHistoryTab}" MinHeight="720" KeyboardNavigation.TabNavigation="Local">
@@ -275,14 +281,14 @@
                                 <DataGridTextColumn Header="Message" Binding="{Binding Message}" Width="*" MinWidth="240" ElementStyle="{StaticResource WrappedCell}" />
                             </DataGrid.Columns>
                         </DataGrid>
-                        <TextBox Grid.Row="4" KeyboardNavigation.TabIndex="4" Text="{Binding HistoryDetails, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" MaxHeight="160"
+                        <TextBox ToolTip="Shows the detail of the selected audit record. You cannot edit it here." Grid.Row="4" KeyboardNavigation.TabIndex="4" Text="{Binding HistoryDetails, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" MaxHeight="160"
                                  VerticalScrollBarVisibility="Auto" Margin="0,8,0,0" Visibility="{Binding HasHistoryDetails, Converter={StaticResource BoolToVisibility}}"
                                  AutomationProperties.Name="Details of the selected record" AutomationProperties.AutomationId="txtPivotsHistoryDetails" />
                     </Grid>
                 </ScrollViewer>
             </TabItem>
 
-            <TabItem Header="Options" AutomationProperties.AutomationId="tabPivotsOptions">
+            <TabItem ToolTip="Shows the site code and SMS Provider, tests the connection and sets the folder of the query and script libraries." Header="Options" AutomationProperties.AutomationId="tabPivotsOptions">
                 <ScrollViewer x:Name="scrollPivotsOptionsTab" Margin="0,12,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                               AutomationProperties.AutomationId="scrollPivotsOptionsTab">
                     <StackPanel MaxWidth="900" HorizontalAlignment="Left">
