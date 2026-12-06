@@ -12,7 +12,6 @@ Views/Pages/PivotsScriptsPage.xaml.cs
 Views/Windows/CatalogDeployWindow.xaml
 Views/Windows/CollectionEditorWindow.xaml
 Views/Windows/CollectionPickerWindow.xaml
-Views/Windows/ConvertFromCmWindow.xaml
 Views/Windows/DpContentPairsWindow.xaml
 Views/Windows/HygieneBlockersWindow.xaml
 Views/Windows/HygieneFindingsPickerWindow.xaml

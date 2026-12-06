@@ -75,11 +75,11 @@
                 <RowDefinition Height="2*" />
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
-            <ui:TextBox Grid.Row="0" Text="{Binding ReportText}" IsReadOnly="True" PlaceholderText="The plan shows here after you select Preview." FontFamily="Consolas" FontSize="12"
+            <ui:TextBox ToolTip="Shows the plan of the conversion after you select Preview. You cannot edit it here." Grid.Row="0" Text="{Binding ReportText}" IsReadOnly="True" PlaceholderText="The plan shows here after you select Preview." FontFamily="Consolas" FontSize="12"
                      TextWrapping="NoWrap" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
                      AcceptsReturn="True" Margin="0,0,0,8"
                      AutomationProperties.AutomationId="txtConvertReport" AutomationProperties.Name="Conversion report" />
-            <ui:TextBox Grid.Row="1" Text="{Binding LogText}" IsReadOnly="True" PlaceholderText="The progress of each step shows here." FontFamily="Consolas" FontSize="12"
+            <ui:TextBox ToolTip="Shows the progress of each step of the conversion. You cannot edit it here." Grid.Row="1" Text="{Binding LogText}" IsReadOnly="True" PlaceholderText="The progress of each step shows here." FontFamily="Consolas" FontSize="12"
                      TextWrapping="NoWrap" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
                      AcceptsReturn="True"
                      AutomationProperties.AutomationId="txtConvertLog" AutomationProperties.Name="Progress log" />
@@ -94,9 +94,9 @@
                            Command="{Binding ConvertCommand}"
                            ToolTip="Copy the content and write the files. Builds and publishes when you ask for it."
                            AutomationProperties.AutomationId="btnConvertRun" />
-                <ui:Button Content="C_ancel" MinWidth="100" Margin="0,0,8,0" Command="{Binding CancelCommand}"
+                <ui:Button ToolTip="Stops the conversion that is running now. Steps that finished stay as they are." Content="C_ancel" MinWidth="100" Margin="0,0,8,0" Command="{Binding CancelCommand}"
                            AutomationProperties.AutomationId="btnConvertCancel" />
-                <ui:Button x:Name="btnClose" Content="_Close" MinWidth="100" IsCancel="True" Click="Close_Click"
+                <ui:Button ToolTip="Closes the conversion window and returns to the page that opened it." x:Name="btnClose" Content="_Close" MinWidth="100" IsCancel="True" Click="Close_Click"
                            AutomationProperties.AutomationId="btnConvertClose" />
             </WrapPanel>
         </Border>
