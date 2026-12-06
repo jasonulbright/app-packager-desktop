@@ -4,7 +4,6 @@ Controls/InstallerSettingsPanel.xaml.cs
 Helpers/DateBoxCalendar.cs
 Helpers/RowActions.cs
 ViewModels/Pages/PackagesViewModel.cs
-Views/Pages/AddFilePage.xaml
 Views/Pages/PackagesPage.xaml.cs
 Views/Pages/PivotsScriptsPage.xaml.cs
 Views/Windows/CatalogDeployWindow.xaml
