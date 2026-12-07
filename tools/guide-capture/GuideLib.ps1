@@ -256,7 +256,9 @@ function Start-RunApp([string]$Exe, [string]$Theme, [hashtable]$Settings = @{}, 
     $data = Join-Path $script:GuideRun "data-$Theme"
     Remove-Item $data -Recurse -Force -ErrorAction SilentlyContinue
     $staging = New-RunStaging $data
-    $all = @{ DownloadRoot = $staging }
+    # The data root holds the files below Users\<SID> of the account that runs the capture. A path of that kind in an image shows the SID, so the audit log of the
+    # Deployment Helper goes to a folder of the run that has no SID in its path.
+    $all = @{ DownloadRoot = $staging; DeploymentHelper = @{ AuditLogPath = (Join-Path $script:GuideRun "audit-$Theme\deployment-audit.jsonl") } }
     foreach ($k in $Settings.Keys) { $all[$k] = $Settings[$k] }
     if ($Definitions) { Install-GuideDefinition $data $Definitions }
     $null = Start-Apd $Exe $data $Theme $all $Arguments

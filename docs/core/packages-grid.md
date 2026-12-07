@@ -18,7 +18,7 @@ Select a column header to sort the grid. Drag a column header to move the column
 
 | Column | Content | Shown |
 |---|---|---|
-| (check box) | Marks the row for the next operation. The header check box cycles each time you select it: it selects every visible row, then leaves only the visible rows that have an update selected, then clears the visible rows. The box shows a dash while only some applications are selected. A selected row that the view hides stays selected. Each step writes a line to the log. | Always |
+| (check box) | Selects the row for the next operation. The header check box cycles each time you select it: it selects every visible row, then leaves only the visible rows that have an update selected, then clears the visible rows. The box shows a dash while only some applications are selected. A selected row that the view hides stays selected. Each step writes a line to the log. | Always |
 | **Application** | Name of the application. Before the name, the icon of the icon pack or two characters of the name. | Always |
 | **Vendor** | Vendor name. | New installations, **Columns** |
 | **ConfigMgr version** | Version in ConfigMgr from the last **Check ConfigMgr**. After a reload, the last stored version. | New installations, **Columns** |

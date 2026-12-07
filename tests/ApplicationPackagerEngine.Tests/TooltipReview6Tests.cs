@@ -179,6 +179,7 @@ public class TooltipReview6Tests
         new(@"\b(?:box|boxes)\s+checked\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant),
         new(@"\bchecked\s+(?:box|boxes|row|rows|pair|pairs|collection|collections|application|applications|group|groups|finding|findings)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant),
         new(@"\b(?:already|or)\s+checked\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant),
+        new(@"\bchecked\s+or\s+(?:not|cleared|unchecked)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant),
         new(@"(?:^|[.!?]\s+|\d\.\s+)Checks?\s+(?:the|each|every|all)\s+(?:rows?|boxes|box|pairs?|collections?|applications?|groups?|findings?)\b", RegexOptions.Multiline | RegexOptions.CultureInvariant),
         new(@"\b[Cc]hecks?\s+every\s+(?:row|pair|collection|application|group|finding)\b", RegexOptions.CultureInvariant),
         new(@"\bchecks?\s+(?:or|and)\s+(?:clears?|selects?|unchecks?)\b|\b(?:selects?|clears?)\s+or\s+checks?\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant),
@@ -226,6 +227,7 @@ public class TooltipReview6Tests
     [InlineData("Check the apps to leave out of later discoveries. Nothing changed.")]
     [InlineData("Press Space to check or clear the selected row.")]
     [InlineData("Space checks or clears the selected pair.")]
+    [InlineData("A code that every non-empty choice carries, checked or not.")]
     [InlineData("Select or check an application first.")]
     [InlineData("Check the probe box on the Options tab.")]
     [InlineData("4. Check the options: Use UTC instead of local time.")]

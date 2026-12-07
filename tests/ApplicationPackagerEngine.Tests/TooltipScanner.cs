@@ -1111,6 +1111,35 @@ internal static class TooltipScanner
         return list.SelectMany(k => InputWordProblems(k, tip).Concat(ValueControlProblems(k, tip))).Distinct();
     }
 
+    /// <summary>
+    /// The rule for a check box: a check box is selected and cleared, so its column header, its accessible name and its tip use "Select" (LX-022, Learn: select the
+    /// check box), never the verb "Check" or "Marks". A column that shows the outcome of a validation, or a check id, is no check box column and keeps "Check".
+    /// Returns "file:line: text" for each break. Reads a whole XAML document.
+    /// </summary>
+    internal static IEnumerable<string> CheckBoxColumnProblems(string file, XDocument document)
+    {
+        var verb = new Regex(@"^(?:Checks?$|Marks?\b)", RegexOptions.CultureInvariant);
+        static string? Attr(XElement e, string name) => e.Attributes().FirstOrDefault(a => a.Name.LocalName == name)?.Value;
+        foreach (var box in document.Descendants().Where(e => e.Name.LocalName is "CheckBox"))
+        {
+            // The accessible name of a check box is "Select <what>". The name "Check" alone and a name that starts with "Mark" are refused; "Check for ..." is a validation and stays.
+            if (Attr(box, "AutomationProperties.Name") is { } name && verb.IsMatch(name.Trim()))
+                yield return $"{file}:{Line(box)}: the accessible name of a check box is '{name}'; use 'Select ...'";
+            if (Attr(box, "ToolTip") is { } tip && Regex.IsMatch(tip.Trim(), @"^Marks?\b", RegexOptions.CultureInvariant))
+                yield return $"{file}:{Line(box)}: the tip of a check box starts with 'Marks': use 'Selects ...'";
+        }
+        foreach (var column in document.Descendants().Where(e => e.Name.LocalName is "DataGridTemplateColumn" or "DataGridCheckBoxColumn"))
+        {
+            var holdsCheckBox = column.Name.LocalName == "DataGridCheckBoxColumn" || column.Descendants().Any(e => e.Name.LocalName == "CheckBox");
+            if (holdsCheckBox && Attr(column, "Header") is { } header && verb.IsMatch(header.Trim()))
+                yield return $"{file}:{Line(column)}: the header of a check box column is '{header}'; use 'Select'";
+        }
+    }
+
+    /// <summary>The check box column problems of every XAML file of the UI project.</summary>
+    internal static IEnumerable<string> CheckBoxColumnProblems(string uiRoot) =>
+        Files(uiRoot, "*.xaml").SelectMany(f => CheckBoxColumnProblems(Relative(uiRoot, f), XDocument.Load(f, LoadOptions.SetLineInfo)));
+
     /// <summary>The text of the braces that start at the index, with nesting and string literals.</summary>
     private static string Block(string text, int open)
     {

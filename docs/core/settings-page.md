@@ -136,7 +136,7 @@ The grid has one row for each application. **Columns** lists every setting that 
 
 | Column | Choices | Effect |
 |---|---|---|
-| **Check** | Selected or not | Marks the application for **Bulk edit**. |
+| **Select** | Selected or not | Selects the application for **Bulk edit**. |
 | **Application**, **Vendor** | Not applicable | The application. The grid sorts by name. |
 | **Architecture** | **Packager default**, **x64 only**, **ARM64 only**, **x64 and ARM64** | The architecture of the package. The choice is offered only for an application that has an architecture choice (a second installer for another architecture). An application with one architecture shows it, for example **x64 (fixed)**. **x64 only** and **ARM64 only** add a requirement to the deployment type. **x64 and ARM64** makes one deployment type for each architecture. |
 | **Install scope** | **Installer default**, **System**, **User** | **System** installs for all users. **User** installs for the signed-in user, and the install command, the uninstall command and the detection follow. The choice is offered only for an installer that supports both. |

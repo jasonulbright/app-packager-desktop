@@ -88,7 +88,7 @@ public sealed class ApplicationSettingsGridRenderTests
     public void ManyColumnsKeepTheirWidthAndTheGridScrollsSideways() => WithPage(ApplicationTheme.Light, 1690, (window, grid) =>
     {
         var declared = ApplicationColumns.All.Where(c => Chosen.Contains(c.Id)).ToDictionary(c => c.Header, c => (double)c.Width);
-        declared["Check"] = 56;
+        declared["Select"] = 56;
         declared["Application"] = 220;
         declared["Vendor"] = 120;
         var narrow = grid.Columns.Where(c => c.ActualWidth < declared[(string)c.Header] - 0.5)
@@ -122,8 +122,8 @@ public sealed class ApplicationSettingsGridRenderTests
 
         Drag("Install scope", -500);
         Shows("Install scope", 40);
-        Drag("Check", -30);
-        Shows("Check", 56);
+        Drag("Select", -30);
+        Shows("Select", 56);
 
         // The Application column can be narrower than its first minimum.
         Drag("Application", -60);
@@ -252,7 +252,7 @@ public sealed class ApplicationSettingsGridRenderTests
         var expected = Fill(Cell(grid.Columns.Single(c => c.Header as string == "Vendor")));
         var report = new List<string> { $"Vendor fill {expected}" };
         var wrong = false;
-        foreach (var column in grid.Columns.Where(c => c is DataGridTemplateColumn && c.Header as string != "Check"))
+        foreach (var column in grid.Columns.Where(c => c is DataGridTemplateColumn && c.Header as string != "Select"))
         {
             grid.ScrollIntoView(grid.Items[0], column);
             Settle(window);

@@ -219,36 +219,56 @@ internal static class ProgramTexts
         return pieces;
     }
 
-    /// <summary>The keys of a JSON file that hold a text of the program: the labels, tips, notes, names, vendors and applications that a page, the editor or a dialog shows.</summary>
+    /// <summary>The keys of a JSON file that hold a text of the program: the labels, tips, notes, vendors and applications that a page, the editor or a dialog shows.</summary>
     private static readonly HashSet<string> JsonTextKeys = new(StringComparer.Ordinal)
     {
-        "Label", "Tooltip", "Description", "StageNotes", "DisplayName", "Note", "Notes", "Name", "HelpText", "Placeholder", "Category", "Message", "Prompt", "Title",
+        "Label", "Tooltip", "Description", "StageNotes", "DisplayName", "Note", "Notes", "HelpText", "Placeholder", "Category", "Message", "Prompt", "Title",
         "Application", "Vendor"
     };
 
-    /// <summary>The text fields of a JSON file: the string values of the keys in <see cref="JsonTextKeys"/>, at any depth.</summary>
+    /// <summary>
+    /// The key "Name" is a text only in the templates (the name of a collection or of a window that the user sees). In a catalog entry and in a definition it names a
+    /// parameter or a registry value, which is a technical key and no text.
+    /// </summary>
+    private static bool IsTextKey(string path, string key) =>
+        JsonTextKeys.Contains(key) || (key == "Name" && path.Replace('\\', '/').Contains("/Templates/", StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>The text fields of a JSON file: the string values of the text keys, at any depth, each with the line of its own value.</summary>
     internal static IEnumerable<Piece> InJson(string path, string source)
     {
-        using var document = JsonDocument.Parse(source, new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
+        var bytes = Encoding.UTF8.GetBytes(source);
+        var reader = new Utf8JsonReader(bytes, new JsonReaderOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
         var pieces = new List<Piece>();
-        void Walk(JsonElement element, string? key)
+        var keys = new Stack<string?>();
+        string? key = null;
+        var line = 1;
+        var counted = 0;
+        while (reader.Read())
         {
-            switch (element.ValueKind)
+            switch (reader.TokenType)
             {
-                case JsonValueKind.Object:
-                    foreach (var property in element.EnumerateObject()) Walk(property.Value, property.Name);
+                case JsonTokenType.PropertyName:
+                    key = reader.GetString();
                     break;
-                case JsonValueKind.Array:
-                    foreach (var item in element.EnumerateArray()) Walk(item, key);
+                case JsonTokenType.StartObject:
+                    keys.Push(key);
+                    key = null;
                     break;
-                case JsonValueKind.String when key is not null && JsonTextKeys.Contains(key):
-                    var value = element.GetString() ?? "";
-                    var at = source.IndexOf(value.Length > 24 ? value[..24] : value, StringComparison.Ordinal);
-                    pieces.Add(new Piece(path, at < 0 ? 1 : 1 + source.AsSpan(0, at).Count('\n'), value));
+                case JsonTokenType.StartArray:
+                    keys.Push(key);
+                    break;
+                case JsonTokenType.EndObject:
+                case JsonTokenType.EndArray:
+                    key = keys.Pop();
+                    break;
+                case JsonTokenType.String when key is not null && IsTextKey(path, key):
+                    var start = (int)reader.TokenStartIndex;
+                    line += bytes.AsSpan(counted, start - counted).Count((byte)'\n');
+                    counted = start;
+                    pieces.Add(new Piece(path, line, reader.GetString() ?? ""));
                     break;
             }
         }
-        Walk(document.RootElement, null);
         return pieces;
     }
 

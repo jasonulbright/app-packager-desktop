@@ -32,6 +32,9 @@ $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
 $env:DOTNET_CLI_UI_LANGUAGE = 'en'
 $dll = Join-Path $Root 'tests\ApplicationPackagerEngine.Tests\bin\Release\net10.0-windows\ApplicationPackagerEngine.Tests.dll'
 if (-not (Test-Path -LiteralPath $dll)) { throw "No test assembly at $dll" }
+# A build that is older than a source file would test the old code and the old texts.
+. (Join-Path $PSScriptRoot 'Assert-FreshBuild.ps1')
+Assert-FreshBuild -Root $Root -Assembly $dll
 New-Item -ItemType Directory -Force $Results | Out-Null
 $Results = (Resolve-Path -LiteralPath $Results).ProviderPath
 # A result file of an earlier run must never count for this one.

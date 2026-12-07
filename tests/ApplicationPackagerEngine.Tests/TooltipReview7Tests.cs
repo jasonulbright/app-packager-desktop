@@ -291,6 +291,10 @@ public sealed class TooltipReview7WindowTests
         });
     }
 
+    /// <summary>The one exception that the render of the Workbench window in a test may raise: the load of the applications reads the settings, and the test has no settings service.</summary>
+    internal static bool IsTheStopOfTheLoad(Exception e) =>
+        e is NullReferenceException && e.StackTrace?.Contains("WorkbenchWindowViewModel.InitializeAsync", StringComparison.Ordinal) == true;
+
     [Theory]
     [InlineData(ApplicationTheme.Light, 1370, 730)]
     [InlineData(ApplicationTheme.Dark, 1370, 730)]
@@ -303,10 +307,11 @@ public sealed class TooltipReview7WindowTests
             var viewModel = new WorkbenchWindowViewModel(null!, null!, null!, null!) { SiteLine = "Site MCM" };
             // The real constructor runs: DataContext, InitializeComponent, the frame of the dialogs and the handlers. When the window is rendered it starts the load of the applications,
             // and that reads the settings of the user. The test has no settings service (as WorkbenchPublishAllTests has none), so the load stops at its first line and changes nothing;
-            // the dispatcher of the window gets that exception, and the test takes it.
+            // the dispatcher of the window gets that exception, and the test takes it. The test keeps every exception, not the last one, and each must be that stop
+            // (IsTheStopOfTheLoad): any other failure of the window during the render fails the test.
             var window = new WorkbenchWindow(viewModel) { Width = width, Height = height };
-            Exception? loadStopped = null;
-            window.Dispatcher.UnhandledException += (_, e) => { loadStopped = e.Exception; e.Handled = true; };
+            var stops = new List<Exception>();
+            window.Dispatcher.UnhandledException += (_, e) => { stops.Add(e.Exception); e.Handled = true; };
             var host = window;
             Assert.Same(viewModel, window.DataContext);
             Show(host);
@@ -346,7 +351,7 @@ public sealed class TooltipReview7WindowTests
                 Assert.False(line.IsVisible);
             }
             finally { host.Close(); }
-            Assert.True(loadStopped is null or NullReferenceException, "The load of the applications failed in another way: " + loadStopped);
+            Assert.All(stops, e => Assert.True(IsTheStopOfTheLoad(e), "The window failed in another way than the stop of the load of the applications: " + e));
         });
     }
 

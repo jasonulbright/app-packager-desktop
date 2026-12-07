@@ -32,7 +32,7 @@ A text editor. Read [Definition format](definition-format.md) first.
 | `Minimum`, `Maximum` | number or null | Limits of a `Number`. | `null` |
 | `ValueMap` | object or null | A table. The chosen value is looked up here before it replaces `{value}`. A value that is not in the table stands for itself. The key `(empty)` stands for an empty value. Do not use an empty property name: Windows PowerShell 5.1 cannot read the file. | `null` |
 | `ValueMaps` | object or null | Named tables. `{setting:Key:MapName}` reads one. A value that is not in the table stands for itself. The key `(empty)` stands for an empty value. | `null` |
-| `AlwaysInclude` | string or null | `LocaleList` only. A code that every non-empty choice carries, checked or not. | `null` |
+| `AlwaysInclude` | string or null | `LocaleList` only. A code that every non-empty choice carries, selected or not. | `null` |
 
 The token `{setting:Key}` reads the value of the parameter `Key`. `{setting:Key:MapName}` reads it through the table `MapName` of `ValueMaps`. The tokens work in `PostInstallScript.Script` and in these fields of `Detection`: `RegistryKeyTemplate`, `FilePath`, `FileName`, `ExpectedValue`, `ScriptText`, the clauses and the `ArpEntry` texts.
 

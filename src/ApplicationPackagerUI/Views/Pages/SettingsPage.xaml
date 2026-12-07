@@ -1022,11 +1022,11 @@
                                       HorizontalScrollBarVisibility="Auto"
                                       AutomationProperties.AutomationId="dgSupersedenceApps">
                                 <DataGrid.Columns>
-                                    <DataGridTemplateColumn Header="Check" Width="58" MinWidth="56">
+                                    <DataGridTemplateColumn Header="Select" Width="58" MinWidth="56">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
-                                                <CheckBox Style="{StaticResource Mk.CheckBox}" AutomationProperties.Name="Check" IsChecked="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Left"
-                                                          Margin="0,3,0,0" ToolTip="Marks this application. The buttons above then change it." />
+                                                <CheckBox Style="{StaticResource Mk.CheckBox}" AutomationProperties.Name="Select application" IsChecked="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Left"
+                                                          Margin="0,3,0,0" ToolTip="Selects this application. The buttons above then change it." />
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>

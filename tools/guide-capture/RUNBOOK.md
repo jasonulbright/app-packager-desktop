@@ -51,7 +51,16 @@ Preconditions of every capture: the work area of CLIENT01 is 1920 x 1032 at 100 
 
 Read every log. A line with `FAIL`, `REFUSED` or `LEFT` needs action. A script can end with exit code 0 when an image step failed.
 
-The guide images are the Light images: `images\light\<id>.png` (scripts with `-OutDir`: `Light\<id>.png` or `light\<id>.png`). Copy each one to `docs\images`. Never edit or mask an image.
+The guide images are the Light images: `images\light\<id>.png` (scripts with `-OutDir`: `Light\<id>.png` or `light\<id>.png`). Copy each one to `docs\images`. Never edit or mask an image, with one exception: the SID of the capture account.
+
+A path that the app writes for a user has the form `Users\<SID>` below the data root, and the app builds that path itself. An image that shows such a path (a log folder, a report, the staging folder, a settings file) shows the SID of the account that ran the capture, and a public repository holds no identifier of that kind. `Start-RunApp` of `GuideLib.ps1` therefore sets the audit log of the Deployment Helper to a folder of the run that has no SID in its path. For every other path, run this on the development computer before each commit, in Windows PowerShell 5.1 (the Windows OCR does not load in PowerShell 7):
+
+```powershell
+powershell.exe -NoProfile -File .\tools\guide-capture\Find-ImageIdentifiers.ps1            # lists each line with a SID; exit code 1 when there is one
+powershell.exe -NoProfile -File .\tools\guide-capture\Find-ImageIdentifiers.ps1 -Mask      # covers each SID with the colour of its background
+```
+
+Open every masked image after the run and check that only the SID is covered. The OCR does not always locate a SID in a long path, so cover a SID that the second command leaves by hand with a filled rectangle of the background colour. Run the first command again: it must find nothing. The scripts of a capture use a run folder with the owner name `guide` (`Run-InSession.ps1 -Owner guide`), so that the path of a run folder shows no task name.
 
 ## 1. Seed steps and preflight
 
