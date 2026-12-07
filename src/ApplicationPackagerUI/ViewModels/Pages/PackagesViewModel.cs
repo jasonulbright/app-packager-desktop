@@ -58,6 +58,11 @@ public partial class PackagesViewModel : ObservableObject
     [ObservableProperty] private string _comment = "";
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(RunSummaryText))] private string _statusText = "Ready";
 
+    /// <summary>Why Review publish is off: each blocked system with its full reason. Empty when no system in use is blocked. The line under the buttons shows it.</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasPublishBlockedText))] private string _publishBlockedText = "";
+
+    public bool HasPublishBlockedText => !string.IsNullOrEmpty(PublishBlockedText);
+
     /// <summary>The bold words before the line under the grid: "Running" during a run, "Run complete" after a publish, else "Last check".</summary>
     [ObservableProperty] private string _runSummaryTitle = "Last check";
 
@@ -86,16 +91,12 @@ public partial class PackagesViewModel : ObservableObject
     [ObservableProperty] private bool _isCheckMecmAvailable = true;
     [ObservableProperty] private string _checkMecmToolTip = "";
     [ObservableProperty] private bool _isPublishConfigMgrAvailable;
-    [ObservableProperty] private string _publishConfigMgrToolTip = "";
     [ObservableProperty] private bool _isPublishIntuneAvailable;
-    [ObservableProperty] private string _publishIntuneToolTip = "";
     [ObservableProperty] private bool _isPublishWsusAvailable;
-    [ObservableProperty] private string _publishWsusToolTip = "";
     [ObservableProperty] private bool _isPublishAllAvailable;
     [ObservableProperty] private string _publishAllToolTip = "";
     private string _publishAllTarget = "";
     [ObservableProperty] private bool _isWsusUpdatesAvailable;
-    [ObservableProperty] private string _wsusUpdatesToolTip = "";
     /// <summary>The Intune note column shows only while Intune is a system in use.</summary>
     [ObservableProperty] private bool _showIntuneColumn;
     /// <summary>The connection mark before the status line shows only while ConfigMgr is a system in use.</summary>
@@ -218,18 +219,17 @@ public partial class PackagesViewModel : ObservableObject
         ShowIntuneColumn = readiness.Systems.Intune;
         ShowConfigMgrIndicator = readiness.Systems.ConfigMgr;
         IsCheckMecmAvailable = state.CheckMecmEnabled;
-        CheckMecmToolTip = state.CheckMecmToolTip;
+        _checkMecmBaseTip = state.CheckMecmToolTip;
         IsPublishConfigMgrAvailable = state.MecmEnabled;
-        PublishConfigMgrToolTip = state.MecmToolTip;
         IsPublishIntuneAvailable = state.IntuneEnabled;
-        PublishIntuneToolTip = state.IntuneToolTip;
         IsPublishWsusAvailable = state.WsusEnabled;
-        PublishWsusToolTip = state.WsusToolTip;
-        (IsPublishAllAvailable, PublishAllToolTip, _publishAllTarget) = PublishAllState.For(readiness);
+        (IsPublishAllAvailable, _publishAllBaseTip, _publishAllTarget) = PublishAllState.For(readiness);
+        ApplyRunningTips();
+        // The tip of a blocked Review publish names the systems only. The line under the buttons holds the full reasons: it has its own place, so a line of an operation never replaces it.
+        PublishBlockedText = PublishAllState.BlockedLine(readiness) ?? "";
         DetailPublishingText = PackagesDetail.PublishingText(readiness.Systems, readiness.SiteCode);
         PublishScopeText = "Review publish: " + ScopeText.For(ScopeText.SetOf(readiness.Systems), ScopeSource.SystemsInUse, readiness.SiteCode);
         IsWsusUpdatesAvailable = state.WsusUpdatesEnabled;
-        WsusUpdatesToolTip = state.WsusUpdatesToolTip;
         _skipMecmPreflight = state.SkipMecmPreflight;
 
         NotifyActionCommands();
@@ -243,6 +243,7 @@ public partial class PackagesViewModel : ObservableObject
         // The answer of the site that is left proves nothing about the next one.
         if (MecmConnectionStatus is "Connected" or "Failed") MecmConnectionStatus = "Unknown";
         _lastCheckResult = [];
+        _lastCheckRan = false;
         ExportCheckResultsCommand.NotifyCanExecuteChanged();
     }
 
@@ -298,6 +299,31 @@ public partial class PackagesViewModel : ObservableObject
 
     private bool CanRunOperation() => !IsOperationRunning;
 
+    /// <summary>The tip of a button that a running operation turns off.</summary>
+    public const string OperationRunningTip = "Needs the running operation to finish first.";
+
+    private string _checkMecmBaseTip = "";
+    private string _publishAllBaseTip = "";
+
+    /// <summary>While an operation runs, Check ConfigMgr and Review publish are off and their tips give that reason. Otherwise they give the state of the settings.</summary>
+    private void ApplyRunningTips()
+    {
+        CheckMecmToolTip = IsOperationRunning ? OperationRunningTip : _checkMecmBaseTip;
+        PublishAllToolTip = IsOperationRunning ? OperationRunningTip : _publishAllBaseTip;
+        OnPropertyChanged(nameof(CheckLatestToolTip));
+        OnPropertyChanged(nameof(CheckCvesToolTip));
+        OnPropertyChanged(nameof(StageToolTip));
+        OnPropertyChanged(nameof(OneClickToolTip));
+        OnPropertyChanged(nameof(DiscoverNotSelectedToolTip));
+        OnPropertyChanged(nameof(DiscoverAllToolTip));
+    }
+
+    // These buttons are off only while an operation runs: the tip gives that cause, and otherwise it says what the button does.
+    public string CheckLatestToolTip => IsOperationRunning ? OperationRunningTip : "Looks up the latest version of each selected application.";
+    public string CheckCvesToolTip => IsOperationRunning ? OperationRunningTip : "Looks up the CVEs fixed by updating each selected application from its ConfigMgr version to the latest version. Needs both versions and a CPE.";
+    public string StageToolTip => IsOperationRunning ? OperationRunningTip : "Stages the installer content of each selected application.";
+    public string OneClickToolTip => IsOperationRunning ? OperationRunningTip : "Checks your tracked applications, and can stage and publish them. Settings, One Click holds the tracked applications, action and destinations.";
+
     /// <summary>Disabled rather than hidden when ConfigMgr is not ready: the tooltip states why.</summary>
     private bool CanRunCheckMecm() => CanRunOperation() && IsCheckMecmAvailable;
 
@@ -310,6 +336,7 @@ public partial class PackagesViewModel : ObservableObject
         }
         else if (RunSummaryTitle == "Running") RunSummaryTitle = "Last check";
         if (!value) _runEnded = true;
+        ApplyRunningTips();
         ApplicationPackagerEngine.Services.SiteRunGuard.Set(this, value ? "a check, Stage or publish run is active" : null);
         NotifyActionCommands();
         Checklist?.RefreshBusy();
@@ -493,11 +520,11 @@ public partial class PackagesViewModel : ObservableObject
         new("Absent from ConfigMgr", PackagesTabChoice.NotFound),
         new("Up to date", PackagesTabChoice.UpToDate),
         new("Not checked", PackagesTabChoice.NotChecked),
-        new("Checked applications", PackagesTabChoice.Selected)
+        new("Selected applications", PackagesTabChoice.Selected)
     ];
 
     /// <summary>The tooltip of the status list: what it does and the count of each status over every application.</summary>
-    public string StatusFilterToolTip => $"Show every application, or one status. {TabAllText}, {TabUpdateText}, {TabNotFoundText}, {TabNotCheckedText}.";
+    public string StatusFilterToolTip => $"Filters the list to every application or to one status. {TabAllText}, {TabUpdateText}, {TabNotFoundText}, {TabNotCheckedText}.";
 
     /// <summary>The tab of the grid. A change filters the grid in place: the sort and the scroll position stay.</summary>
     [ObservableProperty] private PackagesTabChoice _statusTab = PackagesTabChoice.All;
@@ -683,6 +710,7 @@ public partial class PackagesViewModel : ObservableObject
 
     /// <summary>The rows of the last Check ConfigMgr run, as the export file carries them.</summary>
     private IReadOnlyList<CheckConfigMgrResultRow> _lastCheckResult = [];
+    private bool _lastCheckRan;
 
     private IReadOnlyList<CheckConfigMgrResultRow> BuildCheckResultRows(IEnumerable<PackagerInfo> rows, DateTime checkedAtUtc)
     {
@@ -704,6 +732,7 @@ public partial class PackagesViewModel : ObservableObject
     private void WriteCheckResultFile(IEnumerable<PackagerInfo> checkedRows, DateTime checkedAtUtc)
     {
         _lastCheckResult = BuildCheckResultRows(checkedRows, checkedAtUtc);
+        _lastCheckRan = true;
         ExportCheckResultsCommand.NotifyCanExecuteChanged();
         try
         {
@@ -718,6 +747,15 @@ public partial class PackagesViewModel : ObservableObject
 
     private bool CanExportCheckResults() => _lastCheckResult is { Count: > 0 } && !IsOperationRunning;
 
+    /// <summary>The tip of Export Check Results: what it saves when it can run, and the reason when it cannot.</summary>
+    public string ExportCheckResultsToolTip => ExportCheckResultsTipFor(_lastCheckResult is { Count: > 0 }, IsOperationRunning, _lastCheckRan);
+
+    internal static string ExportCheckResultsTipFor(bool hasResult, bool operationRunning, bool checkRan = true) =>
+        operationRunning ? OperationRunningTip
+        : hasResult ? "Saves the last Check ConfigMgr result as CSV or JSON: all selected applications or only those with an update available."
+        : checkRan ? "Needs rows to save. The last Check ConfigMgr run listed no applications."
+        : "Needs a Check ConfigMgr result. Run Check ConfigMgr first.";
+
     /// <summary>Saves the result of the last Check ConfigMgr run; the file type in the dialog chooses the format and the filter.</summary>
     [RelayCommand(CanExecute = nameof(CanExportCheckResults))]
     private void ExportCheckResults()
@@ -725,7 +763,7 @@ public partial class PackagesViewModel : ObservableObject
         var dialog = new Microsoft.Win32.SaveFileDialog
         {
             Title = "Export Check ConfigMgr Results",
-            Filter = "CSV, all checked applications (*.csv)|*.csv|CSV, only updates available (*.csv)|*.csv|JSON, all checked applications (*.json)|*.json|JSON, only updates available (*.json)|*.json",
+            Filter = "CSV, all selected applications (*.csv)|*.csv|CSV, only updates available (*.csv)|*.csv|JSON, all selected applications (*.json)|*.json|JSON, only updates available (*.json)|*.json",
             FileName = "CheckConfigMgrResult"
         };
         if (dialog.ShowDialog() != true) return;
@@ -2242,6 +2280,7 @@ public partial class PackagesViewModel : ObservableObject
         var applyToAll = new System.Windows.Controls.CheckBox
         {
             Content = "Do this for all remaining conflicts in this run",
+            ToolTip = "Applies your choice to every remaining conflict in this run without asking again.",
             Margin = new System.Windows.Thickness(0, 12, 0, 0)
         };
 

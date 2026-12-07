@@ -72,7 +72,7 @@ public sealed partial class SiteHygieneViewModel : ObservableObject
     public const string ScanCancelled = "The scan was cancelled. The earlier result stays.";
     public const string ScanFailed = "The scan could not read the site. The earlier result stays. The log has the details.";
     public const string SiteChanged = "The site settings changed during the scan, so its result was discarded. Scan again.";
-    public const string AccessHint = " The ConfigMgr console role needs read rights on the objects of the selected areas.";
+    public const string AccessHint = " The Configuration Manager console role needs read rights on the objects of the selected areas.";
     public const string NotScanned = "Nothing was scanned yet. Select Scan first.";
     public const string NoFindingSelected = "Select a finding to see its details.";
 

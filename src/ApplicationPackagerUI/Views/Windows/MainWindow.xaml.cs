@@ -131,21 +131,21 @@ public partial class MainWindow : IDialogHostWindow
             {
                 Header = site.DisplayName,
                 IsChecked = string.Equals(folder, manager.ActiveFolderName, StringComparison.Ordinal),
-                ToolTip = $"Switch to site {folder}. Its settings and data are loaded; the data of the current site is not shown.",
+                ToolTip = $"Switches to site {folder}. Its settings and data are loaded; the data of the current site is not shown.",
             };
             System.Windows.Automation.AutomationProperties.SetAutomationId(item, "miSite" + folder.Replace("~", ""));
             item.Click += (_, _) => ShowSiteResult(manager.Switch(folder));
             menu.Items.Add(item);
         }
         if (menu.Items.Count > 0) menu.Items.Add(new Separator());
-        var add = new System.Windows.Controls.MenuItem { Header = "Add site...", ToolTip = "Add a site by its site code and SMS Provider. If the code is already in use, you choose between the same site with another provider and a different environment." };
+        var add = new System.Windows.Controls.MenuItem { Header = "Add site...", ToolTip = "Adds a site by site code and SMS Provider. If the code is in use, choose another provider or a different environment." };
         System.Windows.Automation.AutomationProperties.SetAutomationId(add, "miAddSite");
         add.Click += (_, _) => AddSiteFromWindow(manager);
         menu.Items.Add(add);
         var import = new System.Windows.Controls.MenuItem { Header = "Import settings from another site..." };
         var importRefusal = manager.ImportRefusal();
         import.IsEnabled = importRefusal is null;
-        import.ToolTip = importRefusal ?? "Copy the site-scoped settings of another site into the active site. You choose the settings and see a preview first. Secrets are never copied, and the other site is not changed.";
+        import.ToolTip = importRefusal ?? "Copies the site settings of another site into the active site. You choose the settings and see a preview first. Secrets are not copied.";
         System.Windows.Automation.AutomationProperties.SetAutomationId(import, "miImportSiteSettings");
         import.Click += (_, _) => ImportSiteSettingsFromWindow(manager);
         import.Icon = new SymbolIcon(SymbolRegular.DocumentArrowLeft24);
@@ -154,14 +154,14 @@ public partial class MainWindow : IDialogHostWindow
         var export = new System.Windows.Controls.MenuItem { Header = "Export site file...", Icon = new SymbolIcon(SymbolRegular.DocumentArrowRight24) };
         var exportRefusal = manager.ExportRefusal();
         export.IsEnabled = exportRefusal is null;
-        export.ToolTip = exportRefusal ?? "Save the settings of the active site in one file (zip) to take to another computer. Names and options only: no secrets, tokens or credentials, and no results or history.";
+        export.ToolTip = exportRefusal ?? "Saves the settings of the active site in one zip file for another computer. It holds no secrets, results or history.";
         System.Windows.Automation.AutomationProperties.SetAutomationId(export, "miExportSiteFile");
         export.Click += (_, _) => ExportSiteFileFromWindow(manager);
         menu.Items.Add(export);
         var importFile = new System.Windows.Controls.MenuItem { Header = "Import site file...", Icon = new SymbolIcon(SymbolRegular.DocumentArrowLeft24) };
         var importFileRefusal = manager.Refusal();
         importFile.IsEnabled = importFileRefusal is null;
-        importFile.ToolTip = importFileRefusal ?? "Open a site file from another computer. You see what it holds before anything is written, then merge it into a site or create a new site. A value that a site already has is kept unless you choose Replace.";
+        importFile.ToolTip = importFileRefusal ?? "Opens a site file. You merge it into a site or create a site. Existing values stay unless you choose Replace.";
         System.Windows.Automation.AutomationProperties.SetAutomationId(importFile, "miImportSiteFile");
         importFile.Click += (_, _) => ImportSiteFileFromWindow(manager);
         menu.Items.Add(importFile);

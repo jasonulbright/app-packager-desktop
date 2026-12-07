@@ -29,13 +29,9 @@ public sealed record PublishActionState
     public required bool CheckMecmEnabled { get; init; }
     public required string CheckMecmToolTip { get; init; }
     public required bool MecmEnabled { get; init; }
-    public required string MecmToolTip { get; init; }
     public required bool IntuneEnabled { get; init; }
-    public required string IntuneToolTip { get; init; }
     public required bool WsusEnabled { get; init; }
-    public required string WsusToolTip { get; init; }
     public required bool WsusUpdatesEnabled { get; init; }
-    public required string WsusUpdatesToolTip { get; init; }
 
     /// <summary>True when a launch must not open a provider connection for a version query.</summary>
     public required bool SkipMecmPreflight { get; init; }
@@ -45,37 +41,22 @@ public sealed record PublishActionState
         var systems = readiness.Systems;
         var mecmReason =
             !systems.ConfigMgr ? "ConfigMgr is " + NotInUse
-            : !readiness.ConsoleFound ? "Needs the ConfigMgr console on this computer."
+            : !readiness.ConsoleFound ? "The Configuration Manager console is not on this computer."
             : string.IsNullOrWhiteSpace(readiness.SiteCode) ? "Set the site code in Settings, ConfigMgr."
             : "";
 
         var intuneReady = systems.Intune && readiness.IntuneCredentialsSet;
-        var intuneReason = systems.Intune
-            ? "set Tenant ID, Client ID and Client Secret in Settings, Intune."
-            : "Intune is " + NotInUse;
-
         var wsusReady = systems.Wsus && readiness.WsusServerSet;
-        var wsusReason = systems.Wsus
-            ? "Set the WSUS server in Settings, WSUS."
-            : "WSUS is " + NotInUse;
 
         var mecmReady = mecmReason.Length == 0;
         return new PublishActionState
         {
             CheckMecmEnabled = mecmReady,
-            CheckMecmToolTip = mecmReady ? "Query ConfigMgr for the currently deployed version of each checked app" : "Check ConfigMgr: " + mecmReason,
+            CheckMecmToolTip = mecmReady ? "Looks up the version of each selected application that ConfigMgr holds." : "Needs setup before it checks ConfigMgr. " + mecmReason,
             MecmEnabled = mecmReady,
-            MecmToolTip = mecmReady ? "Build a ConfigMgr Application and Deployment Type for every checked app" : "Publish to ConfigMgr: " + mecmReason,
             IntuneEnabled = intuneReady,
-            IntuneToolTip = intuneReady ? "Stage every checked app, build its .intunewin, and publish it to Intune" : "Publish to Intune: " + intuneReason,
             WsusEnabled = wsusReady,
-            WsusToolTip = wsusReady
-                ? "Stage every checked app and publish its installer to WSUS as an update for computers that have an older version"
-                : "Publish to WSUS: " + wsusReason,
             WsusUpdatesEnabled = wsusReady,
-            WsusUpdatesToolTip = wsusReady
-                ? "List the updates AppPackager published to WSUS; approve, decline, expire or remove them, or import from the Microsoft Update Catalog"
-                : "WSUS Updates: " + wsusReason,
             SkipMecmPreflight = !systems.ConfigMgr
         };
     }
@@ -98,7 +79,7 @@ public sealed record PublishActionState
                     : "Publish requires a WSUS server. Open Settings, WSUS, to configure it.";
             default:
                 if (!readiness.ConsoleFound)
-                    return "The ConfigMgr Console is required. It is not detected on this workstation.";
+                    return "The Configuration Manager console is required. It is not detected on this workstation.";
                 if (string.IsNullOrWhiteSpace(readiness.SiteCode))
                     return "SiteCode is required. Open Settings to configure.";
                 if (string.IsNullOrWhiteSpace(readiness.FileShareRoot))

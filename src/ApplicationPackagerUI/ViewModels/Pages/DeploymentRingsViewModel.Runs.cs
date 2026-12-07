@@ -9,6 +9,9 @@ public sealed partial class DeploymentRingsViewModel
     public const string CountsFailedText = "The live counts could not be read. The log has the details.";
     public const string ReconcileFailedText = "The run could not be reconciled. The log has the details.";
     public const string PickRun = "Select a run in the list.";
+
+    /// <summary>The tip of Promote while no run is picked. An empty tip shows nothing, so Promote always has a text.</summary>
+    public const string NoRunPicked = "Promotes the next held ring of the selected run. Select a run first.";
     public const string RunClosed = "The run is closed. Nothing can be changed.";
 
     private int _runsGeneration;
@@ -45,7 +48,7 @@ public sealed partial class DeploymentRingsViewModel
     private string _runsMessage = "";
 
     /// <summary>What Promote does now, or why it cannot run.</summary>
-    [ObservableProperty] private string _promoteReason = "";
+    [ObservableProperty] private string _promoteReason = NoRunPicked;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ReconcileCommand))]
@@ -116,7 +119,7 @@ public sealed partial class DeploymentRingsViewModel
 
     private void UpdatePromote()
     {
-        PromoteReason = Promote.Reason;
+        PromoteReason = string.IsNullOrWhiteSpace(Promote.Reason) ? NoRunPicked : Promote.Reason;
         OnPropertyChanged(nameof(Promote));
         NotifyRunCommands();
     }
@@ -252,7 +255,7 @@ public sealed partial class DeploymentRingsViewModel
         RunRings.Clear();
         RunsMessage = "";
         RunCount = "";
-        PromoteReason = "";
+        PromoteReason = NoRunPicked;
         RunProblems = "";
         _runLoads = 0;
         _runLoadEpoch++;

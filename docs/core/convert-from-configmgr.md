@@ -96,8 +96,8 @@ Examples: `DetectionMissing`, `InstallCommandMissing`, `SetupFileNotFound` and `
 
 - The conversion reads from the site. It writes only to the output folder, to the Intune tenant when you publish, and to the tool folder when it downloads the content prep tool.
 - It does not create assignments, dependencies or supersedence.
-- **Preview** ran against the lab ConfigMgr site and read a real application. **Convert**, the build and the publish ran only against fixtures and fake sessions. None of them ran against a production site or an Intune tenant. Run **Preview** first and check each published app.
-- The conversion uses Microsoft Graph v1.0 only. The `arm64` architecture value goes through `allowedArchitectures`. The report asks you to check the app on an ARM64 device (`Arm64ValueUnverified`).
+- **Preview** ran against the lab ConfigMgr site and read a real application. **Convert**, the build and the publish ran only against fixtures and fake sessions. None of them ran against a production site or an Intune tenant. Run **Preview** first and verify each published app.
+- The conversion uses Microsoft Graph v1.0 only. The `arm64` architecture value goes through `allowedArchitectures`. The report asks you to test the app on an ARM64 device (`Arm64ValueUnverified`).
 
 ## Links
 

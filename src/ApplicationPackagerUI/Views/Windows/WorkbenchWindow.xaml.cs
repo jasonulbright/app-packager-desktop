@@ -205,7 +205,7 @@ public partial class WorkbenchWindow : IWorkbenchPrompts
 
     public async Task<string?> NameAsync(string prompt, string value)
     {
-        var box = new Wpf.Ui.Controls.TextBox { Text = value, MinWidth = 360, ClearButtonEnabled = false };
+        var box = new Wpf.Ui.Controls.TextBox { Text = value, MinWidth = 360, ClearButtonEnabled = false, ToolTip = "Holds the name of the profile. OK applies it." };
         var panel = new StackPanel();
         panel.Children.Add(new System.Windows.Controls.TextBlock { Text = prompt, Margin = new Thickness(0, 0, 0, 8) });
         panel.Children.Add(box);

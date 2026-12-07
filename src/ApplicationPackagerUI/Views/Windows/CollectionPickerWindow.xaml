@@ -39,15 +39,15 @@
 
         <WrapPanel Grid.Row="2" Margin="16,0,16,8">
             <ui:TextBox x:Name="txtFilter" Text="{Binding Filter, UpdateSourceTrigger=PropertyChanged, Delay=250}" PlaceholderText="Filter by name, ID or folder" Icon="{ui:SymbolIcon Search24}"
-                        ToolTip="Show only the collections whose name, ID or folder contains this text."
+                        ToolTip="Shows only the collections whose name, ID or folder contains this text."
                         MinWidth="260" Margin="0,0,8,0" AutomationProperties.Name="Collection filter" AutomationProperties.AutomationId="txtPickerFilter" />
-            <ui:Button Content="Check shown" Command="{Binding CheckShownCommand}" Margin="0,0,8,0" ToolTip="Check every collection that the filter shows."
+            <ui:Button Content="Select shown" Command="{Binding CheckShownCommand}" Margin="0,0,8,0" ToolTip="Selects every collection that the filter shows."
                        AutomationProperties.AutomationId="btnPickerCheckShown" />
-            <ui:Button Content="Clear" Command="{Binding ClearChecksCommand}" Margin="0,0,8,0" ToolTip="Uncheck every collection, including those the filter hides."
+            <ui:Button Content="Clear" Command="{Binding ClearChecksCommand}" Margin="0,0,8,0" ToolTip="Clears the check box of every collection, including those the filter hides."
                        AutomationProperties.AutomationId="btnPickerClear" />
             <TextBlock VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" AutomationProperties.AutomationId="txtPickerCount">
                 <Run Text="{Binding CheckedCount, Mode=OneWay}" />
-                <Run Text="checked" />
+                <Run Text="selected" />
             </TextBlock>
         </WrapPanel>
 
@@ -58,16 +58,27 @@
                   AutomationProperties.Name="Collections">
             <DataGrid.Columns>
                 <DataGridTemplateColumn Header="" Width="64" MinWidth="64" CanUserSort="False">
+                    <DataGridTemplateColumn.HeaderStyle>
+                        <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
+                            <Setter Property="ToolTip" Value="Shows a check box in each row. Select it to include that Device Collection." />
+                        </Style>
+                    </DataGridTemplateColumn.HeaderStyle>
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
                             <CheckBox IsChecked="{Binding IsChecked, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Center" MinWidth="0" Padding="0"
-                                      ToolTip="Include this Device Collection in the choice."
+                                      ToolTip="Includes this Device Collection in the choice."
                                       AutomationProperties.Name="{Binding Text}" />
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
                 <DataGridTextColumn Header="Collection" Binding="{Binding Name, Mode=OneWay}" Width="2*" MinWidth="180" IsReadOnly="True" ElementStyle="{StaticResource TrimmedCell}" />
-                <DataGridTextColumn Header="ID" Binding="{Binding CollectionId, Mode=OneWay}" Width="100" MinWidth="90" IsReadOnly="True" ElementStyle="{StaticResource TrimmedCell}" />
+                <DataGridTextColumn Header="ID" Binding="{Binding CollectionId, Mode=OneWay}" Width="100" MinWidth="90" IsReadOnly="True" ElementStyle="{StaticResource TrimmedCell}">
+                    <DataGridTextColumn.HeaderStyle>
+                        <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
+                            <Setter Property="ToolTip" Value="ID of the collection: the site code and five characters, for example XYZ0003F. Built-in collections start with SMS." />
+                        </Style>
+                    </DataGridTextColumn.HeaderStyle>
+                </DataGridTextColumn>
                 <DataGridTextColumn Header="Folder" Binding="{Binding FolderPath, Mode=OneWay}" Width="*" MinWidth="120" IsReadOnly="True" ElementStyle="{StaticResource TrimmedCell}" />
             </DataGrid.Columns>
         </DataGrid>
@@ -76,9 +87,9 @@
             <DockPanel>
                 <WrapPanel DockPanel.Dock="Right">
                     <ui:Button Content="{Binding ActionText}" Appearance="Primary" MinWidth="110" Margin="0,0,8,0" Command="{Binding AcceptCommand}"
-                               ToolTip="Continue with the collections you checked. Check at least one collection first."
+                               ToolTip="Continues with the collections you selected. Select at least one collection first."
                                AutomationProperties.AutomationId="btnPickerAccept" />
-                    <ui:Button Content="Cancel" MinWidth="100" IsCancel="True" Command="{Binding CancelCommand}" AutomationProperties.AutomationId="btnPickerCancel" />
+                    <ui:Button ToolTip="Closes the picker without choosing a collection." Content="Cancel" MinWidth="100" IsCancel="True" Command="{Binding CancelCommand}" AutomationProperties.AutomationId="btnPickerCancel" />
                 </WrapPanel>
                 <TextBlock Text="{Binding ValidationMessage}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0"
                            Foreground="{DynamicResource SystemFillColorCautionBrush}" AutomationProperties.AutomationId="txtPickerMessage" AutomationProperties.LiveSetting="Assertive" />

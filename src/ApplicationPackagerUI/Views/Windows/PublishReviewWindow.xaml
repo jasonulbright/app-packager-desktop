@@ -243,11 +243,11 @@
         </mk:DialogFrame.Body>
         <mk:DialogFrame.FootLeft>
             <Button x:Name="btnReviewBack" Style="{StaticResource Mk.Button}" mk:Mk.Icon="arrow_left" Content="Back" IsCancel="True" Command="{Binding BackCommand}"
-                    AutomationProperties.AutomationId="btnReviewBack" ToolTip="Close the review. Nothing is published and the checks stay as they are." />
+                    AutomationProperties.AutomationId="btnReviewBack" ToolTip="Closes the review. Nothing is published and the checks stay as they are." />
         </mk:DialogFrame.FootLeft>
         <mk:DialogFrame.FootRight>
             <Button x:Name="btnReviewConfirm" Style="{StaticResource Mk.Button.Primary}" mk:Mk.Icon="cloud_arrow_up" Content="{Binding ConfirmText}" IsDefault="True"
-                    Command="{Binding AcceptCommand}" AutomationProperties.AutomationId="btnReviewConfirm" ToolTip="{Binding ConfirmToolTip}" ToolTipService.ShowOnDisabled="True"
+                    Command="{Binding AcceptCommand}" AutomationProperties.AutomationId="btnReviewConfirm" ToolTip="{Binding ConfirmToolTip, Converter={StaticResource TipText}, ConverterParameter='Confirms the review and starts the publish.', FallbackValue='Confirms the review and starts the publish.'}" ToolTipService.ShowOnDisabled="True"
                     ToolTipService.ShowDuration="60000" AutomationProperties.HelpText="{Binding ConfirmToolTip, Mode=OneWay}" />
         </mk:DialogFrame.FootRight>
     </mk:DialogFrame>

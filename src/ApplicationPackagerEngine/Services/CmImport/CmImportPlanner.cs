@@ -175,10 +175,10 @@ public static class CmImportPlanner
                 }
                 var architectureSet = allowedArchitectures.Split(',', StringSplitOptions.RemoveEmptyEntries).Distinct().OrderBy(a => a, StringComparer.OrdinalIgnoreCase).ToList();
                 if (architectureSet.Contains("arm64"))
-                    Add("Review", "Arm64ValueUnverified", "The Graph v1.0 metadata lists the architectures x86, x64 and arm for allowedArchitectures; the documentation lists arm64. Check the published app on an ARM64 device.");
+                    Add("Review", "Arm64ValueUnverified", "The Graph v1.0 metadata lists the architectures x86, x64 and arm for allowedArchitectures; the documentation lists arm64. Test the published app on an ARM64 device.");
                 if (architectureSet.Count > 1 && !(architectureSet.Count == 2 && architectureSet.Contains("x86") && architectureSet.Contains("x64")))
                     Add("Review", "ArchitectureCombinationUnverified",
-                        $"Graph documents one architecture for allowedArchitectures, or x86 with x64 for applicableArchitectures. The combination {string.Join(" and ", architectureSet)} is sent as allowedArchitectures. Check the published app.");
+                        $"Graph documents one architecture for allowedArchitectures, or x86 with x64 for applicableArchitectures. The combination {string.Join(" and ", architectureSet)} is sent as allowedArchitectures. Test the published app.");
 
                 if (req.ScriptOnly.Count > 0 || exclusion.Status == "Script")
                 {

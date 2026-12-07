@@ -33,7 +33,7 @@
             </Setter>
         </Style>
         <DataTemplate x:Key="LinkTemplate">
-            <Button Style="{StaticResource LinkButton}" Click="Link_Click" AutomationProperties.Name="{Binding Name}" ToolTip="Open this link in your browser." />
+            <Button Style="{StaticResource LinkButton}" Click="Link_Click" AutomationProperties.Name="{Binding Name}" ToolTip="Opens this link in your browser." />
         </DataTemplate>
         <ItemsPanelTemplate x:Key="LinkPanel">
             <WrapPanel Orientation="Horizontal" />
@@ -83,10 +83,34 @@
             <DataGrid.Columns>
                 <!-- The grid takes width from each column that is wider than its MinWidth until Summary has its own MinWidth.
                      Each MinWidth holds the header and the usual value; a date shows whole. A narrower window scrolls sideways. -->
-                <DataGridTextColumn Header="CVE" Binding="{Binding Id}" Width="140" MinWidth="128" />
-                <DataGridTextColumn Header="CVSS" Binding="{Binding Cvss}" Width="SizeToCells" MinWidth="130" />
-                <DataGridTextColumn Header="EPSS" Binding="{Binding Epss}" Width="70" MinWidth="64" />
-                <DataGridTextColumn Header="KEV" Binding="{Binding Kev}" Width="64" MinWidth="48" />
+                <DataGridTextColumn Header="CVE" Binding="{Binding Id}" Width="140" MinWidth="128">
+                    <DataGridTextColumn.HeaderStyle>
+                        <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
+                            <Setter Property="ToolTip" Value="CVE ID: the identifier of the known vulnerability." />
+                        </Style>
+                    </DataGridTextColumn.HeaderStyle>
+                </DataGridTextColumn>
+                <DataGridTextColumn Header="CVSS" Binding="{Binding Cvss}" Width="SizeToCells" MinWidth="130">
+                    <DataGridTextColumn.HeaderStyle>
+                        <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
+                            <Setter Property="ToolTip" Value="CVSS score (Common Vulnerability Scoring System): the severity of the vulnerability." />
+                        </Style>
+                    </DataGridTextColumn.HeaderStyle>
+                </DataGridTextColumn>
+                <DataGridTextColumn Header="EPSS" Binding="{Binding Epss}" Width="70" MinWidth="64">
+                    <DataGridTextColumn.HeaderStyle>
+                        <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
+                            <Setter Property="ToolTip" Value="EPSS score (Exploit Prediction Scoring System): the estimated chance that attackers exploit the vulnerability." />
+                        </Style>
+                    </DataGridTextColumn.HeaderStyle>
+                </DataGridTextColumn>
+                <DataGridTextColumn Header="KEV" Binding="{Binding Kev}" Width="64" MinWidth="48">
+                    <DataGridTextColumn.HeaderStyle>
+                        <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
+                            <Setter Property="ToolTip" Value="Shows whether the CVE is in the CISA Known Exploited Vulnerabilities (KEV) catalog." />
+                        </Style>
+                    </DataGridTextColumn.HeaderStyle>
+                </DataGridTextColumn>
                 <DataGridTextColumn Header="Fixed in" Binding="{Binding FixedIn}" Width="110" MinWidth="90" />
                 <DataGridTextColumn Header="Published" Binding="{Binding Published}" Width="100" MinWidth="100" />
                 <DataGridTextColumn Header="Modified" Binding="{Binding Modified}" Width="100" MinWidth="100" />
@@ -118,17 +142,17 @@
         </DataGrid>
 
         <DockPanel Grid.Row="3" Margin="0,8,0,0">
-            <ui:Button DockPanel.Dock="Right" Content="Close" MinWidth="90" Click="Close_Click" IsCancel="True"
+            <ui:Button ToolTip="Closes the CVE list and returns to the page that opened it." DockPanel.Dock="Right" Content="Close" MinWidth="90" Click="Close_Click" IsCancel="True"
                        AutomationProperties.AutomationId="btnCveClose" />
             <StackPanel Orientation="Horizontal">
                 <ui:Button Content="Refresh" Icon="{ui:SymbolIcon ArrowSync24}" MinWidth="110" Margin="0,0,8,0" Click="Refresh_Click"
                            IsEnabled="{Binding CanRefresh}"
-                           ToolTip="Look the CVEs up again, bypassing the cache"
+                           ToolTip="Looks the CVEs up again and bypasses the cache."
                            AutomationProperties.AutomationId="btnCveRefresh" />
                 <ui:Button Content="Copy CVE IDs" Icon="{ui:SymbolIcon Copy24}" MinWidth="110" Margin="0,0,8,0" Click="Copy_Click"
-                           AutomationProperties.AutomationId="btnCveCopy" ToolTip="Copy the CVE IDs of this application to the Clipboard, one on each line." />
+                           AutomationProperties.AutomationId="btnCveCopy" ToolTip="Copies the CVE IDs of this application to the Clipboard, one on each line." />
                 <ui:Button Content="Export report" Icon="{ui:SymbolIcon DocumentTable24}" MinWidth="110" Margin="0,0,8,0" Click="Export_Click"
-                           ToolTip="Write the HTML, CSV, XLSX, Markdown and JSON report for this application and open the HTML page"
+                           ToolTip="Writes the HTML, CSV, XLSX, Markdown and JSON report for this application and opens the HTML page"
                            AutomationProperties.AutomationId="btnCveExport" />
             </StackPanel>
         </DockPanel>

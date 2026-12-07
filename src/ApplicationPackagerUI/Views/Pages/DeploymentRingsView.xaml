@@ -50,13 +50,13 @@
                     <TextBlock Style="{StaticResource Note}" Margin="0,0,0,8"
                                Text="A run creates one ordinary deployment of the object for each ring of the plan. Expand shows the rings with their dates; a collection set here applies to this run only. Validate runs the checks; Create run shows the plan of every deployment first." />
                     <WrapPanel Margin="0,0,0,4">
-                        <ListBox ItemsSource="{Binding TypeNames}" SelectedIndex="{Binding TypeIndex}" Style="{StaticResource WD.ObjectTabs}"
+                        <ListBox ToolTip="Select the object type of the run, such as an application or a package." ItemsSource="{Binding TypeNames}" SelectedIndex="{Binding TypeIndex}" Style="{StaticResource WD.ObjectTabs}"
                                  Margin="0,0,16,8" AutomationProperties.Name="Object type of the run" AutomationProperties.AutomationId="lstRingObjectType" />
                         <Button Style="{StaticResource ToolButton}" mk:Mk.Icon="arrow_sync" Content="Refresh" Command="{Binding RefreshCommand}"
                                    ToolTip="Reads the objects, the collections, the plans and the runs again." AutomationProperties.Name="Refresh the rings tab"
                                    AutomationProperties.AutomationId="btnRingsRefresh" />
                         <Button Style="{StaticResource ToolButton}" mk:Mk.Icon="dismiss" Content="Cancel" Command="{Binding CancelLoadCommand}"
-                                   ToolTip="Stops the read." AutomationProperties.Name="Cancel the read of the rings tab" AutomationProperties.AutomationId="btnRingsCancel" />
+                                   ToolTip="Stops the read of the site data that is running now." AutomationProperties.Name="Cancel the read of the rings tab" AutomationProperties.AutomationId="btnRingsCancel" />
                     </WrapPanel>
 
                     <DockPanel Margin="0,0,0,4">
@@ -70,7 +70,13 @@
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="2*" MinWidth="160" ElementStyle="{StaticResource TrimmedCell}" />
                             <DataGridTextColumn Header="Version" Binding="{Binding Version}" SortMemberPath="VersionOrder" Width="*" MinWidth="90" ElementStyle="{StaticResource TrimmedCell}" />
-                            <DataGridTextColumn Header="ID" Binding="{Binding Id}" Width="*" MinWidth="90" ElementStyle="{StaticResource TrimmedCell}" />
+                            <DataGridTextColumn Header="ID" Binding="{Binding Id}" Width="*" MinWidth="90" ElementStyle="{StaticResource TrimmedCell}">
+                                <DataGridTextColumn.HeaderStyle>
+                                    <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource Mk.GridHeader}">
+                                        <Setter Property="ToolTip" Value="ID of the object on the site, for example the package ID." />
+                                    </Style>
+                                </DataGridTextColumn.HeaderStyle>
+                            </DataGridTextColumn>
                             <DataGridTextColumn Header="Packaged" Binding="{Binding Packaged}" Width="100" MinWidth="100" ElementStyle="{StaticResource TrimmedCell}" />
                         </DataGrid.Columns>
                     </DataGrid>
@@ -91,14 +97,14 @@
                         <StackPanel Margin="0,0,16,8">
                             <TextBlock Text="Plan start" Style="{StaticResource FieldLabel}" />
                             <StackPanel Orientation="Horizontal">
-                                <DatePicker Style="{StaticResource WD.DatePicker}" helpers:TemplatePartNames.FromOwner="True" SelectedDate="{Binding PlanStartDate}" SelectedDateFormat="Short" ToolTip="{Binding PlanStartDateTip}" Width="150" Margin="0,0,8,0"
+                                <DatePicker Style="{StaticResource WD.DatePicker}" helpers:TemplatePartNames.FromOwner="True" SelectedDate="{Binding PlanStartDate}" SelectedDateFormat="Short" ToolTip="{Binding PlanStartDateTip, Converter={StaticResource TipText}, ConverterParameter='Date when the first ring starts: {0}|Sets the date when the first ring of the plan starts.', FallbackValue='Sets the date when the first ring of the plan starts.'}" Width="150" Margin="0,0,8,0"
                                             AutomationProperties.Name="Plan start date" AutomationProperties.AutomationId="dpRingStart" />
                                 <TextBox Text="{Binding PlanStartTimeText, UpdateSourceTrigger=PropertyChanged}" Width="90" mk:Mk.Placeholder="08:00"
                                             ToolTip="Enter the time of day the plan starts, as hours and minutes, for example 08:00."
                                             AutomationProperties.Name="Plan start time" AutomationProperties.AutomationId="txtRingStartTime" />
                             </StackPanel>
                         </StackPanel>
-                        <CheckBox Content="Hold later rings: create the first ring now, Promote creates each later ring" IsChecked="{Binding HoldLaterRings}"
+                        <CheckBox ToolTip="Creates the first ring now. Promote creates each later ring after the check of the previous ring." Content="Hold later rings: create the first ring now, Promote creates each later ring" IsChecked="{Binding HoldLaterRings}"
                                   Style="{StaticResource Option}" VerticalAlignment="Bottom" AutomationProperties.AutomationId="chkRingHold" />
                     </WrapPanel>
                     <TextBlock Text="{Binding PlanBasisNote}" Style="{StaticResource Note}" Margin="0,0,0,8" AutomationProperties.AutomationId="txtRingBasisNote" />
@@ -112,14 +118,26 @@
                     <DataGrid x:Name="dgRingPreview" Style="{StaticResource GridBase}" ItemsSource="{Binding PreviewRows}" SelectedItem="{Binding SelectedPreviewRow}" MinHeight="96" MaxHeight="260"
                               AutomationProperties.AutomationId="dgRingPreview" AutomationProperties.Name="Expanded rings">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="#" Binding="{Binding Index}" Width="60" MinWidth="60" ElementStyle="{StaticResource TrimmedCell}" />
+                            <DataGridTextColumn Header="#" Binding="{Binding Index}" Width="60" MinWidth="60" ElementStyle="{StaticResource TrimmedCell}">
+                                <DataGridTextColumn.HeaderStyle>
+                                    <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource Mk.GridHeader}">
+                                        <Setter Property="ToolTip" Value="Position of the ring in the plan. Ring 1 gets the deployment first." />
+                                    </Style>
+                                </DataGridTextColumn.HeaderStyle>
+                            </DataGridTextColumn>
                             <DataGridTextColumn Header="Ring" Binding="{Binding Name}" Width="*" MinWidth="140" ElementStyle="{StaticResource TrimmedCell}" />
                             <DataGridTextColumn Header="Collection" Binding="{Binding Collection}" Width="2*" MinWidth="140" ElementStyle="{StaticResource TrimmedCell}" />
                             <DataGridTextColumn Header="Members" Binding="{Binding MemberCount}" Width="84" MinWidth="84" ElementStyle="{StaticResource TrimmedCell}" />
                             <DataGridTextColumn Header="Purpose" Binding="{Binding Purpose}" Width="84" MinWidth="84" ElementStyle="{StaticResource TrimmedCell}" />
                             <DataGridTextColumn Header="Available" Binding="{Binding Available}" Width="160" MinWidth="160" ElementStyle="{StaticResource TrimmedCell}" />
                             <DataGridTextColumn Header="Deadline" Binding="{Binding Deadline}" Width="160" MinWidth="160" ElementStyle="{StaticResource TrimmedCell}" />
-                            <DataGridTextColumn Header="DP group" Binding="{Binding DpGroup}" Width="*" MinWidth="90" ElementStyle="{StaticResource TrimmedCell}" />
+                            <DataGridTextColumn Header="DP group" Binding="{Binding DpGroup}" Width="*" MinWidth="90" ElementStyle="{StaticResource TrimmedCell}">
+                                <DataGridTextColumn.HeaderStyle>
+                                    <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource Mk.GridHeader}">
+                                        <Setter Property="ToolTip" Value="Distribution point group that receives the content of this ring." />
+                                    </Style>
+                                </DataGridTextColumn.HeaderStyle>
+                            </DataGridTextColumn>
                             <DataGridTextColumn Header="Threshold" Binding="{Binding Threshold}" Width="90" MinWidth="90" ElementStyle="{StaticResource TrimmedCell}" />
                             <DataGridTextColumn Header="Checks" Binding="{Binding CheckText}" Width="*" MinWidth="100" ElementStyle="{StaticResource TrimmedCell}" />
                             <DataGridTextColumn Header="This run" Binding="{Binding Change}" Width="*" MinWidth="90" ElementStyle="{StaticResource TrimmedCell}" />
@@ -188,7 +206,7 @@
                                    ToolTip="Reads every open run, resolves rings left Creating, marks a ring Removed only when its deployment is gone and closes finished runs."
                                    AutomationProperties.AutomationId="btnRingReconcile" />
                         <Button Style="{StaticResource ToolButton}" mk:Mk.Icon="arrow_right" Content="Promote" Command="{Binding PromoteRingCommand}"
-                                   ToolTip="{Binding PromoteReason}" ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="Promote the next held ring"
+                                   ToolTip="{Binding PromoteReason, Converter={StaticResource TipText}, ConverterParameter='Promotes the next held ring of the selected run. Select a run first.', FallbackValue='Promotes the next held ring of the selected run. Select a run first.'}" ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="Promote the next held ring"
                                    AutomationProperties.AutomationId="btnRingPromote" />
                         <Button Style="{StaticResource ToolButton}" Content="Undo run" Command="{Binding UndoRunCommand}"
                                    ToolTip="Shows a plan that removes the deployments this run created, cancels its held rings and closes it."
@@ -196,7 +214,7 @@
                         <Button Style="{StaticResource ToolButton}" Content="Close run" Command="{Binding CloseRunCommand}"
                                    ToolTip="Shows a plan that closes the run. No deployment is changed." AutomationProperties.AutomationId="btnRingClose" />
                         <Button Style="{StaticResource ToolButton}" mk:Mk.Icon="error_circle" Content="Abandon ring" Command="{Binding AbandonRingCommand}"
-                                   ToolTip="For the selected ring in Creating only: shows a plan that returns the ring to Held when Reconcile cannot prove its create. A deployment of the ring may exist."
+                                   ToolTip="Shows a plan that returns a ring in Creating to Held when Reconcile cannot confirm its deployment. A deployment may exist."
                                    ToolTipService.ShowOnDisabled="True" AutomationProperties.AutomationId="btnRingAbandon" />
                         <CheckBox Content="Show closed runs" IsChecked="{Binding ShowClosedRuns}" Style="{StaticResource Option}" VerticalAlignment="Center"
                                   ToolTip="Includes closed runs in the list of runs."
@@ -227,7 +245,13 @@
                     <DataGrid x:Name="dgRingRunRings" Style="{StaticResource GridBase}" ItemsSource="{Binding RunRings}" SelectedItem="{Binding SelectedRunRing}" MinHeight="96" MaxHeight="240"
                               AutomationProperties.AutomationId="dgRingRunRings" AutomationProperties.Name="Rings of the selected run">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="#" Binding="{Binding Index}" Width="60" MinWidth="60" ElementStyle="{StaticResource TrimmedCell}" />
+                            <DataGridTextColumn Header="#" Binding="{Binding Index}" Width="60" MinWidth="60" ElementStyle="{StaticResource TrimmedCell}">
+                                <DataGridTextColumn.HeaderStyle>
+                                    <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource Mk.GridHeader}">
+                                        <Setter Property="ToolTip" Value="Position of the ring in the plan. Ring 1 gets the deployment first." />
+                                    </Style>
+                                </DataGridTextColumn.HeaderStyle>
+                            </DataGridTextColumn>
                             <DataGridTextColumn Header="Ring" Binding="{Binding Name}" Width="*" MinWidth="140" ElementStyle="{StaticResource TrimmedCell}" />
                             <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="90" MinWidth="80" ElementStyle="{StaticResource StatusCell}" />
                             <DataGridTextColumn Header="Collection" Binding="{Binding Collection}" Width="2*" MinWidth="130" ElementStyle="{StaticResource TrimmedCell}" />

@@ -20,9 +20,10 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'ApdUiDriver.ps1')
+# This script starts the app or its command line: it runs on a lab machine only.
+Assert-LabMachine
 $exe = Join-Path $AppFolder 'ApplicationPackagerUI.exe'
 $cli = Join-Path $AppFolder 'AppPackagerBuild.exe'
-$sid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
 
 function Shot([string]$Theme, [string]$Id) {
     Save-Shot (Join-Path $Run (Join-Path 'images' (Join-Path $Theme.ToLower() ($Id + '.png')))) -MaskFooter
@@ -42,7 +43,8 @@ function Step([string]$Theme, [string]$Id, [scriptblock]$Body) {
 
 foreach ($theme in $Themes) {
     $data = Join-Path $Run "data-$theme"
-    $staging = Join-Path $data (Join-Path 'Users' (Join-Path $sid 'Staging'))
+    if (Test-ApdProfileData) { Reset-ApdProfileData }
+    $staging = Join-Path (Get-ApdUserRoot $data) 'Staging'
     New-Item -ItemType Directory -Force $staging | Out-Null
     & icacls $staging /inheritance:r /grant:r "${env:USERNAME}:(OI)(CI)F" '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-18:(OI)(CI)F' | Out-Null
     # One stage of 7-Zip with the command-line build gives the Operation history window an operation to show.
@@ -92,8 +94,8 @@ foreach ($theme in $Themes) {
         Step $theme 'core-packages-export-check-results' {
             # The Check ConfigMgr run of the 'checks' step wrote the result file in the data folder of the run; the button below the grid is enabled.
             # The file is in the results folder of the site (or in the single-site folder), so it is searched in the data folder of the run.
-            $resultFile = [string](Get-ChildItem -LiteralPath $data -Recurse -File -Filter 'CheckConfigMgrResult.csv' | Sort-Object LastWriteTime -Descending | Select-Object -First 1).FullName
-            if (-not $resultFile) { throw "no CheckConfigMgrResult.csv below $data" }
+            $resultFile = [string](Get-ChildItem -LiteralPath @($data, (Get-ApdUserRoot $data), (Get-ApdSiteRoot $data) | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -Unique) -Recurse -File -Filter 'CheckConfigMgrResult.csv' | Sort-Object LastWriteTime -Descending | Select-Object -First 1).FullName
+            if (-not $resultFile) { throw "no CheckConfigMgrResult.csv below $data or the profile folders" }
             "result file: $((Get-Content -LiteralPath $resultFile | Measure-Object).Count) lines"
             Get-Content -LiteralPath $resultFile -TotalCount 4
             Click-El (Find-El $w 'btnMore' -Timeout 5)

@@ -85,15 +85,17 @@ public sealed partial class MaintenanceWindowsViewModel : ObservableObject
     public const string NotInUseMessage = "ConfigMgr is not in use. Select it under Systems in Use in Settings.";
     public const string SiteCodeMessage = "Set the site code in Settings, ConfigMgr.";
     public const string SiteHint = " Check the site code and the SMS Provider in Settings, ConfigMgr.";
-    public const string AccessHint = " The ConfigMgr console role needs modify rights on collections for maintenance windows.";
+    public const string AccessHint = " The Configuration Manager console role needs modify rights on collections for maintenance windows.";
     public const string LoadFailed = "The maintenance windows could not be read. The log has the details.";
     public const string PrepareFailed = "The current state could not be read. The log has the details.";
     public const string NotConfirmed = "Nothing was changed.";
     public const string RefreshFirst = "Refresh the list first.";
     public const string NothingToExport = "The list has no windows to export.";
     public const string NothingToUndo = "There is no change to undo.";
+    public const string NoWindowSelected = "Select a maintenance window first.";
+    public const string WriteRunning = "Wait for the run to end.";
     public const string ScheduleNotHeld =
-        "ConfigMgr stores a schedule for this window that this page cannot show, for example an hourly interval. Here it can only be enabled or disabled. Use the ConfigMgr console to change it.";
+        "ConfigMgr stores a schedule for this window that this page cannot show, for example an hourly interval. Here it can only be enabled or disabled. Use the Configuration Manager console to change it.";
     public const string NoOccurrencesShown = "This page cannot calculate the occurrences of this schedule.";
     public const string TemplateSaveFailed = "The template could not be saved. The log has the details.";
     public const string TemplateDeleteFailed = "The template could not be deleted. The log has the details.";
@@ -134,6 +136,8 @@ public sealed partial class MaintenanceWindowsViewModel : ObservableObject
     private void SetWriting(bool value)
     {
         _writing = value;
+        OnPropertyChanged(nameof(EditTooltip));
+        OnPropertyChanged(nameof(RemoveTooltip));
         ApplicationPackagerEngine.Services.SiteRunGuard.Set(_writeHold, value ? "a maintenance window change is being written" : null);
     }
     private bool _background;
@@ -204,11 +208,23 @@ public sealed partial class MaintenanceWindowsViewModel : ObservableObject
 
     public bool HasSelectedWindow => SelectedRow?.HasWindow == true;
 
-    /// <summary>Why Edit is disabled for the selected window, or null.</summary>
-    public string? EditTooltip => SelectedRow is { HasWindow: true, IsScheduleHeld: false } ? ScheduleNotHeld : null;
+    /// <summary>The tip of Edit when the button can act.</summary>
+    public const string EditTip = "Opens the editor for the selected maintenance window. The app shows a plan first.";
 
-    /// <summary>Why Remove is disabled for the selection, or null.</summary>
-    public string? RemoveTooltip => _selectedWindows.Any(r => r.HasWindow && !r.IsScheduleHeld) ? ScheduleNotHeld : null;
+    /// <summary>The tip of Remove when the button can act.</summary>
+    public const string RemoveTip = "Removes the selected maintenance windows from their collections. The app shows a plan first.";
+
+    /// <summary>Why Edit is disabled for the selected window, or null when Edit can act.</summary>
+    private string? EditRefusal => _writing ? WriteRunning : SelectedRow is not { HasWindow: true } ? NoWindowSelected : SelectedRow.IsScheduleHeld ? null : ScheduleNotHeld;
+
+    /// <summary>Why Remove is disabled for the selection, or null when Remove can act.</summary>
+    private string? RemoveRefusal => _writing ? WriteRunning : !_selectedWindows.Any(r => r.HasWindow) ? NoWindowSelected : _selectedWindows.Any(r => r.HasWindow && !r.IsScheduleHeld) ? ScheduleNotHeld : null;
+
+    /// <summary>The tip of Edit: the reason while the button is off, otherwise what it does. WPF shows no tip for null, so it is never null.</summary>
+    public string EditTooltip => EditRefusal ?? EditTip;
+
+    /// <summary>The tip of Remove: the reason while the button is off, otherwise what it does.</summary>
+    public string RemoveTooltip => RemoveRefusal ?? RemoveTip;
     public bool HasConnectionMessage => ConnectionMessage.Length > 0;
     public bool HasResults => LastResults.Count > 0;
     public bool HasUndo => LastPlan is not null;
@@ -980,7 +996,7 @@ public sealed partial class MaintenanceWindowsViewModel : ObservableObject
 
     private bool CanChangeSelection() => !_writing && _selectedWindows.Any(r => r.HasWindow);
 
-    private bool CanRemoveSelection() => CanChangeSelection() && RemoveTooltip is null;
+    private bool CanRemoveSelection() => CanChangeSelection() && RemoveRefusal is null;
 
     [RelayCommand(CanExecute = nameof(CanChangeSelection))]
     private async Task ToggleEnabled()
@@ -1013,7 +1029,7 @@ public sealed partial class MaintenanceWindowsViewModel : ObservableObject
     private async Task RemoveWindows()
     {
         var windows = SelectedWindowInfos();
-        if (windows.Count == 0 || RemoveTooltip is not null) return;
+        if (windows.Count == 0 || RemoveRefusal is not null) return;
         var requests = windows.Select(w => new MaintenanceChange(ChangeKind.Remove, w.CollectionId, w.CollectionName, w.WindowName, null, w, null)).ToList();
         var run = await RunPlanAsync(requests, prepared =>
         {

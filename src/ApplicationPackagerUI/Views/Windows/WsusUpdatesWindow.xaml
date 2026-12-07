@@ -41,17 +41,23 @@
                 <DataGridTextColumn Header="Declined" Binding="{Binding Declined}" Width="95" />
                 <DataGridTextColumn Header="Superseded" Binding="{Binding Superseded}" Width="115" />
                 <DataGridTextColumn Header="Expired" Binding="{Binding Expired}" Width="85" />
-                <DataGridTextColumn Header="Package ID" Binding="{Binding PackageId}" Width="290" />
+                <DataGridTextColumn Header="Package ID" Binding="{Binding PackageId}" Width="290">
+                    <DataGridTextColumn.HeaderStyle>
+                        <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
+                            <Setter Property="ToolTip" Value="Shows the package ID, the identifier of the update in the WSUS catalog." />
+                        </Style>
+                    </DataGridTextColumn.HeaderStyle>
+                </DataGridTextColumn>
             </DataGrid.Columns>
         </DataGrid>
 
         <Border Grid.Row="3" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" Padding="16,8">
             <DockPanel>
-                <ui:Button x:Name="btnClose" DockPanel.Dock="Right" Content="Close" MinWidth="90" IsCancel="True" Click="Close_Click"
+                <ui:Button ToolTip="Closes the list of WSUS updates and returns to the page." x:Name="btnClose" DockPanel.Dock="Right" Content="Close" MinWidth="90" IsCancel="True" Click="Close_Click"
                            AutomationProperties.AutomationId="btnClose" />
                 <ui:Button x:Name="btnCatalog" DockPanel.Dock="Right" Content="Catalog Import" Icon="{ui:SymbolIcon ArrowImport24}" MinWidth="120" Margin="0,0,8,0"
                            Command="{Binding CatalogImportCommand}" AutomationProperties.AutomationId="btnCatalog"
-                           ToolTip="Import Microsoft updates that do not synchronize automatically, by catalog update ID or link." />
+                           ToolTip="Imports Microsoft updates that do not synchronize automatically, by catalog update ID or link." />
                 <StackPanel Orientation="Horizontal">
                     <ComboBox helpers:TemplatePartNames.FromOwner="True" x:Name="cboGroup" IsEditable="True" Width="200" Margin="0,0,8,0" VerticalAlignment="Center"
                               ItemsSource="{Binding Groups}" Text="{Binding GroupText, UpdateSourceTrigger=PropertyChanged}"

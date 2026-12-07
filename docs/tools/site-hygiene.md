@@ -19,7 +19,7 @@ Do not use a fix on a production site without a backup of the site. Restore from
 | Item | Requirement |
 |---|---|
 | Settings | In Settings, under **Systems in Use**, select **ConfigMgr**. Set **Site code**. Set **SMS Provider host** unless this computer is the SMS Provider. |
-| Console | The ConfigMgr console must be installed on the computer. |
+| Console | The Configuration Manager console must be installed on the computer. |
 | ConfigMgr rights, scan | Read rights on the objects that the selected areas read. |
 | ConfigMgr rights, fix | The right to delete or change the object. |
 
@@ -43,7 +43,7 @@ Columns: **Severity**, **Check**, **Category**, **Object**, **Evidence**, **Reco
 
 - The severity shows **Error**, **Warning** or **Info**.
 - **New** shows "New" for a finding that the last stored scan of the same site and provider did not have.
-- **Fix** shows the name of the fix, or **Report only**. For **Report only**, the page does not run a fix. The detail text gives the reason. You fix the object in the ConfigMgr console. **Run fix** is then disabled, and a hint next to the buttons says why.
+- **Fix** shows the name of the fix, or **Report only**. For **Report only**, the page does not run a fix. The detail text gives the reason. You fix the object in the Configuration Manager console. **Run fix** is then disabled, and a hint next to the buttons says why.
 
 Filters: a text box (**Filter by check, object, evidence or action**), a **Category** list, a **Severity** list and the box **Show suppressed**. Select several rows with Shift or Ctrl.
 
@@ -59,7 +59,7 @@ Filters: a text box (**Filter by check, object, evidence or action**), a **Categ
 
 1. On the **Findings** tab, select one or more findings. All selected findings must have the same fix.
 2. Select **Run fix**. The page checks each finding again on the site.
-3. If you selected more than one finding, a list opens. Clear each object that must stay. For a delete the text reads: "Clear each object that must stay. Only the checked objects are checked again on the site and planned. A delete cannot be undone." Use **Check shown** and **Clear** to change many rows. Select **Continue to the plan**.
+3. If you selected more than one finding, a list opens. Clear each object that must stay. For a delete the text reads: "Clear each object that must stay. Only the selected objects are checked again on the site and planned. A delete cannot be undone." Use **Select shown** and **Clear** to change many rows. Select **Continue to the plan**.
 4. The plan window opens. Review the object list, the notes and the **Equivalent PowerShell** text. The notes show the impact and the checks of the prepared change.
 5. For a delete, select both confirmation boxes. The first reads: "I checked the list of objects above and the impact lines." The second reads: "Delete N objects from the site. A delete cannot be undone." A change plan has no box.
 6. Select the confirm button. Its text is the fix name and the object count, for example **Delete package: 2 objects**.
@@ -67,7 +67,7 @@ Filters: a text box (**Filter by check, object, evidence or action**), a **Categ
 
 The result of an object is **Done**, **Unchanged**, **Failed** or **Skipped**. **Done** means that the read-back showed the change. If the write ran but the read-back failed, the result is **Failed** and says so. **Cancel** in the plan window finishes the object in progress and skips the rest.
 
-![The picker window with objects ticked](../images/tools-site-hygiene-picker.png)
+![The picker window with objects selected](../images/tools-site-hygiene-picker.png)
 
 ![The plan of a fix with the PowerShell text, the notes and the confirmation boxes](../images/tools-site-hygiene-plan-fix.png)
 
@@ -126,7 +126,7 @@ Select the **Options** tab.
 
 | Setting | Effect | Default |
 |---|---|---|
-| Scan areas, **Select all**, **Clear** | The scan reads the objects of the checked areas and runs the checks of those areas. | All 18 areas |
+| Scan areas, **Select all**, **Clear** | The scan reads the objects of the selected areas and runs the checks of those areas. | All 18 areas |
 | **Pause between provider calls** | A pause of 0, 50, 100, 250, 500 or 1000 ms lowers the load on a busy SMS Provider. Each pause adds to the scan time, once for each provider call. | 0 ms |
 | **Content source probe** | The scan connects to the file servers of the content source paths of the deployment types, for a limited number of paths and with a time limit. | Off |
 
@@ -157,12 +157,12 @@ The page saves its choices in `settings.json` under the key `SiteHygiene`. It wr
 
 | Message | Cause | Fix |
 |---|---|---|
-| Select at least one scan area on the Options tab. | All areas are cleared. | Check at least one area. |
+| Select at least one scan area on the Options tab. | All areas are cleared. | Select at least one area. |
 | Nothing was scanned yet. Select Scan first. | No result is shown. | Select **Scan**. |
 | The scan could not read the site. The earlier result stays. The log has the details. | A read failed. | Check the site code and the provider in Settings. Review the application log. |
 | The site settings changed during the scan, so its result was discarded. Scan again. | You changed the site or the provider during a scan. | Select **Scan**. |
 | Select one or more findings first. | **Run fix** with no selection. | Select findings. |
-| The selected findings have no typed fix. They are for report only. | The page does not fix these findings. | Use the recommended action in the ConfigMgr console. |
+| The selected findings have no typed fix. They are for report only. | The page does not fix these findings. | Use the recommended action in the Configuration Manager console. |
 | The selected findings need different fixes: (names). | The selection mixes fix kinds. | Filter to one fix, select the findings, then select **Run fix**. |
 | The selected findings are suppressed. Select Unsuppress before a fix. | All selected findings are suppressed. | Select **Unsuppress**. |
 | The findings could not be checked again on the site. Nothing was changed. | The check before the plan failed. | Review the application log. Start the fix again. |

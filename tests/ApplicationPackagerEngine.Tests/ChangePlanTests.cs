@@ -149,6 +149,23 @@ public sealed class ChangePlanTests
     }
 
     [Fact]
+    public void TheConfirmationBoxesGiveTheReasonTheyAreOffWhileThePlanIsNotShown()
+    {
+        var vm = new ChangePlanViewModel(Plan(destructive: true), (c, p, ct) => Succeed(c, p, ct));
+        Assert.True(vm.ShowPlan);
+        Assert.StartsWith("Confirms that you accept", vm.DestructiveToolTip);
+        Assert.StartsWith("Confirms the extra check", vm.ExtraToolTip);
+        Assert.StartsWith("Confirms the second check", vm.SecondToolTip);
+        Assert.StartsWith("Selects the optional step", vm.OptionToolTip);
+        var raised = new List<string>();
+        vm.PropertyChanged += (_, e) => raised.Add(e.PropertyName ?? "");
+        vm.Stage = ChangePlanStage.Running;
+        Assert.All(new[] { vm.DestructiveToolTip, vm.ExtraToolTip, vm.SecondToolTip, vm.OptionToolTip }, t => Assert.Equal(ChangePlanViewModel.PlanNotShownTip, t));
+        Assert.Contains(nameof(ChangePlanViewModel.DestructiveToolTip), raised);
+        Assert.Contains(nameof(ChangePlanViewModel.OptionToolTip), raised);
+    }
+
+    [Fact]
     public async Task TheItemsOfAConfirmedPlanCannotBeChangedByACast()
     {
         ConfirmedChangePlan? confirmed = null;

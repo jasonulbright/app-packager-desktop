@@ -27,7 +27,7 @@
             <TextBlock x:Name="txtReason" TextWrapping="Wrap" Margin="0,0,0,12" Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                        AutomationProperties.AutomationId="txtAllowReason" />
             <CheckBox x:Name="chkAcknowledge" Content="I understand the risk and allow staging in this folder."
-                      ToolTip="Select to confirm that you accept the risk of staging in this folder. Accept stays disabled until you do."
+                      ToolTip="Confirms that you accept the risk of staging in this folder. Accept stays disabled until you do."
                       AutomationProperties.AutomationId="chkAllowAcknowledge" />
         </StackPanel>
 
@@ -37,7 +37,7 @@
                            IsEnabled="{Binding IsChecked, ElementName=chkAcknowledge}" Click="OnAccept"
                            ToolTip="Allows staging in this folder and closes the window. The button is disabled until you select the check box."
                            AutomationProperties.AutomationId="btnAllowAccept" />
-                <ui:Button x:Name="btnCancel" Content="_Cancel" MinWidth="100" Appearance="Primary" IsDefault="True" IsCancel="True"
+                <ui:Button ToolTip="Closes the window and does not allow the staging." x:Name="btnCancel" Content="_Cancel" MinWidth="100" Appearance="Primary" IsDefault="True" IsCancel="True"
                            AutomationProperties.AutomationId="btnAllowCancel" />
             </WrapPanel>
         </Border>

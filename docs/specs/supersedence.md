@@ -169,7 +169,7 @@ The cmdlet that changes a detection clause of an existing deployment type is con
 
 ## Intune
 
-Intune relations between applications (`mobileAppRelationship`, update and replace) are not in the v1.0 Graph reference as far as this specification could verify. The beta endpoint may have them. This is **unverified**, and the program does not write Intune supersedence until a tenant test exists. The supersedence mode is shown for ConfigMgr only. The Options page says that Intune supersedence is not available.
+Intune relations between applications (`mobileAppRelationship`, update and replace) are not in the v1.0 Graph reference as far as this specification could verify. The program writes them with the beta endpoint (`IntuneSupersedenceFlow`, called from `IntuneDeploymentService`). The requests are tested against a fake Graph. They are **not proven against a tenant**, because the lab has none. The same supersedence mode applies to an Intune publish, and the Settings page says so.
 
 The Intune version rule has its own site default (shipped: `Minimum`). It changes the operator of the Intune detection rule (`greaterThanOrEqual` or `equal`). The Exact guard applies to it in the same way.
 
@@ -238,7 +238,7 @@ One pull request for this specification. Then the implementation in four pull re
 
 ## Not covered
 
-- Intune supersedence (unverified, see above).
+- A proof of Intune supersedence against a tenant (unverified, see above).
 - Change of the WSUS supersedence.
 - Automatic removal of old applications from the site.
 - Automatic rewrite of a detection without confirmation.

@@ -21,6 +21,9 @@ param(
     [int]$MinimumFreeMB = 200
 )
 $ErrorActionPreference = 'Stop'
+# The tests of this app run on the lab only (CLIENT01 or CM01), never on the development computer.
+. (Join-Path $PSScriptRoot 'LabGuard.ps1')
+Assert-LabMachine
 . (Join-Path $PSScriptRoot 'ProcessJob.ps1')
 # Full paths, so that the listing and each group read the same build whatever the current folder is.
 $Root = (Resolve-Path -LiteralPath $Root).ProviderPath
@@ -32,6 +35,9 @@ $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
 $env:DOTNET_CLI_UI_LANGUAGE = 'en'
 $dll = Join-Path $Root 'tests\ApplicationPackagerEngine.Tests\bin\Release\net10.0-windows\ApplicationPackagerEngine.Tests.dll'
 if (-not (Test-Path -LiteralPath $dll)) { throw "No test assembly at $dll" }
+# A build that is older than a source file would test the old code and the old texts.
+. (Join-Path $PSScriptRoot 'Assert-FreshBuild.ps1')
+Assert-FreshBuild -Root $Root -Assembly $dll
 New-Item -ItemType Directory -Force $Results | Out-Null
 $Results = (Resolve-Path -LiteralPath $Results).ProviderPath
 # A result file of an earlier run must never count for this one.
@@ -125,5 +131,10 @@ while ($queue.Count -gt 0) {
     "slice $n done: $($counters.passed) passed, $($counters.failed) failed of $($counters.total)"
 }
 "SUITE total=$total passed=$passed failed=$failed other=$skipped classes=$($classes.Count) classesWithoutResult=$($notRun.Count) lowestFreeMB=$lowestFree"
+# The result names the files that it tested (commit, tree, hash of the build manifest) and the git fixtures with their outcome, in run-info.json next to the TRX files.
+$info = Write-LabRunInfo -Root $Root -Results $Results -RequireGitFixtures
+"RUNINFO commit=$($info.CommitId) tree=$($info.TreeId) dirty=$($info.Dirty) manifest=$($info.ManifestSha256) gitFixtures=$($info.GitFixturesPassed)/$(@($info.GitFixtures).Count)"
+foreach ($g in $info.GitFixtures) { "GITFIXTURE $($g.Outcome) $($g.Name)" }
+foreach ($m in $info.Failures) { $failures.Add("run-info :: $m") }
 foreach ($f in $failures) { "FAILED $f" }
 foreach ($c in $notRun) { "NORESULT $c" }

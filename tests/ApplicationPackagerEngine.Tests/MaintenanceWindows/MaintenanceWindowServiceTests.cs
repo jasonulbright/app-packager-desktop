@@ -83,7 +83,7 @@ public sealed class MaintenanceWindowServiceTests
 
         var remove = await Assert.ThrowsAsync<MaintenanceWindowException>(() =>
             Service().PrepareAsync(Change(ChangeKind.Remove, "MCM00014", "Every 8 hours", before: info), CancellationToken.None));
-        Assert.Contains("ConfigMgr console", remove.Message);
+        Assert.Contains("Configuration Manager console", remove.Message);
         var toggle = await Service().PrepareAsync(Change(ChangeKind.SetEnabled, "MCM00014", "Every 8 hours", before: info), CancellationToken.None);
         var outcome = Assert.Single(await Apply(toggle));
         Assert.True(outcome.Succeeded);

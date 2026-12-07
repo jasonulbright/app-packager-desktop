@@ -59,7 +59,7 @@ If a finding of severity Blocking applies to the run, the dialog **Blocked** ope
 | **Save**, **Save as** | Writes the profile. The message reads `Saved "<name>" at revision <n>. Existing builds are now stale relative to this profile; nothing was deployed.` |
 | **Validate** | Shows the findings. |
 | **Stage** | Stages the application with the saved profile. |
-| **Review publish** | Publishes the selected build to the systems in Settings, Systems in Use, after the publish review. It is disabled when no system is in use or a system in use is not ready. The tooltip gives the reason. |
+| **Review publish** | Publishes the selected build to the systems in Settings, Systems in Use, after the publish review. It is disabled when no system is in use or a system in use is not ready. The tooltip names each system that is not ready. A line above the footer, as wide as the editor, gives the full reason of each system. The line wraps and is hidden when every system is ready. |
 
 When the Workbench opens, it can find unsaved changes from an earlier session. The dialog **Recover Draft** asks `Unsaved changes to "<name>" were found from an earlier session. Recover them?`
 

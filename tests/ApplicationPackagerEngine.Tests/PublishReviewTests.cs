@@ -75,7 +75,7 @@ public sealed class PublishReviewTests
         var readiness = Ready(true, false, false);
         var model = new PublishReviewViewModel(PublishPlanner.Plan(Apps(3, hidden: 2), readiness.Systems, readiness), "");
         Assert.Equal(2, model.Plan.HiddenCount);
-        Assert.Equal("2 checked applications are outside the current view. They are published too.", model.HiddenText);
+        Assert.Equal("2 selected applications are outside the current view. They are published too.", model.HiddenText);
         Assert.Equal(["Outside the view", "Outside the view", ""], model.Rows.Select(r => r.Checked));
         var none = new PublishReviewViewModel(PublishPlanner.Plan(Apps(2), readiness.Systems, readiness), "");
         Assert.Equal("", none.HiddenText);
@@ -304,7 +304,7 @@ public sealed class PublishReviewTests
                 // A blocked cell is not a planned publish, so only the ConfigMgr cells count. The banner also counts the hidden application.
                 var banner = RenderKit.ById<TextBlock>(window, "txtReviewCounts");
                 Assert.True(banner.IsVisible);
-                Assert.Equal("2 destination publishes are planned. Review each destination below. 1 checked application is outside the current view. It is published too.",
+                Assert.Equal("2 destination publishes are planned. Review each destination below. 1 selected application is outside the current view. It is published too.",
                     banner.Text);
             }
             finally { window.Close(); }

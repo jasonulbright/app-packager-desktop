@@ -45,7 +45,7 @@ public sealed partial class DpContentManagerViewModel : ObservableObject
     public const string InProgressOnly = "In progress only";
     public const string ReadCancelled = "The read was cancelled.";
     public const string LoadFailed = "The distribution point content could not be read. The log has the details.";
-    public const string AccessHint = " The ConfigMgr console role needs read rights on distribution points and their content.";
+    public const string AccessHint = " The Configuration Manager console role needs read rights on distribution points and their content.";
 
     public const string DpsGrid = "dps";
     public const string DpPairsGrid = "dpPairs";

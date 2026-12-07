@@ -9,8 +9,8 @@ namespace ApplicationPackagerEngine.Services;
 /// </summary>
 internal static class SiteMergeRules
 {
-    /// <summary>The share that a new installation shows before the user enters one.</summary>
-    private const string PlaceholderShare = @"\\fileserver\sccm$";
+    /// <summary>The shares that an installation shows before the user enters one: the example of today and the example of the earlier versions.</summary>
+    private static readonly string[] PlaceholderShares = [ShareExamples.Current, ShareExamples.Earlier];
 
     private static readonly string[] HygieneViewState = ["TabLayout", "SelectedTab", "RelationsTab", "Sorts"];
 
@@ -84,7 +84,7 @@ internal static class SiteMergeRules
         switch (dot < 0 ? key : key[..dot])
         {
             case "FileShareRoot":
-                return Is(reduced, PlaceholderShare);
+                return PlaceholderShares.Any(share => Is(reduced, share));
             case "DiscoverySource":
                 return Is(reduced, "SqlDatabase");
             case "Wsus":

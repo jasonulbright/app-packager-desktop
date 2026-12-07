@@ -2,7 +2,7 @@
 
 ## What it does
 
-A publish to ConfigMgr takes the staged content of each checked application to a Configuration Manager site. It copies the content to the file share, checks the copy, and creates the ConfigMgr application with its deployment types. Optionally it then distributes the content to a distribution point group and creates an Available deployment to a test collection.
+A publish to ConfigMgr takes the staged content of each selected application to a Configuration Manager site. It copies the content to the file share, checks the copy, and creates the ConfigMgr application with its deployment types. Optionally it then distributes the content to a distribution point group and creates an Available deployment to a test collection.
 
 ## When to use it
 
@@ -24,7 +24,7 @@ A publish to ConfigMgr takes the staged content of each checked application to a
 
 1. Open the **App Packager** page.
 2. Optional: stage the applications that you want to publish. The publish stages an application first when it has no stage that the publish can use.
-3. Check the rows to publish.
+3. Select the rows to publish.
 4. Optional: select **More**, **Show details**, and type a work order or a note in **Administrative comments**. The app stores it as the description of the ConfigMgr application.
 5. Select **Review publish**. It publishes to every system that is on in Settings, Systems in Use. To publish to ConfigMgr only, select **ConfigMgr** only there.
 6. Check the **Review publish** window. When the comment is not empty, you can change it there in **Administrative comment**. Select **Publish N applications**. The app reads ConfigMgr again, and it opens the review again when the plan changed. See [Review publish](stage-and-publish.md#review-publish).
@@ -47,7 +47,7 @@ A publish to ConfigMgr takes the staged content of each checked application to a
 
 ## What the publish does
 
-For each checked row, in this order:
+For each selected row, in this order:
 
 1. It checks that the content share is reachable.
 2. It looks for an application with the same title on the site. The result decides the existing-application answer.
@@ -95,7 +95,7 @@ When an older version is found, a window asks:
 
 The check box **Remember this answer** applies the answer to the other applications of the same run and asks no more in that run. The next run asks again. On the command line `--yes` is the answer Yes and a run without it takes Skip.
 
-![The same window with Remember this answer ticked](../images/core-packages-supersedence-confirm-remember.png)
+![The same window with Remember this answer selected](../images/core-packages-supersedence-confirm-remember.png)
 
 The log of a run with the answer Yes names the older version, the confirmation and the relation that was added. The image shows the end of that log:
 
@@ -124,7 +124,7 @@ A successful distribution request means that ConfigMgr accepted the content. The
 |---|---|---|
 | Site Code | `MCM` | Site for every ConfigMgr step. Save the site code once. |
 | SMS Provider host | empty | Host of the SMS Provider. Empty means this computer. |
-| Content share root (UNC) | `\\fileserver\sccm$` | Root of the content share. |
+| Content share root (UNC) | `\\fileserver\ContentShare$` | Root of the content share. |
 | Content Layout | `Nested` | Folder shape under the share. |
 | Estimated Runtime (mins) | 15 | Estimated install time on the deployment type. |
 | Maximum Runtime (mins) | 30 | Maximum run time on the deployment type. |
@@ -155,8 +155,8 @@ See [Settings reference](../reference/settings.md).
 
 | Message | Cause | Fix |
 |---|---|---|
-| Tooltip: `Review publish: ConfigMgr: The ConfigMgr Console is required. It is not detected on this workstation.` | The console module is not found. | Install the Configuration Manager console. |
-| Tooltip: `Review publish: ConfigMgr: SiteCode is required. Open Settings to configure.` | The site code is empty. | Enter the site code. |
+| Tooltip: `Needs setup before it publishes. Not ready: ConfigMgr. Open Settings to set it.` Line under the buttons: `Review publish is not ready. ConfigMgr: The Configuration Manager console is required. It is not detected on this workstation.` | The console module is not found. | Install the Configuration Manager console. |
+| Tooltip: `Needs setup before it publishes. Not ready: ConfigMgr. Open Settings to set it.` Line under the buttons: `Review publish is not ready. ConfigMgr: SiteCode is required. Open Settings to configure.` | The site code is empty. | Enter the site code. |
 | The review and the results have no **ConfigMgr** column. | **ConfigMgr** is not selected. | Select it under **Systems in Use**. Select **Save settings**. |
 | `This stage asks for the native MSIX deployment type of ConfigMgr, which App Packager no longer publishes. ...` | The manifest has the detection type `MSIX`: a stage from an older release, or a hand-written definition whose detection rule has the type `MSIX`. App Packager publishes an MSIX as a script deployment type. | Select **Stage** again. For a hand-written definition, change the detection rule to a registry key or a script rule first. |
 | `The application icon was not applied: <reason>` or `The application icon was not found: <path>` (in the detail of the ConfigMgr step in Operation History, and as `Application icon not applied` or `Application icon not found` in the log) | The application was created, but the site refused the icon or the icon file is not in the content folder. A missing icon does not stop the packaging, so the run counts as a success. | Check that the icon file is in the content folder and that the account can read it, then publish again with **Overwrite**, or set the icon in the console. |
@@ -169,7 +169,7 @@ See [Settings reference](../reference/settings.md).
 | `The ConfigurationManager PowerShell module was not found. Install the Configuration Manager console on this computer.` | The module file is missing. | Install the console. |
 | `The SMS Provider <name> denied access. The account needs a ConfigMgr security role for site <code>.` | Your account has no role on the site. | Ask the ConfigMgr administrator for a role. |
 | `The CMSite drive for site <code> on <provider> could not connect. Check the site code and the SMS Provider in Settings, ConfigMgr.` | The site code or the provider name is wrong. | Correct the values in Settings. |
-| `Distribution failed: <reason>` or `Test deployment failed: <reason>` (log), and `ConfigMgr application created, but a step after it failed: <step> to '<target>' failed: <reason>` (run result, exit code 1) | A Post Packaging step failed. The application exists, but clients cannot install it. The inventory shows the ConfigMgr destination as Partial. | Fix the cause. Then distribute the content or deploy the application in the ConfigMgr console, or publish again with Overwrite. A publish with Skip finds the application and does not run the Post Packaging steps again. In One Click, the version counts as published, so a new run skips it: select Force together with Existing ConfigMgr app = Overwrite, or use the console. |
+| `Distribution failed: <reason>` or `Test deployment failed: <reason>` (log), and `ConfigMgr application created, but a step after it failed: <step> to '<target>' failed: <reason>` (run result, exit code 1) | A Post Packaging step failed. The application exists, but clients cannot install it. The inventory shows the ConfigMgr destination as Partial. | Fix the cause. Then distribute the content or deploy the application in the Configuration Manager console, or publish again with Overwrite. A publish with Skip finds the application and does not run the Post Packaging steps again. In One Click, the version counts as published, so a new run skips it: select Force together with Existing ConfigMgr app = Overwrite, or use the console. |
 | `Search query parameter 'LocalizedDisplayName' supports wildcards and -DisableWildcardHandling is defined. Search will only return exact matches.` (three times for each publish run) | The ConfigMgr cmdlet writes this warning into the log. It does not mean that the publish failed. | None. The message is a warning of the cmdlet. |
 
 See [Error messages](../reference/error-messages.md) and [Troubleshooting](../troubleshooting.md).

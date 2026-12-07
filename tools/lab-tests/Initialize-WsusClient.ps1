@@ -15,7 +15,9 @@ param(
     [string]$CredentialScript = 'C:\projects\app-packager\docs\lab-credentials.local.ps1'
 )
 $ErrorActionPreference = 'Stop'
-. $CredentialScript
+. (Join-Path $PSScriptRoot 'LabGuard.ps1')
+Assert-LabTarget $Target
+$LabCredential = Get-LabCredential $CredentialScript
 $folder = "C:\guide\runs\wsus-client-$(Get-Date -Format 'yyyyMMdd-HHmmss')"
 $adapter = Join-Path $PSScriptRoot '..\..\src\ApplicationPackagerEngine\Services\Wsus\WsusAdapter.ps1'
 $session = New-PSSession -ComputerName $Target -Credential $LabCredential
@@ -52,7 +54,7 @@ function Invoke-ClientTask {
 
 try {
     Invoke-Command $session { param($f) $null = New-Item -ItemType Directory -Force $f } -ArgumentList $folder
-    foreach ($file in (Join-Path $PSScriptRoot 'Install-WsusConsole.ps1'), (Join-Path $PSScriptRoot 'Test-WsusPublishing.ps1'), $adapter) {
+    foreach ($file in (Join-Path $PSScriptRoot 'Install-WsusConsole.ps1'), (Join-Path $PSScriptRoot 'LabGuard.ps1'), (Join-Path $PSScriptRoot 'Test-WsusPublishing.ps1'), $adapter) {
         Copy-Item $file $folder -ToSession $session
     }
     Invoke-ClientTask -ScriptLine "'$folder\Install-WsusConsole.ps1' -TimeoutMinutes 40" -Minutes 60

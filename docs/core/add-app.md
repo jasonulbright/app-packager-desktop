@@ -44,7 +44,7 @@ The wizard does not check a step when you select **Next**. It checks the require
 |---|---|---|
 | **Vendor** | The publisher name, for example `Mozilla`. The name is used for the folder structure of the content share and for the Publisher field of the ConfigMgr application. Required. | Empty |
 | **Application name** | The full name with the bitness, for example `Mozilla Firefox (x64)`. The name is the main identifier in the UI and in the file name. Required. | Empty |
-| **ConfigMgr display name (optional)** | The name in the ConfigMgr console and in Software Center. The text under the field says: `Leave this field empty to use the application name in ConfigMgr.` | Empty. An empty field uses the **Application name**. |
+| **ConfigMgr display name (optional)** | The name in the Configuration Manager console and in Software Center. The text under the field says: `Leave this field empty to use the application name in ConfigMgr.` | Empty. An empty field uses the **Application name**. |
 | **Architecture** | `x64` or `x86`. | `x64` |
 | **Vendor URL** | The web site of the vendor. For reference only. The scraper does not use it. The context menu entry **Open Vendor URL** on the [App Packager page](packages.md) opens it. | Empty |
 
@@ -94,7 +94,7 @@ The scrapers are explained in [Definitions](definitions.md#version-sources-scrap
 This step is optional. The text on the page reads: "Downloads the installer one time to the download root and reads it. Nothing in the installer is started."
 
 1. Select **Download and analyze**. **Cancel** shows while the step runs and stops the download or the analysis.
-2. View the proposed values. Each row has a check box, the value and an evidence marker. A row with a value and an evidence level other than **No value** is checked at first.
+2. View the proposed values. Each row has a check box, the value and an evidence marker. A row with a value and an evidence level other than **No value** is selected at first.
 3. Clear the check box of a value that you do not want. Edit a value if it is wrong. An edited value shows **Manual**.
 4. Review the **Use the proposed detection** check box and the notes below the list.
 5. Select **Use selected values**. The values go into step 3 (installer type and framework), step 5 (install arguments, uninstall arguments, install context) and step 6 (detection). The status line reads: "The selected values are in steps 5 and 6. Review them there."

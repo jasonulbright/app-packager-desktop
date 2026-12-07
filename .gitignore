@@ -1,4 +1,5 @@
 # Build output
+build-manifest.json
 bin/
 obj/
 publish/

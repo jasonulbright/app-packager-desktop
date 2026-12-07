@@ -20,7 +20,7 @@ You set the tracked applications, the action and the default destinations once i
 
 | Destination | Ready when |
 |---|---|
-| ConfigMgr | ConfigMgr is under **Systems in Use**, the ConfigMgr console is on this computer, and **Site code** and **Content share root (UNC)** are set. |
+| ConfigMgr | ConfigMgr is under **Systems in Use**, the Configuration Manager console is on this computer, and **Site code** and **Content share root (UNC)** are set. |
 | WSUS | WSUS is under **Systems in Use** and **WSUS server** is set. See [WSUS publishing](wsus-publishing.md). |
 | Intune | Intune is under **Systems in Use** and **Tenant ID**, **Client ID** and **Client Secret** are set. |
 
@@ -36,7 +36,7 @@ The rights of each destination are in [Permissions](../reference/permissions.md)
 4. Check **Default destinations**: **ConfigMgr**, **WSUS** and **Intune**.
 5. Select **Existing ConfigMgr app**: **Skip the application** or **Overwrite it**.
 6. In the grid, check **Track** for each application to track. Use **Track all** or **Track none** to change all rows. Use **Refresh list** to rebuild the list from the applications that the App Packager page shows.
-7. Optional: change the check boxes **ConfigMgr**, **WSUS** and **Intune** of one row. A row with its own choice does not follow the default. A row with no box checked is skipped.
+7. Optional: change the check boxes **ConfigMgr**, **WSUS** and **Intune** of one row. A row with its own choice does not follow the default. A row with no box selected is skipped.
 8. Optional: enter **Cadence (days)** for one row.
 9. Select **Save settings**.
 
@@ -46,7 +46,7 @@ The rights of each destination are in [Permissions](../reference/permissions.md)
 
 1. Select **App Packager** in the sidebar.
 2. Optional: select the applications that you want to view in the grid. The plan does not depend on the checks of the grid.
-3. Select **One Click**. One Click runs **Check latest**, **Check ConfigMgr** and **Check CVEs** on every tracked application. Then the **One Click** window opens with the checked versions. Select **Cancel** during a check to stop before the plan opens. The window does not stop your work in the main window.
+3. Select **One Click**. One Click runs **Check latest**, **Check ConfigMgr** and **Check CVEs** on every tracked application. Then the **One Click** window opens with the selected versions. Select **Cancel** during a check to stop before the plan opens. The window does not stop your work in the main window.
 4. View the plan under the heading **Review One Click plan**. See [What the plan shows](#what-the-plan-shows). To change the saved action, select **One Click settings**, or choose another entry of the **Action** list. The plan window closes and **Settings** opens on the page **One Click**. Save the change, then select **One Click** again. Both controls are disabled while a run is active.
 5. Optional: before step 3, select **More**, **Show details** on the App Packager page, and enter text in **Administrative comments**. In a plan whose action publishes, the box **Administrative comment** shows when this comment was not empty as the plan opened. You can change it there. A publish uses this text.
 6. Optional: clear **Include** for a row. When the action publishes, you can also change the destination boxes of a row. A box is disabled while its system is not in use. These changes apply to this run only.
@@ -121,7 +121,7 @@ The plan leaves a row or a destination out for these reasons:
 - **Stage and Publish** publishes the version that the plan shows, or nothing. When the check in the run reads another version, or the plan shows no version, the row is skipped. When the stage holds another version, the row fails. Open **One Click** again and review the plan.
 - A row publishes only to the destinations it has selected. When it has more than one, the order is ConfigMgr, then WSUS, then Intune.
 - When a destination refuses an application, One Click remembers the refusal until the version changes.
-- When the ConfigMgr application was created but the content distribution or the test deployment failed, the row is Failed and the inventory shows the ConfigMgr destination as Partial. The application exists, so the version counts as published and the next run skips it. To run the steps again, select the Force box together with **Existing ConfigMgr app** set to Overwrite, or distribute the content in the ConfigMgr console.
+- When the ConfigMgr application was created but the content distribution or the test deployment failed, the row is Failed and the inventory shows the ConfigMgr destination as Partial. The application exists, so the version counts as published and the next run skips it. To run the steps again, select the Force box together with **Existing ConfigMgr app** set to Overwrite, or distribute the content in the Configuration Manager console.
 - One Click publishes again when the Workbench profile or the signing policy changed after the last publish.
 - The Force box ignores the cadence, the refusal memory and the already-published guard. It does not override **Existing ConfigMgr app**. It does not override a destination that is not ready.
 - When an application needs a local installer folder and none is set, a prompt asks for the folder before the run starts. The prompt text is `Choose the folder that holds the <application> installer. A script cannot download it, so it stages from the copy that you put in this folder. The definition can add a sentence that names the file to put there.` A cancelled prompt removes the row from the run with the reason `no local source folder`.
@@ -166,7 +166,7 @@ All settings are in **Settings**, **One Click**. See [Settings](../reference/set
 | Control | Default | Effect |
 |---|---|---|
 | **Action on update** | **Report only** | **Report only** lists newer versions. **Stage** downloads and prepares them. **Stage and Publish** also publishes to the destinations. |
-| **Default cadence (days)** | 7 | The days a version check stays fresh. The control accepts 1 to 365. A **Report only** run skips a tracked application that was checked more recently. |
+| **Default cadence (days)** | 7 | The days a version check stays fresh. The control accepts 1 to 365. A **Report only** run skips a tracked application whose version the run looked up more recently. |
 | **Force on launch (ignore cadence)** | off | The plan opens with Force set. |
 | **Default destinations** | **ConfigMgr** | The destinations of every tracked application that has no choice of its own. Rows that keep the default follow it when the default changes. ConfigMgr is selected at first. Each destination is optional. |
 | **Existing ConfigMgr app** | **Skip the application** | What a run does when the ConfigMgr application exists with another version. |

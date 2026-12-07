@@ -21,6 +21,9 @@
 #>
 param([int]$TimeoutMinutes = 40)
 $ErrorActionPreference = 'Stop'
+# This script changes the policy keys and installs a Windows feature on the computer where it runs: a lab machine only. LabGuard.ps1 is copied beside it.
+. (Join-Path $PSScriptRoot 'LabGuard.ps1')
+Assert-LabMachine
 $name = 'Rsat.WSUS.Tools~~~~0.0.1.0'
 $policy = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate'
 $cache = 'HKLM:\SOFTWARE\Microsoft\WindowsUpdate\UpdatePolicy\GPCache'

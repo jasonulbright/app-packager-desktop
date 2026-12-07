@@ -77,11 +77,7 @@ public sealed class AppPackagerFitTests
         // The view model is built without its constructor here, so the texts that the buttons bind are set as the program sets them.
         viewModel.CheckMecmToolTip = "Check ConfigMgr";
         viewModel.DiscoverToolTip = "Discover unmanaged software";
-        viewModel.PublishConfigMgrToolTip = "Publish to ConfigMgr";
-        viewModel.PublishIntuneToolTip = "Publish to Intune";
-        viewModel.PublishWsusToolTip = "Publish to WSUS";
         viewModel.PublishAllToolTip = "Review publish";
-        viewModel.WsusUpdatesToolTip = "WSUS Updates";
         return new PackagesPage(viewModel);
     }
 

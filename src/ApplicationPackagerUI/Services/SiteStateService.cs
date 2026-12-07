@@ -5,7 +5,7 @@ namespace ApplicationPackagerUI.Services;
 
 /// <summary>
 /// The state of the site and of the systems for the context strip (overhaul V1, phase 2). It reads the saved settings, the
-/// ConfigMgr console and the last ConfigMgr connection test, and it raises <see cref="Changed"/> when one of them changes: after the
+/// Configuration Manager console and the last ConfigMgr connection test, and it raises <see cref="Changed"/> when one of them changes: after the
 /// operator saves Settings, after the active site changes, and after the Packages page writes a connection test. The strip on any page
 /// reads this service, never the Packages view model, so the state is the same on every page.
 /// </summary>
@@ -21,7 +21,7 @@ public sealed class SiteStateService
     private readonly object _gate = new();
 
     /// <param name="load">Reads the saved settings.</param>
-    /// <param name="consoleFound">True when the ConfigMgr console is installed on this computer.</param>
+    /// <param name="consoleFound">True when the Configuration Manager console is installed on this computer.</param>
     /// <param name="onSettingsSaved">Registers the handler that runs after the operator saved Settings.</param>
     /// <param name="onSiteChanged">Registers the handler that runs after the active site changed.</param>
     public SiteStateService(Func<AppSettings> load, Func<bool> consoleFound,

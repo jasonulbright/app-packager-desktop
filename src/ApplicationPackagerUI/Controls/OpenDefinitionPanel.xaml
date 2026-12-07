@@ -36,7 +36,7 @@
                         PlaceholderText="Filter by name or publisher" Icon="{ui:SymbolIcon Search24}"
                         AutomationProperties.Name="Filter by name or publisher" AutomationProperties.AutomationId="txtOpenDefinitionFilter" ToolTip="Enter part of a name or publisher to show only the matching definitions." />
             <ComboBox Grid.Column="2" ItemsSource="{Binding SourceOptions}" SelectedItem="{Binding SelectedSource}"
-                      ToolTip="Shows the definitions of one source." AutomationProperties.Name="Source" AutomationProperties.AutomationId="cboOpenDefinitionSource" />
+                      ToolTip="Filters the list to the definitions of one source." AutomationProperties.Name="Source" AutomationProperties.AutomationId="cboOpenDefinitionSource" />
         </Grid>
         <DataGrid Grid.Row="2" x:Name="DefinitionGrid" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}"
                   AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" CanUserResizeColumns="True" IsReadOnly="True"

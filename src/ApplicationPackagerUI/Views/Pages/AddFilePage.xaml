@@ -54,7 +54,7 @@
                 <ProgressBar IsIndeterminate="{Binding IsBusy}" Height="4" Margin="0,0,0,8" AutomationProperties.Name="Analysis progress" />
                 <TextBlock Text="{Binding ProgressText}" Style="{StaticResource AddNote}" Margin="0,0,0,12" AutomationProperties.AutomationId="txtAddFileProgress" />
                 <ui:Button Content="Cancel" Icon="{ui:SymbolIcon Dismiss24}" Command="{Binding CancelCommand}" IsCancel="True"
-                           ToolTip="Stops the analysis." AutomationProperties.AutomationId="btnAddFileCancel" />
+                           ToolTip="Stops the analysis of the file that is running." AutomationProperties.AutomationId="btnAddFileCancel" />
             </StackPanel>
         </Border>
 
@@ -135,7 +135,7 @@
             </ScrollViewer>
 
             <StackPanel Grid.Row="1" Margin="0,12,0,0">
-                <CheckBox Content="I checked the values marked Predicted, not verified." IsChecked="{Binding PredictedAccepted}" Margin="0,0,0,8"
+                <CheckBox ToolTip="Confirms that you reviewed each Predicted value, because the analysis did not verify it." Content="I checked the values marked Predicted, not verified." IsChecked="{Binding PredictedAccepted}" Margin="0,0,0,8"
                           Visibility="{Binding HasPredicted, Converter={StaticResource AddBoolToVisibility}}"
                           AutomationProperties.AutomationId="chkAddFileAcceptPredicted" />
                 <WrapPanel>

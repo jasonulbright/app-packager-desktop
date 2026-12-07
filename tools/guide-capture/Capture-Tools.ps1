@@ -66,6 +66,8 @@ if (-not (Test-Path $bundle)) {
         $file = [regex]::Match($page, 'putty-64bit-[0-9.]+-installer\.msi').Value
         Invoke-WebRequest -UseBasicParsing ($putty + $file) -OutFile (Join-Path $parts $file)
         $sevenZip = Join-Path $env:ProgramFiles '7-Zip'
+        # The self-extracting bundle is built on a lab machine only.
+        Assert-LabMachine
         & (Join-Path $sevenZip '7z.exe') a "-sfx$(Join-Path $sevenZip '7z.sfx')" $bundle (Join-Path $parts '*.msi') | Out-Null
         Remove-Item $parts -Recurse -Force
     } catch { "bundle build failed: $($_.Exception.Message)" }

@@ -188,7 +188,7 @@ public sealed class PackagesTabsTests
             {
                 RenderKit.Settle(window);
                 var list = RenderKit.ById<System.Windows.Controls.ComboBox>(page, "cboStatusFilter");
-                Assert.Equal(["All applications", "Updates available", "Absent from ConfigMgr", "Up to date", "Not checked", "Checked applications"],
+                Assert.Equal(["All applications", "Updates available", "Absent from ConfigMgr", "Up to date", "Not checked", "Selected applications"],
                     list.Items.Cast<StatusFilter>().Select(f => f.Label));
                 Assert.Equal(PackagesTabChoice.All, list.SelectedValue);
                 Assert.Equal("Application status", UIElementAutomationPeer.CreatePeerForElement(list).GetName());

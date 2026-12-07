@@ -287,7 +287,7 @@ public static class BuildArguments
           --target <target>           The destinations of the run. Each of ConfigMgr, Intune and WSUS is optional.
                                       ContentOnly (none), ConfigMgr, IntuneOnly, WSUSOnly, ConfigMgrAndIntune,
                                       ConfigMgrAndWSUS, IntuneAndWSUS, ConfigMgrAndIntuneAndWSUS.
-                                      Without --target the default is ConfigMgr. The earlier MECM names still work.
+                                      Without --target the default is ConfigMgr. The earlier target names still work.
           --on-existing <behavior>    Existing ConfigMgr application: Skip (default), Overwrite, Fail
           --version-rule <rule>       Version clause of the detection: minimum (this version or newer) or exact (this version only).
                                       Outranks the title override and the site default.

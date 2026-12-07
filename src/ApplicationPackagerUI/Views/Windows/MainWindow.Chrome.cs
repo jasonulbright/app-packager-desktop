@@ -45,7 +45,7 @@ public partial class MainWindow
     {
         var restore = WindowState == WindowState.Maximized;
         System.Windows.Automation.AutomationProperties.SetName(btnMaximize, restore ? "Restore" : "Maximize");
-        btnMaximize.ToolTip = restore ? "Restore the window." : "Maximize the window.";
+        btnMaximize.ToolTip = restore ? "Restores the window to its previous size." : "Maximizes the window to fill the screen.";
     }
 
     // Windows 11 shows the snap layouts over the maximize button only when the window reports that part of itself as that button.

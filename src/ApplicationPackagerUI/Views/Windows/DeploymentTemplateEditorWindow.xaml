@@ -47,7 +47,7 @@
                             ToolTip="Enter the name of the deployment template."
                             AutomationProperties.AutomationId="txtTemplateName" />
                 <TextBlock Text="Purpose" Style="{StaticResource FieldLabel}" />
-                <CheckBox Content="Required (installs at the deadline)" IsChecked="{Binding IsRequired}" Style="{StaticResource Option}"
+                <CheckBox ToolTip="Sets the purpose to Required, so devices install it at the deadline. Clear it to make the deployment Available." Content="Required (installs at the deadline)" IsChecked="{Binding IsRequired}" Style="{StaticResource Option}"
                           AutomationProperties.AutomationId="chkTemplateRequired" />
                 <StackPanel Visibility="{Binding IsRequired, Converter={StaticResource EditorVisibility}}">
                     <TextBlock Text="Deadline, hours after the available time (0 for none)" Style="{StaticResource FieldLabel}" />
@@ -59,17 +59,17 @@
                           ToolTip="Select whether the deployment shows in Software Center and which notifications users see."
                           AutomationProperties.Name="User notification" AutomationProperties.AutomationId="cboTemplateNotification" />
                 <TextBlock Text="Options" Style="{StaticResource FieldLabel}" />
-                <CheckBox Content="Use UTC instead of local time" IsChecked="{Binding UtcBasis}" Style="{StaticResource Option}" AutomationProperties.AutomationId="chkTemplateUtc" />
+                <CheckBox ToolTip="Uses UTC instead of the local time of each device for the available time and the deadline." Content="Use UTC instead of local time" IsChecked="{Binding UtcBasis}" Style="{StaticResource Option}" AutomationProperties.AutomationId="chkTemplateUtc" />
                 <CheckBox Content="Override maintenance windows" IsChecked="{Binding OverrideServiceWindow}" Style="{StaticResource Option}"
                           ToolTip="Installs outside maintenance windows when the deadline passes." AutomationProperties.AutomationId="chkTemplateOverride" />
-                <CheckBox Content="Allow restart outside maintenance windows" IsChecked="{Binding RebootOutsideServiceWindow}" Style="{StaticResource Option}"
+                <CheckBox ToolTip="Restarts the device after installation even outside a maintenance window, when a restart is required." Content="Allow restart outside maintenance windows" IsChecked="{Binding RebootOutsideServiceWindow}" Style="{StaticResource Option}"
                           AutomationProperties.AutomationId="chkTemplateReboot" />
-                <CheckBox Content="Allow download on a metered connection" IsChecked="{Binding AllowMetered}" Style="{StaticResource Option}" AutomationProperties.AutomationId="chkTemplateMetered" />
-                <CheckBox Content="Allow fallback to neighbor boundary groups" IsChecked="{Binding AllowBoundaryFallback}" Style="{StaticResource Option}"
+                <CheckBox ToolTip="Lets devices on a metered Internet connection download the content after the installation deadline." Content="Allow download on a metered connection" IsChecked="{Binding AllowMetered}" Style="{StaticResource Option}" AutomationProperties.AutomationId="chkTemplateMetered" />
+                <CheckBox ToolTip="Lets devices use distribution points of neighbor boundary groups when the current boundary group has no content." Content="Allow fallback to neighbor boundary groups" IsChecked="{Binding AllowBoundaryFallback}" Style="{StaticResource Option}"
                           AutomationProperties.AutomationId="chkTemplateFallback" />
-                <CheckBox Content="Allow Microsoft Update when no distribution point has the content" IsChecked="{Binding AllowMicrosoftUpdate}" Style="{StaticResource Option}"
+                <CheckBox ToolTip="Lets devices download from Microsoft Update when no distribution point in the current, neighbor or default site boundary group has the content." Content="Allow Microsoft Update when no distribution point has the content" IsChecked="{Binding AllowMicrosoftUpdate}" Style="{StaticResource Option}"
                           AutomationProperties.AutomationId="chkTemplateMicrosoftUpdate" />
-                <CheckBox Content="Require a full scan after the restart" IsChecked="{Binding PostRebootScan}" Style="{StaticResource Option}" AutomationProperties.AutomationId="chkTemplateScan" />
+                <CheckBox ToolTip="Runs a compliance scan right after the restart, so devices can install newly applicable updates in the same maintenance window." Content="Require a full scan after the restart" IsChecked="{Binding PostRebootScan}" Style="{StaticResource Option}" AutomationProperties.AutomationId="chkTemplateScan" />
             </StackPanel>
         </ScrollViewer>
 
@@ -79,7 +79,7 @@
                     <ui:Button Content="Save template" Appearance="Primary" MinWidth="120" Margin="0,0,8,0" Command="{Binding SaveCommand}"
                                ToolTip="Saves the template with these settings."
                                AutomationProperties.AutomationId="btnTemplateSave" />
-                    <ui:Button Content="Cancel" MinWidth="100" IsCancel="True" Command="{Binding CancelCommand}" AutomationProperties.AutomationId="btnTemplateCancel" />
+                    <ui:Button ToolTip="Closes the editor and discards your changes to the template." Content="Cancel" MinWidth="100" IsCancel="True" Command="{Binding CancelCommand}" AutomationProperties.AutomationId="btnTemplateCancel" />
                 </WrapPanel>
                 <TextBlock Text="{Binding ValidationMessage}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0"
                            Foreground="{DynamicResource TextFillColorPrimaryBrush}" AutomationProperties.AutomationId="txtTemplateMessage" AutomationProperties.LiveSetting="Assertive" />

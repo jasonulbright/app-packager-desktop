@@ -40,8 +40,8 @@ public sealed partial class DiscoveryCandidateRow : ObservableObject
 /// </summary>
 public sealed partial class DiscoveryDialogViewModel : ObservableObject
 {
-    public const string NothingCheckedToDismiss = "Check the apps to leave out of later discoveries. Nothing changed.";
-    public const string NothingCheckedToEnable = "Check at least one app, or select Enable all.";
+    public const string NothingCheckedToDismiss = "Select the apps to leave out of later discoveries. Nothing changed.";
+    public const string NothingCheckedToEnable = "Select at least one app, or select Enable all.";
 
     public ObservableCollection<DiscoveryCandidateRow> Rows { get; }
     public string PromptText { get; }
@@ -53,7 +53,7 @@ public sealed partial class DiscoveryDialogViewModel : ObservableObject
     public bool OffersDismiss => !ShowStates;
 
     public const string NotSelectedHelp = "Each app is hidden in Catalog on the App Packager page, has no ConfigMgr application, and shows in hardware inventory by name and version. Enabled apps join the App Packager grid, checked for the next action.";
-    public const string AllHelp = "Each app matches a catalog definition and shows in hardware inventory. In grid shows whether the grid already lists the app. In ConfigMgr shows whether a current ConfigMgr application exists. Enabled apps are checked in the App Packager grid for the next action.";
+    public const string AllHelp = "Each app matches a catalog definition and shows in hardware inventory. In grid shows whether the grid already lists the app. In ConfigMgr shows whether a current ConfigMgr application exists. Enabled apps are selected in the App Packager grid for the next action.";
     public string HelpText => ShowStates ? AllHelp : NotSelectedHelp;
 
     /// <summary>False when the status line only repeats the count that the prompt already shows.</summary>

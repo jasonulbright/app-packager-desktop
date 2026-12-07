@@ -140,7 +140,7 @@ public static class WindowsPowerShellHost
     /// with. A PSModulePath inherited from PowerShell 7 makes Windows PowerShell
     /// load 7.x modules: the security module then lacks
     /// Get-AuthenticodeSignature and the utility module lacks Get-FileHash. The
-    /// machine value carries the ConfigMgr console's module folder.
+    /// machine value carries the Configuration Manager console's module folder.
     /// </summary>
     public static void ApplyLogonModulePath(ProcessStartInfo startInfo)
     {

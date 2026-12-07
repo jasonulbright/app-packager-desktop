@@ -48,7 +48,7 @@ The panel shows the progress, for example `1 of 3 complete`. It lists the steps 
 |---|---|---|---|
 | **Choose systems** | At least one system is in use. | **Open system settings** | **Open Setup** |
 | **Connect to your site** | The ConfigMgr connection test passed. `Not needed` when ConfigMgr is not in use. | **Open site settings** | **Open Setup**, **Test Connection** |
-| **Set content folders** | **Download Root** is set and, with ConfigMgr in use, the content share root is set to a value other than the example `\\fileserver\sccm$`. | **Open folder settings** | **Open Setup** |
+| **Set content folders** | **Download Root** is set and, with ConfigMgr in use, the content share root is set to a value other than the example `\\fileserver\ContentShare$`. | **Open folder settings** | **Open Setup** |
 | **Discover unmanaged software** | A scan of the active site ran, or you skipped it. `Not needed` when ConfigMgr is not in use. | **Scan Site Inventory** | **Scan Site Inventory** or **Scan Again**, **Skip Scan** |
 
 The step menu shows the actions that apply to the state of the step. To open it, right-click the step, or select the step and press Enter, Space, the Apps key or Shift+F10.
@@ -67,7 +67,7 @@ Open the window with **Open Setup** in the menu of a checklist step, or with **M
 2. Under **Systems in Use**, select **ConfigMgr**, **Intune** and **WSUS** as needed. **ConfigMgr** is selected on a new installation. Each system is optional: you can use Intune, WSUS or both without ConfigMgr.
 3. Select **Next**.
 4. On the **Connection details** page, enter the values for the systems that you selected. For ConfigMgr, enter **Site Code**, **Site Server / SMS Provider** and **Content share root (UNC)**. **Download Root** shows for every choice of systems.
-   - **Content share root (UNC)** is the share itself, for example `\\fileserver\sccm$`. The app adds `Applications\<Vendor>\<App>\<Version>` below it. A root that ends in `\Applications` gives `...\Applications\Applications\...`.
+   - **Content share root (UNC)** is the share itself, for example `\\fileserver\ContentShare$`. The app adds `Applications\<Vendor>\<App>\<Version>` below it. A root that ends in `\Applications` gives `...\Applications\Applications\...`.
    - **Download Root** shows the `Staging` folder of the data folder at first.
 5. Select **Save**.
 
@@ -77,7 +77,7 @@ Open the window with **Open Setup** in the menu of a checklist step, or with **M
 
 Notes about the Setup window:
 
-- The boxes show the saved values or the defaults. The default **Site Code** is `MCM`, shown as a value. The default **Content share root (UNC)** is `\\fileserver\sccm$`, shown as a placeholder. Replace each default value with your own value.
+- The boxes show the saved values or the defaults. The default **Site Code** is `MCM`, shown as a value. The default **Content share root (UNC)** is `\\fileserver\ContentShare$`, shown as a placeholder. Replace each default value with your own value.
 - The window is 620 by 600 pixels. With **ConfigMgr** and **WSUS** selected, the **Port** row of WSUS is cut at the bottom. Scroll to reach **Use SSL**.
 - **Back** returns to the first page. **Skip** closes the window and saves nothing.
 - If you changed a choice or typed a value, the window asks before it closes. This applies to **Skip**, Esc, the close button and Alt+F4. The dialog **Unsaved Changes** has **Save**, **Discard** and **Cancel**. **Cancel** keeps the window open.
@@ -160,7 +160,7 @@ The first-run flag, the state of the checklist and the system choices are stored
 
 | Message | Cause | Fix |
 |---|---|---|
-| Could not connect to site `<code>`. Check Settings and ensure the Configuration Manager console is available. | The connection test failed. | Check the settings. Install the Configuration Manager console on this computer. |
+| Could not connect to site `<code>`. followed by the reason, for example: The site drive could not be opened. Check the site code and the SMS Provider in Settings. | The connection test failed. | Do as the reason says. If the reason names the Configuration Manager console, install the console on this computer. |
 | SiteCode is required. Open Settings to configure. | The site code is empty. | Enter the site code in **Settings**. |
 | Content share root (UNC) is required. Open Settings to configure. | The share root is empty. | Enter the UNC path in **Settings**. |
 

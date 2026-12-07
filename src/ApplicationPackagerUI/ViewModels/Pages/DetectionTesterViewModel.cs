@@ -53,7 +53,7 @@ public partial class DetectionTesterViewModel : ObservableObject
     public const string View32 = "32-bit";
     public const string ScriptSystemNote = "ConfigMgr runs detection as SYSTEM and also reads the exit code.";
     public const string ScriptEditorNote = "This script runs on this computer as the current user.";
-    public const string EditorKeyNote = "Press Ctrl+Tab to leave the editor.";
+    public const string EditorKeyTip = "Ctrl+Tab, or Ctrl+Shift+Tab, leaves the editor.";
     public const string HistoryNote = "History keeps the clause text, including script text, on this computer.";
     public const string NoDetectionMessage = "This manifest has no detection to import.";
 
@@ -108,7 +108,7 @@ public partial class DetectionTesterViewModel : ObservableObject
 
     public string EditorNote => ScriptEditorNote;
     public string SystemNote => ScriptSystemNote;
-    public string EditorKeyHint => EditorKeyNote;
+    public string EditorKeyHint => EditorKeyTip;
     public string HistoryStorageNote => HistoryNote;
 
     [ObservableProperty]

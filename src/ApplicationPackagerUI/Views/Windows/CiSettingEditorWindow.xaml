@@ -83,7 +83,7 @@
                                 ToolTip="Enter the name of the registry value to read."
                                 AutomationProperties.AutomationId="txtSettingValueName" />
                     <CheckBox Content="Use the 64-bit registry view" IsChecked="{Binding Is64Bit}" Margin="0,8,0,0"
-                              ToolTip="Use the 64-bit registry view instead of the 32-bit view when the setting reads the value."
+                              ToolTip="Uses the 64-bit registry view instead of the 32-bit view when the setting reads the value."
                               AutomationProperties.AutomationId="chkSettingRegistry64" />
                 </StackPanel>
 
@@ -104,7 +104,7 @@
                     <TextBox Text="{Binding RemediationScript, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ScriptBox}"
                              ToolTip="Enter the script that sets the value of the setting. Leave it empty when the setting has no remediation script."
                              AutomationProperties.Name="Remediation script" AutomationProperties.AutomationId="txtSettingRemediation" />
-                    <CheckBox Content="Run the scripts as a 64-bit process" IsChecked="{Binding Is64Bit}" Margin="0,8,0,0"
+                    <CheckBox ToolTip="Runs the discovery and remediation scripts of this setting in a 64-bit process on 64-bit devices." Content="Run the scripts as a 64-bit process" IsChecked="{Binding Is64Bit}" Margin="0,8,0,0"
                               AutomationProperties.AutomationId="chkSettingScript64" />
                 </StackPanel>
 
@@ -132,11 +132,11 @@
                           ToolTip="Choose the severity that Configuration Manager reports when the value does not meet the rule."
                           AutomationProperties.Name="Noncompliance severity" AutomationProperties.AutomationId="cboSettingSeverity" />
                 <CheckBox Content="Remediate noncompliant values" IsChecked="{Binding Remediate}" Margin="0,8,0,0"
-                          ToolTip="Set the expected value on devices where the value does not meet the rule."
+                          ToolTip="Sets the expected value on devices where the value does not meet the rule."
                           AutomationProperties.AutomationId="chkSettingRemediate" />
-                <CheckBox Content="Remediate the value as a DWORD" IsChecked="{Binding RemediateDword}" Margin="0,4,0,0"
+                <CheckBox ToolTip="Sets the registry value as a DWORD (integer) when the client remediates a noncompliant value." Content="Remediate the value as a DWORD" IsChecked="{Binding RemediateDword}" Margin="0,4,0,0"
                           Visibility="{Binding IsRegistry, Converter={StaticResource SettingVisibility}}" AutomationProperties.AutomationId="chkSettingDword" />
-                <CheckBox Content="Report noncompliance when the value is not found" IsChecked="{Binding ReportNoncompliance}" Margin="0,4,0,0"
+                <CheckBox ToolTip="Reports the configuration item as noncompliant when the setting is not found on a device." Content="Report noncompliance when the value is not found" IsChecked="{Binding ReportNoncompliance}" Margin="0,4,0,0"
                           AutomationProperties.AutomationId="chkSettingReport" />
                 <TextBlock Text="{x:Static vm:CiSettingEditorViewModel.ReplaceNote}" Style="{StaticResource SettingNote}" Margin="0,8,0,0"
                            Visibility="{Binding ReplacesSetting, Converter={StaticResource SettingVisibility}}"
@@ -149,9 +149,9 @@
             <DockPanel>
                 <WrapPanel DockPanel.Dock="Right">
                     <ui:Button Content="Show plan" Appearance="Primary" MinWidth="110" Margin="0,0,8,0" Command="{Binding SaveCommand}"
-                               ToolTip="Show the plan for adding or changing this setting. The app writes nothing until you confirm the plan."
+                               ToolTip="Shows the plan for adding or changing this setting. The app writes nothing until you confirm the plan."
                                AutomationProperties.AutomationId="btnSettingSave" />
-                    <ui:Button Content="Cancel" MinWidth="100" IsCancel="True" Command="{Binding CancelCommand}" AutomationProperties.AutomationId="btnSettingCancel" />
+                    <ui:Button ToolTip="Closes the editor and discards your changes to the setting." Content="Cancel" MinWidth="100" IsCancel="True" Command="{Binding CancelCommand}" AutomationProperties.AutomationId="btnSettingCancel" />
                 </WrapPanel>
                 <TextBlock Text="{Binding ValidationMessage}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0"
                            Foreground="{DynamicResource SystemFillColorCautionBrush}" AutomationProperties.AutomationId="txtSettingMessage"

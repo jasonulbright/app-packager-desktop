@@ -32,7 +32,7 @@
         </ResourceDictionary>
     </ui:FluentWindow.Resources>
 
-    <!-- Tab order: the pair grid, Check shown and Clear, Continue and Cancel, then the filter. -->
+    <!-- Tab order: the pair grid, Select shown and Clear, Continue and Cancel, then the filter. -->
     <Grid KeyboardNavigation.TabNavigation="Local">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -50,7 +50,7 @@
                 <ui:TextBox x:Name="txtPairsFilter" KeyboardNavigation.TabIndex="4" Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged, Delay=250}" PlaceholderText="Filter by content, PackageID, DP or state" Icon="{ui:SymbolIcon Search24}"
                             ToolTip="Shows only the pairs whose content, PackageID, DP or state matches this text."
                             MinWidth="280" Margin="0,0,8,8" AutomationProperties.Name="Pair filter" AutomationProperties.AutomationId="txtPairsFilter" />
-                <ui:Button KeyboardNavigation.TabIndex="1" Content="Check shown" Command="{Binding CheckShownCommand}" Margin="0,0,8,8" ToolTip="Checks every pair that the filter shows."
+                <ui:Button KeyboardNavigation.TabIndex="1" Content="Select shown" Command="{Binding CheckShownCommand}" Margin="0,0,8,8" ToolTip="Selects every pair that the filter shows."
                            AutomationProperties.AutomationId="btnPairsCheckShown" />
                 <ui:Button KeyboardNavigation.TabIndex="2" Content="Clear" Command="{Binding ClearCommand}" Margin="0,0,8,8" ToolTip="Clears every pair, also the pairs the filter hides."
                            AutomationProperties.Name="Clear every pair" AutomationProperties.AutomationId="btnPairsClear" />
@@ -70,7 +70,7 @@
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
                             <CheckBox IsChecked="{Binding IsChecked, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Center" MinWidth="0" Padding="0" Focusable="False"
-                                      ToolTip="Include this content and DP pair in the plan."
+                                      ToolTip="Includes this content and DP pair in the plan."
                                       AutomationProperties.Name="{Binding CheckName}" />
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
@@ -78,20 +78,26 @@
                 <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="120" MinWidth="110" IsReadOnly="True" ElementStyle="{StaticResource StatusCell}" />
                 <DataGridTextColumn Header="Content" Binding="{Binding ContentName}" Width="3*" MinWidth="140" IsReadOnly="True" ElementStyle="{StaticResource TrimmedCell}" />
                 <DataGridTextColumn Header="PackageID" Binding="{Binding PackageId}" Width="104" MinWidth="100" IsReadOnly="True" ElementStyle="{StaticResource TrimmedCell}" />
-                <DataGridTextColumn Header="DP" Binding="{Binding DpName}" Width="2*" MinWidth="120" IsReadOnly="True" ElementStyle="{StaticResource TrimmedCell}" />
+                <DataGridTextColumn Header="DP" Binding="{Binding DpName}" Width="2*" MinWidth="120" IsReadOnly="True" ElementStyle="{StaticResource TrimmedCell}">
+                    <DataGridTextColumn.HeaderStyle>
+                        <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
+                            <Setter Property="ToolTip" Value="DP (distribution point): the distribution point of this content pair." />
+                        </Style>
+                    </DataGridTextColumn.HeaderStyle>
+                </DataGridTextColumn>
                 <DataGridTextColumn Header="State" Binding="{Binding StateName}" Width="*" MinWidth="110" IsReadOnly="True" ElementStyle="{StaticResource StatusCell}" />
             </DataGrid.Columns>
         </DataGrid>
 
         <Border Grid.Row="3" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" Padding="16,8" KeyboardNavigation.TabNavigation="Local" KeyboardNavigation.TabIndex="3">
             <DockPanel>
-                <TextBlock DockPanel.Dock="Left" Text="Space checks or clears the selected pair." VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="320"
+                <TextBlock DockPanel.Dock="Left" Text="Space selects or clears the selected pair." VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="320"
                            Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                 <WrapPanel HorizontalAlignment="Right">
                     <ui:Button x:Name="btnContinue" Content="Continue to the plan" MinWidth="150" Margin="0,0,8,0" Appearance="Primary" Command="{Binding ContinueCommand}"
-                               ToolTip="Builds a plan from the checked pairs. Check at least one pair first. The app changes nothing until you confirm the plan."
+                               ToolTip="Builds a plan from the selected pairs. Select at least one pair first. The app changes nothing until you confirm the plan."
                                AutomationProperties.AutomationId="btnPairsContinue" />
-                    <ui:Button x:Name="btnCancel" Content="_Cancel" MinWidth="100" IsCancel="True" Command="{Binding CancelCommand}" AutomationProperties.AutomationId="btnPairsCancel" />
+                    <ui:Button ToolTip="Closes the window without changing any content distribution." x:Name="btnCancel" Content="_Cancel" MinWidth="100" IsCancel="True" Command="{Binding CancelCommand}" AutomationProperties.AutomationId="btnPairsCancel" />
                 </WrapPanel>
             </DockPanel>
         </Border>

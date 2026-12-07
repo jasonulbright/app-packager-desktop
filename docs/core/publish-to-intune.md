@@ -2,12 +2,12 @@
 
 ## What it does
 
-A publish to Intune builds an `.intunewin` file from the staged content of each checked application. It then publishes the file as a Win32 app through Microsoft Graph. The app does not create assignments. You assign the app in Intune.
+A publish to Intune builds an `.intunewin` file from the staged content of each selected application. It then publishes the file as a Win32 app through Microsoft Graph. The app does not create assignments. You assign the app in Intune.
 
 ## When to use it
 
 - Use it after [Stage](stage-and-publish.md) to create or update a Win32 app in an Intune tenant.
-- Use it without ConfigMgr. Intune is an independent destination, and publishing to ConfigMgr is not a requirement for it. A run that does not name ConfigMgr needs no ConfigMgr console, site code or file share. It does not connect to a site.
+- Use it without ConfigMgr. Intune is an independent destination, and publishing to ConfigMgr is not a requirement for it. A run that does not name ConfigMgr needs no Configuration Manager console, site code or file share. It does not connect to a site.
 - Use `--target IntuneOnly`, `--target ConfigMgrAndIntune`, `--target IntuneAndWSUS` or `--target ConfigMgrAndIntuneAndWSUS` in the [command-line build](command-line-build.md#targets) to publish from a script.
 
 ## Requirements
@@ -29,7 +29,7 @@ A publish to Intune builds an `.intunewin` file from the staged content of each 
 4. Select **Save settings**.
 5. Open the **App Packager** page.
 6. Optional: stage the applications that you want to publish. The publish stages an application first when it has no stage that the publish can use.
-7. Check the rows to publish.
+7. Select the rows to publish.
 8. Select **Review publish**. It publishes to every system in use. To publish to Intune only, select **Intune** only under **Systems in Use**. Check the **Review publish** window and select **Publish N applications**. See [Review publish](stage-and-publish.md#review-publish).
 9. If the dialog **Intune review** opens, read the findings. Select **Continue** to publish. Select **Cancel** to stop the whole run.
 10. Watch the log. A successful row shows `Published`. The log shows `Intune publish: published (app id <id>)`.
@@ -38,7 +38,7 @@ A publish to Intune builds an `.intunewin` file from the staged content of each 
 
 ![The Intune page of Settings](../images/core-settings-intune-cve.png)
 
-If **Review publish** is disabled, point at it. The tooltip names each system that is not ready. For Intune it reads `Intune: Publish requires Intune credentials. Open Settings, Intune, to configure Tenant ID, Client ID, and Client Secret.` after `Review publish:`.
+If **Review publish** is disabled, point at it. The tooltip names each system that is not ready. For Intune it reads `Needs setup before it publishes. Not ready: Intune. Open Settings to set it.` A line under the buttons holds the reason: `Review publish is not ready. Intune: Publish requires Intune credentials. Open Settings, Intune, to configure Tenant ID, Client ID, and Client Secret.`
 
 ## What the publish does
 

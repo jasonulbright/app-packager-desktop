@@ -6,7 +6,7 @@
 .DESCRIPTION
     Run it in the interactive session of the lab user under the capture lock (Run-VisibleProbe.ps1 takes it), from the folder of the published app with ApdUiDriver.ps1:
         Run-VisibleProbe.ps1 -Worktree <published folder with these scripts> -ProbeArgs "& .\Probe-SupersedenceRule.ps1 -Run C:\guide\runs\apd-rule -Rule Exact"
-    The ConfigMgr console module on the lab client reads and writes the site (the lab user is a site administrator). What the run does:
+    The Configuration Manager console module on the lab client reads and writes the site (the lab user is a site administrator). What the run does:
       1. stages the application with the command-line build into the isolated data folder and reads the stage manifest (title, publisher, version, detection clauses);
       2. makes the throw-away older application "<title> - <older version>" (same publisher, one script deployment type) on the site and records its revision and an XML hash;
       3. for Exact: records the installed value of the title with the command line (the Exact guard needs it for a clause that is not an MSI product clause);
@@ -37,6 +37,8 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'ApdUiDriver.ps1')
+# This script starts the app or its command line: it runs on a lab machine only.
+Assert-LabMachine
 . (Join-Path $PSScriptRoot 'GuideLib.ps1')
 Initialize-Run $Run
 $script:GuideTheme = $Theme
@@ -51,7 +53,7 @@ function Real-Click($El) { Click-El $El; Start-Sleep -Milliseconds 800 }
 function Main-Window { Get-ApdWindows | Where-Object { $_.Current.Name -match 'App Packager' } | Select-Object -First 1 }
 function Status-Text($w) { Get-ApdStatusText $w }
 
-# ---- the site, through the ConfigMgr console module
+# ---- the site, through the Configuration Manager console module
 $module = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Configuration Manager\AdminConsole\bin\ConfigurationManager.psd1'
 Import-Module $module -ErrorAction SilentlyContinue
 if (-not (Get-Command -Name Get-CMApplication -ErrorAction SilentlyContinue)) { throw 'The ConfigurationManager PowerShell module did not load.' }

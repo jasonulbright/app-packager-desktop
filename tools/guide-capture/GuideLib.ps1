@@ -21,7 +21,9 @@ function Initialize-Run([string]$Run) {
 
 # The folder that the run uses as the staging folder of a theme: only the user, the administrators and the system can write to it (the staging guard asks for it).
 function New-RunStaging([string]$DataRoot) {
-    $staging = Join-Path $DataRoot (Join-Path 'Users' (Join-Path $script:Sid 'Staging'))
+    # In the profile mode (GUIDE_PROFILE_DATA=1, see ApdUiDriver.ps1) a run starts with no data in the folders of the profile, and the staging folder is a folder of the profile.
+    if (Test-ApdProfileData) { Reset-ApdProfileData }
+    $staging = Join-Path (Get-ApdUserRoot $DataRoot) 'Staging'
     New-Item -ItemType Directory -Force $staging | Out-Null
     & icacls $staging /inheritance:r /grant:r "${env:USERNAME}:(OI)(CI)F" '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-18:(OI)(CI)F' | Out-Null
     $staging
@@ -52,11 +54,12 @@ function Hide-DeniedName([string]$Line) {
 }
 
 # Saves the work area as <Run>\images\<theme>\<id>.png.
-function Shot([string]$Id, [int[]]$Rect) {
+function Shot([string]$Id, [int[]]$Rect, [string[]]$ConsoleTexts) {
     Move-MouseAway
     if (Test-DeniedNameShows) { throw 'A name that GUIDE_DENY_NAMES holds is on screen. No image is saved.' }
     $path = Join-Path $script:GuideRun (Join-Path 'images' (Join-Path $script:GuideTheme.ToLower() ($Id + '.png')))
-    if ($Rect) { Save-Shot $path $Rect } else { Save-Shot $path }
+    if ($ConsoleTexts) { Save-Shot $path $Rect -ConsoleTexts $ConsoleTexts }
+    elseif ($Rect) { Save-Shot $path $Rect } else { Save-Shot $path }
     "OK $($script:GuideTheme) $Id"
 }
 
@@ -173,7 +176,7 @@ function Send-DialogPath([string]$Path) {
 # Copies user definitions of the folder definitions (beside this script) into the data folder of a run, before the app starts. The definitions are the
 # ZZAPD applications of the guide captures: each one is a copy of a shipped definition under a ZZAPD name, so everything that a run publishes carries that name.
 function Install-GuideDefinition([string]$DataRoot, [string[]]$Names) {
-    $target = Join-Path $DataRoot (Join-Path 'Users' (Join-Path $script:Sid 'Workbench\definitions'))
+    $target = Join-Path (Get-ApdUserRoot $DataRoot) 'Workbench\definitions'
     New-Item -ItemType Directory -Force $target | Out-Null
     foreach ($name in $Names) {
         $source = Join-Path $PSScriptRoot "definitions\$name.json"
@@ -256,7 +259,9 @@ function Start-RunApp([string]$Exe, [string]$Theme, [hashtable]$Settings = @{}, 
     $data = Join-Path $script:GuideRun "data-$Theme"
     Remove-Item $data -Recurse -Force -ErrorAction SilentlyContinue
     $staging = New-RunStaging $data
-    $all = @{ DownloadRoot = $staging }
+    # The audit log of the Deployment Helper goes to a folder of the run. The paths of the other data folders come from the profile mode (ApdUiDriver.ps1,
+    # GUIDE_PROFILE_DATA), and Save-Shot refuses an image when a text on the screen holds a SID.
+    $all = @{ DownloadRoot = $staging; DeploymentHelper = @{ AuditLogPath = (Join-Path $script:GuideRun "audit-$Theme\deployment-audit.jsonl") } }
     foreach ($k in $Settings.Keys) { $all[$k] = $Settings[$k] }
     if ($Definitions) { Install-GuideDefinition $data $Definitions }
     $null = Start-Apd $Exe $data $Theme $all $Arguments

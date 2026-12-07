@@ -129,7 +129,7 @@ These counts come from the 327 files.
 3. Do not change the `Id`.
 4. Change the copy in a text editor.
 5. On the App Packager page, select the grid, then press F5.
-6. Check the row and select **Check latest** to test the version source.
+6. Select the row and select **Check latest** to test the version source.
 
 ### Add a definition by hand
 

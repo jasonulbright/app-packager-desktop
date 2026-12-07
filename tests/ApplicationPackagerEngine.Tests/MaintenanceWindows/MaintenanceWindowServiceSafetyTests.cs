@@ -76,7 +76,7 @@ public sealed class MaintenanceWindowServiceSafetyTests
         {
             var error = await Assert.ThrowsAsync<MaintenanceWindowException>(() =>
                 Prepare(Change(kind, "MCM00015", "Odd", kind == ChangeKind.Rename ? "Odd 2" : null, info, New("MCM00015", "Odd", Weekly()))));
-            Assert.Contains("ConfigMgr console", error.Message);
+            Assert.Contains("Configuration Manager console", error.Message);
         }
 
         var toggle = await Prepare(Change(ChangeKind.SetEnabled, "MCM00015", "Odd", before: info));
@@ -100,7 +100,7 @@ public sealed class MaintenanceWindowServiceSafetyTests
             Change(ChangeKind.Remove, "MCM00015", "Odd", before: before));
 
         Assert.All(outcomes, o => Assert.False(o.Succeeded));
-        Assert.All(outcomes, o => Assert.Contains("ConfigMgr console", o.Message));
+        Assert.All(outcomes, o => Assert.Contains("Configuration Manager console", o.Message));
         Assert.Empty(_site.Calls);
         Assert.Equal(token, Assert.Single(_site.Windows).Schedules);
     }

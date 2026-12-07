@@ -47,12 +47,12 @@
                 <TextBlock Text="{Binding ResultCount}" Style="{StaticResource Note}" VerticalAlignment="Center" Margin="0,0,0,8" AutomationProperties.AutomationId="txtResultCount" />
             </WrapPanel>
             <TabControl Grid.Row="2" SelectedIndex="{Binding ResultTabIndex}" AutomationProperties.AutomationId="tabResults">
-                <TabItem Header="Results" AutomationProperties.AutomationId="tabResultRows">
+                <TabItem ToolTip="Shows the result rows that the devices returned for the query." Header="Results" AutomationProperties.AutomationId="tabResultRows">
                     <DataGrid x:Name="dgResults" Margin="0,8,0,0" Style="{StaticResource GridBase}" SelectionMode="Extended" ItemsSource="{Binding ResultRows}"
                               SelectionChanged="OnResultsSelectionChanged" FrozenColumnCount="1"
                               AutomationProperties.AutomationId="dgResults" AutomationProperties.Name="Results" />
                 </TabItem>
-                <TabItem Header="Devices" AutomationProperties.AutomationId="tabResultDevices">
+                <TabItem ToolTip="Shows the state, the output and the message of each device that took part in the run." Header="Devices" AutomationProperties.AutomationId="tabResultDevices">
                     <DataGrid x:Name="dgDevices" Margin="0,8,0,0" Style="{StaticResource GridBase}" SelectionMode="Extended" ItemsSource="{Binding DeviceRows}"
                               SelectionChanged="OnDevicesSelectionChanged" AutomationProperties.AutomationId="dgDevices" AutomationProperties.Name="Devices">
                         <DataGrid.Columns>
@@ -65,11 +65,11 @@
                         </DataGrid.Columns>
                     </DataGrid>
                 </TabItem>
-                <TabItem Header="Raw" AutomationProperties.AutomationId="tabResultRaw">
-                    <TextBox Margin="0,8,0,0" Text="{Binding RawText, Mode=OneWay}" IsReadOnly="True" Style="{StaticResource Editor}" AcceptsTab="False"
+                <TabItem ToolTip="Shows the raw responses that the devices sent back. You cannot edit them here." Header="Raw" AutomationProperties.AutomationId="tabResultRaw">
+                    <TextBox ToolTip="Shows the raw responses that the devices sent back. You cannot edit them here." Margin="0,8,0,0" Text="{Binding RawText, Mode=OneWay}" IsReadOnly="True" Style="{StaticResource Editor}" AcceptsTab="False"
                              AutomationProperties.Name="Raw responses" AutomationProperties.AutomationId="txtRaw" />
                 </TabItem>
-                <TabItem Header="Pipeline" AutomationProperties.AutomationId="tabResultPipeline">
+                <TabItem ToolTip="Lists the runs of this session with their action, targets, state and results." Header="Pipeline" AutomationProperties.AutomationId="tabResultPipeline">
                     <DataGrid x:Name="dgPipeline" Margin="0,8,0,0" Style="{StaticResource GridBase}" ItemsSource="{Binding PipelineRows}"
                               AutomationProperties.AutomationId="dgPipeline" AutomationProperties.Name="Runs of this session">
                         <DataGrid.Columns>

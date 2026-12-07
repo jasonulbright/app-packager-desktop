@@ -470,8 +470,8 @@ public sealed partial class SiteHygieneService
         "unsupported" => "This kind of fix is not supported.",
         "serializer" => "The serializer for application documents is not the one of the console, so nothing was changed. The log has the details.",
         "document" => "The edited application document differs from the original in more than the broken rules, so nothing was changed. The log has the details.",
-        "retire" => "The fix reinstated the retired application to change it and could not retire it again. Retire the application again in the ConfigMgr console. The log has the details.",
-        "readback" => "The application did not read back as the original without the broken rules. Check it in the ConfigMgr console. The log has the details.",
+        "retire" => "The fix reinstated the retired application to change it and could not retire it again. Retire the application again in the Configuration Manager console. The log has the details.",
+        "readback" => "The application did not read back as the original without the broken rules. Check it in the Configuration Manager console. The log has the details.",
         _ => "ConfigMgr reported an error. The log has the details."
     };
 }

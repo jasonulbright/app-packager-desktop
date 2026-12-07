@@ -31,6 +31,12 @@ Every change shows a plan first. Nothing changes until you read the plan and sel
 9. Review the plan. The plan shows the rule name, the query and the line about the last preview. If you did not run `Preview` for this query, the plan states "Preview was not run for this query."
 10. Select the action button `Add rule`.
 
+The image shows this query. It selects one device by name:
+
+```
+select SMS_R_System.ResourceId, SMS_R_System.ResourceType, SMS_R_System.Name, SMS_R_System.SMSUniqueIdentifier, SMS_R_System.ResourceDomainORWorkgroup, SMS_R_System.Client from SMS_R_System where SMS_R_System.Name = "CLIENT01"
+```
+
 ![The WQL Editor tab with a query rule and the preview](../images/tools-collections-wql.png)
 
 ## Steps: change or remove a query rule
@@ -65,7 +71,7 @@ The page checks the query before it reaches the SMS Provider (`WqlGuard.cs`):
 4. For a parameterized template, enter a value in each parameter box. The final query changes as you type. The message below the final query shows why a value is not accepted.
 5. To edit the query first, select `Copy to WQL Editor`. The page opens the WQL Editor tab with the final query and the template name as rule name.
 6. To add the query to collections, select `Apply to Collections`.
-7. In the picker, check the collections. The picker does not offer built-in collections. Select `Show plan`.
+7. In the picker, select the collections. The picker does not offer built-in collections. Select `Show plan`.
 8. Review the plan. A collection that already has a rule with the template name shows as Skip. Select the action button.
 
 ![The Templates tab with a parameterized template and the final query](../images/tools-collections-templates.png)

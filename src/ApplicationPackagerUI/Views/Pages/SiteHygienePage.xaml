@@ -225,7 +225,7 @@
                 <ui:Button Content="Export HTML" Icon="{ui:SymbolIcon Globe24}" Command="{Binding ExportHtmlCommand}" Style="{StaticResource ToolButton}"
                            ToolTip="Saves the rows the filters of the active tab show as an HTML file." AutomationProperties.AutomationId="btnHygieneHtml" />
                 <ui:Button Content="Open folder" Icon="{ui:SymbolIcon FolderOpen24}" Command="{Binding OpenReportsFolderCommand}" Style="{StaticResource ToolButton}"
-                           ToolTip="Opens the report folder." AutomationProperties.AutomationId="btnHygieneFolder" />
+                           ToolTip="Opens the folder that holds the Site Hygiene reports in File Explorer." AutomationProperties.AutomationId="btnHygieneFolder" />
             </WrapPanel>
             <DockPanel>
                 <ui:ProgressRing DockPanel.Dock="Left" IsIndeterminate="True" Width="16" Height="16" Margin="0,0,8,0"
@@ -245,7 +245,7 @@
         </StackPanel>
 
         <TabControl Grid.Row="3" SelectedIndex="{Binding SelectedTabIndex}" AutomationProperties.AutomationId="tabHygiene">
-            <TabItem Header="Findings" AutomationProperties.AutomationId="tabHygieneFindings">
+            <TabItem ToolTip="Lists the findings of the last scan. Select one to see its detail and the fix." Header="Findings" AutomationProperties.AutomationId="tabHygieneFindings">
                 <ScrollViewer x:Name="scrollFindingsTab" Margin="0,12,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                               AutomationProperties.AutomationId="scrollFindingsTab">
                     <!-- The view sets MinHeight to the rows above and below the grid and the grid at its MinHeight; below it the tab scrolls instead of cutting the detail. -->
@@ -260,9 +260,9 @@
                         <WrapPanel Grid.Row="0" x:Name="pnlFindingFilter" KeyboardNavigation.TabNavigation="Local" KeyboardNavigation.TabIndex="0">
                             <ui:TextBox ToolTip="Enter text to show only the findings that contain it." x:Name="txtFindingFilter" Text="{Binding FindingText, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Filter by check, object, evidence or action" Icon="{ui:SymbolIcon Search24}"
                                         MinWidth="300" Margin="0,0,8,8" AutomationProperties.Name="Finding filter" AutomationProperties.AutomationId="txtFindingFilter" />
-                            <ComboBox ToolTip="Show only the findings of one category, or all categories." ItemsSource="{Binding Categories}" SelectedItem="{Binding CategoryFilter}" MinWidth="190" Margin="0,0,8,8"
+                            <ComboBox ToolTip="Filters the list to the findings of one category, or all categories." ItemsSource="{Binding Categories}" SelectedItem="{Binding CategoryFilter}" MinWidth="190" Margin="0,0,8,8"
                                       AutomationProperties.Name="Category" AutomationProperties.AutomationId="cboFindingCategory" />
-                            <ComboBox ToolTip="Show only the findings of one severity, or all severities." ItemsSource="{Binding Severities}" SelectedItem="{Binding SeverityFilter}" MinWidth="130" Margin="0,0,8,8"
+                            <ComboBox ToolTip="Filters the list to the findings of one severity, or all severities." ItemsSource="{Binding Severities}" SelectedItem="{Binding SeverityFilter}" MinWidth="130" Margin="0,0,8,8"
                                       AutomationProperties.Name="Severity" AutomationProperties.AutomationId="cboFindingSeverity" />
                             <CheckBox Content="Show suppressed" IsChecked="{Binding ShowSuppressed}" Margin="0,0,12,8" VerticalAlignment="Center"
                                       ToolTip="Shows the suppressed findings in the list as well." AutomationProperties.AutomationId="chkShowSuppressed" />
@@ -316,7 +316,7 @@
                                                ToolTip="Copies the PowerShell text of the fix. The page runs the typed fix, not this text." AutomationProperties.Name="Copy the PowerShell text of the fix"
                                                AutomationProperties.AutomationId="btnCopyFixText" />
                                     <!-- The view sets MaxHeight to the whole lines that fit without a scroll of the tab, from MinFixLines to FixLines. -->
-                                    <TextBox x:Name="txtFixText" Text="{Binding DetailFixText, Mode=OneWay}" Style="{StaticResource DetailBox}" FontFamily="Cascadia Mono, Consolas, Courier New" FontSize="12"
+                                    <TextBox ToolTip="Shows the PowerShell text of the fix for the selected finding. You cannot edit it here." x:Name="txtFixText" Text="{Binding DetailFixText, Mode=OneWay}" Style="{StaticResource DetailBox}" FontFamily="Cascadia Mono, Consolas, Courier New" FontSize="12"
                                              AutomationProperties.Name="PowerShell text of the fix, read only" AutomationProperties.AutomationId="txtFixText" />
                                 </DockPanel>
                             </StackPanel>
@@ -327,7 +327,7 @@
                 </ScrollViewer>
             </TabItem>
 
-            <TabItem Header="Relationships" AutomationProperties.AutomationId="tabHygieneRelations">
+            <TabItem ToolTip="Reads how applications, deployment types, deployments and other objects of the site relate to each other." Header="Relationships" AutomationProperties.AutomationId="tabHygieneRelations">
                 <ScrollViewer x:Name="scrollRelationsTab" Margin="0,12,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                               AutomationProperties.AutomationId="scrollRelationsTab">
                     <Grid x:Name="gridRelationsTab" Height="{Binding ViewportHeight, ElementName=scrollRelationsTab}">
@@ -338,12 +338,12 @@
                         <WrapPanel Grid.Row="0" x:Name="pnlRelationsActions" Margin="0,0,0,4">
                             <ui:Button Content="Read relationships" Icon="{ui:SymbolIcon BranchFork24}" Command="{Binding LoadRelationsCommand}" Style="{StaticResource ToolButton}"
                                        ToolTip="Reads every supersedence and dependency relationship of the applications." AutomationProperties.AutomationId="btnReadRelations" />
-                            <ui:Button Content="Cancel" Icon="{ui:SymbolIcon Dismiss24}" Command="{Binding CancelRelationsCommand}" Style="{StaticResource ToolButton}"
+                            <ui:Button ToolTip="Stops the read of the relationships that is running now." Content="Cancel" Icon="{ui:SymbolIcon Dismiss24}" Command="{Binding CancelRelationsCommand}" Style="{StaticResource ToolButton}"
                                        AutomationProperties.Name="Cancel the read of the relationships" AutomationProperties.AutomationId="btnCancelRelations" />
                             <TextBlock Text="{Binding RelationsSummary}" Style="{StaticResource Note}" VerticalAlignment="Center" Margin="0,0,0,8" AutomationProperties.AutomationId="txtRelationsSummary" />
                         </WrapPanel>
                         <TabControl Grid.Row="1" SelectedIndex="{Binding RelationsTabIndex}" AutomationProperties.AutomationId="tabRelations">
-                            <TabItem Header="Inventory" AutomationProperties.AutomationId="tabRelationsInventory">
+                            <TabItem ToolTip="Lists the applications of the site with their relations and health. Filter the list by text." Header="Inventory" AutomationProperties.AutomationId="tabRelationsInventory">
                                 <Grid Margin="0,8,0,0">
                                     <Grid.RowDefinitions>
                                         <RowDefinition Height="Auto" />
@@ -352,7 +352,7 @@
                                     <WrapPanel Grid.Row="0" Margin="0,0,0,4">
                                         <ui:TextBox ToolTip="Enter text to show only the relationships that contain it." Text="{Binding EdgeText, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Filter by application, key or health" Icon="{ui:SymbolIcon Search24}"
                                                     MinWidth="280" Margin="0,0,8,8" AutomationProperties.Name="Relationship filter" AutomationProperties.AutomationId="txtEdgeFilter" />
-                                        <ComboBox ToolTip="Show only one kind of relationship between objects, or all kinds." ItemsSource="{Binding EdgeKinds}" SelectedItem="{Binding EdgeKind}" MinWidth="150" Margin="0,0,8,8"
+                                        <ComboBox ToolTip="Filters the list to one kind of relationship between objects, or all kinds." ItemsSource="{Binding EdgeKinds}" SelectedItem="{Binding EdgeKind}" MinWidth="150" Margin="0,0,8,8"
                                                   AutomationProperties.Name="Relationship kind" AutomationProperties.AutomationId="cboEdgeKind" />
                                         <TextBlock Text="{Binding EdgeCount}" Style="{StaticResource Note}" VerticalAlignment="Center" Margin="0,0,0,8" AutomationProperties.AutomationId="txtEdgeCount" />
                                     </WrapPanel>
@@ -367,7 +367,7 @@
                                     </DataGrid>
                                 </Grid>
                             </TabItem>
-                            <TabItem Header="Tree" AutomationProperties.AutomationId="tabRelationsTree">
+                            <TabItem ToolTip="Shows the relationships of the selected application as a tree." Header="Tree" AutomationProperties.AutomationId="tabRelationsTree">
                                 <TreeView x:Name="treeRelations" Margin="0,8,0,0" ItemsSource="{Binding TreeRoots}" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
                                           ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.AutomationId="treeRelations" AutomationProperties.Name="Relationship chains">
                                     <TreeView.ItemContainerStyle>
@@ -389,7 +389,7 @@
                 </ScrollViewer>
             </TabItem>
 
-            <TabItem Header="Live" AutomationProperties.AutomationId="tabHygieneLive">
+            <TabItem ToolTip="Reads live views from the SMS Provider and the site database. The live views change nothing on the site." Header="Live" AutomationProperties.AutomationId="tabHygieneLive">
                 <ScrollViewer x:Name="scrollLiveTab" Margin="0,12,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                               AutomationProperties.AutomationId="scrollLiveTab">
                     <!-- The view sets MinHeight to the rows above the view and the view at its MinHeight; below it the tab scrolls instead of cutting the view. -->
@@ -423,7 +423,7 @@
                         <WrapPanel Grid.Row="1" x:Name="pnlLiveFilter" KeyboardNavigation.TabNavigation="Local" KeyboardNavigation.TabIndex="1">
                             <ComboBox ToolTip="Select the live view to show. Each view reads the SMS Provider or the site database and changes nothing." x:Name="cboLiveView" ItemsSource="{Binding LiveViews}" SelectedItem="{Binding SelectedLiveView}" MinWidth="200" Margin="0,0,8,8"
                                       AutomationProperties.Name="Live view" AutomationProperties.AutomationId="cboLiveView" />
-                            <ComboBox ToolTip="Show only the rows with one status, or all rows." ItemsSource="{Binding LiveStatusChoices}" SelectedItem="{Binding LiveStatusFilter}" MinWidth="130" Margin="0,0,8,8"
+                            <ComboBox ToolTip="Filters the list to the rows with one status, or all rows." ItemsSource="{Binding LiveStatusChoices}" SelectedItem="{Binding LiveStatusFilter}" MinWidth="130" Margin="0,0,8,8"
                                       Visibility="{Binding IsGridPane, Converter={StaticResource BoolToVisibility}}"
                                       AutomationProperties.Name="Status" AutomationProperties.AutomationId="cboLiveStatus" />
                             <ui:TextBox ToolTip="Enter text to show only the rows of the live view that contain it." Text="{Binding LiveFilterText, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="Filter the rows by any text" Icon="{ui:SymbolIcon Search24}"
@@ -500,7 +500,7 @@
                     </Grid>
                 </ScrollViewer>
             </TabItem>
-            <TabItem Header="Summary" AutomationProperties.AutomationId="tabHygieneSummary">
+            <TabItem ToolTip="Counts the findings by category and severity: error, warning and information." Header="Summary" AutomationProperties.AutomationId="tabHygieneSummary">
                 <ScrollViewer x:Name="scrollSummaryTab" Margin="0,12,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                               AutomationProperties.AutomationId="scrollSummaryTab">
                     <Grid Height="{Binding ViewportHeight, ElementName=scrollSummaryTab}" MinHeight="420">
@@ -539,7 +539,7 @@
                 </ScrollViewer>
             </TabItem>
 
-            <TabItem Header="History" AutomationProperties.AutomationId="tabHygieneHistory">
+            <TabItem ToolTip="Lists the audit records of the fixes made from this page, newest first. Select a record to see its detail." Header="History" AutomationProperties.AutomationId="tabHygieneHistory">
                 <ScrollViewer x:Name="scrollHistoryTab" Margin="0,12,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                               AutomationProperties.AutomationId="scrollHygieneHistoryTab">
                     <!-- The view sets MinHeight to the intro, the filter row, the detail box and the grid at its MinHeight; below it the tab scrolls instead of cutting the detail box. -->
@@ -576,19 +576,19 @@
                         </DataGrid>
                         <Border Grid.Row="3" x:Name="pnlHygieneHistoryDetail" Style="{StaticResource Card}" Margin="0,8,0,0" Padding="12,8" KeyboardNavigation.TabNavigation="Local" KeyboardNavigation.TabIndex="2"
                                 Visibility="{Binding HasHistoryDetails, Converter={StaticResource BoolToVisibility}}" AutomationProperties.AutomationId="pnlHygieneHistoryDetail">
-                            <TextBox Text="{Binding HistoryDetails, Mode=OneWay}" Style="{StaticResource DetailBox}" MaxLines="{x:Static pages:HygieneHistoryRow.DetailLines}"
+                            <TextBox ToolTip="Shows the detail of the selected audit record. You cannot edit it here." Text="{Binding HistoryDetails, Mode=OneWay}" Style="{StaticResource DetailBox}" MaxLines="{x:Static pages:HygieneHistoryRow.DetailLines}"
                                      AutomationProperties.Name="The selected audit record, read only" AutomationProperties.AutomationId="txtHygieneHistoryDetail" />
                         </Border>
                     </Grid>
                 </ScrollViewer>
             </TabItem>
 
-            <TabItem Header="Options" AutomationProperties.AutomationId="tabHygieneOptions">
+            <TabItem ToolTip="Sets the scan areas, the pause between SMS Provider calls, the content source probe and the live views." Header="Options" AutomationProperties.AutomationId="tabHygieneOptions">
                 <ScrollViewer x:Name="scrollOptionsTab" Margin="0,12,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                               AutomationProperties.AutomationId="scrollOptionsTab">
                     <StackPanel>
                         <TextBlock Text="Scan areas" Style="{StaticResource CardTitle}" />
-                        <TextBlock Text="The scan reads the objects of the checked areas and runs the checks of those areas. Only a scan of every area becomes the last scan that the New column compares with."
+                        <TextBlock Text="The scan reads the objects of the selected areas and runs the checks of those areas. Only a scan of every area becomes the last scan that the New column compares with."
                                    Style="{StaticResource Note}" Margin="0,0,0,8" />
                         <WrapPanel Margin="0,0,0,4">
                             <ui:Button ToolTip="Selects every area for the next scan." Content="Select all" Command="{Binding SelectAllAreasCommand}" Style="{StaticResource ToolButton}" AutomationProperties.Name="Select every scan area"
@@ -604,7 +604,7 @@
                             </ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate DataType="{x:Type pages:HygieneAreaChoice}">
-                                    <CheckBox ToolTip="Include this area in the scan." IsChecked="{Binding IsChecked}" Width="340" Margin="0,0,8,4" AutomationProperties.Name="{Binding Title}"
+                                    <CheckBox ToolTip="Includes this area in the scan." IsChecked="{Binding IsChecked}" Width="340" Margin="0,0,8,4" AutomationProperties.Name="{Binding Title}"
                                               AutomationProperties.AutomationId="{Binding Id, StringFormat=chkArea{0}}">
                                         <TextBlock Text="{Binding Title}" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
                                     </CheckBox>
@@ -614,14 +614,14 @@
 
                         <TextBlock Text="Pause between provider calls" Style="{StaticResource CardTitle}" Margin="0,16,0,8" />
                         <WrapPanel>
-                            <ComboBox ToolTip="Select how long the scan waits between calls to the SMS Provider. A longer pause lowers the load on a busy provider and lengthens the scan." ItemsSource="{Binding Pauses}" SelectedItem="{Binding PauseMilliseconds}" ItemStringFormat="{}{0} ms" MinWidth="130" Margin="0,0,8,8"
+                            <ComboBox ToolTip="Select how long the scan waits between calls to the SMS Provider. A longer pause lowers the load but lengthens the scan." ItemsSource="{Binding Pauses}" SelectedItem="{Binding PauseMilliseconds}" ItemStringFormat="{}{0} ms" MinWidth="130" Margin="0,0,8,8"
                                       AutomationProperties.Name="Pause between provider calls in milliseconds" AutomationProperties.AutomationId="cboPause" />
                             <TextBlock Text="A pause lowers the load on a busy SMS Provider. Each pause adds to the scan time, once per provider call." Style="{StaticResource Note}"
                                        VerticalAlignment="Center" Margin="0,0,0,8" MaxWidth="560" />
                         </WrapPanel>
 
                         <TextBlock Text="Content source probe" Style="{StaticResource CardTitle}" Margin="0,16,0,8" />
-                        <CheckBox ToolTip="When selected, the scan connects to the file servers of the content source paths, for a limited number of paths and with a time limit. Off by default." IsChecked="{Binding ProbeContentSources}" Margin="0,0,0,8" AutomationProperties.Name="Probe the content source paths of the deployment types"
+                        <CheckBox ToolTip="Connects to the file servers of the content source paths, for a limited number of paths and time. Off by default." IsChecked="{Binding ProbeContentSources}" Margin="0,0,0,8" AutomationProperties.Name="Probe the content source paths of the deployment types"
                                   AutomationProperties.AutomationId="chkProbeSources">
                             <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                                        Text="Probe the content source paths of the deployment types. The scan then connects to the file servers of the paths, for a limited number of paths and with a time limit. Off by default." />
@@ -661,17 +661,17 @@
                             <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Text="Raise alerts" />
                         </CheckBox>
                         <StackPanel Margin="28,0,0,0" IsEnabled="{Binding AlertsEnabled}">
-                            <CheckBox ToolTip="Raise an alert when a site component or site system has the status Critical." IsChecked="{Binding AlertSiteCritical}" Margin="0,0,0,4" AutomationProperties.Name="A site component or site system is critical" AutomationProperties.AutomationId="chkAlertSiteCritical">
+                            <CheckBox ToolTip="Raises an alert when a site component or site system has the status Critical." IsChecked="{Binding AlertSiteCritical}" Margin="0,0,0,4" AutomationProperties.Name="A site component or site system is critical" AutomationProperties.AutomationId="chkAlertSiteCritical">
                                 <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Text="A site component or site system is critical" />
                             </CheckBox>
-                            <CheckBox ToolTip="Raise an alert when a distribution point has the status Critical." IsChecked="{Binding AlertDpCritical}" Margin="0,0,0,4" AutomationProperties.Name="A distribution point is critical" AutomationProperties.AutomationId="chkAlertDpCritical">
+                            <CheckBox ToolTip="Raises an alert when a distribution point has the status Critical." IsChecked="{Binding AlertDpCritical}" Margin="0,0,0,4" AutomationProperties.Name="A distribution point is critical" AutomationProperties.AutomationId="chkAlertDpCritical">
                                 <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Text="A distribution point is critical" />
                             </CheckBox>
-                            <CheckBox ToolTip="Raise an alert when the content of a package or application failed on a distribution point." IsChecked="{Binding AlertContentFailed}" Margin="0,0,0,4" AutomationProperties.Name="A DP-content pair failed" AutomationProperties.AutomationId="chkAlertContentFailed">
+                            <CheckBox ToolTip="Raises an alert when the content of a package or application failed on a distribution point." IsChecked="{Binding AlertContentFailed}" Margin="0,0,0,4" AutomationProperties.Name="A DP-content pair failed" AutomationProperties.AutomationId="chkAlertContentFailed">
                                 <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Text="A DP-content pair failed" />
                             </CheckBox>
                             <WrapPanel>
-                                <CheckBox ToolTip="Raise an alert when the overall deployment compliance is below the percentage you select." IsChecked="{Binding AlertCompliance}" Margin="0,0,8,8" VerticalAlignment="Center" AutomationProperties.Name="Overall deployment compliance is below the floor"
+                                <CheckBox ToolTip="Raises an alert when the overall deployment compliance is below the percentage you select." IsChecked="{Binding AlertCompliance}" Margin="0,0,8,8" VerticalAlignment="Center" AutomationProperties.Name="Overall deployment compliance is below the floor"
                                           AutomationProperties.AutomationId="chkAlertCompliance">
                                     <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Text="Overall deployment compliance is below" />
                                 </CheckBox>
@@ -712,7 +712,7 @@
 
         <!-- Collapsed, the card is one line: the result summary, or the audit warning in its place, which the status line also holds with the summary.
              Open, it shows at most ResultLines result rows; more rows scroll. -->
-        <Expander Grid.Row="4" x:Name="pnlHygieneResults" Margin="0,8,0,0" Style="{StaticResource ResultCard}" IsExpanded="{Binding ResultsExpanded}"
+        <Expander Grid.Row="4" x:Name="pnlHygieneResults" ToolTip="Shows or hides the findings of the last check." Margin="0,8,0,0" Style="{StaticResource ResultCard}" IsExpanded="{Binding ResultsExpanded}"
                   Visibility="{Binding ShowsResultPanel, Converter={StaticResource BoolToVisibility}}"
                   AutomationProperties.Name="Results of the last fix" AutomationProperties.AutomationId="pnlHygieneResults">
             <Expander.Header>
