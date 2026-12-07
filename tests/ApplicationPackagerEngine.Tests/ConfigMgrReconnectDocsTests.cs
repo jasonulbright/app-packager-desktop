@@ -114,4 +114,17 @@ public sealed class ConfigMgrReconnectDocsTests
         var test = text.IndexOf("### Test the ConfigMgr connection again", StringComparison.Ordinal);
         Assert.DoesNotContain("Check the site code", text[test..text.IndexOf("\n## ", test, StringComparison.Ordinal)]);
     }
+
+    // Review 10, F2: the publish log holds the raw output of the packager process, and a failed step writes a code and a sentence.
+    [Fact]
+    public void ThePublishLogIsDescribedAsTheRunOutputOfThePackagerProcess()
+    {
+        var text = File.ReadAllText(Repo("docs", "core", "packages.md")).Replace("\r\n", "\n");
+        var limits = text.IndexOf("## Limits", StringComparison.Ordinal);
+        var next = text.IndexOf("\n## ", limits + 1, StringComparison.Ordinal);
+
+        Assert.True(limits >= 0 && next > limits);
+        Assert.Contains("The log of a Publish run holds the run output of the packager process as the process wrote it.", text[limits..next]);
+        Assert.Contains("writes the stable code, the type of the error and one sentence, not the text of the error", text[limits..next]);
+    }
 }

@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Windows;
 using ApplicationPackagerEngine.Services;
 using Microsoft.Extensions.DependencyInjection;
@@ -922,6 +923,118 @@ public sealed class ContextStripReconnectWindowTests
             Assert.Empty(heardDialog);
         }
         finally { other.Close(); main.Close(); if (!closed) dialog.Close(); Application.Current.MainWindow = null; }
+    });
+
+    // Review 10, F4: a strip of another dispatcher thread (a second UI thread) is never read from this thread. The app has one UI thread today; the registry of the strips
+    // and the choice of the speaker must not throw when a strip of another thread is in them.
+
+    private static (System.Windows.Threading.Dispatcher Dispatcher, ContextStrip Strip, Window? Window) ForeignStrip(ContextStripViewModel shared, bool show)
+    {
+        using var ready = new ManualResetEventSlim();
+        System.Windows.Threading.Dispatcher? dispatcher = null;
+        ContextStrip? strip = null;
+        Window? window = null;
+        var thread = new Thread(() =>
+        {
+            dispatcher = System.Windows.Threading.Dispatcher.CurrentDispatcher;
+            strip = new ContextStrip { DataContext = shared, VerticalAlignment = VerticalAlignment.Top };
+            if (show)
+            {
+                window = new Window { Width = 600, Height = 200, WindowStyle = WindowStyle.None, Content = strip };
+                window.Show();
+            }
+            ready.Set();
+            System.Windows.Threading.Dispatcher.Run();
+        });
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.IsBackground = true;
+        thread.Start();
+        Assert.True(ready.Wait(TimeSpan.FromSeconds(20)));
+        return (dispatcher!, strip!, window);
+    }
+
+    private static void StopForeign(System.Windows.Threading.Dispatcher dispatcher, Window? window)
+    {
+        if (window is not null) dispatcher.Invoke(window.Close);
+        dispatcher.InvokeShutdown();
+    }
+
+    [Fact]
+    public void AStripOfAnotherThreadIsNeverTheOneThatSpeaksAndNeverBreaksTheChoice() => RenderKit.WithApplication(ApplicationTheme.Light, () =>
+    {
+        Application.Current.Resources.MergedDictionaries.Add(RenderKit.Palette(ApplicationTheme.Light));
+        var settings = Settings();
+        var state = new SiteStateService(() => settings, () => true);
+        var gate = new TaskCompletionSource();
+        var reconnector = new ConfigMgrReconnector(state, new FailureLogThrottle(state), _ =>
+        {
+            state.SetConfigMgrConnection(ConfigMgrConnectionState.Testing);
+            return gate.Task.ContinueWith(_ => state.SetConfigMgrConnection(ConfigMgrConnectionState.Connected), CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
+        });
+        state.SetConfigMgrConnection(ConfigMgrConnectionState.Failed, "ERROR:SITE_DRIVE_FAILED");
+        var shared = new ContextStripViewModel(state, reconnector);
+        var heardMain = new List<string>();
+        var heardDialog = new List<string>();
+        Window Make(List<string> heard, out ContextStrip strip, bool compact)
+        {
+            strip = new ContextStrip { DataContext = shared, Compact = compact, VerticalAlignment = VerticalAlignment.Top };
+            strip.Announced += heard.Add;
+            var window = new Window { Width = 1200, Height = 300, WindowStyle = WindowStyle.None, Content = strip };
+            RenderKit.Show(window);
+            return window;
+        }
+        // A window with a strip on another UI thread: its strip is loaded and listens to the same view model.
+        var foreign = ForeignStrip(shared, show: true);
+        var main = Make(heardMain, out _, false);
+        var dialog = Make(heardDialog, out var dialogStrip, true);
+        Application.Current.MainWindow = main;
+        var other = new Window { Width = 400, Height = 200, WindowStyle = WindowStyle.None, Content = new System.Windows.Controls.TextBlock { Text = "A window with no strip" } };
+        var closed = false;
+        try
+        {
+            Step(() => "the press of the dialog strip", () => Press(TestButton(dialogStrip), dialog));
+            dialog.Close();
+            closed = true;
+            RenderKit.Show(other);
+            other.Activate();
+            Step(() => "the window without a strip to be active", () => StaTestHelper.PumpUntil(() => other.IsActive, TimeSpan.FromSeconds(10)));
+            gate.SetResult();
+            Step(() => $"the state to read Connected (state {state.ConfigMgr})", () => StaTestHelper.PumpUntil(() => state.ConfigMgr == ConfigMgrConnectionState.Connected, TimeSpan.FromSeconds(10)));
+            Step(() => $"the announcement (heard by main {heardMain.Count})", () => StaTestHelper.PumpUntil(() => heardMain.Count > 0, TimeSpan.FromSeconds(10)));
+            RenderKit.Settle(main);
+
+            Assert.Equal(["ConfigMgr connected."], heardMain);
+            Assert.Empty(heardDialog);
+        }
+        finally { other.Close(); main.Close(); if (!closed) dialog.Close(); Application.Current.MainWindow = null; StopForeign(foreign.Dispatcher, foreign.Window); }
+    });
+
+    [Fact]
+    public void ThePressOfAStripOfAnotherThreadIsSkippedWhenTheResultIsTaken() => RenderKit.WithApplication(ApplicationTheme.Light, () =>
+    {
+        var settings = Settings();
+        var state = new SiteStateService(() => settings, () => true);
+        var shared = new ContextStripViewModel(state, new ConfigMgrReconnector(state, new FailureLogThrottle(state), _ => Task.CompletedTask));
+        var foreign = ForeignStrip(shared, show: false);
+        try
+        {
+            const BindingFlags Private = BindingFlags.Instance | BindingFlags.NonPublic;
+            typeof(ContextStripViewModel).GetMethod("NotePress", Private)!.Invoke(shared, [7, foreign.Strip]);
+            object?[] args = [7, null];
+
+            // The strip of another thread cannot be read here: no exception, and no strip of that thread is the target.
+            var first = (bool)typeof(ContextStripViewModel).GetMethod("TakeAnnouncement", Private)!.Invoke(shared, args)!;
+
+            Assert.True(first);
+            Assert.Same(ContextStripViewModel.ActiveStrip, args[1]);
+
+            // The strip hears the event on this thread and says nothing: it reads no window of its thread.
+            var heard = new List<string>();
+            foreign.Dispatcher.Invoke(() => foreign.Strip.Announced += heard.Add);
+            typeof(ContextStrip).GetMethod("Announce", Private)!.Invoke(foreign.Strip, [ContextStripViewModel.ActiveStrip, "ConfigMgr connected."]);
+            Assert.Empty(heard);
+        }
+        finally { StopForeign(foreign.Dispatcher, foreign.Window); }
     });
 
     // Review 5, N8: a press that says nothing does not leave its strip ready to say the result of a press on another strip.

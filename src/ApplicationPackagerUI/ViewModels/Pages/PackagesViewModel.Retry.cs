@@ -256,7 +256,9 @@ public partial class PackagesViewModel
         else if (cell.Kind == PublishDestinationKind.Skipped) p.Status = "Skipped";
         else if (cell.Kind == PublishDestinationKind.Failed) p.Status = RowStatus(target, 1);
         StatusText = $"Retry of {destination} for {p.Application}: {cell.Text}.";
-        AddLogLine(StatusText + (cell.Message.Length > 0 && cell.Kind != PublishDestinationKind.Published ? " " + cell.Message : ""));
+        // The message of a failed cell can carry the text of a server or of the provider: the log gets its code and one sentence. The status text above is the
+        // sentence of the app for every other cell.
+        AddLogLine(StatusText + (cell.Kind == PublishDestinationKind.Failed ? " " + SiteQueryFailure.Describe(cell.Message) : ""));
         return cell;
     }
 

@@ -381,7 +381,8 @@ public sealed class PackagesConnectionTests : IDisposable
 
     // The forms in which the text of an exception reaches a line, a screen, a store or a throw. The name of the exception is read from the file, not
     // listed: the name that follows an exception type (a catch, a pattern, a variable, a parameter) in the same file, whatever it is (ioe, oce, cause, boom),
-    // and the usual ones that also name a field or a task result (ex, e, err, error, exception, inner*, *Ex, *Exception).
+    // and the usual ones that also name a field or a task result (ex, e, err, error, exception, inner*, *Ex, *Exception). A `.Message` of any name is a form too:
+    // a result object can wrap the text of an exception.
     private const string UsualExceptionName = @"ex|e|err|error|exception|inner\w*|\w*Ex|\w*Exception";
 
     private static readonly System.Text.RegularExpressions.Regex DeclaredException =
@@ -404,34 +405,53 @@ public sealed class PackagesConnectionTests : IDisposable
         var name = "(?:" + string.Join("|", declared.Select(System.Text.RegularExpressions.Regex.Escape).Append(UsualExceptionName)) + ")";
         return
         [
-            new(@"\b" + name + @"\??\.Message\b"),
+            new(@"\b\w+\??\.Message\b"),
             new(@"\.InnerException\b"),
             new(@"\.GetBaseException\("),
-            new(@"\b" + name + @"\??\.ToString\(\)"),
+            new(@"\b" + name + @"\??\.(?:ToString\(\)|StackTrace|Data\b|Source\b|TargetSite|HelpLink)"),
             new(@"\{\s*" + name + @"\s*(?::[^}]*)?\}"),
             new(@"string\.Format\("),
             new(@"[+]\s*" + name + @"\b(?!\s*\.)"),
             new(@"\b" + name + @"\s*[+]"),
             new(@"\bAggregateException\b"),
-            new(@"\.Exception\??\.(Message|ToString|InnerException|Flatten)")
+            new(@"\.Exception\??\.(Message|ToString|InnerException|Flatten|StackTrace)"),
+            // The exception passed to any call (a logger, Trace, Debug, Console, an output, Format): the call decides what it writes.
+            new(@"[(,]\s*(?![A-Z])" + name + @"\s*[,)](?!\s*=>)")
         ];
     }
 
-    // What stays after the first query of the site in a file, and is no query of the site: a vendor check, a stage, a drop, a save of a definition,
-    // a configuration of the report, a publish run. The text of those errors is the text of a file, a download or a process, not of a site. An entry is pinned to
-    // its file, its method and its line, with the exact count: a catch that moves to another method, or a line that changes, stops the test, and so does an entry
-    // that no line uses any more, so that someone looks at it.
+    // What stays in a file that holds connection code, and writes no text of a failed connection: a vendor check, a stage, a drop, a save of a definition, an
+    // export, a settings file, a configuration of the report. The text of those errors is the text of a file, a download or a process, not of a site. An entry is
+    // pinned to its file, its method and its line, with the exact count: a catch that moves to another method, or a line that changes, stops the test, and so does
+    // an entry that no line uses any more, so that someone looks at it.
     private sealed record Allowed(string File, string Method, string Line, int Count, string Reason);
 
     private const string Dropped = "the text of the dropped file: its analysis, its save or its staging; the site is not asked";
     private const string VendorCheck = "the text of a vendor check: a download or a feed; the version of the site is another call";
     private const string Staging = "the text of the staging of the installer files; the site is not asked";
+    private const string FileWrite = "the text of a file write (an export, a report, a result file); the site is not asked";
+    private const string SettingsFile = "the text of a settings file, a download or an import; the site is not asked";
+    private const string ResultSentence = "the sentence of a result that the app wrote (a save, an import, an icon pack, a site switch); it wraps no exception text";
+    private const string CodeOnly = "the exception goes to SiteQueryFailure, which keeps the code and the type, or travels as the fault of a task; no text is written";
 
     private static readonly Allowed[] NotASiteQuery =
     [
+        new("ConfigMgrReconnector.cs", "RunAsync", "Log(EffectiveBackground(number, background), ex, null);", 1, CodeOnly + " (Log builds FailureLine)"),
+        new("ConfigMgrReconnector.cs", "RunTestNowAsync", "catch (Exception ex) { takeover = Task.FromException(ex); }", 1, CodeOnly),
+        new("SiteQueryFailure.cs", "Describe", "var source = string.IsNullOrWhiteSpace(reason) && exception is not null ? exception.Message : reason;", 1,
+            "Describe reads the code from the message and keeps the code only"),
+        new("SiteQueryFailure.cs", "FailureLine", "$\"ConfigMgr: Connection failed ({(background ? \"background\" : \"operator\")} test, {Place(siteCode, host)}). {Describe(reason, exception)}\";", 1,
+            "Describe keeps the code, the type and the sentence of the vocabulary"),
+        new("CveReport.cs", "Load", "throw new InvalidDataException($\"The monitor configuration is not valid JSON: {path}: {ex.Message}\", ex);", 1,
+            "the error of the monitor configuration file; the report asks no site"),
         new("CveReport.cs", "RunAsync", "output.Error(ex.Message);", 1, "the report writes the error of its own run (a setting, a file); it asks no site"),
+        new("MainWindow.xaml.cs", "ShowSiteResult", "ShowSiteMessage(result.Message, result.Succeeded ? ControlAppearance.Success : ControlAppearance.Caution);", 1, ResultSentence),
+        new("PackagesViewModel.Retry.cs", "WritePublishReport", "AddLogLine(\"The publish report was not written: \" + ex.Message);", 1, FileWrite),
         new("PackagesViewModel.cs", "AnalyzeDroppedInstallerAsync", "AddLogLine($\"Drop analysis failed: {ex.Message}\");", 1, Dropped),
         new("PackagesViewModel.cs", "AnalyzeDroppedInstallerAsync", "AddLogLine($\"Drop refused: {ex.Message}\");", 1, Dropped),
+        new("PackagesViewModel.cs", "ExportCheckResults", "AddLogLine($\"Export failed: {ex.Message}\");", 1, FileWrite),
+        new("PackagesViewModel.cs", "ExportCsv", "AddLogLine($\"Export failed: {ex.Message}\");", 1, FileWrite),
+        new("PackagesViewModel.cs", "WriteCheckResultFile", "AddLogLine($\"Check ConfigMgr result file not written: {ex.Message}\");", 1, FileWrite),
         new("PackagesViewModel.cs", "RunCheckLatestOnList", "AddLogLine($\"ERROR: {ex.Message}\");", 2, VendorCheck),
         new("PackagesViewModel.cs", "RunCheckLatestOnList", "PersistVendorCheck(p, operationId, source, null, InventoryOutcome.Cancelled, ex.Message);", 1, VendorCheck),
         new("PackagesViewModel.cs", "RunCheckLatestOnList", "PersistVendorCheck(p, operationId, source, null, InventoryOutcome.Failed, ex.Message);", 2, VendorCheck),
@@ -446,17 +466,29 @@ public sealed class PackagesConnectionTests : IDisposable
         new("PackagesViewModel.cs", "SaveDroppedInstallerAsDefinition", "AddLogLine($\"Save as definition refused: {ex.Message}\");", 1, Dropped),
         new("PackagesViewModel.cs", "ReviewIntuneCompatibilityAsync", "AddLogLine($\"Intune review: the accepted drops were not stored ({ex.Message}). The run is cancelled.\");", 1,
             "the text of a store write of the accepted drops; the site is not asked"),
+        new("PackagesViewModel.cs", "ReviewIntuneCompatibilityAsync", "lines.Add($\"{reviewed}: [{f.Severity}] {f.Code} - {f.Message}\");", 1,
+            "the sentence of an Intune review finding, which the app wrote"),
         new("PackagesViewModel.cs", "ReadMissingVersionsAsync", "AddLogLine($\"{p.Application}: the version could not be read. {ex.Message}\");", 1,
             "the text of the read of the version from the package files; the version of the site is another call and reports in its result"),
-        // The publish run: staging, the files of the package and the packager process. A ConfigMgr failure of the process reaches the log as the stderr of that
-        // process (LogStdErr, a few lines above), by design, as the output of the run the operator started; the connection test and the query of the site report in a
-        // result and throw nothing here. The row catch writes what the run threw.
-        new("PackagesViewModel.cs", "PublishHeldAsync", "AddLogLine($\"ERROR: {ex.Message}\");", 2,
-            "the text of the publish run (staging, files, the packager process): the operator's own run, whose stderr the same flow logs; no connection test")
+        new("SettingsViewModel.cs", "DownloadContentPrepAsync", "ContentPrepStatus = $\"Download failed: {ex.Message}\";", 1, SettingsFile),
+        new("SettingsViewModel.cs", "DownloadContentPrepAsync", "_snackbarService.Show(\"Content Prep Tool\", ex.Message,", 1, SettingsFile),
+        new("SettingsViewModel.cs", "DownloadIconPackAsync", "\"Icon pack\", result.Message,", 1, ResultSentence),
+        new("SettingsViewModel.cs", "InstallIconPackFromFileAsync", "\"Icon pack\", result.Message,", 1, ResultSentence),
+        new("SettingsViewModel.cs", "ImportFromPowerShell", "_snackbarService.Show(\"Import\", \"The settings were not imported. \" + ex.Message, Wpf.Ui.Controls.ControlAppearance.Danger,", 1, SettingsFile),
+        new("SettingsViewModel.cs", "ImportFromPowerShell", "_snackbarService.Show(\"Import\", result.Message, result.Written ? Wpf.Ui.Controls.ControlAppearance.Success : Wpf.Ui.Controls.ControlAppearance.Secondary,", 1, ResultSentence),
+        new("SettingsViewModel.cs", "OpenReleases", "_snackbarService.Show(\"Releases\", ex.Message,", 1, SettingsFile),
+        new("SettingsViewModel.cs", "SaveApplicationGridLayout", "_snackbarService.Show(\"Settings\", \"The column layout was not saved. \" + ex.Message, Wpf.Ui.Controls.ControlAppearance.Danger,", 1, SettingsFile),
+        new("SettingsViewModel.cs", "SaveSettings", ": result.Message,", 1, ResultSentence),
+        new("SettingsViewModel.cs", "SaveSettings", "? result.Message + \" Review the settings of this site and save again if you changed anything.\"", 1, ResultSentence),
+        new("SettingsViewModel.cs", "SaveSettings", "_snackbarService.Show(\"Settings\", \"The settings were not saved. \" + ex.Message, Wpf.Ui.Controls.ControlAppearance.Danger,", 1, SettingsFile),
+        new("SettingsViewModel.cs", "SetColumnVisible", "_snackbarService.Show(\"Settings\", \"The column choice was not saved. \" + ex.Message, Wpf.Ui.Controls.ControlAppearance.Danger,", 1, SettingsFile),
+        new("SettingsViewModel.cs", "WriteProfileFields", "_snackbarService.Show(\"Settings\", \"The Workbench profile fields were not saved. \" + ex.Message, Wpf.Ui.Controls.ControlAppearance.Danger,", 1, SettingsFile)
     ];
 
+    // The calls that keep the code and the type of an exception, and no text: the vocabulary, the failure line, the key of a failure and the page line.
     private static string StripVocabulary(string line) =>
-        System.Text.RegularExpressions.Regex.Replace(line, @"SiteQueryFailure\.(Words|Code|Describe|Safe)\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)", "");
+        System.Text.RegularExpressions.Regex.Replace(line,
+            @"(?:SiteQueryFailure\.(?:Words|Code|Describe|Safe|FailureLine)|FailureKey\.Of|QueryFailureLine)\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)", "");
 
     // True when a line leaks the text of an exception. The names are the ones that the file declares.
     private static bool LeaksExceptionText(string line, IEnumerable<string> declared) =>
@@ -479,6 +511,16 @@ public sealed class PackagesConnectionTests : IDisposable
         }
         return "";
     }
+
+    // The files that hold or log connection code: every file that names the failure, the state, the reconnector or the throttle, found by content, and the files that
+    // the sweep pins by name. A file that is written later and uses one of them is in the list.
+    private static readonly string[] ConnectionCode = ["SiteQueryFailure", "SiteStateService", "ConfigMgrReconnector", "FailureLogThrottle"];
+
+    private static readonly string[] PinnedFiles =
+    [
+        "CveReport.cs", "PackagesViewModel.Retry.cs", "PackagesViewModel.cs", "ConfigMgrReconnector.cs", "SiteStateService.cs", "ContextStripViewModel.cs",
+        "SiteQueryFailure.cs", "ConfigMgrConnectionRegistration.cs", "FailureLogThrottle.cs"
+    ];
 
     [Theory]
     // The first column declares the name of the exception, as a catch of the file does.
@@ -508,10 +550,30 @@ public sealed class PackagesConnectionTests : IDisposable
     [InlineData("catch (Exception cause) {", "AddLogLine(cause.GetBaseException().ToString());", true)]
     [InlineData("when (thrown is IOException boom) {", "AddLogLine(boom.Message);", true)]
     [InlineData("void Handle(IOException failure) {", "AddLogLine(failure.Message);", true)]
+    // Review 10: the stack, the data, the source, an exception passed to a call, a result that wraps the text, a copy of the text.
+    [InlineData("catch (Exception ex) {", "AddLogLine(ex.StackTrace);", true)]
+    [InlineData("catch (Exception ex) {", "AddLogLine(ex.Data[\"x\"]?.ToString());", true)]
+    [InlineData("catch (Exception ex) {", "AddLogLine(ex.Source);", true)]
+    [InlineData("catch (Exception ex) {", "Trace.WriteLine(ex);", true)]
+    [InlineData("catch (Exception cause) {", "Debug.WriteLine(cause);", true)]
+    [InlineData("catch (Exception ex) {", "_logger.LogError(ex, \"failed\");", true)]
+    [InlineData("catch (Exception ex) {", "output.Error(ex);", true)]
+    [InlineData("catch (Exception ex) {", "Console.Error.WriteLine(\"x\", ex);", true)]
+    [InlineData("catch (Exception ex) {", "AddLogLine(Format(ex));", true)]
+    [InlineData("", "AddLogLine(r.Message);", true)]
+    [InlineData("", "AddLogLine(wsusStep.Message);", true)]
+    [InlineData("catch (Exception ex) {", "var text = ex.Message;", true)]
+    [InlineData("catch (Exception ex) {", "x = ex.Message.Trim();", true)]
+    [InlineData("catch (Exception ex) {", "throw new InvalidDataException(\"bad\", ex);", true)]
     [InlineData("catch (Exception ex) {", "failure = SiteQueryFailure.Words(ex.Message);", false)]
     [InlineData("catch (Exception cause) {", "failure = SiteQueryFailure.Words(cause.Message);", false)]
     [InlineData("catch (Exception ex) {", "AddLogLine(SiteQueryFailure.Describe(reason, ex));", false)]
     [InlineData("catch (Exception cause) {", "AddLogLine(SiteQueryFailure.Describe(reason, cause));", false)]
+    [InlineData("catch (Exception ex) {", "AddLogLine(SiteQueryFailure.FailureLine(true, a, b, reason, ex));", false)]
+    [InlineData("catch (Exception ex) {", "var key = FailureKey.Of(a, b, reason, ex);", false)]
+    [InlineData("catch (Exception ex) {", "AddLogLine(QueryFailureLine(p.Application, null, ex));", false)]
+    [InlineData("catch (Exception ex) {", "AddLogLine(SiteQueryFailure.Safe(skip.Message));", false)]
+    [InlineData("catch (Exception) {", "catch (Exception) when (token.IsCancellationRequested) { return null; }", false)]
     [InlineData("", "_ = t.Exception;", false)]
     [InlineData("", "catch (Exception ex) { error = ex; }", false)]
     // A name that no exception type declares in the file is not an exception.
@@ -566,10 +628,10 @@ public sealed class PackagesConnectionTests : IDisposable
     public void NoSourceFileOfTheAppTakesTheTextOfAConnectionFailureToTheLogTheScreenTheStoreOrAThrow()
     {
         // The guard of the sweep. The list of files is the directory, so a file that is written later is in it. Two rules: a value that can hold the
-        // text of a failed query (FailureReason) leaves a file only as a code or as a sentence of the vocabulary; and in a file that asks the site
-        // for a version, from the first such call to the end of the file (a file holds one type, and its partial parts are files of their own), no text of an
-        // exception goes anywhere but into SiteQueryFailure, which keeps the code and the type. The exception is any name that the file declares for one. A line
-        // that is no query of the site is listed in NotASiteQuery, with its method.
+        // text of a failed query (FailureReason) leaves a file only as a code or as a sentence of the vocabulary; and in every file that holds or logs connection
+        // code (found by content, plus the pinned names), from its first line to its last, no text of an exception goes anywhere but into SiteQueryFailure, which keeps
+        // the code and the type. The exception is any name that the file declares for one, and a `.Message` of any name counts. A line that is no text of a failed
+        // connection is listed in NotASiteQuery, with its method and its reason.
         var src = Path.Combine(ApplicationPackagerEngine.Tests.Compliance.CatalogServiceTests.RepositoryRoot(), "src");
         var files = Directory.EnumerateFiles(src, "*.cs", SearchOption.AllDirectories)
             .Where(f => !f.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar) && !f.Contains(Path.DirectorySeparatorChar + "bin" + Path.DirectorySeparatorChar))
@@ -579,14 +641,13 @@ public sealed class PackagesConnectionTests : IDisposable
         Assert.Contains(files, f => f.EndsWith("PublishPlan.cs", StringComparison.Ordinal));
         var problems = new List<string>();
         var used = new Dictionary<(string File, string Method, string Line), int>();
-        var callFiles = new List<string>();
+        var scanned = new List<string>();
         var assignment = 0;
         foreach (var file in files)
         {
             var name = Path.GetFileName(file);
             var lines = File.ReadAllLines(file);
             bool IsCode(string line) => !line.TrimStart().StartsWith("//", StringComparison.Ordinal) && !line.TrimStart().StartsWith("*", StringComparison.Ordinal);
-            var firstCall = -1;
             for (var i = 0; i < lines.Length; i++)
             {
                 if (!IsCode(lines[i])) continue;
@@ -604,14 +665,13 @@ public sealed class PackagesConnectionTests : IDisposable
                     }
                     if (rest.Contains("FailureReason", StringComparison.Ordinal)) problems.Add($"{name}:{i + 1}: {line.Trim()}");
                 }
-                if (firstCall < 0 && line.Contains("QueryVersionAsync(", StringComparison.Ordinal) && !line.Contains("Task<MecmQueryResult>", StringComparison.Ordinal))
-                    firstCall = i;
             }
-            if (firstCall < 0) continue;
-            callFiles.Add(name);
-            // Rule 2: from the first call that asks the site for a version to the end of the file. The names of the exceptions are the ones of the whole file.
+            var text = string.Join("\n", lines);
+            if (!PinnedFiles.Contains(name) && !ConnectionCode.Any(token => text.Contains(token, StringComparison.Ordinal))) continue;
+            scanned.Add(name);
+            // Rule 2: the whole file. The names of the exceptions are the ones of the whole file.
             var declared = ExceptionNames(lines.Where(IsCode));
-            for (var j = firstCall + 1; j < lines.Length; j++)
+            for (var j = 0; j < lines.Length; j++)
             {
                 if (!IsCode(lines[j]) || !LeaksExceptionText(lines[j], declared)) continue;
                 var key = (name, MemberOf(lines, j), lines[j].Trim());
@@ -625,8 +685,10 @@ public sealed class PackagesConnectionTests : IDisposable
             if (used.GetValueOrDefault((entry.File, entry.Method, entry.Line)) != entry.Count)
                 problems.Add($"allowed entry not found {entry.Count} times: {entry.File} {entry.Method}: {entry.Line}");
         Assert.Equal(1, assignment);
-        // The files that ask the site are the ones that this sweep knows; a new one is looked at.
-        Assert.Equal(["CveReport.cs", "PackagesViewModel.Retry.cs", "PackagesViewModel.cs"], callFiles.OrderBy(f => f, StringComparer.Ordinal).ToList());
+        // The files that hold connection code are the ones that this sweep knows by name, and the ones that name the failure, the state, the reconnector or the throttle.
+        Assert.All(PinnedFiles, pinned => Assert.Contains(pinned, scanned));
+        Assert.Contains("SettingsViewModel.cs", scanned);
+        Assert.Contains("MainWindow.xaml.cs", scanned);
         Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
         Assert.All(NotASiteQuery, entry => Assert.False(string.IsNullOrWhiteSpace(entry.Reason)));
         Assert.DoesNotContain("string Mask(", File.ReadAllText(Path.Combine(src, "ApplicationPackagerEngine", "Models", "SiteQueryFailure.cs")));

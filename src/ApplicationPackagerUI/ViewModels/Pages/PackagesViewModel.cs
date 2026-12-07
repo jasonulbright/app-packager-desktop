@@ -1791,7 +1791,9 @@ public partial class PackagesViewModel : ObservableObject
                     var version = reviewed;
                     var cells = new List<PublishDestinationResult>();
                     var planRow = confirmedPlan.Rows.First(r => r.App.Uid == p.Uid);
-                    var held = planRow.Cells.Where(c => c.Kind == PublishCellKind.Skip)
+                    // The sentences of the plan (a skip is the app's own text, shown on the review screen) go to the log as they are.
+                    var skipCells = planRow.Cells.Where(c => c.Kind == PublishCellKind.Skip).ToList();
+                    var held = skipCells
                         .Select(c => PublishDestinationResult.NotAttempted(c.Destination, PublishDestinationKind.Skipped, c.Text)).ToList();
                     var written = DestinationSet.FromTarget(target);
                     written = new DestinationSet(written.ConfigMgr && held.All(h => h.Destination != OneClickDestinations.ConfigMgr),
@@ -1803,10 +1805,10 @@ public partial class PackagesViewModel : ObservableObject
                         p.Status = "Skipped";
                         p.IsSelected = false;
                         tally.RecordSkip();
-                        AddLogLine("  Skipped: " + string.Join("; ", held.Select(h => h.Destination + ", " + h.Message)));
+                        AddLogLine("  Skipped: " + string.Join("; ", skipCells.Select(c => c.Destination + ", " + c.Text)));
                         continue;
                     }
-                    foreach (var skip in held) AddLogLine($"  {skip.Destination}: {skip.Message}");
+                    foreach (var skip in skipCells) AddLogLine($"  {skip.Destination}: {skip.Text}");
                     var rowTarget = written.ToTargetName();
                     var rowWsusOnly = rowTarget == PublishRunTargets.WsusOnly;
                     PublishRowRun run;
@@ -1875,7 +1877,7 @@ public partial class PackagesViewModel : ObservableObject
                             tally.RecordSuccess();
                             if (result is not null) AddLogLine(PublishRunService.PackagedLine(result));
                         }
-                        if (wsusStep is not null) AddLogLine("WSUS publish: " + wsusStep.Message);
+                        if (wsusStep is not null) AddLogLine($"WSUS publish: {wsusStep.Status}.");
                     }
                     else
                     {
@@ -1893,7 +1895,7 @@ public partial class PackagesViewModel : ObservableObject
                                 if (result is not null) LogStdErr(result.StdErr);
                             }
                             if (wsusFailed)
-                                AddLogLine("WSUS publish FAILED: " + (wsusStep?.Message ?? run.Result.For(OneClickDestinations.Wsus)?.Message));
+                                AddLogLine("WSUS publish FAILED. " + SiteQueryFailure.Describe(wsusStep?.Message ?? run.Result.For(OneClickDestinations.Wsus)?.Message));
                         }
 
                         // Notes stand either way: a partially completed target may already
@@ -1905,9 +1907,9 @@ public partial class PackagesViewModel : ObservableObject
 
                     if (result is not null) LogIntuneNotes(p, result);
                 }
-                // The text of what a publish run threw (staging, the files of the package, the packager process) is the output of the run that the operator started: the
-                // stderr of the same run is logged as it is. The connection test and the query of the site report in a result and throw nothing into this flow, so the
-                // two lines below are no text of a failed connection (the sweep of PackagesConnectionTests lists them with this reason).
+                // What the row threw goes to the log as the code, the type and the sentence of the vocabulary, as every failure of a connection does: the
+                // staging, the packager and the publish of the row can wrap the text of the provider or of a server, and that text is not logged. The raw output of
+                // the packager process (LogStdErr) is the output of the run that the operator started, and stays as it is.
                 catch (OperationCanceledException ex)
                 {
                     if (tally.RecordInterruptedOrFailed(_operationCts.Token))
@@ -1916,13 +1918,13 @@ public partial class PackagesViewModel : ObservableObject
                         break;
                     }
                     p.Status = RowStatus(target, 1);
-                    AddLogLine($"ERROR: {ex.Message}");
+                    AddLogLine($"ERROR: {SiteQueryFailure.Describe(null, ex)}");
                 }
                 catch (Exception ex)
                 {
                     p.Status = RowStatus(target, 1);
                     tally.RecordFailure();
-                    AddLogLine($"ERROR: {ex.Message}");
+                    AddLogLine($"ERROR: {SiteQueryFailure.Describe(null, ex)}");
                 }
             }
 

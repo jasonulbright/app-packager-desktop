@@ -67,6 +67,8 @@ public partial class ContextStrip
 
     private void Announce(object? origin, string message)
     {
+        // The view model raises the event on the thread of the test, and the window of this strip is read below: a strip of another dispatcher says nothing.
+        if (!Dispatcher.CheckAccess()) return;
         // Every strip that is loaded hears the view model, and the strip of the main window stays loaded behind a dialog. Only the strip whose
         // button was pressed says the result: the press can come from the mouse, the keyboard or a screen reader, with or without an active window.
         // When that strip has closed before the test ended (a dialog), the strip of the active window says it.

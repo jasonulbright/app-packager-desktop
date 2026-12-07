@@ -163,6 +163,16 @@ public static class SiteQueryFailure
         or System.Globalization.UnicodeCategory.PrivateUse or System.Globalization.UnicodeCategory.OtherNotAssigned
         or System.Globalization.UnicodeCategory.Surrogate;
 
+    /// <summary>
+    /// True for a code point that draws nothing although its category is a letter, a mark or a symbol: the Hangul fillers, the combining grapheme joiner,
+    /// the variation selectors, the Mongolian free variation selectors, the Khmer inherent vowels and the blank braille pattern (Default_Ignorable_Code_Point of
+    /// the Unicode standard, and the blank braille). A host made of them would read as empty text in the log line.
+    /// </summary>
+    private static bool NoGlyph(int codePoint) => codePoint is 0x034F or 0x115F or 0x1160 or 0x17B4 or 0x17B5
+        or (>= 0x180B and <= 0x180F) or (>= 0x200B and <= 0x200F) or (>= 0x202A and <= 0x202E) or (>= 0x2060 and <= 0x206F)
+        or 0x2800 or 0x3164 or (>= 0xFE00 and <= 0xFE0F) or 0xFEFF or 0xFFA0 or (>= 0xFFF0 and <= 0xFFF8)
+        or (>= 0x1BCA0 and <= 0x1BCA3) or (>= 0x1D173 and <= 0x1D17A) or (>= 0xE0000 and <= 0xE0FFF);
+
     private static string Token(string? value)
     {
         if (string.IsNullOrWhiteSpace(value)) return "none";
@@ -176,7 +186,7 @@ public static class SiteQueryFailure
                 // A pair is one character: it goes whole or not at all, so the cut at the limit never splits it. Its category is the category of the
                 // whole code point (the tag characters U+E0001 to U+E007F and U+1D173 are format characters, planes 15 and 16 are private use).
                 if (result.Length + 2 > TokenLength) break;
-                if (!Hidden(System.Globalization.CharUnicodeInfo.GetUnicodeCategory(text, i)))
+                if (!Hidden(System.Globalization.CharUnicodeInfo.GetUnicodeCategory(text, i)) && !NoGlyph(char.ConvertToUtf32(c, text[i + 1])))
                 {
                     result.Append(c).Append(text[i + 1]);
                 }
@@ -186,10 +196,12 @@ public static class SiteQueryFailure
             if (result.Length >= TokenLength) break;
             // A lone half of a pair is no character. Control characters (Cc), format characters (Cf: bidi overrides, zero-width characters, the byte order mark)
             // and the line and paragraph separators can break a line, forge another one or hide text: they are removed.
-            if (char.IsSurrogate(c) || c is '\u2028' or '\u2029' || Hidden(System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c))) continue;
+            if (char.IsSurrogate(c) || c is '\u2028' or '\u2029' || NoGlyph(c) || Hidden(System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c))) continue;
             result.Append(c);
         }
-        return result.Length == 0 ? "none" : result.ToString();
+        // A token that nothing readable is left of (nothing, or only white space) is unreadable: it reads "none".
+        var cleaned = result.ToString().Trim();
+        return cleaned.Length == 0 ? "none" : cleaned;
     }
 
     /// <summary>

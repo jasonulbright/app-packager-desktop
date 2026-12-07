@@ -1080,6 +1080,32 @@ public sealed class ConfigMgrReconnectTests
         Assert.Equal("site none on none", SiteQueryFailure.Place(hidden, hidden + hidden));
     }
 
+    // Review 10, F3: a character that has a letter, mark or symbol category and draws nothing (the Hangul fillers, the braille blank, the variation selectors, the
+    // combining grapheme joiner) is dropped, and a name that nothing readable is left of reads "none".
+    [Theory]
+    [InlineData(0x3164)]
+    [InlineData(0x115F)]
+    [InlineData(0x1160)]
+    [InlineData(0xFFA0)]
+    [InlineData(0x2800)]
+    [InlineData(0xFE00)]
+    [InlineData(0xFE0F)]
+    [InlineData(0x180B)]
+    [InlineData(0x180F)]
+    [InlineData(0x034F)]
+    [InlineData(0x200B)]
+    [InlineData(0xE0100)]
+    [InlineData(0xE01EF)]
+    public void ThePlaceOfTheLogLineDropsACharacterThatDrawsNothing(int codePoint)
+    {
+        var blank = char.ConvertFromUtf32(codePoint);
+        Assert.Equal("site MCM on cm01.com", SiteQueryFailure.Place("MCM", "cm01" + blank + ".com"));
+        Assert.Equal("site MCM on cm01.com", SiteQueryFailure.Place("MCM", blank + "cm01.com" + blank));
+        // A name that is only such characters, with or without white space, is unreadable.
+        Assert.Equal("site none on none", SiteQueryFailure.Place(blank, blank + blank));
+        Assert.Equal("site none on none", SiteQueryFailure.Place(blank + " " + blank, " " + blank + "\t" + blank));
+    }
+
     [Theory]
     [InlineData(0x1F600)]
     [InlineData(0x10400)]

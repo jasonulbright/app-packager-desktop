@@ -137,7 +137,8 @@ public partial class ContextStripViewModel : ObservableObject
                 {
                     // A press that did not come from a strip: nobody speaks, as before.
                     if (presses[i] is null) { target = null; break; }
-                    if (presses[i]!.TryGetTarget(out var strip) && strip is not System.Windows.FrameworkElement { IsLoaded: false }) { target = strip; break; }
+                    // A strip of another dispatcher cannot be read here (IsLoaded needs the thread of the strip): it is not the one that speaks.
+                    if (presses[i]!.TryGetTarget(out var strip) && (strip is not System.Windows.FrameworkElement element || (element.Dispatcher.CheckAccess() && element.IsLoaded))) { target = strip; break; }
                 }
             foreach (var old in _pressOf.Keys.Where(k => k <= test).ToList()) _pressOf.Remove(old);
             if (_announcedTest == test) return false;
