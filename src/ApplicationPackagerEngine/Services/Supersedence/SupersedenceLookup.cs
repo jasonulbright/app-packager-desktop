@@ -31,7 +31,7 @@ public static class SupersedenceLookup
 {
     /// <summary>
     /// The highest version below the packaged one among every application that matches (title rule, vendor, architecture) and has another
-    /// title than the new application. The highest older version is picked first: when it is retired or its version cannot be read, there is
+    /// title than the new application. At the same numbers a pre-release ("2.5 beta") is older than its release ("2.5"). The highest older version is picked first: when it is retired or its version cannot be read, there is
     /// no older version to supersede and the notes say why; the next lower version (n-2) is never taken in its place. An application whose version
     /// cannot be read cannot be ranked and is named. With a <paramref name="key"/>: a vendor that the new application names must be the same
     /// vendor (<see cref="VendorKey"/>, case and legal suffixes ignored; a candidate without a vendor does not match), and a candidate whose
@@ -52,7 +52,7 @@ public static class SupersedenceLookup
             if (newArchitecture is not null && TitleArchitecture.Of(app.Title) is { } other && other != newArchitecture) continue;
             if (VersionCompare.Comparable(EarlierVersionForms.Canonical(app.SoftwareVersion, versions)) is not { } parsed)
             { notes.Add($"The version '{app.SoftwareVersion}' of '{app.Title}' cannot be read, so it was skipped."); continue; }
-            if (VersionCompare.CompareStrict(app.SoftwareVersion, newVersion) >= 0)
+            if (VersionCompare.CompareSupersedence(app.SoftwareVersion, newVersion) >= 0)
             {
                 // A line that already holds a higher or an equal version under another title: the new application is not newer than it.
                 notes.Add($"'{app.Title}' {app.SoftwareVersion} is not older than {newVersion} and is not superseded.");
@@ -62,7 +62,7 @@ public static class SupersedenceLookup
         }
         if (older.Count == 0) return new LookupResult(null, notes);
 
-        var ordered = older.OrderByDescending(o => o.Version).Select(o => o.App).ToList();
+        var ordered = older.OrderByDescending(o => o.Version).ThenByDescending(o => !VersionCompare.IsPreRelease(o.App.SoftwareVersion)).Select(o => o.App).ToList();
         var top = ordered[0];
         foreach (var other in ordered.Skip(1))
             notes.Add($"'{other.Title}' {other.SoftwareVersion} is also an older version and is not superseded by this publish.");

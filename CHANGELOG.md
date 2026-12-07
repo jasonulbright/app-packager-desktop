@@ -1,5 +1,17 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- Offer a pre-release such as 2.5 rc.2 in an update check.
+- Read a version with a spaced pre-release word, such as 2.5 beta.
+- Rank a pre-release below its release when you pick the application to supersede.
+- Read pre-release words in capital letters under the Turkish language setting.
+- Hide an empty Apps entry of the site file from the application list.
+- Read both spellings of the distribution point group name in the site file.
+- Use the App Packager Desktop distribution point group when both differ, and list the other.
+
 ## [2026.1206.72] - 2026-12-06
 
 ## 21 fixes to site data and staging, and a database account setting
