@@ -8,6 +8,9 @@
 - Test a failed ConfigMgr connection again by itself.
 - Test the ConfigMgr connection again after a failed query of a run.
 - Show the reason of a failed test in the state tip.
+- Show a fixed reason for a failed test, not the error text.
+- Keep the host name of the strip in a tip when the window is narrow.
+- Retest the ConfigMgr connection soon after the network returns.
 
 ## [2026.1206.72] - 2026-12-06
 

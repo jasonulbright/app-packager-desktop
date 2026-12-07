@@ -23,13 +23,12 @@ public partial class ContextStrip
     public const double MainRestWidth = 852;
 
     /// <summary>The least width at which a strip shows the host.</summary>
-    public const double MinimumHostWidth = 40;
+    public const double MinimumHostWidth = 80;
 
     /// <summary>The widest host text of any strip, in px. The rest of the text shows in the tip.</summary>
     public const double MaximumHostWidth = 360;
 
     private ContextStripViewModel? _listening;
-    private bool _pressed;
 
     public ContextStrip()
     {
@@ -40,34 +39,27 @@ public partial class ContextStrip
         Unloaded += (_, _) => StopListening();
         DataContextChanged += (_, _) => { if (IsLoaded) Listen(); };
         Strip.SizeChanged += (_, e) => { if (e.WidthChanged) FitHost(); };
-        // A press of the test button of this strip, by the mouse, a key or UI Automation, marks the strip: it says the result.
-        AddHandler(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, new RoutedEventHandler((_, e) =>
-        {
-            if (e.OriginalSource is System.Windows.Controls.Button b && System.Windows.Automation.AutomationProperties.GetAutomationId(b) == "btnContextTestConnection")
-                _pressed = true;
-        }));
     }
 
     private void Listen()
     {
         StopListening();
         if (DataContext is not ContextStripViewModel current) return;
-        current.Announced += Announce;
+        current.AnnouncedFor += Announce;
         _listening = current;
     }
 
     private void StopListening()
     {
-        if (_listening is { } old) old.Announced -= Announce;
+        if (_listening is { } old) old.AnnouncedFor -= Announce;
         _listening = null;
     }
 
-    private void Announce(string message)
+    private void Announce(object? origin, string message)
     {
         // Every strip that is loaded hears the view model, and the strip of the main window stays loaded behind a dialog. Only the strip whose
-        // button was pressed says the result, once: the press can come from the mouse, the keyboard or a screen reader, with or without an active window.
-        if (!_pressed) return;
-        _pressed = false;
+        // button was pressed says the result: the press can come from the mouse, the keyboard or a screen reader, with or without an active window.
+        if (!ReferenceEquals(origin, this)) return;
         Announced?.Invoke(message);
         // A notification event reaches the screen reader without a move of the focus: the button keeps it.
         if (System.Windows.Automation.Peers.UIElementAutomationPeer.FromElement(this) is { } peer)
@@ -100,7 +92,10 @@ public partial class ContextStrip
 
     private void ApplyCompact(bool compact)
     {
-        Strip.Height = compact ? 43 : 51;
+        // The strip of a dialog is one line of 43 px. The strip of the main window is 51 px or more: in a window too narrow for one line the
+        // signals go to a second line and the strip grows with them, so nothing is cut off.
+        Strip.Height = compact ? 43 : double.NaN;
+        Strip.MinHeight = compact ? 43 : 51;
         Strip.Padding = new Thickness(compact ? 18 : 0, 0, compact ? 18 : 0, 0);
         btnConnections.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
         FitHost();

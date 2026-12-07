@@ -68,4 +68,18 @@ public sealed class ConfigMgrReconnectDocsTests
         Assert.DoesNotMatch(@"(?<!Manager )(?<!ConfigMgr )\bthe console\b", section);
         Assert.Contains("network change waits only 30 seconds", section);
     }
+
+    // Review 5, N12: the docs name the fixed reasons, what the log keeps, the host in a narrow window and the planned retest.
+
+    [Fact]
+    public void TheDocsDescribeTheFixedReasonsTheLogTheNarrowWindowAndThePlannedRetest()
+    {
+        var text = File.ReadAllText(Repo("docs", "core", "packages.md")).Replace("\r\n", "\n");
+        Assert.Contains("The reason is not known. The log has the detail.", text);
+        Assert.Contains("It is never the text of the error.", text);
+        Assert.Contains("replaces the user information of a URL with `***@`", text);
+        Assert.Contains("cuts the text at 8 KB", text);
+        Assert.Contains("hides the host name when less than 80 px are left", text);
+        Assert.Contains("the next test comes within 30 seconds", text);
+    }
 }

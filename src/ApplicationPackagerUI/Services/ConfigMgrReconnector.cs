@@ -51,6 +51,7 @@ public sealed class ConfigMgrReconnector : IDisposable
     private int _failures;
     private DateTimeOffset? _next;
     private DateTimeOffset? _lastStart;
+    private DateTimeOffset? _lastEnd;
     private Task? _current;
     private Timer? _timer;
     private bool _networkHooked;
@@ -161,9 +162,10 @@ public sealed class ConfigMgrReconnector : IDisposable
     /// so far did not know, so the backoff of the timer does not hold it back.
     /// </summary>
     /// <remarks>
-    /// A network nudge that no test answers (a test runs, or one started less than <see cref="MinimumGap"/> ago) and a network test that fails
-    /// leave the next test no later than one <see cref="MinimumGap"/> from now: the return of the network is not lost behind a long wait. The
-    /// plan only moves earlier, so a network that flaps gives one test per <see cref="MinimumGap"/> at the most.
+    /// A network nudge that no test answers (a test runs, or one started or ended less than <see cref="MinimumGap"/> ago) and a network test that
+    /// fails leave the next test no later than one <see cref="MinimumGap"/> from now: the return of the network is not lost behind a long wait.
+    /// A test starts at least one <see cref="MinimumGap"/> after the end of the last one, however long that test took, so a network that
+    /// flaps does not keep a test running.
     /// </remarks>
     public Task? NudgeAfterNetworkChange()
     {
@@ -173,16 +175,12 @@ public sealed class ConfigMgrReconnector : IDisposable
         return task;
     }
 
-    // The next test comes within one minimum gap. Called with the gate held.
+    // The next test comes no later than one minimum gap from now. The plan only moves earlier: a plan that is due sooner stays. Called with the gate held.
     private void PlanSoon()
     {
         if (_disposed || !_state.ConfigMgrRetestable || !_armed) return;
-        // Never before the minimum gap after the last start: a network that flaps does not bring more than one test in a gap.
-        var now = _clock();
-        var floor = _lastStart is { } last ? last + MinimumGap : now;
-        var soon = now > floor ? now : floor;
-        var next = _next is { } due && due < soon ? due : soon;
-        _next = next < floor ? floor : next;
+        var soon = _clock() + MinimumGap;
+        if (_next is not { } due || soon < due) _next = soon;
     }
 
     private Task? StartTest(bool background, bool byTimer, TimeSpan? gap = null, bool network = false)
@@ -194,6 +192,8 @@ public sealed class ConfigMgrReconnector : IDisposable
             var now = _clock();
             // A nudge waits as long as the backoff of the failures so far says; the timer has its own due time.
             if (background && !byTimer && _lastStart is { } last && now - last < (gap ?? DelayAfter(_failures))) return null;
+            // A test that took long does not leave room for the next one at once: the gap counts from its end too, also for the timer.
+            if (background && _lastEnd is { } ended && now - ended < MinimumGap) return null;
             if (background && byTimer && _lastStart is { } started && now - started < TimerGap) return null;
             // A test of the Packages page, or of the checklist, runs: its result comes by the state, and a second one would double the query.
             if (_state.ConfigMgr == ConfigMgrConnectionState.Testing) return null;
@@ -251,6 +251,7 @@ public sealed class ConfigMgrReconnector : IDisposable
                 {
                     _running = false;
                     _current = null;
+                    _lastEnd = _clock();
                 }
             }
             Finished(byTimer, network);

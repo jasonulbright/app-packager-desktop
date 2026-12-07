@@ -82,7 +82,8 @@
                                      ContentTemplate="{StaticResource WrapTip}" />
                         </ContentPresenter.ToolTip>
                     </ContentPresenter>
-                    <Button Style="{StaticResource StatusTestButton}" Command="{Binding TestCommand}" Content="Test"
+                    <Button Style="{StaticResource StatusTestButton}" Command="{Binding TestCommand}"
+                            CommandParameter="{Binding RelativeSource={RelativeSource AncestorType=UserControl}}" Content="Test"
                             ToolTipService.ShowOnDisabled="True"
                             AutomationProperties.AutomationId="btnContextTestConnection"
                             AutomationProperties.Name="Test ConfigMgr connection"
@@ -99,7 +100,7 @@
 
     <!-- .context { height:51px; gap:18px; border-bottom:1px solid the color line); font-size:13px }: the site and the host, then one signal per
          system, then the link to the connection settings. -->
-    <Border x:Name="Strip" Height="51" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource MkLineBrush}" SnapsToDevicePixels="True">
+    <Border x:Name="Strip" MinHeight="51" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource MkLineBrush}" SnapsToDevicePixels="True">
         <DockPanel LastChildFill="False" KeyboardNavigation.TabNavigation="Local">
             <Button x:Name="btnConnections" DockPanel.Dock="Right" TabIndex="1" Style="{StaticResource Mk.Button}" mk:Mk.Icon="settings" mk:Mk.IconDrop="-1" mk:Mk.FaceDrop="-1" Content="Connections" FontSize="13"
                     VerticalAlignment="Center" Margin="0,2,0,0" Click="Connections_Click"

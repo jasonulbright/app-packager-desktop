@@ -65,6 +65,9 @@ public partial class ContextStripViewModel : ObservableObject
     /// <summary>Raised on the UI thread with the result of a test that the operator started, for a screen reader.</summary>
     public event Action<string>? Announced;
 
+    /// <summary>The same result with the origin of the press (the strip whose button was pressed, or null). A strip says only its own.</summary>
+    public event Action<object?, string>? AnnouncedFor;
+
     private readonly System.Windows.Input.ICommand? _testCommand;
     private string _siteCode = "";
     private readonly SiteStateService? _state;
@@ -78,10 +81,15 @@ public partial class ContextStripViewModel : ObservableObject
         // A second press while a test runs is ignored by the reconnector; the command stays enabled so the button keeps the keyboard focus.
         _state = state;
         if (reconnector is not null)
-            _testCommand = new AsyncRelayCommand(async () =>
+            // The parameter is the strip whose button was pressed: only that strip says the result.
+            _testCommand = new AsyncRelayCommand<object?>(async origin =>
             {
                 // A press says the result only when a test ran, or when the press waited for the test that ran already.
-                if (await reconnector.TestNowAsync() && Announcement(state.Current) is { } message) Announced?.Invoke(message);
+                if (await reconnector.TestNowAsync() && Announcement(state.Current) is { } message)
+                {
+                    Announced?.Invoke(message);
+                    AnnouncedFor?.Invoke(origin, message);
+                }
             }, AsyncRelayCommandOptions.AllowConcurrentExecutions);
         Apply(state.Current);
         // The service raises Changed on any thread; the strip is redrawn on the UI thread.

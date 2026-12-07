@@ -1014,6 +1014,8 @@ public partial class PackagesViewModel : ObservableObject
         bool Switched() => SiteKeyOf(_settingsService.Load()) != asked;
 
         string failure;
+        // The text of the failure as the query or the exception gave it. Only the log shows it, masked.
+        string? detail = null;
         var permanent = false;
         try
         {
@@ -1027,7 +1029,7 @@ public partial class PackagesViewModel : ObservableObject
             {
                 _ = query.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted);
                 if (Switched() || mine != _connectionTestNumber) return;
-                failure = "The connection test did not finish in time.";
+                failure = SiteQueryFailure.TestTimeout;
             }
             else
             {
@@ -1041,19 +1043,22 @@ public partial class PackagesViewModel : ObservableObject
                     return;
                 }
                 failure = SiteQueryFailure.Words(result.FailureReason);
+                detail = result.FailureReason;
                 permanent = SiteQueryFailure.IsPermanent(result.FailureReason);
             }
         }
         catch (Exception ex)
         {
             if (Switched()) return;
-            failure = ex is OperationCanceledException ? "The connection test did not finish in time." : ex.Message;
+            failure = ex is OperationCanceledException ? SiteQueryFailure.TestTimeout : SiteQueryFailure.Words(ex.Message);
+            if (ex is not OperationCanceledException) detail = ex.Message;
         }
 
         SetConnectionFailed(failure, permanent);
         if (Background()) return;
-        // The log keeps the detail of the failure, with a credential masked.
-        AddLogLine($"ConfigMgr: Connection failed — {SiteQueryFailure.Mask(failure).Replace('\r', ' ').Replace('\n', ' ')}");
+        // The strip and the notice say a sentence of the fixed vocabulary. The log keeps the detail of the failure, with a credential hidden.
+        var shown = string.IsNullOrWhiteSpace(detail) || detail == failure ? "" : $" ({SiteQueryFailure.Mask(detail).Replace('\r', ' ').Replace('\n', ' ')})";
+        AddLogLine($"ConfigMgr: Connection failed — {failure}{shown}");
         // A view model that a test builds without its constructor has no snackbar.
         _snackbarService?.Show("ConfigMgr Connection",
             $"Could not connect to site {settings.SiteCode}. {SiteQueryFailure.Safe(failure)}",
