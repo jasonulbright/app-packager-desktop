@@ -29,55 +29,97 @@ public static class SiteQueryFailure
 
     private const int MaximumLength = 200;
 
+    // The text that Mask reads is cut here, so that the cost of the patterns stays bounded on the UI thread. A failure text is short; a text
+    // that is longer is not an answer of the site that anybody reads whole.
+    private const int MaximumInput = 8192;
+
+    // Every pattern has a time limit. A text that runs into it is hidden whole.
+    private static readonly TimeSpan MatchLimit = TimeSpan.FromMilliseconds(250);
+
     // The names of a credential. The text before a name can be part of a longer word (access_token, AccessToken, DbPassword), so no word
     // boundary stands before it, except for the short "pw". After a name come an optional quote and the separator, so "passwords=none" stays.
     private const string Names = @"password|passwd|pwd|secret|token|api[-_ ]?key|(?<![A-Za-z])pw";
     private const System.Text.RegularExpressions.RegexOptions Options =
         System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant;
 
-    // user:password@ of a URL, before the first slash of the path. The password can hold a slash, so the part runs to the last at-sign of the
-    // word. "host:80/path" is a port and a path, not an account: a number after the colon that a slash, a space or the end follows is a port,
+    private static System.Text.RegularExpressions.Regex Make(string pattern) => new(pattern, Options, MatchLimit);
+
+    // user:password@ of a URL, before the first slash of the path. The password can hold a slash, so the part runs to the first at-sign of
+    // the word. The user (or the host, when the text is a port and a path) stays; the rest up to the at-sign is hidden: "svc:***@cm01/x".
+    // "host:80/path" is a port and a path, not an account: a number after the colon that a slash, a space or the end follows is a port,
     // unless an at-sign follows in the same word ("svc:1234/abc@cm01" is an account whose password is 1234/abc).
     private static readonly System.Text.RegularExpressions.Regex UrlAccount =
-        new(@"(?<=://)[^/\s:@]+:(?!\d+(?:/|\s|$)(?!\S*@))[^@\s]+@", Options);
+        Make(@"(?<=://)(?<user>[^/\s:@]+):(?!\d+(?:/|\s|$)(?!\S*@))[^@\s]+@");
 
-    // Bearer and Basic credentials of an Authorization header: a word of 8 characters or more that looks like a credential. A plain word of a
-    // sentence ("Basic settings are missing", "Basic Authentication failed", "Bearer authentication required") stays: it has no digit, no symbol
-    // and no capital letter after its first letter.
+    // Bearer and Basic credentials. After "Authorization:" the word is always a credential. Without it, a Bearer word is a credential unless
+    // it is a word that a sentence about the scheme uses ("Bearer authentication required"), and a Basic word is one when it looks like a
+    // credential: a digit, a symbol, or a capital letter after its first letter ("Basic settings are missing" stays).
     private static readonly System.Text.RegularExpressions.Regex Scheme =
-        new(@"\b(?<scheme>Bearer|Basic)\s+(?<token>[A-Za-z0-9._~+/=\-]{8,})", Options);
+        Make(@"(?<auth>\bAuthorization\s*[:=]\s*)?\b(?<scheme>Bearer|Basic)\s+(?<token>[A-Za-z0-9._~+/=\-]+)");
+
+    private static readonly HashSet<string> BearerWords = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "authentication", "authorization", "auth", "token", "tokens", "token-based", "scheme", "header", "credentials", "access", "required", "is", "was",
+        "not", "missing", "expired", "invalid", "realm", "challenge", "and", "or", "the", "a", "an", "only", "support", "supported", "type", "mode"
+    };
 
     private static bool LooksLikeCredential(string word)
     {
         for (var i = 0; i < word.Length; i++)
-            if (!char.IsLetter(word[i]) || (i > 0 && char.IsUpper(word[i]))) return true;
+        {
+            var c = word[i];
+            if (char.IsLetter(c))
+            {
+                if (i > 0 && char.IsUpper(c)) return true;
+                continue;
+            }
+            // A hyphen between two letters joins words ("token-based"); any other digit or symbol marks a credential.
+            if (c == '-' && i > 0 && i < word.Length - 1 && char.IsLetter(word[i - 1]) && char.IsLetter(word[i + 1])) continue;
+            return true;
+        }
         return false;
+    }
+
+    private static string MaskScheme(System.Text.RegularExpressions.Match m)
+    {
+        var scheme = m.Groups["scheme"].Value;
+        var token = m.Groups["token"].Value;
+        // The sentence marks at the end of the word are not part of it.
+        var core = token.TrimEnd('.', ',', ';');
+        var tail = token[core.Length..];
+        var masked = m.Groups["auth"].Success
+            || (scheme.Equals("Bearer", StringComparison.OrdinalIgnoreCase) ? !BearerWords.Contains(core) : core.Length >= 8 && LooksLikeCredential(core));
+        return masked ? m.Groups["auth"].Value + scheme + " ***" + tail : m.Value;
     }
 
     // -Password value and --password value
     private static readonly System.Text.RegularExpressions.Regex Flag =
-        new(@"(?<![\w-])(?<flag>-{1,2}(?:" + Names + @"))\s+(?:""[^""]*""|'[^']*'|\S+)", Options);
+        Make(@"(?<![\w-])(?<flag>-{1,2}(?:" + Names + @"))\s+(?:""[^""]*""|'[^']*'|\S+)");
 
     // name=value. An unquoted value runs to the next semicolon, ampersand or line end, so a value with spaces is masked whole.
     private static readonly System.Text.RegularExpressions.Regex Assignment =
-        new(@"(?<name>[""']?(?:" + Names + @")[""']?)(?<sep>\s*=\s*)(?:""[^""]*""|'[^']*'|\{[^}]*\}|[^;&\r\n]+)", Options);
+        Make(@"(?<name>[""']?(?:" + Names + @")[""']?)(?<sep>\s*=\s*)(?:""[^""]*""|'[^']*'|\{[^}]*\}|[^;&\r\n]+)");
 
-    // name: value and "name":"value". A quoted value is masked. A bare value is masked to the end of its clause (a semicolon, a comma, an
-    // ampersand or the end of the line), unless its first word starts a sentence ("The token: expired.", "Invalid token: signature mismatch").
+    // name: value and "name":"value". A quoted value is masked. A bare value is masked to the end of its clause: a semicolon, a comma, an
+    // ampersand, the end of the line, or the first full stop, exclamation mark or question mark that a space or the end follows ("password:
+    // abc. Retry later" keeps the second sentence). The value stays visible when the name stands in a sentence: the word before the name is a
+    // cue ("Invalid token: signature mismatch", "The token: expired.") or the first word of the value is a word of structure (and the word after a cue is a plain word) ("Password: The
+    // user name or password is incorrect"). Any other word, also "login" or "valid", is taken as the value.
     private static readonly System.Text.RegularExpressions.Regex Colon =
-        new(@"(?<name>[""']?(?:" + Names + @")[""']?)(?<sep>\s*:\s*)(?:(?<quoted>""[^""]*""|'[^']*'|\{[^}]*\})|(?<word>[^\s;,&""']+))", Options);
+        Make(@"(?<name>[""']?(?:" + Names + @")[""']?)(?<sep>\s*:\s*)(?:(?<quoted>""[^""]*""|'[^']*'|\{[^}]*\})|(?<word>[^\s;,&""']+))");
 
-    // The words that follow "password:" or "token:" in a sentence of an error text; any other word there starts the value.
-    private static readonly HashSet<string> SentenceWords = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly System.Text.RegularExpressions.Regex WordBefore = Make(@"(?<word>[A-Za-z]+)\s*$");
+
+    private static readonly HashSet<string> CueWords = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "the", "a", "an", "invalid", "incorrect", "wrong", "bad", "expired", "missing", "empty", "blank"
+    };
+
+    private static readonly HashSet<string> StructureWords = new(StringComparer.OrdinalIgnoreCase)
     {
         "a", "an", "the", "is", "was", "are", "were", "be", "been", "not", "no", "never", "always", "and", "or", "of", "to", "for", "in", "on", "at",
         "by", "with", "that", "this", "these", "those", "it", "its", "your", "you", "must", "cannot", "can't", "could", "did", "does", "do", "has",
-        "had", "have", "will", "would", "should", "too", "either", "incorrect", "invalid", "expired", "missing", "required", "empty", "wrong",
-        "null", "none", "blank", "mismatch", "rejected", "refused", "denied", "revoked", "unavailable", "failed", "valid", "unknown", "unchanged",
-        "changed", "cleared", "reset", "locked", "disabled", "enabled", "set", "found", "used", "needed", "expected", "supplied", "provided",
-        "specified", "received", "accepted", "ok", "policy", "signature", "requires", "length", "complexity", "format", "authentication",
-        "authorization", "credentials", "account", "user", "username", "login", "logon", "must", "please", "check", "verify", "see", "contains",
-        "cannot", "too", "expiry", "lifetime", "hash", "validation", "exceeds", "exceeded", "shorter", "longer"
+        "had", "have", "will", "would", "should", "too", "either"
     };
 
     private static string MaskColon(string text)
@@ -89,39 +131,69 @@ public static class SiteQueryFailure
         {
             result.Append(text, position, match.Index - position);
             var word = match.Groups["word"];
-            if (word.Success && SentenceWords.Contains(word.Value.TrimEnd('.', ':', '!', '?')))
-            {
-                result.Append(match.Value);
-                position = match.Index + match.Length;
-            }
+            var first = word.Value.TrimEnd('.', ':', '!', '?');
+            // After a cue the value is kept only when it is a plain lower-case word ("expired", "signature"): "The token: Hunter2" hides it.
+            var keep = word.Success && (StructureWords.Contains(first) || (!LooksLikeCredential(first) && CueBefore(text, match.Index)));
+            position = match.Index + match.Length;
+            if (keep) result.Append(match.Value);
             else
             {
                 result.Append(match.Groups["name"].Value).Append(match.Groups["sep"].Value).Append("***");
-                position = match.Index + match.Length;
-                // A bare value runs to the end of its clause: "password: correct horse battery staple" hides all four words.
-                if (word.Success)
-                    while (position < text.Length && ";,&\r\n".IndexOf(text[position]) < 0) position++;
+                if (word.Success) position = EndOfValue(text, word.Index);
             }
             match = Colon.Match(text, position);
         }
         return result.Append(text, position, text.Length - position).ToString();
     }
 
+    private static bool CueBefore(string text, int index)
+    {
+        var before = WordBefore.Match(text[..index]);
+        return before.Success && CueWords.Contains(before.Groups["word"].Value);
+    }
+
+    // From the start of the first word of a bare value to the end of its clause or sentence.
+    private static int EndOfValue(string text, int position)
+    {
+        while (position < text.Length)
+        {
+            var c = text[position];
+            if (";,&\r\n".IndexOf(c) >= 0) break;
+            if ((c == '.' || c == '!' || c == '?') && (position + 1 == text.Length || char.IsWhiteSpace(text[position + 1]))) break;
+            position++;
+        }
+        return position;
+    }
+
+    private static readonly System.Text.RegularExpressions.Regex Spaces = Make(@"\s+");
+
     /// <summary>
     /// The reason with a credential masked, and nothing else changed: a value after password, pwd, pw, secret, token or api key (in the forms
     /// name=value, name: value, "name":"value", -Password value and in a connection string; the name can end a longer word, as in access_token
     /// or DbPassword), the account part of a URL and the value of a Bearer or Basic header. A failure text is read from an exception of the
-    /// provider connection, and such a text can repeat what the caller sent.
+    /// provider connection, and such a text can repeat what the caller sent. The text is cut at 8 KB first, and a text that makes a pattern
+    /// run past its time limit is hidden whole.
     /// </summary>
     public static string Mask(string? reason)
     {
         if (string.IsNullOrEmpty(reason)) return "";
-        var text = UrlAccount.Replace(reason, "");
-        text = Scheme.Replace(text, m => LooksLikeCredential(m.Groups["token"].Value) ? m.Groups["scheme"].Value + " ***" : m.Value);
-        text = Flag.Replace(text, m => m.Groups["flag"].Value + " ***");
-        text = Assignment.Replace(text, m => m.Groups["name"].Value + m.Groups["sep"].Value + "***");
-        text = MaskColon(text);
-        return text;
+        if (reason.Length > MaximumInput)
+        {
+            var cut = char.IsHighSurrogate(reason[MaximumInput - 1]) ? MaximumInput - 1 : MaximumInput;
+            reason = reason[..cut] + "...";
+        }
+        try
+        {
+            var text = UrlAccount.Replace(reason, m => m.Groups["user"].Value + ":***@");
+            text = Scheme.Replace(text, MaskScheme);
+            text = Flag.Replace(text, m => m.Groups["flag"].Value + " ***");
+            text = Assignment.Replace(text, m => m.Groups["name"].Value + m.Groups["sep"].Value + "***");
+            return MaskColon(text);
+        }
+        catch (System.Text.RegularExpressions.RegexMatchTimeoutException)
+        {
+            return "***";
+        }
     }
 
     /// <summary>
@@ -131,7 +203,7 @@ public static class SiteQueryFailure
     public static string Safe(string? reason)
     {
         if (string.IsNullOrWhiteSpace(reason)) return "";
-        var text = System.Text.RegularExpressions.Regex.Replace(Mask(reason), @"\s+", " ").Trim();
+        var text = Spaces.Replace(Mask(reason), " ").Trim();
         if (text.Length <= MaximumLength) return text;
         var cut = MaximumLength - 3;
         if (char.IsHighSurrogate(text[cut - 1])) cut--;

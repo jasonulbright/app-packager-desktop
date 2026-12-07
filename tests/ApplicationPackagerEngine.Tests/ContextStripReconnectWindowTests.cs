@@ -53,7 +53,6 @@ public sealed class ContextStripReconnectWindowTests
         var window = new Window { Width = 1024, Height = 720, WindowStyle = WindowStyle.None, Content = strip };
         window.SetResourceReference(System.Windows.Controls.Control.BackgroundProperty, "ApplicationBackgroundBrush");
         RenderKit.Show(window);
-        Activate(window);
         return new Parts(window, strip, state, runs, announcements);
     }
 
@@ -74,14 +73,6 @@ public sealed class ContextStripReconnectWindowTests
         s.SetConfigMgrConnection(ConfigMgrConnectionState.Testing);
         s.SetConfigMgrConnection(ConfigMgrConnectionState.Connected);
         return Task.CompletedTask;
-    }
-
-    /// <summary>Makes the window the active one: the strip announces a result only in the window that the operator uses.</summary>
-    private static void Activate(Window window)
-    {
-        window.Activate();
-        RenderKit.Settle(window);
-        Assert.True(window.IsActive, "The window is not the active one.");
     }
 
     private static Button TestButton(ContextStrip strip) => RenderKit.ById<Button>(strip, TestButtonId);
@@ -346,7 +337,6 @@ public sealed class ContextStripReconnectWindowTests
         try
         {
             Assert.Equal(1, Listeners());
-            Activate(secondWindow);
             Invoke(TestButton(second));
             RenderKit.Settle(secondWindow);
 
@@ -362,7 +352,7 @@ public sealed class ContextStripReconnectWindowTests
     public static IEnumerable<object[]> ThemesAndNarrowWidths()
     {
         foreach (var theme in new[] { ApplicationTheme.Light, ApplicationTheme.Dark })
-            foreach (var width in new[] { 800.0, 900.0, 1000.0 })
+            foreach (var width in new[] { 800.0, 900.0, 1000.0, 1370.0 })
                 foreach (var state in new[] { ConfigMgrConnectionState.Failed, ConfigMgrConnectionState.Unknown })
                     foreach (var configured in new[] { true, false })
                         yield return [theme, width, state, configured];
@@ -398,7 +388,18 @@ public sealed class ContextStripReconnectWindowTests
         {
             var border = (FrameworkElement)strip.FindName("Strip");
             Assert.Equal(43, border.ActualHeight);
-            Assert.Equal(width > 900 ? width : Math.Min(width, 900), window.ActualWidth);
+            Assert.Equal(width, window.ActualWidth);
+            // Review 4, F9: the site text has a tip with the host, whole, for the case that the strip trims or hides the host.
+            var siteText = RenderKit.ById<TextBlock>(strip, "txtStripSite");
+            Assert.Contains("configmgr-primary-01.corp.contoso.com", siteText.ToolTip as string ?? "");
+            // Review 4, F8: a wide dialog shows the long host whole.
+            var host = RenderKit.ById<TextBlock>(strip, "txtStripHost");
+            if (width >= 1100)
+            {
+                host.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                Assert.True(host.IsVisible && host.ActualWidth + 0.5 >= host.DesiredSize.Width - host.Margin.Left - host.Margin.Right,
+                    $"The host is trimmed to {host.ActualWidth} px in a window of {width}.");
+            }
             var button = TestButton(strip);
             RenderKit.AssertInside(window, button, border.ActualHeight, TestButtonId);
             // One line: every text stands within the 43 px of the strip, and the signals did not wrap.
@@ -415,6 +416,53 @@ public sealed class ContextStripReconnectWindowTests
         finally { window.Close(); }
     });
 
+    // Review 4, F7: the strip of the main window keeps its one line of 51 px at the least width of the window (900 px) with a long host and the
+    // longest words.
+
+    public static IEnumerable<object[]> MainStripCases()
+    {
+        foreach (var theme in new[] { ApplicationTheme.Light, ApplicationTheme.Dark })
+            foreach (var width in new[] { 900.0, 1024.0 })
+                foreach (var configured in new[] { true, false })
+                    yield return [theme, width, configured];
+    }
+
+    [Theory]
+    [MemberData(nameof(MainStripCases))]
+    public void TheMainStripFitsTheLeastWidthOfTheWindowWithALongHost(ApplicationTheme theme, double width, bool configured) => RenderKit.WithApplication(theme, () =>
+    {
+        Application.Current.Resources.MergedDictionaries.Add(RenderKit.Palette(theme));
+        var settings = Settings();
+        settings.ProviderMachine = "configmgr-primary-site-server-01.department.region.corp.contoso.com";
+        if (configured)
+        {
+            settings.Intune.TenantId = "t"; settings.Intune.ClientId = "c"; settings.Intune.ClientSecretProtected = "s";
+            settings.Wsus.ServerName = "wsus01";
+        }
+        var app = new SiteStateService(() => settings, () => true);
+        app.SetConfigMgrConnection(ConfigMgrConnectionState.Failed, "The site did not answer.");
+        var strip = new ContextStrip { DataContext = new ContextStripViewModel(app, new ConfigMgrReconnector(app, _ => Task.CompletedTask)), VerticalAlignment = VerticalAlignment.Top };
+        var window = new Window { Width = width, Height = 300, WindowStyle = WindowStyle.None, Content = strip };
+        window.SetResourceReference(System.Windows.Controls.Control.BackgroundProperty, "ApplicationBackgroundBrush");
+        RenderKit.Show(window);
+        try
+        {
+            var border = (FrameworkElement)strip.FindName("Strip");
+            Assert.Equal(51, border.ActualHeight);
+            Assert.All(RenderKit.Descendants(strip).OfType<TextBlock>().Where(t => t.IsVisible && t.Text.Length > 0),
+                t => RenderKit.AssertInside(window, t, border.ActualHeight, t.Text));
+            var signals = RenderKit.Descendants(strip).OfType<ItemsControl>().Single();
+            Assert.True(signals.ActualHeight < 2 * 26, $"The signals wrap to a second line: {signals.ActualHeight} px high.");
+            var connections = RenderKit.ById<Button>(strip, "btnContextConnections");
+            var signalsBox = signals.TransformToAncestor(window).TransformBounds(new Rect(signals.RenderSize));
+            var connectionsBox = connections.TransformToAncestor(window).TransformBounds(new Rect(connections.RenderSize));
+            Assert.True(signalsBox.Right <= connectionsBox.Left, $"The signals reach {signalsBox.Right}, the button Connections starts at {connectionsBox.Left}.");
+            RenderKit.AssertInside(window, connections, border.ActualHeight, "Connections");
+            RenderKit.Pixels(window, border, $"main-{(configured ? "configured" : "notconfigured")}-{theme}-{width:0}");
+        }
+        finally { window.Close(); }
+    });
+
     // Review 3, D6: the host text has a tip with the whole text. The strip of the main window shows a long host whole; the compact one trims it.
 
     [Fact]
@@ -425,7 +473,7 @@ public sealed class ContextStripReconnectWindowTests
         settings.ProviderMachine = "configmgr-primary-01.corp.contoso.com";
         var state = new SiteStateService(() => settings, () => true);
         var strip = new ContextStrip { DataContext = new ContextStripViewModel(state, new ConfigMgrReconnector(state, _ => Task.CompletedTask)), VerticalAlignment = VerticalAlignment.Top };
-        var window = new Window { Width = 1024, Height = 300, WindowStyle = WindowStyle.None, Content = strip };
+        var window = new Window { Width = 1400, Height = 300, WindowStyle = WindowStyle.None, Content = strip };
         RenderKit.Show(window);
         try
         {
@@ -438,16 +486,17 @@ public sealed class ContextStripReconnectWindowTests
                 $"The host is trimmed to {host.ActualWidth} px in the main strip.");
             strip.Compact = true;
             RenderKit.Settle(window);
-            Assert.True(host.MaxWidth <= ContextStrip.CompactHostWidth);
+            Assert.True(host.MaxWidth <= ContextStrip.MaximumHostWidth);
             Assert.Equal(host.Text, host.ToolTip as string ?? (host.ToolTip as ToolTip)?.Content as string);
         }
         finally { window.Close(); }
     });
 
-    // Review 3, D5: a strip announces only while its window is the active one.
+    // Review 4, F10: the strip whose button was pressed announces, with or without an active window (a press by UI Automation, as a screen
+    // reader makes it, comes with no active window). A strip of another window stays silent.
 
     [Fact]
-    public void TheStripOfAWindowBehindTheActiveWindowDoesNotAnnounce() => RenderKit.WithApplication(ApplicationTheme.Light, () =>
+    public void OnlyTheStripThatWasPressedAnnouncesAndItDoesNotNeedAnActiveWindow() => RenderKit.WithApplication(ApplicationTheme.Light, () =>
     {
         Application.Current.Resources.MergedDictionaries.Add(RenderKit.Palette(ApplicationTheme.Light));
         var settings = Settings();
@@ -469,8 +518,8 @@ public sealed class ContextStripReconnectWindowTests
         var front = Make(heardFront, out var frontStrip);
         try
         {
-            Activate(front);
-            Assert.False(behind.IsActive);
+            // No window is activated: both stand beside the screen.
+            Assert.False(front.IsActive);
             Invoke(TestButton(frontStrip));
             RenderKit.Settle(front);
 

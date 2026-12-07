@@ -769,7 +769,25 @@ public sealed class ConfigMgrReconnectTests
     [InlineData("password: correct horse battery staple", "staple")]
     [InlineData("logon failed, password: correct horse battery staple; retry", "battery")]
     [InlineData("https://svc:1234/abc@cm01/x", "1234")]
-    [InlineData("https://svc:1234/abc@cm01/x", "svc")]
+    [InlineData("https://svc:1234/abc@cm01/x", "abc")]
+    // Review 4, F1: a Bearer word of letters only is a credential after Authorization and also alone; F11: plausible passwords after the colon.
+    [InlineData("Authorization: Bearer abcdefghijklmnopqrst", "abcdefghijklmnopqrst")]
+    [InlineData("Authorization: Bearer abcdefgh", "abcdefgh")]
+    [InlineData("Authorization: Basic abcdefgh", "abcdefgh")]
+    [InlineData("Bearer abcdefgh", "abcdefgh")]
+    [InlineData("Bearer Abcdefghijklmnop", "Abcdefghijklmnop")]
+    [InlineData("Bearer abcdefghijklmnopqrst", "abcdefghijklmnopqrst")]
+    [InlineData("password: login", "login")]
+    [InlineData("password: valid", "valid")]
+    [InlineData("password: account", "account")]
+    [InlineData("password: ok", "ok")]
+    [InlineData("password: none", "none")]
+    [InlineData("password: check", "check")]
+    [InlineData("password: see", "see")]
+    [InlineData("password: set", "set")]
+    [InlineData("The token: Hunter2", "Hunter2")]
+    [InlineData("Current password: correct horse", "horse")]
+    [InlineData("password: abc. Retry later; next", "abc")]
     [InlineData("Authorization: Bearer eyJhbGci.eyJzdWIi.sig12", "eyJhbGci")]
     [InlineData("Authorization: Basic QWxhZGRpbjpvcGVu", "QWxhZGRpbjpvcGVu")]
     public void TheMaskHidesEveryFormOfACredential(string text, string secret)
@@ -793,10 +811,135 @@ public sealed class ConfigMgrReconnectTests
     [InlineData("Invalid token: signature mismatch")]
     [InlineData("Invalid password: policy requires 8 characters")]
     [InlineData("The password: was reset")]
+    // Review 4, F2: the full stop at the end of a word and a hyphen between letters are no symbols.
+    [InlineData("Only Basic authentication.")]
+    [InlineData("Use Bearer token-based access")]
+    [InlineData("Bearer token expired")]
     [InlineData("Basic settings are missing")]
     [InlineData("passwords=none")]
     [InlineData("Server=cm01;Database=CM_MCM;Integrated Security=SSPI")]
     public void TheMaskLeavesAnOrdinarySentenceAlone(string text) => Assert.Equal(text, SiteQueryFailure.Mask(text));
+
+    // Review 4, F3: the host of a URL stays.
+
+    [Theory]
+    [InlineData("http://cm01:80/foo@bar", "http://cm01:***@bar")]
+    [InlineData("https://svc:1234/abc@cm01/x", "https://svc:***@cm01/x")]
+    [InlineData("https://svc:Hun/ter2@cm01/AdminService failed", "https://svc:***@cm01/AdminService failed")]
+    [InlineData("https://cm01:443/AdminService/wmi/x@y", "https://cm01:***@y")]
+    [InlineData("Connect to https://cm01:443/AdminService failed", "Connect to https://cm01:443/AdminService failed")]
+    public void TheMaskKeepsTheUserOrTheHostOfAUrl(string text, string expected) => Assert.Equal(expected, SiteQueryFailure.Mask(text));
+
+    // Review 4, F11: the value runs to the end of its sentence.
+
+    [Fact]
+    public void TheMaskHidesTheValueToTheEndOfItsSentenceAndKeepsTheNextSentence()
+    {
+        Assert.Equal("password: ***. Retry later; next", SiteQueryFailure.Mask("password: abc. Retry later; next"));
+        Assert.Equal("password: ***. Try again", SiteQueryFailure.Mask("password: correct horse battery staple. Try again"));
+        Assert.Equal("pwd: ***; retry", SiteQueryFailure.Mask("pwd: Hunter; retry"));
+        Assert.Equal("password: ***", SiteQueryFailure.Mask("password: a.b.c"));
+    }
+
+    // Review 4, F4: a text with many "://" cost a quadratic time; the text is cut at 8 KB, every pattern has a time limit.
+
+    [Fact]
+    public void ARepeatedUrlMarkDoesNotTakeAQuadraticTime()
+    {
+        var text = string.Concat(Enumerable.Repeat("://1", 60000));
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        var masked = SiteQueryFailure.Mask(text);
+        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(1), watch.Elapsed.ToString());
+        Assert.True(masked.Length <= 8192 + 3);
+        Assert.EndsWith("...", masked);
+    }
+
+    [Fact]
+    public void EveryPatternOfTheMaskHasATimeLimit()
+    {
+        var fields = typeof(SiteQueryFailure).GetFields(System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)
+            .Where(f => f.FieldType == typeof(System.Text.RegularExpressions.Regex)).ToList();
+        Assert.NotEmpty(fields);
+        Assert.All(fields, f => Assert.NotEqual(System.Text.RegularExpressions.Regex.InfiniteMatchTimeout,
+            ((System.Text.RegularExpressions.Regex)f.GetValue(null)!).MatchTimeout));
+    }
+
+    // Review 4, F5: the press that joined a test does not wait for ever when a handler of the state throws while the test ends.
+
+    [Fact]
+    public void APressThatJoinedATestIsReleasedWhenAHandlerOfTheStateThrows()
+    {
+        var h = new Harness();
+        var gate = new TaskCompletionSource();
+        h.Body = async () => { await gate.Task; throw new InvalidOperationException("The test broke."); };
+        var background = h.Reconnector.Nudge()!;
+        var press = h.Reconnector.TestNowAsync();
+        h.State.Changed += () => { if (h.State.ConfigMgr == ConfigMgrConnectionState.Failed) throw new InvalidOperationException("A handler threw."); };
+
+        gate.SetResult();
+
+        Assert.True(background.Wait(TimeSpan.FromSeconds(10)), "The test never ended.");
+        Assert.True(press.Wait(TimeSpan.FromSeconds(10)), "The press waits for ever.");
+        Assert.False(h.Reconnector.IsTesting);
+    }
+
+    // Review 4, F6: a network nudge that is held back, or whose test fails, brings the next test within one minimum gap. It never makes more than one test
+    // in a minimum gap.
+
+    private static Harness AfterFiveFailures()
+    {
+        var h = new Harness();
+        h.Outcomes = [ConfigMgrConnectionState.Failed];
+        for (var i = 0; i < 5; i++)
+        {
+            h.Now = h.Reconnector.NextAttempt!.Value;
+            h.Reconnector.Tick()!.GetAwaiter().GetResult();
+        }
+        return h;
+    }
+
+    [Fact]
+    public void ANetworkNudgeThatIsHeldBackPlansTheNextTestWithinOneMinimumGap()
+    {
+        var h = AfterFiveFailures();
+        Assert.True(h.Reconnector.NextAttempt!.Value - h.Now >= TimeSpan.FromMinutes(9));
+        h.Advance(TimeSpan.FromSeconds(10));
+
+        Assert.Null(h.Reconnector.NudgeAfterNetworkChange());
+
+        Assert.True(h.Reconnector.NextAttempt!.Value - h.Now <= ConfigMgrReconnector.MinimumGap, h.Reconnector.NextAttempt.ToString());
+        h.Advance(ConfigMgrReconnector.MinimumGap);
+        var runs = h.Runs;
+        Assert.NotNull(h.Reconnector.Tick());
+        Assert.Equal(runs + 1, h.Runs);
+    }
+
+    [Fact]
+    public void ANetworkTestThatFailsPlansTheNextTestWithinOneMinimumGap()
+    {
+        var h = AfterFiveFailures();
+        h.Advance(TimeSpan.FromSeconds(31));
+
+        h.Reconnector.NudgeAfterNetworkChange()!.GetAwaiter().GetResult();
+
+        Assert.Equal(ConfigMgrConnectionState.Failed, h.State.ConfigMgr);
+        Assert.True(h.Reconnector.NextAttempt!.Value - h.Now <= ConfigMgrReconnector.MinimumGap, h.Reconnector.NextAttempt.ToString());
+    }
+
+    [Fact]
+    public void ANetworkThatFlapsMakesOneTestInAMinimumGapAtTheMost()
+    {
+        var h = AfterFiveFailures();
+        var runs = h.Runs;
+        for (var second = 0; second < 120; second++)
+        {
+            h.Advance(TimeSpan.FromSeconds(1));
+            h.Reconnector.NudgeAfterNetworkChange()?.GetAwaiter().GetResult();
+            h.Reconnector.Tick()?.GetAwaiter().GetResult();
+        }
+        // 120 seconds hold four gaps of 30 seconds.
+        Assert.InRange(h.Runs - runs, 1, 5);
+    }
 
     [Fact]
     public void TheMaskStaysFastOnAHostileText()

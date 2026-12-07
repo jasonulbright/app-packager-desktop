@@ -160,9 +160,32 @@ public sealed class ConfigMgrReconnector : IDisposable
     /// The network came back. The wait here is the <see cref="MinimumGap"/> only: a network that returns after an outage is news that the failures
     /// so far did not know, so the backoff of the timer does not hold it back.
     /// </summary>
-    public Task? NudgeAfterNetworkChange() => StartTest(background: true, byTimer: false, gap: MinimumGap);
+    /// <remarks>
+    /// A network nudge that no test answers (a test runs, or one started less than <see cref="MinimumGap"/> ago) and a network test that fails
+    /// leave the next test no later than one <see cref="MinimumGap"/> from now: the return of the network is not lost behind a long wait. The
+    /// plan only moves earlier, so a network that flaps gives one test per <see cref="MinimumGap"/> at the most.
+    /// </remarks>
+    public Task? NudgeAfterNetworkChange()
+    {
+        var task = StartTest(background: true, byTimer: false, gap: MinimumGap, network: true);
+        if (task is null)
+            lock (_gate) PlanSoon();
+        return task;
+    }
 
-    private Task? StartTest(bool background, bool byTimer, TimeSpan? gap = null)
+    // The next test comes within one minimum gap. Called with the gate held.
+    private void PlanSoon()
+    {
+        if (_disposed || !_state.ConfigMgrRetestable || !_armed) return;
+        // Never before the minimum gap after the last start: a network that flaps does not bring more than one test in a gap.
+        var now = _clock();
+        var floor = _lastStart is { } last ? last + MinimumGap : now;
+        var soon = now > floor ? now : floor;
+        var next = _next is { } due && due < soon ? due : soon;
+        _next = next < floor ? floor : next;
+    }
+
+    private Task? StartTest(bool background, bool byTimer, TimeSpan? gap = null, bool network = false)
     {
         var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         lock (_gate)
@@ -183,48 +206,59 @@ public sealed class ConfigMgrReconnector : IDisposable
             _lastStart = now;
             _current = done.Task;
         }
-        return RunAsync(background, byTimer, done);
+        return RunAsync(background, byTimer, network, done);
     }
 
-    private async Task RunAsync(bool background, bool byTimer, TaskCompletionSource done)
+    private async Task RunAsync(bool background, bool byTimer, bool network, TaskCompletionSource done)
     {
+        // The task that a press joined is completed whatever happens below, also when a handler of the state throws.
         try
         {
-            var test = _runTest(background);
-            // The watchdog is canceled when the test wins, so no timer stays behind.
-            using var stop = new CancellationTokenSource();
-            var watchdog = _delay(_timeout, stop.Token);
-            if (await Task.WhenAny(test, watchdog).ConfigureAwait(false) == test)
+            try
             {
-                stop.Cancel();
-                await test.ConfigureAwait(false);
+                var test = _runTest(background);
+                // The watchdog is canceled when the test wins, so no timer stays behind.
+                using var stop = new CancellationTokenSource();
+                var watchdog = _delay(_timeout, stop.Token);
+                if (await Task.WhenAny(test, watchdog).ConfigureAwait(false) == test)
+                {
+                    stop.Cancel();
+                    await test.ConfigureAwait(false);
+                }
+                else
+                {
+                    // Nothing returned (a hung query, a dispatcher that is gone). The service is released; a late result still writes its state.
+                    _ = test.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted);
+                    if (_state.ConfigMgr != ConfigMgrConnectionState.Connected)
+                        _state.SetConfigMgrConnection(ConfigMgrConnectionState.Failed, "The connection test did not finish in time.");
+                }
             }
-            else
+            catch (Exception ex)
             {
-                // Nothing returned (a hung query, a dispatcher that is gone). The service is released; a late result still writes its state.
-                _ = test.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted);
-                if (_state.ConfigMgr != ConfigMgrConnectionState.Connected)
-                    _state.SetConfigMgrConnection(ConfigMgrConnectionState.Failed, "The connection test did not finish in time.");
+                try
+                {
+                    // The provider can name the account or repeat a value that was sent; SetConfigMgrConnection cleans the text.
+                    _state.SetConfigMgrConnection(ConfigMgrConnectionState.Failed, ex.Message);
+                }
+                catch (Exception)
+                {
+                    // A handler of the state threw. The test is over all the same.
+                }
             }
-        }
-        catch (Exception ex)
-        {
-            // The provider can name the account or repeat a value that was sent; SetConfigMgrConnection cleans the text.
-            _state.SetConfigMgrConnection(ConfigMgrConnectionState.Failed, ex.Message);
-        }
-        finally
-        {
-            lock (_gate)
+            finally
             {
-                _running = false;
-                _current = null;
+                lock (_gate)
+                {
+                    _running = false;
+                    _current = null;
+                }
             }
+            Finished(byTimer, network);
         }
-        try { Finished(byTimer); }
         finally { done.TrySetResult(); }
     }
 
-    private void Finished(bool byTimer)
+    private void Finished(bool byTimer, bool network)
     {
         lock (_gate)
         {
@@ -237,6 +271,8 @@ public sealed class ConfigMgrReconnector : IDisposable
                 _armed = true;
                 if (byTimer) _failures++;
                 if (byTimer || first || _next is null) _next = _clock() + DelayAfter(_failures);
+                // A test that the network started and that failed: the next one comes soon, not after the long wait.
+                if (network) PlanSoon();
             }
             else if (_state.ConfigMgr != ConfigMgrConnectionState.Testing)
             {

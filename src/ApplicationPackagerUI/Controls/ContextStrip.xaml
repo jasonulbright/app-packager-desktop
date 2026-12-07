@@ -108,7 +108,7 @@
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                 <mk:Ico Glyph="server" Foreground="{DynamicResource MkTextBrush}" />
                 <TextBlock x:Name="txtStripSite" RenderTransform="{DynamicResource StripText}" Text="{Binding SiteText}" FontSize="13" FontWeight="Bold" Margin="8,1,0,0" VerticalAlignment="Center"
-                           Foreground="{DynamicResource MkTextBrush}" AutomationProperties.AutomationId="txtStripSite" />
+                           Foreground="{DynamicResource MkTextBrush}" AutomationProperties.AutomationId="txtStripSite" ToolTip="{Binding SiteTip}" />
                 <TextBlock x:Name="txtStripHost" RenderTransform="{DynamicResource StripText}" Text="{Binding HostText}" FontSize="13" Margin="8,1,0,0" VerticalAlignment="Center" MaxWidth="360" TextTrimming="CharacterEllipsis"
                            ToolTip="{Binding HostText}" ToolTipService.ShowOnDisabled="True"
                            Foreground="{DynamicResource MkMutedBrush}" AutomationProperties.AutomationId="txtStripHost" />

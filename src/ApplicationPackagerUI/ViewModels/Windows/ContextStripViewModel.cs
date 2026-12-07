@@ -53,8 +53,11 @@ public sealed partial class StripSystemItem : ObservableObject
 /// </summary>
 public partial class ContextStripViewModel : ObservableObject
 {
-    [ObservableProperty] private string _siteText = "";
-    [ObservableProperty] private string _hostText = "";
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(SiteTip))] private string _siteText = "";
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(SiteTip))] private string _hostText = "";
+
+    /// <summary>The tip of the site text: the site and the host, whole. The strip can hide or trim the host in a narrow window.</summary>
+    public string SiteTip => SiteText + ", " + HostText;
     [ObservableProperty] private string _automationName = "";
 
     public ObservableCollection<StripSystemItem> Systems { get; } = [];
