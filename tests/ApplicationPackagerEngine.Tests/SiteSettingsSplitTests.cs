@@ -76,7 +76,7 @@ public sealed class SiteSettingsSplitTests
     [Fact]
     public void NoSiteKeyNameLooksLikeASecret()
     {
-        var secret = new Regex("token|secret|password|passwd|apikey|api_key|credential|protected|webhook", RegexOptions.IgnoreCase);
+        var secret = new Regex("token|secret|password|passwd|pwd|apikey|api_key|api-key|privatekey|private_key|private-key|accesskey|access_key|access-key|authorization|connectionstring|connection_string|connection-string|credential|protected|webhook", RegexOptions.IgnoreCase);
         foreach (var key in SiteSettingsSplit.SiteKeys.Concat(SiteSettingsSplit.OneClickSiteKeys).Concat(SiteSettingsSplit.AppStateSiteKeys))
             Assert.DoesNotMatch(secret, key);
     }
