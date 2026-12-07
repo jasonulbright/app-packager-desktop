@@ -1,3 +1,4 @@
+using ApplicationPackagerEngine.Models;
 using ApplicationPackagerUI.Models;
 using ApplicationPackagerUI.Services;
 
@@ -75,7 +76,8 @@ public partial class PackagesViewModel
         var outcome = await _discoveryRunner.TestConnectionAsync(settings, CancellationToken.None);
         var text = outcome.Ok ? outcome.Message : DiscoveryRunner.LogPrefix + outcome.Message;
         DiscoverStatus = text;
-        AddLogLine(DiscoveryRunner.LogPrefix + "test connection: " + (outcome.Ok ? outcome.Message : outcome.Message));
+        // The message of the outcome is a sentence of the app: a result, advice with codes, or the type of an exception and a fixed sentence (DiscoveryRunner).
+        AddLogLine(DiscoveryRunner.LogPrefix + "test connection: " + outcome.Message);
     }
 
     private void RefreshDiscoverState(AppSettings settings)
@@ -113,7 +115,7 @@ public partial class PackagesViewModel
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            StatusText = DiscoveryRunner.LogPrefix + $"the action failed with an unexpected error ({ex.GetType().Name}: {ApplicationPackagerEngine.Services.DiscoveryService.OneLine(ex.Message)}).";
+            StatusText = DiscoveryRunner.LogPrefix + $"the action failed with an unexpected error ({SiteQueryFailure.SafeFailureLine(ex)}).";
             DiscoverStatus = StatusText;
             AddLogLine(StatusText);
         }

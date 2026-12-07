@@ -143,7 +143,7 @@ public sealed class SiteDatabaseSignInReviewTests
     [InlineData("login")]
     [InlineData("password")]
     [InlineData("Server")]
-    public async Task ACommonWordAsPasswordMasksTheServerTextOnlyAndNotTheAdvice(string password)
+    public async Task ACommonWordAsPasswordLeavesTheAdviceWholeAndTheServerTextIsNotShown(string password)
     {
         var detail = JsonSerializer.Serialize($"refused value {password} end");
         var discovery = new DiscoveryService((_, _) => throw new InvalidOperationException(), TimeProvider.System,
@@ -155,7 +155,7 @@ public sealed class SiteDatabaseSignInReviewTests
 
         Assert.StartsWith("SQL Server on sql01 denied the SQL Server login apd_reader. Check the SQL Server login name and the password, and that SQL Server permits SQL Server authentication.", ex.Message);
         Assert.Contains("Server sql01, database CM_MCM.", ex.Message);
-        Assert.Contains("refused value [redacted] end", ex.Message);
+        Assert.DoesNotContain("refused value", ex.Message);
     }
 
     [Fact]
@@ -176,7 +176,7 @@ public sealed class SiteDatabaseSignInReviewTests
     }
 
     [Fact]
-    public async Task ThePasswordIsMaskedInTheErrorOutputOfAScriptThatDidNotFinish()
+    public async Task TheErrorOutputOfAScriptThatDidNotFinishIsNotInTheMessageAndSoNeitherIsThePassword()
     {
         var discovery = new DiscoveryService((_, _) => throw new InvalidOperationException(), TimeProvider.System,
             runWithInput: (_, _, _) => Task.FromResult((1, "", "bad line " + Password)));
@@ -184,7 +184,8 @@ public sealed class SiteDatabaseSignInReviewTests
 
         var ex = await Assert.ThrowsAsync<DiscoveryException>(() => discovery.ScanAsync(request, CancellationToken.None));
 
-        Assert.Contains("bad line [redacted]", ex.Message);
+        Assert.DoesNotContain("bad line", ex.Message);
+        Assert.Contains("(exit code 1)", ex.Message);
         Assert.DoesNotContain(Password, ex.ToString());
     }
 

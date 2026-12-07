@@ -115,7 +115,7 @@ public sealed class ConfigMgrReconnectDocsTests
         Assert.DoesNotContain("Check the site code", text[test..text.IndexOf("\n## ", test, StringComparison.Ordinal)]);
     }
 
-    // Review 10, F2: the publish log holds the raw output of the packager process, and a failed step writes a code and a sentence.
+    // Review 11, F1: the docs say what each kind of line of the publish log holds.
     [Fact]
     public void ThePublishLogIsDescribedAsTheRunOutputOfThePackagerProcess()
     {
@@ -124,7 +124,12 @@ public sealed class ConfigMgrReconnectDocsTests
         var next = text.IndexOf("\n## ", limits + 1, StringComparison.Ordinal);
 
         Assert.True(limits >= 0 && next > limits);
-        Assert.Contains("The log of a Publish run holds the run output of the packager process as the process wrote it.", text[limits..next]);
-        Assert.Contains("writes the stable code, the type of the error and one sentence, not the text of the error", text[limits..next]);
+        var sentence = text[limits..next];
+        Assert.Contains("The log of a Publish run holds four kinds of line.", sentence);
+        Assert.Contains("First, the output of the packager process, as the process wrote it.", sentence);
+        Assert.Contains("Second, the standard error of a stage or a package step, as the step reported it: it can hold the text of an error of a file, a download or the staging folder.", sentence);
+        Assert.Contains("Third, sentences that the app wrote", sentence);
+        Assert.Contains("the type of the exception and the sentence \"The step failed.\", never the text of the exception.", sentence);
+        Assert.Contains("A failed connection to the site writes its stable code, the type and one sentence.", sentence);
     }
 }

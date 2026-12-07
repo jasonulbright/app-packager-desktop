@@ -149,6 +149,13 @@ public static class SiteQueryFailure
     }
 
     /// <summary>
+    /// What a log line or a screen says about an exception that is no query of the site (a publish step, a staging step, an import, a connection test of
+    /// another service): the type of the exception and one fixed sentence. The text of the exception, its stack and its inner exceptions are not part of it.
+    /// A text that the app wrote itself, with no exception text inside, is written as it is.
+    /// </summary>
+    public static string SafeFailureLine(Exception exception) => $"Type {Token(exception.GetType().Name)}. The step failed.";
+
+    /// <summary>
     /// The site and the host of a log line, as the settings hold them. They come from the settings, not from the text of a failure. Only the characters that
     /// can break a line or forge another one (control characters, line and paragraph separators) are removed; a host name keeps its form (an IPv6 address,
     /// a name with other letters, "host,port") up to 255 characters.

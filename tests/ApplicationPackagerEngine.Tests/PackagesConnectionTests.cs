@@ -381,8 +381,8 @@ public sealed class PackagesConnectionTests : IDisposable
 
     // The forms in which the text of an exception reaches a line, a screen, a store or a throw. The name of the exception is read from the file, not
     // listed: the name that follows an exception type (a catch, a pattern, a variable, a parameter) in the same file, whatever it is (ioe, oce, cause, boom),
-    // and the usual ones that also name a field or a task result (ex, e, err, error, exception, inner*, *Ex, *Exception). A `.Message` of any name is a form too:
-    // a result object can wrap the text of an exception.
+    // and the usual ones that also name a field or a task result (ex, e, err, error, exception, inner*, *Ex, *Exception). A `.Message` of any name is a form too,
+    // in the files that write a result, a step or a connection test (see ResultFiles): a result object can wrap the text of an exception.
     private const string UsualExceptionName = @"ex|e|err|error|exception|inner\w*|\w*Ex|\w*Exception";
 
     private static readonly System.Text.RegularExpressions.Regex DeclaredException =
@@ -400,15 +400,14 @@ public sealed class PackagesConnectionTests : IDisposable
         return names;
     }
 
-    private static System.Text.RegularExpressions.Regex[] ExceptionTextForms(IEnumerable<string> declared)
+    private static System.Text.RegularExpressions.Regex[] ExceptionTextForms(IEnumerable<string> declared, bool anyMessage)
     {
         var name = "(?:" + string.Join("|", declared.Select(System.Text.RegularExpressions.Regex.Escape).Append(UsualExceptionName)) + ")";
-        return
-        [
-            new(@"\b\w+\??\.Message\b"),
+        var forms = new List<System.Text.RegularExpressions.Regex>
+        {
             new(@"\.InnerException\b"),
             new(@"\.GetBaseException\("),
-            new(@"\b" + name + @"\??\.(?:ToString\(\)|StackTrace|Data\b|Source\b|TargetSite|HelpLink)"),
+            new(@"\b" + name + @"\??\.(?:ToString\(\)|StackTrace|Data\b|Source\b|TargetSite|HelpLink|Message\b)"),
             new(@"\{\s*" + name + @"\s*(?::[^}]*)?\}"),
             new(@"string\.Format\("),
             new(@"[+]\s*" + name + @"\b(?!\s*\.)"),
@@ -417,22 +416,27 @@ public sealed class PackagesConnectionTests : IDisposable
             new(@"\.Exception\??\.(Message|ToString|InnerException|Flatten|StackTrace)"),
             // The exception passed to any call (a logger, Trace, Debug, Console, an output, Format): the call decides what it writes.
             new(@"[(,]\s*(?![A-Z])" + name + @"\s*[,)](?!\s*=>)")
-        ];
+        };
+        if (anyMessage) forms.Add(new(@"\b\w+\??\.Message\b(?!\s*\()"));
+        return [.. forms];
     }
 
-    // What stays in a file that holds connection code, and writes no text of a failed connection: a vendor check, a stage, a drop, a save of a definition, an
-    // export, a settings file, a configuration of the report. The text of those errors is the text of a file, a download or a process, not of a site. An entry is
-    // pinned to its file, its method and its line, with the exact count: a catch that moves to another method, or a line that changes, stops the test, and so does
-    // an entry that no line uses any more, so that someone looks at it.
-    private sealed record Allowed(string File, string Method, string Line, int Count, string Reason);
+    // What stays in a file and writes no text of a failed connection. An entry is pinned to its file, its method and its line, with the exact count: a catch
+    // that moves to another method, or a line that changes, stops the test, and so does an entry that no line uses any more, so that someone looks at it. A
+    // line that leaks only because it writes the `.Message` of a result (not of an exception that the file declares) names the type of the result and the
+    // files that build its message: any other result type with the same line text is not covered.
+    private sealed record Allowed(string File, string Method, string Line, int Count, string Reason, string? ResultType = null, string[]? Producers = null);
 
     private const string Dropped = "the text of the dropped file: its analysis, its save or its staging; the site is not asked";
     private const string VendorCheck = "the text of a vendor check: a download or a feed; the version of the site is another call";
     private const string Staging = "the text of the staging of the installer files; the site is not asked";
     private const string FileWrite = "the text of a file write (an export, a report, a result file); the site is not asked";
-    private const string SettingsFile = "the text of a settings file, a download or an import; the site is not asked";
-    private const string ResultSentence = "the sentence of a result that the app wrote (a save, an import, an icon pack, a site switch); it wraps no exception text";
+    private const string SettingsFile = "the text of a settings file or a download; the site is not asked";
     private const string CodeOnly = "the exception goes to SiteQueryFailure, which keeps the code and the type, or travels as the fault of a task; no text is written";
+    private const string AppResult = "the message of a result that the app builds from its own words; every file that builds it is scanned by this test, and no line of them carries the text of an exception unless it is listed";
+    private const string DiscoverySentence = "the sentence of the discovery engine: its advice, the codes and the type of the error; the text of the server and of the process is not part of it (DiscoveryService.SqlMessage, SiteDatabaseSignIn.Message, ScriptTail)";
+    private const string ServiceSentence = "the sentence of the service that the app composed from fixed words and codes (the administration service client, the Pivots and Scripts session); no text of the server is part of it";
+    private const string OwnSentence = "the exception is one that the app throws with its own sentence (a rule, a payload check, an import check); its message is app text";
 
     private static readonly Allowed[] NotASiteQuery =
     [
@@ -442,57 +446,99 @@ public sealed class PackagesConnectionTests : IDisposable
             "Describe reads the code from the message and keeps the code only"),
         new("SiteQueryFailure.cs", "FailureLine", "$\"ConfigMgr: Connection failed ({(background ? \"background\" : \"operator\")} test, {Place(siteCode, host)}). {Describe(reason, exception)}\";", 1,
             "Describe keeps the code, the type and the sentence of the vocabulary"),
-        new("CveReport.cs", "Load", "throw new InvalidDataException($\"The monitor configuration is not valid JSON: {path}: {ex.Message}\", ex);", 1,
-            "the error of the monitor configuration file; the report asks no site"),
+        new("WsusClientContracts.cs", "RunAsync", "return new WsusStepResult(WsusStepStatus.Failed, appSentence ? ex.Message : WsusMessages.PublishFailure(ex), [], []);", 1,
+            OwnSentence + "; any other exception gets the type and a fixed sentence (WsusMessages.PublishFailure)"),
+        new("WsusClientContracts.cs", "RunAsync", "return refused with { Message = refused.NotSupportedReason + \". \" + ex.Message };", 1, "WsusRefusedException: the refusal of the rules of the app, with its codes"),
+        new("WsusMessages.cs", "PublishFailure", "var hint = PublishFailureHint(exception.Message);", 1, "the text selects a fixed hint; it is not part of the result"),
+        new("SiteSettingsImport.cs", "TryReadObject", "private static string FailureText(Exception ex) => ex is ImportCheckException ? ex.Message : SiteQueryFailure.SafeFailureLine(ex);", 1,
+            OwnSentence + "; any other exception gets the type and a fixed sentence"),
         new("CveReport.cs", "RunAsync", "output.Error(ex.Message);", 1, "the report writes the error of its own run (a setting, a file); it asks no site"),
-        new("MainWindow.xaml.cs", "ShowSiteResult", "ShowSiteMessage(result.Message, result.Succeeded ? ControlAppearance.Success : ControlAppearance.Caution);", 1, ResultSentence),
-        new("PackagesViewModel.Retry.cs", "WritePublishReport", "AddLogLine(\"The publish report was not written: \" + ex.Message);", 1, FileWrite),
-        new("PackagesViewModel.cs", "AnalyzeDroppedInstallerAsync", "AddLogLine($\"Drop analysis failed: {ex.Message}\");", 1, Dropped),
-        new("PackagesViewModel.cs", "AnalyzeDroppedInstallerAsync", "AddLogLine($\"Drop refused: {ex.Message}\");", 1, Dropped),
-        new("PackagesViewModel.cs", "ExportCheckResults", "AddLogLine($\"Export failed: {ex.Message}\");", 1, FileWrite),
-        new("PackagesViewModel.cs", "ExportCsv", "AddLogLine($\"Export failed: {ex.Message}\");", 1, FileWrite),
-        new("PackagesViewModel.cs", "WriteCheckResultFile", "AddLogLine($\"Check ConfigMgr result file not written: {ex.Message}\");", 1, FileWrite),
-        new("PackagesViewModel.cs", "RunCheckLatestOnList", "AddLogLine($\"ERROR: {ex.Message}\");", 2, VendorCheck),
         new("PackagesViewModel.cs", "RunCheckLatestOnList", "PersistVendorCheck(p, operationId, source, null, InventoryOutcome.Cancelled, ex.Message);", 1, VendorCheck),
         new("PackagesViewModel.cs", "RunCheckLatestOnList", "PersistVendorCheck(p, operationId, source, null, InventoryOutcome.Failed, ex.Message);", 2, VendorCheck),
         new("PackagesViewModel.cs", "RunCheckLatestOnList", "p.StatusDetail = ex.Message;", 2, VendorCheck),
-        new("PackagesViewModel.cs", "RunStageAsync", "AddLogLine($\"ERROR: {ex.Message}\");", 2, Staging),
         new("PackagesViewModel.cs", "RunStageAsync", "_stageFailures[p] = ex.Message;", 2, Staging),
         new("PackagesViewModel.cs", "RunStageAsync", "if (StagingRootGuard.IsBlockedText(ex.Message)) stagingBlock = ex.Message;", 1, Staging),
         new("PackagesViewModel.cs", "StageBeforePublishAsync", "return new StageAttempt(null, ex.Message);", 1, Staging),
-        new("PackagesViewModel.cs", "StageDroppedInstallerAsync", "AddLogLine($\"Stage ERROR: {ex.Message}\");", 1, Dropped),
-        new("PackagesViewModel.cs", "StageDroppedInstallerAsync", "AddLogLine($\"Stage refused: {ex.Message}\");", 1, Dropped),
-        new("PackagesViewModel.cs", "SaveDroppedInstallerAsDefinition", "AddLogLine($\"Save as definition failed: {ex.Message}\");", 2, Dropped),
-        new("PackagesViewModel.cs", "SaveDroppedInstallerAsDefinition", "AddLogLine($\"Save as definition refused: {ex.Message}\");", 1, Dropped),
-        new("PackagesViewModel.cs", "ReviewIntuneCompatibilityAsync", "AddLogLine($\"Intune review: the accepted drops were not stored ({ex.Message}). The run is cancelled.\");", 1,
-            "the text of a store write of the accepted drops; the site is not asked"),
-        new("PackagesViewModel.cs", "ReviewIntuneCompatibilityAsync", "lines.Add($\"{reviewed}: [{f.Severity}] {f.Code} - {f.Message}\");", 1,
-            "the sentence of an Intune review finding, which the app wrote"),
-        new("PackagesViewModel.cs", "ReadMissingVersionsAsync", "AddLogLine($\"{p.Application}: the version could not be read. {ex.Message}\");", 1,
-            "the text of the read of the version from the package files; the version of the site is another call and reports in its result"),
         new("SettingsViewModel.cs", "DownloadContentPrepAsync", "ContentPrepStatus = $\"Download failed: {ex.Message}\";", 1, SettingsFile),
         new("SettingsViewModel.cs", "DownloadContentPrepAsync", "_snackbarService.Show(\"Content Prep Tool\", ex.Message,", 1, SettingsFile),
-        new("SettingsViewModel.cs", "DownloadIconPackAsync", "\"Icon pack\", result.Message,", 1, ResultSentence),
-        new("SettingsViewModel.cs", "InstallIconPackFromFileAsync", "\"Icon pack\", result.Message,", 1, ResultSentence),
         new("SettingsViewModel.cs", "ImportFromPowerShell", "_snackbarService.Show(\"Import\", \"The settings were not imported. \" + ex.Message, Wpf.Ui.Controls.ControlAppearance.Danger,", 1, SettingsFile),
-        new("SettingsViewModel.cs", "ImportFromPowerShell", "_snackbarService.Show(\"Import\", result.Message, result.Written ? Wpf.Ui.Controls.ControlAppearance.Success : Wpf.Ui.Controls.ControlAppearance.Secondary,", 1, ResultSentence),
         new("SettingsViewModel.cs", "OpenReleases", "_snackbarService.Show(\"Releases\", ex.Message,", 1, SettingsFile),
         new("SettingsViewModel.cs", "SaveApplicationGridLayout", "_snackbarService.Show(\"Settings\", \"The column layout was not saved. \" + ex.Message, Wpf.Ui.Controls.ControlAppearance.Danger,", 1, SettingsFile),
-        new("SettingsViewModel.cs", "SaveSettings", ": result.Message,", 1, ResultSentence),
-        new("SettingsViewModel.cs", "SaveSettings", "? result.Message + \" Review the settings of this site and save again if you changed anything.\"", 1, ResultSentence),
         new("SettingsViewModel.cs", "SaveSettings", "_snackbarService.Show(\"Settings\", \"The settings were not saved. \" + ex.Message, Wpf.Ui.Controls.ControlAppearance.Danger,", 1, SettingsFile),
         new("SettingsViewModel.cs", "SetColumnVisible", "_snackbarService.Show(\"Settings\", \"The column choice was not saved. \" + ex.Message, Wpf.Ui.Controls.ControlAppearance.Danger,", 1, SettingsFile),
         new("SettingsViewModel.cs", "WriteProfileFields", "_snackbarService.Show(\"Settings\", \"The Workbench profile fields were not saved. \" + ex.Message, Wpf.Ui.Controls.ControlAppearance.Danger,", 1, SettingsFile)
     ];
 
+    // The bulk of the list: the lines of the remaining files, one line of data each (ExceptionTextAllowlist.Entries), pinned the same way. The reason is one true
+    // statement for all of them, with the folder of the file: the text is the text of an exception of that code (an operation, a file, a download, a screen action),
+    // it is not the text of the status of the site connection (that path goes through SiteQueryFailure and is covered by the rules above), and it is not routed
+    // through SafeFailureLine yet.
+    private static string BulkReason(string folder) =>
+        $"the text of an exception inside {folder} (an operation, a file, a download or a screen action of that code); it is not the status of the site connection; it is not routed through SafeFailureLine yet, and stays listed so that a change of the line is seen";
+
+    private static readonly Allowed[] ResultTypes =
+    [
+        new("BuildRunner.cs", "PublishWsusAsync", "else if (!step.Ok) output.Error($\"WSUS publish failed: {step.Message}\");", 1, AppResult, "WsusStepResult", ["WsusClientContracts.cs", "WsusPublishService.cs", "PackagerExecutionService.cs", "PublishRunService.cs"]),
+        new("BuildRunner.cs", "PublishWsusAsync", "result.Wsus = new BuildWsusOutcome(step.Ok, step.PackageId, step.Status.ToString(), step.Warnings, step.Message);", 1, AppResult, "WsusStepResult", ["WsusClientContracts.cs", "WsusPublishService.cs", "PackagerExecutionService.cs", "PublishRunService.cs"]),
+        new("DiscoveryRunner.cs", "RunAsync", "log(LogPrefix + outcome.Message);", 1, DiscoverySentence, "DiscoveryScanOutcome", ["DiscoveryRunner.cs", "DiscoveryService.cs", "SiteDatabaseSignIn.cs"]),
+        new("DiscoveryRunner.cs", "RunAsync", "status(LogPrefix + outcome.Message);", 1, DiscoverySentence, "DiscoveryScanOutcome", ["DiscoveryRunner.cs", "DiscoveryService.cs", "SiteDatabaseSignIn.cs"]),
+        new("IconPackService.cs", "InstallFromFileAsync", "? result with { Message = result.Message + note }", 1, AppResult, "IconPackInstallResult", ["IconPackService.cs"]),
+        new("MainWindow.xaml.cs", "ShowSiteResult", "ShowSiteMessage(result.Message, result.Succeeded ? ControlAppearance.Success : ControlAppearance.Caution);", 1, AppResult, "SiteSwitchResult", ["SiteManager.cs"]),
+        new("OneClickPlanner.cs", "SuccessDetail", "step.Warnings.Count > 0 ? step.Message : WsusPublishService.UpdatesOnlySentence;", 1, AppResult, "WsusStepResult", ["WsusClientContracts.cs", "WsusPublishService.cs", "PackagerExecutionService.cs", "PublishRunService.cs"]),
+        new("OneClickPlanner.cs", "WsusResult", "WsusStepStatus.Refused => (step.NotSupportedReason, step.Message, \"\", false, false),", 1, AppResult, "WsusStepResult", ["WsusClientContracts.cs", "WsusPublishService.cs", "PackagerExecutionService.cs", "PublishRunService.cs"]),
+        new("OneClickPlanner.cs", "WsusResult", "_ => (string.IsNullOrWhiteSpace(step.Message) ? \"failed\" : \"failed: \" + step.Message, step.Message, \"\", false, false)", 1, AppResult, "WsusStepResult", ["WsusClientContracts.cs", "WsusPublishService.cs", "PackagerExecutionService.cs", "PublishRunService.cs"]),
+        new("OneClickRowRunner.cs", "RunAsync", "log(\"WSUS publish: \" + step.Message);", 1, AppResult, "WsusStepResult", ["WsusClientContracts.cs", "WsusPublishService.cs", "PackagerExecutionService.cs", "PublishRunService.cs"]),
+        new("PackagerExecutionService.cs", "PublishWsusAsync", "detail = step.Message;", 1, AppResult, "WsusStepResult", ["WsusClientContracts.cs", "WsusPublishService.cs", "PackagerExecutionService.cs", "PublishRunService.cs"]),
+        new("PackagerExecutionService.cs", "RecordWsusOutcome", "step.PackageId, FirstNonBlank(manifest?.BuildId, snapshot?.BuildId), operationId, at, step.Message, onOutputLine);", 1, AppResult, "WsusStepResult", ["WsusClientContracts.cs", "WsusPublishService.cs", "PackagerExecutionService.cs", "PublishRunService.cs"]),
+        new("PackagerExecutionService.cs", "RunPostPackageStepsAsync", "ApplicationPackagerEngine.Services.Supersedence.SupersedenceStepStatus.NotApplied => $\"Supersedence not applied   : {supersedenceResult.Message}\",", 1, AppResult, "SupersedenceStepResult", ["SupersedenceStep.cs", "IntuneSupersedenceFlow.cs"]),
+        new("PackagerExecutionService.cs", "RunPostPackageStepsAsync", "_ => $\"Supersedence               : {supersedenceResult.Message}\"", 1, AppResult, "SupersedenceStepResult", ["SupersedenceStep.cs", "IntuneSupersedenceFlow.cs"]),
+        new("PackagesViewModel.Discover.cs", "TestDiscoveryConnectionAsync", "AddLogLine(DiscoveryRunner.LogPrefix + \"test connection: \" + outcome.Message);", 1, DiscoverySentence, "DiscoveryScanOutcome", ["DiscoveryRunner.cs", "DiscoveryService.cs", "SiteDatabaseSignIn.cs"]),
+        new("PackagesViewModel.Discover.cs", "TestDiscoveryConnectionAsync", "var text = outcome.Ok ? outcome.Message : DiscoveryRunner.LogPrefix + outcome.Message;", 1, DiscoverySentence, "DiscoveryScanOutcome", ["DiscoveryRunner.cs", "DiscoveryService.cs", "SiteDatabaseSignIn.cs"]),
+        new("PackagesViewModel.Retry.cs", "RetryLogLine", "statusText + (cell.Message.Length > 0 && cell.Kind != PublishDestinationKind.Published ? \" \" + cell.Message : \"\");", 1, AppResult, "PublishDestinationResult", ["PublishRowRunner.cs", "PublishRowResult.cs", "OneClickRowRunner.cs"]),
+        new("PackagesViewModel.cs", "PublishHeldAsync", "AddLogLine(WsusFailedLine(wsusStep?.Message ?? run.Result.For(OneClickDestinations.Wsus)?.Message));", 1, AppResult, "WsusStepResult", ["WsusClientContracts.cs", "WsusPublishService.cs", "PackagerExecutionService.cs", "PublishRunService.cs"]),
+        new("PackagesViewModel.cs", "ReviewIntuneCompatibilityAsync", "lines.Add($\"{reviewed}: [{f.Severity}] {f.Code} - {f.Message}\");", 1, AppResult, "IntuneCompatibilityFinding", ["IntuneCompatibilityFindings.cs"]),
+        new("PublishRowOutcome.cs", "For", "? new(PublishRowOutcomeKind.Success, status + \", warning\", true, wsus.Message)", 1, AppResult, "WsusStepResult", ["WsusClientContracts.cs", "WsusPublishService.cs", "PackagerExecutionService.cs", "PublishRunService.cs"]),
+        new("PublishRowOutcome.cs", "For", "if (wsus.Refused) return new(PublishRowOutcomeKind.NotSupported, wsus.NotSupportedReason, false, wsus.Message);", 1, AppResult, "WsusStepResult", ["WsusClientContracts.cs", "WsusPublishService.cs", "PackagerExecutionService.cs", "PublishRunService.cs"]),
+        new("PublishRowOutcome.cs", "For", "return new(PublishRowOutcomeKind.Failed, \"Publish error\", false, wsus.Message);", 1, AppResult, "WsusStepResult", ["WsusClientContracts.cs", "WsusPublishService.cs", "PackagerExecutionService.cs", "PublishRunService.cs"]),
+        new("PublishRowResult.cs", "FromWsus", "WsusStepStatus.Failed => new(name, PublishDestinationKind.Failed, \"\", step.Message, id),", 1, AppResult, "WsusStepResult", ["WsusClientContracts.cs", "WsusPublishService.cs", "PackagerExecutionService.cs", "PublishRunService.cs"]),
+        new("PublishRowResult.cs", "FromWsus", "WsusStepStatus.Published or WsusStepStatus.AlreadyPublished => new(name, PublishDestinationKind.Published, \"\", step.Message, id),", 1, AppResult, "WsusStepResult", ["WsusClientContracts.cs", "WsusPublishService.cs", "PackagerExecutionService.cs", "PublishRunService.cs"]),
+        new("PublishRowResult.cs", "FromWsus", "WsusStepStatus.Refused => new(name, PublishDestinationKind.NotSupported, \"\", step.Message, id),", 1, AppResult, "WsusStepResult", ["WsusClientContracts.cs", "WsusPublishService.cs", "PackagerExecutionService.cs", "PublishRunService.cs"]),
+        new("PublishRowResult.cs", "FromWsus", "_ => new(name, PublishDestinationKind.Skipped, \"\", step.Message, id)", 1, AppResult, "WsusStepResult", ["WsusClientContracts.cs", "WsusPublishService.cs", "PackagerExecutionService.cs", "PublishRunService.cs"]),
+        new("PublishRunService.cs", "PublishWsusRowAsync", "log(\"WSUS publish: \" + step.Message);", 1, AppResult, "WsusStepResult", ["WsusClientContracts.cs", "WsusPublishService.cs", "PackagerExecutionService.cs", "PublishRunService.cs"]),
+        new("SettingsViewModel.cs", "DownloadIconPackAsync", "\"Icon pack\", result.Message,", 1, AppResult, "IconPackInstallResult", ["IconPackService.cs"]),
+        new("SettingsViewModel.cs", "ImportFromPowerShell", "_snackbarService.Show(\"Import\", result.Message, result.Written ? Wpf.Ui.Controls.ControlAppearance.Success : Wpf.Ui.Controls.ControlAppearance.Secondary,", 1, AppResult, "PowerShellImportResult", ["PowerShellImportFlow.cs"]),
+        new("SettingsViewModel.cs", "InstallIconPackFromFileAsync", "\"Icon pack\", result.Message,", 1, AppResult, "IconPackInstallResult", ["IconPackService.cs"]),
+        new("SettingsViewModel.cs", "SaveSettings", ": result.Message,", 1, AppResult, "SiteSwitchResult", ["SiteManager.cs"]),
+        new("SettingsViewModel.cs", "SaveSettings", "? result.Message + \" Review the settings of this site and save again if you changed anything.\"", 1, AppResult, "SiteSwitchResult", ["SiteManager.cs"]),
+        new("WsusPublishingEditor.cs", "ShowStatus", "CertificateText = status.Message.Contains(\"could not be read\", StringComparison.OrdinalIgnoreCase)", 1, "the text of the WSUS server or its adapter, shown in the WSUS settings, where the operator needs it to repair the server; it is not the status of the site connection; it is not routed through SafeFailureLine yet", "WsusServerStatus", ["WsusAdminClient.cs", "WsusAdapterRunner.cs"]),
+        new("WsusPublishingEditor.cs", "ShowStatus", "StatusText = (Check + $\"Connected  -  {status.ServerName}, WSUS {status.Version}, role {status.Role}, {(secure ? \"secure\" : \"unencrypted\")} connection. {status.Message}\").Trim();", 1, "the text of the WSUS server or its adapter, shown in the WSUS settings, where the operator needs it to repair the server; it is not the status of the site connection; it is not routed through SafeFailureLine yet", "WsusServerStatus", ["WsusAdminClient.cs", "WsusAdapterRunner.cs"]),
+        new("WsusPublishingEditor.cs", "ShowStatus", "StatusText = Cross + status.Message;", 1, "the text of the WSUS server or its adapter, shown in the WSUS settings, where the operator needs it to repair the server; it is not the status of the site connection; it is not routed through SafeFailureLine yet", "WsusServerStatus", ["WsusAdminClient.cs", "WsusAdapterRunner.cs"])
+    ];
+
+    private static readonly Allowed[] Bulk = ParseBulk(ExceptionTextAllowlist.Entries);
+
+    private static Allowed[] ParseBulk(string text)
+    {
+        var rows = new List<Allowed>();
+        foreach (var raw in text.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var line = raw.TrimEnd('\r');
+            if (line.Length == 0) continue;
+            var part = line.Split('|', 5);
+            Assert.True(part.Length == 5, "A line of the list has five parts: " + line);
+            rows.Add(new Allowed(part[0].Trim(), part[1].Trim(), part[4].Trim(), int.Parse(part[2].Trim(), System.Globalization.CultureInfo.InvariantCulture), BulkReason(part[3].Trim())));
+        }
+        return [.. rows];
+    }
+
     // The calls that keep the code and the type of an exception, and no text: the vocabulary, the failure line, the key of a failure and the page line.
     private static string StripVocabulary(string line) =>
         System.Text.RegularExpressions.Regex.Replace(line,
-            @"(?:SiteQueryFailure\.(?:Words|Code|Describe|Safe|FailureLine)|FailureKey\.Of|QueryFailureLine)\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)", "");
+            @"(?:SiteQueryFailure\.(?:Words|Code|Describe|Safe|FailureLine|SafeFailureLine)|FailureKey\.Of|QueryFailureLine)\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)", "");
 
     // True when a line leaks the text of an exception. The names are the ones that the file declares.
-    private static bool LeaksExceptionText(string line, IEnumerable<string> declared) =>
-        ExceptionTextForms(declared).Any(form => form.IsMatch(StripVocabulary(line)));
+    private static bool LeaksExceptionText(string line, IEnumerable<string> declared, bool anyMessage = true) =>
+        ExceptionTextForms(declared, anyMessage).Any(form => form.IsMatch(StripVocabulary(line)));
 
     // The member (method, constructor, property) that holds a line: the last line at the indent of a member that opens one. A local function and a lambda
     // are deeper and belong to their member.
@@ -512,14 +558,25 @@ public sealed class PackagesConnectionTests : IDisposable
         return "";
     }
 
-    // The files that hold or log connection code: every file that names the failure, the state, the reconnector or the throttle, found by content, and the files that
-    // the sweep pins by name. A file that is written later and uses one of them is in the list.
+    // The files that write the status of the connection, found by content (every file that names the failure, the state, the reconnector or the throttle), and the
+    // files that the sweep pins by name. Every other file is scanned too, for the forms that name an exception; the files here and in ResultFiles are also scanned
+    // for a `.Message` of any name, because they build or log the message of a result.
     private static readonly string[] ConnectionCode = ["SiteQueryFailure", "SiteStateService", "ConfigMgrReconnector", "FailureLogThrottle"];
 
     private static readonly string[] PinnedFiles =
     [
         "CveReport.cs", "PackagesViewModel.Retry.cs", "PackagesViewModel.cs", "ConfigMgrReconnector.cs", "SiteStateService.cs", "ContextStripViewModel.cs",
         "SiteQueryFailure.cs", "ConfigMgrConnectionRegistration.cs", "FailureLogThrottle.cs"
+    ];
+
+    // The files that build, carry or log the message of a publish step, a discovery test, an import, an icon pack or a site result.
+    private static readonly string[] ResultFiles =
+    [
+        "PublishRunService.cs", "PublishRowRunner.cs", "OneClickRowRunner.cs", "PublishRowResult.cs", "PublishRowOutcome.cs", "OneClickPlanner.cs",
+        "PackagesViewModel.Publish.cs", "PackagesViewModel.Discover.cs", "PackagesViewModel.Byo.cs", "DiscoveryRunner.cs", "DiscoveryService.cs",
+        "SiteDatabaseSignIn.cs", "IconPackService.cs", "SiteSettingsImport.cs", "SettingsViewModel.cs", "MainWindow.xaml.cs", "WsusClientContracts.cs",
+        "WsusMessages.cs", "SiteManager.cs", "BuildRunner.cs", "SiteHygieneLiveService.cs", "PivotsScriptsService.cs", "AdminServiceInventoryReader.cs",
+        "AdminServiceClient.cs", "WsusPublishingEditor.cs"
     ];
 
     [Theory]
@@ -576,10 +633,30 @@ public sealed class PackagesConnectionTests : IDisposable
     [InlineData("catch (Exception) {", "catch (Exception) when (token.IsCancellationRequested) { return null; }", false)]
     [InlineData("", "_ = t.Exception;", false)]
     [InlineData("", "catch (Exception ex) { error = ex; }", false)]
+    // Review 11: the helper keeps the type and no text; a `.Message` of a result is a form in the files that write results.
+    [InlineData("catch (Exception ex) {", "AddLogLine(SiteQueryFailure.SafeFailureLine(ex));", false)]
+    [InlineData("catch (Exception ex) {", "AddLogLine(\"The step failed. \" + SiteQueryFailure.SafeFailureLine(ex));", false)]
+    [InlineData("catch (Exception ex) {", "AddLogLine($\"Export failed: {SiteQueryFailure.SafeFailureLine(ex)}\");", false)]
+    [InlineData("catch (Exception ex) {", "AddLogLine(\"x \" + ex.Message);", true)]
+    [InlineData("catch (Exception ex) {", "AddLogLine(\"One Click: failed: \" + ex.Message);", true)]
+    [InlineData("catch (Exception ex) {", "step = new WsusStepResult(WsusStepStatus.Failed, ex.Message, [], []);", true)]
+    [InlineData("catch (Exception ex) {", "AddLogLine($\"Stage ERROR: {SiteQueryFailure.SafeFailureLine(ex)} {ex.Message}\");", true)]
+    [InlineData("", "AddLogLine(cell.Message);", true)]
+    [InlineData("", "log(\"WSUS publish: \" + step.Message);", true)]
+    [InlineData("", "StatusText = Cross + status.Message;", true)]
+    [InlineData("", "var s = signIn.Message(line, server, mask);", false)]
     // A name that no exception type declares in the file is not an exception.
     [InlineData("var item = Step();", "AddLogLine(item.Count);", false)]
     public void TheSweepRecognisesEveryFormInWhichTheTextOfAnExceptionLeaves(string declaration, string line, bool leaks) =>
         Assert.Equal(leaks, LeaksExceptionText(line, ExceptionNames([declaration, line])));
+
+    [Fact]
+    public void AMessageOfAResultIsAFormOnlyInTheFilesThatWriteResultsAndAnExceptionIsAFormEverywhere()
+    {
+        Assert.True(LeaksExceptionText("AddLogLine(cell.Message);", ExceptionNames([]), anyMessage: true));
+        Assert.False(LeaksExceptionText("AddLogLine(cell.Message);", ExceptionNames([]), anyMessage: false));
+        Assert.True(LeaksExceptionText("AddLogLine(ex.Message);", ExceptionNames(["catch (Exception ex) {"]), anyMessage: false));
+    }
 
     [Theory]
     [InlineData("catch (InvalidOperationException ioe) {", "ioe")]
@@ -625,13 +702,14 @@ public sealed class PackagesConnectionTests : IDisposable
     }
 
     [Fact]
-    public void NoSourceFileOfTheAppTakesTheTextOfAConnectionFailureToTheLogTheScreenTheStoreOrAThrow()
+    public void NoSourceFileOfTheAppTakesTheTextOfAnExceptionToTheLogTheScreenTheStoreOrAThrowExceptWhereItIsListed()
     {
-        // The guard of the sweep. The list of files is the directory, so a file that is written later is in it. Two rules: a value that can hold the
-        // text of a failed query (FailureReason) leaves a file only as a code or as a sentence of the vocabulary; and in every file that holds or logs connection
-        // code (found by content, plus the pinned names), from its first line to its last, no text of an exception goes anywhere but into SiteQueryFailure, which keeps
-        // the code and the type. The exception is any name that the file declares for one, and a `.Message` of any name counts. A line that is no text of a failed
-        // connection is listed in NotASiteQuery, with its method and its reason.
+        // The guard of the sweep. The list of files is the directory, so a file that is written later is in it, and there is no trigger: every .cs file of src is
+        // scanned, from its first line to its last. Two rules. A value that can hold the text of a failed query (FailureReason) leaves a file only as a code or as a
+        // sentence of the vocabulary. And the text of an exception goes nowhere (a log, a screen, a store, a throw, another call) but into SiteQueryFailure, which keeps the
+        // code and the type (Describe, SafeFailureLine). The exception is any name that the file declares for one. In the files of ConnectionCode, PinnedFiles and
+        // ResultFiles, a `.Message` of any name counts too. A line that stays is listed with its file, its method, its text and its count, in NotASiteQuery, in the
+        // bulk list or in the list of results with their type.
         var src = Path.Combine(ApplicationPackagerEngine.Tests.Compliance.CatalogServiceTests.RepositoryRoot(), "src");
         var files = Directory.EnumerateFiles(src, "*.cs", SearchOption.AllDirectories)
             .Where(f => !f.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar) && !f.Contains(Path.DirectorySeparatorChar + "bin" + Path.DirectorySeparatorChar))
@@ -639,9 +717,11 @@ public sealed class PackagesConnectionTests : IDisposable
         Assert.True(files.Count > 300, $"{files.Count} files: the list is not the directory.");
         Assert.Contains(files, f => f.EndsWith("CveReport.cs", StringComparison.Ordinal));
         Assert.Contains(files, f => f.EndsWith("PublishPlan.cs", StringComparison.Ordinal));
+        var allowed = NotASiteQuery.Concat(Bulk).Concat(ResultTypes).ToList();
         var problems = new List<string>();
         var used = new Dictionary<(string File, string Method, string Line), int>();
         var scanned = new List<string>();
+        var anyMessageFiles = new List<string>();
         var assignment = 0;
         foreach (var file in files)
         {
@@ -667,30 +747,50 @@ public sealed class PackagesConnectionTests : IDisposable
                 }
             }
             var text = string.Join("\n", lines);
-            if (!PinnedFiles.Contains(name) && !ConnectionCode.Any(token => text.Contains(token, StringComparison.Ordinal))) continue;
             scanned.Add(name);
+            var anyMessage = PinnedFiles.Contains(name) || ResultFiles.Contains(name) || ConnectionCode.Any(token => text.Contains(token, StringComparison.Ordinal));
+            if (anyMessage) anyMessageFiles.Add(name);
             // Rule 2: the whole file. The names of the exceptions are the ones of the whole file.
             var declared = ExceptionNames(lines.Where(IsCode));
             for (var j = 0; j < lines.Length; j++)
             {
-                if (!IsCode(lines[j]) || !LeaksExceptionText(lines[j], declared)) continue;
+                if (!IsCode(lines[j]) || !LeaksExceptionText(lines[j], declared, anyMessage)) continue;
+                var onlyByResult = !LeaksExceptionText(lines[j], declared, anyMessage: false);
                 var key = (name, MemberOf(lines, j), lines[j].Trim());
                 used[key] = used.GetValueOrDefault(key) + 1;
-                var allowed = NotASiteQuery.FirstOrDefault(a => (a.File, a.Method, a.Line) == key);
-                if (allowed is null || used[key] > allowed.Count) problems.Add($"{name}:{j + 1} in {key.Item2}: {lines[j].Trim()}");
+                var entry = allowed.FirstOrDefault(a => (a.File, a.Method, a.Line) == key);
+                var where = $"{name}:{j + 1} in {key.Item2}: {lines[j].Trim()}{(onlyByResult ? " [message of a result]" : "")}";
+                if (entry is null || used[key] > entry.Count) problems.Add(where);
+                else if (onlyByResult && entry.ResultType is null) problems.Add("the entry names no result type: " + where);
             }
         }
         // An entry that no line uses at its count is stale or moved: the list is exact.
-        foreach (var entry in NotASiteQuery)
+        foreach (var entry in allowed)
             if (used.GetValueOrDefault((entry.File, entry.Method, entry.Line)) != entry.Count)
                 problems.Add($"allowed entry not found {entry.Count} times: {entry.File} {entry.Method}: {entry.Line}");
+        // A result type is a real type with a message, and the files that build its message are real files of the scan.
+        var assemblies = new[] { typeof(SiteQueryFailure).Assembly, typeof(PackagesViewModel).Assembly };
+        foreach (var entry in allowed.Where(a => a.ResultType is not null))
+        {
+            var type = assemblies.SelectMany(a => a.GetTypes()).FirstOrDefault(t => t.Name == entry.ResultType);
+            if (type is null || type.GetProperty("Message")?.PropertyType != typeof(string)) problems.Add($"the result type {entry.ResultType} has no Message of type string: {entry.File} {entry.Line}");
+            foreach (var producer in entry.Producers ?? [])
+                if (!scanned.Contains(producer)) problems.Add($"the producer {producer} of {entry.ResultType} is not a scanned file: {entry.File} {entry.Line}");
+            if (entry.Producers is not { Length: > 0 }) problems.Add($"the result type {entry.ResultType} names no producer: {entry.File} {entry.Line}");
+        }
         Assert.Equal(1, assignment);
-        // The files that hold connection code are the ones that this sweep knows by name, and the ones that name the failure, the state, the reconnector or the throttle.
+        // The scan has every file, the files that write the status of the connection and the files that build a result.
         Assert.All(PinnedFiles, pinned => Assert.Contains(pinned, scanned));
+        Assert.All(ResultFiles, result => Assert.Contains(result, anyMessageFiles));
         Assert.Contains("SettingsViewModel.cs", scanned);
         Assert.Contains("MainWindow.xaml.cs", scanned);
+        Assert.Contains("DiscoveryRunner.cs", scanned);
+        Assert.Contains("PublishRunService.cs", scanned);
+        Assert.Contains("IconPackService.cs", scanned);
+        Assert.Contains("SiteSettingsImport.cs", scanned);
+        Assert.Equal(scanned.Count, files.Count);
         Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
-        Assert.All(NotASiteQuery, entry => Assert.False(string.IsNullOrWhiteSpace(entry.Reason)));
+        Assert.All(allowed, entry => Assert.False(string.IsNullOrWhiteSpace(entry.Reason)));
         Assert.DoesNotContain("string Mask(", File.ReadAllText(Path.Combine(src, "ApplicationPackagerEngine", "Models", "SiteQueryFailure.cs")));
     }
 

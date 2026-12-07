@@ -574,12 +574,13 @@ public sealed class DiscoveryRunnerTests
     }
 
     [Fact]
-    public async Task AnUnexpectedFailureNamesTheExceptionTypeAndTheText()
+    public async Task AnUnexpectedFailureNamesTheExceptionTypeAndNotTheText()
     {
         var service = new FakeDiscoveryService { Answer = (_, _) => throw new InvalidDataException("the inventory view returned a broken row") };
         var outcome = await Runner(service, new InMemorySettings(Configured())).ScanAsync(CancellationToken.None);
         Assert.False(outcome.Ok);
-        Assert.Contains("InvalidDataException: the inventory view returned a broken row", outcome.Message);
+        Assert.Contains("Type InvalidDataException. The step failed.", outcome.Message);
+        Assert.DoesNotContain("broken row", outcome.Message);
         Assert.Contains("Settings, ConfigMgr, and that", outcome.Message);
     }
 
@@ -641,12 +642,13 @@ public sealed class DiscoveryRunnerTests
     }
 
     [Fact]
-    public async Task AnUnexpectedFailureShowsTheTypeAndTheTextButNoStackTrace()
+    public async Task AnUnexpectedFailureShowsTheTypeAndNeitherTheTextNorTheStackTrace()
     {
         var service = new FakeDiscoveryService { Answer = (_, _) => throw new InvalidOperationException("the view is missing") };
         var outcome = await Runner(service, new InMemorySettings(Configured())).ScanAsync(CancellationToken.None);
         Assert.False(outcome.Ok);
-        Assert.Contains("InvalidOperationException: the view is missing", outcome.Message);
+        Assert.Contains("Type InvalidOperationException. The step failed.", outcome.Message);
+        Assert.DoesNotContain("the view is missing", outcome.Message);
         Assert.DoesNotContain("   at ", outcome.Message);
     }
 

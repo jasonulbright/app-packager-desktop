@@ -161,7 +161,9 @@ public sealed class PublishStagesFirstTests : IDisposable
             Assert.Equal(PublishDestinationKind.Failed, d.Kind);
             Assert.Equal("Failed at stage", d.Text);
             Assert.StartsWith("Not staged, so nothing was published. ", d.Message);
-            Assert.Contains("broken.json", d.Message);
+            // The stage threw: the message says the type and a fixed sentence, not the text of the exception (which holds the file name).
+            Assert.Contains("Type FileNotFoundException. The step failed.", d.Message);
+            Assert.DoesNotContain("broken.json", d.Message);
         });
         Assert.Equal("Stage error", broken.Status);
         Assert.Equal(1, staged.Tally.Failed);
@@ -171,7 +173,7 @@ public sealed class PublishStagesFirstTests : IDisposable
         Assert.True(PublishRetry.For(result.For("ConfigMgr")!)!.CanRetry);
         // The results show the reason.
         var results = new PublishResultsViewModel([("Broken Tool", result)], false, ["ConfigMgr", "Intune", "WSUS"]);
-        Assert.Contains(results.Details, line => line.Contains("broken.json", StringComparison.Ordinal));
+        Assert.Contains(results.Details, line => line.Contains("Type FileNotFoundException. The step failed.", StringComparison.Ordinal));
     }
 
     [Fact]

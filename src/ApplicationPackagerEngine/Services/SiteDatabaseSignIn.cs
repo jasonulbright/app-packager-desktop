@@ -156,13 +156,13 @@ public sealed class SiteDatabaseSignIn : IEquatable<SiteDatabaseSignIn>
         string Read(string name) => line.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() ?? "" : "";
         string Child(string name) => mask is null ? Read(name) : mask(Read(name));
         var code = line.TryGetProperty("code", out var c) && c.TryGetInt32(out var number) ? number : 0;
-        var detail = DiscoveryService.OneLine(Child("detail"));
+        // The text of Windows or of the script (the detail) is not part of the message: the code and the words of the app are.
         return Read("reason") switch
         {
             "read" => $"The script did not receive the password of {Description}. Nothing was read.",
-            "logon" => $"Windows did not accept the sign-in of {Description} (Windows error {code.ToString(CultureInfo.InvariantCulture)}{(detail.Length > 0 ? ": " + detail : "")}). Check the user name and the password in {DiscoveryService.SettingsLocation}.",
+            "logon" => $"Windows did not accept the sign-in of {Description} (Windows error {code.ToString(CultureInfo.InvariantCulture)}). Check the user name and the password in {DiscoveryService.SettingsLocation}.",
             "sameLogin" => $"SQL Server {server} saw the account {Child("login")}, not {Description}. Windows did not use that account for this connection, and SQL Server saw the signed-in account. Nothing was read. Check the user name, the password and the SQL Server name, use a SQL Server login, or run the app as that account.",
-            _ => $"The sign-in of {Description} could not be prepared{(detail.Length > 0 ? ": " + detail : "")}. Check that application control allows Windows PowerShell to compile code."
+            _ => $"The sign-in of {Description} could not be prepared. Check that application control allows Windows PowerShell to compile code."
         };
     }
 

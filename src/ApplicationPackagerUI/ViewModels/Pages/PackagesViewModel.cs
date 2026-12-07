@@ -677,7 +677,7 @@ public partial class PackagesViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            AddLogLine($"Export failed: {ex.Message}");
+            AddLogLine($"Export failed: {SiteQueryFailure.SafeFailureLine(ex)}");
         }
     }
 
@@ -712,7 +712,7 @@ public partial class PackagesViewModel : ObservableObject
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            AddLogLine($"Check ConfigMgr result file not written: {ex.Message}");
+            AddLogLine($"Check ConfigMgr result file not written: {SiteQueryFailure.SafeFailureLine(ex)}");
         }
     }
 
@@ -739,7 +739,7 @@ public partial class PackagesViewModel : ObservableObject
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            AddLogLine($"Export failed: {ex.Message}");
+            AddLogLine($"Export failed: {SiteQueryFailure.SafeFailureLine(ex)}");
         }
     }
 
@@ -837,6 +837,9 @@ public partial class PackagesViewModel : ObservableObject
 
     /// <summary>Writes one line to the operation log for work that runs outside this page.</summary>
     public void AppendLog(string message) => AddLogLine(message);
+
+    /// <summary>The log line of a failed WSUS step of a run: the sentence of the step as it is.</summary>
+    internal static string WsusFailedLine(string? message) => "WSUS publish FAILED. " + message;
 
     private void AddLogLine(string message)
     {
@@ -1207,7 +1210,7 @@ public partial class PackagesViewModel : ObservableObject
                     p.Status = "Error";
                     p.StatusDetail = ex.Message;
                     PersistVendorCheck(p, operationId, source, null, InventoryOutcome.Failed, ex.Message);
-                    AddLogLine($"ERROR: {ex.Message}");
+                    AddLogLine($"ERROR: {SiteQueryFailure.SafeFailureLine(ex)}");
                 }
                 catch (Exception ex)
                 {
@@ -1215,7 +1218,7 @@ public partial class PackagesViewModel : ObservableObject
                     p.StatusDetail = ex.Message;
                     tally.RecordFailure();
                     PersistVendorCheck(p, operationId, source, null, InventoryOutcome.Failed, ex.Message);
-                    AddLogLine($"ERROR: {ex.Message}");
+                    AddLogLine($"ERROR: {SiteQueryFailure.SafeFailureLine(ex)}");
                 }
             }
 
@@ -1466,7 +1469,7 @@ public partial class PackagesViewModel : ObservableObject
                     }
                     p.Status = "Stage error";
                     _stageFailures[p] = ex.Message;
-                    AddLogLine($"ERROR: {ex.Message}");
+                    AddLogLine($"ERROR: {SiteQueryFailure.SafeFailureLine(ex)}");
                 }
                 catch (Exception ex)
                 {
@@ -1474,7 +1477,7 @@ public partial class PackagesViewModel : ObservableObject
                     _stageFailures[p] = ex.Message;
                     if (StagingRootGuard.IsBlockedText(ex.Message)) stagingBlock = ex.Message;
                     tally.RecordFailure();
-                    AddLogLine($"ERROR: {ex.Message}");
+                    AddLogLine($"ERROR: {SiteQueryFailure.SafeFailureLine(ex)}");
                 }
             }
 
@@ -1895,7 +1898,8 @@ public partial class PackagesViewModel : ObservableObject
                                 if (result is not null) LogStdErr(result.StdErr);
                             }
                             if (wsusFailed)
-                                AddLogLine("WSUS publish FAILED. " + SiteQueryFailure.Describe(wsusStep?.Message ?? run.Result.For(OneClickDestinations.Wsus)?.Message));
+                                // The message of the step is a sentence of the app (WsusPublishStep: a rule, a refusal, or the type of an exception and a fix).
+                                AddLogLine(WsusFailedLine(wsusStep?.Message ?? run.Result.For(OneClickDestinations.Wsus)?.Message));
                         }
 
                         // Notes stand either way: a partially completed target may already
@@ -2085,7 +2089,7 @@ public partial class PackagesViewModel : ObservableObject
                 catch (OperationCanceledException) when (token.IsCancellationRequested) { return false; }
                 catch (Exception ex) when (ex is not OutOfMemoryException)
                 {
-                    AddLogLine($"{p.Application}: the version could not be read. {ex.Message}");
+                    AddLogLine($"{p.Application}: the version could not be read. {SiteQueryFailure.SafeFailureLine(ex)}");
                 }
             }
             return true;
@@ -2427,12 +2431,12 @@ public partial class PackagesViewModel : ObservableObject
         }
         catch (ApplicationPackagerEngine.Services.AddFromInstaller.AddFromInstallerRefusedException ex)
         {
-            AddLogLine($"Drop refused: {ex.Message}");
+            AddLogLine($"Drop refused: {SiteQueryFailure.SafeFailureLine(ex)}");
             return;
         }
         catch (Exception ex)
         {
-            AddLogLine($"Drop analysis failed: {ex.Message}");
+            AddLogLine($"Drop analysis failed: {SiteQueryFailure.SafeFailureLine(ex)}");
             return;
         }
 
@@ -2513,7 +2517,7 @@ public partial class PackagesViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            AddLogLine($"Stage refused: {ex.Message}");
+            AddLogLine($"Stage refused: {SiteQueryFailure.SafeFailureLine(ex)}");
             return;
         }
 
@@ -2553,7 +2557,7 @@ public partial class PackagesViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            AddLogLine($"Stage ERROR: {ex.Message}");
+            AddLogLine($"Stage ERROR: {SiteQueryFailure.SafeFailureLine(ex)}");
         }
         finally
         {
@@ -2602,7 +2606,7 @@ public partial class PackagesViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            AddLogLine($"Save as definition refused: {ex.Message}");
+            AddLogLine($"Save as definition refused: {SiteQueryFailure.SafeFailureLine(ex)}");
             return;
         }
 
@@ -2614,7 +2618,7 @@ public partial class PackagesViewModel : ObservableObject
         }
         catch (Exception ex) when (ex is InvalidOperationException or UnauthorizedAccessException or ArgumentException)
         {
-            AddLogLine($"Save as definition failed: {ex.Message}");
+            AddLogLine($"Save as definition failed: {SiteQueryFailure.SafeFailureLine(ex)}");
             return;
         }
 
@@ -2640,7 +2644,7 @@ public partial class PackagesViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            AddLogLine($"Save as definition failed: {ex.Message}");
+            AddLogLine($"Save as definition failed: {SiteQueryFailure.SafeFailureLine(ex)}");
         }
     }
 
@@ -2733,7 +2737,7 @@ public partial class PackagesViewModel : ObservableObject
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                AddLogLine($"Intune review: the accepted drops were not stored ({ex.Message}). The run is cancelled.");
+                AddLogLine($"Intune review: the accepted drops were not stored ({SiteQueryFailure.SafeFailureLine(ex)}). The run is cancelled.");
                 return false;
             }
             foreach (var key in acceptable.Distinct(StringComparer.OrdinalIgnoreCase))

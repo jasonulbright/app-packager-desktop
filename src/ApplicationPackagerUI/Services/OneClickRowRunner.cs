@@ -114,7 +114,7 @@ public sealed class OneClickRowRunner(IOneClickExecution execution, ISettingsRea
             catch (Exception ex)
             {
                 latest = null;
-                log($"Latest check failed: {ex.Message}");
+                log($"Latest check failed. {SiteQueryFailure.SafeFailureLine(ex)}");
             }
 
             if (string.IsNullOrWhiteSpace(latest))
@@ -359,7 +359,7 @@ public sealed class OneClickRowRunner(IOneClickExecution execution, ISettingsRea
             }
             catch (Exception ex) when (ex is not OutOfMemoryException)
             {
-                item.Cells.Add(answered ?? new(destination, PublishDestinationKind.Failed, "error", "The publish ended with an error. Check the system. " + ex.Message));
+                item.Cells.Add(answered ?? new(destination, PublishDestinationKind.Failed, "error", "The publish ended with an error. Check the system. " + SiteQueryFailure.SafeFailureLine(ex)));
                 throw;
             }
 
@@ -396,7 +396,7 @@ public sealed class OneClickRowRunner(IOneClickExecution execution, ISettingsRea
         try { return ReviewedVersion.Refusal(version, new ManifestService().Read(path).SoftwareVersion); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException)
         {
-            return $"The stage manifest {path} cannot be read, so its version cannot be compared: {ex.Message} Nothing was published.";
+            return $"The stage manifest {path} cannot be read, so its version cannot be compared. {SiteQueryFailure.SafeFailureLine(ex)} Nothing was published.";
         }
     }
 
@@ -521,7 +521,7 @@ public sealed class OneClickRowRunner(IOneClickExecution execution, ISettingsRea
         }
         catch (Exception ex)
         {
-            log($"  Inventory: could not record the sealed build reference: {ex.Message}");
+            log($"  Inventory: could not record the sealed build reference. {SiteQueryFailure.SafeFailureLine(ex)}");
         }
     }
 
