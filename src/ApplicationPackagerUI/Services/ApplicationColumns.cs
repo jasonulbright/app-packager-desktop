@@ -137,7 +137,7 @@ public static class ApplicationColumns
         Func<SupersedenceRow, string?> notApplicable) => new()
     {
         Id = id, Header = header, AutomationName = $"{header} of the application", Width = 150, Choices = YesNo,
-        Tooltip = $"Yes publishes the application to {system} in One Click and sets it as its own choice. No leaves {system} out. Follow the default uses the One Click default destinations.",
+        Tooltip = $"Yes publishes to {system} in One Click as its own choice. No leaves {system} out. Follow the default uses the One Click defaults.",
         Get = (w, r) => w.OneClickRowOf(r.Uid) is { } oc ? (IsOwn(w, oc) ? (get(oc.Destinations) ? "Yes" : "No") : YesNoDefault) : YesNoDefault,
         Set = (w, r, v) =>
         {
@@ -176,7 +176,7 @@ public static class ApplicationColumns
         {
             Id = "source", Header = "Architecture", AutomationName = "Architecture of the application", Width = 179, DefaultVisible = true,
             Choices = ApplicationGridSettings.ArchitectureChoices,
-            Tooltip = "Select the architecture that the package targets. It is offered only for an application that has an architecture choice; the others show the fixed architecture.",
+            Tooltip = "Sets the architecture that the package targets. It is offered only for an application that has an architecture choice; the others show the fixed architecture.",
             Get = (w, r) => r.OffersArchitecture ? ApplicationGridSettings.ArchitectureOf(ApplicationGridSettings.Find(w.Conditions, r.DefinitionId)) : r.ArchitectureText,
             Set = (w, r, v) => r.OffersArchitecture && ApplicationGridSettings.SetArchitecture(w.Conditions, r.DefinitionId, v) && Touch(w, r),
             NotApplicable = (_, r) => r.OffersArchitecture ? null : $"This application has one architecture ({r.Architecture}), so there is no choice."
@@ -185,7 +185,7 @@ public static class ApplicationColumns
         {
             Id = "scope", Header = "Install scope", AutomationName = "Install scope of the application", Width = 145, DefaultVisible = true,
             Choices = ApplicationGridSettings.ScopeChoices,
-            Tooltip = "Select System to install for all users or User to install for the signed-in user. It is offered only for an installer that supports both.",
+            Tooltip = "Sets the install scope: System installs for all users, User installs for the signed-in user. Only an installer that supports both offers the choice.",
             Get = (w, r) => r.OffersInstallScope ? ApplicationGridSettings.ScopeOf(ApplicationGridSettings.Find(w.Conditions, r.DefinitionId)) : "Per installer",
             Set = (w, r, v) => r.OffersInstallScope && ApplicationGridSettings.SetScope(w.Conditions, r.DefinitionId, v) && Touch(w, r),
             NotApplicable = (_, r) => r.OffersInstallScope ? null : "The installer of this application supports one install scope only."
@@ -194,7 +194,7 @@ public static class ApplicationColumns
         {
             Id = "installertype", Header = "Installer type", AutomationName = "Installer type of the application", Width = 150,
             Choices = ApplicationGridSettings.InstallerTypeChoices,
-            Tooltip = "Select EXE or MSI. The application stages and installs with that installer, its own silent switches and its own detection. Packager default uses the type that the definition ships. It is offered only for an application that supports both types.",
+            Tooltip = "Sets the installer type: EXE or MSI. The application stages and installs with that type. Packager default uses the type that the definition ships.",
             Get = (w, r) => r.InstallerTypes.Count >= 2 ? ApplicationGridSettings.InstallerTypeOf(ApplicationGridSettings.Find(w.Conditions, r.DefinitionId)) : ApplicationGridSettings.PackagerDefault,
             Set = (w, r, v) => r.InstallerTypes.Count >= 2 && (v == ApplicationGridSettings.PackagerDefault || r.InstallerTypes.Contains(v))
                 && ApplicationGridSettings.SetInstallerType(w.Conditions, r.DefinitionId, v) && Touch(w, r),
@@ -204,7 +204,7 @@ public static class ApplicationColumns
         {
             Id = "supersedence", Header = "Supersedence", AutomationName = "Supersedence of the application", Width = 208, DefaultVisible = true,
             Choices = SupersedenceGrid.Choices,
-            Tooltip = "Supersedence mode of this application. Follow the default uses the default mode above. Replace and uninstall needs the version rule Exact.",
+            Tooltip = "Supersedence mode of this application. Follow the default uses the default mode above. Replace and uninstall needs the ConfigMgr version rule Exact.",
             Get = (w, r) => SupersedenceGrid.ChoiceOf(w.Supersedence, r.ApplicationId),
             Set = (w, r, v) => SupersedenceGrid.SetChoice(w.Supersedence, r.ApplicationId, v)
         },
@@ -212,7 +212,7 @@ public static class ApplicationColumns
         {
             Id = "title", Header = "Version in title", AutomationName = "Version in the title of the application", Width = 188, DefaultVisible = true,
             Choices = ApplicationGridSettings.TitleChoices,
-            Tooltip = "Include version adds the version to the Application name. No version removes it, so one Application carries every release. It is locked to Include version while supersedence is on.",
+            Tooltip = "Sets whether the Application name holds the version. No version lets one Application carry every release. Supersedence locks it to Include version.",
             Get = (w, r) => SupersedenceSettingsEditor.LocksVersionInTitle(w.Supersedence, r.ApplicationId)
                 ? ApplicationGridSettings.IncludeVersion
                 : ApplicationGridSettings.TitleOf(ApplicationGridSettings.Find(w.Conditions, r.DefinitionId)),
@@ -233,7 +233,7 @@ public static class ApplicationColumns
         {
             Id = "network", Header = "Network", AutomationName = "Network requirement of the application", Width = 160,
             Choices = ["Any network", "VPN only", "On site only"],
-            Tooltip = "Adds a requirement to the deployment type: the computer must be on the VPN, or must not be on the VPN. Any network adds no requirement.",
+            Tooltip = "Adds a requirement to the deployment type: the computer must be on the VPN, or must not be. Any network adds none.",
             Get = (w, r) => ApplicationGridSettings.Find(w.Conditions, r.DefinitionId)?.Network switch
             {
                 DeploymentConditionValues.VpnOnly => "VPN only", DeploymentConditionValues.OnSiteOnly => "On site only", _ => "Any network"
@@ -251,7 +251,7 @@ public static class ApplicationColumns
         {
             Id = "split", Header = "Network split", AutomationName = "Variant split of the application", Width = 160,
             Choices = ["No split", "VPN and managed"],
-            Tooltip = "Makes one deployment type for computers on the VPN (online content) and one for the others. It is offered only for an application that supports the Network split.",
+            Tooltip = "Makes one deployment type for computers on the VPN (online content) and one for the others. Offered only where the application supports it.",
             Get = (w, r) => string.Equals(ApplicationGridSettings.Find(w.Conditions, r.DefinitionId)?.Split, "Network", StringComparison.OrdinalIgnoreCase) ? "VPN and managed" : "No split",
             Set = (w, r, v) =>
             {
@@ -279,7 +279,7 @@ public static class ApplicationColumns
         new ApplicationColumn
         {
             Id = "estimated", Header = "Estimated runtime (min)", AutomationName = "Estimated runtime of the application", Width = 190,
-            Tooltip = "The estimated installation time in minutes that the deployment type shows. Leave it empty to inherit the default runtime. It is stored in the Workbench profile of the application.",
+            Tooltip = "Estimated installation time in minutes that the deployment type shows. Leave it empty to inherit the default. The Workbench profile stores it.",
             Get = (w, r) => w.ProfileValue(r, GridProfileFields.EstimatedMinutes),
             Set = (w, r, v) => w.SetProfileValue(r, GridProfileFields.EstimatedMinutes, v.Trim()),
             NotApplicable = (w, r) => w.ProfileReason(r)
@@ -287,7 +287,7 @@ public static class ApplicationColumns
         new ApplicationColumn
         {
             Id = "maximum", Header = "Maximum runtime (min)", AutomationName = "Maximum runtime of the application", Width = 190,
-            Tooltip = "The maximum allowed run time in minutes of the deployment type. Leave it empty to inherit the default runtime. It is stored in the Workbench profile of the application.",
+            Tooltip = "Maximum run time in minutes that the deployment type allows. Leave it empty to inherit the default. The Workbench profile stores it.",
             Get = (w, r) => w.ProfileValue(r, GridProfileFields.MaximumMinutes),
             Set = (w, r, v) => w.SetProfileValue(r, GridProfileFields.MaximumMinutes, v.Trim()),
             NotApplicable = (w, r) => w.ProfileReason(r)
@@ -296,7 +296,7 @@ public static class ApplicationColumns
         {
             Id = "reboot", Header = "Reboot after install", AutomationName = "Reboot behavior of the application", Width = 190,
             Choices = GridProfileFields.RebootChoices,
-            Tooltip = "What the deployment type does after the install: no reboot, soft reboot, hard reboot or force restart. Inherit uses the behavior of the definition. It is stored in the Workbench profile of the application.",
+            Tooltip = "Sets what the deployment type does after the install: no reboot, soft, hard or force restart. Inherit uses the definition. The Workbench profile stores it.",
             Get = (w, r) => w.ProfileValue(r, GridProfileFields.InstallReboot) is { Length: > 0 } v ? v : GridProfileFields.Inherit,
             Set = (w, r, v) => w.SetProfileValue(r, GridProfileFields.InstallReboot, v),
             NotApplicable = (w, r) => w.ProfileReason(r)
@@ -305,14 +305,14 @@ public static class ApplicationColumns
         new ApplicationColumn
         {
             Id = "dpgroup", Header = "Distribution point group", AutomationName = "Distribution point group of the application", Width = 210,
-            Tooltip = "The distribution point group that receives the content of this application after Package. Leave it empty to use the group of the Post Packaging page. A group here also turns distribution on for this application.",
+            Tooltip = "Names the distribution point group that receives the content after Package. Empty uses the Post Packaging page group. A group here turns distribution on.",
             Get = (w, r) => w.Distribution.TryGetValue(r.ApplicationId, out var d) ? d.DpGroupName : "",
             Set = (w, r, v) => SetDistribution(w, r, dp: v.Trim(), test: null)
         },
         new ApplicationColumn
         {
             Id = "testcollection", Header = "Test collection", AutomationName = "Test collection of the application", Width = 210,
-            Tooltip = "The collection that receives the test deployment of this application. Leave it empty to use the collection of the Post Packaging page. A collection here also turns the test deployment on for this application.",
+            Tooltip = "Names the collection that receives the test deployment. Empty uses the collection of the Post Packaging page. A collection here turns the test deployment on.",
             Get = (w, r) => w.Distribution.TryGetValue(r.ApplicationId, out var d) ? d.TestCollectionName : "",
             Set = (w, r, v) => SetDistribution(w, r, dp: null, test: v.Trim())
         },
@@ -320,7 +320,7 @@ public static class ApplicationColumns
         {
             Id = "detection", Header = "Detection", AutomationName = "Detection method of the application", Width = 190,
             Choices = ["Inherit", "Custom in Workbench"],
-            Tooltip = "Shows whether the Workbench profile of this application holds its own detection rule. The grid does not edit a detection rule: it is a list of rules. Edit it in the Workbench.",
+            Tooltip = "Shows whether the Workbench profile of this application holds its own detection rule. Edit the rule in the Workbench, not in this grid.",
             Get = (w, r) => w.ProfileOf(r).CustomDetection ? "Custom in Workbench" : "Inherit",
             Set = (_, _, _) => false,
             NotApplicable = (w, r) => w.ProfileOf(r).CustomDetection
@@ -331,7 +331,7 @@ public static class ApplicationColumns
         {
             Id = "tracked", Header = "In One Click", AutomationName = "One Click inclusion of the application", Width = 150,
             Choices = ["No", "Yes"],
-            Tooltip = "Yes includes the application in a One Click run: it is checked, and staged or published as the One Click action says.",
+            Tooltip = "Yes includes the application in a One Click run: it is selected, and staged or published as the One Click action says.",
             Get = (w, r) => w.OneClickRowOf(r.Uid) is { Tracked: true } ? "Yes" : "No",
             Set = (w, r, v) => { if (w.OneClickRowOf(r.Uid) is not { } oc || (v != "Yes" && v != "No")) return false; oc.Tracked = v == "Yes"; return true; },
             NotApplicable = (w, r) => w.OneClickRowOf(r.Uid) is null ? "One Click does not list this application." : null

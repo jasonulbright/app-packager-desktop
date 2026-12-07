@@ -36,7 +36,19 @@ param(
     [string]$CredentialScript = 'C:\projects\app-packager\docs\lab-credentials.local.ps1'
 )
 $ErrorActionPreference = 'Stop'
-. $CredentialScript
+# The host guard: a lab machine other than this computer is the only target, and the credential comes from the lab file only (never asked).
+. (Join-Path $PSScriptRoot 'LabGuard.ps1')
+# The harness writes the owner names of this computer to the names file of the lab machine for the length of the run (never to a file of the repository), so the scans of the run
+# for the owner's names have names to look for. The run removes the file.
+. (Join-Path $PSScriptRoot '..\guide-capture\IdentifierScan.ps1')
+Assert-LabTarget $Target
+$LabCredential = Get-LabCredential $CredentialScript
+# A command that runs the tests (a test assembly, vstest, dotnet test, the lab suite script) runs a build: the folder must hold the manifest of Build-ForLab.ps1 and
+# its files must still be the files of that build. The check runs here, before the copy, and again on the lab inside Run-LabSuite.ps1.
+if ($Command -match '\.Tests\.dll|\bvstest\b|\bdotnet\s+test\b|Run-LabSuite') {
+    . (Join-Path $PSScriptRoot 'Assert-FreshBuild.ps1')
+    Assert-FreshBuild -Root $Folder
+}
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $leaf = "$Owner-$stamp-$([guid]::NewGuid().ToString('N').Substring(0, 6))"
 $dest = "C:\guide\runs\$leaf"
@@ -45,6 +57,8 @@ $token = '{0}|{1}|{2}' -f $leaf, $PID, (Get-Date -Format s)
 $zip = Join-Path ([IO.Path]::GetTempPath()) "$leaf.zip"
 $helper = Join-Path $PSScriptRoot 'ProcessJob.ps1'
 $haveLock = $false
+# The names file of this run (a new name for each run): the cleanup removes it, and the start of the next run removes the file of a run that was killed.
+$ownerFile = New-OwnerNamesFileName
 $lockAttempted = $false
 $keepRunFolder = $false
 $failure = $null
@@ -73,10 +87,11 @@ try {
     Invoke-Command $session { param($d) $null = New-Item -ItemType Directory -Force "$d\app", "$d\out" } -ArgumentList $dest
     Copy-Item -LiteralPath $zip -Destination "$dest\app.zip" -ToSession $session
     Copy-Item -LiteralPath $helper -Destination "$dest\ProcessJob.ps1" -ToSession $session
+    $null = Publish-OwnerNames $session -File $ownerFile
 
     # command.ps1 holds the command; wrap.ps1 runs it in a job and watches the time limits.
     # The command stands on lines of its own, so a comment at its end hides nothing of the wrapper text. A terminating error ends with exit code 1.
-    $commandText = "`$ErrorActionPreference = 'Continue'`r`n`$RunOutput = '$dest\out'`r`nSet-Location -LiteralPath '$dest\app'`r`n`$global:LASTEXITCODE = 0`r`ntry {`r`n& {`r`n$Command`r`n} *>&1 | ForEach-Object { (`$_ | Out-String -Width 220).TrimEnd() }`r`n}`r`ncatch { (`$_ | Out-String); exit 1 }`r`nexit `$LASTEXITCODE`r`n"
+    $commandText = "`$ErrorActionPreference = 'Continue'`r`n`$env:GUIDE_OWNER_NAMES_FILE = '$ownerFile'`r`n`$RunOutput = '$dest\out'`r`nSet-Location -LiteralPath '$dest\app'`r`n`$global:LASTEXITCODE = 0`r`ntry {`r`n& {`r`n$Command`r`n} *>&1 | ForEach-Object { (`$_ | Out-String -Width 220).TrimEnd() }`r`n}`r`ncatch { (`$_ | Out-String); exit 1 }`r`nexit `$LASTEXITCODE`r`n"
     $wrapText = @'
 param([string]$Dir, [int]$Session, [int]$Minutes, [int]$Quiet)
 $out = "$Dir\out.txt"
@@ -181,24 +196,27 @@ finally { Set-Content "$Dir\done" 'done' }
 }
 finally {
     Remove-Item -LiteralPath $zip -Force -ErrorAction SilentlyContinue
+    # The names file goes first and on its own, so it is also removed when the run stopped before the lock was taken.
+    try { Invoke-Command $session { param($f) Remove-Item -LiteralPath $f -Force -ErrorAction SilentlyContinue } -ArgumentList $ownerFile } catch { }
     if ($lockAttempted) {
         # Only items that carry the name or the text of this run are touched, so the cleanup is safe also when the lock was never taken.
         $cleanup = {
-            param($d, $task, $value, $keep)
+            param($d, $task, $value, $keep, $ownerFile)
             # Stopping the task ends the wrapper if it still runs; its job then closes and ends the members.
             Stop-ScheduledTask -TaskName $task -ErrorAction SilentlyContinue
             Unregister-ScheduledTask -TaskName $task -Confirm:$false -ErrorAction SilentlyContinue
+            if ($ownerFile) { Remove-Item -LiteralPath $ownerFile -Force -ErrorAction SilentlyContinue }
             Start-Sleep -Seconds 3
             if (-not $keep) { Remove-Item -LiteralPath $d -Recurse -Force -ErrorAction SilentlyContinue }
             if (([string](Get-Content C:\guide\capture.lock -Raw -ErrorAction SilentlyContinue)).Trim() -eq $value) { Remove-Item C:\guide\capture.lock -Force }
             if (-not $keep -and (Test-Path -LiteralPath $d)) { "LEFT: $d" }
         }
-        try { Invoke-Command $session $cleanup -ArgumentList $dest, $task, $token, $keepRunFolder }
+        try { Invoke-Command $session $cleanup -ArgumentList $dest, $task, $token, $keepRunFolder, $ownerFile }
         catch {
             # A broken session is replaced once.
             try {
                 $again = New-PSSession -ComputerName $Target -Credential $LabCredential
-                try { Invoke-Command $again $cleanup -ArgumentList $dest, $task, $token, $keepRunFolder } finally { Remove-PSSession $again }
+                try { Invoke-Command $again $cleanup -ArgumentList $dest, $task, $token, $keepRunFolder, $ownerFile } finally { Remove-PSSession $again }
             }
             catch { Write-Warning "Cleanup failed: $($_.Exception.Message). Task $task, folder $dest, lock text $token." }
         }

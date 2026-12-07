@@ -43,10 +43,42 @@ public sealed class PackagesExportCheckResultsButtonTests
             Assert.False(items["miOperationHistory"].IsEnabled, "Operation history needs a selected row.");
             Assert.False(items["miShowDetails"].IsEnabled, "Show details needs a selected row.");
             var export = Convert.ToString(items["miExportCheckResults"].ToolTip);
-            Assert.Contains("Check ConfigMgr", export);
-            Assert.Contains("only those with an update available", export);
+            // No result yet: the tip gives the reason the item is off, not what it would do.
+            Assert.Equal("Needs a Check ConfigMgr result. Run Check ConfigMgr first.", export);
+            Assert.Equal(viewModel.ExportCheckResultsToolTip, export);
+            Assert.Equal("Needs the running operation to finish first.", PackagesViewModel.ExportCheckResultsTipFor(true, true));
+            var ready = PackagesViewModel.ExportCheckResultsTipFor(true, false);
+            Assert.Equal("Saves the last Check ConfigMgr result as CSV or JSON: all selected applications or only those with an update available.", ready);
+            Assert.True(ready.Split(' ').Length <= 25);
 
             Assert.Equal(["miAddFromWeb", "miAddFromFile", "miConvertFromCm", "miImportFromUrl"], Ids(page.BuildAddOrImportMenu()));
+        });
+    }
+
+    [Fact]
+    public void AMenuItemAndAButtonThatAnOperationTurnsOffGiveTheCauseAndTheBlockedLineShows()
+    {
+        WithApplication(ApplicationTheme.Light, () =>
+        {
+            System.Windows.Application.Current.Resources["BooleanToVisibilityConverter"] = new BooleanToVisibilityConverter();
+            var viewModel = (PackagesViewModel)RuntimeHelpers.GetUninitializedObject(typeof(PackagesViewModel));
+            void Field(string name, object value) => typeof(PackagesViewModel).GetField(name, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.SetValue(viewModel, value);
+            Field("_isOperationRunning", true);
+            Field("_publishBlockedText", "Review publish is not ready. ConfigMgr: SiteCode is required. Open Settings to configure.");
+            var page = new PackagesPage(viewModel);
+            page.DataContext = viewModel;
+
+            foreach (var name in new[] { "btnCheckLatest", "btnCheckCves", "btnStage", "btnOneClick" })
+                Assert.Equal(PackagesViewModel.OperationRunningTip, ((System.Windows.Controls.Button)page.FindName(name)).ToolTip);
+            var items = page.BuildMoreMenu().Items.OfType<MenuItem>().ToDictionary(AutomationProperties.GetAutomationId);
+            Assert.Equal(PackagesViewModel.OperationRunningTip, items["miCveReport"].ToolTip);
+            Assert.Equal(PackagesViewModel.OperationRunningTip, items["miMoreImportFromUrl"].ToolTip);
+
+            // The line under the buttons shows the reasons. It has no tip: a tip that repeats the text adds nothing.
+            var line = (TextBlock)page.FindName("txtPublishBlocked");
+            Assert.Equal("Review publish is not ready. ConfigMgr: SiteCode is required. Open Settings to configure.", line.Text);
+            Assert.Equal(System.Windows.Visibility.Visible, line.Visibility);
+            Assert.Null(line.ToolTip);
         });
     }
 }

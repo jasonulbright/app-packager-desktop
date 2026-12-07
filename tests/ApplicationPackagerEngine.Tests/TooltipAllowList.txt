@@ -1,0 +1,2 @@
+# Controls where a tip makes no sense. One line each: file|control type|identity|reason (at least 10 characters).
+# An entry that matches no offender fails the test.

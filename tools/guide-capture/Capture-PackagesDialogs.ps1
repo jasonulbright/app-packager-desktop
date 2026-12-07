@@ -29,7 +29,6 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'PublishCleanup.ps1')
 Connect-GuideSite
 $exe = Join-Path $AppFolder 'ApplicationPackagerUI.exe'
-$sid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
 
 function Shot([string]$Theme, [string]$Id) { Save-Shot (Join-Path $Run (Join-Path 'images' (Join-Path $Theme.ToLower() ($Id + '.png')))) -MaskFooter; "OK $Theme $Id" }
 function Main-Window { Get-ApdWindows | Where-Object { $_.Current.Name -match 'App Packager' } | Select-Object -First 1 }
@@ -53,7 +52,8 @@ function Check-Row($w, [string]$Name) {
 
 foreach ($theme in $Themes) {
     $data = Join-Path $Run "data-$theme"
-    $staging = Join-Path $data (Join-Path 'Users' (Join-Path $sid 'Staging'))
+    if (Test-ApdProfileData) { Reset-ApdProfileData }
+    $staging = Join-Path (Get-ApdUserRoot $data) 'Staging'
     New-Item -ItemType Directory -Force $staging | Out-Null
     & icacls $staging /inheritance:r /grant:r "${env:USERNAME}:(OI)(CI)F" '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-18:(OI)(CI)F' | Out-Null
     Install-GuideDefinition $data @('zzapd-gsudo')

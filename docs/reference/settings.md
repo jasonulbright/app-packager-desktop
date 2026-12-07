@@ -77,7 +77,7 @@ The site and Discover fields are on the page `ConfigMgr`. `Content Layout`, `Dow
 | `Password` | `SiteDatabasePasswordsProtected` | not set | The passwords of the site database accounts, encrypted (DPAPI) for the current Windows user, one for each site, in the global `settings.json` only. |
 | `Not offered by Discover`, `Clear list` | `DiscoveryDismissed` | empty list | Definition IDs that Discover no longer offers. `Clear list` takes effect on `Save settings`. |
 | (none; set by Discover) | `DiscoveryEnabled` | empty list | Definition IDs that Discover made visible. The first-run import of the hidden list never hides them again. |
-| `Content share root (UNC)` | `FileShareRoot` | `\\fileserver\sccm$` | The root of the content share. Content goes under `Applications\...`. |
+| `Content share root (UNC)` | `FileShareRoot` | `\\fileserver\ContentShare$` | The root of the content share. Content goes under `Applications\...`. |
 | `Content Layout` | `ContentLayout` | `Nested` | `Nested` writes `Applications\Vendor\App\Version`. `Flat` writes `Applications\Vendor-App-Version`. |
 | `Download Root (local staging)` | `DownloadRoot` | `%LOCALAPPDATA%\AppPackager\Staging` | The local staging folder. The app refuses a folder that other accounts can write. A root that is still the old default `C:\temp\ap` moves once to the per-user folder, with a notice. When the data root is refused, the default is empty. |
 | (none) | `StagingRootMigrated` | null | Internal flag of that move. |
@@ -109,13 +109,13 @@ See [One Click](../core/one-click.md).
 |---|---|---|---|
 | `Action on update` | `OneClick.Action` | `Report` | Choices: `Report only` (`Report`), `Stage` (`Stage`), `Stage and Publish` (`StageAndPackage`). |
 | `Force on launch (ignore cadence)` | `OneClick.ForceOnLaunch` | off | The plan opens with Force set. |
-| `Default cadence (days)` | `OneClick.DefaultCadenceDays` | 7 | The number of days that a version check stays fresh. A Report run skips an application checked within its cadence unless Force is set. |
+| `Default cadence (days)` | `OneClick.DefaultCadenceDays` | 7 | The number of days that a version check stays fresh. A Report run skips an application whose version the run looked up within its cadence unless Force is set. |
 | `Default destinations` (`ConfigMgr`, `WSUS`, `Intune`) | `OneClick.DefaultDestinations` | null | The destinations of a tracked application that has no choice of its own. The three destinations are independent, and each is optional. When null, the planner reads the saved deployment target (see the next row). |
 | (none) | `Intune.DeploymentTarget` | `ConfigMgr` | Not an editable setting. On save, the app writes the name of the target that matches the default destinations: `ConfigMgr`, `IntuneOnly`, `WSUSOnly`, `ConfigMgrAndIntune`, `ConfigMgrAndWSUS`, `IntuneAndWSUS` or `ConfigMgrAndIntuneAndWSUS` (the [Targets](../core/command-line-build.md#targets) table). If no default destination is selected, it keeps `ConfigMgr`, and the saved default destinations decide what a run publishes to. Grid Stage for PS1 packagers reads it. An empty value takes the saved default destinations. If none are saved, the app uses `ConfigMgr`, the default of this setting, and shows a notice. A value that is not a valid name publishes to no destination, and the log lists the valid names. The earlier names `MECM`, `MECMAndIntune` and `MECMAndWSUS` still load. |
 | `Existing ConfigMgr app` | `OneClick.OnExisting` | `Skip` | Choices: `Skip the application` (`Skip`), `Overwrite it` (`Overwrite`). A run does not ask. |
 | `Track` (grid) | `OneClick.TrackedApplications` | empty list | The tracked definition or packager IDs. `Track all`, `Track none` and `Refresh list` change the grid. |
 | `Cadence (days)` (grid) | `OneClick.CadenceOverrides` | empty | The cadence per application. |
-| `ConfigMgr` / `WSUS` / `Intune` (grid) | `OneClick.Destinations` | empty | The destinations per application. Rows without an entry follow the default. A row with no box checked is skipped. |
+| `ConfigMgr` / `WSUS` / `Intune` (grid) | `OneClick.Destinations` | empty | The destinations per application. Rows without an entry follow the default. A row with no box selected is skipped. |
 
 ## Tools
 
@@ -156,7 +156,7 @@ See [Stage and publish](../core/stage-and-publish.md).
 | `ConfigMgr version rule` | `Supersedence.ConfigMgrVersionRule` | `Minimum` | `Minimum` writes `GreaterEquals` (this version or newer) to the version clause of the ConfigMgr detection, as the definition says. `Exact` writes `IsEquals` (this version only), and only when a value read from the installed product equals the expected value. |
 | `Intune version rule` | `Supersedence.IntuneVersionRule` | `Minimum` | The same for the Intune detection rule (`greaterThanOrEqual` or `equal`). It applies to the app that is published, never to an older app. |
 | `ConfigMgr supersedence` | `Supersedence.Mode` | `Off` | `Off`, `Replace` or `Replace and uninstall`. `Replace and uninstall` needs the ConfigMgr version rule `Exact`; a publish with `Minimum` is refused. The default for every application; an application without its own setting follows it. With `Replace` or `Replace and uninstall` the version is part of the application title, and a package run asks (Yes, Skip, No) before it sets the relation on the new application. Nothing is switched on by an update: a stored value is kept, and a default of `Off` stays `Off`. The same mode and the same answers apply to an Intune publish: `Replace` creates an Intune supersedence of the type update, `Replace and uninstall` of the type replace (see [Supersedence in Intune](../core/publish-to-intune.md#supersedence-in-intune)). No setting is added for Intune. |
-| (none) | `Supersedence.TitleOverrides` | empty | Per-application override of the version rule and the mode, keyed by the definition identifier (for example `catalog:vendor-app`). Set in Settings, Application Settings (the grid: one application, the checked applications, all applications, none) or in the settings file. |
+| (none) | `Supersedence.TitleOverrides` | empty | Per-application override of the version rule and the mode, keyed by the definition identifier (for example `catalog:vendor-app`). Set in Settings, Application Settings (the grid: one application, the selected applications, all applications, none) or in the settings file. |
 | (none) | `Supersedence.InstalledValues` | empty | Installed values that a test install read, keyed `<definition identifier>|<version>`. The Exact guard compares them with the expected value of a clause. |
 | (none) | `Supersedence.AcceptedExactBlocks` | empty | Blocks of the Exact guard that the administrator accepted, keyed `<definition identifier>|<version>`. The clause is then written as `Minimum`. |
 | (none) | `Intune.AcceptedRequirementDrops` | empty | Requirement rules that have no Intune rule and may be left out of an Intune app. The button **Accept dropped requirements and continue** in the Intune review window adds the entries. Each entry is the identity tag of the application, a bar and the condition id; the blocking finding prints the entry. See [Publish to Intune](../core/publish-to-intune.md#requirement-rules). |
@@ -275,7 +275,7 @@ The definitions Current Release and LTSR use these choices. A shaded box or an e
 | Plugins | `Microsoft Teams`, `Zoom`, `Webex`, `uberAgent`, `Skip uberAgent upgrade`, `EPA client`, `Session recording`, `Skip session recording agent upgrade` (`/SkipSRAgentUpgrade`, Current Release, with `Session recording`) |
 | Components | `Customize (ADDLOCAL)`, `ReceiverInside`, `ICA_Client`, `AM`, `SelfService`, `DesktopViewer`, `WebHelper`, `BCR_Client`, `USB`, `SSON`, `CitrixEnterpriseBrowser` (LTSR only). The page shows the check boxes of `ICA_Client` and `BCR_Client` as `ICAClient` and `BCRClient`, because WPF reads the underscore as an access key. The component names are `ICA_Client` and `BCR_Client`. |
 | Updates, Telemetry and Store Policy | `AutoUpdateCheck` (`(not set)`, `auto`, `manual`, `disabled`); `EnableCEIP`; `EnableTracing`; `ALLOWADDSTORE` (`(not set)`, `S`, `A`, `N`); `ALLOWSAVEPWD` (`(not set)`, `S`, `A`, `N`); `AutoUpdateStream` (`(not set)`, `LTSR`, `Current`) and `AURolloutPriority` (`(not set)`, `Auto`, `Fast`, `Medium`, `Slow`), both only with `AutoUpdateCheck` |
-| HDX Features and Display | `Bidirectional content redirection` (`ALLOW_BIDIRCONTENTREDIRECTION`), `Local App Access` (`FORCE_LAA`), `URL redirection` (`ALLOW_CLIENTHOSTEDAPPSURL`), each 1 when checked and 0 when cleared; `Hide file-type icons` (`LEGACYFTAICONS`, True or False); `DisableSetting` (`(not set)`, 0 show both, 1 Reconnect only, 2 Shortcuts only, 3 hide both) |
+| HDX Features and Display | `Bidirectional content redirection` (`ALLOW_BIDIRCONTENTREDIRECTION`), `Local App Access` (`FORCE_LAA`), `URL redirection` (`ALLOW_CLIENTHOSTEDAPPSURL`), each 1 when selected and 0 when cleared; `Hide file-type icons` (`LEGACYFTAICONS`, True or False); `DisableSetting` (`(not set)`, 0 show both, 1 Reconnect only, 2 Shortcuts only, 3 hide both) |
 
 Each check box has three states: on, off and not set.
 
@@ -343,7 +343,7 @@ A page saves its tab and filter choices under its own key in `settings.json`. Yo
 | `APP_PACKAGER_WORKBENCH_ROOT` | Sets the Workbench data root. |
 | `NVD_API_KEY` | The NVD key, used when no key is saved. |
 | `APP_PACKAGER_GITHUB_TOKEN`, `GITHUB_TOKEN`, `GH_TOKEN` | A GitHub token for version checks that read `api.github.com`. The app uses the token saved in Settings first, then these variables in this order, then `gh auth token`. |
-| `SMS_ADMIN_UI_PATH` | Set by the ConfigMgr console. The app uses it to find the console. |
+| `SMS_ADMIN_UI_PATH` | Set by the Configuration Manager console. The app uses it to find the console. |
 | `SUITE_CM_SITECODE`, `SUITE_CM_PROVIDER` | Fill the site code (when never saved) and an empty provider, in memory only. |
 | `APP_PACKAGER_DT_CONTENT_FALLBACK`, `APP_PACKAGER_DT_SLOW_NETWORK_MODE` | Pass the two content options to PS1 packagers. |
 | `APP_PACKAGER_CM_PROVIDER` | The app sets it for the Stage and publish runs of a PS1 packager to the `SMS Provider host` of Settings. When the setting is empty, the app does not set it, and an inherited value stays. |

@@ -34,7 +34,7 @@ public static class SetupChecklistRules
     public const string Dismissed = "Dismissed";
 
     /// <summary>The file share of a new settings file. It is an example, so it does not count as a content folder.</summary>
-    public static string PlaceholderShare { get; } = new AppSettings().FileShareRoot;
+    public static string PlaceholderShare { get; } = AppSettings.ExampleShare;
 
     private static SystemsInUse Systems(AppSettings s) => s.Systems ?? new SystemsInUse();
 
@@ -43,7 +43,9 @@ public static class SetupChecklistRules
         if (string.IsNullOrWhiteSpace(s.DownloadRoot)) return false;
         if (!Systems(s).ConfigMgr) return true;
         var share = (s.FileShareRoot ?? "").Trim();
-        return share.Length > 0 && !string.Equals(share, PlaceholderShare, StringComparison.OrdinalIgnoreCase);
+        return share.Length > 0
+            && !string.Equals(share, PlaceholderShare, StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(share, AppSettings.EarlierExampleShare, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>True when the stored settings alone show a configured install: a system, a saved site when ConfigMgr is in use, and the folders.</summary>
@@ -209,11 +211,11 @@ public sealed partial class SetupStepItem : ObservableObject
 
     public string ActionTip => Key switch
     {
-        SetupStepKey.Folders when _needsShare => "Open Settings, ConfigMgr: the content share root. The Download Root is on Settings, Folders.",
-        SetupStepKey.Site => "Open Settings, ConfigMgr: the site code, the SMS Provider host and the content share.",
-        SetupStepKey.Folders => "Open Settings, Folders: where installers are staged and where package content is written.",
-        SetupStepKey.Discovery => "Read application names and versions from the site inventory. You then choose the products.",
-        _ => "Open Settings, Systems in Use."
+        SetupStepKey.Folders when _needsShare => "Opens Settings, ConfigMgr: the content share root. The Download Root is on Settings, Folders.",
+        SetupStepKey.Site => "Opens Settings, ConfigMgr: the site code, the SMS Provider host and the content share.",
+        SetupStepKey.Folders => "Opens Settings, Folders: where installers are staged and where package content is written.",
+        SetupStepKey.Discovery => "Reads application names and versions from the site inventory. You then choose the products.",
+        _ => "Opens Settings, Systems in Use."
     };
 
     /// <summary>Places the step in the list: the first step that is not done has the filled button.</summary>

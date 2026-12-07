@@ -72,7 +72,7 @@
                              Description="Author ConfigMgr detection clauses and test them on this computer. No ConfigMgr connection is used." />
 
         <TabControl Grid.Row="1" SelectedIndex="{Binding SelectedTabIndex}" AutomationProperties.AutomationId="tabDetectionTester">
-            <TabItem Header="Detection" AutomationProperties.AutomationId="tabDetection">
+            <TabItem ToolTip="Runs the detection clauses of a definition on this computer and shows which clauses are detected." Header="Detection" AutomationProperties.AutomationId="tabDetection">
                 <Grid Margin="0,12,0,0">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
@@ -89,17 +89,17 @@
                                       ToolTip="Select the type of detection clause to test: a registry key or value, a file, or a script."
                                       AutomationProperties.AutomationId="cboClauseType" AutomationProperties.Name="Clause type" />
                         </StackPanel>
-                        <CheckBox Content="Negative test (a clause that is not detected passes)" IsChecked="{Binding Negative}"
+                        <CheckBox ToolTip="Reverses the test: a clause that is not detected counts as passed." Content="Negative test (a clause that is not detected passes)" IsChecked="{Binding Negative}"
                                   VerticalAlignment="Bottom" Margin="0,0,12,4" AutomationProperties.AutomationId="chkNegative" />
                         <ui:Button Content="Run" Appearance="Primary" Icon="{ui:SymbolIcon Play24}" Command="{Binding RunCommand}"
                                    VerticalAlignment="Bottom" Margin="0,0,8,0" MinWidth="90" AutomationProperties.AutomationId="btnRun"
                                    ToolTip="Tests the clause on this computer and shows whether it detects the application." />
-                        <ui:Button Content="Cancel" Icon="{ui:SymbolIcon Dismiss24}" Command="{Binding CancelCommand}"
+                        <ui:Button ToolTip="Stops the detection test that is running now." Content="Cancel" Icon="{ui:SymbolIcon Dismiss24}" Command="{Binding CancelCommand}"
                                    VerticalAlignment="Bottom" Margin="0,0,8,0" AutomationProperties.AutomationId="btnCancel"
                                    Visibility="{Binding IsRunning, Converter={StaticResource BoolToVisibility}}" />
                         <ui:Button Content="Import stage-manifest.json" Icon="{ui:SymbolIcon DocumentArrowLeft24}" Command="{Binding ImportManifestCommand}"
                                    VerticalAlignment="Bottom" AutomationProperties.AutomationId="btnImportManifest"
-                                   ToolTip="Load the detection of a staged build. Nothing runs until you select Run." />
+                                   ToolTip="Loads the detection of a staged build. Nothing runs until you select Run." />
                     </WrapPanel>
 
                     <Grid Grid.Row="1">
@@ -221,7 +221,7 @@
                                     <TextBox Text="{Binding ScriptText, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" AcceptsTab="True"
                                              FontFamily="Cascadia Mono, Consolas, Courier New" FontSize="14" MinHeight="220" TextWrapping="NoWrap"
                                              HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
-                                             ToolTip="{Binding EditorKeyHint}" PreviewKeyDown="OnScriptEditorPreviewKeyDown"
+                                             ToolTip="{Binding EditorKeyHint, Converter={StaticResource TipText}, ConverterParameter='Holds the detection script that the test runs on this computer.', FallbackValue='Holds the detection script that the test runs on this computer.'}" PreviewKeyDown="OnScriptEditorPreviewKeyDown"
                                              AutomationProperties.HelpText="{Binding EditorKeyHint}"
                                              AutomationProperties.Name="Detection script" AutomationProperties.AutomationId="txtScript" />
                                 </StackPanel>
@@ -297,10 +297,10 @@
                                         </ItemsControl>
                                         <StackPanel Visibility="{Binding ShowScriptOutput, Converter={StaticResource BoolToVisibility}}">
                                             <TextBlock Text="Output" Style="{StaticResource FieldLabel}" />
-                                            <TextBox Text="{Binding ScriptStdout, Mode=OneWay}" Style="{StaticResource Mono}"
+                                            <TextBox ToolTip="Shows the standard output of the detection script. You cannot edit it here." Text="{Binding ScriptStdout, Mode=OneWay}" Style="{StaticResource Mono}"
                                                      AutomationProperties.Name="Script output" AutomationProperties.AutomationId="txtStdout" />
                                             <TextBlock Text="Errors" Style="{StaticResource FieldLabel}" />
-                                            <TextBox Text="{Binding ScriptStderr, Mode=OneWay}" Style="{StaticResource Mono}"
+                                            <TextBox ToolTip="Shows the error output of the detection script. You cannot edit it here." Text="{Binding ScriptStderr, Mode=OneWay}" Style="{StaticResource Mono}"
                                                      AutomationProperties.Name="Script errors" AutomationProperties.AutomationId="txtStderr" />
                                             <TextBlock Style="{StaticResource FieldLabel}">
                                                 <Run Text="Exit code:" />
@@ -323,7 +323,7 @@
                     <DockPanel Grid.Row="2" Margin="0,12,0,4">
                         <WrapPanel DockPanel.Dock="Right">
                             <ui:Button Content="Use selected" Icon="{ui:SymbolIcon ArrowUpLeft24}" Command="{Binding UseSelectedCommand}" Margin="0,0,8,0"
-                                       AutomationProperties.AutomationId="btnUseSelected" ToolTip="Fill the inputs from the selected test." />
+                                       AutomationProperties.AutomationId="btnUseSelected" ToolTip="Fills the inputs from the selected test." />
                             <ui:Button Content="Export CSV" Icon="{ui:SymbolIcon DocumentTable24}" Command="{Binding ExportCsvCommand}" Margin="0,0,8,0"
                                        ToolTip="Saves the test history as a CSV file."
                                        AutomationProperties.AutomationId="btnExportCsv" />
@@ -366,7 +366,7 @@
                 </Grid>
             </TabItem>
 
-            <TabItem Header="Installed Applications" AutomationProperties.AutomationId="tabInstalledApplications">
+            <TabItem ToolTip="Lists the applications installed on this computer. Select one to see its registry key and uninstall strings." Header="Installed Applications" AutomationProperties.AutomationId="tabInstalledApplications">
                 <Grid Margin="0,12,0,0">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
@@ -381,7 +381,7 @@
                                    Text="{Binding ApplicationCount}" AutomationProperties.AutomationId="txtApplicationCount" />
                         <CheckBox DockPanel.Dock="Right" Content="Show system components" IsChecked="{Binding ShowSystemComponents}"
                                   VerticalAlignment="Center" Margin="12,0,0,0" AutomationProperties.AutomationId="chkShowSystemComponents"
-                                  ToolTip="List the entries that Windows marks as system components (SystemComponent=1)." />
+                                  ToolTip="Lists the entries that Windows marks as system components (SystemComponent=1)." />
                         <ui:TextBox Text="{Binding ApplicationFilter, UpdateSourceTrigger=PropertyChanged, Delay=250}" PlaceholderText="Filter by name, publisher or version"
                                     Icon="{ui:SymbolIcon Search24}" ToolTip="Enter text to show only the applications whose name, publisher or version contains it."
                                     AutomationProperties.Name="Filter" AutomationProperties.AutomationId="txtApplicationFilter" />
@@ -423,7 +423,7 @@
                                 <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
                                     <ui:Button Content="Use for detection" Appearance="Primary" Icon="{ui:SymbolIcon Beaker24}" HorizontalAlignment="Stretch"
                                                Command="{Binding UseForDetectionCommand}" Margin="0,0,0,8" AutomationProperties.AutomationId="btnUseForDetection"
-                                               ToolTip="Fill a registry value clause on this application's uninstall key." />
+                                               ToolTip="Fills a registry value clause on this application's uninstall key." />
                                     <ui:Button Content="Copy details" Icon="{ui:SymbolIcon Copy24}" HorizontalAlignment="Stretch"
                                                Command="{Binding CopyDetailsCommand}" AutomationProperties.AutomationId="btnCopyDetails"
                                                ToolTip="Copies the details of the selected application to the clipboard." />
@@ -444,23 +444,23 @@
                                                     </Style>
                                                 </StackPanel.Resources>
                                                 <TextBlock Text="Name" Style="{StaticResource FieldLabel}" />
-                                                <TextBox Text="{Binding Name, Mode=OneWay}" AutomationProperties.Name="Name" />
+                                                <TextBox ToolTip="Shows the display name of the selected installed application, as its uninstall registry key holds it." Text="{Binding Name, Mode=OneWay}" AutomationProperties.Name="Name" />
                                                 <TextBlock Text="Publisher" Style="{StaticResource FieldLabel}" />
-                                                <TextBox Text="{Binding Publisher, Mode=OneWay}" AutomationProperties.Name="Publisher" />
+                                                <TextBox ToolTip="Publisher of the selected installed application, as its uninstall registry key holds it." Text="{Binding Publisher, Mode=OneWay}" AutomationProperties.Name="Publisher" />
                                                 <TextBlock Text="Version" Style="{StaticResource FieldLabel}" />
-                                                <TextBox Text="{Binding Version, Mode=OneWay}" AutomationProperties.Name="Version" />
+                                                <TextBox ToolTip="Version of the selected installed application, as its uninstall registry key holds it." Text="{Binding Version, Mode=OneWay}" AutomationProperties.Name="Version" />
                                                 <TextBlock Text="Install date" Style="{StaticResource FieldLabel}" />
-                                                <TextBox Text="{Binding InstallDate, Mode=OneWay}" AutomationProperties.Name="Install date" />
+                                                <TextBox ToolTip="Shows the install date of the selected installed application, as its uninstall registry key holds it." Text="{Binding InstallDate, Mode=OneWay}" AutomationProperties.Name="Install date" />
                                                 <TextBlock Text="Source" Style="{StaticResource FieldLabel}" />
-                                                <TextBox Text="{Binding Source, Mode=OneWay}" AutomationProperties.Name="Source" />
+                                                <TextBox ToolTip="Registry hive and view where the entry was found: HKLM 64-bit, HKLM 32-bit or HKCU." Text="{Binding Source, Mode=OneWay}" AutomationProperties.Name="Source" />
                                                 <TextBlock Text="Registry key" Style="{StaticResource FieldLabel}" />
-                                                <TextBox Text="{Binding KeyPath, Mode=OneWay}" AutomationProperties.Name="Registry key" />
+                                                <TextBox ToolTip="Registry key of the selected installed application under Uninstall. Use it for a registry detection clause." Text="{Binding KeyPath, Mode=OneWay}" AutomationProperties.Name="Registry key" />
                                                 <TextBlock Text="Uninstall string" Style="{StaticResource FieldLabel}" />
-                                                <TextBox Text="{Binding UninstallString, Mode=OneWay}" AutomationProperties.Name="Uninstall string" />
+                                                <TextBox ToolTip="Shows the uninstall command of the selected application, as its registry key holds it." Text="{Binding UninstallString, Mode=OneWay}" AutomationProperties.Name="Uninstall string" />
                                                 <TextBlock Text="Quiet uninstall string" Style="{StaticResource FieldLabel}" />
-                                                <TextBox Text="{Binding QuietUninstallString, Mode=OneWay}" AutomationProperties.Name="Quiet uninstall string" />
+                                                <TextBox ToolTip="Silent uninstall command of the selected application, as its registry key holds it." Text="{Binding QuietUninstallString, Mode=OneWay}" AutomationProperties.Name="Quiet uninstall string" />
                                                 <TextBlock Text="Install location" Style="{StaticResource FieldLabel}" />
-                                                <TextBox Text="{Binding InstallLocation, Mode=OneWay}" AutomationProperties.Name="Install location" />
+                                                <TextBox ToolTip="Shows the install location of the selected application, as its uninstall registry key holds it." Text="{Binding InstallLocation, Mode=OneWay}" AutomationProperties.Name="Install location" />
                                             </StackPanel>
                                         </Border>
                                     </StackPanel>

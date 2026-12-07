@@ -61,7 +61,7 @@ public interface IScheduleProjector
     /// </summary>
     IReadOnlyList<DateTime> NextOccurrences(MaintenanceSchedule schedule, DateTime from, int count);
 
-    /// <summary>The schedule as plain text close to the wording of the ConfigMgr console.</summary>
+    /// <summary>The schedule as plain text close to the wording of the Configuration Manager console.</summary>
     string Describe(MaintenanceSchedule schedule);
 
     /// <summary>Null when ConfigMgr can store the schedule; otherwise a plain reason.</summary>

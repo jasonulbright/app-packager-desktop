@@ -91,7 +91,7 @@
             <DataTemplate x:Key="PropertyTemplate">
                 <StackPanel Margin="0,0,0,4">
                     <TextBlock Text="{Binding Name}" Style="{StaticResource FieldLabel}" Margin="0" />
-                    <TextBox Text="{Binding Value, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" TextAlignment="Left" AutomationProperties.Name="{Binding Name}" />
+                    <TextBox ToolTip="Shows the value of this property of the selected item. You cannot edit it here." Text="{Binding Value, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" TextAlignment="Left" AutomationProperties.Name="{Binding Name}" />
                 </StackPanel>
             </DataTemplate>
         </ResourceDictionary>
@@ -113,7 +113,7 @@
         </Border>
 
         <TabControl Grid.Row="1" SelectedIndex="{Binding SelectedTabIndex}" AutomationProperties.AutomationId="tabCompliance">
-            <TabItem Header="Catalog" AutomationProperties.AutomationId="tabCatalog" DataContext="{Binding Catalog}">
+            <TabItem ToolTip="Lists the configuration items and baselines of the compliance catalog that this app can create." Header="Catalog" AutomationProperties.AutomationId="tabCatalog" DataContext="{Binding Catalog}">
                 <ScrollViewer x:Name="scrollCatalogTab" Margin="0,12,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                               AutomationProperties.AutomationId="scrollCatalogTab">
                 <Grid Height="{Binding ViewportHeight, ElementName=scrollCatalogTab}" MinHeight="480">
@@ -130,22 +130,22 @@
                     </Border>
                     <WrapPanel Grid.Row="1" Margin="0,0,0,4">
                         <ui:TextBox Text="{Binding TextFilter, UpdateSourceTrigger=PropertyChanged, Delay=250}" PlaceholderText="Filter by name, ID, description or registry value"
-                                    ToolTip="Show only the catalog entries whose name, ID, description or registry value contains this text."
+                                    ToolTip="Shows only the catalog entries whose name, ID, description or registry value contains this text."
                                     Icon="{ui:SymbolIcon Search24}" MinWidth="300" Margin="0,0,8,8" AutomationProperties.Name="Filter" AutomationProperties.AutomationId="txtCatalogFilter" />
                         <ui:TextBox Text="{Binding ReferenceFilter, UpdateSourceTrigger=PropertyChanged, Delay=250}" PlaceholderText="CVE or plugin ID" Width="170" Margin="0,0,8,8"
                                     ToolTip="Enter a CVE or a plugin ID to show only the catalog entries that list it."
                                     AutomationProperties.Name="CVE or plugin ID" AutomationProperties.AutomationId="txtCatalogReference" />
                         <ComboBox ItemsSource="{Binding Subcategories}" SelectedItem="{Binding SubcategoryFilter}" MinWidth="150" Margin="0,0,8,8"
-                                  ToolTip="Show only the catalog entries in this subcategory."
+                                  ToolTip="Filters the list to the catalog entries in this subcategory."
                                   AutomationProperties.Name="Subcategory" AutomationProperties.AutomationId="cboCatalogSubcategory" />
                         <ComboBox ItemsSource="{Binding Severities}" SelectedItem="{Binding SeverityFilter}" MinWidth="110" Margin="0,0,8,8"
-                                  ToolTip="Show only the catalog entries with this severity."
+                                  ToolTip="Filters the list to the catalog entries with this severity."
                                   AutomationProperties.Name="Severity" AutomationProperties.AutomationId="cboCatalogSeverity" />
                         <ComboBox ItemsSource="{Binding Statuses}" SelectedItem="{Binding StatusFilter}" MinWidth="110" Margin="0,0,8,8"
-                                  ToolTip="Show only the catalog entries with this status."
+                                  ToolTip="Filters the list to the catalog entries with this status."
                                   AutomationProperties.Name="Status" AutomationProperties.AutomationId="cboCatalogStatus" />
                         <ComboBox ItemsSource="{Binding OsChoices}" SelectedItem="{Binding OsFilter}" MinWidth="150" Margin="0,0,8,8"
-                                  ToolTip="Show only the catalog entries that apply to this operating system."
+                                  ToolTip="Filters the list to the catalog entries that apply to this operating system."
                                   AutomationProperties.Name="Operating system" AutomationProperties.AutomationId="cboCatalogOs" />
                         <TextBlock Text="{Binding RowCount}" Style="{StaticResource Note}" VerticalAlignment="Center" Margin="0,0,0,8" AutomationProperties.AutomationId="txtCatalogCount" />
                     </WrapPanel>
@@ -153,7 +153,7 @@
                         <ui:Button Content="Deploy" Appearance="Primary" Icon="{ui:SymbolIcon Rocket24}" Command="{Binding DeployCommand}"
                                    ToolTip="Shows the deploy form of the selected entry." Style="{StaticResource ToolButton}" AutomationProperties.AutomationId="btnCatalogDeploy" />
                         <CheckBox Content="Details" IsChecked="{Binding ShowDetails}" Margin="4,0,0,8" VerticalAlignment="Center"
-                                  ToolTip="Show or hide the details beside the list." AutomationProperties.AutomationId="chkCatalogDetails" />
+                                  ToolTip="Shows or hides the details beside the list." AutomationProperties.AutomationId="chkCatalogDetails" />
                     </WrapPanel>
                     <Grid Grid.Row="3" x:Name="gridCatalogLayout">
                         <Grid.ColumnDefinitions>
@@ -173,7 +173,7 @@
                         </DataGrid>
                         <GridSplitter Grid.Column="1" x:Name="splitCatalogDetails" Width="16" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                                       ResizeBehavior="PreviousAndNext" ResizeDirection="Columns" Background="Transparent" Focusable="True"
-                                      ToolTip="Drag to change the width of the details." AutomationProperties.Name="Details width" AutomationProperties.AutomationId="splitCatalogDetails" />
+                                      ToolTip="Changes the width of the details when you drag it." AutomationProperties.Name="Details width" AutomationProperties.AutomationId="splitCatalogDetails" />
                         <Border Grid.Column="2" x:Name="pnlCatalogDetails" Style="{StaticResource Card}" AutomationProperties.AutomationId="pnlCatalogDetails">
                             <Grid>
                                 <TextBlock Text="Select an entry to see what it checks and creates." Style="{StaticResource Note}"
@@ -189,7 +189,7 @@
                 </ScrollViewer>
             </TabItem>
 
-            <TabItem Header="Live CI/CB" AutomationProperties.AutomationId="tabLive" DataContext="{Binding Live}">
+            <TabItem ToolTip="Lists the configuration items and baselines that exist on the site now, read live from the site." Header="Live CI/CB" AutomationProperties.AutomationId="tabLive" DataContext="{Binding Live}">
                 <ScrollViewer x:Name="scrollLiveTab" Margin="0,12,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                               AutomationProperties.AutomationId="scrollLiveTab">
                 <Grid Height="{Binding ViewportHeight, ElementName=scrollLiveTab}" MinHeight="544">
@@ -201,17 +201,17 @@
                     </Grid.RowDefinitions>
                     <WrapPanel Grid.Row="0" Margin="0,0,0,4">
                         <ui:TextBox Text="{Binding TextFilter, UpdateSourceTrigger=PropertyChanged, Delay=250}" PlaceholderText="Filter by name, ID or catalog ID" Icon="{ui:SymbolIcon Search24}"
-                                    ToolTip="Show only the configuration items and baselines whose name, ID or catalog ID contains this text."
+                                    ToolTip="Shows only the configuration items and baselines whose name, ID or catalog ID contains this text."
                                     MinWidth="280" Margin="0,0,8,8" AutomationProperties.Name="Filter" AutomationProperties.AutomationId="txtLiveFilter" />
                         <ui:Button Content="Refresh" Icon="{ui:SymbolIcon ArrowSync24}" Command="{Binding RefreshCommand}" Style="{StaticResource ToolButton}"
-                                   ToolTip="Query the site again for the configuration items and baselines."
+                                   ToolTip="Queries the site again for the configuration items and baselines."
                                    AutomationProperties.AutomationId="btnLiveRefresh" />
-                        <ui:Button Content="Cancel" Icon="{ui:SymbolIcon Dismiss24}" Command="{Binding CancelLoadCommand}" Style="{StaticResource ToolButton}"
+                        <ui:Button ToolTip="Stops the live read of configuration items and baselines." Content="Cancel" Icon="{ui:SymbolIcon Dismiss24}" Command="{Binding CancelLoadCommand}" Style="{StaticResource ToolButton}"
                                    Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisibility}}" AutomationProperties.AutomationId="btnLiveCancel" />
                         <ui:Button Content="Edit settings" Icon="{ui:SymbolIcon Edit24}" Command="{Binding EditSettingsCommand}" Style="{StaticResource ToolButton}"
                                    ToolTip="Opens the selected configuration item in the Editor tab." AutomationProperties.AutomationId="btnLiveEditSettings" />
                         <CheckBox Content="Deployments" IsChecked="{Binding ShowDeployments}" Margin="4,0,12,8" VerticalAlignment="Center"
-                                  ToolTip="Show or hide the deployments under the lists." AutomationProperties.AutomationId="chkLiveDeployments" />
+                                  ToolTip="Shows or hides the deployments under the lists." AutomationProperties.AutomationId="chkLiveDeployments" />
                         <TextBlock Text="{Binding CountText}" Style="{StaticResource Note}" VerticalAlignment="Center" Margin="0,0,0,8" AutomationProperties.AutomationId="txtLiveCount" />
                     </WrapPanel>
                     <Grid Grid.Row="1" x:Name="gridLiveLists">
@@ -226,7 +226,13 @@
                                       AutomationProperties.AutomationId="dgLiveItems" AutomationProperties.Name="Configuration items">
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="2*" MinWidth="140" ElementStyle="{StaticResource TrimmedCell}" />
-                                    <DataGridTextColumn Header="ID" Binding="{Binding CiId}" Width="*" MinWidth="80" ElementStyle="{StaticResource TrimmedCell}" />
+                                    <DataGridTextColumn Header="ID" Binding="{Binding CiId}" Width="*" MinWidth="80" ElementStyle="{StaticResource TrimmedCell}">
+                                        <DataGridTextColumn.HeaderStyle>
+                                            <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
+                                                <Setter Property="ToolTip" Value="ID of the configuration item on the site (CI ID)." />
+                                            </Style>
+                                        </DataGridTextColumn.HeaderStyle>
+                                    </DataGridTextColumn>
                                     <DataGridTextColumn Header="Revision" Binding="{Binding Revision}" Width="84" MinWidth="84" ElementStyle="{StaticResource TrimmedCell}" />
                                     <DataGridTextColumn Header="Settings" Binding="{Binding SettingCount}" Width="84" MinWidth="84" ElementStyle="{StaticResource TrimmedCell}" />
                                     <DataGridTextColumn Header="Baselines" Binding="{Binding BaselineCount}" Width="96" MinWidth="96" ElementStyle="{StaticResource TrimmedCell}" />
@@ -242,7 +248,13 @@
                                       SelectionMode="Single" AutomationProperties.AutomationId="dgLiveBaselines" AutomationProperties.Name="Baselines">
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="2*" MinWidth="140" ElementStyle="{StaticResource TrimmedCell}" />
-                                    <DataGridTextColumn Header="ID" Binding="{Binding BaselineId}" Width="*" MinWidth="64" ElementStyle="{StaticResource TrimmedCell}" />
+                                    <DataGridTextColumn Header="ID" Binding="{Binding BaselineId}" Width="*" MinWidth="64" ElementStyle="{StaticResource TrimmedCell}">
+                                        <DataGridTextColumn.HeaderStyle>
+                                            <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
+                                                <Setter Property="ToolTip" Value="ID of the configuration baseline on the site (CI ID)." />
+                                            </Style>
+                                        </DataGridTextColumn.HeaderStyle>
+                                    </DataGridTextColumn>
                                     <DataGridTextColumn Header="Catalog" Binding="{Binding Catalog}" Width="*" MinWidth="76" ElementStyle="{StaticResource TrimmedCell}" />
                                     <DataGridTextColumn Header="Compliance" Binding="{Binding Compliance}" Width="1.5*" MinWidth="96" ElementStyle="{StaticResource CountsCell}" />
                                     <DataGridTextColumn Header="Items" Binding="{Binding ItemCount}" Width="70" MinWidth="70" ElementStyle="{StaticResource TrimmedCell}" />
@@ -264,18 +276,18 @@
                             <TextBlock DockPanel.Dock="Top" Text="{Binding DeploymentsTitle}" Style="{StaticResource FieldLabel}" AutomationProperties.AutomationId="txtDeploymentsTitle" />
                             <WrapPanel>
                                 <ui:Button Content="Enable remediation" Icon="{ui:SymbolIcon ShieldCheckmark24}" Command="{Binding EnableRemediationCommand}" Style="{StaticResource ToolButton}"
-                                           ToolTip="Turn on remediation for the selected deployments. The app shows a plan first."
+                                           ToolTip="Turns on remediation for the selected deployments. The app shows a plan first."
                                            AutomationProperties.AutomationId="btnEnableRemediation" />
                                 <ui:Button Content="Disable remediation" Icon="{ui:SymbolIcon Shield24}" Command="{Binding DisableRemediationCommand}" Style="{StaticResource ToolButton}"
-                                           ToolTip="Turn off remediation for the selected deployments. The app shows a plan first."
+                                           ToolTip="Turns off remediation for the selected deployments. The app shows a plan first."
                                            AutomationProperties.AutomationId="btnDisableRemediation" />
                                 <ui:Button Content="Redeploy" Icon="{ui:SymbolIcon ArrowRepeatAll24}" Command="{Binding RedeployCommand}" Style="{StaticResource ToolButton}"
-                                           ToolTip="Create the selected deployments again, then remove the old ones. The app shows a plan first."
+                                           ToolTip="Creates the selected deployments again, then removes the old ones. The app shows a plan first."
                                            AutomationProperties.AutomationId="btnRedeploy" />
                                 <ui:Button Content="Reassign" Icon="{ui:SymbolIcon ArrowSwap24}" Command="{Binding ReassignCommand}" Style="{StaticResource ToolButton}"
                                            ToolTip="Moves one deployment to another collection." AutomationProperties.AutomationId="btnReassign" />
                                 <ui:Button Content="Delete" Icon="{ui:SymbolIcon Delete24}" Appearance="Danger" Command="{Binding DeleteDeploymentsCommand}" Style="{StaticResource ToolButton}"
-                                           ToolTip="Delete the selected baseline deployments from the site. The app shows a plan first."
+                                           ToolTip="Deletes the selected baseline deployments from the site. The app shows a plan first."
                                            AutomationProperties.AutomationId="btnDeleteDeployments" />
                             </WrapPanel>
                         </DockPanel>
@@ -298,7 +310,7 @@
                 </ScrollViewer>
             </TabItem>
 
-            <TabItem Header="Editor" AutomationProperties.AutomationId="tabEditor" DataContext="{Binding Editor}">
+            <TabItem ToolTip="Lists the configuration items on the site so that you can edit their settings." Header="Editor" AutomationProperties.AutomationId="tabEditor" DataContext="{Binding Editor}">
                 <ScrollViewer x:Name="scrollEditorTab" Margin="0,12,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                               AutomationProperties.AutomationId="scrollEditorTab">
                 <Grid Height="{Binding ViewportHeight, ElementName=scrollEditorTab}" MinHeight="400">
@@ -309,9 +321,9 @@
                     </Grid.ColumnDefinitions>
                     <DockPanel Grid.Column="0">
                         <ui:TextBox DockPanel.Dock="Top" Text="{Binding ItemFilter, UpdateSourceTrigger=PropertyChanged, Delay=250}" PlaceholderText="Filter by name or ID"
-                                    ToolTip="Show only the configuration items whose name or ID contains this text."
+                                    ToolTip="Shows only the configuration items whose name or ID contains this text."
                                     Icon="{ui:SymbolIcon Search24}" Margin="0,0,0,8" AutomationProperties.Name="Configuration item filter" AutomationProperties.AutomationId="txtEditorFilter" />
-                        <ListBox x:Name="lstEditorItems" ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}" ItemContainerStyle="{StaticResource SelectableListItem}"
+                        <ListBox ToolTip="Lists the configuration items. Select one to see and edit its settings." x:Name="lstEditorItems" ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}" ItemContainerStyle="{StaticResource SelectableListItem}"
                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Configuration items" AutomationProperties.AutomationId="lstEditorItems">
                             <ListBox.ItemTemplate>
                                 <DataTemplate>
@@ -343,16 +355,16 @@
                         </StackPanel>
                         <WrapPanel Grid.Row="1">
                             <ui:Button Content="Add" Appearance="Primary" Icon="{ui:SymbolIcon Add24}" Command="{Binding AddSettingCommand}" Style="{StaticResource ToolButton}"
-                                       ToolTip="Add a setting to the selected configuration item. The app shows a plan first."
+                                       ToolTip="Adds a setting to the selected configuration item. The app shows a plan first."
                                        AutomationProperties.AutomationId="btnAddSetting" />
                             <ui:Button Content="Edit" Icon="{ui:SymbolIcon Edit24}" Command="{Binding EditSettingCommand}" Style="{StaticResource ToolButton}"
-                                       ToolTip="Change the selected setting. The app shows a plan first."
+                                       ToolTip="Changes the selected setting. The app shows a plan first."
                                        AutomationProperties.AutomationId="btnEditSetting" />
                             <ui:Button Content="Remove" Icon="{ui:SymbolIcon Delete24}" Command="{Binding RemoveSettingCommand}" Style="{StaticResource ToolButton}"
-                                       ToolTip="Remove the selected setting from the configuration item. The app shows a plan first."
+                                       ToolTip="Removes the selected setting from the configuration item. The app shows a plan first."
                                        AutomationProperties.AutomationId="btnRemoveSetting" />
                             <ui:Button Content="Refresh" Icon="{ui:SymbolIcon ArrowSync24}" Command="{Binding RefreshCommand}" Style="{StaticResource ToolButton}"
-                                       ToolTip="Query the site again for the configuration items and their settings."
+                                       ToolTip="Queries the site again for the configuration items and their settings."
                                        AutomationProperties.AutomationId="btnEditorRefresh" />
                         </WrapPanel>
                         <DataGrid Grid.Row="2" x:Name="dgSettings" Style="{StaticResource GridBase}" ItemsSource="{Binding Settings}" SelectedItem="{Binding SelectedSetting}"
@@ -371,7 +383,7 @@
                 </ScrollViewer>
             </TabItem>
 
-            <TabItem Header="Auditing" AutomationProperties.AutomationId="tabAuditing" DataContext="{Binding Auditing}">
+            <TabItem ToolTip="Lists the baselines and the collections that they deploy to, with the catalog entry that they follow." Header="Auditing" AutomationProperties.AutomationId="tabAuditing" DataContext="{Binding Auditing}">
                 <ScrollViewer x:Name="scrollAuditingTab" Margin="0,12,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                               AutomationProperties.AutomationId="scrollAuditingTab">
                 <Grid Height="{Binding ViewportHeight, ElementName=scrollAuditingTab}" MinHeight="400">
@@ -381,15 +393,15 @@
                     </Grid.RowDefinitions>
                     <WrapPanel Grid.Row="0" Margin="0,0,0,4">
                         <ui:TextBox Text="{Binding TextFilter, UpdateSourceTrigger=PropertyChanged, Delay=250}" PlaceholderText="Filter by baseline, collection or catalog ID"
-                                    ToolTip="Show only the rows whose baseline, collection or catalog ID contains this text."
+                                    ToolTip="Shows only the rows whose baseline, collection or catalog ID contains this text."
                                     Icon="{ui:SymbolIcon Search24}" MinWidth="280" Margin="0,0,8,8" AutomationProperties.Name="Filter" AutomationProperties.AutomationId="txtAuditingFilter" />
                         <ComboBox ItemsSource="{Binding DriftStates}" SelectedValue="{Binding DriftState}" SelectedValuePath="Value" DisplayMemberPath="Text" MinWidth="140" Margin="0,0,8,8"
-                                  ToolTip="Show only the Drift rows with this state."
+                                  ToolTip="Filters the list to the Drift rows with this state."
                                   AutomationProperties.Name="Drift state" AutomationProperties.AutomationId="cboDriftState" />
                         <CheckBox Content="Only stale" IsChecked="{Binding OnlyStale}" Margin="0,0,12,8" VerticalAlignment="Center"
-                                  ToolTip="Show only the Compliance rows that are stale." AutomationProperties.AutomationId="chkOnlyStale" />
+                                  ToolTip="Shows only the Compliance rows that are stale." AutomationProperties.AutomationId="chkOnlyStale" />
                         <ui:Button Content="Refresh" Icon="{ui:SymbolIcon ArrowSync24}" Command="{Binding RefreshCommand}" Style="{StaticResource ToolButton}"
-                                   ToolTip="Query the site again for the drift and compliance data."
+                                   ToolTip="Queries the site again for the drift and compliance data."
                                    AutomationProperties.AutomationId="btnAuditingRefresh" />
                         <ui:Button Content="Export CSV" Icon="{ui:SymbolIcon DocumentTable24}" Command="{Binding ExportCsvCommand}" Style="{StaticResource ToolButton}"
                                    ToolTip="Writes every drift row and every compliance row of the last read to a CSV file. The filters do not apply."
@@ -401,15 +413,27 @@
                                    ToolTip="Opens the folder of the last report." AutomationProperties.AutomationId="btnAuditingOpenFolder" />
                     </WrapPanel>
                     <TabControl Grid.Row="1" SelectedIndex="{Binding SelectedTabIndex}" AutomationProperties.AutomationId="tabAuditingViews">
-                        <TabItem Header="Drift" AutomationProperties.AutomationId="tabDrift">
+                        <TabItem ToolTip="Compares the deployed version of each baseline with the version in the catalog." Header="Drift" AutomationProperties.AutomationId="tabDrift">
                             <DockPanel Margin="0,8,0,0">
                                 <TextBlock DockPanel.Dock="Top" Text="{Binding DriftCount}" Style="{StaticResource Note}" Margin="0,0,0,4" AutomationProperties.AutomationId="txtDriftCount" />
                                 <DataGrid x:Name="dgDrift" Style="{StaticResource GridBase}" ItemsSource="{Binding DriftRows}" SelectedItem="{Binding SelectedDrift}" SelectionMode="Single"
                                           AutomationProperties.AutomationId="dgDrift" AutomationProperties.Name="Drift">
                                     <DataGrid.Columns>
                                         <DataGridTextColumn Header="Baseline" Binding="{Binding BaselineName}" Width="2*" MinWidth="140" ElementStyle="{StaticResource TrimmedCell}" />
-                                        <DataGridTextColumn Header="ID" Binding="{Binding BaselineId}" Width="*" MinWidth="80" ElementStyle="{StaticResource TrimmedCell}" />
-                                        <DataGridTextColumn Header="Catalog ID" Binding="{Binding CatalogId}" Width="*" MinWidth="104" ElementStyle="{StaticResource TrimmedCell}" />
+                                        <DataGridTextColumn Header="ID" Binding="{Binding BaselineId}" Width="*" MinWidth="80" ElementStyle="{StaticResource TrimmedCell}">
+                                            <DataGridTextColumn.HeaderStyle>
+                                                <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
+                                                    <Setter Property="ToolTip" Value="ID of the configuration baseline on the site (CI ID)." />
+                                                </Style>
+                                            </DataGridTextColumn.HeaderStyle>
+                                        </DataGridTextColumn>
+                                        <DataGridTextColumn Header="Catalog ID" Binding="{Binding CatalogId}" Width="*" MinWidth="104" ElementStyle="{StaticResource TrimmedCell}">
+                                            <DataGridTextColumn.HeaderStyle>
+                                                <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
+                                                    <Setter Property="ToolTip" Value="ID of the matching entry in the compliance catalog of this app." />
+                                                </Style>
+                                            </DataGridTextColumn.HeaderStyle>
+                                        </DataGridTextColumn>
                                         <DataGridTextColumn Header="Deployed version" Binding="{Binding DeployedVersion}" Width="140" MinWidth="140" ElementStyle="{StaticResource TrimmedCell}" />
                                         <DataGridTextColumn Header="Catalog version" Binding="{Binding CatalogVersion}" Width="136" MinWidth="136" ElementStyle="{StaticResource TrimmedCell}" />
                                         <DataGridTextColumn Header="State" Binding="{Binding State}" Width="100" MinWidth="100" ElementStyle="{StaticResource StatusCell}" />
@@ -417,7 +441,7 @@
                                 </DataGrid>
                             </DockPanel>
                         </TabItem>
-                        <TabItem Header="Compliance" AutomationProperties.AutomationId="tabComplianceCounts">
+                        <TabItem ToolTip="Shows the compliant, noncompliant, error and unknown counts for each baseline and collection." Header="Compliance" AutomationProperties.AutomationId="tabComplianceCounts">
                             <DockPanel Margin="0,8,0,0">
                                 <TextBlock DockPanel.Dock="Top" Text="{Binding ComplianceCount}" Style="{StaticResource Note}" Margin="0,0,0,4" AutomationProperties.AutomationId="txtComplianceCount" />
                                 <DataGrid x:Name="dgComplianceCounts" Style="{StaticResource GridBase}" ItemsSource="{Binding ComplianceRows}" SelectedItem="{Binding SelectedCompliance}"
@@ -453,7 +477,7 @@
                                AutomationProperties.AutomationId="btnComplianceUndo" ToolTip="Shows a plan that undoes the last change set."
                                Visibility="{Binding Shared.HasUndo, Converter={StaticResource BoolToVisibility}}" />
                     <CheckBox DockPanel.Dock="Right" Content="Rows" IsChecked="{Binding Shared.ShowResultRows}" Margin="12,0,12,0" VerticalAlignment="Center"
-                              ToolTip="Show or hide the result of each change under the summary." AutomationProperties.AutomationId="chkComplianceResultRows" />
+                              ToolTip="Shows or hides the result of each change under the summary." AutomationProperties.AutomationId="chkComplianceResultRows" />
                     <TextBlock Text="{Binding Shared.ResultSummary}" TextWrapping="Wrap" VerticalAlignment="Center"
                                Foreground="{DynamicResource TextFillColorPrimaryBrush}" AutomationProperties.AutomationId="txtComplianceResultSummary" />
                 </DockPanel>

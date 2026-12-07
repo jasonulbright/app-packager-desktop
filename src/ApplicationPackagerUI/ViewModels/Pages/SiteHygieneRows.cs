@@ -91,13 +91,13 @@ public static class SiteHygieneLabels
 
     /// <summary>Why the page does not fix the finding: the refusal the scan read, or the reason of its kind; empty for a finding with a fix.</summary>
     public static string ReportOnlyReason(HygieneFinding finding) =>
-        finding.FixRefusal is { Length: > 0 } refusal ? refusal + " Use the recommended action in the ConfigMgr console." : ReportOnlyReason(finding.FixKind);
+        finding.FixRefusal is { Length: > 0 } refusal ? refusal + " Use the recommended action in the Configuration Manager console." : ReportOnlyReason(finding.FixKind);
 
     /// <summary>Why a finding has no fix on this page; empty for a finding with a fix.</summary>
     public static string ReportOnlyReason(HygieneFixKind kind) =>
         CanRun(kind) ? ""
-        : kind == HygieneFixKind.None ? "This finding has no typed fix. Use the recommended action in the ConfigMgr console."
-        : $"This page does not run the fix \"{FixLabel(kind).ToLowerInvariant()}\": no check of this page proves it safe. Use the recommended action in the ConfigMgr console.";
+        : kind == HygieneFixKind.None ? "This finding has no typed fix. Use the recommended action in the Configuration Manager console."
+        : $"This page does not run the fix \"{FixLabel(kind).ToLowerInvariant()}\": no check of this page proves it safe. Use the recommended action in the Configuration Manager console.";
 
     public static string FixLabel(HygieneFixKind kind) => kind switch
     {

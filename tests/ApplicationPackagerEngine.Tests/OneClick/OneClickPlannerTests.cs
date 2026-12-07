@@ -138,7 +138,7 @@ public sealed class OneClickPlannerTests
         Assert.Equal("WSUS is not in use", OneClickPlanner.Readiness(Ready(["ConfigMgr"]))["WSUS"].Reason);
         Assert.Equal("WSUS server not set", OneClickPlanner.Readiness(Ready(wsusServer: ""))["WSUS"].Reason);
         Assert.Equal("site code not set", OneClickPlanner.Readiness(Ready(siteCode: ""))["ConfigMgr"].Reason);
-        Assert.Equal("ConfigMgr console not detected", OneClickPlanner.Readiness(Ready(console: false))["ConfigMgr"].Reason);
+        Assert.Equal("Configuration Manager console not detected", OneClickPlanner.Readiness(Ready(console: false))["ConfigMgr"].Reason);
     }
 
     [Fact]

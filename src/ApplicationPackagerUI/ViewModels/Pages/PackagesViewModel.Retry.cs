@@ -110,7 +110,7 @@ public partial class PackagesViewModel
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            AddLogLine("The publish report was not written: " + ex.Message);
+            AddLogLine("The publish report was not written. " + SiteQueryFailure.SafeFailureLine(ex));
             return "";
         }
     }
@@ -256,9 +256,15 @@ public partial class PackagesViewModel
         else if (cell.Kind == PublishDestinationKind.Skipped) p.Status = "Skipped";
         else if (cell.Kind == PublishDestinationKind.Failed) p.Status = RowStatus(target, 1);
         StatusText = $"Retry of {destination} for {p.Application}: {cell.Text}.";
-        AddLogLine(StatusText + (cell.Message.Length > 0 && cell.Kind != PublishDestinationKind.Published ? " " + cell.Message : ""));
+        // The message of a cell is a sentence of the app: the retry of a destination writes the cell of its step, and a step that failed with an exception
+        // holds the type of the exception and a fix, not its text (WsusPublishStep). A skipped or a blocked cell logs its sentence as it is.
+        AddLogLine(RetryLogLine(StatusText, cell));
         return cell;
     }
+
+    /// <summary>The log line of a retried cell: the status text, and the sentence of the cell for every cell that was not published. A failed, a skipped and a blocked cell log the sentence as it is.</summary>
+    internal static string RetryLogLine(string statusText, PublishDestinationResult cell) =>
+        statusText + (cell.Message.Length > 0 && cell.Kind != PublishDestinationKind.Published ? " " + cell.Message : "");
 
     /// <summary>Ends the run of a retry: the progress goes away and the cancellation source is released.</summary>
     private void EndRetry()
@@ -294,7 +300,7 @@ public partial class PackagesViewModel
             var result = await _mecmQueryService.QueryVersionAsync(p.CMName, token, p.ArpName);
             if (token.IsCancellationRequested) return null;
             if (QueriedSite() == askedSite) NoteSiteQuery(result);
-            return result.Failed ? ConfigMgrFact.Unreadable(result.FailureReason ?? "the query failed")
+            return result.Failed ? ConfigMgrFact.Unreadable(SiteQueryFailure.Describe(result.FailureReason))
                 : result.Found ? ConfigMgrFact.Found(result.SoftwareVersion ?? "")
                 : ConfigMgrFact.None;
         }
@@ -302,7 +308,7 @@ public partial class PackagesViewModel
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException
                                    or System.ComponentModel.Win32Exception or OperationCanceledException)
         {
-            return ConfigMgrFact.Unreadable(ex.Message);
+            return ConfigMgrFact.Unreadable(SiteQueryFailure.Describe(null, ex));
         }
     }
 }

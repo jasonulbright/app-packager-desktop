@@ -22,6 +22,8 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'ApdUiDriver.ps1')
+# This script starts the app or its command line: it runs on a lab machine only.
+Assert-LabMachine
 . (Join-Path $PSScriptRoot 'GuideLib.ps1')
 Initialize-Run $Run
 $exe = Join-Path $AppFolder 'ApplicationPackagerUI.exe'
@@ -81,14 +83,16 @@ if ($Part -eq 'Update') {
 # ---- AppPackagerBuild --help in a classic console window
 if (-not (Test-Path -LiteralPath $cli)) { throw "no command-line build at $cli (give -AppFolder)" }
 if (-not ('ApdConsole' -as [type])) {
-    Add-Type -TypeDefinition 'using System; using System.Collections.Generic; using System.Runtime.InteropServices; using System.Text; public static class ApdConsole { [StructLayout(LayoutKind.Sequential)] public struct R { public int L, T, Rt, B; } delegate bool Each(IntPtr h, IntPtr l); [DllImport("user32.dll")] static extern bool EnumWindows(Each f, IntPtr l); [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassNameW(IntPtr h, StringBuilder s, int max); [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h); [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out R r); [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow(); [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h); [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int hh, uint flags); public static long[] Consoles() { List<long> found = new List<long>(); EnumWindows(delegate(IntPtr h, IntPtr l) { StringBuilder s = new StringBuilder(64); GetClassNameW(h, s, 64); if (s.ToString() == "ConsoleWindowClass" && IsWindowVisible(h)) { found.Add(h.ToInt64()); } return true; }, IntPtr.Zero); return found.ToArray(); } }'
+    Add-Type -TypeDefinition 'using System; using System.Collections.Generic; using System.Runtime.InteropServices; using System.Text; public static class ApdConsole { [StructLayout(LayoutKind.Sequential)] public struct R { public int L, T, Rt, B; } delegate bool Each(IntPtr h, IntPtr l); [DllImport("user32.dll")] static extern bool EnumWindows(Each f, IntPtr l); [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassNameW(IntPtr h, StringBuilder s, int max); [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h); [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out R r); [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr h, int attribute, out R r, int size); [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow(); [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h); [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int hh, uint flags); public static long[] Consoles() { List<long> found = new List<long>(); EnumWindows(delegate(IntPtr h, IntPtr l) { StringBuilder s = new StringBuilder(64); GetClassNameW(h, s, 64); if (s.ToString() == "ConsoleWindowClass" && IsWindowVisible(h)) { found.Add(h.ToInt64()); } return true; }, IntPtr.Zero); return found.ToArray(); } }'
 }
 $inner = Join-Path $script:GuideRun 'help-console.ps1'
 $ready = Join-Path $script:GuideRun ('help-ready-' + [guid]::NewGuid().ToString('N'))
+$bufferFile = $ready + '.txt'
 Set-Content -LiteralPath $inner -Encoding UTF8 -Value @'
-param([string]$Cli, [string]$Ready)
+param([string]$Cli, [string]$Ready, [string]$BufferFile)
 Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public static class ApdFont { [StructLayout(LayoutKind.Sequential)] public struct Coord { public short X; public short Y; } [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)] public struct Info { public uint Size; public uint Index; public Coord Font; public int Family; public int Weight; [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string Face; } [DllImport("kernel32.dll")] static extern IntPtr GetStdHandle(int n); [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern bool SetCurrentConsoleFontEx(IntPtr h, bool max, ref Info info); public static bool Set(string face, short height) { Info i = new Info(); i.Size = (uint)Marshal.SizeOf(typeof(Info)); i.Font.Y = height; i.Family = 54; i.Weight = 400; i.Face = face; return SetCurrentConsoleFontEx(GetStdHandle(-11), false, ref i); } }'
 $null = [ApdFont]::Set('Consolas', 12)
+try {
 $raw = $Host.UI.RawUI
 $buffer = $raw.BufferSize; $buffer.Width = 300; $buffer.Height = 600; $raw.BufferSize = $buffer
 $size = $raw.WindowSize
@@ -97,16 +101,33 @@ $raw.WindowSize = $size
 $raw.WindowTitle = 'AppPackagerBuild --help'
 Clear-Host
 & $Cli --help
+# The prompt is written here, so that the buffer of this window holds it and the window stays as it is until the capture ends it (the window starts no second prompt).
+Write-Host ('PS ' + (Get-Location).Path + '> ') -NoNewline
+# The text of the window as the console holds it: the title and every row of the buffer from the top to the row of the cursor. The capture scans these rows and records them.
+$area = New-Object System.Management.Automation.Host.Rectangle 0, 0, ($raw.BufferSize.Width - 1), $raw.CursorPosition.Y
+$cells = $raw.GetBufferContents($area)
+$rows = New-Object System.Collections.Generic.List[string]
+$rows.Add('TITLE: ' + $raw.WindowTitle)
+for ($y = 0; $y -lt $cells.GetLength(0); $y++) {
+    $row = New-Object System.Text.StringBuilder
+    for ($x = 0; $x -lt $cells.GetLength(1); $x++) { [void]$row.Append($cells.GetValue($y, $x).Character) }
+    $rows.Add($row.ToString().TrimEnd())
+}
+Set-Content -LiteralPath $BufferFile -Value $rows -Encoding UTF8
 Set-Content -LiteralPath $Ready -Value 'ready'
+}
+catch { Set-Content -LiteralPath $Ready -Value ('error: ' + $_.Exception.Message + ' at line ' + $_.InvocationInfo.ScriptLineNumber) }
+Start-Sleep -Seconds 900
 '@
 
 $beforeConsoles = [ApdConsole]::Consoles()
-$p = Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\conhost.exe') -ArgumentList ('powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -NoExit -File "{0}" -Cli "{1}" -Ready "{2}"' -f $inner, $cli, $ready) -PassThru
+$p = Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\conhost.exe') -ArgumentList ('powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "{0}" -Cli "{1}" -Ready "{2}" -BufferFile "{3}"' -f $inner, $cli, $ready, $bufferFile) -PassThru
 Add-ApdOwnedProcess $p
 try {
     $deadline = (Get-Date).AddSeconds(60)
     while ((Get-Date) -lt $deadline -and -not (Test-Path -LiteralPath $ready)) { Start-Sleep -Milliseconds 500 }
     if (-not (Test-Path -LiteralPath $ready)) { throw 'The console did not finish the help text in 60 seconds.' }
+    if ((Get-Content -LiteralPath $ready -Raw).Trim() -ne 'ready') { throw 'The console script failed: ' + (Get-Content -LiteralPath $ready -Raw).Trim() }
     Start-Sleep 2
     $new = @([ApdConsole]::Consoles() | Where-Object { $beforeConsoles -notcontains $_ })
     if ($new.Count -ne 1) { throw "The run expects one new console window and found $($new.Count)." }
@@ -116,16 +137,23 @@ try {
     [void][ApdConsole]::SetForegroundWindow($h)
     Start-Sleep 2
     if ([ApdConsole]::GetForegroundWindow() -ne $h) { throw 'The console window did not come to the front, so the image could show another window.' }
+    # The visible frame of the window, not its window rectangle: the window rectangle of Windows 10 and 11 holds an invisible border of 7 pixels on the left, right and bottom, and
+    # a strip of the window behind it shows there. DWMWA_EXTENDED_FRAME_BOUNDS (9) gives the frame that the person sees. The rectangle of the window is the fallback.
     $r = New-Object 'ApdConsole+R'
-    [void][ApdConsole]::GetWindowRect($h, [ref]$r)
+    if ([ApdConsole]::DwmGetWindowAttribute($h, 9, [ref]$r, [Runtime.InteropServices.Marshal]::SizeOf([type]'ApdConsole+R')) -ne 0) { [void][ApdConsole]::GetWindowRect($h, [ref]$r) }
     $area = Get-ApdScreen
     $x = [Math]::Max($r.L, 0); $y = [Math]::Max($r.T, 0)
-    $rect = @($x, $y, ([Math]::Min($r.Rt, $area.Width) - $x), ([Math]::Min($r.B, $area.Height) - $y))
+    # The rim of the frame is 1 pixel that blends with the window behind (a strip of its colour shows there), so the image leaves the outer pixel of the left, right and bottom edges out.
+    $rect = @(($x + 1), $y, ([Math]::Min($r.Rt, $area.Width) - $x - 2), ([Math]::Min($r.B, $area.Height) - $y - 1))
     "console window: $($r.L),$($r.T) $($r.Rt - $r.L)x$($r.B - $r.T)"
-    foreach ($theme in $Themes) { $script:GuideTheme = $theme; Shot 'core-cli-help' $rect }
+    # A console window has no UI Automation text. The text that it shows is read from the console buffer of that window (the inner script writes the title and every row of the
+    # buffer to a file); the scan for identifiers reads it, and the sidecar of the image holds it, so the record is what the window holds and not a second run of the command.
+    if (-not (Test-Path -LiteralPath $bufferFile)) { throw 'The console did not write its buffer.' }
+    $consoleTexts = @(Get-Content -LiteralPath $bufferFile | Where-Object { $_.Trim() })
+    foreach ($theme in $Themes) { $script:GuideTheme = $theme; Shot 'core-cli-help' $rect -ConsoleTexts $consoleTexts }
 }
 finally {
     # The process that this run started, through its handle: the end of the console host closes its window. Run-InSession also ends the job of the run.
     Stop-ApdProcess $p
-    Remove-Item -LiteralPath $ready, $inner -Force -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath $ready, $bufferFile, $inner -Force -ErrorAction SilentlyContinue
 }

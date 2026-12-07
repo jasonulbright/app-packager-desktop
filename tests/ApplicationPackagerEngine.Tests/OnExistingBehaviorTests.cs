@@ -134,7 +134,7 @@ public sealed class OnExistingBehaviorTests
     {
         var script = Build(Manifest(), OnExistingBehavior.Fail);
 
-        Assert.Contains("throw \"Existing MECM application 'App' already exists at version $($app.SoftwareVersion) and OnExisting=Fail was requested.\"", script);
+        Assert.Contains("throw \"Existing ConfigMgr application 'App' already exists at version $($app.SoftwareVersion) and OnExisting=Fail was requested.\"", script);
         Assert.DoesNotContain(MarkerHead, script);
         Assert.DoesNotContain("exit 0", script);
     }

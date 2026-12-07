@@ -76,7 +76,7 @@
         </Border>
 
         <TabControl Grid.Row="2" SelectedIndex="{Binding SelectedTabIndex}" AutomationProperties.AutomationId="tabMaintenanceWindows">
-            <TabItem Header="Windows" AutomationProperties.AutomationId="tabWindows">
+            <TabItem ToolTip="Lists the maintenance windows of the site, with the collection that each one applies to." Header="Windows" AutomationProperties.AutomationId="tabWindows">
                 <Grid Margin="0,12,0,0">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
@@ -87,19 +87,19 @@
                     <WrapPanel Grid.Row="0" Margin="0,0,0,8">
                         <ui:TextBox Text="{Binding TextFilter, UpdateSourceTrigger=PropertyChanged, Delay=250}" PlaceholderText="Filter by collection, window or schedule"
                                     Icon="{ui:SymbolIcon Search24}" MinWidth="280" Margin="0,0,8,8"
-                                    ToolTip="Show only the rows whose collection, window or schedule contains this text."
+                                    ToolTip="Shows only the rows whose collection, window or schedule contains this text."
                                     AutomationProperties.Name="Filter" AutomationProperties.AutomationId="txtWindowFilter" />
                         <ComboBox ItemsSource="{Binding TypeFilters}" SelectedValue="{Binding TypeFilter}" SelectedValuePath="Value" DisplayMemberPath="Text"
-                                  MinWidth="160" Margin="0,0,8,8" ToolTip="Show only the maintenance windows of this type."
+                                  MinWidth="160" Margin="0,0,8,8" ToolTip="Filters the list to the maintenance windows of this type."
                                   AutomationProperties.Name="Type" AutomationProperties.AutomationId="cboTypeFilter" />
                         <ComboBox ItemsSource="{Binding EnabledFilters}" SelectedItem="{Binding EnabledFilter}"
-                                  MinWidth="120" Margin="0,0,8,8" ToolTip="Show all maintenance windows, only the enabled ones or only the disabled ones."
+                                  MinWidth="120" Margin="0,0,8,8" ToolTip="Filters the list to all maintenance windows, the enabled ones or the disabled ones."
                                   AutomationProperties.Name="Status" AutomationProperties.AutomationId="cboEnabledFilter" />
                         <ComboBox ItemsSource="{Binding Folders}" SelectedValue="{Binding FolderFilter}" SelectedValuePath="Value" DisplayMemberPath="Text"
-                                  MinWidth="180" Margin="0,0,8,8" ToolTip="Show only the collections in this folder of the Configuration Manager console."
+                                  MinWidth="180" Margin="0,0,8,8" ToolTip="Filters the list to the collections in this folder of the Configuration Manager console."
                                   AutomationProperties.Name="Folder" AutomationProperties.AutomationId="cboFolderFilter" />
                         <CheckBox Content="Only collections with windows" IsChecked="{Binding OnlyCollectionsWithWindows}" Margin="0,0,12,8"
-                                  VerticalAlignment="Center" ToolTip="Hide the collections that have no maintenance window."
+                                  VerticalAlignment="Center" ToolTip="Hides the collections that have no maintenance window."
                                   AutomationProperties.AutomationId="chkOnlyWithWindows" />
                         <TextBlock Text="{Binding RowCount}" Style="{StaticResource Note}" VerticalAlignment="Center" Margin="0,0,0,8"
                                    AutomationProperties.AutomationId="txtRowCount" />
@@ -107,28 +107,28 @@
 
                     <WrapPanel Grid.Row="1" Margin="0,0,0,4">
                         <ui:Button Content="New Window" Appearance="Primary" Icon="{ui:SymbolIcon Add24}" Command="{Binding NewWindowCommand}"
-                                   ToolTip="Create a maintenance window on a collection. The app shows a plan first."
+                                   ToolTip="Creates a maintenance window on a collection. The app shows a plan first."
                                    Style="{StaticResource ToolButton}" AutomationProperties.AutomationId="btnNewWindow" />
                         <ui:Button Content="Edit" Icon="{ui:SymbolIcon Edit24}" Command="{Binding EditWindowCommand}"
-                                   ToolTip="{Binding EditTooltip}" ToolTipService.ShowOnDisabled="True"
+                                   ToolTip="{Binding EditTooltip, Converter={StaticResource TipText}, ConverterParameter='Opens the editor for the selected maintenance window. The app shows a plan first.', FallbackValue='Opens the editor for the selected maintenance window. The app shows a plan first.'}" ToolTipService.ShowOnDisabled="True"
                                    Style="{StaticResource ToolButton}" AutomationProperties.AutomationId="btnEditWindow" />
                         <ui:Button Content="Toggle Enabled" Icon="{ui:SymbolIcon ToggleLeft24}" Command="{Binding ToggleEnabledCommand}"
-                                   ToolTip="Enable the selected maintenance windows that are disabled and disable the ones that are enabled. The app shows a plan first."
+                                   ToolTip="Enables the selected maintenance windows that are disabled and disables the ones that are enabled. The app shows a plan first."
                                    Style="{StaticResource ToolButton}" AutomationProperties.AutomationId="btnToggleEnabled" />
                         <ui:Button Content="Remove" Icon="{ui:SymbolIcon Delete24}" Appearance="Danger" Command="{Binding RemoveWindowsCommand}"
-                                   ToolTip="{Binding RemoveTooltip}" ToolTipService.ShowOnDisabled="True"
+                                   ToolTip="{Binding RemoveTooltip, Converter={StaticResource TipText}, ConverterParameter='Removes the selected maintenance windows from their collections. The app shows a plan first.', FallbackValue='Removes the selected maintenance windows from their collections. The app shows a plan first.'}" ToolTipService.ShowOnDisabled="True"
                                    Style="{StaticResource ToolButton}" AutomationProperties.AutomationId="btnRemoveWindow" />
                         <ui:Button Content="Refresh" Icon="{ui:SymbolIcon ArrowSync24}" Command="{Binding RefreshCommand}"
-                                   ToolTip="Query the site again for the maintenance windows and collections."
+                                   ToolTip="Queries the site again for the maintenance windows and collections."
                                    Style="{StaticResource ToolButton}" AutomationProperties.AutomationId="btnRefresh" />
-                        <ui:Button Content="Cancel" Icon="{ui:SymbolIcon Dismiss24}" Command="{Binding CancelLoadCommand}"
+                        <ui:Button ToolTip="Stops the loading of the maintenance windows that is running now." Content="Cancel" Icon="{ui:SymbolIcon Dismiss24}" Command="{Binding CancelLoadCommand}"
                                    Style="{StaticResource ToolButton}" AutomationProperties.AutomationId="btnCancelLoad"
                                    Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisibility}}" />
                         <ui:Button Content="Export CSV" Icon="{ui:SymbolIcon DocumentTable24}" Command="{Binding ExportCsvCommand}"
-                                   ToolTip="Save the maintenance windows in the list to a CSV report."
+                                   ToolTip="Saves the maintenance windows in the list to a CSV report."
                                    Style="{StaticResource ToolButton}" AutomationProperties.AutomationId="btnExportCsv" />
                         <ui:Button Content="Export HTML" Icon="{ui:SymbolIcon Globe24}" Command="{Binding ExportHtmlCommand}"
-                                   ToolTip="Save the maintenance windows in the list to an HTML report."
+                                   ToolTip="Saves the maintenance windows in the list to an HTML report."
                                    Style="{StaticResource ToolButton}" AutomationProperties.AutomationId="btnExportHtml" />
                     </WrapPanel>
 
@@ -162,7 +162,7 @@
 
                         <GridSplitter Grid.Row="0" Grid.Column="1" x:Name="splitWindowDetails" Width="16" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                                       ResizeBehavior="PreviousAndNext" ResizeDirection="Columns" Background="Transparent" Focusable="True"
-                                      ToolTip="Drag to change the width of the details." AutomationProperties.Name="Details width"
+                                      ToolTip="Changes the width of the details when you drag it." AutomationProperties.Name="Details width"
                                       AutomationProperties.AutomationId="splitWindowDetails" />
 
                         <Border Grid.Row="0" Grid.Column="2" x:Name="pnlWindowDetails" BorderThickness="1" CornerRadius="6" Padding="12"
@@ -174,14 +174,14 @@
                                            Visibility="{Binding HasSelectedWindow, Converter={x:Static helpers:DetectionTesterConverters.NotVisible}}" />
                                 <TabControl SelectedIndex="{Binding DetailTabIndex}" AutomationProperties.AutomationId="tabWindowDetails"
                                             Visibility="{Binding HasSelectedWindow, Converter={StaticResource BoolToVisibility}}">
-                                    <TabItem Header="Properties" AutomationProperties.AutomationId="tabProperties">
+                                    <TabItem ToolTip="Shows the read-only properties of the selected maintenance window." Header="Properties" AutomationProperties.AutomationId="tabProperties">
                                         <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,8,0,0">
                                             <ItemsControl ItemsSource="{Binding Properties}" AutomationProperties.AutomationId="lstProperties">
                                                 <ItemsControl.ItemTemplate>
                                                     <DataTemplate>
                                                         <StackPanel Margin="0,0,0,4">
                                                             <TextBlock Text="{Binding Name}" Style="{StaticResource FieldLabel}" Margin="0" />
-                                                            <TextBox Text="{Binding Value, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap"
+                                                            <TextBox ToolTip="Shows the value of this maintenance window property. You cannot edit it here." Text="{Binding Value, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap"
                                                                      AutomationProperties.Name="{Binding Name}" />
                                                         </StackPanel>
                                                     </DataTemplate>
@@ -189,7 +189,7 @@
                                             </ItemsControl>
                                         </ScrollViewer>
                                     </TabItem>
-                                    <TabItem Header="Next 5 occurrences" AutomationProperties.AutomationId="tabNextOccurrences">
+                                    <TabItem ToolTip="Shows the next five dates and times when the selected maintenance window opens." Header="Next 5 occurrences" AutomationProperties.AutomationId="tabNextOccurrences">
                                         <ItemsControl ItemsSource="{Binding NextOccurrences}" Margin="0,8,0,0" AutomationProperties.AutomationId="lstNextOccurrences">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
@@ -205,7 +205,7 @@
                 </Grid>
             </TabItem>
 
-            <TabItem Header="Coverage" AutomationProperties.AutomationId="tabCoverage">
+            <TabItem ToolTip="Shows which collections have a maintenance window and which collections have none." Header="Coverage" AutomationProperties.AutomationId="tabCoverage">
                 <Grid Margin="0,12,0,0">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
@@ -214,14 +214,14 @@
                     <WrapPanel Grid.Row="0" Margin="0,0,0,4">
                         <ui:Button Content="Apply template" Appearance="Primary" Icon="{ui:SymbolIcon CalendarAdd24}" Command="{Binding ApplyTemplateToSelectedCommand}"
                                    Style="{StaticResource ToolButton}" AutomationProperties.AutomationId="btnApplyTemplateCoverage"
-                                   ToolTip="Create a window from a template on the selected collections. A plan lists every change first." />
+                                   ToolTip="Creates a window from a template on the selected collections. A plan lists every change first." />
                         <ui:Button Content="Refresh" Icon="{ui:SymbolIcon ArrowSync24}" Command="{Binding RefreshCommand}"
-                                   ToolTip="Query the site again for the maintenance windows and collections."
+                                   ToolTip="Queries the site again for the maintenance windows and collections."
                                    Style="{StaticResource ToolButton}" AutomationProperties.AutomationId="btnRefreshCoverage" />
                         <ComboBox ItemsSource="{Binding Folders}" SelectedValue="{Binding FolderFilter}" SelectedValuePath="Value" DisplayMemberPath="Text"
-                                  MinWidth="180" Margin="0,0,8,8" ToolTip="Show only the collections in this folder of the Configuration Manager console."
+                                  MinWidth="180" Margin="0,0,8,8" ToolTip="Filters the list to the collections in this folder of the Configuration Manager console."
                                   AutomationProperties.Name="Folder" AutomationProperties.AutomationId="cboCoverageFolder" />
-                        <CheckBox Content="Only collections without a window" IsChecked="{Binding CoverageWithoutWindowOnly}" Margin="0,0,12,8"
+                        <CheckBox ToolTip="Lists only the collections that have no maintenance window." Content="Only collections without a window" IsChecked="{Binding CoverageWithoutWindowOnly}" Margin="0,0,12,8"
                                   VerticalAlignment="Center" AutomationProperties.AutomationId="chkWithoutWindow" />
                         <TextBlock Text="{Binding CoverageCount}" Style="{StaticResource Note}" VerticalAlignment="Center" Margin="0,0,0,8"
                                    AutomationProperties.AutomationId="txtCoverageCount" />
@@ -232,6 +232,11 @@
                               helpers:DataGridColumnSizing.FixStarWidthsOnResize="True" RowStyle="{StaticResource SelectableRow}" CellStyle="{StaticResource FocusableCell}" AutomationProperties.AutomationId="dgCoverage" AutomationProperties.Name="Coverage">
                         <DataGrid.Columns>
                             <DataGridTemplateColumn Header="" Width="40" MinWidth="40" CanUserSort="False">
+                                <DataGridTemplateColumn.HeaderStyle>
+                                    <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
+                                        <Setter Property="ToolTip" Value="Shows a check mark when the collection has a maintenance window and a cross when it has none." />
+                                    </Style>
+                                </DataGridTemplateColumn.HeaderStyle>
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <Grid>
@@ -247,7 +252,13 @@
                             </DataGridTemplateColumn>
                             <DataGridTextColumn Header="Coverage" Binding="{Binding Coverage}" Width="110" MinWidth="84" ElementStyle="{StaticResource TrimmedCell}" />
                             <DataGridTextColumn Header="Collection" Binding="{Binding Name}" Width="3*" MinWidth="180" ElementStyle="{StaticResource TrimmedCell}" />
-                            <DataGridTextColumn Header="ID" Binding="{Binding CollectionId}" Width="100" MinWidth="90" ElementStyle="{StaticResource TrimmedCell}" />
+                            <DataGridTextColumn Header="ID" Binding="{Binding CollectionId}" Width="100" MinWidth="90" ElementStyle="{StaticResource TrimmedCell}">
+                                <DataGridTextColumn.HeaderStyle>
+                                    <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
+                                        <Setter Property="ToolTip" Value="ID of the collection: the site code and five characters, for example XYZ0003F. Built-in collections start with SMS." />
+                                    </Style>
+                                </DataGridTextColumn.HeaderStyle>
+                            </DataGridTextColumn>
                             <DataGridTextColumn Header="Members" Binding="{Binding MemberCount}" Width="90" MinWidth="84" ElementStyle="{StaticResource TrimmedCell}" />
                             <DataGridTextColumn Header="Windows" Binding="{Binding WindowCount}" Width="90" MinWidth="84" ElementStyle="{StaticResource TrimmedCell}" />
                             <DataGridTextColumn Header="Built-in" Binding="{Binding BuiltIn}" Width="80" MinWidth="72" ElementStyle="{StaticResource TrimmedCell}" />
@@ -257,7 +268,7 @@
                 </Grid>
             </TabItem>
 
-            <TabItem Header="Templates" AutomationProperties.AutomationId="tabTemplates">
+            <TabItem ToolTip="Lists the maintenance window templates. Apply a template to give collections the same schedule." Header="Templates" AutomationProperties.AutomationId="tabTemplates">
                 <Grid Margin="0,12,0,0">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
@@ -270,7 +281,7 @@
                     </Grid.ColumnDefinitions>
                     <WrapPanel Grid.Row="0" Grid.ColumnSpan="3" Margin="0,0,0,4">
                         <ui:Button Content="New Template" Icon="{ui:SymbolIcon Add24}" Command="{Binding NewTemplateCommand}"
-                                   ToolTip="Create a template for maintenance windows. The app saves it on this computer."
+                                   ToolTip="Creates a template for maintenance windows. The app saves it on this computer."
                                    Style="{StaticResource ToolButton}" AutomationProperties.AutomationId="btnNewTemplate" />
                         <ui:Button Content="Edit" Icon="{ui:SymbolIcon Edit24}" Command="{Binding EditTemplateCommand}"
                                    Style="{StaticResource ToolButton}" AutomationProperties.AutomationId="btnEditTemplate"
@@ -279,7 +290,7 @@
                                    Style="{StaticResource ToolButton}" AutomationProperties.AutomationId="btnDeleteTemplate"
                                    ToolTip="Shipped templates cannot be deleted." />
                         <ui:Button Content="Apply" Appearance="Primary" Icon="{ui:SymbolIcon CalendarAdd24}" Command="{Binding ApplySelectedTemplateCommand}"
-                                   ToolTip="Create a window from the selected template on the collections you choose. A plan lists every change first."
+                                   ToolTip="Creates a window from the selected template on the collections you choose. A plan lists every change first."
                                    Style="{StaticResource ToolButton}" AutomationProperties.AutomationId="btnApplyTemplate" />
                     </WrapPanel>
                     <DataGrid Grid.Row="1" Grid.Column="0" ItemsSource="{Binding Templates}" SelectedItem="{Binding SelectedTemplate}"

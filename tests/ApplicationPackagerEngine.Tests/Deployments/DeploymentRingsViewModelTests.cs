@@ -482,6 +482,16 @@ public sealed class DeploymentRingsViewModelTests
         Assert.Equal("The run is closed. Nothing can be promoted.", rings.PromoteReason);
     }
 
+    [Fact]
+    public async Task PromoteHasATipBeforeARunIsPickedAndAfterTheListIsCleared()
+    {
+        var rings = await RingsAsync();
+        // Q-222: the initial text of the tip was empty, and an empty tip shows nothing.
+        Assert.False(string.IsNullOrWhiteSpace(rings.PromoteReason));
+        await rings.ReconcileCommand.ExecuteAsync(null);
+        Assert.False(string.IsNullOrWhiteSpace(rings.PromoteReason));
+    }
+
     private void HeldRunAs(string id) =>
         _h.Rings.AddRun(id, _h.Office with { Program = "Install" }, ("Pilot", "LAB00010", "Created", null, "Available"), ("Early", "LAB00011", "Held", null, "Available"));
 

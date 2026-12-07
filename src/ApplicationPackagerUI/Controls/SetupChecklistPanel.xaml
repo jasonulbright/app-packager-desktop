@@ -78,7 +78,7 @@
                                 <Button Content="{Binding ActionText}" mk:Mk.Icon="{Binding ActionIcon}" mk:Mk.IconDrop="1" mk:Mk.TextDrop="1" Margin="0,13,0,0" Padding="11,0,12,0" HorizontalAlignment="Stretch" Click="StepAction_Click"
                                         IsEnabled="{Binding DataContext.CanOpenSetup, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                         AutomationProperties.AutomationId="{Binding SetupAutomationId}" AutomationProperties.Name="{Binding ActionName}"
-                                        ToolTip="{Binding ActionTip}">
+                                        ToolTip="{Binding ActionTip, Converter={StaticResource TipText}, ConverterParameter='Opens the page that finishes this setup step.', FallbackValue='Opens the page that finishes this setup step.'}">
                                     <Button.Style>
                                         <Style TargetType="Button" BasedOn="{StaticResource Mk.Button}">
                                             <Style.Triggers>

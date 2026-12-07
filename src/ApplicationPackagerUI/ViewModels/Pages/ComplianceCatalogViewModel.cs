@@ -14,7 +14,7 @@ namespace ApplicationPackagerUI.ViewModels.Pages;
 public sealed partial class ComplianceCatalogViewModel(ComplianceShared shared) : ComplianceTabViewModel(shared)
 {
     public const string ReadFailedText = "The catalog could not be read. The log has the details.";
-    public const string PickOne = "Check one collection.";
+    public const string PickOne = "Select one collection.";
     public const string AllText = "All";
 
     public static string RemediationCheck(int collections, int devices, bool reboot) =>

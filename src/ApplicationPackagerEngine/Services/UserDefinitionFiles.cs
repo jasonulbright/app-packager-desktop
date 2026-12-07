@@ -16,7 +16,7 @@ public static class UserDefinitionFiles
         var trimmedRoot = Path.TrimEndingDirectorySeparator(root);
         var prefix = Path.EndsInDirectorySeparator(trimmedRoot) ? trimmedRoot : trimmedRoot + Path.DirectorySeparatorChar;
         if (!path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
-            throw new InvalidOperationException("The definition filename resolves outside the user definitions folder.");
+            throw new AppRefusalException("The definition filename resolves outside the user definitions folder.");
         return path;
     }
 
@@ -58,7 +58,7 @@ public static class UserDefinitionFiles
             .Select(char.ToLowerInvariant)
             .ToArray());
         if (safe.Length == 0)
-            throw new InvalidOperationException("The application name contains no letters or numbers for a definition filename.");
+            throw new AppRefusalException("The application name contains no letters or numbers for a definition filename.");
         if (ReservedDeviceNames.Contains(safe)) safe = "app-" + safe;
         return safe;
     }

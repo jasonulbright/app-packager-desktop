@@ -307,7 +307,7 @@
                             <!-- PART_Toggle: the split button opens its menu only for a release of the mouse inside this border. -->
                             <Border x:Name="PART_Toggle" Background="Transparent">
                                 <ToggleButton x:Name="PART_ToggleButton" Style="{x:Null}" Width="28" VerticalAlignment="Stretch" Cursor="Hand" AutomationProperties.Name="More save choices"
-                                              ToolTip="Shows Save and open in Workbench.">
+                                              ToolTip="Opens the menu with Save and open in Workbench.">
                                     <ToggleButton.Template>
                                         <ControlTemplate TargetType="ToggleButton">
                                             <Border Background="Transparent">

@@ -58,6 +58,11 @@ public partial class PackagesViewModel : ObservableObject
     [ObservableProperty] private string _comment = "";
     [ObservableProperty] [NotifyPropertyChangedFor(nameof(RunSummaryText))] private string _statusText = "Ready";
 
+    /// <summary>Why Review publish is off: each blocked system with its full reason. Empty when no system in use is blocked. The line under the buttons shows it.</summary>
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasPublishBlockedText))] private string _publishBlockedText = "";
+
+    public bool HasPublishBlockedText => !string.IsNullOrEmpty(PublishBlockedText);
+
     /// <summary>The bold words before the line under the grid: "Running" during a run, "Run complete" after a publish, else "Last check".</summary>
     [ObservableProperty] private string _runSummaryTitle = "Last check";
 
@@ -86,16 +91,12 @@ public partial class PackagesViewModel : ObservableObject
     [ObservableProperty] private bool _isCheckMecmAvailable = true;
     [ObservableProperty] private string _checkMecmToolTip = "";
     [ObservableProperty] private bool _isPublishConfigMgrAvailable;
-    [ObservableProperty] private string _publishConfigMgrToolTip = "";
     [ObservableProperty] private bool _isPublishIntuneAvailable;
-    [ObservableProperty] private string _publishIntuneToolTip = "";
     [ObservableProperty] private bool _isPublishWsusAvailable;
-    [ObservableProperty] private string _publishWsusToolTip = "";
     [ObservableProperty] private bool _isPublishAllAvailable;
     [ObservableProperty] private string _publishAllToolTip = "";
     private string _publishAllTarget = "";
     [ObservableProperty] private bool _isWsusUpdatesAvailable;
-    [ObservableProperty] private string _wsusUpdatesToolTip = "";
     /// <summary>The Intune note column shows only while Intune is a system in use.</summary>
     [ObservableProperty] private bool _showIntuneColumn;
     /// <summary>The connection mark before the status line shows only while ConfigMgr is a system in use.</summary>
@@ -134,8 +135,10 @@ public partial class PackagesViewModel : ObservableObject
         ApplicationPackagerEngine.Services.IDiscoveryService discovery,
         IDiscoveryPrompt discoveryPrompt,
         IAddFileRoute addFileRoute,
-        SiteStateService siteState)
+        SiteStateService siteState,
+        FailureLogThrottle failureLog)
     {
+        _failureLog = failureLog ?? throw new ArgumentNullException(nameof(failureLog));
         // Made here, so the log belongs to the UI thread.
         _logLines = new OperationLog();
         _siteState = siteState;
@@ -216,18 +219,17 @@ public partial class PackagesViewModel : ObservableObject
         ShowIntuneColumn = readiness.Systems.Intune;
         ShowConfigMgrIndicator = readiness.Systems.ConfigMgr;
         IsCheckMecmAvailable = state.CheckMecmEnabled;
-        CheckMecmToolTip = state.CheckMecmToolTip;
+        _checkMecmBaseTip = state.CheckMecmToolTip;
         IsPublishConfigMgrAvailable = state.MecmEnabled;
-        PublishConfigMgrToolTip = state.MecmToolTip;
         IsPublishIntuneAvailable = state.IntuneEnabled;
-        PublishIntuneToolTip = state.IntuneToolTip;
         IsPublishWsusAvailable = state.WsusEnabled;
-        PublishWsusToolTip = state.WsusToolTip;
-        (IsPublishAllAvailable, PublishAllToolTip, _publishAllTarget) = PublishAllState.For(readiness);
+        (IsPublishAllAvailable, _publishAllBaseTip, _publishAllTarget) = PublishAllState.For(readiness);
+        ApplyRunningTips();
+        // The tip of a blocked Review publish names the systems only. The line under the buttons holds the full reasons: it has its own place, so a line of an operation never replaces it.
+        PublishBlockedText = PublishAllState.BlockedLine(readiness) ?? "";
         DetailPublishingText = PackagesDetail.PublishingText(readiness.Systems, readiness.SiteCode);
         PublishScopeText = "Review publish: " + ScopeText.For(ScopeText.SetOf(readiness.Systems), ScopeSource.SystemsInUse, readiness.SiteCode);
         IsWsusUpdatesAvailable = state.WsusUpdatesEnabled;
-        WsusUpdatesToolTip = state.WsusUpdatesToolTip;
         _skipMecmPreflight = state.SkipMecmPreflight;
 
         NotifyActionCommands();
@@ -241,6 +243,7 @@ public partial class PackagesViewModel : ObservableObject
         // The answer of the site that is left proves nothing about the next one.
         if (MecmConnectionStatus is "Connected" or "Failed") MecmConnectionStatus = "Unknown";
         _lastCheckResult = [];
+        _lastCheckRan = false;
         ExportCheckResultsCommand.NotifyCanExecuteChanged();
     }
 
@@ -296,6 +299,31 @@ public partial class PackagesViewModel : ObservableObject
 
     private bool CanRunOperation() => !IsOperationRunning;
 
+    /// <summary>The tip of a button that a running operation turns off.</summary>
+    public const string OperationRunningTip = "Needs the running operation to finish first.";
+
+    private string _checkMecmBaseTip = "";
+    private string _publishAllBaseTip = "";
+
+    /// <summary>While an operation runs, Check ConfigMgr and Review publish are off and their tips give that reason. Otherwise they give the state of the settings.</summary>
+    private void ApplyRunningTips()
+    {
+        CheckMecmToolTip = IsOperationRunning ? OperationRunningTip : _checkMecmBaseTip;
+        PublishAllToolTip = IsOperationRunning ? OperationRunningTip : _publishAllBaseTip;
+        OnPropertyChanged(nameof(CheckLatestToolTip));
+        OnPropertyChanged(nameof(CheckCvesToolTip));
+        OnPropertyChanged(nameof(StageToolTip));
+        OnPropertyChanged(nameof(OneClickToolTip));
+        OnPropertyChanged(nameof(DiscoverNotSelectedToolTip));
+        OnPropertyChanged(nameof(DiscoverAllToolTip));
+    }
+
+    // These buttons are off only while an operation runs: the tip gives that cause, and otherwise it says what the button does.
+    public string CheckLatestToolTip => IsOperationRunning ? OperationRunningTip : "Looks up the latest version of each selected application.";
+    public string CheckCvesToolTip => IsOperationRunning ? OperationRunningTip : "Looks up the CVEs fixed by updating each selected application from its ConfigMgr version to the latest version. Needs both versions and a CPE.";
+    public string StageToolTip => IsOperationRunning ? OperationRunningTip : "Stages the installer content of each selected application.";
+    public string OneClickToolTip => IsOperationRunning ? OperationRunningTip : "Checks your tracked applications, and can stage and publish them. Settings, One Click holds the tracked applications, action and destinations.";
+
     /// <summary>Disabled rather than hidden when ConfigMgr is not ready: the tooltip states why.</summary>
     private bool CanRunCheckMecm() => CanRunOperation() && IsCheckMecmAvailable;
 
@@ -308,6 +336,7 @@ public partial class PackagesViewModel : ObservableObject
         }
         else if (RunSummaryTitle == "Running") RunSummaryTitle = "Last check";
         if (!value) _runEnded = true;
+        ApplyRunningTips();
         ApplicationPackagerEngine.Services.SiteRunGuard.Set(this, value ? "a check, Stage or publish run is active" : null);
         NotifyActionCommands();
         Checklist?.RefreshBusy();
@@ -320,7 +349,77 @@ public partial class PackagesViewModel : ObservableObject
         "Failed" => ConfigMgrConnectionState.Failed,
         "Testing..." => ConfigMgrConnectionState.Testing,
         _ => ConfigMgrConnectionState.Unknown
-    });
+    }, value == "Failed" ? _mecmFailure : "", value == "Failed" && _mecmPermanent);
+
+    /// <summary>Why the connection reads Failed, in words. The strip shows it in the tooltip of the status.</summary>
+    private string _mecmFailure = "";
+
+    /// <summary>True when the failure is one that no wait cures (no console, another site code): the strip stops testing by itself.</summary>
+    private bool _mecmPermanent;
+
+    /// <summary>Failed, with the reason. A second failure with another reason updates the reason although the status word does not change.</summary>
+    private void SetConnectionFailed(string reason, bool permanent)
+    {
+        (_mecmFailure, _mecmPermanent) = (reason, permanent);
+        if (MecmConnectionStatus == "Failed") _siteState?.SetConfigMgrConnection(ConfigMgrConnectionState.Failed, reason, permanent);
+        else MecmConnectionStatus = "Failed";
+    }
+
+    /// <summary>
+    /// "Not verified" because a proven connection was lost: a query of a run failed for a reason that does not say the site cannot be reached.
+    /// The state keeps the reason and a retest can cure it.
+    /// </summary>
+    private void SetConnectionUnverified(string reason)
+    {
+        MecmConnectionStatus = "Unknown";
+        _siteState?.SetConfigMgrConnection(ConfigMgrConnectionState.Unknown, reason);
+    }
+
+    /// <summary>True while a connection test of this page runs. No second test starts then, from the strip, the timer or a page load.</summary>
+    private bool _connectionTestRunning;
+
+    /// <summary>The site that the running test asks, and the number of the newest test. A test of another site is not dropped.</summary>
+    private string? _connectionTestSite;
+    private int _connectionTestNumber;
+    // The one throttle of the app, shared with the reconnector (ConfigMgrConnectionRegistration). It resets when the state becomes Connected.
+    // A view model that a test builds without its constructor has none: the test sets it.
+    private FailureLogThrottle _failureLog = null!;
+    internal FailureLogThrottle FailureLogThrottle { get => _failureLog; set => _failureLog = value; }
+    private Task? _connectionTestTask;
+
+    /// <summary>True while the running test was started by nobody (the timer, the window): it shows no state and no notice. A test of the operator takes it over.</summary>
+    private bool _connectionTestBackground;
+
+    /// <summary>
+    /// The time limit of one test of this page. A query that never returns ends as Failed after this time, and the page can test again.
+    /// It is shorter than the limit of the reconnector, so the page releases itself first.
+    /// </summary>
+    internal TimeSpan ConnectionTestLimit
+    {
+        // A view model that a test builds without its constructor has no field values: zero then means the default.
+        get => _connectionTestLimit > TimeSpan.Zero ? _connectionTestLimit : TimeSpan.FromSeconds(90);
+        set => _connectionTestLimit = value;
+    }
+
+    private TimeSpan _connectionTestLimit;
+
+    /// <summary>
+    /// The connection test for the status of the context strip. <paramref name="background"/> is a test that nobody asked for (the timer, the
+    /// window, the network): it shows no notice for a failure and writes no line for a failure, so a lost network gives no message every
+    /// few minutes. The page raises the test on the UI thread; the query of the site runs off it.
+    /// </summary>
+    public Task TestConnectionFromStripAsync(bool background) => GuardedConnectionTestAsync(background);
+
+    /// <summary>
+    /// The operator pressed the button of the strip while a test that nobody asked for runs: this test now answers the operator (Testing, the notice).
+    /// It starts no test. When the page has no running test, or its test has ended already (the reconnector has not released it yet), it does nothing.
+    /// </summary>
+    public Task TakeOverConnectionTestFromStripAsync()
+    {
+        var site = _settingsService is { } settings ? SiteKeyOf(settings.Load()) : null;
+        if (!_connectionTestRunning || _connectionTestSite != site || _connectionTestTask is not { IsCompleted: false }) return Task.CompletedTask;
+        return GuardedConnectionTestAsync(background: false);
+    }
 
     private IEnumerable<PackagerInfo> SelectedPackagers =>
         Packagers.Where(p => p.IsSelected && p.IsRunnable);
@@ -421,11 +520,11 @@ public partial class PackagesViewModel : ObservableObject
         new("Absent from ConfigMgr", PackagesTabChoice.NotFound),
         new("Up to date", PackagesTabChoice.UpToDate),
         new("Not checked", PackagesTabChoice.NotChecked),
-        new("Checked applications", PackagesTabChoice.Selected)
+        new("Selected applications", PackagesTabChoice.Selected)
     ];
 
     /// <summary>The tooltip of the status list: what it does and the count of each status over every application.</summary>
-    public string StatusFilterToolTip => $"Show every application, or one status. {TabAllText}, {TabUpdateText}, {TabNotFoundText}, {TabNotCheckedText}.";
+    public string StatusFilterToolTip => $"Filters the list to every application or to one status. {TabAllText}, {TabUpdateText}, {TabNotFoundText}, {TabNotCheckedText}.";
 
     /// <summary>The tab of the grid. A change filters the grid in place: the sort and the scroll position stay.</summary>
     [ObservableProperty] private PackagesTabChoice _statusTab = PackagesTabChoice.All;
@@ -605,12 +704,13 @@ public partial class PackagesViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            AddLogLine($"Export failed: {ex.Message}");
+            AddLogLine($"Export failed: {SiteQueryFailure.SafeFailureLine(ex)}");
         }
     }
 
     /// <summary>The rows of the last Check ConfigMgr run, as the export file carries them.</summary>
     private IReadOnlyList<CheckConfigMgrResultRow> _lastCheckResult = [];
+    private bool _lastCheckRan;
 
     private IReadOnlyList<CheckConfigMgrResultRow> BuildCheckResultRows(IEnumerable<PackagerInfo> rows, DateTime checkedAtUtc)
     {
@@ -632,6 +732,7 @@ public partial class PackagesViewModel : ObservableObject
     private void WriteCheckResultFile(IEnumerable<PackagerInfo> checkedRows, DateTime checkedAtUtc)
     {
         _lastCheckResult = BuildCheckResultRows(checkedRows, checkedAtUtc);
+        _lastCheckRan = true;
         ExportCheckResultsCommand.NotifyCanExecuteChanged();
         try
         {
@@ -640,11 +741,20 @@ public partial class PackagesViewModel : ObservableObject
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            AddLogLine($"Check ConfigMgr result file not written: {ex.Message}");
+            AddLogLine($"Check ConfigMgr result file not written: {SiteQueryFailure.SafeFailureLine(ex)}");
         }
     }
 
     private bool CanExportCheckResults() => _lastCheckResult is { Count: > 0 } && !IsOperationRunning;
+
+    /// <summary>The tip of Export Check Results: what it saves when it can run, and the reason when it cannot.</summary>
+    public string ExportCheckResultsToolTip => ExportCheckResultsTipFor(_lastCheckResult is { Count: > 0 }, IsOperationRunning, _lastCheckRan);
+
+    internal static string ExportCheckResultsTipFor(bool hasResult, bool operationRunning, bool checkRan = true) =>
+        operationRunning ? OperationRunningTip
+        : hasResult ? "Saves the last Check ConfigMgr result as CSV or JSON: all selected applications or only those with an update available."
+        : checkRan ? "Needs rows to save. The last Check ConfigMgr run listed no applications."
+        : "Needs a Check ConfigMgr result. Run Check ConfigMgr first.";
 
     /// <summary>Saves the result of the last Check ConfigMgr run; the file type in the dialog chooses the format and the filter.</summary>
     [RelayCommand(CanExecute = nameof(CanExportCheckResults))]
@@ -653,7 +763,7 @@ public partial class PackagesViewModel : ObservableObject
         var dialog = new Microsoft.Win32.SaveFileDialog
         {
             Title = "Export Check ConfigMgr Results",
-            Filter = "CSV, all checked applications (*.csv)|*.csv|CSV, only updates available (*.csv)|*.csv|JSON, all checked applications (*.json)|*.json|JSON, only updates available (*.json)|*.json",
+            Filter = "CSV, all selected applications (*.csv)|*.csv|CSV, only updates available (*.csv)|*.csv|JSON, all selected applications (*.json)|*.json|JSON, only updates available (*.json)|*.json",
             FileName = "CheckConfigMgrResult"
         };
         if (dialog.ShowDialog() != true) return;
@@ -667,7 +777,7 @@ public partial class PackagesViewModel : ObservableObject
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            AddLogLine($"Export failed: {ex.Message}");
+            AddLogLine($"Export failed: {SiteQueryFailure.SafeFailureLine(ex)}");
         }
     }
 
@@ -765,6 +875,9 @@ public partial class PackagesViewModel : ObservableObject
 
     /// <summary>Writes one line to the operation log for work that runs outside this page.</summary>
     public void AppendLog(string message) => AddLogLine(message);
+
+    /// <summary>The log line of a failed WSUS step of a run: the sentence of the step as it is.</summary>
+    internal static string WsusFailedLine(string? message) => "WSUS publish FAILED. " + message;
 
     private void AddLogLine(string message)
     {
@@ -895,15 +1008,52 @@ public partial class PackagesViewModel : ObservableObject
         return null;
     }
 
-    private async Task TestMecmConnectionAsync()
+    private Task TestMecmConnectionAsync() => GuardedConnectionTestAsync(background: false);
+
+    private async Task GuardedConnectionTestAsync(bool background)
     {
+        var site = _settingsService is { } settings ? SiteKeyOf(settings.Load()) : null;
+        // The same site: the running test answers. Another site (the host changed during the test): the answer of the old test is dropped
+        // when it returns (it reads the site again), so the new site is tested now.
+        if (_connectionTestRunning && _connectionTestSite == site && _connectionTestTask is { } running
+            && (background || !running.IsCompleted))
+        {
+            // An operator whose request meets a test that has ended already (its clean-up has not run yet) starts a test of its own below: nothing
+            // would reset a Testing state that this branch wrote.
+            if (!background && _connectionTestBackground)
+            {
+                // The operator asked while a test that nobody asked for runs: that test now answers the operator, with the Testing state and a notice.
+                _connectionTestBackground = false;
+                MecmConnectionStatus = "Testing...";
+                AddLogLine($"ConfigMgr: Testing connection to site {_settingsService.Load().SiteCode}...");
+            }
+            // A background request has nothing to wait for; the operator waits for the result that the running test brings.
+            if (!background) await running.ConfigureAwait(true);
+            return;
+        }
+        var mine = ++_connectionTestNumber;
+        _connectionTestBackground = background;
+        (_connectionTestRunning, _connectionTestSite) = (true, site);
+        var task = RunMecmConnectionTestAsync();
+        _connectionTestTask = task;
+        try { await task.ConfigureAwait(true); }
+        finally
+        {
+            if (mine == _connectionTestNumber) (_connectionTestRunning, _connectionTestSite, _connectionTestTask) = (false, null, null);
+        }
+    }
+
+    private async Task RunMecmConnectionTestAsync()
+    {
+        var mine = _connectionTestNumber;
+        bool Background() => _connectionTestBackground && mine == _connectionTestNumber;
         var settings = _settingsService.Load();
 
         // Skipped before it can open a provider connection: a workstation without ConfigMgr has no site.
         if (_skipMecmPreflight)
         {
             MecmConnectionStatus = "Not used";
-            AddLogLine("ConfigMgr: pre-flight version query skipped; ConfigMgr is not in use (Settings, Systems in Use).");
+            if (!Background()) AddLogLine("ConfigMgr: pre-flight version query skipped; ConfigMgr is not in use (Settings, Systems in Use).");
             return;
         }
 
@@ -911,41 +1061,74 @@ public partial class PackagesViewModel : ObservableObject
         if (string.IsNullOrWhiteSpace(settings.SiteCode) || SetupChecklistRules.IsExampleSite(settings))
         {
             MecmConnectionStatus = "Not configured";
-            AddLogLine("ConfigMgr: Site code not configured. Open Settings.");
+            if (!Background()) AddLogLine("ConfigMgr: Site code not configured. Open Settings.");
             return;
         }
 
-        MecmConnectionStatus = "Testing...";
-        AddLogLine($"ConfigMgr: Testing connection to site {settings.SiteCode}...");
+        // A test that nobody asked for publishes no Testing state: that would wipe the reason in the tip and show a flicker every few minutes.
+        if (!Background()) MecmConnectionStatus = "Testing...";
+        if (!Background()) AddLogLine($"ConfigMgr: Testing connection to site {settings.SiteCode}...");
         var asked = SiteKeyOf(settings);
         bool Switched() => SiteKeyOf(_settingsService.Load()) != asked;
 
         string failure;
+        // What the log needs to name the failure: the reason of the result, or the exception. Neither text reaches the log: Describe keeps
+        // the stable code, the type of the exception and the sentence of the vocabulary.
+        string? reason = null;
+        Exception? error = null;
+        var permanent = false;
         try
         {
             // A query for an application that does not exist proves the connection when the site answers it, NotFound included. The
             // query reports a timeout, a missing console or a refused site drive in its result and throws nothing.
-            var result = await _mecmQueryService.QueryVersionAsync("__CONNECTION_TEST__", CancellationToken.None);
-            if (Switched()) return;
-            if (!result.Failed)
+            using var limit = new CancellationTokenSource(ConnectionTestLimit);
+            var query = _mecmQueryService.QueryVersionAsync("__CONNECTION_TEST__", limit.Token);
+            // A query that never returns must not hold this page for good: after the limit the test ends as Failed and the next one can run.
+            var finished = await Task.WhenAny(query, Task.Delay(Timeout.Infinite, limit.Token).ContinueWith(_ => { }, TaskScheduler.Default)).ConfigureAwait(true);
+            if (finished != query)
             {
-                MecmConnectionStatus = "Connected";
-                AddLogLine($"ConfigMgr: Connected to site {settings.SiteCode}");
-                return;
+                _ = query.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted);
+                if (Switched() || mine != _connectionTestNumber) return;
+                failure = SiteQueryFailure.TestTimeout;
+                reason = SiteQueryFailure.TestTimeout;
             }
-            failure = SiteQueryFailure.Words(result.FailureReason);
+            else
+            {
+                limit.Cancel();
+                var result = await query.ConfigureAwait(true);
+                if (Switched()) return;
+                if (!result.Failed)
+                {
+                    MecmConnectionStatus = "Connected";
+                    if (!Background()) AddLogLine($"ConfigMgr: Connected to site {settings.SiteCode}");
+                    return;
+                }
+                failure = SiteQueryFailure.Words(result.FailureReason);
+                reason = result.FailureReason;
+                permanent = SiteQueryFailure.IsPermanent(result.FailureReason);
+            }
         }
         catch (Exception ex)
         {
             if (Switched()) return;
-            failure = ex.Message;
+            error = ex;
+            if (ex is OperationCanceledException) (failure, reason) = (SiteQueryFailure.TestTimeout, SiteQueryFailure.TestTimeout);
+            else failure = SiteQueryFailure.Words(ex.Message);
         }
 
-        MecmConnectionStatus = "Failed";
-        AddLogLine($"ConfigMgr: Connection failed — {failure}");
+        var background = Background();
+        SetConnectionFailed(failure, permanent);
+        // The strip and the notice say a sentence of the fixed vocabulary. The log says which test failed and where, with the stable code and the
+        // type of the exception, so a support person can act; a test that nobody asked for writes the line too.
+        // A test that nobody asked for writes the line once for a failure that repeats (the same site, code and exception type): a network that
+        // flaps does not fill the log. A test that the operator asked for always writes it. The reconnector builds the same key and the same line.
+        var first = _failureLog.ShouldWrite(FailureKey.Of(settings.SiteCode, settings.ProviderMachine, reason, error));
+        if (!background || first)
+            AddLogLine(SiteQueryFailure.FailureLine(background, settings.SiteCode, settings.ProviderMachine, reason, error));
+        if (background) return;
         // A view model that a test builds without its constructor has no snackbar.
         _snackbarService?.Show("ConfigMgr Connection",
-            $"Could not connect to site {settings.SiteCode}. {failure}",
+            $"Could not connect to site {settings.SiteCode}. {SiteQueryFailure.Safe(failure)}",
             Wpf.Ui.Controls.ControlAppearance.Danger,
             new SymbolIcon(SymbolRegular.Warning24), TimeSpan.FromSeconds(8));
     }
@@ -959,9 +1142,24 @@ public partial class PackagesViewModel : ObservableObject
     /// </summary>
     private void NoteSiteQuery(MecmQueryResult result)
     {
-        if (!result.Failed) MecmConnectionStatus = "Connected";
-        else if (SiteQueryFailure.SiteNotReached(result.FailureReason)) MecmConnectionStatus = "Failed";
-        else if (MecmConnectionStatus == "Connected") MecmConnectionStatus = "Unknown";
+        if (!result.Failed)
+        {
+            MecmConnectionStatus = "Connected";
+            // The query proved the site. The page can already read "Connected" while the shared state does not (the reconnector wrote a failure of its
+            // own), so the state is told directly; it tells the log throttle (SiteStateService.ConfigMgrConnected).
+            _siteState?.SetConfigMgrConnection(ConfigMgrConnectionState.Connected);
+            return;
+        }
+        var changed = MecmConnectionStatus != "Failed";
+        if (SiteQueryFailure.SiteNotReached(result.FailureReason)) SetConnectionFailed(SiteQueryFailure.Words(result.FailureReason), SiteQueryFailure.IsPermanent(result.FailureReason));
+        else if (MecmConnectionStatus == "Connected") { SetConnectionUnverified(SiteQueryFailure.Words(result.FailureReason)); changed = true; }
+        else return;
+        // The state changed because of a query of a run: the log says why, once, with the code and without the text of the failure.
+        if (changed && _settingsService is { } settings)
+        {
+            var site = settings.Load();
+            AddLogLine($"ConfigMgr: A query of a run changed the connection state ({SiteQueryFailure.Place(site.SiteCode, site.ProviderMachine)}). {SiteQueryFailure.Describe(result.FailureReason)}");
+        }
     }
 
     private async Task CheckLatestAsync()
@@ -1050,7 +1248,7 @@ public partial class PackagesViewModel : ObservableObject
                     p.Status = "Error";
                     p.StatusDetail = ex.Message;
                     PersistVendorCheck(p, operationId, source, null, InventoryOutcome.Failed, ex.Message);
-                    AddLogLine($"ERROR: {ex.Message}");
+                    AddLogLine($"ERROR: {SiteQueryFailure.SafeFailureLine(ex)}");
                 }
                 catch (Exception ex)
                 {
@@ -1058,7 +1256,7 @@ public partial class PackagesViewModel : ObservableObject
                     p.StatusDetail = ex.Message;
                     tally.RecordFailure();
                     PersistVendorCheck(p, operationId, source, null, InventoryOutcome.Failed, ex.Message);
-                    AddLogLine($"ERROR: {ex.Message}");
+                    AddLogLine($"ERROR: {SiteQueryFailure.SafeFailureLine(ex)}");
                 }
             }
 
@@ -1076,6 +1274,10 @@ public partial class PackagesViewModel : ObservableObject
             _operationCts = null;
         }
     }
+
+    /// <summary>The log line of a row whose ConfigMgr query failed: the stable code and the sentence of the vocabulary, never the text of the failure.</summary>
+    internal static string QueryFailureLine(string application, string? reason, Exception? error = null) =>
+        $"ERROR: The ConfigMgr query for {application} failed. {SiteQueryFailure.Describe(reason, error)}";
 
     private async Task CheckMecmAsync()
     {
@@ -1129,13 +1331,13 @@ public partial class PackagesViewModel : ObservableObject
                         // item; the site was never given a chance to answer.
                         if (tally.RecordInterruptedOrFailed(_operationCts.Token))
                         {
-                            PersistEnvironmentObservation(p, environment, operationId, null, InventoryOutcome.Cancelled, result.FailureReason);
+                            PersistEnvironmentObservation(p, environment, operationId, null, InventoryOutcome.Cancelled, SiteQueryFailure.Describe(result.FailureReason));
                             p.Status = "Cancelled";
                             break;
                         }
-                        PersistEnvironmentObservation(p, environment, operationId, null, InventoryOutcome.Failed, result.FailureReason);
+                        PersistEnvironmentObservation(p, environment, operationId, null, InventoryOutcome.Failed, SiteQueryFailure.Describe(result.FailureReason));
                         p.Status = "Error";
-                        AddLogLine($"ERROR: {result.FailureReason}");
+                        AddLogLine(QueryFailureLine(p.Application, result.FailureReason));
                         continue;
                     }
 
@@ -1179,20 +1381,20 @@ public partial class PackagesViewModel : ObservableObject
                 {
                     if (tally.RecordInterruptedOrFailed(_operationCts.Token))
                     {
-                        PersistEnvironmentObservation(p, environment, operationId, null, InventoryOutcome.Cancelled, ex.Message);
+                        PersistEnvironmentObservation(p, environment, operationId, null, InventoryOutcome.Cancelled, SiteQueryFailure.Describe(null, ex));
                         p.Status = "Cancelled";
                         break;
                     }
-                    PersistEnvironmentObservation(p, environment, operationId, null, InventoryOutcome.Failed, ex.Message);
+                    PersistEnvironmentObservation(p, environment, operationId, null, InventoryOutcome.Failed, SiteQueryFailure.Describe(null, ex));
                     p.Status = "Error";
-                    AddLogLine($"ERROR: {ex.Message}");
+                    AddLogLine(QueryFailureLine(p.Application, null, ex));
                 }
                 catch (Exception ex)
                 {
                     p.Status = "Error";
                     tally.RecordFailure();
-                    PersistEnvironmentObservation(p, environment, operationId, null, InventoryOutcome.Failed, ex.Message);
-                    AddLogLine($"ERROR: {ex.Message}");
+                    PersistEnvironmentObservation(p, environment, operationId, null, InventoryOutcome.Failed, SiteQueryFailure.Describe(null, ex));
+                    AddLogLine(QueryFailureLine(p.Application, null, ex));
                 }
             }
 
@@ -1305,7 +1507,7 @@ public partial class PackagesViewModel : ObservableObject
                     }
                     p.Status = "Stage error";
                     _stageFailures[p] = ex.Message;
-                    AddLogLine($"ERROR: {ex.Message}");
+                    AddLogLine($"ERROR: {SiteQueryFailure.SafeFailureLine(ex)}");
                 }
                 catch (Exception ex)
                 {
@@ -1313,7 +1515,7 @@ public partial class PackagesViewModel : ObservableObject
                     _stageFailures[p] = ex.Message;
                     if (StagingRootGuard.IsBlockedText(ex.Message)) stagingBlock = ex.Message;
                     tally.RecordFailure();
-                    AddLogLine($"ERROR: {ex.Message}");
+                    AddLogLine($"ERROR: {SiteQueryFailure.SafeFailureLine(ex)}");
                 }
             }
 
@@ -1630,7 +1832,9 @@ public partial class PackagesViewModel : ObservableObject
                     var version = reviewed;
                     var cells = new List<PublishDestinationResult>();
                     var planRow = confirmedPlan.Rows.First(r => r.App.Uid == p.Uid);
-                    var held = planRow.Cells.Where(c => c.Kind == PublishCellKind.Skip)
+                    // The sentences of the plan (a skip is the app's own text, shown on the review screen) go to the log as they are.
+                    var skipCells = planRow.Cells.Where(c => c.Kind == PublishCellKind.Skip).ToList();
+                    var held = skipCells
                         .Select(c => PublishDestinationResult.NotAttempted(c.Destination, PublishDestinationKind.Skipped, c.Text)).ToList();
                     var written = DestinationSet.FromTarget(target);
                     written = new DestinationSet(written.ConfigMgr && held.All(h => h.Destination != OneClickDestinations.ConfigMgr),
@@ -1642,10 +1846,10 @@ public partial class PackagesViewModel : ObservableObject
                         p.Status = "Skipped";
                         p.IsSelected = false;
                         tally.RecordSkip();
-                        AddLogLine("  Skipped: " + string.Join("; ", held.Select(h => h.Destination + ", " + h.Message)));
+                        AddLogLine("  Skipped: " + string.Join("; ", skipCells.Select(c => c.Destination + ", " + c.Text)));
                         continue;
                     }
-                    foreach (var skip in held) AddLogLine($"  {skip.Destination}: {skip.Message}");
+                    foreach (var skip in skipCells) AddLogLine($"  {skip.Destination}: {skip.Text}");
                     var rowTarget = written.ToTargetName();
                     var rowWsusOnly = rowTarget == PublishRunTargets.WsusOnly;
                     PublishRowRun run;
@@ -1714,7 +1918,7 @@ public partial class PackagesViewModel : ObservableObject
                             tally.RecordSuccess();
                             if (result is not null) AddLogLine(PublishRunService.PackagedLine(result));
                         }
-                        if (wsusStep is not null) AddLogLine("WSUS publish: " + wsusStep.Message);
+                        if (wsusStep is not null) AddLogLine($"WSUS publish: {wsusStep.Status}.");
                     }
                     else
                     {
@@ -1732,7 +1936,8 @@ public partial class PackagesViewModel : ObservableObject
                                 if (result is not null) LogStdErr(result.StdErr);
                             }
                             if (wsusFailed)
-                                AddLogLine("WSUS publish FAILED: " + (wsusStep?.Message ?? run.Result.For(OneClickDestinations.Wsus)?.Message));
+                                // The message of the step is a sentence of the app (WsusPublishStep: a rule, a refusal, or the type of an exception and a fix).
+                                AddLogLine(WsusFailedLine(wsusStep?.Message ?? run.Result.For(OneClickDestinations.Wsus)?.Message));
                         }
 
                         // Notes stand either way: a partially completed target may already
@@ -1744,6 +1949,9 @@ public partial class PackagesViewModel : ObservableObject
 
                     if (result is not null) LogIntuneNotes(p, result);
                 }
+                // What the row threw goes to the log as the code, the type and the sentence of the vocabulary, as every failure of a connection does: the
+                // staging, the packager and the publish of the row can wrap the text of the provider or of a server, and that text is not logged. The raw output of
+                // the packager process (LogStdErr) is the output of the run that the operator started, and stays as it is.
                 catch (OperationCanceledException ex)
                 {
                     if (tally.RecordInterruptedOrFailed(_operationCts.Token))
@@ -1752,13 +1960,13 @@ public partial class PackagesViewModel : ObservableObject
                         break;
                     }
                     p.Status = RowStatus(target, 1);
-                    AddLogLine($"ERROR: {ex.Message}");
+                    AddLogLine($"ERROR: {SiteQueryFailure.Describe(null, ex)}");
                 }
                 catch (Exception ex)
                 {
                     p.Status = RowStatus(target, 1);
                     tally.RecordFailure();
-                    AddLogLine($"ERROR: {ex.Message}");
+                    AddLogLine($"ERROR: {SiteQueryFailure.Describe(null, ex)}");
                 }
             }
 
@@ -1919,7 +2127,7 @@ public partial class PackagesViewModel : ObservableObject
                 catch (OperationCanceledException) when (token.IsCancellationRequested) { return false; }
                 catch (Exception ex) when (ex is not OutOfMemoryException)
                 {
-                    AddLogLine($"{p.Application}: the version could not be read. {ex.Message}");
+                    AddLogLine($"{p.Application}: the version could not be read. {SiteQueryFailure.SafeFailureLine(ex)}");
                 }
             }
             return true;
@@ -2072,6 +2280,7 @@ public partial class PackagesViewModel : ObservableObject
         var applyToAll = new System.Windows.Controls.CheckBox
         {
             Content = "Do this for all remaining conflicts in this run",
+            ToolTip = "Applies your choice to every remaining conflict in this run without asking again.",
             Margin = new System.Windows.Thickness(0, 12, 0, 0)
         };
 
@@ -2261,12 +2470,12 @@ public partial class PackagesViewModel : ObservableObject
         }
         catch (ApplicationPackagerEngine.Services.AddFromInstaller.AddFromInstallerRefusedException ex)
         {
-            AddLogLine($"Drop refused: {ex.Message}");
+            AddLogLine($"Drop refused: {SiteQueryFailure.RefusalLine(ex)}");
             return;
         }
         catch (Exception ex)
         {
-            AddLogLine($"Drop analysis failed: {ex.Message}");
+            AddLogLine($"Drop analysis failed: {SiteQueryFailure.SafeFailureLine(ex)}");
             return;
         }
 
@@ -2347,7 +2556,7 @@ public partial class PackagesViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            AddLogLine($"Stage refused: {ex.Message}");
+            AddLogLine($"Stage refused: {SiteQueryFailure.RefusalLine(ex)}");
             return;
         }
 
@@ -2387,7 +2596,7 @@ public partial class PackagesViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            AddLogLine($"Stage ERROR: {ex.Message}");
+            AddLogLine($"Stage ERROR: {SiteQueryFailure.SafeFailureLine(ex)}");
         }
         finally
         {
@@ -2436,7 +2645,7 @@ public partial class PackagesViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            AddLogLine($"Save as definition refused: {ex.Message}");
+            AddLogLine($"Save as definition refused: {SiteQueryFailure.RefusalLine(ex)}");
             return;
         }
 
@@ -2448,7 +2657,7 @@ public partial class PackagesViewModel : ObservableObject
         }
         catch (Exception ex) when (ex is InvalidOperationException or UnauthorizedAccessException or ArgumentException)
         {
-            AddLogLine($"Save as definition failed: {ex.Message}");
+            AddLogLine($"Save as definition failed: {SiteQueryFailure.RefusalLine(ex)}");
             return;
         }
 
@@ -2474,7 +2683,7 @@ public partial class PackagesViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            AddLogLine($"Save as definition failed: {ex.Message}");
+            AddLogLine($"Save as definition failed: {SiteQueryFailure.SafeFailureLine(ex)}");
         }
     }
 
@@ -2567,7 +2776,7 @@ public partial class PackagesViewModel : ObservableObject
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                AddLogLine($"Intune review: the accepted drops were not stored ({ex.Message}). The run is cancelled.");
+                AddLogLine($"Intune review: the accepted drops were not stored ({SiteQueryFailure.SafeFailureLine(ex)}). The run is cancelled.");
                 return false;
             }
             foreach (var key in acceptable.Distinct(StringComparer.OrdinalIgnoreCase))

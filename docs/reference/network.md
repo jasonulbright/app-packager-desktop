@@ -39,7 +39,7 @@ The CVE requests use https. No other process than the window or `AppPackagerBuil
 
 | Host (kind) | Purpose | Trigger | Settings |
 |---|---|---|---|
-| The SMS Provider (DCOM and WinRM, through the ConfigMgr console module) | All ConfigMgr reads and writes | User | `SiteCode`, `ProviderMachine` |
+| The SMS Provider (DCOM and WinRM, through the Configuration Manager console module) | All ConfigMgr reads and writes | User | `SiteCode`, `ProviderMachine` |
 | The SMS Provider, `https://<provider>/AdminService/...` | CMPivot (Pivots and Scripts) | User | `ProviderMachine` (a host name without `https://` or a path) |
 | The SMS Provider, CIM over DCOM then WinRM | Discover with the site database: reads the site definition to find the SQL Server name | User | `SiteCode`, `ProviderMachine` |
 | The SMS Provider, `https://<provider>/AdminService/wmi/...` (GET only, Windows authentication, no proxy) | Discover with the administration service | User | `DiscoverySource`, `SiteCode`, `ProviderMachine` |

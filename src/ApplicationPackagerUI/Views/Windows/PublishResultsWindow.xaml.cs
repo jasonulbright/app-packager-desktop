@@ -202,16 +202,16 @@ public partial class PublishResultsWindow
             item.Click += (_, _) => Retry(offer);
             menu.Items.Add(item);
         }
-        if (Results.HasFailure) menu.Items.Add(Command("Review failed application", "miResultsReview", () => Review_Click(this, new RoutedEventArgs())));
+        if (Results.HasFailure) menu.Items.Add(Command("Review failed application", "miResultsReview", "Opens the application that failed so that you can review and fix it.", () => Review_Click(this, new RoutedEventArgs())));
         if (Results.IsMatrix && Results.FailureLines.Count > 0)
-            menu.Items.Add(Command("Show failure messages", "miResultsFailureMessages", () => lstFailures.ClearValue(VisibilityProperty)));
-        if (Results.HasHistory) menu.Items.Add(Command("Operation history", "miResultsHistory", () => History_Click(this, new RoutedEventArgs())));
-        if (Results.HasReport) menu.Items.Add(Command("Open report", "miResultsReport", () => Report_Click(this, new RoutedEventArgs())));
+            menu.Items.Add(Command("Show failure messages", "miResultsFailureMessages", "Shows the failure message of each failed application.", () => lstFailures.ClearValue(VisibilityProperty)));
+        if (Results.HasHistory) menu.Items.Add(Command("Operation history", "miResultsHistory", "Shows the operation history of this run.", () => History_Click(this, new RoutedEventArgs())));
+        if (Results.HasReport) menu.Items.Add(Command("Open report", "miResultsReport", "Opens the report file of this run.", () => Report_Click(this, new RoutedEventArgs())));
     }
 
-    private static MenuItem Command(string header, string id, Action action)
+    private static MenuItem Command(string header, string id, string tip, Action action)
     {
-        var item = new MenuItem { Header = header };
+        var item = new MenuItem { Header = header, ToolTip = tip };
         System.Windows.Automation.AutomationProperties.SetAutomationId(item, id);
         item.Click += (_, _) => action();
         return item;

@@ -94,7 +94,7 @@ public class SettingsService : IRunSettingsReader<AppSettings>
 
         // With a site active the site-scoped values come from the site files only; the global file's copies are ignored.
         string? siteProblem = null;
-        if (readError is null && json is not null) json = OverlayActiveSite(json, out siteProblem);
+        if (readError is null && json is not null) json = SettleSpelling(OverlayActiveSite(json, out siteProblem));
         else if (readError is null) siteProblem = MissingGlobalProblem();
 
         AppSettings settings;
@@ -131,6 +131,10 @@ public class SettingsService : IRunSettingsReader<AppSettings>
                 DiscoveryPreferences.Normalize(settings);
                 settings.AppStates ??= [];
                 settings.CommandOverrides ??= [];
+                // Apps is the container of the PowerShell app, not an application. A file in the single-site layout can hold it too.
+                settings.DistributionOverrides = (settings.DistributionOverrides ?? [])
+                    .Where(kv => kv.Value is not null && !string.Equals(kv.Key, SiteSettingsSplit.PowerShellContainer, StringComparison.OrdinalIgnoreCase))
+                    .ToDictionary(kv => kv.Key, kv => kv.Value);
                 if (RemovedDefinitionSettings.Apply(settings) is { } removedNotice)
                     lock (_gate)
                     {
@@ -165,6 +169,26 @@ public class SettingsService : IRunSettingsReader<AppSettings>
         ApplyLauncherDefaults(settings);
         _runOverrides?.Invoke(settings);
         return settings;
+    }
+
+    /// <summary>
+    /// Reads a spelling of the PowerShell app for a name of this app (DPGroupName for DpGroupName). When both are present and differ, the
+    /// value of this app is used and the other value goes to the list of the site (<see cref="SiteSettingsSpelling"/>).
+    /// </summary>
+    private static string SettleSpelling(string json)
+    {
+        try
+        {
+            if (JsonNode.Parse(json, documentOptions: new JsonDocumentOptions { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip }) is not JsonObject root) return json;
+            var differences = SiteSettingsSpelling.Normalize(root);
+            if (differences.Count > 0 && SiteContext.ActiveSiteFolder is { } folder && SiteContext.ActiveFolderName is { } name)
+                SiteSettingsSpelling.Report(folder, name, differences);
+            return root.ToJsonString(JsonOptions);
+        }
+        catch (JsonException)
+        {
+            return json;
+        }
     }
 
     /// <summary>The site settings file of the active site, or null when the single-site layout is in use.</summary>

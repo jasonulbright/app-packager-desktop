@@ -26,21 +26,38 @@ public sealed class WorkbenchPublishAllTests
 
         viewModel.ApplyPublishState(Readiness(configMgr: true, intune: false, wsus: false));
         Assert.True(viewModel.PublishAllCommand.CanExecute(null));
-        Assert.Equal("Publish the selected build to ConfigMgr (Settings, Systems in Use). The publish review opens before anything is published.",
+        Assert.Equal("Publishes the selected build to ConfigMgr (Settings, Systems in Use). The publish review opens before anything is published.",
             viewModel.PublishAllToolTip);
 
         viewModel.ApplyPublishState(Readiness(configMgr: true, intune: true, wsus: false));
         Assert.False(viewModel.PublishAllCommand.CanExecute(null));
-        Assert.StartsWith("Review publish: Intune:", viewModel.PublishAllToolTip);
+        Assert.Equal("Needs setup before it publishes. Not ready: Intune. Open Settings to set it.", viewModel.PublishAllToolTip);
 
         viewModel.ApplyPublishState(Readiness(configMgr: false, intune: false, wsus: false));
         Assert.False(viewModel.PublishAllCommand.CanExecute(null));
-        Assert.StartsWith("Review publish: no system is in use.", viewModel.PublishAllToolTip);
+        Assert.StartsWith("Needs setup before it publishes. No system is in use", viewModel.PublishAllToolTip);
 
         viewModel.ApplyPublishState(Readiness(configMgr: false, intune: false, wsus: true));
         Assert.True(viewModel.PublishAllCommand.CanExecute(null));
-        Assert.Equal("Publish the selected build to WSUS (Settings, Systems in Use). The publish review opens before anything is published.",
+        Assert.Equal("Publishes the selected build to WSUS (Settings, Systems in Use). The publish review opens before anything is published.",
             viewModel.PublishAllToolTip);
+    }
+
+    [Fact]
+    public void TheFooterHoldsTheFullReasonOfEachBlockedSystem()
+    {
+        var viewModel = new WorkbenchWindowViewModel(null!, null!, null!, null!);
+        Assert.False(viewModel.HasPublishBlockedText);
+
+        viewModel.ApplyPublishState(Readiness(configMgr: true, intune: true, wsus: false));
+        Assert.True(viewModel.HasPublishBlockedText);
+        Assert.StartsWith("Review publish is not ready. Intune: Publish requires Intune credentials.", viewModel.PublishBlockedText);
+        // The tip names the system; the footer line gives the reason.
+        Assert.DoesNotContain("credentials", viewModel.PublishAllToolTip);
+
+        viewModel.ApplyPublishState(Readiness(configMgr: true, intune: false, wsus: false));
+        Assert.False(viewModel.HasPublishBlockedText);
+        Assert.Equal("", viewModel.PublishBlockedText);
     }
 
     [Fact]

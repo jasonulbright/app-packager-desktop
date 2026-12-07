@@ -214,8 +214,8 @@ public sealed class WsusPublishService(IWsusAdapterRunner? runner = null, WsusRu
         if (!committed.Ok)
         {
             if (committed.ErrorKind == WsusErrorKinds.PublishRejected)
-                throw new WsusOperationException(WsusErrorKinds.PublishRejected, WsusMessages.PublishRejected(committed.Error, payloadMegabytes, cabLimit));
-            throw new WsusOperationException(committed.ErrorKind, WsusMessages.Compose(committed, normalized));
+                throw new WsusOperationException(WsusErrorKinds.PublishRejected, WsusMessages.PublishRejected(committed.Error, payloadMegabytes, cabLimit), carriesServerText: true);
+            throw new WsusOperationException(committed.ErrorKind, WsusMessages.Compose(committed, normalized), carriesServerText: true);
         }
         var data = committed.Data ?? new JsonObject();
 

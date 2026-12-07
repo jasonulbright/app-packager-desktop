@@ -327,7 +327,9 @@ public sealed class DiscoveryScriptTests : IDisposable
         var failure = Assert.Throws<DiscoveryException>(() =>
             DiscoveryService.ParseInventory(line + "\n{\"t\":\"end\"}", new DiscoveryDatabaseTarget("sql01", "CM_MCM"), 30));
         Assert.Contains("Step: read the inventory rows, 1 rows read, table 0, column 1.", failure.Message);
-        Assert.Contains("Exceptions: ", failure.Message);
+        // The chain stays in the line of the script. It is not part of the message.
+        Assert.DoesNotContain("Exceptions: ", failure.Message);
+        Assert.DoesNotContain("Invalid attempt to read", failure.Message);
     }
 
     private const string FakeCim = """

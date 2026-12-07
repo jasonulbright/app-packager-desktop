@@ -131,7 +131,7 @@ public sealed class Phase0EngineTruthTests
 
         Assert.Null(run.Package);
         Assert.Equal(PublishDestinationKind.Failed, run.Result.For("ConfigMgr")!.Kind);
-        Assert.Equal("share unreachable", run.Result.For("ConfigMgr")!.Message);
+        Assert.Equal("Type InvalidOperationException. The step failed.", run.Result.For("ConfigMgr")!.Message);
         Assert.Equal(1, calls.Wsus);
     }
 
@@ -143,7 +143,7 @@ public sealed class Phase0EngineTruthTests
             () => throw new InvalidOperationException("the build is gone"), _ => { }, default);
         Assert.Null(run.Wsus);
         Assert.True(run.WsusFailed);
-        Assert.Equal("the build is gone", run.Result.For("WSUS")!.Message);
+        Assert.Equal("Type InvalidOperationException. The step failed.", run.Result.For("WSUS")!.Message);
         Assert.False((await Run(PublishRunTargets.ConfigMgrAndWsus, new Calls())).WsusFailed);
     }
 
@@ -265,17 +265,17 @@ public sealed class Phase0EngineTruthTests
         var (enabled, tip, target) = PublishAllState.For(Ready(true, true, true, creds: false));
         Assert.False(enabled);
         Assert.Equal(PublishRunTargets.ConfigMgrAndIntuneAndWsus, target);
-        Assert.Contains("Intune", tip);
-        Assert.Contains("Intune credentials", tip);
-        Assert.DoesNotContain("WSUS server", tip);
+        Assert.Equal("Needs setup before it publishes. Not ready: Intune. Open Settings to set it.", tip);
 
         var noConsole = PublishAllState.For(Ready(true, false, false, console: false));
         Assert.False(noConsole.Enabled);
-        Assert.Contains("ConfigMgr Console", noConsole.ToolTip);
+        Assert.Equal("Needs setup before it publishes. Not ready: ConfigMgr. Open Settings to set it.", noConsole.ToolTip);
 
         var noServer = PublishAllState.For(Ready(false, false, true, server: false));
         Assert.False(noServer.Enabled);
-        Assert.Contains("WSUS server", noServer.ToolTip);
+        Assert.Equal("Needs setup before it publishes. Not ready: WSUS. Open Settings to set it.", noServer.ToolTip);
+        // The long reasons stay in the run gate, for the status line and the log.
+        Assert.Contains("Intune credentials", PublishActionState.DestinationGate("Intune", Ready(true, true, true, creds: false))!);
     }
 
     [Fact]
@@ -291,7 +291,7 @@ public sealed class Phase0EngineTruthTests
     {
         var state = PublishAllState.For(Ready(false, false, false));
         Assert.False(state.Enabled);
-        Assert.Contains("no system is in use", state.ToolTip);
+        Assert.Contains("No system is in use", state.ToolTip);
     }
 
     [Fact]

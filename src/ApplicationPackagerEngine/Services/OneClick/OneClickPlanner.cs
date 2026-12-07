@@ -150,7 +150,7 @@ public static class OneClickPlanner
 
         result[OneClickDestinations.ConfigMgr] =
             !systems.ConfigMgr ? new(false, "ConfigMgr is not in use")
-            : !readiness.ConsoleFound ? new(false, "ConfigMgr console not detected")
+            : !readiness.ConsoleFound ? new(false, "Configuration Manager console not detected")
             : string.IsNullOrWhiteSpace(readiness.SiteCode) ? new(false, "site code not set")
             : string.IsNullOrWhiteSpace(readiness.FileShareRoot) ? new(false, "content share root not set")
             : OneClickReadiness.Yes;

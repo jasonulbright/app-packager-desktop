@@ -24,7 +24,7 @@ For both sources:
 
 - ConfigMgr selected under **Systems in Use** in Settings.
 - Hardware inventory that collects the Add/Remove Programs classes.
-- The ConfigMgr console is not needed.
+- The Configuration Manager console is not needed.
 
 For the source **Site database (SQL)**:
 
@@ -85,7 +85,7 @@ The **Discovery SQL Server** box takes `name`, `name,port` or `name\instance`. T
 
 **Another Windows account.**
 
-- Only the connection to SQL Server uses this account. Files, the SMS Provider and the ConfigMgr console steps use the signed-in account.
+- Only the connection to SQL Server uses this account. Files, the SMS Provider and the console steps use the signed-in account.
 - When **Discovery SQL Server** or **Discovery database** is empty, the app reads the name from the SMS Provider with the signed-in account. If that account has no ConfigMgr rights, fill both boxes.
 - SQL Server checks the password. A wrong password counts toward the account lockout of the domain. Select **Test connection** after a change.
 - Windows uses these credentials for network connections only. After the connection opens, the app asks SQL Server which account it authorizes. If that is the signed-in account, the app stops and reads nothing.
@@ -121,7 +121,7 @@ The **Discovery SQL Server** box takes `name`, `name,port` or `name\instance`. T
 4. Wait for the scan. The text under the two buttons shows `Reading Add/Remove Programs inventory from the ConfigMgr site database...`, or `...from the ConfigMgr administration service...`. Select **Cancel** on the App Packager page to stop the scan.
 5. View the text under the buttons and the log. They show the number of applications that Discover found, for example `Discovered 3 apps.`, or the error that ended the scan.
 6. If Discover found applications, read the prompt. The prompt title is **Discover unmanaged software**. The text is `Discovered <N> apps. Enable console view?`. After **Discover all**, the text is `Found <N> supported apps installed on devices. Enable console view?`.
-7. Check the applications in the list. The columns are **Application** and **Vendor**, with a check box in front. After **Discover all**, the columns **In grid** and **In ConfigMgr** also show. The list is sorted by the ConfigMgr name of the application. Press Space to check or clear the selected row.
+7. Select the applications in the list. The columns are **Application** and **Vendor**, with a check box in front. After **Discover all**, the columns **In grid** and **In ConfigMgr** also show. The list is sorted by the ConfigMgr name of the application. Press Space to select or clear the row that has the focus.
 
 ![The Discover unmanaged software prompt with the list of applications](../images/core-discover-prompt.png)
 
@@ -129,18 +129,18 @@ The **Discovery SQL Server** box takes `name`, `name,port` or `name\instance`. T
 
 | Button | Effect |
 |---|---|
-| **Enable selected** | Shows the checked applications in the App Packager grid and checks their rows. |
+| **Enable selected** | Shows the selected applications in the App Packager grid and checks their rows. |
 | **Enable all** | Shows every application of the list in the App Packager grid and checks their rows. |
 | **Not now** | Closes the prompt and changes nothing. The next scan offers the applications again. |
-| **Don't ask again for selected** | Keeps the checked applications hidden. Later scans leave them out. The prompt of **Discover all** does not have this button. |
+| **Don't ask again for selected** | Keeps the selected applications hidden. Later scans leave them out. The prompt of **Discover all** does not have this button. |
 
-When you select **Enable selected** or **Don't ask again for selected** and no row is checked, the prompt stays open and changes nothing. The note line shows `Check at least one app, or select Enable all.` or `Check the apps to leave out of later discoveries. Nothing changed.`
+When you select **Enable selected** or **Don't ask again for selected** and no row is selected, the prompt stays open and changes nothing. The note line shows `Select at least one app, or select Enable all.` or `Select the apps to leave out of later discoveries. Nothing changed.`
 
 After **Enable selected** or **Enable all**, the log shows `<N> app(s) added to the grid. Show or hide them with Catalog on the App Packager page.` Enabling an application shows its row and checks it. Select **Check ConfigMgr** to see its real state.
 
 ### Scan from the setup checklist
 
-The step **Discover unmanaged software** of the [setup checklist](../getting-started.md#the-setup-checklist) runs the same scan. **Scan Site Inventory** (or **Scan Again**) reads the applications that the Catalog hides, or every application when the Catalog hides none. The scan of every application is the same as **Discover all**, so it also offers applications that have a ConfigMgr application. The prompt opens with every found application checked. You still select the button. The app keeps the time of the scan, the number of matched products and your choice for each site, in `discovery-scan.json`. **Skip Scan** completes the step for the site without a scan. The scan does not start by itself.
+The step **Discover unmanaged software** of the [setup checklist](../getting-started.md#the-setup-checklist) runs the same scan. **Scan Site Inventory** (or **Scan Again**) reads the applications that the Catalog hides, or every application when the Catalog hides none. The scan of every application is the same as **Discover all**, so it also offers applications that have a ConfigMgr application. The prompt opens with every found application selected. You still select the button. The app keeps the time of the scan, the number of matched products and your choice for each site, in `discovery-scan.json`. **Skip Scan** completes the step for the site without a scan. The scan does not start by itself.
 
 ### Offer the dismissed applications again
 

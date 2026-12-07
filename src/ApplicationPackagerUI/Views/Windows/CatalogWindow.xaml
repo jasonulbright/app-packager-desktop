@@ -45,7 +45,7 @@
                 <ItemsControl ItemsSource="{Binding VendorGroups}" Focusable="False" AutomationProperties.AutomationId="lstCatalogVendors">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Expander IsExpanded="{Binding IsExpanded}" Margin="0,0,0,2"
+                            <Expander IsExpanded="{Binding IsExpanded}" ToolTip="Shows or hides the applications of this vendor." Margin="0,0,0,2"
                                       Visibility="{Binding MatchesSearch, Converter={StaticResource CatalogBoolToVisibility}}"
                                       AutomationProperties.Name="{Binding Vendor}">
                                 <Expander.Resources>
@@ -60,7 +60,7 @@
                                                   Click="VendorCheckBox_Click"
                                                   Tag="{Binding}"
                                                   AutomationProperties.Name="{Binding Vendor, StringFormat=Show every application of {0}}"
-                                                  VerticalAlignment="Center" Margin="0,0,8,0" ToolTip="Show or hide every application of this vendor. Select Save to apply." />
+                                                  VerticalAlignment="Center" Margin="0,0,8,0" ToolTip="Shows or hides every application of this vendor. Select Save to apply." />
                                         <TextBlock Text="{Binding Vendor}" FontSize="14"
                                                    VerticalAlignment="Center"
                                                    Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
@@ -73,7 +73,7 @@
                                                         Visibility="{Binding MatchesSearch, Converter={StaticResource CatalogBoolToVisibility}}">
                                                 <CheckBox IsChecked="{Binding IsVisible}"
                                                           Content="{Binding Application}"
-                                                          VerticalAlignment="Center" ToolTip="Show this application in the App Packager grid. Select Save to apply." />
+                                                          VerticalAlignment="Center" ToolTip="Shows this application in the App Packager grid. Select Save to apply." />
                                                 <Border CornerRadius="4" Padding="4,0" Margin="8,0,0,0" BorderThickness="1"
                                                         VerticalAlignment="Center"
                                                         BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
@@ -96,16 +96,16 @@
                 <WrapPanel HorizontalAlignment="Right">
                     <ui:Button x:Name="btnCatalogShowAll" Content="Show all" Command="{Binding ShowAllCommand}" MinWidth="96" Margin="0,0,8,0"
                                AutomationProperties.AutomationId="btnCatalogShowAll"
-                               ToolTip="Show the applications that match the search. Select Save to apply." />
+                               ToolTip="Shows the applications that match the search. Select Save to apply." />
                     <ui:Button x:Name="btnCatalogHideAll" Content="Hide all" Command="{Binding HideAllCommand}" MinWidth="96" Margin="0,0,8,0"
                                AutomationProperties.AutomationId="btnCatalogHideAll"
-                               ToolTip="Hide the applications that match the search. Select Save to apply." />
+                               ToolTip="Hides the applications that match the search. Select Save to apply." />
                     <ui:Button x:Name="btnCatalogSave" Content="Save" Appearance="Primary" Icon="{ui:SymbolIcon Save24}" Command="{Binding SaveCommand}" MinWidth="96" Margin="0,0,8,0"
                                AutomationProperties.AutomationId="btnCatalogSave"
-                               ToolTip="Save the list and reload the App Packager grid." />
+                               ToolTip="Saves the list and reloads the App Packager grid." />
                     <ui:Button x:Name="btnCatalogClose" Content="Close" IsCancel="True" MinWidth="96" Click="Close_Click"
                                AutomationProperties.AutomationId="btnCatalogClose"
-                               ToolTip="Close the window. A change that is not saved stays in the window until you save it." />
+                               ToolTip="Closes the window. A change that is not saved stays in the window until you save it." />
                 </WrapPanel>
             </Border>
         </Grid>

@@ -35,7 +35,7 @@
             <TextBox Grid.Row="1" x:Name="txtInput" Text="{Binding InputText, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True"
                      TextWrapping="NoWrap" FontFamily="Consolas" FontSize="12" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
                      VerticalContentAlignment="Top" AutomationProperties.Name="Update IDs" AutomationProperties.AutomationId="txtInput"
-                     ToolTip="Paste the update IDs or catalog links to import, one or more per line." />
+                     ToolTip="Holds the update IDs or catalog links to import, one or more per line." />
             <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,8,0,8">
                 <ui:Button x:Name="btnImport" Content="Import" Appearance="Primary" MinWidth="110" Margin="0,0,8,0"
                            Command="{Binding ImportCommand}" ToolTip="Imports each update ID in the box into the WSUS server. Each ID gets its own result line."
@@ -46,14 +46,14 @@
                 <ui:Button x:Name="btnOpenCatalog" Content="Open the catalog" MinWidth="130" Margin="0,0,8,0"
                            Command="{Binding OpenCatalogCommand}" ToolTip="Opens the Microsoft Update Catalog in your browser."
                            AutomationProperties.AutomationId="btnOpenCatalog" />
-                <ui:Button x:Name="btnCancel" Content="Cancel" Appearance="Danger" MinWidth="90" Command="{Binding CancelCommand}"
+                <ui:Button ToolTip="Stops the import that is running now." x:Name="btnCancel" Content="Cancel" Appearance="Danger" MinWidth="90" Command="{Binding CancelCommand}"
                            Visibility="{Binding Busy, Converter={StaticResource BoolToVisibility}}" AutomationProperties.AutomationId="btnCancel" />
             </StackPanel>
-            <TextBox Grid.Row="3" x:Name="txtResults" Text="{Binding ResultsText, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap"
+            <TextBox ToolTip="Shows the result of each update in the import. You cannot edit it." Grid.Row="3" x:Name="txtResults" Text="{Binding ResultsText, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap"
                      FontFamily="Consolas" FontSize="12" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top"
                      AutomationProperties.Name="Import results" AutomationProperties.AutomationId="txtResults" />
             <DockPanel Grid.Row="4" Margin="0,8,0,0">
-                <ui:Button x:Name="btnClose" DockPanel.Dock="Right" Content="Close" MinWidth="90" IsCancel="True" Click="Close_Click"
+                <ui:Button ToolTip="Closes the import window and returns to the page." x:Name="btnClose" DockPanel.Dock="Right" Content="Close" MinWidth="90" IsCancel="True" Click="Close_Click"
                            Margin="8,0,0,0" AutomationProperties.AutomationId="btnClose" />
                 <TextBlock x:Name="txtStatus" Text="{Binding StatusText}" FontSize="12" VerticalAlignment="Center" TextWrapping="Wrap"
                            AutomationProperties.AutomationId="txtStatus" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />

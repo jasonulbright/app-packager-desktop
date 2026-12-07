@@ -250,7 +250,7 @@ public sealed class SidebarPresenter
     {
         var menu = new ContextMenu();
         if (!definition.IsPinned)
-            menu.Items.Add(Command("Hide " + definition.Title, () => _service.Hide(definition.Id)));
+            menu.Items.Add(Command("Hide " + definition.Title, "Hides this tool from the sidebar. Use Show tool to bring it back.", () => _service.Hide(definition.Id)));
         AddShowAndReset(menu);
         return menu;
     }
@@ -260,17 +260,17 @@ public sealed class SidebarPresenter
         var hidden = _service.Hidden;
         if (hidden.Count > 0)
         {
-            var show = new MenuItem { Header = "Show tool" };
+            var show = new MenuItem { Header = "Show tool", ToolTip = "Lists the hidden tools. Select one to show it in the sidebar again." };
             foreach (var item in hidden)
-                show.Items.Add(Command(item.Title, () => _service.Show(item.Id)));
+                show.Items.Add(Command(item.Title, "Shows this tool in the sidebar again.", () => _service.Show(item.Id)));
             menu.Items.Add(show);
         }
-        menu.Items.Add(Command("Reset sidebar", _service.Reset));
+        menu.Items.Add(Command("Reset sidebar", "Restores the default order and shows every hidden tool in the sidebar.", _service.Reset));
     }
 
-    private static MenuItem Command(string header, Action action)
+    private static MenuItem Command(string header, string tip, Action action)
     {
-        var item = new MenuItem { Header = header };
+        var item = new MenuItem { Header = header, ToolTip = tip };
         item.Click += (_, _) => action();
         return item;
     }

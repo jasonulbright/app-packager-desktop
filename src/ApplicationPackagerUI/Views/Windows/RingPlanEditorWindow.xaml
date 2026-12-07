@@ -73,7 +73,7 @@
                     <RadioButton Content="UTC" GroupName="RingPlanBasis" IsChecked="{Binding IsUtc}" AutomationProperties.AutomationId="rbRingPlanUtc"
                                  ToolTip="Bases the available and deadline times of every ring on UTC, so every device uses the same moment." />
                 </StackPanel>
-                <CheckBox Content="Hold later rings: a run creates the first ring, and Promote creates each later ring after the previous ring was checked"
+                <CheckBox ToolTip="Creates only the first ring in a run. Promote creates each later ring after the check of the previous ring." Content="Hold later rings: a run creates the first ring, and Promote creates each later ring after the previous ring was checked"
                           IsChecked="{Binding HoldLaterRings}" Style="{StaticResource Option}" Margin="0,8,0,4" AutomationProperties.AutomationId="chkRingPlanHold" />
 
                 <TextBlock Text="Rings, in order" Style="{StaticResource FieldLabel}" />
@@ -90,7 +90,7 @@
                                ToolTip="Copies the selected ring and its offsets and success threshold below it. The copy has no Device Collection until you pick one."
                                AutomationProperties.AutomationId="btnRingDuplicate" />
                     <ui:Button Content="Add rings from collections" Icon="{ui:SymbolIcon Organization24}" Command="{Binding AddRingsFromCollectionsCommand}" Style="{StaticResource ToolButton}"
-                               ToolTip="Adds one ring for each collection you check, named after the collection, with the offsets below." AutomationProperties.AutomationId="btnRingsFromCollections" />
+                               ToolTip="Adds one ring for each collection you select, named after the collection, with the offsets below." AutomationProperties.AutomationId="btnRingsFromCollections" />
                     <CheckBox Content="Sort the new rings by collection name (Zone 2 before Zone 10); clear it to keep the order the picker shows"
                               IsChecked="{Binding SortNewRingsByName}" Style="{StaticResource Option}" VerticalAlignment="Center"
                               ToolTip="Sorts the rings that Add rings from collections creates by Device Collection name. Clear it to keep the order the picker shows."
@@ -137,11 +137,11 @@
                 <StackPanel>
                 <WrapPanel Margin="0,8,0,0">
                     <ui:Button Content="Apply to all rings" Icon="{ui:SymbolIcon CopySelect24}" Command="{Binding ApplyToAllCommand}" Style="{StaticResource ToolButton}"
-                               ToolTip="Copies the checked settings of the selected ring to every ring of the plan." AutomationProperties.Name="Apply the settings of the selected ring to all rings"
+                               ToolTip="Copies the selected settings of the selected ring to every ring of the plan." AutomationProperties.Name="Apply the settings of the selected ring to all rings"
                                AutomationProperties.AutomationId="btnRingApplyAll" />
-                    <CheckBox Content="Purpose" IsChecked="{Binding ApplyPurpose}" Style="{StaticResource Option}" VerticalAlignment="Center" ToolTip="Include the purpose of the selected ring when you apply its settings to all rings." AutomationProperties.AutomationId="chkApplyPurpose" />
-                    <CheckBox Content="User notification" IsChecked="{Binding ApplyNotification}" Style="{StaticResource Option}" VerticalAlignment="Center" ToolTip="Include the user notification of the selected ring when you apply its settings to all rings." AutomationProperties.AutomationId="chkApplyNotification" />
-                    <CheckBox Content="Maintenance window, metered, package, task sequence and software update group options" IsChecked="{Binding ApplyOptions}" Style="{StaticResource Option}"
+                    <CheckBox Content="Purpose" IsChecked="{Binding ApplyPurpose}" Style="{StaticResource Option}" VerticalAlignment="Center" ToolTip="Includes the purpose of the selected ring when you apply its settings to all rings." AutomationProperties.AutomationId="chkApplyPurpose" />
+                    <CheckBox Content="User notification" IsChecked="{Binding ApplyNotification}" Style="{StaticResource Option}" VerticalAlignment="Center" ToolTip="Includes the user notification of the selected ring when you apply its settings to all rings." AutomationProperties.AutomationId="chkApplyNotification" />
+                    <CheckBox ToolTip="Applies the maintenance window, metered connection, package, task sequence and software update group options to the deployments." Content="Maintenance window, metered, package, task sequence and software update group options" IsChecked="{Binding ApplyOptions}" Style="{StaticResource Option}"
                               VerticalAlignment="Center" AutomationProperties.AutomationId="chkApplyOptions" />
                 </WrapPanel>
                 <StackPanel DataContext="{Binding SelectedRing}">
@@ -195,11 +195,11 @@
                                 AutomationProperties.AutomationId="txtRingDpGroup" />
                     <TextBlock Text="Required only" Style="{StaticResource FieldLabel}" />
                     <WrapPanel IsEnabled="{Binding IsRequired}">
-                        <CheckBox Content="Install outside maintenance windows at the deadline" IsChecked="{Binding OverrideServiceWindow}" Style="{StaticResource Option}"
+                        <CheckBox ToolTip="Installs the software at the deadline even outside a maintenance window. It applies only to devices that have a maintenance window." Content="Install outside maintenance windows at the deadline" IsChecked="{Binding OverrideServiceWindow}" Style="{StaticResource Option}"
                                   AutomationProperties.AutomationId="chkRingOverride" />
-                        <CheckBox Content="Allow restart outside maintenance windows" IsChecked="{Binding RebootOutsideServiceWindow}" Style="{StaticResource Option}"
+                        <CheckBox ToolTip="Restarts the device after installation even outside a maintenance window, when a restart is required." Content="Allow restart outside maintenance windows" IsChecked="{Binding RebootOutsideServiceWindow}" Style="{StaticResource Option}"
                                   AutomationProperties.AutomationId="chkRingReboot" />
-                        <CheckBox Content="Allow download on a metered connection" IsChecked="{Binding AllowMetered}" Style="{StaticResource Option}"
+                        <CheckBox ToolTip="Lets devices on a metered Internet connection download the content after the installation deadline." Content="Allow download on a metered connection" IsChecked="{Binding AllowMetered}" Style="{StaticResource Option}"
                                   AutomationProperties.AutomationId="chkRingMetered" />
                     </WrapPanel>
                     <TextBlock Text="Package options (a run of another type ignores them)" Style="{StaticResource FieldLabel}" />
@@ -220,7 +220,7 @@
                                       DisplayMemberPath="Text" MinWidth="240" MaxWidth="420" ToolTip="Select when Configuration Manager reruns the Package program on a device that ran it before." AutomationProperties.Name="Rerun behavior of the ring" AutomationProperties.AutomationId="cboRingRerun" />
                         </StackPanel>
                     </WrapPanel>
-                    <Expander Header="Advanced options: task sequence and software update group" Margin="0,8,0,0" AutomationProperties.Name="Advanced options of the ring"
+                    <Expander Header="Advanced options: task sequence and software update group" ToolTip="Shows or hides the task sequence and software update group options of the ring." Margin="0,8,0,0" AutomationProperties.Name="Advanced options of the ring"
                               AutomationProperties.AutomationId="expRingAdvanced">
                         <StackPanel Margin="0,4,0,0">
                             <TextBlock Text="Task sequence options (a run of another type ignores them)" Style="{StaticResource FieldLabel}" />
@@ -244,11 +244,11 @@
                                       ToolTip="Shows the progress of the Task Sequence on the device while it runs."
                                       AutomationProperties.AutomationId="chkRingTsProgress" />
                             <TextBlock Text="Software update group options (a run of another type ignores them)" Style="{StaticResource FieldLabel}" />
-                            <CheckBox Content="Allow fallback to the default site boundary group" IsChecked="{Binding AllowBoundaryFallback}" Style="{StaticResource Option}"
+                            <CheckBox ToolTip="Lets devices use distribution points of the default site boundary group when no other distribution point has the content." Content="Allow fallback to the default site boundary group" IsChecked="{Binding AllowBoundaryFallback}" Style="{StaticResource Option}"
                                       AutomationProperties.AutomationId="chkRingSugFallback" />
-                            <CheckBox Content="Download from Microsoft Update when no distribution point has the content" IsChecked="{Binding AllowMicrosoftUpdate}" Style="{StaticResource Option}"
+                            <CheckBox ToolTip="Lets devices download from Microsoft Update when no distribution point in the current, neighbor or default site boundary group has the content." Content="Download from Microsoft Update when no distribution point has the content" IsChecked="{Binding AllowMicrosoftUpdate}" Style="{StaticResource Option}"
                                       AutomationProperties.AutomationId="chkRingSugMicrosoftUpdate" />
-                            <CheckBox Content="Require a full scan after the restart" IsChecked="{Binding RequirePostRebootFullScan}" Style="{StaticResource Option}"
+                            <CheckBox ToolTip="Runs a compliance scan right after the restart, so devices can install newly applicable updates in the same maintenance window." Content="Require a full scan after the restart" IsChecked="{Binding RequirePostRebootFullScan}" Style="{StaticResource Option}"
                                       AutomationProperties.AutomationId="chkRingSugFullScan" />
                         </StackPanel>
                     </Expander>
@@ -263,7 +263,7 @@
                 <WrapPanel DockPanel.Dock="Right">
                     <ui:Button Content="Save plan" Appearance="Primary" MinWidth="120" Margin="0,0,8,0" Command="{Binding SaveCommand}" AutomationProperties.AutomationId="btnRingPlanSave"
                                ToolTip="Saves the plan with its rings. The editor checks the plan first and shows what to fix." />
-                    <ui:Button Content="Cancel" MinWidth="100" IsCancel="True" Command="{Binding CancelCommand}" AutomationProperties.AutomationId="btnRingPlanCancel" />
+                    <ui:Button ToolTip="Closes the editor and discards your changes to the ring plan." Content="Cancel" MinWidth="100" IsCancel="True" Command="{Binding CancelCommand}" AutomationProperties.AutomationId="btnRingPlanCancel" />
                 </WrapPanel>
                 <TextBlock Text="{Binding ValidationMessage}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0"
                            Foreground="{DynamicResource TextFillColorPrimaryBrush}" AutomationProperties.AutomationId="txtRingPlanMessage" AutomationProperties.LiveSetting="Assertive" />

@@ -17,9 +17,9 @@ public static class EvidenceMarkers
     {
         var text = evidence switch
         {
-            Evidence.Confirmed => "Read from the installer.",
+            Evidence.Confirmed => "The app read this value from the installer.",
             Evidence.Predicted => "Taken from a table or from documentation, not read from the installer. The value is not verified.",
-            Evidence.Manual => "Typed by you.",
+            Evidence.Manual => "You typed this value yourself.",
             _ => "No value could be derived from the installer. Type a value."
         };
         return string.IsNullOrWhiteSpace(source) ? text : text + " Source: " + source;

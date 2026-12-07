@@ -1139,7 +1139,7 @@ public sealed partial class PivotsScriptsService
         {
             var cleanup = new PivotsChange(Kind: PivotsChangeKind.RemoveScript, Targets: null, QueryText: null, ScriptGuid: guid, ScriptHash: null, Parameters: null, SubmitName: null, SubmitText: null,
                 Comment: null, RunConfirmed: false, EveryDeviceAcknowledged: false, Impact: [], Checks: [], Fingerprint: null);
-            var message = $"The script {change.SubmitName} was created on the site with the GUID {guid}, but its parameter definitions were not stored: {defineError} Without them the script cannot take values. Remove only this script with the plan the page offers, or add its parameters in the ConfigMgr console.";
+            var message = $"The script {change.SubmitName} was created on the site with the GUID {guid}, but its parameter definitions were not stored: {defineError} Without them the script cannot take values. Remove only this script with the plan the page offers, or add its parameters in the Configuration Manager console.";
             audit.Append(new PivotsAuditRecord(default, _user(), change.Kind.ToString(), "Finished", "Partial", runId, "", 0, guid, hash, null, message));
             return new PivotsOutcome(change, false, message, null, [], true, null) { CreatedScriptGuid = guid, CleanupChange = cleanup, ScriptAfter = after };
         }

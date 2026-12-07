@@ -117,8 +117,8 @@ public class DiscoveryServiceTests
     [Theory]
     [InlineData("{\"t\":\"error\",\"stage\":\"site\"}\n{\"t\":\"end\"}", "the SMS Provider CM01.contoso.com did not return the site definition: no protocol answered")]
     [InlineData("{\"t\":\"error\",\"stage\":\"site\",\"detail\":\"Dcom CimException: Access is denied. ; Wsman CimException: The WinRM client cannot process the request.\"}\n{\"t\":\"end\"}",
-        "the SMS Provider CM01.contoso.com did not return the site definition: Dcom CimException: Access is denied. ; Wsman CimException: The WinRM client cannot process the request.")]
-    [InlineData("", "the SMS Provider CM01.contoso.com did not return the site definition: the script did not finish (exit code 0, raw stderr text 0x80070005)")]
+        "the SMS Provider CM01.contoso.com did not return the site definition: the SMS Provider answered with an error")]
+    [InlineData("", "the SMS Provider CM01.contoso.com did not return the site definition: the script did not finish (exit code 0)")]
     [InlineData("{\"t\":\"site\",\"found\":false}\n{\"t\":\"end\"}", "the SMS Provider CM01.contoso.com has no site definition for MCM")]
     [InlineData("{\"t\":\"site\",\"found\":true,\"server\":\"\",\"database\":\"CM_MCM\"}\n{\"t\":\"end\"}", "the site definition has no SQL Server name")]
     public async Task AnUnknownServerGivesAPlainMessageWithTheReason(string siteOutput, string reason)
@@ -138,7 +138,8 @@ public class DiscoveryServiceTests
         var ex = await Assert.ThrowsAsync<DiscoveryException>(() => service.ScanAsync(Request(), CancellationToken.None));
         Assert.Contains("SMS Provider computer", ex.Message);
         Assert.Contains("ConfigMgr administrator", ex.Message);
-        Assert.Contains("Access is denied", ex.Message);
+        Assert.DoesNotContain("Access is denied", ex.Message);
+        Assert.Contains("the SMS Provider answered with an error", ex.Message);
     }
 
     [Fact]
@@ -213,16 +214,18 @@ public class DiscoveryServiceTests
         var (service, runner) = Service();
         runner.InventoryOutput = "{\"t\":\"row\",\"n\":\"Git\",\"v\":\"\",\"a\":\"x64\"}";
         var ex = await Assert.ThrowsAsync<DiscoveryException>(() => service.ScanAsync(Request(server: "CM01", database: "CM_MCM"), CancellationToken.None));
-        Assert.Contains("CM01, database CM_MCM, did not finish (exit code 0, raw stderr text 0x80070005)", ex.Message);
+        Assert.Contains("CM01, database CM_MCM, did not finish (exit code 0)", ex.Message);
+        Assert.DoesNotContain("raw stderr text", ex.Message);
         Assert.Contains("Constrained Language Mode", ex.Message);
     }
 
     [Fact]
-    public async Task ARunThatCannotStartNamesTheExceptionTypeAndText()
+    public async Task ARunThatCannotStartNamesTheExceptionTypeAndNotTheText()
     {
         var service = new DiscoveryService((_, _) => throw new System.ComponentModel.Win32Exception(2, "raw native text"), TimeProvider.System);
         var ex = await Assert.ThrowsAsync<DiscoveryException>(() => service.ScanAsync(Request(server: "s", database: "d"), CancellationToken.None));
-        Assert.Contains("Win32Exception: raw native text", ex.Message);
+        Assert.Contains("(Type Win32Exception. The step failed.)", ex.Message);
+        Assert.DoesNotContain("raw native text", ex.Message);
         Assert.Contains("Windows PowerShell", ex.Message);
     }
 
@@ -267,7 +270,8 @@ public class DiscoveryServiceTests
             + "\"detail\":\"A transport-level error has occurred.\"}";
         var ex = Assert.Throws<DiscoveryException>(() =>
             DiscoveryService.ParseInventory(line + "\n{\"t\":\"end\"}", new DiscoveryDatabaseTarget("sql01.corp.example.com\\SCCM", "CM_ABC"), 45));
-        Assert.Equal("The site database query on sql01.corp.example.com\\SCCM failed. Server sql01.corp.example.com\\SCCM, database CM_ABC. Error: Win32Exception: A transport-level error has occurred.", ex.Message);
+        Assert.Equal("The site database query on sql01.corp.example.com\\SCCM failed. Server sql01.corp.example.com\\SCCM, database CM_ABC. Error: Win32Exception.", ex.Message);
+        Assert.DoesNotContain("transport-level", ex.Message);
     }
 
     [Fact]
@@ -279,7 +283,7 @@ public class DiscoveryServiceTests
         Assert.Contains("certificate of the SQL Server is not trusted", ex.Message);
         Assert.Contains("Trust server certificate", ex.Message);
         Assert.Contains("Server sql01, database CM_ABC", ex.Message);
-        Assert.Contains("The certificate chain was issued by an authority that is not trusted", ex.Message);
+        Assert.DoesNotContain("The certificate chain was issued by an authority that is not trusted", ex.Message);
     }
 
     [Fact]
@@ -307,7 +311,8 @@ public class DiscoveryServiceTests
         var ex = Assert.Throws<DiscoveryException>(() =>
             DiscoveryService.ParseInventory(line + "\n{\"t\":\"end\"}", new DiscoveryDatabaseTarget("sql01", "CM_ABC"), 45));
         Assert.StartsWith("SQL Server on sql01 denied the Windows login. The account needs the db_datareader role on CM_ABC.", ex.Message);
-        Assert.EndsWith("Error: SqlException 18456: Login failed for user 'CORP\\svc'.", ex.Message);
+        Assert.EndsWith("Error: SqlException 18456.", ex.Message);
+        Assert.DoesNotContain("CORP", ex.Message);
     }
 
     [Theory]

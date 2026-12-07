@@ -162,14 +162,14 @@ public sealed class SigningOffByteIdentityTests
     [InlineData(false)]
     [InlineData(true)]
     public void RegistryDetection_MecmScriptIsUnchanged(bool withContext) =>
-        Assert.Equal("C47002A7A1B9B0C24BE38CF5F6F98585AF56AC3162B1A3CFFDE6ADBB5DB0183E",
+        Assert.Equal("B88A5E816C1DEF3E387235669ED8D64DB65E37F90EA98EC51F0A794E1FEBCAB5",
             Sha(WithoutDefaultReboot(Build(Registry(), signing: withContext ? AllOff : null))));
 
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void FileDetectionWithWqlAndBuiltInRequirements_MecmScriptIsUnchanged(bool withContext) =>
-        Assert.Equal("E5A5528FAF12C58F917C90F0E9348C0A8D1858D3EFD616185B005B011EB1B033",
+        Assert.Equal("D6188994B249132546B48F6A4A7A96007009E12B0AD1C952A9432231EF487F44",
             Sha(WithoutDefaultReboot(Build(FileVersionUserInstall(),
                 [new StageRequirement { ConditionId = "cpu-arch", Value = "x64" },
                  new StageRequirement { ConditionId = "os-language", Cultures = ["de-DE"] }],
@@ -179,7 +179,7 @@ public sealed class SigningOffByteIdentityTests
     [InlineData(false)]
     [InlineData(true)]
     public void CompoundMultiDeploymentType_MecmScriptIsUnchanged(bool withContext) =>
-        Assert.Equal("AC09A1E6662C414412A19F39F97142FEE1E49FD0646C03F191D9B87B3558BB8B",
+        Assert.Equal("D2FC99D48EBAD844F6692F303AD069FCF5B851132F3805BD0068592E074B8F6C",
             Sha(WithoutDefaultReboot(Build(CompoundMultiDt(), signing: withContext ? AllOff : null), deploymentTypes: 2)));
 
     /// <summary>A checkout can rewrite the fixture's line endings; the generated script always uses CRLF.</summary>

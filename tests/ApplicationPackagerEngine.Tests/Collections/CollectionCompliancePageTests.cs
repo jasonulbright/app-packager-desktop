@@ -847,7 +847,7 @@ public sealed class CollectionCompliancePageTests
         WithApplication(theme, () =>
         {
             var harness = new CollectionComplianceHarness();
-            var picker = new CollectionPickerViewModel("Apply template All workstations", "Check the collections.", "Show plan",
+            var picker = new CollectionPickerViewModel("Apply template All workstations", "Select the collections.", "Show plan",
                 harness.Service.Collections.Where(c => !c.IsBuiltIn), _ => Task.FromResult(true));
             var pickerWindow = new CollectionPickerWindow(picker);
             Show(pickerWindow);
@@ -859,7 +859,7 @@ public sealed class CollectionCompliancePageTests
                 AssertReadableRowsAndVisibleSelection(pickerWindow, grid, $"Picker-{theme}", i => grid.SelectedIndex = i);
                 picker.Items[0].IsChecked = true;
                 Settle(pickerWindow);
-                Assert.Equal("1 checked", ById<TextBlock>(pickerWindow, "txtPickerCount").Text.Trim());
+                Assert.Equal("1 selected", ById<TextBlock>(pickerWindow, "txtPickerCount").Text.Trim());
                 var names = UIElementAutomationPeer.CreatePeerForElement(grid).GetChildren().OfType<DataGridItemAutomationPeer>().Select(p => p.GetName()).ToList();
                 Assert.Equal(["Pilot (LAB00012)", "Servers (LAB00010)", "Workstations (LAB00011)"], names);
             }

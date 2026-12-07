@@ -427,13 +427,31 @@ public sealed class CollectionComplianceViewModelTests
     }
 
     [Fact]
+    public async Task EditAndRemoveHaveATipForANormalCollectionAndWhenNothingIsSelected()
+    {
+        var harness = new CollectionComplianceHarness();
+        var viewModel = await harness.OpenAsync();
+        // Q-222: WPF shows no tip for null, so the tip is a text in every state.
+        Assert.False(string.IsNullOrWhiteSpace(viewModel.EditTooltip));
+        Assert.False(string.IsNullOrWhiteSpace(viewModel.RemoveTooltip));
+        // A button that is off gives the reason, not the text of what it does when it can act (Q-222, review M2).
+        Assert.False(viewModel.EditCollectionCommand.CanExecute(null));
+        Assert.Equal(CollectionComplianceViewModel.NoCollectionSelected, viewModel.EditTooltip);
+        Assert.Equal(CollectionComplianceViewModel.NoCollectionSelected, viewModel.RemoveTooltip);
+        viewModel = await SelectAsync(viewModel, "LAB00011");
+        Assert.Equal(CollectionComplianceViewModel.EditTip, viewModel.EditTooltip);
+        Assert.Equal(CollectionComplianceViewModel.RemoveTip, viewModel.RemoveTooltip);
+    }
+
+    [Fact]
     public async Task ABuiltInCollectionCannotBeEditedOrRemoved()
     {
         var harness = new CollectionComplianceHarness();
         var viewModel = await SelectAsync(await harness.OpenAsync(), "SMS00001");
         Assert.False(viewModel.EditCollectionCommand.CanExecute(null));
         Assert.False(viewModel.RemoveCollectionCommand.CanExecute(null));
-        Assert.Equal(CollectionComplianceViewModel.BuiltInRefused, viewModel.BuiltInTooltip);
+        Assert.Equal(CollectionComplianceViewModel.BuiltInRefused, viewModel.EditTooltip);
+        Assert.Equal(CollectionComplianceViewModel.BuiltInRefused, viewModel.RemoveTooltip);
         await viewModel.RemoveCollectionCommand.ExecuteAsync(null);
         Assert.Empty(harness.Plans.Shown);
         Assert.True(viewModel.CopyCollectionCommand.CanExecute(null));

@@ -79,15 +79,15 @@ See [App Packager page](../core/packages.md) and [Stage and publish](../core/sta
 | Publish requires Intune credentials. Open Settings, Intune, to configure Tenant ID, Client ID, and Client Secret. | App Packager page, at the start of a run | An Intune publish runs without credentials. | Do as the message says. |
 | Publish requires a WSUS server. Open Settings, WSUS, to configure it. | App Packager page, at the start of a run | A WSUS publish runs without a server. | Do as the message says. |
 | 'x' is not a publish target; nothing was packaged. Valid names: ConfigMgr, ConfigMgrAndIntune, IntuneOnly, ConfigMgrAndWSUS, WSUSOnly, IntuneAndWSUS, ConfigMgrAndIntuneAndWSUS. | Package step | The target name is empty or not one of the seven publish names. It is never read as ConfigMgr. | Use a valid name. |
-| The ConfigMgr Console is required. It is not detected on this workstation. | App Packager page, at the start of a run, for a ConfigMgr publish only | The variable `SMS_ADMIN_UI_PATH` or the module file is missing. | Install the console. See Tools in Settings. |
+| The Configuration Manager console is required. It is not detected on this workstation. | App Packager page, at the start of a run, for a ConfigMgr publish only | The variable `SMS_ADMIN_UI_PATH` or the module file is missing. | Install the console. See Tools in Settings. |
 | SiteCode is required. Open Settings to configure. | App Packager page, at the start of a run | The site code is empty. | Do as the message says. |
 | Content share root (UNC) is required. Open Settings to configure. | App Packager page, at the start of a run | The share root is empty. | Do as the message says. |
-| Needs the ConfigMgr console on this computer. | Tooltip of `Check ConfigMgr` | The console was not found. | Install the console. |
+| The Configuration Manager console is not on this computer. | Tooltip of `Check ConfigMgr` | The console was not found. | Install the console. |
 | <System> is not in use. Select it under Systems in Use in Settings. | Tooltip or message of a disabled button | The system is off in Systems in Use. | Select the system in Settings. |
 | Intune credentials are required. Open Settings and set Tenant ID, Client ID, and Client Secret. | App Packager page | A target publishes to Intune without credentials. | Do as the message says. |
-| No packagers selected. | App Packager page log | A button was pressed with no checked row. | Check at least one row. |
+| No packagers selected. | App Packager page log | A button was pressed with no selected row. | Select at least one row. |
 | SiteCode is required. Open Settings. | App Packager page log, `Check ConfigMgr` | The site code is empty. | Do as the message says. |
-| Could not connect to site <code>. Check Settings and ensure the Configuration Manager console is available. | App Packager page log | The connection test at launch failed. A log line `ConfigMgr: Connection failed - <reason>` gives the reason. | Do as the message says. |
+| Could not connect to site <code>. <reason> | App Packager page notice and log | The connection test at launch failed. The reason is one of the sentences of the site query: the console and its PowerShell module are not available, the site drive could not be opened, the SMS Provider does not serve the site code, the site refused or did not complete the query, or the site did not answer. A log line `ConfigMgr: Connection failed (<test>, <site>). <reason>` has the same reason. | Do as the reason says. |
 | Stage: DownloadRoot is not configured. Open Settings. | App Packager page log | A stage of an installer drop or of a bring-your-own application ran with no download root. | Do as the message says. |
 | Absent from ConfigMgr | Status column | The site has no application with that title. | None. This is a status, not a failure. |
 | Application name is required. | Installer drop dialog | The field is empty. | Fill the field. |

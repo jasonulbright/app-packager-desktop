@@ -185,11 +185,11 @@ public sealed class DiscoveryRunner
         }
         catch (Exception ex)
         {
-            // The type and the text name the cause; "unexpected error" alone gave the user nothing to check.
+            // The type of the exception and a fixed sentence: the text of the exception is not shown.
             var check = adminService
                 ? "Check the SMS Provider host in Settings, ConfigMgr."
                 : "Check the SQL server and database in Settings, ConfigMgr, and that Windows PowerShell 5.1 can run.";
-            return new DiscoveryScanOutcome(null, $"the query failed with an unexpected error ({ex.GetType().Name}: {DiscoveryService.OneLine(ex.Message)}). Nothing changed. {check}");
+            return new DiscoveryScanOutcome(null, $"the query failed with an unexpected error ({SiteQueryFailure.SafeFailureLine(ex)}). Nothing changed. {check}");
         }
     }
 
@@ -218,7 +218,7 @@ public sealed class DiscoveryRunner
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { return new DiscoveryScanOutcome(null, "the test was stopped.", true); }
         catch (OperationCanceledException) { return new DiscoveryScanOutcome(null, "the test did not finish within 90 seconds and was stopped."); }
         catch (DiscoveryException ex) { return new DiscoveryScanOutcome(null, ex.Message); }
-        catch (Exception ex) { return new DiscoveryScanOutcome(null, $"the test failed with an unexpected error ({ex.GetType().Name}: {DiscoveryService.OneLine(ex.Message)})."); }
+        catch (Exception ex) { return new DiscoveryScanOutcome(null, $"the test failed with an unexpected error ({SiteQueryFailure.SafeFailureLine(ex)})."); }
     }
 
     /// <summary>True when the last run of <see cref="RunAsync"/> saved the choice and showed it. A failed save or refresh leaves it false.</summary>

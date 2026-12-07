@@ -158,19 +158,20 @@ public partial class PackagesPage
         var shown = viewModel.ShownColumns;
         foreach (var header in Helpers.PackagesColumns.Toggleable)
         {
-            var item = new System.Windows.Controls.MenuItem { Header = header, IsCheckable = true, IsChecked = shown.Contains(header), StaysOpenOnClick = true };
-            if (header is "Source" or "Intune")
-                item.ToolTip = header == "Source" ? "Shows while an application has an imported source." : "Shows while Intune is in Settings, Systems in Use.";
+            var item = new System.Windows.Controls.MenuItem { Header = header, IsCheckable = true, IsChecked = shown.Contains(header), StaysOpenOnClick = true,
+                ToolTip = header == "Source" ? "Shows while an application has an imported source."
+                    : header == "Intune" ? "Shows while Intune is in Settings, Systems in Use."
+                    : $"Shows or hides the {header} column of the grid." };
             System.Windows.Automation.AutomationProperties.SetAutomationId(item, "miColumn" + new string(header.Where(char.IsLetterOrDigit).ToArray()));
             item.Click += (_, _) => { viewModel.SetColumnVisible(header, item.IsChecked); ApplySavedColumns(); };
             menu.Items.Add(item);
         }
         menu.Items.Add(new System.Windows.Controls.Separator());
-        var compact = new System.Windows.Controls.MenuItem { Header = "Compact view", ToolTip = "Show Vendor, ConfigMgr version, Latest version, Status and CVE check only." };
+        var compact = new System.Windows.Controls.MenuItem { Header = "Compact view", ToolTip = "Shows Vendor, ConfigMgr version, Latest version, Status and CVE check only." };
         System.Windows.Automation.AutomationProperties.SetAutomationId(compact, "miColumnsCompact");
         compact.Click += (_, _) => { viewModel.ShowCompactColumns(); ApplySavedColumns(); };
         menu.Items.Add(compact);
-        var reset = new System.Windows.Controls.MenuItem { Header = "Reset columns" };
+        var reset = new System.Windows.Controls.MenuItem { Header = "Reset columns", ToolTip = "Shows the default columns again and resets their widths and order." };
         System.Windows.Automation.AutomationProperties.SetAutomationId(reset, "miColumnsReset");
         reset.Click += (_, _) => { viewModel.ResetColumns(); ApplySavedColumns(); ResetColumnLayout(); };
         menu.Items.Add(reset);
@@ -500,7 +501,7 @@ public partial class PackagesPage
     {
         if (HistoryRow() is { } packager) OpenHistory(packager);
         else
-            System.Windows.MessageBox.Show(Window.GetWindow(this), "Select or check an application first. Its operation history then opens.", "Operation history",
+            System.Windows.MessageBox.Show(Window.GetWindow(this), "Select a row or the check box of an application first. Its operation history then opens.", "Operation history",
                 System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
     }
 
@@ -564,7 +565,7 @@ public partial class PackagesPage
     // The row menu of the grid also opens the detail pane, which holds the run comment.
     private void AddDetailsEntry(System.Windows.Controls.ContextMenu menu, PackagerInfo? row)
     {
-        var details = Item("Show details", "miRowShowDetails", Wpf.Ui.Controls.SymbolRegular.PanelRight24, "Open the details of the application beside the grid, with the comment of the next run.");
+        var details = Item("Show details", "miRowShowDetails", Wpf.Ui.Controls.SymbolRegular.PanelRight24, row is null ? "Needs a selected row. Select a row in the grid." : "Opens the details of the application beside the grid, with the comment of the next run.");
         details.IsEnabled = row is not null;
         details.Click += (_, _) => ShowDetails();
         menu.Items.Insert(0, details);

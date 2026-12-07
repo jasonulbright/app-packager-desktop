@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using ApplicationPackagerEngine.Models;
 using System.Text.Json.Nodes;
 
 namespace ApplicationPackagerEngine.Services;
@@ -138,7 +139,7 @@ public static class SiteSettingsImport
         new("apd.wsus", "WSUS server settings", GroupEnvironment, false, true, ["Wsus"],
             "Differs by environment."),
         new("apd.sql-server", "Discovery SQL Server", GroupEnvironment, false, true, ["DiscoverySqlServer"],
-            "A server of the source site. Tick it only when both sites use the same server."),
+            "A server of the source site. Use it only when both sites use the same server."),
         new("apd.sql-database", "Discovery SQL database", GroupEnvironment, false, true, ["DiscoverySqlDatabase"],
             "The database of the source site."),
         new("apd.provider", "SMS Provider (server FQDN)", GroupEnvironment, false, true, ["ProviderMachine"],
@@ -284,7 +285,7 @@ public static class SiteSettingsImport
         {
             var pending = rows.Count(r => r.Outcome is SiteImportOutcome.Copy or SiteImportOutcome.Replace);
             return new SiteImportReport(true, pending > 0 ? SiteImportReport.Done : SiteImportReport.NothingToDo,
-                pending > 0 ? "" : "Nothing to copy: the ticked items are already in the target, not set in the source, or kept.",
+                pending > 0 ? "" : "Nothing to copy: the selected items are already in the target, not set in the source, or kept.",
                 source.FolderName, target.FolderName, sourceHash, targetHash, rows, neverKeys);
         }
 
@@ -302,7 +303,7 @@ public static class SiteSettingsImport
                 {
                     var created = SiteCatalog.Create(target.SiteCode, null, request.SourceLabel, root);
                     if (!string.Equals(created.FolderName, target.FolderName, StringComparison.Ordinal))
-                        throw new IOException($"The site folder {target.FolderName} could not be created; {created.FolderName} was created instead. Run the import again.");
+                        throw new ImportCheckException($"The site folder {target.FolderName} could not be created; {created.FolderName} was created instead. Run the import again.");
                 }
                 var updated = (JsonObject)targetObject.DeepClone();
                 foreach (var (_, key, value, _) in writes) Set(updated, key, value.DeepClone());
@@ -313,18 +314,18 @@ public static class SiteSettingsImport
                 WriteVerified(targetPath, bytes, request.Hook, expectedExistingHash: targetHash);
                 targetHashAfter = Hash(targetPath);
                 // Verify each written key against the source value, reading the file again.
-                var check = SiteSettingsSplit.ReadObject(targetPath) ?? throw new IOException("The target settings cannot be read after the write.");
+                var check = SiteSettingsSplit.ReadObject(targetPath) ?? throw new ImportCheckException("The target settings cannot be read after the write.");
                 foreach (var (_, key, value, _) in writes)
                     if (SiteDataMigration.Canonical(Get(check, key)) != SiteDataMigration.Canonical(value))
-                        throw new IOException($"The value of {key} in the target does not match the source after the write.");
+                        throw new ImportCheckException($"The value of {key} in the target does not match the source after the write.");
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         {
-            var failed = rows.Select(r => r.Outcome is SiteImportOutcome.Copy or SiteImportOutcome.Replace ? r with { Outcome = SiteImportOutcome.Failed, Detail = ex.Message } : r).ToList();
+            var failed = rows.Select(r => r.Outcome is SiteImportOutcome.Copy or SiteImportOutcome.Replace ? r with { Outcome = SiteImportOutcome.Failed, Detail = FailureText(ex) } : r).ToList();
             var changed = File.Exists(targetPath) && Hash(targetPath) != targetHash;
             return new SiteImportReport(false, SiteImportReport.FailedOutcome,
-                ex.Message + (changed ? " The target settings file changed; check it and run the import again." : " The old target settings stay in use; run the import again."),
+                FailureText(ex) + (changed ? " The target settings file changed; check it and run the import again." : " The old target settings stay in use; run the import again."),
                 source.FolderName, target.FolderName, sourceHash, targetHash, failed, neverKeys, changed);
         }
 
@@ -344,7 +345,7 @@ public static class SiteSettingsImport
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         {
-            warning += $"The SMS Provider could not be added to site.json ({ex.Message}). ";
+            warning += $"The SMS Provider could not be added to site.json ({FailureText(ex)}). ";
         }
         try
         {
@@ -355,12 +356,12 @@ public static class SiteSettingsImport
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         {
-            warning += $"The log {LogFileName} could not be written ({ex.Message}). ";
+            warning += $"The log {LogFileName} could not be written ({FailureText(ex)}). ";
         }
 
         var did = finalRows.Count(r => r.Outcome is SiteImportOutcome.Copied or SiteImportOutcome.Replaced);
         return new SiteImportReport(false, did > 0 ? SiteImportReport.Done : SiteImportReport.NothingToDo,
-            did > 0 ? "" : "Nothing changed: the ticked items are already in the target, not set in the source, or kept.",
+            did > 0 ? "" : "Nothing changed: the selected items are already in the target, not set in the source, or kept.",
             source.FolderName, target.FolderName, sourceHash, targetHashAfter, finalRows, neverKeys, targetHashAfter != targetHash, warning.Trim());
     }
 
@@ -449,10 +450,16 @@ public static class SiteSettingsImport
         }
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
         {
-            problem = ex.Message;
+            problem = SiteQueryFailure.SafeFailureLine(ex);
             return false;
         }
     }
+
+    /// <summary>A check of the import that the app made and worded itself.</summary>
+    private sealed class ImportCheckException(string message) : IOException(message);
+
+    /// <summary>The sentence of a failed check as it is, and for any other exception the type and one fixed sentence: the text of the system is not shown.</summary>
+    private static string FailureText(Exception ex) => ex is ImportCheckException ? ex.Message : SiteQueryFailure.SafeFailureLine(ex);
 
     private static string HashBytes(byte[] bytes) => Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
 
@@ -468,7 +475,7 @@ public static class SiteSettingsImport
         if (Hash(backup) != expectedHash)
         {
             File.Delete(backup);
-            throw new IOException("The backup of the target settings did not match its source.");
+            throw new ImportCheckException("The backup of the target settings did not match its source.");
         }
         // Keep the newest backups only.
         var all = Directory.GetFiles(Path.GetDirectoryName(targetPath)!, Path.GetFileName(targetPath) + BackupInfix + "*")
@@ -490,17 +497,17 @@ public static class SiteSettingsImport
         if (Hash(temp) != expected)
         {
             File.Delete(temp);
-            throw new IOException($"The new settings file for {destination} did not verify.");
+            throw new ImportCheckException($"The new settings file for {destination} did not verify.");
         }
         // A save of the app between the read and the replace changed the target: do not overwrite it.
         if (expectedExistingHash is not null && (File.Exists(destination) ? Hash(destination) : "") != expectedExistingHash)
         {
             File.Delete(temp);
-            throw new IOException("The target settings changed while the import ran.");
+            throw new ImportCheckException("The target settings changed while the import ran.");
         }
         File.Move(temp, destination, overwrite: true);
         if (Hash(destination) != expected)
-            throw new IOException($"The settings file {destination} did not verify after the replace.");
+            throw new ImportCheckException($"The settings file {destination} did not verify after the replace.");
     }
 
     private static void WriteLog(string logPath, string sourceFolder, string sourceHash, string targetHash, DateTime now, IReadOnlyList<SiteImportRow> rows, bool fromFile = false)

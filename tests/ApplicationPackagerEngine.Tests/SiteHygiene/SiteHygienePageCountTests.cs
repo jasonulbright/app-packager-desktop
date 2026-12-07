@@ -110,7 +110,7 @@ public sealed class SiteHygienePageCountTests
 
         Select(vm, adrTarget);
         Assert.False(vm.RunFixCommand.CanExecute(null));
-        Assert.Equal(refusal + " Use the recommended action in the ConfigMgr console.", vm.RunFixHint);
+        Assert.Equal(refusal + " Use the recommended action in the Configuration Manager console.", vm.RunFixHint);
         Assert.StartsWith(refusal, vm.DetailFixText);
         await vm.RunFixCommand.ExecuteAsync(null);
         Assert.Equal(0, h.Service.PrepareCalls);

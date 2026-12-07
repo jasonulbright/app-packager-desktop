@@ -41,21 +41,21 @@
                       AutomationProperties.Name="Template" AutomationProperties.AutomationId="cboApplyTemplate" />
             <TextBlock Text="{Binding SelectedTemplate.Description}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0"
                        Foreground="{DynamicResource TextFillColorSecondaryBrush}" AutomationProperties.AutomationId="txtApplyTemplateDescription" />
-            <RadioButton Content="Skip a collection that already has a window with the template's name" IsChecked="True" Margin="0,8,0,0"
+            <RadioButton ToolTip="Skips a collection that already has a maintenance window with the name of the template." Content="Skip a collection that already has a window with the template's name" IsChecked="True" Margin="0,8,0,0"
                          GroupName="Existing" AutomationProperties.AutomationId="rbSkipExisting" />
-            <RadioButton Content="Create the window there with a new name, for example Name (2)" IsChecked="{Binding RenameExisting}"
+            <RadioButton ToolTip="Creates the window on that collection with a new name, for example Name (2)." Content="Create the window there with a new name, for example Name (2)" IsChecked="{Binding RenameExisting}"
                          GroupName="Existing" AutomationProperties.AutomationId="rbRenameExisting" />
         </StackPanel>
 
         <WrapPanel Grid.Row="2" Margin="16,0,16,8">
             <ui:TextBox Text="{Binding Filter, UpdateSourceTrigger=PropertyChanged, Delay=250}" PlaceholderText="Filter by name, ID or folder" Icon="{ui:SymbolIcon Search24}"
-                        ToolTip="Show only the collections whose name, ID or folder contains this text."
+                        ToolTip="Shows only the collections whose name, ID or folder contains this text."
                         MinWidth="260" Margin="0,0,8,0" AutomationProperties.Name="Collection filter" AutomationProperties.AutomationId="txtApplyFilter" />
-            <CheckBox Content="Only collections without a window" IsChecked="{Binding OnlyWithoutWindow}" Margin="0,0,8,0" VerticalAlignment="Center"
+            <CheckBox ToolTip="Lists only the Device Collections that have no maintenance window." Content="Only collections without a window" IsChecked="{Binding OnlyWithoutWindow}" Margin="0,0,8,0" VerticalAlignment="Center"
                       AutomationProperties.AutomationId="chkApplyWithoutWindow" />
-            <ui:Button Content="Check shown" Command="{Binding CheckShownCommand}" Margin="0,0,8,0" ToolTip="Check every collection that the filter shows."
+            <ui:Button Content="Select shown" Command="{Binding CheckShownCommand}" Margin="0,0,8,0" ToolTip="Selects every collection that the filter shows."
                        AutomationProperties.AutomationId="btnCheckShown" />
-            <ui:Button Content="Clear" Command="{Binding ClearChecksCommand}" Margin="0,0,8,0" ToolTip="Uncheck every collection, including those the filter hides."
+            <ui:Button Content="Clear" Command="{Binding ClearChecksCommand}" Margin="0,0,8,0" ToolTip="Clears the check box of every collection, including those the filter hides."
                        AutomationProperties.AutomationId="btnClearChecks" />
             <TextBlock VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" AutomationProperties.AutomationId="txtCheckedCount">
                 <Run Text="{Binding CheckedCount, Mode=OneWay}" />
@@ -69,16 +69,27 @@
                   RowStyle="{StaticResource SelectableRow}" CellStyle="{StaticResource FocusableCell}" AutomationProperties.AutomationId="dgApplyTargets" AutomationProperties.Name="Target collections">
             <DataGrid.Columns>
                 <DataGridTemplateColumn Header="" Width="64" MinWidth="64" CanUserSort="False">
+                    <DataGridTemplateColumn.HeaderStyle>
+                        <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
+                            <Setter Property="ToolTip" Value="Shows a check box in each row. Select it to create the maintenance window on that Device Collection." />
+                        </Style>
+                    </DataGridTemplateColumn.HeaderStyle>
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
                             <CheckBox IsChecked="{Binding IsChecked, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Center" MinWidth="0" Padding="0"
-                                      ToolTip="Create a maintenance window on this Device Collection."
+                                      ToolTip="Creates a maintenance window on this Device Collection."
                                       AutomationProperties.Name="{Binding Name}" />
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
                 <DataGridTextColumn Header="Collection" Binding="{Binding Name, Mode=OneWay}" Width="2*" MinWidth="180" IsReadOnly="True" ElementStyle="{StaticResource TrimmedCell}" />
-                <DataGridTextColumn Header="ID" Binding="{Binding CollectionId, Mode=OneWay}" Width="100" MinWidth="90" IsReadOnly="True" ElementStyle="{StaticResource TrimmedCell}" />
+                <DataGridTextColumn Header="ID" Binding="{Binding CollectionId, Mode=OneWay}" Width="100" MinWidth="90" IsReadOnly="True" ElementStyle="{StaticResource TrimmedCell}">
+                    <DataGridTextColumn.HeaderStyle>
+                        <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
+                            <Setter Property="ToolTip" Value="ID of the collection: the site code and five characters, for example XYZ0003F. Built-in collections start with SMS." />
+                        </Style>
+                    </DataGridTextColumn.HeaderStyle>
+                </DataGridTextColumn>
                 <DataGridTextColumn Header="Windows" Binding="{Binding WindowCount, Mode=OneWay}" Width="90" MinWidth="84" IsReadOnly="True" ElementStyle="{StaticResource TrimmedCell}" />
                 <DataGridTextColumn Header="Folder" Binding="{Binding FolderPath, Mode=OneWay}" Width="*" MinWidth="120" IsReadOnly="True" ElementStyle="{StaticResource TrimmedCell}" />
             </DataGrid.Columns>
@@ -88,9 +99,9 @@
             <DockPanel>
                 <WrapPanel DockPanel.Dock="Right">
                     <ui:Button Content="Show plan" Appearance="Primary" MinWidth="110" Margin="0,0,8,0" Command="{Binding ApplyCommand}"
-                               ToolTip="Show the plan for the checked collections. The app writes nothing until you confirm the plan."
+                               ToolTip="Shows the plan for the selected collections. The app writes nothing until you confirm the plan."
                                AutomationProperties.AutomationId="btnApplyShowPlan" />
-                    <ui:Button Content="Cancel" MinWidth="100" IsCancel="True" Command="{Binding CancelCommand}"
+                    <ui:Button ToolTip="Closes the window without applying the template to any collection." Content="Cancel" MinWidth="100" IsCancel="True" Command="{Binding CancelCommand}"
                                AutomationProperties.AutomationId="btnApplyCancel" />
                 </WrapPanel>
                 <TextBlock Text="{Binding ValidationMessage}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0"

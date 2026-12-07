@@ -50,20 +50,20 @@
                     <TextBlock Text="Systems in Use" Style="{StaticResource FieldLabel}" />
                     <CheckBox Content="ConfigMgr" IsChecked="{Binding UseConfigMgr}" Margin="0,0,0,4"
                               AutomationProperties.AutomationId="chkSetupConfigMgr"
-                              ToolTip="ConfigMgr applications. Needs the ConfigMgr console, a site and a content share." />
-                    <TextBlock Text="ConfigMgr applications. Needs the ConfigMgr console, a site and a content share."
+                              ToolTip="Turns on publishing to ConfigMgr and Check ConfigMgr. Needs the Configuration Manager console, a site and a content share." />
+                    <TextBlock Text="Turns on publishing to ConfigMgr and Check ConfigMgr. Needs the Configuration Manager console, a site and a content share."
                                Style="{StaticResource HintText}" Margin="28,0,0,8" />
 
                     <CheckBox Content="Intune" IsChecked="{Binding UseIntune}" Margin="0,0,0,4"
                               AutomationProperties.AutomationId="chkSetupIntune"
-                              ToolTip="Intune Win32 apps published through Microsoft Graph. Needs an app registration." />
-                    <TextBlock Text="Intune Win32 apps published through Microsoft Graph. Needs an app registration."
+                              ToolTip="Turns on publishing to Intune and the Intune column. Needs an app registration." />
+                    <TextBlock Text="Turns on publishing to Intune and the Intune column. Needs an app registration."
                                Style="{StaticResource HintText}" Margin="28,0,0,8" />
 
                     <CheckBox Content="WSUS" IsChecked="{Binding UseWsus}" Margin="0,0,0,4"
                               AutomationProperties.AutomationId="chkSetupWsus"
-                              ToolTip="Locally published WSUS updates for computers that have an older version. Needs a WSUS server." />
-                    <TextBlock Text="Locally published WSUS updates for computers that have an older version. Needs a WSUS server."
+                              ToolTip="Turns on publishing local WSUS updates and the WSUS Updates entry. Needs a WSUS server." />
+                    <TextBlock Text="Turns on publishing local WSUS updates and the WSUS Updates entry. Needs a WSUS server."
                                Style="{StaticResource HintText}" Margin="28,0,0,8" />
                 </StackPanel>
 
@@ -77,7 +77,7 @@
                         <TextBlock Text="Site Code" Style="{StaticResource FieldLabel}" />
                         <ui:TextBox AutomationProperties.Name="Site Code" Text="{Binding SiteCode, UpdateSourceTrigger=PropertyChanged}"
                                     PlaceholderText="MCM" Margin="0,0,0,12" IsReadOnly="{Binding SiteCodeLocked, Mode=OneWay}"
-                                    ToolTip="Enter the three-character site code of your ConfigMgr site. When a site is active, use the site switcher at the lower right to add or change a site." />
+                                    ToolTip="Enter the three-character site code of your ConfigMgr site. You can add or change a site later with the site switcher." />
 
                         <TextBlock Text="Site Server / SMS Provider" Style="{StaticResource FieldLabel}" />
                         <ui:TextBox AutomationProperties.Name="Site Server / SMS Provider" Text="{Binding ProviderMachine, UpdateSourceTrigger=PropertyChanged}"
@@ -86,13 +86,13 @@
 
                         <TextBlock Text="Content share root (UNC)" Style="{StaticResource FieldLabel}" />
                         <ui:TextBox AutomationProperties.Name="Content share root (UNC)" Text="{Binding FileShareRoot, UpdateSourceTrigger=PropertyChanged}"
-                                    PlaceholderText="\\fileserver\sccm$" Margin="0,0,0,12"
+                                    PlaceholderText="\\fileserver\ContentShare$" Margin="0,0,0,12"
                                     ToolTip="Enter the UNC path of the content share where the app stores application content for ConfigMgr." />
                     </StackPanel>
 
                     <!-- Every system stages installers, so this field is not part of the ConfigMgr fields. -->
                     <TextBlock Text="Download Root" Style="{StaticResource FieldLabel}" />
-                    <ui:TextBox Text="{Binding DownloadRoot, UpdateSourceTrigger=PropertyChanged}" ToolTip="{Binding DownloadRoot}"
+                    <ui:TextBox Text="{Binding DownloadRoot, UpdateSourceTrigger=PropertyChanged}" ToolTip="{Binding DownloadRoot, Converter={StaticResource TipText}, ConverterParameter='Local folder where installers are downloaded and staged. Current value: {0}|Local folder where installers are downloaded and staged. No folder is set.', FallbackValue='Local folder where installers are downloaded and staged. No folder is set.'}"
                                 PlaceholderText="C:\temp\ap" Margin="0,0,0,12" AutomationProperties.AutomationId="txtSetupDownloadRoot"
                                 AutomationProperties.Name="Download Root" />
 
@@ -122,7 +122,7 @@
                                    Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
                         <TextBlock Text="WSUS server" Style="{StaticResource FieldLabel}" />
                         <ui:TextBox Text="{Binding WsusServerName, UpdateSourceTrigger=PropertyChanged}"
-                                    PlaceholderText="wsus01.contoso.com" Margin="0,0,0,12"
+                                    PlaceholderText="cm01.contoso.com" Margin="0,0,0,12"
                                     AutomationProperties.Name="WSUS server" AutomationProperties.AutomationId="txtSetupWsusServer"
                                     ToolTip="WSUS server name. For ConfigMgr, the top-level software update point." />
                         <TextBlock Text="Port" Style="{StaticResource FieldLabel}" />
@@ -132,7 +132,7 @@
                                         ToolTip="8530 for HTTP, 8531 for HTTPS on a default WSUS install." />
                             <CheckBox Content="Use SSL" IsChecked="{Binding WsusUseSsl}" Margin="16,0,0,0" VerticalAlignment="Center"
                                       AutomationProperties.AutomationId="chkSetupWsusSsl"
-                                      ToolTip="Connect to the WSUS administration API over HTTPS." />
+                                      ToolTip="Connects to the WSUS administration API over HTTPS." />
                         </StackPanel>
                     </StackPanel>
 
@@ -149,7 +149,7 @@
             <DockPanel>
                 <CheckBox DockPanel.Dock="Left" Content="Don't show this again"
                           IsChecked="{Binding DontShowAgain}" VerticalAlignment="Center"
-                          ToolTip="Select to stop opening the setup checklist when you select Skip. Nothing is configured." />
+                          ToolTip="Stops the setup checklist from opening when you select Skip. Nothing is configured." />
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                     <ui:Button Content="Back" Icon="{ui:SymbolIcon ArrowLeft24}" Command="{Binding BackCommand}" Margin="0,0,8,0"
                                ToolTip="Returns to the selection of systems."

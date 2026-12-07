@@ -30,12 +30,12 @@ The page has four tabs: **Deploy**, **Rings**, **History** and **Options**. This
 8. For a Required deployment, enter the **Deadline** date and time in the same way.
 9. Select the **User notification**. The list is shown for the types that have this setting.
 10. Set the options of the object type. See the table in [Options and settings](#options-and-settings).
-11. For an application, a package or a task sequence, check the distribution point groups in the **Content** card. Select **Refresh status** to read the content status again. For a software update group the page shows no **Content** card, because the console distributes update content.
+11. For an application, a package or a task sequence, select the check box of each distribution point group to use in the **Content** card. Select **Refresh status** to read the content status again. For a software update group the page shows no **Content** card, because the console distributes update content.
 12. Select **Validate**. Select **View validation checks** to scroll to the **Checks** list. A check with the result Fail or Unknown blocks the deployment.
 13. Select **Deploy**. The plan window opens. Review the plan.
 14. Select the extra confirmation box if the plan shows one. Select the action button of the plan.
 15. Review the result under the tabs. The result lists each change with **Result**, **Action**, **Object** and **Message**.
-16. Check the new deployment in the ConfigMgr console. The result panel names deployments that the page could not identify.
+16. Check the new deployment in the console. The result panel names deployments that the page could not identify.
 
 ![The Deploy tab after Validate, with the checks and the result of an Undo](../images/tools-deployment-helper-deploy.png)
 
@@ -57,9 +57,9 @@ An Available time in the past also needs an extra confirmation. The box says tha
 
 ## Distribute content
 
-Select **Distribute content** to send the content of the selected object to the checked groups. The page shows a plan first. The distribution has no Undo. The content stays on the distribution points. The page writes an audit record for each request.
+Select **Distribute content** to send the content of the selected object to the selected groups. The page shows a plan first. The distribution has no Undo. The content stays on the distribution points. The page writes an audit record for each request.
 
-To distribute and deploy in one run, check the groups and select the box **Distribute to the checked groups first when I deploy**. The plan then distributes the content and creates the deployment. The page requests the distribution first. It creates the deployment when the content check passes. The plan has an optional box, **Create the deployment now, while the content is still distributing.** With the box checked, the page creates the deployment at once. Without the box, the page skips the create when the content check does not pass. You can run the create again later.
+To distribute and deploy in one run, select the groups and select the box **Distribute to selected groups when deploying**. The plan then distributes the content and creates the deployment. The page requests the distribution first. It creates the deployment when the content check passes. The plan has an optional box, **Create the deployment now, while the content is still distributing.** With the box selected, the page creates the deployment at once. Without the box, the page skips the create when the content check does not pass. You can run the create again later.
 
 ![A plan that distributes the content and creates the deployment](../images/tools-deployment-helper-distribute-create.png)
 
@@ -146,7 +146,7 @@ For a package or task sequence, the page sends the UTC flag with the available t
 | An Available deployment cannot hide all notifications | **Available** with **Hide in Software Center and all notifications**. | Choose another notification. |
 | The deadline is in the past. Set a deadline later than now. | The deadline is not later than now. | Set a later deadline. |
 | Enter the time as hours and minutes, for example 08:30. | The time box has another format. | Enter the time as `HH:mm`. |
-| The ConfigMgr console role needs deployment rights for the object type and distribute content rights. | The account lacks rights. | Give the rights to the account. |
+| The Configuration Manager console role needs deployment rights for the object type and distribute content rights. | The account lacks rights. | Give the rights to the account. |
 
 See also [Error messages](../reference/error-messages.md) and [Troubleshooting](../troubleshooting.md).
 

@@ -361,7 +361,7 @@ public sealed partial class MecmTarget
 
         var sb = new StringBuilder();
         AppendCmPreamble(sb, siteCode, providerMachine);
-        sb.AppendLine("Write-Host 'Connected to MECM'");
+        sb.AppendLine("Write-Host 'Connected to ConfigMgr'");
         if (resolvedRules.Any(r => r.Count > 0))
             sb.AppendLine(RequirementRuleBuilder.BuildGlobalConditionFunction());
         if (hasScriptDetection || hasScriptConditions)
@@ -385,7 +385,7 @@ public sealed partial class MecmTarget
         sb.AppendLine($"$expectedDts = @({string.Join(", ", specs.Select(s => $"'{Esc(s.DtName)}'"))})");
         sb.AppendLine("$existing = @()");
         sb.AppendLine($"try {{ $existing = @(Get-CMApplication -Name '{Esc(appName)}' -DisableWildcardHandling -ErrorAction SilentlyContinue) }} catch {{ }}");
-        sb.AppendLine($"if ($existing.Count -gt 1) {{ throw \"Multiple existing MECM applications matched '{EscDq(appName)}'; refusing to package until the duplicate names are resolved.\" }}");
+        sb.AppendLine($"if ($existing.Count -gt 1) {{ throw \"Multiple existing ConfigMgr applications matched '{EscDq(appName)}'; refusing to package until the duplicate names are resolved.\" }}");
         sb.AppendLine("$app = $null");
         sb.AppendLine("$replaceExisting = $false");
         sb.AppendLine("$createdApp = $false");
@@ -400,7 +400,7 @@ public sealed partial class MecmTarget
         switch (onExisting)
         {
             case OnExistingBehavior.Fail:
-                sb.AppendLine($"    throw \"Existing MECM application '{EscDq(appName)}' already exists at version $($app.SoftwareVersion) and OnExisting=Fail was requested.\"");
+                sb.AppendLine($"    throw \"Existing ConfigMgr application '{EscDq(appName)}' already exists at version $($app.SoftwareVersion) and OnExisting=Fail was requested.\"");
                 break;
 
             case OnExistingBehavior.Overwrite:
@@ -436,7 +436,7 @@ public sealed partial class MecmTarget
                 sb.AppendLine("        Write-Host \"CI_ID: $($app.CI_ID)\"");
                 sb.AppendLine("        exit 0");
                 sb.AppendLine("    }");
-                sb.AppendLine($"    throw \"Existing MECM application '{EscDq(appName)}' is missing deployment type(s): $($missingDts -join ', '). This looks like a partial prior package run; fix or remove the partial app before packaging again.\"");
+                sb.AppendLine($"    throw \"Existing ConfigMgr application '{EscDq(appName)}' is missing deployment type(s): $($missingDts -join ', '). This looks like a partial prior package run; fix or remove the partial app before packaging again.\"");
                 break;
         }
         // One replacement path: the same-version Overwrite branch and the

@@ -2,7 +2,7 @@
 
 ## What it does
 
-Stage downloads the installer of each checked application. It checks the file, writes the install and uninstall scripts, and records the result in a staged folder on this computer. **Review publish** then publishes the checked applications to the systems that are on in Settings, Systems in Use: ConfigMgr, Intune and WSUS. The three destinations are independent, and each is optional. You can publish to any one of them or to any combination. Publishing to ConfigMgr is not a requirement for Intune or WSUS.
+Stage downloads the installer of each selected application. It checks the file, writes the install and uninstall scripts, and records the result in a staged folder on this computer. **Review publish** then publishes the selected applications to the systems that are on in Settings, Systems in Use: ConfigMgr, Intune and WSUS. The three destinations are independent, and each is optional. You can publish to any one of them or to any combination. Publishing to ConfigMgr is not a requirement for Intune or WSUS.
 
 Each destination has its own page:
 
@@ -19,7 +19,7 @@ A publish never creates assignments or approvals on its own. An approval group f
 ## When to use it
 
 - Use **Stage** to prepare content, and to read the staged scripts before you publish.
-- Use **Review publish** to publish the checked applications. To publish to one destination only, select only that system under Settings, Systems in Use.
+- Use **Review publish** to publish the selected applications. To publish to one destination only, select only that system under Settings, Systems in Use.
 - Use [One Click](one-click.md) to check, stage and publish many tracked applications in one run.
 - Use the [command-line build](command-line-build.md) to stage and publish without the window.
 
@@ -27,7 +27,7 @@ A publish never creates assignments or approvals on its own. An approval group f
 
 - A folder in **Download Root (local staging)** (Settings, Folders). Every destination uses it. Only your account and administrators can write to it.
 - Windows PowerShell 5.1.
-- Internet access to the vendor download hosts of the checked applications.
+- Internet access to the vendor download hosts of the selected applications.
 - The settings that each destination you use needs, and no others. The destination pages list them. A publish to Intune or WSUS needs no ConfigMgr site.
 
 The app does not need elevation. Do not run the app as administrator if you use drag and drop from Explorer.
@@ -70,7 +70,7 @@ The review shows these parts:
 |---|---|
 | Context strip | The site, the SMS Provider host and the state of each system. |
 | Heading | `Review <N> applications`, and the word **Preview**. The line under the heading names the systems and the site. |
-| Banner | With one system: `Review the exact changes before you publish.` and the systems that are off. With several: the number of destination publishes that are planned and skipped. The banner also gives the number of checked applications that are outside the current view. The run publishes them too. For a retry, it reads `Retry of a failed destination: <system> only.` |
+| Banner | With one system: `Review the exact changes before you publish.` and the systems that are off. With several: the number of destination publishes that are planned and skipped. The banner also gives the number of selected applications that are outside the current view. The run publishes them too. For a retry, it reads `Retry of a failed destination: <system> only.` |
 | Notices | Why the review opened again, `Nothing to publish: no listed system takes a publish of these applications.`, each system that is not ready with its reason, and the warnings and prompts that the run can have. The confirm button is disabled while a system is not ready. |
 | **Administrative comment** | Shows only when the comment was not empty as the review opened, and a system of the plan takes it (ConfigMgr or Intune). You can change it. It is the comment of the **Administrative comments** box of the detail pane. |
 | Table, one system | One line for each application: **Application**, **Current → planned**, **System**, **Application change** and **Deployment**. |
@@ -97,7 +97,7 @@ A publish run first stages each application that has no stage that the publish c
 
 The run does these stages after you confirm the review, before the **Intune review** and before the first write. It stages only an application that the plan writes to at least one system. The row shows `Staging...`.
 
-- When a stage fails, nothing of that application is published. The results show `Failed at stage` with the reason, and the other applications continue. The row shows `Stage error` and stays checked.
+- When a stage fails, nothing of that application is published. The results show `Failed at stage` with the reason, and the other applications continue. The row shows `Stage error` and stays selected.
 - The dialog **Configure: `<application>`** can open during the run. **Cancel** skips that application.
 - A publish from the Workbench takes its sealed build. It does not stage.
 - **One Click** stages before it publishes. See [One Click](one-click.md).
@@ -117,7 +117,7 @@ The table has one row for each application:
 
 Each cell has a symbol and a text. A cell reads `Published`, `Published, supersedence not applied`, `Failed`, `Failed at <step>`, `Failed, state not known`, `Stopped, state not known`, `Skipped`, `Not supported`, `Blocked` or `Not run`. With several systems, a version that the system had reads `Skipped · already published`. In the table of one system, a system that is off has a dash. A system that fails does not stop the next system of the run. For an application that reached one system and not another, a notice says what the run did. What reached a system stays published. When a state is not known, check that system. The window gives the message of each failure under the table or in the **Result** column (**Details** for a **One Click** run). A long text in this column stops after about five lines with an ellipsis. The tooltip of the text, the report and the log hold the full message. With several systems, select **Show failure messages** in the row menu. The tooltip of the application cell and of a system cell has the message of each system.
 
-A failed row stays checked. Select **Done** to close the window. The grid keeps its filter, its sort, the selected row and the scroll position.
+A failed row stays selected. Select **Done** to close the window. The grid keeps its filter, its sort, the selected row and the scroll position.
 
 | Button | When it shows |
 |---|---|
@@ -151,7 +151,7 @@ A publish uses the version that the review shows. A stage can hold another versi
 
 ### A publish to WSUS only
 
-When WSUS is the only system in use, **Review publish** opens the same review window and the same results window. The review has the table of one system, with the system **WSUS**. It has no **Administrative comment** box, because WSUS does not get the comment. When you confirm, the app reads the settings and the versions again. The read does not connect to the WSUS server. The publish itself checks the update that the server has for this version. A row that WSUS cannot take stays checked. A row that fails also stays checked. See [WSUS publishing](wsus-publishing.md).
+When WSUS is the only system in use, **Review publish** opens the same review window and the same results window. The review has the table of one system, with the system **WSUS**. It has no **Administrative comment** box, because WSUS does not get the comment. When you confirm, the app reads the settings and the versions again. The read does not connect to the WSUS server. The publish itself checks the update that the server has for this version. A row that WSUS cannot take stays selected. A row that fails also stays selected. See [WSUS publishing](wsus-publishing.md).
 
 ## What Stage does
 
@@ -207,7 +207,7 @@ See [Settings reference](../reference/settings.md) for defaults.
 
 | Message | Cause | Fix |
 |---|---|---|
-| `No packagers selected.` | No row is checked. | Check at least one row. |
+| `No packagers selected.` | No row is selected. | Select at least one row. |
 | `Could not determine latest version` | The version scraper of the definition returned no version. | Select **Check latest**, read the log line, and check the scraper settings of the definition. |
 | `Download failed after 2 attempts: <url>` | Both download attempts failed. | Check the address and the network path to the vendor host, then stage again. |
 | `Downloaded file is not a valid EXE (starts with '...') - the vendor endpoint likely returned an HTML page: <file>` | The vendor host sent a web page. The same message names MSI or ZIP for those types. | Try again later. Check the download address of the definition. |

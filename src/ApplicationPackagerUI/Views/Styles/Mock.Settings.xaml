@@ -146,7 +146,7 @@
                         <DockPanel>
                             <Button x:Name="Reveal" DockPanel.Dock="Right" Margin="0,0,3,0" Width="28" Height="26" Focusable="False" IsTabStop="False"
                                     Command="{Binding TemplateButtonCommand, RelativeSource={RelativeSource TemplatedParent}}" CommandParameter="reveal"
-                                    AutomationProperties.Name="Show or hide the typed characters" ToolTip="Show or hide the typed characters.">
+                                    AutomationProperties.Name="Show or hide the typed characters" ToolTip="Shows or hides the characters that you typed.">
                                 <Button.Template>
                                     <ControlTemplate TargetType="Button">
                                         <Border Background="Transparent">

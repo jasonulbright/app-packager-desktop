@@ -484,7 +484,7 @@ public sealed partial class RingPlanEditorViewModel : ObservableObject
             | (ApplyOptions ? RingSettings.Options : RingSettings.None);
         if (settings == RingSettings.None)
         {
-            ValidationMessage = "Check at least one setting to apply.";
+            ValidationMessage = "Select at least one setting to apply.";
             return;
         }
         var deadline = TryDays(DeadlineDaysText, out var days) && days >= 1 ? days : 2;

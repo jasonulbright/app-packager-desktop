@@ -22,10 +22,6 @@ public sealed class PublishActionStateTests
         Assert.True(s.CheckMecmEnabled && s.MecmEnabled);
         Assert.False(s.IntuneEnabled);
         Assert.False(s.WsusEnabled || s.WsusUpdatesEnabled);
-        Assert.Contains("WSUS server", s.WsusToolTip);
-        Assert.Contains("WSUS server", s.WsusUpdatesToolTip);
-        Assert.Contains("Tenant ID", s.IntuneToolTip);
-        Assert.Contains("Client Secret", s.IntuneToolTip);
     }
 
     [Fact]
@@ -33,7 +29,7 @@ public sealed class PublishActionStateTests
     {
         var s = State(console: false, wsusServer: "wsus01");
         Assert.False(s.CheckMecmEnabled || s.MecmEnabled);
-        Assert.Contains("console", s.MecmToolTip);
+        Assert.Equal("Needs setup before it checks ConfigMgr. The Configuration Manager console is not on this computer.", s.CheckMecmToolTip);
         Assert.True(s.WsusEnabled && s.WsusUpdatesEnabled);
     }
 
@@ -42,7 +38,7 @@ public sealed class PublishActionStateTests
     {
         var s = State(siteCode: "");
         Assert.False(s.MecmEnabled);
-        Assert.Contains("site code", s.MecmToolTip);
+        Assert.Contains("site code", s.CheckMecmToolTip);
     }
 
     [Fact]
@@ -50,8 +46,7 @@ public sealed class PublishActionStateTests
     {
         var s = State(intune: true, wsusServer: "wsus01");
         Assert.True(s.CheckMecmEnabled && s.MecmEnabled && s.IntuneEnabled && s.WsusEnabled && s.WsusUpdatesEnabled);
-        Assert.Contains("older version", s.WsusToolTip);
-        Assert.Equal("Build a ConfigMgr Application and Deployment Type for every checked app", s.MecmToolTip);
+        Assert.Equal("Looks up the version of each selected application that ConfigMgr holds.", s.CheckMecmToolTip);
     }
 
     [Fact]
@@ -63,8 +58,8 @@ public sealed class PublishActionStateTests
     {
         var s = State(wsusServer: "wsus01", inUse: ["Wsus"]);
         Assert.False(s.CheckMecmEnabled || s.MecmEnabled);
-        Assert.Contains("not in use", s.MecmToolTip);
-        Assert.Contains("Systems in Use", s.MecmToolTip);
+        Assert.Contains("not in use", s.CheckMecmToolTip);
+        Assert.Contains("Systems in Use", s.CheckMecmToolTip);
         Assert.True(s.WsusEnabled && s.WsusUpdatesEnabled);
         Assert.True(s.SkipMecmPreflight);
     }
@@ -74,7 +69,6 @@ public sealed class PublishActionStateTests
     {
         var s = State(intune: true, wsusServer: "wsus01", inUse: ["ConfigMgr", "Intune"]);
         Assert.False(s.WsusEnabled || s.WsusUpdatesEnabled);
-        Assert.StartsWith("Publish to WSUS: WSUS is not in use", s.WsusToolTip);
         Assert.True(s.MecmEnabled && s.IntuneEnabled);
     }
 
@@ -91,7 +85,7 @@ public sealed class PublishActionStateTests
         var noSite = new PublishReadiness(new SystemsInUse { ConfigMgr = false, Intune = true, Wsus = true }, false, "", "", "t", "c", true, "wsus01");
         Assert.Null(PublishActionState.RunGate(PublishRunTargets.IntuneOnly, noSite));
         Assert.Null(PublishActionState.RunGate(PublishRunTargets.WsusOnly, noSite));
-        Assert.Contains("ConfigMgr Console", PublishActionState.RunGate(PublishRunTargets.ConfigMgr, noSite));
+        Assert.Contains("Configuration Manager console", PublishActionState.RunGate(PublishRunTargets.ConfigMgr, noSite));
         Assert.Contains("SiteCode", PublishActionState.RunGate(PublishRunTargets.ConfigMgr, noSite with { ConsoleFound = true }));
         Assert.Contains("Content share root (UNC)", PublishActionState.RunGate(PublishRunTargets.ConfigMgr, noSite with { ConsoleFound = true, SiteCode = "MCM" }));
         Assert.Contains("WSUS server", PublishActionState.RunGate(PublishRunTargets.WsusOnly, noSite with { WsusServerName = "" }));

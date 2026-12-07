@@ -183,21 +183,21 @@
                         Visibility="{Binding HasRunHistory, Converter={StaticResource Visible}, Mode=OneWay}" AutomationProperties.AutomationId="btnResultsRunHistory"
                         ToolTip="Lists the reports of earlier One Click runs." />
                 <Button x:Name="btnResultsHistory" Style="{StaticResource Mk.Button}" mk:Mk.Icon="history" Content="Operation history" Click="History_Click" Margin="0,0,8,0"
-                        AutomationProperties.AutomationId="btnResultsHistory" ToolTip="View the recorded operations of the application that is selected in the list. With no selection, the first failed one." />
+                        AutomationProperties.AutomationId="btnResultsHistory" ToolTip="Views the recorded operations of the application that is selected in the list. With no selection, the first failed one." />
                 <Button x:Name="btnResultsReport" Style="{StaticResource Mk.Button}" mk:Mk.Icon="open" Content="Open report" Click="Report_Click" Margin="0,0,8,0"
                         Visibility="{Binding ShowReportButton, Converter={StaticResource Visible}, Mode=OneWay}" AutomationProperties.AutomationId="btnResultsReport"
-                        ToolTip="Open the report of this run." />
+                        ToolTip="Opens the report of this run." />
                 <Button x:Name="btnResultsLogs" Style="{StaticResource Mk.Button}" mk:Mk.Icon="document" Content="Logs" Click="Logs_Click"
                         Visibility="{Binding HasLogs, Converter={StaticResource Visible}, Mode=OneWay}" AutomationProperties.AutomationId="btnResultsLogs"
-                        ToolTip="Open the log of this session." />
+                        ToolTip="Opens the log of this session." />
             </StackPanel>
         </mk:DialogFrame.FootLeft>
         <mk:DialogFrame.FootRight>
             <StackPanel Orientation="Horizontal" UseLayoutRounding="False">
                 <Button x:Name="btnResultsReview" Style="{StaticResource Mk.Button}" mk:Mk.Icon="arrow_right" Content="Review failed application" Click="Review_Click" Margin="0,0,8,0"
-                        AutomationProperties.AutomationId="btnResultsReview" ToolTip="Close the results and select the first failed application in the grid." />
+                        AutomationProperties.AutomationId="btnResultsReview" ToolTip="Closes the results and selects the first failed application in the grid." />
                 <Button x:Name="btnResultsDone" Style="{StaticResource Mk.Button.Primary}" mk:Mk.Icon="checkmark" Content="Done" IsDefault="True" IsCancel="True" Click="Done_Click"
-                        AutomationProperties.AutomationId="btnResultsDone" ToolTip="Close the results. The grid keeps its filter, its sort and its place." />
+                        AutomationProperties.AutomationId="btnResultsDone" ToolTip="Closes the results. The grid keeps its filter, its sort and its place." />
             </StackPanel>
         </mk:DialogFrame.FootRight>
     </mk:DialogFrame>

@@ -210,9 +210,9 @@ public partial class PackagesViewModel : IOneClickRunner, IPublishActionHost
                 catch (Exception ex)
                 {
                     // One application's unexpected failure ends that row, not the run.
-                    AddLogLine($"One Click: {item.Application} failed: {ex.Message}");
+                    AddLogLine($"One Click: {item.Application} failed. {SiteQueryFailure.SafeFailureLine(ex)}");
                     if (item.Row is not null) item.Row.Status = "Publish error";
-                    FinishOneClickRow(item, OneClickOutcomes.Failed, "failed: " + ex.Message);
+                    FinishOneClickRow(item, OneClickOutcomes.Failed, "failed. " + SiteQueryFailure.SafeFailureLine(ex));
                 }
             }
             if (!canceled && token.IsCancellationRequested) { canceled = true; done = items.Count; }

@@ -63,6 +63,8 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'ApdUiDriver.ps1')
+# This script starts the app or its command line: it runs on a lab machine only.
+Assert-LabMachine
 . (Join-Path $PSScriptRoot 'GuideLib.ps1')
 
 $stepNames = 'first-start', 'first-scan', 'setup', 'wrong-site', 'settings', 'settings-search', 'columns', 'detail-pane', 'logs', 'grid-publish', 'winmerge', 'workbench-publish', 'one-click', 'wsus-only', 'retry', 'deployment-helper'
@@ -124,6 +126,7 @@ function Get-UserSettings([string]$Data) {
 # ---------------- the app
 # Starts the app on a data folder and writes no settings file, for a first start and for a restart (Start-Apd of the driver writes the settings file anew).
 function Open-App([string]$Data) {
+    Assert-LabMachine
     if (-not (Test-Path -LiteralPath $exe)) { throw "no app at $exe" }
     $env:APP_PACKAGER_DATA_ROOT = $Data
     if (Test-Path -LiteralPath 'C:\tools\dotnet') { $env:DOTNET_ROOT = 'C:\tools\dotnet' }

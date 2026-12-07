@@ -87,6 +87,6 @@ public static class SelectionKeeper
     }
 
     public static string GoneLine(IReadOnlyList<string> gone) =>
-        $"{gone.Count} checked {(gone.Count == 1 ? "application is" : "applications are")} no longer in the grid, so "
+        $"{gone.Count} selected {(gone.Count == 1 ? "application is" : "applications are")} no longer in the grid, so "
         + $"{(gone.Count == 1 ? "its check was" : "their checks were")} dropped: {string.Join(", ", gone)}.";
 }

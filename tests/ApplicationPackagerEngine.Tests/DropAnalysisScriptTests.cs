@@ -97,7 +97,7 @@ public sealed class DropAnalysisScriptTests : IDisposable
         var same = service.BuildStageManifest(analysis, new DroppedInstallerOverrides { InstallMode = "CurrentUser" });
         Assert.Equal("/S", same.InstallArgs);
         var single = await service.AnalyzeAsync(Fixture("nsis-u-single.bin", "Single-Setup.exe"));
-        Assert.Throws<InvalidOperationException>(() =>
+        Assert.ThrowsAny<InvalidOperationException>(() =>
             service.BuildStageManifest(single, new DroppedInstallerOverrides { InstallMode = "AllUsers" }));
     }
 

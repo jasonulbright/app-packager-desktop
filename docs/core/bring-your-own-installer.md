@@ -60,7 +60,7 @@ The start argument `--analyze-drop <path>` opens the dialog **Installer drop** f
 
 | Button | Result |
 |---|---|
-| **Stage** | Stages the dropped installer. The row appears in the grid with the status `Staged`, already checked. The line under the grid reads `Staged <name>. Select the row, then select Review publish.` |
+| **Stage** | Stages the dropped installer. The row appears in the grid with the status `Staged`, already selected. The line under the grid reads `Staged <name>. Select the row, then select Review publish.` |
 | **Save as definition** | Writes a JSON definition in the user definitions folder. The definition has no download address and no version scraper. The app never overwrites an existing definition. |
 | **Save as Application** | Keeps the installer as source revision 1 of a bring-your-own application. It stages and deploys nothing. The log shows `Saved as application <id>. It appears in the workbench with manual updates; nothing was staged or deployed.` The dialog **Saved** asks whether to open the application in the Workbench. |
 | **Cancel** | Closes the dialog. The log shows `Drop cancelled.` |

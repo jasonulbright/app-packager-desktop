@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using ApplicationPackagerEngine.Models;
 
 namespace ApplicationPackagerEngine.Services;
 
@@ -214,7 +215,7 @@ public sealed partial class DiscoveryService : IDiscoveryService
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            throw new DiscoveryException($"Windows PowerShell could not run the scan ({ex.GetType().Name}: {OneLine(ex.Message)}). Discover needs Windows PowerShell 5.1 (powershell.exe) that can start a script from the temporary folder. Check that it is installed and that application control does not block it.");
+            throw new DiscoveryException($"Windows PowerShell could not run the scan ({SiteQueryFailure.SafeFailureLine(ex)}). Discover needs Windows PowerShell 5.1 (powershell.exe) that can start a script from the temporary folder. Check that it is installed and that application control does not block it.");
         }
     }
 
@@ -233,7 +234,8 @@ public sealed partial class DiscoveryService : IDiscoveryService
         foreach (var line in lines)
         {
             if (Text(line, "t") == "error" && Text(line, "stage") == "site")
-                return (false, "", "", Text(line, "detail") is { Length: > 0 } detail ? detail : "no protocol answered", true);
+                // The text of the error of the provider (the detail) is not part of the reason: it is the text of a server.
+                return (false, "", "", Text(line, "detail").Length > 0 ? "the SMS Provider answered with an error" : "no protocol answered", true);
             if (Text(line, "t") != "site") continue;
             var found = line.TryGetProperty("found", out var f) && f.ValueKind == JsonValueKind.True;
             return (found, Text(line, "server"), Text(line, "database"), "", false);
@@ -252,20 +254,15 @@ public sealed partial class DiscoveryService : IDiscoveryService
         var password = signIn.ReadPassword(target.Server);
         var mask = SiteDatabaseSignIn.MaskOf(password)!;
         var output = await RunAsync(BuildInventoryScript(target, timeout), ct, SiteDatabaseSignIn.InputLine(password)).ConfigureAwait(false);
-        return (ParseInventory(output.StdOut, target, timeout, ScriptTail(output, mask), mask), mask(ReadLogin(output.StdOut)));
+        return (ParseInventory(output.StdOut, target, timeout, ScriptTail(output), mask), mask(ReadLogin(output.StdOut)));
     }
 
     /// <summary>The login of the login line of a run, or an empty text.</summary>
     internal static string ReadLogin(string stdout) =>
         ReadLines(stdout)?.Where(l => Text(l, "t") == "login").Select(l => OneLine(Text(l, "n"))).FirstOrDefault() ?? "";
 
-    /// <summary>The exit code and the start of standard error of a run, for the message of a run that did not finish.</summary>
-    private static string ScriptTail(ScriptOutput output, Func<string, string>? mask = null)
-    {
-        // Masked before the line is cut, so no part of a password stays at the cut.
-        var error = OneLine(mask is null ? output.StdErr : mask(output.StdErr ?? ""));
-        return $" (exit code {output.ExitCode.ToString(CultureInfo.InvariantCulture)}{(error.Length > 0 ? ", " + error : "")})";
-    }
+    /// <summary>The exit code of a run, for the message of a run that did not finish. The text of standard error is not part of it: it is the text of a process.</summary>
+    private static string ScriptTail(ScriptOutput output) => $" (exit code {output.ExitCode.ToString(CultureInfo.InvariantCulture)})";
 
     internal static string ReadResource(string name)
     {
@@ -356,8 +353,8 @@ public sealed partial class DiscoveryService : IDiscoveryService
     }
 
     /// <summary>
-    /// The message for an error line: what to check, then the server, the database, the exception type, the SQL error numbers and the
-    /// text of the innermost exception, so a cause such as an untrusted SQL Server certificate shows as it is.
+    /// The message for an error line: what to check, then the server, the database, the exception type, the SQL error numbers and the step of the
+    /// script. The text of the server and the chain of exceptions are not part of it; the advice names a known cause (an untrusted certificate, a login).
     /// </summary>
     internal static string SqlMessage(JsonElement line, DiscoveryDatabaseTarget target, int timeout, Func<string, string>? mask = null)
     {
@@ -374,7 +371,8 @@ public sealed partial class DiscoveryService : IDiscoveryService
         if (line.TryGetProperty("numbers", out var numberArray) && numberArray.ValueKind == JsonValueKind.Array)
             foreach (var n in numberArray.EnumerateArray())
                 if (n.TryGetInt32(out var value)) numbers.Add(value);
-        var detail = OneLine(Child("detail"));
+        // The text of the server (the detail and the chain of exceptions) is not part of the message: it is the type, the numbers and the step that name the failure.
+        // The words of the advice are the words of the app.
         // The step of the script that failed and the rows it had read: where a failure such as a read error happened.
         var step = OneLine(Child("step"));
         var rowCount = line.TryGetProperty("rows", out var rowsElement) && rowsElement.TryGetInt32(out var rowsRead) && rowsRead >= 0 ? rowsRead : -1;
@@ -384,13 +382,10 @@ public sealed partial class DiscoveryService : IDiscoveryService
         var column = line.TryGetProperty("column", out var columnElement) && columnElement.TryGetInt32(out var columnIndex) && columnIndex >= 0 ? columnIndex : -1;
         var cellText = table >= 0 && column >= 0 ? $", table {table.ToString(CultureInfo.InvariantCulture)}, column {column.ToString(CultureInfo.InvariantCulture)}" : "";
         var where = step.Length > 0 ? $" Step: {step}{rowText}{cellText}." : "";
-        // Every exception of the chain with its type: the whole text, not only the innermost one.
-        var chain = OneLine(Child("chain"), 900);
-        if (chain.Length > detail.Length + 2 && step.Length > 0) where += $" Exceptions: {chain}";
-        if (types.Count == 0 && detail.Length == 0) return advice + where;
+        if (types.Count == 0) return advice + where;
         var errorType = types.Count > 0 ? types[^1] : "error";
         var codes = numbers.Count > 0 ? " " + string.Join(",", numbers.Select(n => n.ToString(CultureInfo.InvariantCulture))) : "";
-        return $"{advice} Server {target.Server}, database {target.Database}. Error: {errorType}{codes}{(detail.Length > 0 ? ": " + detail : "")}{where}";
+        return $"{advice} Server {target.Server}, database {target.Database}. Error: {errorType}{codes}.{where}";
     }
 
     /// <summary>

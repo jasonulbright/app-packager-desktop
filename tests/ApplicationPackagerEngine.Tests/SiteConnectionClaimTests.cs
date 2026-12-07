@@ -59,7 +59,7 @@ public sealed class SiteConnectionClaimTests : IDisposable
     [InlineData("ERROR:SITE_CODE_MISMATCH", "does not serve this site code")]
     [InlineData("ERROR:QUERY_FAILED", "did not complete")]
     [InlineData("query timed out after 60s", "did not answer")]
-    [InlineData("query exited 1", "query exited 1")]
+    [InlineData("query exited 1", "Code query exited 1.")]
     public async Task ATestWhoseQueryFailsReadsFailedAndSaysWhy(string reason, string said)
     {
         using var scope = SiteContext.Scope(null, _root);

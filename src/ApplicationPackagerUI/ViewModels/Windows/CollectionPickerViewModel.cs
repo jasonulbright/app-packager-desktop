@@ -24,7 +24,7 @@ public sealed partial class PickerRow(CollectionRow row) : ObservableObject
 /// </summary>
 public sealed partial class CollectionPickerViewModel : ObservableObject
 {
-    public const string TargetRequired = "Check at least one collection.";
+    public const string TargetRequired = "Select at least one collection.";
 
     private readonly IReadOnlyList<PickerRow> _all;
     private readonly Func<CollectionPickerViewModel, Task<bool>> _accept;

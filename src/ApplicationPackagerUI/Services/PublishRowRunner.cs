@@ -65,10 +65,10 @@ public static class PublishRowRunner
             }
             catch (Exception ex) when (ex is not OutOfMemoryException)
             {
-                log($"ERROR: {ex.Message}");
+                log($"ERROR: {SiteQueryFailure.SafeFailureLine(ex)}");
                 // The call may have written before it threw, so the step says that the state is not known.
-                if (set.ConfigMgr) cells.Add(new(OneClickDestinations.ConfigMgr, PublishDestinationKind.Failed, "error", ex.Message));
-                if (set.Intune) cells.Add(new(OneClickDestinations.Intune, PublishDestinationKind.Failed, "error", ex.Message));
+                if (set.ConfigMgr) cells.Add(new(OneClickDestinations.ConfigMgr, PublishDestinationKind.Failed, "error", SiteQueryFailure.SafeFailureLine(ex)));
+                if (set.Intune) cells.Add(new(OneClickDestinations.Intune, PublishDestinationKind.Failed, "error", SiteQueryFailure.SafeFailureLine(ex)));
             }
         }
 
@@ -91,8 +91,8 @@ public static class PublishRowRunner
             }
             catch (Exception ex) when (ex is not OutOfMemoryException)
             {
-                log($"ERROR: {ex.Message}");
-                cells.Add(new(OneClickDestinations.Wsus, PublishDestinationKind.Failed, "error", ex.Message));
+                log($"ERROR: {SiteQueryFailure.SafeFailureLine(ex)}");
+                cells.Add(new(OneClickDestinations.Wsus, PublishDestinationKind.Failed, "error", SiteQueryFailure.SafeFailureLine(ex)));
             }
         }
 

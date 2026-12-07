@@ -315,9 +315,9 @@ public sealed class DetectionTesterPageTests
             ViewModelOf(page).SelectedClauseType = "Script";
             StaTestHelper.Flush();
             Assert.True(ById<TextBlock>(page, "txtEditorKeyHint").IsVisible);
-            Assert.Equal("Press Ctrl+Tab to leave the editor.", ById<TextBlock>(page, "txtEditorKeyHint").Text);
+            Assert.Equal("Ctrl+Tab, or Ctrl+Shift+Tab, leaves the editor.", ById<TextBlock>(page, "txtEditorKeyHint").Text);
             var editor = ById<System.Windows.Controls.TextBox>(page, "txtScript");
-            Assert.Equal("Press Ctrl+Tab to leave the editor.", editor.ToolTip);
+            Assert.Equal("Ctrl+Tab, or Ctrl+Shift+Tab, leaves the editor.", editor.ToolTip);
             Assert.True(editor.AcceptsTab);
         });
     }

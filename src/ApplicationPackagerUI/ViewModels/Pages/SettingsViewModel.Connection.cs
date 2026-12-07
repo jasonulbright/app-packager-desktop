@@ -37,7 +37,18 @@ public partial class SettingsViewModel
     };
 
     /// <summary>Why ConfigMgr is not configured, or the signal itself.</summary>
-    public string ConfigMgrSignalToolTip => _siteState?.Current.For(OneClickDestinations.ConfigMgr).Reason is { Length: > 0 } reason ? reason : ConfigMgrSignalText;
+    public string ConfigMgrSignalToolTip => _siteState is null ? ConfigMgrSignalText : SignalToolTip(_siteState.Current);
+
+    /// <summary>
+    /// The tip of the signal: why ConfigMgr is not configured, or the signal text with the reason that the strip holds (why the last test
+    /// failed, or why a proven connection was lost).
+    /// </summary>
+    public static string SignalToolTip(ContextStripState state)
+    {
+        var configMgr = state.For(OneClickDestinations.ConfigMgr);
+        if (configMgr.State == SystemState.NotConfigured && configMgr.Reason.Length > 0) return configMgr.Reason;
+        return configMgr.Reason.Length > 0 ? $"{SignalText(state)}. {configMgr.Reason}" : SignalText(state);
+    }
 
     /// <summary>Only a connection test that succeeded reads "Connected".</summary>
     public static string SignalText(ContextStripState state) => state.For(OneClickDestinations.ConfigMgr).State switch

@@ -188,8 +188,8 @@ public sealed partial class SiteHygieneViewModel
     public const string SelectionChangedAtPick = "The selection changed while the finding list was open. Nothing was changed. Start the fix again.";
 
     public static string PickIntro(HygieneFixKind kind) => SiteHygieneLabels.IsDelete(kind)
-        ? "Clear each object that must stay. Only the checked objects are checked again on the site and planned. A delete cannot be undone."
-        : "Clear each object that must not change. Only the checked objects are checked again on the site and planned.";
+        ? "Clear each object that must stay. Only the selected objects are checked again on the site and planned. A delete cannot be undone."
+        : "Clear each object that must not change. Only the selected objects are checked again on the site and planned.";
 
     /// <summary>
     /// Checks the findings again on the site, shows the plan made from the prepared change, and runs it

@@ -22,6 +22,12 @@ public static class SiteSettingsSplit
         "ContentDistribution", "DistributionOverrides", "Wsus", "SiteHygiene", "SiteHygieneLive",
     ];
 
+    /// <summary>
+    /// The name under which the PowerShell app keeps its own entries inside DistributionOverrides (Apps, then one entry for each packager
+    /// name). It is a container of the other app and no application: it is never read as an application and a save keeps its entries.
+    /// </summary>
+    public const string PowerShellContainer = "Apps";
+
     /// <summary>Site keys that the global file keeps as the last selection of the user.</summary>
     public static readonly IReadOnlyList<string> MirroredKeys = ["SiteCode", "ProviderMachine"];
 
@@ -110,6 +116,7 @@ public static class SiteSettingsSplit
         if (site is not null)
             foreach (var key in SiteKeys)
                 if (site[key] is JsonNode value) result[key] = value.DeepClone();
+        if (result["DistributionOverrides"] is JsonObject overrides) RemovePowerShellContainer(overrides);
         result["SiteCode"] = siteCode;
         if (!(result["ProviderMachine"] is JsonValue p && p.TryGetValue<string>(out var provider) && !string.IsNullOrWhiteSpace(provider)))
             result["ProviderMachine"] = defaultProvider ?? "";
@@ -151,6 +158,31 @@ public static class SiteSettingsSplit
         return result;
     }
 
+    /// <summary>Removes the container of the PowerShell app, whatever its case, from the value of DistributionOverrides.</summary>
+    public static void RemovePowerShellContainer(JsonObject overrides)
+    {
+        foreach (var name in overrides.Select(p => p.Key).Where(k => string.Equals(k, PowerShellContainer, StringComparison.OrdinalIgnoreCase)).ToList())
+            overrides.Remove(name);
+    }
+
+    /// <summary>
+    /// The DistributionOverrides that a save writes: the applications of this app, no application named Apps, and the container that
+    /// the PowerShell app wrote (<paramref name="stored"/>) when it holds entries of that app. An empty container, or the entry of an
+    /// application named Apps that an earlier release wrote (it has the names of this app, DpGroupName and TestCollectionName), is not kept.
+    /// </summary>
+    private static JsonNode ForSiteFile(JsonNode value, JsonNode? stored)
+    {
+        if (value is not JsonObject own) return value.DeepClone();
+        var result = (JsonObject)own.DeepClone();
+        RemovePowerShellContainer(result);
+        if (stored is JsonObject old
+            && old.FirstOrDefault(p => string.Equals(p.Key, PowerShellContainer, StringComparison.OrdinalIgnoreCase)).Value is JsonObject container
+            && container.Count > 0
+            && !container.Any(p => p.Key is "DpGroupName" or "TestCollectionName" && p.Value is JsonValue))
+            result[PowerShellContainer] = container.DeepClone();
+        return result;
+    }
+
     /// <summary>The three documents a save writes.</summary>
     public sealed record SplitResult(JsonObject Global, JsonObject Site, JsonObject? AppState);
 
@@ -164,8 +196,9 @@ public static class SiteSettingsSplit
         var site = existingSite is null ? new JsonObject() : (JsonObject)existingSite.DeepClone();
         foreach (var key in SiteKeys)
         {
+            var stored = site[key];
             site.Remove(key);
-            if (full[key] is JsonNode value) site[key] = value.DeepClone();
+            if (full[key] is JsonNode value) site[key] = key == "DistributionOverrides" ? ForSiteFile(value, stored) : value.DeepClone();
         }
         site.Remove("OneClick");
         if (full["OneClick"] is JsonObject oneClick)

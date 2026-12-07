@@ -55,15 +55,26 @@
                   MouseDoubleClick="OnGridDoubleClick" AutomationProperties.Name="Device collections" AutomationProperties.AutomationId="dgPickerCollections">
             <DataGrid.Columns>
                 <DataGridTemplateColumn Header="" Width="48" MinWidth="48" Visibility="{Binding Data.MultiSelect, Source={StaticResource PickerProxy}, Converter={StaticResource PickerVisibility}}">
+                    <DataGridTemplateColumn.HeaderStyle>
+                        <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
+                            <Setter Property="ToolTip" Value="Shows a check box in each row. Select it to include that Device Collection in the ring." />
+                        </Style>
+                    </DataGridTemplateColumn.HeaderStyle>
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
                             <CheckBox IsChecked="{Binding IsChecked, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanCheck}" HorizontalAlignment="Center" MinWidth="0" Padding="0"
-                                      ToolTip="Include this Device Collection in the plan."
+                                      ToolTip="Includes this Device Collection in the plan."
                                       AutomationProperties.Name="{Binding Name}" />
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>                <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="2*" MinWidth="140" ElementStyle="{StaticResource TrimmedCell}" />
-                <DataGridTextColumn Header="ID" Binding="{Binding CollectionId}" Width="96" MinWidth="96" ElementStyle="{StaticResource TrimmedCell}" />
+                <DataGridTextColumn Header="ID" Binding="{Binding CollectionId}" Width="96" MinWidth="96" ElementStyle="{StaticResource TrimmedCell}">
+                    <DataGridTextColumn.HeaderStyle>
+                        <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
+                            <Setter Property="ToolTip" Value="ID of the collection: the site code and five characters, for example XYZ0003F. Built-in collections start with SMS." />
+                        </Style>
+                    </DataGridTextColumn.HeaderStyle>
+                </DataGridTextColumn>
                 <DataGridTextColumn Header="Members" Binding="{Binding MemberCount}" Width="90" MinWidth="90" ElementStyle="{StaticResource TrimmedCell}" />
                 <DataGridTextColumn Header="Folder" Binding="{Binding FolderPath}" Width="*" MinWidth="80" ElementStyle="{StaticResource TrimmedCell}" />
                 <DataGridTextColumn Header="Type" Binding="{Binding Kind}" Width="80" MinWidth="80" ElementStyle="{StaticResource TrimmedCell}" />
@@ -73,14 +84,14 @@
         <Border Grid.Row="3" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" Padding="16,8">
             <DockPanel>
                 <WrapPanel DockPanel.Dock="Right">
-                    <ui:Button Content="Check shown" MinWidth="100" Margin="0,0,8,0" Command="{Binding CheckShownCommand}" Visibility="{Binding MultiSelect, Converter={StaticResource PickerVisibility}}"
-                               ToolTip="Checks every Device Collection the filter shows, except built-in collections." AutomationProperties.Name="Check every collection the filter shows" AutomationProperties.AutomationId="btnPickerCheckShown" />
+                    <ui:Button Content="Select shown" MinWidth="100" Margin="0,0,8,0" Command="{Binding CheckShownCommand}" Visibility="{Binding MultiSelect, Converter={StaticResource PickerVisibility}}"
+                               ToolTip="Selects every Device Collection the filter shows, except built-in collections." AutomationProperties.Name="Select every collection the filter shows" AutomationProperties.AutomationId="btnPickerCheckShown" />
                     <ui:Button Content="Clear" MinWidth="80" Margin="0,0,8,0" Command="{Binding ClearChecksCommand}" Visibility="{Binding MultiSelect, Converter={StaticResource PickerVisibility}}"
                                ToolTip="Clears the check of every Device Collection, including those the filter hides." AutomationProperties.Name="Clear every check" AutomationProperties.AutomationId="btnPickerClear" />
                     <ui:Button Content="{Binding PickText}" Appearance="Primary" MinWidth="100" Margin="0,0,8,0" Command="{Binding PickCommand}" IsDefault="True"
-                               ToolTip="Adds the checked Device Collections as rings, or picks the selected Device Collection when the window picks one."
+                               ToolTip="Adds the selected Device Collections as rings, or picks the selected Device Collection when the window picks one."
                                AutomationProperties.Name="{Binding PickText}" AutomationProperties.AutomationId="btnPickerPick" />
-                    <ui:Button Content="Cancel" MinWidth="100" IsCancel="True" Command="{Binding CancelCommand}" AutomationProperties.AutomationId="btnPickerCancel" />
+                    <ui:Button ToolTip="Closes the picker without choosing a collection." Content="Cancel" MinWidth="100" IsCancel="True" Command="{Binding CancelCommand}" AutomationProperties.AutomationId="btnPickerCancel" />
                 </WrapPanel>
                 <TextBlock Text="{Binding Message}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0"
                            Foreground="{DynamicResource TextFillColorPrimaryBrush}" AutomationProperties.AutomationId="txtPickerMessage" AutomationProperties.LiveSetting="Assertive" />

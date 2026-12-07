@@ -14,7 +14,7 @@
 
 ## Requirements
 
-- The settings of the destinations that the target names, and only those. A run for Intune, for WSUS, or for both needs no ConfigMgr site, no ConfigMgr console and no file share. The run applies the same checks as **Review publish**. See [Stage and publish](stage-and-publish.md).
+- The settings of the destinations that the target names, and only those. A run for Intune, for WSUS, or for both needs no ConfigMgr site, no Configuration Manager console and no file share. The run applies the same checks as **Review publish**. See [Stage and publish](stage-and-publish.md).
 - **Download Root (local staging)** in Settings, or `--download-root`.
 - The application and the profile exist. Create a profile in the [Workbench](workbench.md).
 

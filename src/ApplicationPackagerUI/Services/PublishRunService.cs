@@ -59,7 +59,7 @@ public sealed class PublishRunService(PackagerExecutionService executionService,
         }
         catch (Exception ex) when (ex is not OutOfMemoryException && !(ex is OperationCanceledException && ct.IsCancellationRequested))
         {
-            stage = new PackagerExecutionResult { ExitCode = 1, StdErr = ex.Message };
+            stage = new PackagerExecutionResult { ExitCode = 1, StdErr = SiteQueryFailure.SafeFailureLine(ex) };
         }
         // A cancelled stage can also come back as a failed result.
         ct.ThrowIfCancellationRequested();
@@ -114,6 +114,7 @@ public sealed class PublishRunService(PackagerExecutionService executionService,
         var outcome = PublishRowOutcome.For(PublishRunTargets.WsusOnly, 0, wsus: step);
         p.Status = outcome.Status;
         p.StatusDetail = outcome.Detail.Length > 0 ? outcome.Detail : null;
+        // The message of a step is a sentence of the app: a rule, a refusal, or the type of an exception and a fix (WsusPublishStep). It is logged as it is.
         log("WSUS publish: " + step.Message);
         return new WsusRowRun(stage, step, outcome);
     }

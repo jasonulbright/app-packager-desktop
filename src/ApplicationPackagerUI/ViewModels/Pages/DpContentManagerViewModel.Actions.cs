@@ -176,8 +176,8 @@ public sealed partial class DpContentManagerViewModel
 
     public static string PickIntro(DpContentChangeKind kind) => kind switch
     {
-        DpContentChangeKind.Remove => "Check each pair to remove and clear each pair that must keep its content. Only the checked pairs are read again and planned.",
-        _ => "Clear each pair that must not change. Only the checked pairs are read again and planned."
+        DpContentChangeKind.Remove => "Select each pair to remove and clear each pair that must keep its content. Only the selected pairs are read again and planned.",
+        _ => "Clear each pair that must not change. Only the selected pairs are read again and planned."
     };
 
     /// <summary>Reads the current state, shows the plan and runs it when the operator confirms; true when a run changed the site.</summary>

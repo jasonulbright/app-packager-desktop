@@ -267,7 +267,7 @@ public sealed partial class DpContentService
                     : $"Undo distributes the {Count(installed, "pair")} that {(installed == 1 ? "is" : "are")} installed now again: the content is copied again and can take a long time. Pairs that are not installed now are not restored. Run Undo after the site has finished the removal: a request made before that can be ignored by the site.");
                 var notRestored = kept.Count(p => DpContentStates.IsOk(p.State) && !p.HasErrorMessage && !CanDistributeAgain(p.ContentType));
                 if (notRestored > 0)
-                    lines.Add($"Undo does not restore {Count(notRestored, "installed pair")} of a task sequence or of unknown content: distribute that content again from the ConfigMgr console.");
+                    lines.Add($"Undo does not restore {Count(notRestored, "installed pair")} of a task sequence or of unknown content: distribute that content again from the Configuration Manager console.");
                 lines.Add(DeploymentKinds);
                 break;
             case DpContentChangeKind.DistributeAgain:

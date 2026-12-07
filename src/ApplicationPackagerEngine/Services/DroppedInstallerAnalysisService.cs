@@ -366,7 +366,7 @@ public sealed class DroppedInstallerAnalysisService
         if (string.IsNullOrWhiteSpace(requestedMode)) return null;
         if (string.Equals(requestedMode, analysis.DefaultInstallMode, StringComparison.OrdinalIgnoreCase)) return null;
         if (!analysis.ModeBranches.TryGetValue(requestedMode, out var branch))
-            throw new InvalidOperationException(
+            throw new AppRefusalException(
                 $"'{analysis.FileName}' offers no {requestedMode} install mode; the script accepts {(analysis.InstallModes.Count == 0 ? "no mode switch" : string.Join(" and ", analysis.InstallModes))}.");
         return branch;
     }
@@ -381,14 +381,14 @@ public sealed class DroppedInstallerAnalysisService
         bool confirmed = false)
     {
         if (analysis.Engine == "MSP")
-            throw new InvalidOperationException(
+            throw new AppRefusalException(
                 "MSI patches (.msp) apply against an installed base MSI and cannot be staged as a standalone deployment.");
         if (analysis.Engine is "MSIX" or "MsixBundle")
-            throw new InvalidOperationException(
+            throw new AppRefusalException(
                 "An MSIX or APPX package is staged through its definition. Save it as a definition, then stage the definition.");
 
         if (analysis.RequiresConfirmation && !confirmed)
-            throw new InvalidOperationException(
+            throw new AppRefusalException(
                 $"Analysis of '{analysis.FileName}' is predicted, not confirmed. Confirm the proposed values before staging.");
 
         // A non-default install mode swaps the branch: switch, uninstaller,
@@ -408,11 +408,11 @@ public sealed class DroppedInstallerAnalysisService
         var uninstallCommand = Pick(overrides?.UninstallCommand, branchUninstallCommand);
 
         if (string.IsNullOrWhiteSpace(appName))
-            throw new InvalidOperationException("Ad-hoc staging requires an application name.");
+            throw new AppRefusalException("Ad-hoc staging requires an application name.");
         if (string.IsNullOrWhiteSpace(version))
-            throw new InvalidOperationException("Ad-hoc staging requires a version.");
+            throw new AppRefusalException("Ad-hoc staging requires a version.");
         if (analysis.InstallerType != "MSI" && string.IsNullOrWhiteSpace(installArgs))
-            throw new InvalidOperationException("Ad-hoc staging requires install arguments for a non-MSI installer.");
+            throw new AppRefusalException("Ad-hoc staging requires install arguments for a non-MSI installer.");
         if (string.IsNullOrWhiteSpace(publisher))
             publisher = "Unknown";
 

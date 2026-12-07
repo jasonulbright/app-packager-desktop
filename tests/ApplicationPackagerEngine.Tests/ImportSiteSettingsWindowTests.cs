@@ -71,7 +71,7 @@ public sealed class ImportSiteSettingsWindowTests : IDisposable
         Assert.Equal(0, cd.ChoiceIndex);
         Assert.Equal("Keeps the target value", cd.PlanText);
         Assert.Equal("Will copy", vm.Rows.Single(r => r.Id == "apd.hygiene-options").PlanText);
-        Assert.Equal("Not ticked", vm.Rows.Single(r => r.Id == "apd.share-root").PlanText);
+        Assert.Equal("Not selected", vm.Rows.Single(r => r.Id == "apd.share-root").PlanText);
         Assert.True(vm.CanImport);
         Assert.Contains("The source site is not changed", vm.Summary);
     }
@@ -97,7 +97,7 @@ public sealed class ImportSiteSettingsWindowTests : IDisposable
         var vm = NewViewModel();
         foreach (var row in vm.Rows) row.Selected = false;
         Assert.False(vm.CanImport);
-        Assert.Contains("Nothing is ticked", vm.Summary);
+        Assert.Contains("Nothing is selected", vm.Summary);
     }
 
     [Fact]

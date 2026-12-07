@@ -115,7 +115,7 @@
                                     <RowDefinition Height="*" />
                                     <RowDefinition Height="Auto" />
                                 </Grid.RowDefinitions>
-                                <Button x:Name="PART_ToggleButton" Style="{StaticResource Mk.NavToggle}" AutomationProperties.AutomationId="btnNavigationToggle" />
+                                <Button x:Name="PART_ToggleButton" Style="{StaticResource Mk.NavToggle}" ToolTip="Shows or hides the labels of the sidebar entries." AutomationProperties.AutomationId="btnNavigationToggle" />
                                 <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
                                     <ScrollViewer.Resources>
                                         <Style TargetType="ScrollBar" BasedOn="{StaticResource Mk.ScrollBar}" />

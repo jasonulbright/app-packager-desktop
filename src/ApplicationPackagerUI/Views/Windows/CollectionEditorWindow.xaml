@@ -84,7 +84,7 @@
                     </StackPanel>
                     <TextBlock Text="Limiting collection" Style="{StaticResource EditorLabel}" />
                     <ui:TextBox Text="{Binding LimitingFilter, UpdateSourceTrigger=PropertyChanged, Delay=250}" PlaceholderText="Filter by name, ID or folder"
-                                ToolTip="Show only the collections in the list whose name, ID or folder contains this text."
+                                ToolTip="Shows only the collections in the list whose name, ID or folder contains this text."
                                 Icon="{ui:SymbolIcon Search24}" Margin="0,0,0,4" AutomationProperties.Name="Limiting collection filter"
                                 AutomationProperties.AutomationId="txtLimitingFilter" />
                 </StackPanel>
@@ -92,7 +92,7 @@
             <DockPanel Grid.Row="1" Visibility="{Binding CanEditProperties, Converter={StaticResource EditorVisibility}}">
                 <TextBlock DockPanel.Dock="Bottom" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                            Text="{Binding SelectedLimitingText, Mode=OneWay, StringFormat='Selected: {0}'}" AutomationProperties.AutomationId="txtSelectedLimiting" />
-                <ListBox x:Name="lstLimiting" ItemsSource="{Binding LimitingChoices}" SelectedItem="{Binding SelectedLimiting, Mode=OneWay}"
+                <ListBox ToolTip="Select the limiting collection. The new collection can only contain members of the limiting collection." x:Name="lstLimiting" ItemsSource="{Binding LimitingChoices}" SelectedItem="{Binding SelectedLimiting, Mode=OneWay}"
                          SelectionChanged="OnLimitingSelectionChanged" MinHeight="100" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                          AutomationProperties.Name="Limiting collection" AutomationProperties.AutomationId="lstLimiting">
                     <ListBox.ItemContainerStyle>
@@ -118,9 +118,9 @@
             <DockPanel>
                 <WrapPanel DockPanel.Dock="Right">
                     <ui:Button Content="Show plan" Appearance="Primary" MinWidth="110" Margin="0,0,8,0" Command="{Binding SaveCommand}" IsDefault="True"
-                               ToolTip="Show the plan for this collection. The app writes nothing until you confirm the plan."
+                               ToolTip="Shows the plan for this collection. The app writes nothing until you confirm the plan."
                                AutomationProperties.AutomationId="btnCollectionSave" />
-                    <ui:Button Content="Cancel" MinWidth="100" IsCancel="True" Command="{Binding CancelCommand}" AutomationProperties.AutomationId="btnCollectionCancel" />
+                    <ui:Button ToolTip="Closes the editor without saving the collection." Content="Cancel" MinWidth="100" IsCancel="True" Command="{Binding CancelCommand}" AutomationProperties.AutomationId="btnCollectionCancel" />
                 </WrapPanel>
                 <TextBlock Text="{Binding ValidationMessage}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0"
                            Foreground="{DynamicResource SystemFillColorCautionBrush}" AutomationProperties.AutomationId="txtCollectionMessage"

@@ -38,7 +38,7 @@
 
         <Border Grid.Row="3" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" Padding="16,8">
             <DockPanel LastChildFill="False">
-                <ui:Button x:Name="btnHistoryClose" DockPanel.Dock="Right" Content="Close" MinWidth="90" IsCancel="True" Click="Close_Click"
+                <ui:Button ToolTip="Closes the One Click history and returns to the page." x:Name="btnHistoryClose" DockPanel.Dock="Right" Content="Close" MinWidth="90" IsCancel="True" Click="Close_Click"
                            AutomationProperties.AutomationId="btnHistoryClose" />
                 <ui:Button x:Name="btnHistoryOpen" DockPanel.Dock="Right" Content="Open report" Icon="{ui:SymbolIcon Open24}" MinWidth="110" Margin="0,0,8,0"
                            IsDefault="True" IsEnabled="False" Click="Open_Click" AutomationProperties.AutomationId="btnHistoryOpen"

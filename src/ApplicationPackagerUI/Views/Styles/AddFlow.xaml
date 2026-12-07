@@ -104,10 +104,14 @@
             <TextBlock Grid.Column="0" Text="{Binding Label}" Style="{StaticResource AddLabel}" />
             <ui:TextBox Grid.Column="1" Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource AddField}" IsReadOnly="{Binding IsReadOnly}"
                         Visibility="{Binding IsText, Converter={StaticResource AddBoolToVisibility}}"
-                        AutomationProperties.Name="{Binding Label}" AutomationProperties.AutomationId="{Binding AutomationId}" />
+                        AutomationProperties.Name="{Binding Label}" AutomationProperties.AutomationId="{Binding AutomationId}"
+                         ToolTip="{Binding Label, Converter={StaticResource TipText}, ConverterParameter='Holds the value of {0}. The marker at the end shows where the value comes from.|Holds the value of this row. The marker at the end shows where the value comes from.', FallbackValue='Holds the value of this row. The marker at the end shows where the value comes from.'}">
+            </ui:TextBox>
             <ComboBox Grid.Column="1" ItemsSource="{Binding Options}" SelectedItem="{Binding Value}" Style="{StaticResource AddCombo}"
                       Visibility="{Binding IsChoice, Converter={StaticResource AddBoolToVisibility}}"
-                      AutomationProperties.Name="{Binding Label}" AutomationProperties.AutomationId="{Binding AutomationId}" />
+                      AutomationProperties.Name="{Binding Label}" AutomationProperties.AutomationId="{Binding AutomationId}"
+                         ToolTip="{Binding Label, Converter={StaticResource TipText}, ConverterParameter='Select the value of {0}. The marker at the end shows where the value comes from.|Select the value of this row. The marker at the end shows where the value comes from.', FallbackValue='Select the value of this row. The marker at the end shows where the value comes from.'}">
+            </ComboBox>
             <Border Grid.Column="2" Style="{StaticResource EvidenceChip}" ToolTip="{Binding MarkerToolTip}"
                     AutomationProperties.Name="{Binding MarkerAutomationName}">
                 <TextBlock Text="{Binding MarkerText}" Style="{StaticResource EvidenceChipText}" />
@@ -125,7 +129,9 @@
             <TextBlock Grid.Column="0" Text="{Binding Label}" Style="{StaticResource AddLabel}" VerticalAlignment="Top" Margin="0,4,12,8" />
             <TextBox Grid.Column="1" Text="{Binding Value, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" BorderThickness="0" Background="Transparent"
                      Foreground="{DynamicResource TextFillColorPrimaryBrush}" Margin="0,0,0,8" Padding="0,4"
-                     AutomationProperties.Name="{Binding Label}" AutomationProperties.AutomationId="{Binding AutomationId}" />
+                     AutomationProperties.Name="{Binding Label}" AutomationProperties.AutomationId="{Binding AutomationId}"
+                         ToolTip="{Binding Label, Converter={StaticResource TipText}, ConverterParameter='Shows the value of {0}, which the app read from the installer file. You cannot edit it here.|Shows a value that the app read from the installer file. You cannot edit it here.', FallbackValue='Shows a value that the app read from the installer file. You cannot edit it here.'}">
+            </TextBox>
         </Grid>
     </DataTemplate>
 
@@ -143,10 +149,14 @@
             <TextBlock Grid.Column="1" Text="{Binding Label}" Style="{StaticResource AddLabel}" />
             <ui:TextBox Grid.Column="2" Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource AddField}" IsReadOnly="{Binding IsReadOnly}"
                         Visibility="{Binding IsText, Converter={StaticResource AddBoolToVisibility}}"
-                        AutomationProperties.Name="{Binding Label}" AutomationProperties.AutomationId="{Binding AutomationId}" />
+                        AutomationProperties.Name="{Binding Label}" AutomationProperties.AutomationId="{Binding AutomationId}"
+                         ToolTip="{Binding Label, Converter={StaticResource TipText}, ConverterParameter='Holds the value of {0}. The marker at the end shows where the value comes from.|Holds the value of this row. The marker at the end shows where the value comes from.', FallbackValue='Holds the value of this row. The marker at the end shows where the value comes from.'}">
+            </ui:TextBox>
             <ComboBox Grid.Column="2" ItemsSource="{Binding Options}" SelectedItem="{Binding Value}" Style="{StaticResource AddCombo}"
                       Visibility="{Binding IsChoice, Converter={StaticResource AddBoolToVisibility}}"
-                      AutomationProperties.Name="{Binding Label}" AutomationProperties.AutomationId="{Binding AutomationId}" />
+                      AutomationProperties.Name="{Binding Label}" AutomationProperties.AutomationId="{Binding AutomationId}"
+                         ToolTip="{Binding Label, Converter={StaticResource TipText}, ConverterParameter='Select the value of {0}. The marker at the end shows where the value comes from.|Select the value of this row. The marker at the end shows where the value comes from.', FallbackValue='Select the value of this row. The marker at the end shows where the value comes from.'}">
+            </ComboBox>
             <Border Grid.Column="3" Style="{StaticResource EvidenceChip}" ToolTip="{Binding MarkerToolTip}"
                     AutomationProperties.Name="{Binding MarkerAutomationName}">
                 <TextBlock Text="{Binding MarkerText}" Style="{StaticResource EvidenceChipText}" />

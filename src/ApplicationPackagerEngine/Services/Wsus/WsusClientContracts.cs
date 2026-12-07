@@ -24,7 +24,7 @@ public interface IWsusPublisher
 
 /// <summary>
 /// The WSUS half of a publish run as a row result: a publish, a refusal with
-/// its codes, or a failure with the server's text. Nothing here throws for
+/// its codes, or a failure with a sentence of the app (the type of an exception and a fix, not its text). Nothing here throws for
 /// a WSUS outcome; cancellation still propagates.
 /// </summary>
 public static class WsusPublishStep
@@ -46,7 +46,9 @@ public static class WsusPublishStep
         catch (Exception ex) when (ex is WsusOperationException or WsusPayloadException or WsusRuleException
                                    or IOException or UnauthorizedAccessException or InvalidOperationException)
         {
-            return new WsusStepResult(WsusStepStatus.Failed, WsusMessages.PublishFailure(ex.Message), [], []);
+            // The sentences of the app (a rule, a payload check, an input) are kept. The text of the server and of the system is not: the step says the type and a fix.
+            var appSentence = ex is WsusPayloadException or WsusRuleException || ex is WsusOperationException { CarriesServerText: false };
+            return new WsusStepResult(WsusStepStatus.Failed, appSentence ? ex.Message : WsusMessages.PublishFailure(ex), [], []);
         }
     }
 }

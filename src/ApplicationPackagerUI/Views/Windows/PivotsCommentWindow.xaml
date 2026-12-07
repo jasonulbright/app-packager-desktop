@@ -31,9 +31,9 @@
         <Border Grid.Row="3" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" Padding="16,8"
                 KeyboardNavigation.TabNavigation="Local" KeyboardNavigation.TabIndex="1">
             <WrapPanel HorizontalAlignment="Right">
-                <ui:Button x:Name="btnOk" Content="OK" MinWidth="100" Margin="0,0,8,0" Appearance="Primary" IsDefault="True" Command="{Binding OkCommand}"
+                <ui:Button ToolTip="Accepts the comment and continues with the action." x:Name="btnOk" Content="OK" MinWidth="100" Margin="0,0,8,0" Appearance="Primary" IsDefault="True" Command="{Binding OkCommand}"
                            AutomationProperties.AutomationId="btnCommentOk" />
-                <ui:Button x:Name="btnCancel" Content="_Cancel" MinWidth="100" IsCancel="True" Command="{Binding CancelCommand}" AutomationProperties.AutomationId="btnCommentCancel" />
+                <ui:Button ToolTip="Closes the window without a comment. The action does not run." x:Name="btnCancel" Content="_Cancel" MinWidth="100" IsCancel="True" Command="{Binding CancelCommand}" AutomationProperties.AutomationId="btnCommentCancel" />
             </WrapPanel>
         </Border>
     </Grid>

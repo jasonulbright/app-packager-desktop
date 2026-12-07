@@ -91,7 +91,7 @@
         </Border>
 
         <TabControl Grid.Row="2" Style="{StaticResource WD.TabControl}" SelectedIndex="{Binding SelectedTabIndex}" AutomationProperties.AutomationId="tabDeploymentHelper">
-            <TabItem Header="Deploy" AutomationProperties.AutomationId="tabDeploy" DataContext="{Binding Deploy}">
+            <TabItem ToolTip="Creates a deployment of the selected object to a Device Collection, with a purpose, a schedule and options." Header="Deploy" AutomationProperties.AutomationId="tabDeploy" DataContext="{Binding Deploy}">
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="*" />
@@ -113,7 +113,7 @@
                                 <RowDefinition Height="Auto" MinHeight="36" />
                                 <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
-                            <ListBox Style="{StaticResource WD.ObjectTabs}" ItemsSource="{Binding TypeNames}" SelectedIndex="{Binding TypeIndex}" VerticalAlignment="Top"
+                            <ListBox ToolTip="Select the object type to deploy, such as an Application, a Package or a Task Sequence." Style="{StaticResource WD.ObjectTabs}" ItemsSource="{Binding TypeNames}" SelectedIndex="{Binding TypeIndex}" VerticalAlignment="Top"
                                      AutomationProperties.Name="Object type" AutomationProperties.AutomationId="lstObjectType" />
                             <TextBlock Grid.Column="1" Text="{Binding TemplateMessage}" Style="{StaticResource QuietNote}" VerticalAlignment="Center" Margin="12,0,12,0"
                                        HorizontalAlignment="Right" TextTrimming="CharacterEllipsis" ToolTip="{Binding TemplateMessage}"
@@ -184,7 +184,13 @@
                                         <DataGrid.Columns>
                                             <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="368.1*" MinWidth="160" ElementStyle="{StaticResource TrimmedCell}" />
                                             <DataGridTextColumn Header="Version" Binding="{Binding Version}" SortMemberPath="VersionOrder" Width="131.6*" MinWidth="90" ElementStyle="{StaticResource TrimmedCell}" />
-                                            <DataGridTextColumn Header="ID" Binding="{Binding Id}" Width="168.7*" MinWidth="90" ElementStyle="{StaticResource TrimmedCell}" />
+                                            <DataGridTextColumn Header="ID" Binding="{Binding Id}" Width="168.7*" MinWidth="90" ElementStyle="{StaticResource TrimmedCell}">
+                                                <DataGridTextColumn.HeaderStyle>
+                                                    <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource Mk.GridHeader}">
+                                                        <Setter Property="ToolTip" Value="ID of the object on the site, for example the package ID." />
+                                                    </Style>
+                                                </DataGridTextColumn.HeaderStyle>
+                                            </DataGridTextColumn>
                                             <DataGridTextColumn Header="Packaged" Binding="{Binding Packaged}" Width="155.6*" MinWidth="100" ElementStyle="{StaticResource TrimmedCell}" />
                                         </DataGrid.Columns>
                                     </DataGrid>
@@ -208,7 +214,13 @@
                                               AutomationProperties.AutomationId="dgCollections" AutomationProperties.Name="Device collections">
                                         <DataGrid.Columns>
                                             <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="301.2*" MinWidth="140" ElementStyle="{StaticResource TrimmedCell}" />
-                                            <DataGridTextColumn Header="ID" Binding="{Binding CollectionId}" Width="167.1*" MinWidth="96" ElementStyle="{StaticResource TrimmedCell}" />
+                                            <DataGridTextColumn Header="ID" Binding="{Binding CollectionId}" Width="167.1*" MinWidth="96" ElementStyle="{StaticResource TrimmedCell}">
+                                                <DataGridTextColumn.HeaderStyle>
+                                                    <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource Mk.GridHeader}">
+                                                        <Setter Property="ToolTip" Value="ID of the collection: the site code and five characters, for example XYZ0003F. Built-in collections start with SMS." />
+                                                    </Style>
+                                                </DataGridTextColumn.HeaderStyle>
+                                            </DataGridTextColumn>
                                             <DataGridTextColumn Header="Members" Binding="{Binding MemberCount}" Width="131.5*" MinWidth="80" ElementStyle="{StaticResource TrimmedCell}" />
                                             <DataGridTextColumn Header="Folder" Binding="{Binding FolderPath}" Width="102*" MinWidth="64" ElementStyle="{StaticResource TrimmedCell}" />
                                             <DataGridTextColumn Header="Type" Binding="{Binding Kind}" Width="122.2*" MinWidth="72" ElementStyle="{StaticResource TrimmedCell}" />
@@ -269,7 +281,7 @@
                                         <StackPanel>
                                             <TextBlock Text="Available date" Style="{StaticResource FieldLabel}" />
                                             <DatePicker Style="{StaticResource WD.DatePicker}" helpers:TemplatePartNames.FromOwner="True" SelectedDate="{Binding AvailableDate}" SelectedDateFormat="Short"
-                                                        ToolTip="{Binding AvailableDateTip}" AutomationProperties.Name="Available date" AutomationProperties.AutomationId="dpAvailableDate" />
+                                                        ToolTip="{Binding AvailableDateTip, Converter={StaticResource TipText}, ConverterParameter='Date when the deployment becomes available: {0}|Sets the date when the deployment becomes available to devices.', FallbackValue='Sets the date when the deployment becomes available to devices.'}" AutomationProperties.Name="Available date" AutomationProperties.AutomationId="dpAvailableDate" />
                                         </StackPanel>
                                         <StackPanel Grid.Column="2">
                                             <TextBlock Text="Time" Style="{StaticResource FieldLabel}" />
@@ -294,7 +306,7 @@
                                         <StackPanel Margin="0,14,14,0" Visibility="{Binding IsPackage, Converter={StaticResource BoolToVisibility}}">
                                             <TextBlock Text="Fast network" Style="{StaticResource FieldLabel}" />
                                             <ComboBox ItemsSource="{Binding NetworkBehaviors}" SelectedItem="{Binding NetworkBehavior}" DisplayMemberPath="Text" Width="350"
-                                                      AutomationProperties.Name="Fast network" ToolTip="Select how devices on a fast network get the content of the Package: download it and run locally, or run the program from the distribution point." AutomationProperties.AutomationId="cboNetwork" />
+                                                      AutomationProperties.Name="Fast network" ToolTip="Chooses whether devices on a fast network download the content and then run it locally, or run the program from the distribution point." AutomationProperties.AutomationId="cboNetwork" />
                                         </StackPanel>
                                         <StackPanel Margin="0,14,0,0" Visibility="{Binding IsPackage, Converter={StaticResource BoolToVisibility}}">
                                             <TextBlock Text="Slow network" Style="{StaticResource FieldLabel}" />
@@ -360,7 +372,7 @@
                                             <StackPanel>
                                                 <TextBlock Text="Deadline date" Style="{StaticResource FieldLabel}" />
                                                 <DatePicker Style="{StaticResource WD.DatePicker}" helpers:TemplatePartNames.FromOwner="True" SelectedDate="{Binding DeadlineDate}" SelectedDateFormat="Short"
-                                                            ToolTip="{Binding DeadlineDateTip}" AutomationProperties.Name="Deadline date" AutomationProperties.AutomationId="dpDeadlineDate" />
+                                                            ToolTip="{Binding DeadlineDateTip, Converter={StaticResource TipText}, ConverterParameter='Date of the deadline, when the deployment installs: {0}|Sets the date of the deadline, when the deployment installs on devices.', FallbackValue='Sets the date of the deadline, when the deployment installs on devices.'}" AutomationProperties.Name="Deadline date" AutomationProperties.AutomationId="dpDeadlineDate" />
                                             </StackPanel>
                                             <StackPanel Grid.Column="2">
                                                 <TextBlock Text="Time" Style="{StaticResource FieldLabel}" />
@@ -395,7 +407,7 @@
                                     Visibility="{Binding ShowContent, Converter={StaticResource BoolToVisibility}}">
                                 <StackPanel>
                                     <TextBlock Text="Content" Style="{StaticResource CardTitle}"
-                                               ToolTip="Select an object to see the content status of each distribution point group. Check the groups that get the content." />
+                                               ToolTip="Shows the content status of each distribution point group for the selected object. Select the groups that get the content." />
                                     <DataGrid x:Name="dgDpGroups" Style="{StaticResource GridBase}" ItemsSource="{Binding DpGroups}" MaxHeight="220" RowHeight="31.5" Background="Transparent"
                                               AutomationProperties.AutomationId="dgDpGroups" AutomationProperties.Name="Distribution point groups">
                                         <DataGrid.Columns>
@@ -403,7 +415,7 @@
                                                 <DataGridTemplateColumn.CellTemplate>
                                                     <DataTemplate>
                                                         <CheckBox IsChecked="{Binding IsChecked, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,6.5,0,2"
-                                                                  ToolTip="Include this distribution point group when you distribute the content."
+                                                                  ToolTip="Includes this distribution point group when you distribute the content."
                                                                   AutomationProperties.Name="{Binding Name}" />
                                                     </DataTemplate>
                                                 </DataGridTemplateColumn.CellTemplate>
@@ -416,14 +428,14 @@
                                             <DataGridTextColumn Header="Error" Binding="{Binding Error}" Width="67.1*" MinWidth="60" ElementStyle="{StaticResource TrimmedCell}" />
                                         </DataGrid.Columns>
                                     </DataGrid>
-                                    <CheckBox Content="Distribute to checked groups when deploying" IsChecked="{Binding DistributeFirst}" Margin="0,15,0,-1" Height="29" HorizontalAlignment="Left"
-                                              ToolTip="Distributes the content to the checked groups first when you deploy. The plan offers to create the deployment while the content distributes."
+                                    <CheckBox Content="Distribute to selected groups when deploying" IsChecked="{Binding DistributeFirst}" Margin="0,15,0,-1" Height="29" HorizontalAlignment="Left"
+                                              ToolTip="Distributes the content to the selected groups first when you deploy. The plan offers to create the deployment while the content distributes."
                                               mk:Mk.IconDrop="-1" AutomationProperties.AutomationId="chkDistributeFirst" />
                                     <WrapPanel Margin="0,13,0,1" UseLayoutRounding="False">
                                         <Button Style="{StaticResource Mk.Button}" mk:Mk.Icon="arrow_sync" mk:Mk.IconDrop="1" mk:Mk.FaceDrop="1" Content="Refresh status" Command="{Binding RefreshDpGroupsCommand}" Margin="0,0,8,0"
                                                 ToolTip="Reads the content status of the selected object again." AutomationProperties.AutomationId="btnRefreshDpGroups" />
                                         <Button Style="{StaticResource Mk.Button}" mk:Mk.Icon="cloud_arrow_up" mk:Mk.IconDrop="1" mk:Mk.FaceDrop="1" Content="Distribute content" Command="{Binding DistributeCommand}"
-                                                ToolTip="Shows a plan that sends the content to the checked groups." AutomationProperties.AutomationId="btnDistribute" />
+                                                ToolTip="Shows a plan that sends the content to the selected groups." AutomationProperties.AutomationId="btnDistribute" />
                                     </WrapPanel>
                                     <TextBlock Text="{Binding DpMessage}" Style="{StaticResource QuietNote}" Margin="0,8,0,0" AutomationProperties.AutomationId="txtDpMessage" AutomationProperties.LiveSetting="Polite" />
                                 </StackPanel>
@@ -507,11 +519,11 @@
                 </Grid>
             </TabItem>
 
-            <TabItem Header="Rings" AutomationProperties.AutomationId="tabRings" DataContext="{Binding Rings}">
+            <TabItem ToolTip="Plans a deployment in rings, so that each ring of collections gets the deployment in turn." Header="Rings" AutomationProperties.AutomationId="tabRings" DataContext="{Binding Rings}">
                 <views:DeploymentRingsView x:Name="ringsView" />
             </TabItem>
 
-            <TabItem Header="History" AutomationProperties.AutomationId="tabHistory" DataContext="{Binding History}">
+            <TabItem ToolTip="Lists the audit records of the creations, distributions and removals that this page made. Select one for detail." Header="History" AutomationProperties.AutomationId="tabHistory" DataContext="{Binding History}">
                 <ScrollViewer x:Name="scrollHistoryTab" Margin="0,14,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                               AutomationProperties.AutomationId="scrollHistoryTab">
                     <Grid Height="{Binding ViewportHeight, ElementName=scrollHistoryTab}" MinHeight="480">
@@ -530,7 +542,7 @@
                             <ComboBox ItemsSource="{Binding Types}" SelectedItem="{Binding TypeFilter}" MinWidth="170" Margin="0,0,8,8"
                                       AutomationProperties.Name="Object type" ToolTip="Select an object type to show only the audit records of that type, or select all." AutomationProperties.AutomationId="cboHistoryType" />
                             <ComboBox ItemsSource="{Binding Runs}" SelectedItem="{Binding RunFilter}" MinWidth="170" MaxWidth="320" Margin="0,0,8,8"
-                                      ToolTip="Shows only the records of one ring run." AutomationProperties.Name="Ring run" AutomationProperties.AutomationId="cboHistoryRun" />
+                                      ToolTip="Filters the list to the records of one ring run." AutomationProperties.Name="Ring run" AutomationProperties.AutomationId="cboHistoryRun" />
                             <TextBlock Text="{Binding RowCount}" Style="{StaticResource Note}" VerticalAlignment="Center" Margin="0,0,0,8" AutomationProperties.AutomationId="txtHistoryCount" />
                         </WrapPanel>
                         <WrapPanel Grid.Row="1" Margin="0,0,0,4">
@@ -564,7 +576,13 @@
                                 <DataGridTextColumn Header="Result" Binding="{Binding Result}" Width="80" MinWidth="80" ElementStyle="{StaticResource StatusCell}" />
                                 <DataGridTextColumn Header="Verified" Binding="{Binding Verified}" Width="102" MinWidth="102" ElementStyle="{StaticResource VerifiedStatusCell}" />
                                 <DataGridTextColumn Header="Object" Binding="{Binding Object}" Width="2*" MinWidth="96" ElementStyle="{StaticResource TrimmedCell}" />
-                                <DataGridTextColumn Header="Deployment ID" Binding="{Binding DeploymentId}" Width="*" MinWidth="120" ElementStyle="{StaticResource TrimmedCell}" />
+                                <DataGridTextColumn Header="Deployment ID" Binding="{Binding DeploymentId}" Width="*" MinWidth="120" ElementStyle="{StaticResource TrimmedCell}">
+                                    <DataGridTextColumn.HeaderStyle>
+                                        <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource Mk.GridHeader}">
+                                            <Setter Property="ToolTip" Value="ID of the deployment that the site created for this record." />
+                                        </Style>
+                                    </DataGridTextColumn.HeaderStyle>
+                                </DataGridTextColumn>
                                 <DataGridTextColumn Header="Collection" Binding="{Binding Collection}" Width="2*" MinWidth="110" ElementStyle="{StaticResource TrimmedCell}" />
                                 <DataGridTextColumn Header="Type" Binding="{Binding Type}" Width="*" MinWidth="80" ElementStyle="{StaticResource TrimmedCell}" />
                                 <DataGridTextColumn Header="Purpose" Binding="{Binding Purpose}" Width="90" MinWidth="90" ElementStyle="{StaticResource TrimmedCell}" />
@@ -579,7 +597,7 @@
                                                     Visibility="{Binding Data.HasRingRecords, Source={StaticResource HistoryProxy}, Converter={StaticResource BoolToVisibility}}" />
                             </DataGrid.Columns>
                         </DataGrid>
-                        <TextBox Grid.Row="4" x:Name="txtHistoryDetails" Text="{Binding SelectedDetails, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap"
+                        <TextBox ToolTip="Shows the detail of the selected history record. You cannot edit it here." Grid.Row="4" x:Name="txtHistoryDetails" Text="{Binding SelectedDetails, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap"
                                  MaxHeight="96" VerticalScrollBarVisibility="Auto" Margin="0,8,0,0"
                                  Visibility="{Binding HasSelectedDetails, Converter={StaticResource BoolToVisibility}}"
                                  AutomationProperties.Name="Details of the selected record" AutomationProperties.AutomationId="txtHistoryDetails" />
@@ -587,7 +605,7 @@
                 </ScrollViewer>
             </TabItem>
 
-            <TabItem Header="Options" AutomationProperties.AutomationId="tabOptions" DataContext="{Binding Options}">
+            <TabItem ToolTip="Sets the audit log path, the ring and run folders and the deployment templates, and tests the connection." Header="Options" AutomationProperties.AutomationId="tabOptions" DataContext="{Binding Options}">
                 <ScrollViewer x:Name="scrollOptionsTab" Margin="0,14,-12,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                               AutomationProperties.AutomationId="scrollOptionsTab">
                     <StackPanel Margin="0,0,12,0">
@@ -717,7 +735,7 @@
                                AutomationProperties.AutomationId="btnDeploymentUndo" ToolTip="Shows a plan that removes the deployments of the last change."
                                Visibility="{Binding Shared.HasUndo, Converter={StaticResource BoolToVisibility}}" />
                     <CheckBox DockPanel.Dock="Right" Content="Rows" IsChecked="{Binding Shared.ShowResultRows}" Margin="12,0,12,0" VerticalAlignment="Center"
-                              ToolTip="Show or hide the result of each change under the summary." AutomationProperties.AutomationId="chkDeploymentResultRows" />
+                              ToolTip="Shows or hides the result of each change under the summary." AutomationProperties.AutomationId="chkDeploymentResultRows" />
                     <TextBlock Text="{Binding Shared.ResultSummary}" TextWrapping="Wrap" VerticalAlignment="Center"
                                Foreground="{DynamicResource TextFillColorPrimaryBrush}" AutomationProperties.AutomationId="txtDeploymentResultSummary" />
                 </DockPanel>
@@ -733,7 +751,7 @@
                 </DataGrid>
                 <DockPanel Grid.Row="2" Margin="0,8,0,0" Visibility="{Binding Shared.HasUnclearDeploymentIds, Converter={StaticResource BoolToVisibility}}">
                     <TextBlock DockPanel.Dock="Left" Text="New deployments to check in the console:" Style="{StaticResource Warning}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                    <TextBox Text="{Binding Shared.UnclearDeploymentIds, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap"
+                    <TextBox ToolTip="Lists the new deployment IDs that you must check in the console. You cannot edit the list here." Text="{Binding Shared.UnclearDeploymentIds, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap"
                              AutomationProperties.Name="New deployments to check in the console" AutomationProperties.AutomationId="txtUnclearDeploymentIds" />
                 </DockPanel>
             </Grid>

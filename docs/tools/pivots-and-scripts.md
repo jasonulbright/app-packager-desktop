@@ -21,7 +21,7 @@ Do not use the page to run code on a device that has no ConfigMgr client. The ru
 | Settings | In Settings, under **Systems in Use**, select **ConfigMgr**. Set **Site code**. Set **SMS Provider host**. |
 | Provider name | Enter the full name of the SMS Provider, the name that its certificate carries. |
 | Certificate | The computer must trust the certificate of the SMS Provider. |
-| Console | The ConfigMgr console must be installed on the computer. |
+| Console | The Configuration Manager console must be installed on the computer. |
 | ConfigMgr rights, query | Run CMPivot on the collection, and Read on Inventory Reports. |
 | ConfigMgr rights, script | Run Script on the collection. For the actions of the **Site scripts** tab: Create, Approve or Delete on SMS Scripts. |
 | Client settings | CMPivot and Run Scripts must be enabled on the clients. |

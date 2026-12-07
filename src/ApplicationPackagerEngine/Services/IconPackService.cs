@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using ApplicationPackagerEngine.Scrapers;
+using ApplicationPackagerEngine.Models;
 
 namespace ApplicationPackagerEngine.Services;
 
@@ -316,7 +317,7 @@ public sealed class IconPackService
         }
         catch (Exception ex)
         {
-            return new IconPackInstallResult(false, $"Icon pack install failed: {ex.Message}");
+            return new IconPackInstallResult(false, $"Icon pack install failed. {SiteQueryFailure.SafeFailureLine(ex)}");
         }
         finally
         {
@@ -381,7 +382,7 @@ public sealed class IconPackService
         }
         catch (Exception ex)
         {
-            return Task.FromResult(new IconPackInstallResult(false, $"Icon pack install failed: {ex.Message}"));
+            return Task.FromResult(new IconPackInstallResult(false, $"Icon pack install failed. {SiteQueryFailure.SafeFailureLine(ex)}"));
         }
         finally
         {

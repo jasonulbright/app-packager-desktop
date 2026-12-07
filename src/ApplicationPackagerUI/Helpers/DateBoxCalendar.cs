@@ -23,13 +23,13 @@ public static class DateBoxCalendar
     private static void OnChanged(DependencyObject element, DependencyPropertyChangedEventArgs e)
     {
         if (element is not DatePicker box || e.NewValue is not true) return;
-        var open = new MenuItem { Header = "Open calendar" };
+        var open = new MenuItem { Header = "Open calendar", ToolTip = "Opens the calendar to pick a date." };
         // The menu closes before the calendar opens, or the close of the menu would close the calendar again.
         open.Click += (_, _) => OpenLater(box);
         // The menu takes the place of the edit menu of the text box, so it holds the edit commands too.
-        var cut = new MenuItem { Command = ApplicationCommands.Cut };
-        var copy = new MenuItem { Command = ApplicationCommands.Copy };
-        var paste = new MenuItem { Command = ApplicationCommands.Paste };
+        var cut = new MenuItem { Command = ApplicationCommands.Cut, ToolTip = "Cuts the selected text to the clipboard." };
+        var copy = new MenuItem { Command = ApplicationCommands.Copy, ToolTip = "Copies the selected text to the clipboard." };
+        var paste = new MenuItem { Command = ApplicationCommands.Paste, ToolTip = "Pastes the text of the clipboard into the date box." };
         var menu = new ContextMenu { Items = { cut, copy, paste, new System.Windows.Controls.Separator(), open } };
         box.ContextMenu = menu;
         // The text box in the date box has the edit menu of Windows of its own, which would hide the menu of the date box.

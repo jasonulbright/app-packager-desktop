@@ -24,7 +24,7 @@ public sealed partial class ComplianceLiveViewModel : ComplianceTabViewModel
     public const string ReadFailedText = "The configuration items and baselines could not be read. The log has the details.";
     public const string PickDeployments = "Select one or more deployments.";
     public const string PickOneDeployment = "Select one deployment to reassign.";
-    public const string PickTarget = "Check one collection.";
+    public const string PickTarget = "Select one collection.";
     public const string SameCollection = "The deployment already targets this collection.";
     public const string AlreadyInMode = "The selected deployments already have this mode.";
     public const string RedeployNote = "The new deployment is created first and the old one is removed after it exists, so the collection always has the deployment. The new deployment has a new ID. Undo is not offered after a full redeploy: the deployment holds the same values. When both deployments stay, Undo removes the new one.";
@@ -256,7 +256,7 @@ public sealed partial class ComplianceLiveViewModel : ComplianceTabViewModel
             var collections = await Shared.DeviceCollectionsAsync();
             if (collections is null || generation != Shared.Generation) return;
             var deployment = selected.Row;
-            var picker = new CollectionPickerViewModel($"Reassign {deployment.BaselineName}", $"Check the collection that gets the deployment instead of {ComplianceText.Target(deployment.CollectionName, deployment.CollectionId)}.",
+            var picker = new CollectionPickerViewModel($"Reassign {deployment.BaselineName}", $"Select the collection that gets the deployment instead of {ComplianceText.Target(deployment.CollectionName, deployment.CollectionId)}.",
                 "Show plan", collections.Where(c => !c.IsBuiltIn), async p =>
                 {
                     if (p.CheckedCount != 1)

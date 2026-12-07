@@ -183,7 +183,7 @@ public sealed class PageStructureTests
         foreach (var menu in new[] { "btnMore", "btnColumns" }) Assert.NotEmpty(Attr(Named(menu), "Click"));
         // The per-system publish buttons are gone (D-47), and so are the buttons that moved into a menu.
         var all = doc.Descendants().Where(e => e.Name.LocalName == "Button").Select(b => Attr(b, "Content")).ToList();
-        foreach (var gone in new[] { "CVE Report", "Ops History", "Export Check Results", "Import From URL",
+        foreach (var gone in new[] { "CVE Report", "Ops History", "Export Check Results", "Import From URL", "Import from URL",
                      "Convert from ConfigMgr", "Discover unmanaged software", "Supersedence", "WSUS Updates", "Publish to ConfigMgr", "Publish to Intune", "Publish to WSUS" })
             Assert.DoesNotContain(gone, all);
     }

@@ -154,7 +154,7 @@
                            ToolTip="Reads the distribution points, the content and every status row again." AutomationProperties.Name="Refresh the distribution point content"
                            AutomationProperties.AutomationId="btnDpContentRefresh" />
                 <ui:Button Content="Cancel" Icon="{ui:SymbolIcon Dismiss24}" Command="{Binding CancelLoadCommand}" Style="{StaticResource ToolButton}"
-                           ToolTip="Stops the read." AutomationProperties.Name="Cancel the read" AutomationProperties.AutomationId="btnDpContentCancel" />
+                           ToolTip="Stops the read of the distribution point content status that is running now." AutomationProperties.Name="Cancel the read" AutomationProperties.AutomationId="btnDpContentCancel" />
                 <ui:Button Content="Export CSV" Icon="{ui:SymbolIcon DocumentTable24}" Command="{Binding ExportCsvCommand}" Style="{StaticResource ToolButton}"
                            ToolTip="Saves the rows the filters of the active tab show as a CSV file." AutomationProperties.AutomationId="btnDpContentCsv" />
                 <ui:Button Content="Export HTML" Icon="{ui:SymbolIcon Globe24}" Command="{Binding ExportHtmlCommand}" Style="{StaticResource ToolButton}"
@@ -173,7 +173,7 @@
         </StackPanel>
 
         <TabControl Grid.Row="3" SelectedIndex="{Binding SelectedTabIndex}" AutomationProperties.AutomationId="tabDpContent">
-            <TabItem Header="DPs" AutomationProperties.AutomationId="tabDps">
+            <TabItem ToolTip="Lists the distribution points of the site with the state of the content on each one." Header="DPs" AutomationProperties.AutomationId="tabDps">
                 <ScrollViewer x:Name="scrollDpsTab" Margin="0,12,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                               AutomationProperties.AutomationId="scrollDpsTab">
                     <Grid Height="{Binding ViewportHeight, ElementName=scrollDpsTab}" MinHeight="420">
@@ -188,7 +188,7 @@
                                         ToolTip="Shows only the distribution points whose name or site matches this text."
                                         MinWidth="260" Margin="0,0,8,8" AutomationProperties.Name="DP filter" AutomationProperties.AutomationId="txtDpFilter" />
                             <ComboBox ItemsSource="{Binding DpStatuses}" SelectedItem="{Binding DpStatus}" MinWidth="160" Margin="0,0,8,8"
-                                      ToolTip="Shows all DPs, only the healthy ones, only the ones with failures or only the ones with content in progress."
+                                      ToolTip="Filters the list to all DPs, the healthy ones, the ones with failures or the ones with content in progress."
                                       AutomationProperties.Name="DP status" AutomationProperties.AutomationId="cboDpStatus" />
                             <TextBlock Text="{Binding DpCount}" Style="{StaticResource Note}" VerticalAlignment="Center" Margin="0,0,0,8" AutomationProperties.AutomationId="txtDpCount" />
                         </WrapPanel>
@@ -196,15 +196,39 @@
                                   AutomationProperties.AutomationId="dgDps" AutomationProperties.Name="Distribution points">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="Status" Binding="{Binding Status}" SortMemberPath="Status" Width="120" MinWidth="110" ElementStyle="{StaticResource StatusCell}" />
-                                <DataGridTextColumn Header="DP" Binding="{Binding DpName}" SortMemberPath="DpName" Width="2*" MinWidth="150" ElementStyle="{StaticResource TrimmedCell}" />
+                                <DataGridTextColumn Header="DP" Binding="{Binding DpName}" SortMemberPath="DpName" Width="2*" MinWidth="150" ElementStyle="{StaticResource TrimmedCell}">
+                                    <DataGridTextColumn.HeaderStyle>
+                                        <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
+                                            <Setter Property="ToolTip" Value="Name of the distribution point (DP)." />
+                                        </Style>
+                                    </DataGridTextColumn.HeaderStyle>
+                                </DataGridTextColumn>
                                 <DataGridTextColumn Header="Site" Binding="{Binding SiteCode}" SortMemberPath="SiteCode" Width="64" MinWidth="64" ElementStyle="{StaticResource TrimmedCell}" />
                                 <DataGridTextColumn Header="Total" Binding="{Binding Total}" SortMemberPath="Total" Width="72" MinWidth="64" ElementStyle="{StaticResource TrimmedCell}" />
                                 <DataGridTextColumn Header="Installed" Binding="{Binding Installed}" SortMemberPath="Installed" Width="88" MinWidth="84" ElementStyle="{StaticResource TrimmedCell}" />
                                 <DataGridTextColumn Header="In progress" Binding="{Binding InProgress}" SortMemberPath="InProgress" Width="100" MinWidth="96" ElementStyle="{StaticResource TrimmedCell}" />
                                 <DataGridTextColumn Header="Failed" Binding="{Binding Failed}" SortMemberPath="Failed" Width="72" MinWidth="64" ElementStyle="{StaticResource TrimmedCell}" />
-                                <DataGridTextColumn Header="Percent OK" Binding="{Binding PercentOk}" SortMemberPath="PercentOk" Width="100" MinWidth="96" ElementStyle="{StaticResource TrimmedCell}" />
-                                <DataGridTextColumn Header="Pull DP" Binding="{Binding PullDp}" SortMemberPath="PullDp" Width="76" MinWidth="72" ElementStyle="{StaticResource TrimmedCell}" />
-                                <DataGridTextColumn Header="Size (GB)" Binding="{Binding SizeGb}" SortMemberPath="SizeGb" Width="92" MinWidth="88" ElementStyle="{StaticResource TrimmedCell}" />
+                                <DataGridTextColumn Header="Percent OK" Binding="{Binding PercentOk}" SortMemberPath="PercentOk" Width="100" MinWidth="96" ElementStyle="{StaticResource TrimmedCell}">
+                                    <DataGridTextColumn.HeaderStyle>
+                                        <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
+                                            <Setter Property="ToolTip" Value="Percentage of the content that is installed on the distribution point (installed divided by total)." />
+                                        </Style>
+                                    </DataGridTextColumn.HeaderStyle>
+                                </DataGridTextColumn>
+                                <DataGridTextColumn Header="Pull DP" Binding="{Binding PullDp}" SortMemberPath="PullDp" Width="76" MinWidth="72" ElementStyle="{StaticResource TrimmedCell}">
+                                    <DataGridTextColumn.HeaderStyle>
+                                        <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
+                                            <Setter Property="ToolTip" Value="Shows Yes when the distribution point is a pull-distribution point." />
+                                        </Style>
+                                    </DataGridTextColumn.HeaderStyle>
+                                </DataGridTextColumn>
+                                <DataGridTextColumn Header="Size (GB)" Binding="{Binding SizeGb}" SortMemberPath="SizeGb" Width="92" MinWidth="88" ElementStyle="{StaticResource TrimmedCell}">
+                                    <DataGridTextColumn.HeaderStyle>
+                                        <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
+                                            <Setter Property="ToolTip" Value="Size of the content on the distribution point, in gigabytes." />
+                                        </Style>
+                                    </DataGridTextColumn.HeaderStyle>
+                                </DataGridTextColumn>
                             </DataGrid.Columns>
                         </DataGrid>
                         <TextBlock Grid.Row="2" Text="{Binding DpDetail}" Style="{StaticResource Warning}" Margin="0,12,0,8" AutomationProperties.AutomationId="txtDpDetail"
@@ -224,7 +248,7 @@
                 </ScrollViewer>
             </TabItem>
 
-            <TabItem Header="Content" AutomationProperties.AutomationId="tabContent">
+            <TabItem ToolTip="Lists the content that is distributed to the distribution points, with its status for each one." Header="Content" AutomationProperties.AutomationId="tabContent">
                 <ScrollViewer x:Name="scrollContentTab" Margin="0,12,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                               AutomationProperties.AutomationId="scrollContentTab">
                     <Grid Height="{Binding ViewportHeight, ElementName=scrollContentTab}" MinHeight="460" KeyboardNavigation.TabNavigation="Local">
@@ -240,7 +264,7 @@
                                         ToolTip="Shows only the content whose name or PackageID matches this text."
                                         MinWidth="260" Margin="0,0,8,8" AutomationProperties.Name="Content filter" AutomationProperties.AutomationId="txtContentFilter" />
                             <ComboBox ItemsSource="{Binding ContentTypes}" SelectedItem="{Binding ContentType}" MinWidth="190" Margin="0,0,8,8"
-                                      ToolTip="Shows only the content of this type, for example Application or Package."
+                                      ToolTip="Filters the list to the content of this type, for example Application or Package."
                                       AutomationProperties.Name="Content type" AutomationProperties.AutomationId="cboContentType" />
                             <TextBlock Text="{Binding ContentCount}" Style="{StaticResource Note}" VerticalAlignment="Center" Margin="0,0,0,8" AutomationProperties.AutomationId="txtContentCount" />
                         </WrapPanel>
@@ -268,7 +292,13 @@
                                 <DataGridTextColumn Header="Installed" Binding="{Binding Installed}" SortMemberPath="Installed" Width="88" MinWidth="84" ElementStyle="{StaticResource TrimmedCell}" />
                                 <DataGridTextColumn Header="In progress" Binding="{Binding InProgress}" SortMemberPath="InProgress" Width="100" MinWidth="96" ElementStyle="{StaticResource TrimmedCell}" />
                                 <DataGridTextColumn Header="Failed" Binding="{Binding Failed}" SortMemberPath="Failed" Width="72" MinWidth="64" ElementStyle="{StaticResource TrimmedCell}" />
-                                <DataGridTextColumn Header="Percent OK" Binding="{Binding PercentOk}" SortMemberPath="PercentOk" Width="100" MinWidth="96" ElementStyle="{StaticResource TrimmedCell}" />
+                                <DataGridTextColumn Header="Percent OK" Binding="{Binding PercentOk}" SortMemberPath="PercentOk" Width="100" MinWidth="96" ElementStyle="{StaticResource TrimmedCell}">
+                                    <DataGridTextColumn.HeaderStyle>
+                                        <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
+                                            <Setter Property="ToolTip" Value="Percentage of the distribution points that have this content installed (installed divided by total)." />
+                                        </Style>
+                                    </DataGridTextColumn.HeaderStyle>
+                                </DataGridTextColumn>
                                 <DataGridTextColumn Header="Deployments" Binding="{Binding Deployments}" SortMemberPath="Deployments" Width="108" MinWidth="104" ElementStyle="{StaticResource TrimmedCell}" />
                             </DataGrid.Columns>
                         </DataGrid>
@@ -278,7 +308,13 @@
                                   SelectionChanged="OnContentPairsSelectionChanged" AutomationProperties.AutomationId="dgContentPairs" AutomationProperties.Name="Status of the selected content on each DP">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="Status" Binding="{Binding Status}" SortMemberPath="Status" Width="120" MinWidth="110" ElementStyle="{StaticResource StatusCell}" />
-                                <DataGridTextColumn Header="DP" Binding="{Binding DpName}" SortMemberPath="DpName" Width="3*" MinWidth="150" ElementStyle="{StaticResource TrimmedCell}" />
+                                <DataGridTextColumn Header="DP" Binding="{Binding DpName}" SortMemberPath="DpName" Width="3*" MinWidth="150" ElementStyle="{StaticResource TrimmedCell}">
+                                    <DataGridTextColumn.HeaderStyle>
+                                        <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
+                                            <Setter Property="ToolTip" Value="Name of the distribution point (DP) that holds the content." />
+                                        </Style>
+                                    </DataGridTextColumn.HeaderStyle>
+                                </DataGridTextColumn>
                                 <DataGridTextColumn Header="State" Binding="{Binding StateName}" SortMemberPath="StateName" Width="*" MinWidth="180" ElementStyle="{StaticResource StatusCell}" />
                                 <DataGridTextColumn Header="State number" Binding="{Binding State}" SortMemberPath="State" Width="116" MinWidth="112" ElementStyle="{StaticResource TrimmedCell}" />
                                 <DataGridTextColumn Header="Last status" Binding="{Binding LastStatus}" SortMemberPath="LastStatus" Width="160" MinWidth="156" ElementStyle="{StaticResource TrimmedCell}" />
@@ -288,7 +324,7 @@
                 </ScrollViewer>
             </TabItem>
 
-            <TabItem Header="Status Issues" AutomationProperties.AutomationId="tabIssues">
+            <TabItem ToolTip="Lists the content that failed or is still in progress on a distribution point, so you can redistribute it." Header="Status Issues" AutomationProperties.AutomationId="tabIssues">
                 <ScrollViewer x:Name="scrollIssuesTab" Margin="0,12,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                               AutomationProperties.AutomationId="scrollIssuesTab">
                     <Grid Height="{Binding ViewportHeight, ElementName=scrollIssuesTab}" MinHeight="320" KeyboardNavigation.TabNavigation="Local">
@@ -302,7 +338,7 @@
                                         ToolTip="Shows only the status issues whose DP, content, PackageID or state matches this text."
                                         MinWidth="300" Margin="0,0,8,8" AutomationProperties.Name="Status issue filter" AutomationProperties.AutomationId="txtIssueFilter" />
                             <ComboBox ItemsSource="{Binding IssueStates}" SelectedItem="{Binding IssueState}" MinWidth="160" Margin="0,0,8,8"
-                                      ToolTip="Shows all status issues, only the failed ones or only the ones in progress."
+                                      ToolTip="Filters the list to all status issues, the failed ones or the ones in progress."
                                       AutomationProperties.Name="State" AutomationProperties.AutomationId="cboIssueState" />
                             <TextBlock Text="{Binding IssueCount}" Style="{StaticResource Note}" VerticalAlignment="Center" Margin="0,0,0,8" AutomationProperties.AutomationId="txtIssueCount" />
                         </WrapPanel>
@@ -317,7 +353,13 @@
                                   SelectionChanged="OnIssuesSelectionChanged" AutomationProperties.AutomationId="dgIssues" AutomationProperties.Name="Status issues">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="Status" Binding="{Binding Status}" SortMemberPath="Status" Width="120" MinWidth="110" ElementStyle="{StaticResource StatusCell}" />
-                                <DataGridTextColumn Header="DP" Binding="{Binding DpName}" SortMemberPath="DpName" Width="2*" MinWidth="110" ElementStyle="{StaticResource TrimmedCell}" />
+                                <DataGridTextColumn Header="DP" Binding="{Binding DpName}" SortMemberPath="DpName" Width="2*" MinWidth="110" ElementStyle="{StaticResource TrimmedCell}">
+                                    <DataGridTextColumn.HeaderStyle>
+                                        <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
+                                            <Setter Property="ToolTip" Value="Name of the distribution point (DP) that has the problem." />
+                                        </Style>
+                                    </DataGridTextColumn.HeaderStyle>
+                                </DataGridTextColumn>
                                 <DataGridTextColumn Header="Content" Binding="{Binding ContentName}" SortMemberPath="ContentName" Width="3*" MinWidth="140" ElementStyle="{StaticResource TrimmedCell}" />
                                 <DataGridTextColumn Header="Type" Binding="{Binding Type}" SortMemberPath="Type" Width="*" MinWidth="180" ElementStyle="{StaticResource TrimmedCell}" />
                                 <DataGridTextColumn Header="State" Binding="{Binding StateName}" SortMemberPath="StateName" Width="*" MinWidth="180" ElementStyle="{StaticResource StatusCell}" />
@@ -330,7 +372,7 @@
                 </ScrollViewer>
             </TabItem>
 
-            <TabItem Header="History" AutomationProperties.AutomationId="tabDpHistory">
+            <TabItem ToolTip="Lists the audit records of the content changes that were made from this page." Header="History" AutomationProperties.AutomationId="tabDpHistory">
                 <ScrollViewer x:Name="scrollDpHistoryTab" Margin="0,12,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                               AutomationProperties.AutomationId="scrollDpHistoryTab">
                     <Grid Height="{Binding ViewportHeight, ElementName=scrollDpHistoryTab}" MinHeight="360">
@@ -345,7 +387,7 @@
                                         ToolTip="Shows only the history entries whose PackageID, DP, user or result matches this text."
                                         MinWidth="300" Margin="0,0,8,8" AutomationProperties.Name="History filter" AutomationProperties.AutomationId="txtDpHistoryFilter" />
                             <ComboBox ItemsSource="{Binding HistoryActions}" SelectedItem="{Binding HistoryAction}" MinWidth="160" Margin="0,0,8,8"
-                                      ToolTip="Shows only the history entries of this action."
+                                      ToolTip="Filters the list to the history entries of this action."
                                       AutomationProperties.Name="Action" AutomationProperties.AutomationId="cboDpHistoryAction" />
                             <ui:Button Content="Refresh history" Icon="{ui:SymbolIcon ArrowSync24}" Command="{Binding RefreshHistoryCommand}" Style="{StaticResource ToolButton}"
                                        ToolTip="Reads the audit log again." AutomationProperties.AutomationId="btnDpHistoryRefresh" />
@@ -373,7 +415,7 @@
                                 <DataGridTextColumn Header="Message" Binding="{Binding Message}" SortMemberPath="Message" Width="*" MinWidth="240" ElementStyle="{StaticResource WrappedCell}" />
                             </DataGrid.Columns>
                         </DataGrid>
-                        <TextBox Grid.Row="3" Text="{Binding HistoryDetails, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" MaxHeight="184" VerticalScrollBarVisibility="Auto" Margin="0,8,0,0"
+                        <TextBox ToolTip="Shows the detail of the selected audit record. You cannot edit it here." Grid.Row="3" Text="{Binding HistoryDetails, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" MaxHeight="184" VerticalScrollBarVisibility="Auto" Margin="0,8,0,0"
                                  Visibility="{Binding HasHistoryDetails, Converter={StaticResource BoolToVisibility}}"
                                  AutomationProperties.Name="Details of the selected record" AutomationProperties.AutomationId="txtDpHistoryDetails" />
                     </Grid>
@@ -393,7 +435,7 @@
                                AutomationProperties.AutomationId="btnDpContentUndo" ToolTip="Shows a plan that distributes the removed content again to the DPs where it was Installed."
                                Visibility="{Binding HasUndo, Converter={StaticResource BoolToVisibility}}" />
                     <CheckBox DockPanel.Dock="Right" Content="Rows" IsChecked="{Binding ShowResultRows}" Margin="12,0,12,0" VerticalAlignment="Center"
-                              ToolTip="Show or hide the result of each pair under the summary." AutomationProperties.AutomationId="chkDpContentResultRows" />
+                              ToolTip="Shows or hides the result of each pair under the summary." AutomationProperties.AutomationId="chkDpContentResultRows" />
                     <TextBlock Text="{Binding ResultSummary}" TextWrapping="Wrap" VerticalAlignment="Center"
                                Foreground="{DynamicResource TextFillColorPrimaryBrush}" AutomationProperties.AutomationId="txtDpContentResultSummary" />
                 </DockPanel>

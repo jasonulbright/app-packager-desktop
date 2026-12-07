@@ -77,9 +77,9 @@
                 SnapsToDevicePixels="True" AutomationProperties.AutomationId="pnlTitleBar">
             <DockPanel LastChildFill="False">
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                    <Button x:Name="btnMinimize" Style="{StaticResource Mk.SystemButton}" Tag="subtract" Click="Minimize_Click" AutomationProperties.Name="Minimize" ToolTip="Minimize the window." AutomationProperties.AutomationId="btnMinimize" />
-                    <Button x:Name="btnMaximize" Style="{StaticResource Mk.SystemButton}" Tag="square" Click="Maximize_Click" AutomationProperties.Name="Maximize" ToolTip="Maximize the window." AutomationProperties.AutomationId="btnMaximize" />
-                    <Button x:Name="btnCloseWindow" Style="{StaticResource Mk.SystemButton}" Tag="dismiss" Click="CloseWindow_Click" AutomationProperties.Name="Close" ToolTip="Close the window." AutomationProperties.AutomationId="btnCloseWindow" />
+                    <Button x:Name="btnMinimize" Style="{StaticResource Mk.SystemButton}" Tag="subtract" Click="Minimize_Click" AutomationProperties.Name="Minimize" ToolTip="Minimizes the window to the taskbar." AutomationProperties.AutomationId="btnMinimize" />
+                    <Button x:Name="btnMaximize" Style="{StaticResource Mk.SystemButton}" Tag="square" Click="Maximize_Click" AutomationProperties.Name="Maximize" ToolTip="Maximizes the window or restores its previous size." AutomationProperties.AutomationId="btnMaximize" />
+                    <Button x:Name="btnCloseWindow" Style="{StaticResource Mk.SystemButton}" Tag="dismiss" Click="CloseWindow_Click" AutomationProperties.Name="Close" ToolTip="Closes the window and exits the application." AutomationProperties.AutomationId="btnCloseWindow" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" Margin="16,0,0,0" VerticalAlignment="Center">
                     <mk:Ico Glyph="box" Foreground="{DynamicResource MkTextBrush}">
@@ -111,7 +111,7 @@
                     Content="Settings"
                     mk:Mk.Icon="settings"
                     Style="{StaticResource Mk.NavItem}"
-                    ToolTip="Open Settings: the connections, folders, packaging defaults, supersedence and security options of the application."
+                    ToolTip="Opens Settings: the connections, folders, packaging defaults, supersedence and security options of the application."
                     Icon="{ui:SymbolIcon Settings24}"
                     TargetPageType="{x:Type pages:SettingsPage}" />
             </ui:NavigationView.FooterMenuItems>
@@ -126,7 +126,7 @@
             <DockPanel>
                 <ui:Button x:Name="btnSiteSwitcher" DockPanel.Dock="Right" HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource Mk.FooterSwitcher}" Click="SiteSwitcher_Click"
                            AutomationProperties.AutomationId="btnSiteSwitcher" AutomationProperties.Name="{Binding FooterText, StringFormat=Site switcher. {0}}"
-                           ToolTip="The active site. Select it to switch to another site or to add a site. Each site keeps its own settings and data. The site cannot change while a run is active.">
+                           ToolTip="Shows the active site. Select it to switch sites or add one. The site cannot change while a run is active.">
                     <TextBlock x:Name="txtSiteFooter" Text="{Binding FooterText}" VerticalAlignment="Center" FontFamily="Segoe UI" FontSize="12" FontWeight="Normal" FontStyle="Normal" TextDecorations="{x:Null}"
                                Foreground="{DynamicResource MkMutedBrush}" AutomationProperties.AutomationId="txtSiteFooter"
                                AutomationProperties.Name="Site code and site server" />

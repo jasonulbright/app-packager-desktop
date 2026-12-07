@@ -32,7 +32,7 @@
         <TextBlock Grid.Row="1" x:Name="txtLogNote" Margin="16,0,16,8" Style="{StaticResource CaptionText}" TextWrapping="Wrap"
                    AutomationProperties.AutomationId="txtLogNote" />
 
-        <ListBox Grid.Row="2" x:Name="lstLog" Margin="16,0,16,8" SelectionMode="Extended" FontFamily="Consolas" FontSize="12"
+        <ListBox ToolTip="Lists the log lines of this session. Select lines to copy them." Grid.Row="2" x:Name="lstLog" Margin="16,0,16,8" SelectionMode="Extended" FontFamily="Consolas" FontSize="12"
                  VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
                  ScrollViewer.HorizontalScrollBarVisibility="Auto"
                  AutomationProperties.AutomationId="lstLog" AutomationProperties.Name="Log lines" />
@@ -40,11 +40,11 @@
         <Border Grid.Row="3" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" Padding="16,8">
             <DockPanel LastChildFill="False">
                 <ui:Button DockPanel.Dock="Right" Content="Close" MinWidth="100" IsCancel="True" Click="Close_Click"
-                           AutomationProperties.AutomationId="btnLogClose" ToolTip="Close the log window. The log is kept." />
+                           AutomationProperties.AutomationId="btnLogClose" ToolTip="Closes the log window. The log is kept." />
                 <ui:Button DockPanel.Dock="Left" Content="Copy" Icon="{ui:SymbolIcon Copy24}" Margin="0,0,8,0" Click="Copy_Click"
-                           AutomationProperties.AutomationId="btnLogCopy" ToolTip="Copy the selected lines, or every line when none is selected." />
+                           AutomationProperties.AutomationId="btnLogCopy" ToolTip="Copies the selected lines, or every line when none is selected." />
                 <ui:Button DockPanel.Dock="Left" Content="Open Log Folder" Icon="{ui:SymbolIcon FolderOpen24}" Click="OpenFolder_Click"
-                           AutomationProperties.AutomationId="btnLogFolder" ToolTip="Open the folder that holds the log files with every line." />
+                           AutomationProperties.AutomationId="btnLogFolder" ToolTip="Opens the folder that holds the log files with every line." />
             </DockPanel>
         </Border>
     </Grid>
