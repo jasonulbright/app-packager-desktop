@@ -352,6 +352,12 @@ public partial class PackagesViewModel : ObservableObject
     /// <summary>The site that the running test asks, and the number of the newest test. A test of another site is not dropped.</summary>
     private string? _connectionTestSite;
     private int _connectionTestNumber;
+    // Made on first use: a view model that a test builds without its constructor has no field initializers.
+    private FailureLogThrottle? _failureLogThrottle;
+    private FailureLogThrottle _failureLog => _failureLogThrottle ??= new FailureLogThrottle();
+    private Func<DateTimeOffset>? _failureLogClock;
+    // The clock of the throttle of the failure lines; a test sets it.
+    internal Func<DateTimeOffset> FailureLogClock { get => _failureLogClock ?? (() => DateTimeOffset.UtcNow); set => _failureLogClock = value; }
     private Task? _connectionTestTask;
 
     /// <summary>True while the running test was started by nobody (the timer, the window): it shows no state and no notice. A test of the operator takes it over.</summary>
@@ -1062,7 +1068,11 @@ public partial class PackagesViewModel : ObservableObject
         SetConnectionFailed(failure, permanent);
         // The strip and the notice say a sentence of the fixed vocabulary. The log says which test failed and where, with the stable code and the
         // type of the exception, so a support person can act; a test that nobody asked for writes the line too.
-        AddLogLine($"ConfigMgr: Connection failed ({(background ? "background" : "operator")} test {mine}, {SiteQueryFailure.Place(settings.SiteCode, settings.ProviderMachine)}). {SiteQueryFailure.Describe(reason, error)}");
+        // A test that nobody asked for writes the line once for a failure that repeats (the same code of the same site): a network that flaps does
+        // not fill the log. A test that the operator asked for always writes it. The tests of the strip are numbered in one place only, the line of the reconnector.
+        var repeated = !_failureLog.ShouldWrite($"{asked}|{SiteQueryFailure.Code(reason ?? error?.Message)}", FailureLogClock());
+        if (!background || !repeated)
+            AddLogLine($"ConfigMgr: Connection failed ({(background ? "background" : "operator")} test, {SiteQueryFailure.Place(settings.SiteCode, settings.ProviderMachine)}). {SiteQueryFailure.Describe(reason, error)}");
         if (background) return;
         // A view model that a test builds without its constructor has no snackbar.
         _snackbarService?.Show("ConfigMgr Connection",
@@ -1207,8 +1217,8 @@ public partial class PackagesViewModel : ObservableObject
     }
 
     /// <summary>The log line of a row whose ConfigMgr query failed: the stable code and the sentence of the vocabulary, never the text of the failure.</summary>
-    internal static string QueryFailureLine(string application, string? reason) =>
-        $"ERROR: The ConfigMgr query for {application} failed. {SiteQueryFailure.Describe(reason)}";
+    internal static string QueryFailureLine(string application, string? reason, Exception? error = null) =>
+        $"ERROR: The ConfigMgr query for {application} failed. {SiteQueryFailure.Describe(reason, error)}";
 
     private async Task CheckMecmAsync()
     {
@@ -1262,11 +1272,11 @@ public partial class PackagesViewModel : ObservableObject
                         // item; the site was never given a chance to answer.
                         if (tally.RecordInterruptedOrFailed(_operationCts.Token))
                         {
-                            PersistEnvironmentObservation(p, environment, operationId, null, InventoryOutcome.Cancelled, result.FailureReason);
+                            PersistEnvironmentObservation(p, environment, operationId, null, InventoryOutcome.Cancelled, SiteQueryFailure.Describe(result.FailureReason));
                             p.Status = "Cancelled";
                             break;
                         }
-                        PersistEnvironmentObservation(p, environment, operationId, null, InventoryOutcome.Failed, result.FailureReason);
+                        PersistEnvironmentObservation(p, environment, operationId, null, InventoryOutcome.Failed, SiteQueryFailure.Describe(result.FailureReason));
                         p.Status = "Error";
                         AddLogLine(QueryFailureLine(p.Application, result.FailureReason));
                         continue;
@@ -1312,20 +1322,20 @@ public partial class PackagesViewModel : ObservableObject
                 {
                     if (tally.RecordInterruptedOrFailed(_operationCts.Token))
                     {
-                        PersistEnvironmentObservation(p, environment, operationId, null, InventoryOutcome.Cancelled, ex.Message);
+                        PersistEnvironmentObservation(p, environment, operationId, null, InventoryOutcome.Cancelled, SiteQueryFailure.Describe(null, ex));
                         p.Status = "Cancelled";
                         break;
                     }
-                    PersistEnvironmentObservation(p, environment, operationId, null, InventoryOutcome.Failed, ex.Message);
+                    PersistEnvironmentObservation(p, environment, operationId, null, InventoryOutcome.Failed, SiteQueryFailure.Describe(null, ex));
                     p.Status = "Error";
-                    AddLogLine($"ERROR: {ex.Message}");
+                    AddLogLine(QueryFailureLine(p.Application, null, ex));
                 }
                 catch (Exception ex)
                 {
                     p.Status = "Error";
                     tally.RecordFailure();
-                    PersistEnvironmentObservation(p, environment, operationId, null, InventoryOutcome.Failed, ex.Message);
-                    AddLogLine($"ERROR: {ex.Message}");
+                    PersistEnvironmentObservation(p, environment, operationId, null, InventoryOutcome.Failed, SiteQueryFailure.Describe(null, ex));
+                    AddLogLine(QueryFailureLine(p.Application, null, ex));
                 }
             }
 

@@ -955,8 +955,23 @@ public sealed class ConfigMgrReconnectTests
     [InlineData("The RPC server is unavailable.", "unreachable")]
     [InlineData("anything else with password=x", "unknown")]
     [InlineData("query exited 5", "query exited 5")]
-    [InlineData("query exited 5 password=x", "unknown")]
-    [InlineData("query exited 99999999", "unknown")]
+    [InlineData("query exited 5 password=x", "query exited 5")]
+    [InlineData("query exited 99999999", "query exited 99999999")]
+    // Review 7, F3: an unknown code, a negative exit code and a long one keep a safe token; none keeps a part of the text.
+    [InlineData("query exited -1", "query exited -1")]
+    [InlineData("query exited 007", "query exited 7")]
+    [InlineData("query exited 0", "query exited 0")]
+    [InlineData("query exited 12345678901234567890 password=x", "query exited out of range")]
+    [InlineData("query exited abc password=x", "query exited unreadable")]
+    [InlineData("query exited ", "query exited unreadable")]
+    [InlineData("ERROR:SOMETHING_NEW", "ERROR:SOMETHING_NEW")]
+    [InlineData("ERROR:SOMETHING_NEW: Logon failed password=x", "ERROR:SOMETHING_NEW")]
+    [InlineData("ERROR:E2 detail", "ERROR:E2")]
+    [InlineData("ERROR:lower password=x", "unknown")]
+    [InlineData("ERROR:X", "unknown")]
+    [InlineData("ERROR:", "unknown")]
+    [InlineData("ERROR:ABC=password", "ERROR:ABC")]
+    [InlineData("ERROR:ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789ABCDEFGHIJKLMNOP", "unknown")]
     public void TheLogLineNamesTheStableCode(string? reason, string code)
     {
         Assert.Equal(code, SiteQueryFailure.Code(reason));
@@ -973,13 +988,41 @@ public sealed class ConfigMgrReconnectTests
         Assert.DoesNotContain("inner", line);
     }
 
+    // Review 7, F3: the sentence for a reason that nobody knows says nothing about the log, because the log has no more than the code and the type.
     [Fact]
-    public void ThePlaceOfTheLogLineKeepsOnlyTheCharactersOfAName()
+    public void TheSentenceForAnUnknownReasonMakesNoClaimAboutTheLog()
     {
-        Assert.Equal("site MCM on cm01.contoso.com", SiteQueryFailure.Place("MCM", "cm01.contoso.com"));
+        Assert.DoesNotContain("log", SiteQueryFailure.UnknownReason, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("detail", SiteQueryFailure.Words("anything else"), StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("The log has", SiteQueryFailure.Describe("anything else", new InvalidOperationException("x")));
+    }
+
+    // Review 7, F8: the host of the log line is as the settings hold it. Only control characters and line breaks leave it.
+    [Theory]
+    [InlineData("fe80::1%12")]
+    [InlineData("2001:db8:85a3::8a2e:370:7334")]
+    [InlineData("[2001:db8::1]:8530")]
+    [InlineData("m\u00FCnchen-cm01.beispiel.example")]
+    [InlineData("\u30B5\u30FC\u30D001.example.jp")]
+    [InlineData("cm01.contoso.com,1433")]
+    [InlineData("cm01\\INSTANCE")]
+    public void ThePlaceOfTheLogLineKeepsAHostAsTheSettingsHoldIt(string host)
+    {
+        Assert.Equal($"site MCM on {host}", SiteQueryFailure.Place("MCM", host));
+    }
+
+    [Fact]
+    public void ThePlaceOfTheLogLineKeepsALongNameAndRemovesLineBreaks()
+    {
+        var fqdn = string.Join('.', Enumerable.Repeat(new string('a', 40), 5)) + ".example";
+        Assert.True(fqdn.Length is > 64 and <= 255);
+        Assert.Equal($"site MCM on {fqdn}", SiteQueryFailure.Place("MCM", fqdn));
         Assert.Equal("site none on none", SiteQueryFailure.Place("", null));
-        Assert.Equal("site M?M on cm01?x", SiteQueryFailure.Place("M M", "cm01:x"));
-        Assert.True(SiteQueryFailure.Place(new string('a', 500), "h").Length < 100);
+        Assert.Equal("site MCM on cm01FORGED line", SiteQueryFailure.Place("MCM", "cm01\r\nFORGED line"));
+        Assert.Equal("site MCM on ab", SiteQueryFailure.Place("MCM", "a\u2028b\u2029\t\0"));
+        Assert.Equal("site none on none", SiteQueryFailure.Place("\r\n", "\0"));
+        // At most 255 characters of a name.
+        Assert.Equal(255, SiteQueryFailure.Place("M", new string('h', 400)).Length - "site M on ".Length);
     }
 
     [Fact]
@@ -1098,5 +1141,144 @@ public sealed class ConfigMgrReconnectTests
         // The next test is a new test and is said again.
         command.ExecuteAsync(strip).GetAwaiter().GetResult();
         Assert.Equal(2, heard.Count);
+    }
+
+    // Review 7, F7: the flag of a network nudge belongs to the test that it found. A newer test that starts in the gap between the end of the old
+    // test and its clean-up keeps its own flag, so the end of the newer test plans the next one soon.
+
+    [Fact]
+    public void ANetworkNudgeDuringANewerTestIsNotLostWhenTheOlderTestFinishesItsCleanUp()
+    {
+        var h = AfterFiveFailures();
+        var gate = new TaskCompletionSource();
+        var gate2 = new TaskCompletionSource();
+        h.Body = () => gate.Task;
+        h.Now = h.Reconnector.NextAttempt!.Value;
+        Task? second = null;
+        h.Reconnector.EndedHook = number =>
+        {
+            if (second is not null) return;
+            // The newer test of the timer starts after the old one ended and before its clean-up.
+            h.Advance(TimeSpan.FromSeconds(31));
+            h.Body = () => gate2.Task;
+            second = h.Reconnector.Tick();
+            Assert.NotNull(second);
+            Assert.Null(h.Reconnector.NudgeAfterNetworkChange());
+        };
+        var first = h.Reconnector.Tick()!;
+        h.Advance(TimeSpan.FromSeconds(5));
+        gate.SetResult();
+        first.GetAwaiter().GetResult();
+        Assert.True(h.Reconnector.IsTesting);
+
+        h.Advance(TimeSpan.FromSeconds(5));
+        gate2.SetResult();
+        second!.GetAwaiter().GetResult();
+
+        // Without its own flag the end of the newer test would leave the backoff of the timer (10 minutes) as the wait.
+        Assert.True(h.Reconnector.NextAttempt!.Value - h.Now <= ConfigMgrReconnector.MinimumGap, h.Reconnector.NextAttempt.ToString());
+    }
+
+    // Review 7, F9: a failure that repeats writes one line for the tests that nobody asked for, and a test of the operator always writes its line.
+
+    [Fact]
+    public void AFailureThatRepeatsInTheBackgroundWritesOneLineAndAnOperatorTestAlwaysWritesItsLine()
+    {
+        var lines = new List<string>();
+        var now = new DateTimeOffset(2026, 12, 6, 12, 0, 0, TimeSpan.Zero);
+        var kind = 0;
+        var reconnector = new ConfigMgrReconnector(NewState(), _ => throw (kind == 0 ? new InvalidOperationException("Zq7First") : new TimeoutException("Zq7Second")), () => now, log: lines.Add);
+
+        for (var i = 0; i < 5; i++)
+        {
+            reconnector.Nudge()!.GetAwaiter().GetResult();
+            now += TimeSpan.FromMinutes(2);
+        }
+        Assert.Single(lines);
+        Assert.DoesNotContain("Zq7First", lines[0]);
+
+        // The operator asked: the line is written.
+        reconnector.TestNowAsync().GetAwaiter().GetResult();
+        Assert.Equal(2, lines.Count);
+        now += TimeSpan.FromMinutes(11);
+
+        // Another failure (another type of exception) is a change: it writes.
+        kind = 1;
+        reconnector.Nudge()!.GetAwaiter().GetResult();
+        Assert.Equal(3, lines.Count);
+        Assert.Contains("Type TimeoutException", lines[2]);
+
+        // The same failure after the interval writes once more.
+        now += FailureLogThrottle.Interval + TimeSpan.FromMinutes(1);
+        reconnector.Nudge()!.GetAwaiter().GetResult();
+        Assert.Equal(4, lines.Count);
+        now += TimeSpan.FromMinutes(11);
+        reconnector.Nudge()!.GetAwaiter().GetResult();
+        Assert.Equal(4, lines.Count);
+    }
+
+    // Review 7, F6: the strip of the latest press says the result: a press of the strip of a dialog, after the main strip, is the one that counts.
+
+    [Fact]
+    public void TheResultIsSaidToTheStripOfTheLatestPressOfTheTest()
+    {
+        var h = new Harness();
+        var gate = new TaskCompletionSource();
+        h.Body = () => gate.Task;
+        var vm = new ContextStripViewModel(h.State, h.Reconnector);
+        var heard = new List<(object? Origin, string Message)>();
+        vm.AnnouncedFor += (origin, message) => heard.Add((origin, message));
+        var main = new object();
+        var dialog = new object();
+        var command = (CommunityToolkit.Mvvm.Input.IAsyncRelayCommand)vm.Systems[0].TestCommand!;
+
+        var first = command.ExecuteAsync(main);
+        var second = command.ExecuteAsync(dialog);
+        gate.SetResult();
+        Task.WaitAll(first, second);
+
+        var said = Assert.Single(heard);
+        Assert.Same(dialog, said.Origin);
+
+        // A press after the test ended is a new test, said to the strip that pressed.
+        command.ExecuteAsync(main).GetAwaiter().GetResult();
+        Assert.Equal(2, heard.Count);
+        Assert.Same(main, heard[1].Origin);
+    }
+
+    // Review 7, F4: a press while a test of the operator runs waits for that test. The test is not called a second time; a test that nobody asked for is taken over.
+
+    [Fact]
+    public void ASecondPressWhileATestOfTheOperatorRunsMakesNoSecondCallOfTheTest()
+    {
+        var h = new Harness();
+        var gate = new TaskCompletionSource();
+        h.Body = () => gate.Task;
+
+        var first = h.Reconnector.RunTestNowAsync();
+        var second = h.Reconnector.RunTestNowAsync();
+        gate.SetResult();
+        Task.WaitAll(first, second);
+
+        Assert.Equal([false], h.Asked);
+        Assert.Equal(1, h.Runs);
+        Assert.Equal(first.Result, second.Result);
+    }
+
+    [Fact]
+    public void APressWhileATestThatNobodyAskedForRunsTakesItOver()
+    {
+        var h = new Harness();
+        var gate = new TaskCompletionSource();
+        h.Body = () => gate.Task;
+        h.Now = h.Reconnector.NextAttempt!.Value;
+        var background = h.Reconnector.Tick()!;
+
+        var press = h.Reconnector.RunTestNowAsync();
+        gate.SetResult();
+        Task.WaitAll(background, press);
+
+        Assert.Equal([true, false], h.Asked);
+        Assert.Equal(1, h.Runs);
     }
 }

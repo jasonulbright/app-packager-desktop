@@ -294,7 +294,7 @@ public partial class PackagesViewModel
             var result = await _mecmQueryService.QueryVersionAsync(p.CMName, token, p.ArpName);
             if (token.IsCancellationRequested) return null;
             if (QueriedSite() == askedSite) NoteSiteQuery(result);
-            return result.Failed ? ConfigMgrFact.Unreadable(result.FailureReason ?? "the query failed")
+            return result.Failed ? ConfigMgrFact.Unreadable(SiteQueryFailure.Describe(result.FailureReason))
                 : result.Found ? ConfigMgrFact.Found(result.SoftwareVersion ?? "")
                 : ConfigMgrFact.None;
         }
@@ -302,7 +302,7 @@ public partial class PackagesViewModel
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException
                                    or System.ComponentModel.Win32Exception or OperationCanceledException)
         {
-            return ConfigMgrFact.Unreadable(ex.Message);
+            return ConfigMgrFact.Unreadable(SiteQueryFailure.Describe(null, ex));
         }
     }
 }

@@ -254,32 +254,55 @@ public sealed class ContextStripReconnectWindowTests
             Assert.Empty(p.Announcements);
         });
 
+    // An automation Invoke is asynchronous: the click reaches the button when the dispatcher runs. A press counts only after its click arrived.
+    private static void Press(Button button, Window window)
+    {
+        var clicks = 0;
+        RoutedEventHandler count = (_, _) => clicks++;
+        button.Click += count;
+        try
+        {
+            Invoke(button);
+            StaTestHelper.PumpUntil(() => clicks == 1, TimeSpan.FromSeconds(10));
+        }
+        finally { button.Click -= count; }
+        RenderKit.Settle(window);
+    }
+
+    // The continuation that ends the test runs on the thread pool (the strip must take the change from another thread), or at once on the thread of the test.
     [Theory]
-    [InlineData(ApplicationTheme.Light)]
-    [InlineData(ApplicationTheme.Dark)]
-    public void TheStatusShowsTestingWhileATestRunsAndASecondPressStartsNoSecondTest(ApplicationTheme theme)
+    [InlineData(ApplicationTheme.Light, false)]
+    [InlineData(ApplicationTheme.Dark, false)]
+    [InlineData(ApplicationTheme.Light, true)]
+    [InlineData(ApplicationTheme.Dark, true)]
+    public void TheStatusShowsTestingWhileATestRunsAndASecondPressThatIsHandledStartsNoSecondTest(ApplicationTheme theme, bool endsOnThePressThread)
     {
         var gate = new TaskCompletionSource();
+        var options = endsOnThePressThread ? TaskContinuationOptions.ExecuteSynchronously : TaskContinuationOptions.RunContinuationsAsynchronously;
         With(theme,
             s =>
             {
                 s.SetConfigMgrConnection(ConfigMgrConnectionState.Testing);
-                return gate.Task.ContinueWith(_ => s.SetConfigMgrConnection(ConfigMgrConnectionState.Failed, "The site did not answer."), TaskContinuationOptions.ExecuteSynchronously);
+                return gate.Task.ContinueWith(_ => s.SetConfigMgrConnection(ConfigMgrConnectionState.Failed, "The site did not answer."), CancellationToken.None, options, TaskScheduler.Default);
             },
             p =>
             {
                 var button = TestButton(p.Strip);
-                Invoke(button);
-                RenderKit.Settle(p.Window);
+                Press(button, p.Window);
                 Assert.Contains("ConfigMgr testing", TextsOf(p.Strip));
-                Invoke(TestButton(p.Strip));
                 Assert.Single(p.Runs);
+
+                // The second press has reached the button (Press waits for its click) and joined the test that runs: no second test starts.
+                Press(TestButton(p.Strip), p.Window);
+                Assert.Single(p.Runs);
+                Assert.Contains("ConfigMgr testing", TextsOf(p.Strip));
 
                 gate.SetResult();
                 StaTestHelper.PumpUntil(() => p.State.ConfigMgr == ConfigMgrConnectionState.Failed, TimeSpan.FromSeconds(10));
                 RenderKit.Settle(p.Window);
                 Assert.Contains("ConfigMgr connection failed", TextsOf(p.Strip));
                 Assert.Same(button, TestButton(p.Strip));
+                Assert.Single(p.Runs);
             });
     }
 
@@ -508,6 +531,8 @@ public sealed class ContextStripReconnectWindowTests
         services.AddSingleton<Wpf.Ui.IContentDialogService, Wpf.Ui.ContentDialogService>();
         // The strip of the window has a state (no reconnector service: it would start a timer and a network hook).
         services.AddSingleton(strip);
+        // The closing of the window stops a run of the page: the page view model is a shell without its constructor, which has no run to stop.
+        services.AddSingleton(_ => (ApplicationPackagerUI.ViewModels.Pages.PackagesViewModel)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(ApplicationPackagerUI.ViewModels.Pages.PackagesViewModel)));
         services.AddSingleton<MainWindow>();
         foreach (var type in new[] { typeof(PackagesPage), typeof(AddAppPage), typeof(AddFilePage), typeof(SettingsPage),
                      typeof(DetectionTesterPage), typeof(MaintenanceWindowsPage), typeof(CollectionCompliancePage), typeof(InstallerAnalysisPage),
@@ -558,6 +583,9 @@ public sealed class ContextStripReconnectWindowTests
                 window.Resources.MergedDictionaries.Add(new Wpf.Ui.Markup.ThemesDictionary { Theme = theme });
                 window.Resources.MergedDictionaries.Add(new Wpf.Ui.Markup.ControlsDictionary());
                 ApplicationHostService.ShowMainWindow(window);
+                // Review 7, F11: the window closes first, also when a check fails, and the provider is disposed after it (the using above ends later).
+                try
+                {
                 RenderKit.Settle(window);
                 var where = $"{theme} {width} px {(configured ? "configured" : "not configured")}";
                 var content = (FrameworkElement)window.Content;
@@ -597,7 +625,8 @@ public sealed class ContextStripReconnectWindowTests
                 }
                 Assert.Contains("configmgr-primary-01.corp.contoso.com", RenderKit.ById<TextBlock>(strip, "txtStripSite").ToolTip as string ?? "");
                 RenderKit.Pixels(window, border, $"mainwindow-{(configured ? "configured" : "notconfigured")}-{theme}-{width}");
-                // The window is not closed here: closing asks the page view model, which this host has not. The application of the test ends it.
+                }
+                finally { window.Close(); }
             });
         }
         finally
@@ -629,6 +658,136 @@ public sealed class ContextStripReconnectWindowTests
             Assert.True(border.ActualHeight >= signals.ActualHeight, $"The strip is {border.ActualHeight} px high, the signals {signals.ActualHeight} px.");
         }
         finally { window.Close(); }
+    });
+
+    // Review 7, F10: the host of the default window (1200 px) has room for 20 px more than the least width at every display scale, so that a change of the
+    // text metrics does not flip it. The scale is the root DPI of the window (VisualTreeHelper.SetRootDpi), as a monitor with another scale sets it.
+
+    [Theory]
+    [InlineData(1.0)]
+    [InlineData(1.25)]
+    [InlineData(1.5)]
+    public void TheHostOfTheDefaultWindowShowsWithAMarginAtEveryDisplayScale(double scale)
+    {
+        var root = Path.Combine(Path.GetTempPath(), "apd-realstrip-" + Guid.NewGuid().ToString("N"));
+        var saved = Environment.GetEnvironmentVariable(ApplicationPackagerEngine.Services.AppDataPaths.DataRootVariable);
+        Environment.SetEnvironmentVariable(ApplicationPackagerEngine.Services.AppDataPaths.DataRootVariable, root);
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(ApplicationPackagerUI.Services.SettingsService.SettingsPath)!);
+            File.WriteAllText(ApplicationPackagerUI.Services.SettingsService.SettingsPath,
+                """{ "FirstRunCompleted": true, "SiteCode": "MCM", "SiteCodeSaved": true, "ProviderMachine": "cm01.contoso.com", "WindowWidth": 1200, "WindowHeight": 800, "PaneOpen": true }""");
+            RenderKit.WithApplication(ApplicationTheme.Light, () =>
+            {
+                Application.Current.Resources.MergedDictionaries.Add(RenderKit.Palette(ApplicationTheme.Light));
+                using var scope = SiteContext.Scope(null, root);
+                var settings = Settings();
+                settings.Intune.TenantId = "t"; settings.Intune.ClientId = "c"; settings.Intune.ClientSecretProtected = "s";
+                settings.Wsus.ServerName = "wsus01";
+                var app = new SiteStateService(() => settings, () => true);
+                app.SetConfigMgrConnection(ConfigMgrConnectionState.Failed, "ERROR:SITE_DRIVE_FAILED");
+                using var provider = RealWindowServices(new ContextStripViewModel(app, new ConfigMgrReconnector(app, _ => Task.CompletedTask)));
+                var window = provider.GetRequiredService<MainWindow>();
+                window.Left = -32000;
+                window.Top = -32000;
+                window.ShowActivated = false;
+                window.ShowInTaskbar = false;
+                window.Resources.MergedDictionaries.Add(new Wpf.Ui.Markup.ThemesDictionary { Theme = ApplicationTheme.Light });
+                window.Resources.MergedDictionaries.Add(new Wpf.Ui.Markup.ControlsDictionary());
+                System.Windows.Media.VisualTreeHelper.SetRootDpi(window, new DpiScale(scale, scale));
+                ApplicationHostService.ShowMainWindow(window);
+                try
+                {
+                    RenderKit.Settle(window);
+                    var where = $"scale {scale}";
+                    Assert.Equal(scale, System.Windows.Media.VisualTreeHelper.GetDpi(window).DpiScaleX);
+                    var content = (FrameworkElement)window.Content;
+                    var strip = RenderKit.ById<ContextStrip>(content, "pnlContextStrip");
+                    var border = (FrameworkElement)strip.FindName("Strip");
+                    var host = RenderKit.ById<TextBlock>(strip, "txtStripHost");
+                    var signals = RenderKit.Descendants(strip).OfType<ItemsControl>().Single();
+                    var connections = RenderKit.ById<Button>(strip, "btnContextConnections");
+                    var box = (FrameworkElement el) => el.TransformToAncestor(content).TransformBounds(new Rect(el.RenderSize));
+                    var strip0 = box(border);
+
+                    Assert.True(host.IsVisible, $"{where}: the host is hidden in the default window.");
+                    // The room of the host is the room that the strip gives it, and it stays at least 16 px above the least width.
+                    var room = strip.ActualWidth - ContextStrip.MainRestWidth - host.Margin.Left;
+                    Assert.True(room - ContextStrip.MinimumHostWidth >= 16, $"{where}: the host has {room} px, the least width is {ContextStrip.MinimumHostWidth} px.");
+                    // The text is trimmed to whole characters inside the room, so it is a little narrower than the room.
+                    Assert.True(host.ActualWidth >= 40 && host.ActualWidth <= room + 0.5, $"{where}: the host shows in {host.ActualWidth} px.");
+                    Assert.Equal(51, border.ActualHeight);
+                    Assert.True(signals.ActualHeight <= 40, $"{where}: the signals wrap in the default window ({signals.ActualHeight} px).");
+                    foreach (var text in RenderKit.Descendants(strip).OfType<TextBlock>().Where(t => t.IsVisible && t.Text.Length > 0))
+                    {
+                        var b = box(text);
+                        Assert.True(b.Bottom <= strip0.Bottom + 0.5 && b.Right <= strip0.Right + 0.5, $"{where}: '{text.Text}' stands at {b} outside the strip {strip0}.");
+                    }
+                    Assert.True(box(signals).Right <= box(connections).Left + 0.5, $"{where}: the signals reach the button Connections.");
+                    RenderKit.Pixels(window, border, $"mainwindow-scale{(int)Math.Round(scale * 100)}-1200");
+                }
+                finally { window.Close(); }
+            });
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(ApplicationPackagerEngine.Services.AppDataPaths.DataRootVariable, saved);
+            TestCleanup.DeleteDirectory(root);
+        }
+    }
+
+    // Names the step that waited too long, so that a failure says where it stood.
+    private static void Step(string what, Action step)
+    {
+        try { step(); }
+        catch (TimeoutException ex) { throw new TimeoutException($"Waiting for {what}: {ex.Message}", ex); }
+    }
+
+    // Review 7, F6: two strips share the press of one test. The result goes to the strip that was pressed last (the strip of a dialog over the main window,
+    // or the main strip when it was pressed after the dialog), and only to that strip, once.
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheResultOfOneTestIsSaidOnceByTheStripThatWasPressedLast(bool dialogFirst) => RenderKit.WithApplication(ApplicationTheme.Light, () =>
+    {
+        Application.Current.Resources.MergedDictionaries.Add(RenderKit.Palette(ApplicationTheme.Light));
+        var settings = Settings();
+        var state = new SiteStateService(() => settings, () => true);
+        var gate = new TaskCompletionSource();
+        var reconnector = new ConfigMgrReconnector(state, _ =>
+        {
+            state.SetConfigMgrConnection(ConfigMgrConnectionState.Testing);
+            return gate.Task.ContinueWith(_ => state.SetConfigMgrConnection(ConfigMgrConnectionState.Connected), CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
+        });
+        state.SetConfigMgrConnection(ConfigMgrConnectionState.Failed, "ERROR:SITE_DRIVE_FAILED");
+        var shared = new ContextStripViewModel(state, reconnector);
+        var heardMain = new List<string>();
+        var heardDialog = new List<string>();
+        Window Make(List<string> heard, out ContextStrip strip, bool compact)
+        {
+            strip = new ContextStrip { DataContext = shared, Compact = compact, VerticalAlignment = VerticalAlignment.Top };
+            strip.Announced += heard.Add;
+            var window = new Window { Width = 1200, Height = 300, WindowStyle = WindowStyle.None, Content = strip };
+            RenderKit.Show(window);
+            return window;
+        }
+        var main = Make(heardMain, out var mainStrip, false);
+        var dialog = Make(heardDialog, out var dialogStrip, true);
+        try
+        {
+            var (firstStrip, firstWindow, secondStrip, secondWindow) = dialogFirst ? (dialogStrip, dialog, mainStrip, main) : (mainStrip, main, dialogStrip, dialog);
+            Step("the first press", () => Press(TestButton(firstStrip), firstWindow));
+            Step("the second press", () => Press(TestButton(secondStrip), secondWindow));
+            gate.SetResult();
+            Step($"the result (state {state.ConfigMgr})", () => StaTestHelper.PumpUntil(() => heardMain.Count + heardDialog.Count > 0 && state.ConfigMgr == ConfigMgrConnectionState.Connected, TimeSpan.FromSeconds(10)));
+            RenderKit.Settle(main);
+            RenderKit.Settle(dialog);
+
+            Assert.Equal(["ConfigMgr connected."], dialogFirst ? heardMain : heardDialog);
+            Assert.Empty(dialogFirst ? heardDialog : heardMain);
+        }
+        finally { main.Close(); dialog.Close(); }
     });
 
     // Review 5, N8: a press that says nothing does not leave its strip ready to say the result of a press on another strip.

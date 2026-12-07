@@ -20,6 +20,12 @@ public sealed class ConfigMgrReconnectDocsTests
         var bullets = section.Split('\n').Where(l => l.StartsWith("- ", StringComparison.Ordinal)).Select(l => l[2..].Trim()).ToList();
 
         Assert.NotEmpty(bullets);
+        // Review 7, F12: one fix has the lines that a user sees (the button, the new test by itself, the reason, the narrow window), not a line for each step of the work.
+        Assert.True(bullets.Count <= 5, $"{bullets.Count} lines in Unreleased.");
+        Assert.Contains(bullets, l => l.Contains("button Test", StringComparison.Ordinal));
+        Assert.Contains(bullets, l => l.Contains("again by itself", StringComparison.Ordinal));
+        Assert.Contains(bullets, l => l.Contains("reason", StringComparison.Ordinal));
+        Assert.Contains(bullets, l => l.Contains("narrow", StringComparison.Ordinal));
         Assert.All(bullets, line =>
         {
             var words = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
@@ -75,7 +81,8 @@ public sealed class ConfigMgrReconnectDocsTests
     public void TheDocsDescribeTheFixedReasonsTheLogTheNarrowWindowAndThePlannedRetest()
     {
         var text = File.ReadAllText(Repo("docs", "core", "packages.md")).Replace("\r\n", "\n");
-        Assert.Contains("The reason is not known. The log has the detail.", text);
+        Assert.Contains("`The reason is not known.`", text);
+        Assert.DoesNotContain("The log has the detail", text);
         Assert.Contains("It is never the text of the error.", text);
         // Review 6, M10: the reason is one or two short sentences, and the example is the whole sentence of the strip.
         Assert.Contains("one or two short sentences from a fixed list", text);
@@ -83,7 +90,12 @@ public sealed class ConfigMgrReconnectDocsTests
         // The log holds the code, the type and the sentence, and no text of an error.
         Assert.Contains("The log never holds the text of an error message or of an inner exception", text);
         Assert.Contains("stable code of the failure", text);
-        Assert.Contains("hides the host name when less than 72 px are left", text);
+        Assert.Contains($"hides the host name when less than {ApplicationPackagerUI.Controls.ContextStrip.MinimumHostWidth} px are left", text);
+        // Review 7, F10: the host has 20 px more than the least width in the default window, and the claim of the whole host is for a name of a known length.
+        Assert.True(ApplicationPackagerUI.Controls.ContextStrip.MaximumHostWidth > 0 && 76 - ApplicationPackagerUI.Controls.ContextStrip.MinimumHostWidth >= 16);
+        Assert.Contains("for a name of about 20 characters", text);
+        Assert.Contains("narrower than about 1180 px", text);
+        Assert.Contains("one line from the tests that nobody asked for", text);
         Assert.Contains("the next test comes within 30 seconds", text);
         // Review 6, M9: the wrap starts below about 1116 px, and the host shows trimmed in the default window.
         Assert.Contains("narrower than about 1116 px", text);

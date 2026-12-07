@@ -28,10 +28,12 @@ public partial class ContextStrip
     public const double MainRestWidth = 852;
 
     /// <summary>
-    /// The least width at which a strip shows the host. In the default window of 1200 px (strip 936 px) the host has 76 px and shows trimmed with its
-    /// tip; the host shows whole from a window of about 1400 px. Below this width the host is hidden, and the tip of the site text names it.
+    /// The least width at which a strip shows the host. In the default window of 1200 px (strip 936 px) the host has 76 px, that is 20 px more than
+    /// this value, so a small change of the text metrics or of the display scale (measured at 100, 125 and 150 percent) does not flip the host. The
+    /// host shows whole when the room is as wide as its text: for a host name of about 20 characters, in a window of about 1400 px or wider. Below
+    /// this width the host is hidden, and the tip of the site text names it.
     /// </summary>
-    public const double MinimumHostWidth = 72;
+    public const double MinimumHostWidth = 56;
 
     /// <summary>The widest host text of any strip, in px. The rest of the text shows in the tip.</summary>
     public const double MaximumHostWidth = 360;

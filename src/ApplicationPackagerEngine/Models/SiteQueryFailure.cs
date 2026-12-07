@@ -18,8 +18,8 @@ public static class SiteQueryFailure
     /// <summary>Said when the failure has no reason.</summary>
     public const string NoReason = "The query failed and gave no reason.";
 
-    /// <summary>Said when the failure is none of the known ones. The detail is in the log.</summary>
-    public const string UnknownReason = "The reason is not known. The log has the detail.";
+    /// <summary>Said when the failure is none of the known ones. The text of such a failure goes nowhere, so the sentence says no more than that.</summary>
+    public const string UnknownReason = "The reason is not known.";
 
     /// <summary>Said when the site did not answer in time.</summary>
     public const string NoAnswer = "The site did not answer.";
@@ -62,10 +62,10 @@ public static class SiteQueryFailure
         if (reason.StartsWith(CodeDrive, StringComparison.Ordinal)) return CodeDrive;
         if (reason.StartsWith(CodeMismatch, StringComparison.Ordinal)) return CodeMismatch;
         if (reason.StartsWith(CodeQuery, StringComparison.Ordinal)) return CodeQuery;
-        // "query exited 3": the exit code of the query script, kept as a number. The number is the only part of the text that the code keeps.
-        if (reason.StartsWith(ExitPrefix, StringComparison.Ordinal) && reason.Length <= ExitPrefix.Length + 4
-            && int.TryParse(reason.AsSpan(ExitPrefix.Length), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var exit))
-            return ExitPrefix + exit.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        // "query exited 3": the exit code of the query script. Only the number is kept: an optional minus sign and digits, nothing of the text after it.
+        if (reason.StartsWith(ExitPrefix, StringComparison.Ordinal)) return ExitCode(reason.AsSpan(ExitPrefix.Length));
+        // An ERROR code that this list does not know: the code is kept (capital letters, digits and underscores, at most 40), nothing of the text after it.
+        if (ErrorCode(reason) is { } error) return error;
         if (reason == NoReason) return CodeNone;
         if (reason == UnknownReason) return CodeUnknown;
         if (reason == NoAnswer || reason == TestTimeout || reason.StartsWith("query timed out", StringComparison.Ordinal)
@@ -103,6 +103,32 @@ public static class SiteQueryFailure
         };
     }
 
+    // "query exited N": N is kept when it is an integer of at most ten digits. A longer number or a text is kept as a fixed word, so the code stays short and safe.
+    private static string ExitCode(ReadOnlySpan<char> rest)
+    {
+        var at = 0;
+        var negative = rest.Length > 0 && rest[0] == '-';
+        if (negative) at = 1;
+        var start = at;
+        while (at < rest.Length && rest[at] is >= '0' and <= '9') at++;
+        var digits = rest[start..at].TrimStart('0');
+        if (at == start) return ExitPrefix + "unreadable";
+        if (digits.Length > 10) return ExitPrefix + "out of range";
+        if (digits.Length == 0) return ExitPrefix + "0";
+        return ExitPrefix + (negative ? "-" : "") + digits.ToString();
+    }
+
+    private static string? ErrorCode(string reason)
+    {
+        const string prefix = "ERROR:";
+        if (!reason.StartsWith(prefix, StringComparison.Ordinal)) return null;
+        var at = prefix.Length;
+        while (at < reason.Length && at - prefix.Length < 40 && (reason[at] is (>= 'A' and <= 'Z') or '_' || (at > prefix.Length && reason[at] is >= '0' and <= '9'))) at++;
+        // A code starts with a capital letter, has at least two characters, and ends where a letter, a digit or an underscore no longer follows.
+        if (at - prefix.Length < 2 || (at < reason.Length && (char.IsAsciiLetterOrDigit(reason[at]) || reason[at] == '_'))) return null;
+        return reason[..at];
+    }
+
     private static bool Has(string text, string part) => text.Contains(part, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The reason as the strip, a notice or a tooltip shows it: a sentence of the vocabulary, or an empty text for no reason.</summary>
@@ -120,22 +146,27 @@ public static class SiteQueryFailure
         return $"Code {Code(source)}.{type} {Words(source)}";
     }
 
-    /// <summary>The site and the host of a log line, each cut to the characters of a name. A value of the settings cannot carry free text into the log.</summary>
+    /// <summary>
+    /// The site and the host of a log line, as the settings hold them. They come from the settings, not from the text of a failure. Only the characters that
+    /// can break a line or forge another one (control characters, line and paragraph separators) are removed; a host name keeps its form (an IPv6 address,
+    /// a name with other letters, "host,port") up to 255 characters.
+    /// </summary>
     public static string Place(string? siteCode, string? host) => $"site {Token(siteCode)} on {Token(host)}";
 
-    // A name: letters, digits, dot, hyphen, underscore. Any other character is a question mark. At most 64 characters.
+    private const int TokenLength = 255;
+
     private static string Token(string? value)
     {
         if (string.IsNullOrWhiteSpace(value)) return "none";
         var text = value.Trim();
-        var length = Math.Min(text.Length, 64);
-        var result = new System.Text.StringBuilder(length);
-        for (var i = 0; i < length; i++)
+        var result = new System.Text.StringBuilder(Math.Min(text.Length, TokenLength));
+        foreach (var c in text)
         {
-            var c = text[i];
-            result.Append(c is (>= 'a' and <= 'z') or (>= 'A' and <= 'Z') or (>= '0' and <= '9') or '.' or '-' or '_' ? c : '?');
+            if (result.Length >= TokenLength) break;
+            if (char.IsControl(c) || c is '\u2028' or '\u2029') continue;
+            result.Append(c);
         }
-        return result.ToString();
+        return result.Length == 0 ? "none" : result.ToString();
     }
 
     /// <summary>True for a failure that no wait cures: the console or its module is missing, or the SMS Provider serves another site code. Only a change of the settings or the computer helps.</summary>

@@ -85,12 +85,13 @@ public partial class ContextStripViewModel : ObservableObject
             _testCommand = new AsyncRelayCommand<object?>(async origin =>
             {
                 // A press says the result only when a test ran, or when the press waited for the test that ran already. Two presses that wait for
-                // the same test say it once: the first one to return.
-                var number = await reconnector.RunTestNowAsync();
-                if (number > 0 && Announcement(state.Current) is { } message && TakeAnnouncement(number))
+                // the same test say it once, and the strip of the latest press says it: that is the strip the operator is at now, for example the strip
+                // of a dialog that opened over the main window after the first press.
+                var number = await reconnector.RunTestNowAsync(test => NotePress(test, origin));
+                if (number > 0 && Announcement(state.Current) is { } message && TakeAnnouncement(number, out var target))
                 {
                     Announced?.Invoke(message);
-                    AnnouncedFor?.Invoke(origin, message);
+                    AnnouncedFor?.Invoke(target, message);
                 }
             }, AsyncRelayCommandOptions.AllowConcurrentExecutions);
         Apply(state.Current);
@@ -105,12 +106,21 @@ public partial class ContextStripViewModel : ObservableObject
 
     private readonly object _announcedGate = new();
     private int _announcedTest;
+    private readonly Dictionary<int, object?> _pressOf = [];
 
-    // True once for each test number.
-    private bool TakeAnnouncement(int test)
+    // A press starts or joins a test: its strip becomes the one that says the result of that test. The latest press wins.
+    private void NotePress(int test, object? origin)
+    {
+        lock (_announcedGate) _pressOf[test] = origin;
+    }
+
+    // True once for each test number. The target is the strip of the latest press of that test.
+    private bool TakeAnnouncement(int test, out object? target)
     {
         lock (_announcedGate)
         {
+            _pressOf.TryGetValue(test, out target);
+            foreach (var old in _pressOf.Keys.Where(k => k <= test).ToList()) _pressOf.Remove(old);
             if (_announcedTest == test) return false;
             _announcedTest = test;
             return true;
