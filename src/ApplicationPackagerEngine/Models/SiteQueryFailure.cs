@@ -2,8 +2,9 @@ namespace ApplicationPackagerEngine.Models;
 
 /// <summary>
 /// The failure codes of the site query. The strip, the notice and the announcement show a reason from a fixed vocabulary (<see cref="Words"/>,
-/// <see cref="Safe"/>): never the text of an exception, so there is nothing to mask there. The log keeps the detail, with a credential hidden by
-/// <see cref="Mask"/>.
+/// <see cref="Safe"/>). The log shows no text of a failure either: <see cref="Describe"/> gives the stable code, the type of the exception and
+/// the same sentence. The text of an exception or of a query result can name an account or repeat a value that was sent, and no rule can
+/// tell a credential from a word, so that text goes nowhere: not to the state, not to the screen and not to the log.
 /// </summary>
 public static class SiteQueryFailure
 {
@@ -27,16 +28,58 @@ public static class SiteQueryFailure
     public const string TestTimeout = "The connection test did not finish in time.";
 
     private const string ConsoleMissing = "The Configuration Manager console and its PowerShell module are not available on this computer.";
-    private const string DriveFailed = "The site drive could not be opened. Check the site code and the SMS Provider in Settings.";
-    private const string CodeMismatch = "The SMS Provider does not serve this site code. Check the site code and the SMS Provider in Settings.";
+    private const string DriveFailed = "The site drive could not be opened. The site code or the SMS Provider in Settings may be wrong.";
+    private const string CodeMismatchSentence = "The SMS Provider does not serve this site code. The site code or the SMS Provider in Settings may be wrong.";
     private const string QueryRefused = "The site refused or did not complete the query.";
-    private const string AccessRefused = "ConfigMgr denied access. Check the rights of your account for the site.";
-    private const string NotReachable = "The SMS Provider cannot be reached. Check the network and the host name in Settings.";
+    private const string AccessRefused = "ConfigMgr denied access. Your account may lack rights for the site.";
+    private const string NotReachable = "The SMS Provider cannot be reached. The network or the host name in Settings may be wrong.";
 
     private static readonly HashSet<string> Vocabulary = new(StringComparer.Ordinal)
     {
-        NoReason, UnknownReason, NoAnswer, TestTimeout, ConsoleMissing, DriveFailed, CodeMismatch, QueryRefused, AccessRefused, NotReachable
+        NoReason, UnknownReason, NoAnswer, TestTimeout, ConsoleMissing, DriveFailed, CodeMismatchSentence, QueryRefused, AccessRefused, NotReachable
     };
+
+    // The code of each sentence of the vocabulary, and the codes that the log shows. A code is one of this fixed set: it is never a part of a text.
+    private const string CodeNone = "none";
+    private const string CodeUnknown = "unknown";
+    private const string CodeTimeout = "timeout";
+    private const string CodeAccessDenied = "access denied";
+    private const string CodeUnreachable = "unreachable";
+    private const string CodeConsole = "ERROR:CM_CMDLETS_NOT_AVAILABLE";
+    private const string CodeDrive = "ERROR:SITE_DRIVE_FAILED";
+    private const string CodeMismatch = "ERROR:SITE_CODE_MISMATCH";
+    private const string CodeQuery = "ERROR:QUERY_FAILED";
+    private const string ExitPrefix = "query exited ";
+
+    /// <summary>
+    /// The stable code of a failure for the log: one of ERROR:CM_CMDLETS_NOT_AVAILABLE, ERROR:SITE_DRIVE_FAILED, ERROR:SITE_CODE_MISMATCH,
+    /// ERROR:QUERY_FAILED, query exited N (the exit code of the query script), timeout, access denied, unreachable, unknown, or none for no reason. Never a part of the text.
+    /// </summary>
+    public static string Code(string? reason)
+    {
+        if (string.IsNullOrWhiteSpace(reason)) return CodeNone;
+        if (reason.StartsWith(CodeConsole, StringComparison.Ordinal)) return CodeConsole;
+        if (reason.StartsWith(CodeDrive, StringComparison.Ordinal)) return CodeDrive;
+        if (reason.StartsWith(CodeMismatch, StringComparison.Ordinal)) return CodeMismatch;
+        if (reason.StartsWith(CodeQuery, StringComparison.Ordinal)) return CodeQuery;
+        // "query exited 3": the exit code of the query script, kept as a number. The number is the only part of the text that the code keeps.
+        if (reason.StartsWith(ExitPrefix, StringComparison.Ordinal) && reason.Length <= ExitPrefix.Length + 4
+            && int.TryParse(reason.AsSpan(ExitPrefix.Length), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var exit))
+            return ExitPrefix + exit.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        if (reason == NoReason) return CodeNone;
+        if (reason == UnknownReason) return CodeUnknown;
+        if (reason == NoAnswer || reason == TestTimeout || reason.StartsWith("query timed out", StringComparison.Ordinal)
+            || Has(reason, "timed out") || Has(reason, "timeout") || Has(reason, "did not answer")) return CodeTimeout;
+        if (reason == AccessRefused || Has(reason, "access is denied") || Has(reason, "access denied") || Has(reason, "unauthorized") || Has(reason, "denied access"))
+            return CodeAccessDenied;
+        if (reason == NotReachable || Has(reason, "rpc server") || Has(reason, "unreachable") || Has(reason, "no such host") || Has(reason, "could not be resolved")
+            || Has(reason, "network path") || Has(reason, "cannot be reached")) return CodeUnreachable;
+        if (reason == ConsoleMissing) return CodeConsole;
+        if (reason == DriveFailed) return CodeDrive;
+        if (reason == CodeMismatchSentence) return CodeMismatch;
+        if (reason == QueryRefused) return CodeQuery;
+        return CodeUnknown;
+    }
 
     /// <summary>
     /// The sentence for a failure code or a failure text, from the fixed vocabulary: a known code, or a text that names a timeout, a refused
@@ -47,16 +90,15 @@ public static class SiteQueryFailure
     {
         if (string.IsNullOrWhiteSpace(reason)) return NoReason;
         if (Vocabulary.Contains(reason)) return reason;
-        return reason switch
+        return Code(reason) switch
         {
-            "ERROR:CM_CMDLETS_NOT_AVAILABLE" => ConsoleMissing,
-            "ERROR:SITE_DRIVE_FAILED" => DriveFailed,
-            "ERROR:SITE_CODE_MISMATCH" => CodeMismatch,
-            "ERROR:QUERY_FAILED" => QueryRefused,
-            _ when Has(reason, "timed out") || Has(reason, "timeout") || Has(reason, "did not answer") => NoAnswer,
-            _ when Has(reason, "access is denied") || Has(reason, "access denied") || Has(reason, "unauthorized") || Has(reason, "denied access") => AccessRefused,
-            _ when Has(reason, "rpc server") || Has(reason, "unreachable") || Has(reason, "no such host") || Has(reason, "could not be resolved")
-                   || Has(reason, "network path") || Has(reason, "cannot be reached") => NotReachable,
+            CodeConsole => ConsoleMissing,
+            CodeDrive => DriveFailed,
+            CodeMismatch => CodeMismatchSentence,
+            CodeQuery => QueryRefused,
+            CodeTimeout => NoAnswer,
+            CodeAccessDenied => AccessRefused,
+            CodeUnreachable => NotReachable,
             _ => UnknownReason
         };
     }
@@ -66,117 +108,38 @@ public static class SiteQueryFailure
     /// <summary>The reason as the strip, a notice or a tooltip shows it: a sentence of the vocabulary, or an empty text for no reason.</summary>
     public static string Safe(string? reason) => string.IsNullOrWhiteSpace(reason) ? "" : Words(reason);
 
+    /// <summary>
+    /// What the log says about a failure: the stable code, the type of the exception when there is one, and the sentence of the vocabulary.
+    /// The text of the failure and the text of the exception, the inner exceptions included, are not part of it. The code is read from the
+    /// reason of the result, or, for an exception, from its message; only the code is kept.
+    /// </summary>
+    public static string Describe(string? reason, Exception? exception = null)
+    {
+        var source = string.IsNullOrWhiteSpace(reason) && exception is not null ? exception.Message : reason;
+        var type = exception is null ? "" : $" Type {Token(exception.GetType().Name)}.";
+        return $"Code {Code(source)}.{type} {Words(source)}";
+    }
+
+    /// <summary>The site and the host of a log line, each cut to the characters of a name. A value of the settings cannot carry free text into the log.</summary>
+    public static string Place(string? siteCode, string? host) => $"site {Token(siteCode)} on {Token(host)}";
+
+    // A name: letters, digits, dot, hyphen, underscore. Any other character is a question mark. At most 64 characters.
+    private static string Token(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return "none";
+        var text = value.Trim();
+        var length = Math.Min(text.Length, 64);
+        var result = new System.Text.StringBuilder(length);
+        for (var i = 0; i < length; i++)
+        {
+            var c = text[i];
+            result.Append(c is (>= 'a' and <= 'z') or (>= 'A' and <= 'Z') or (>= '0' and <= '9') or '.' or '-' or '_' ? c : '?');
+        }
+        return result.ToString();
+    }
+
     /// <summary>True for a failure that no wait cures: the console or its module is missing, or the SMS Provider serves another site code. Only a change of the settings or the computer helps.</summary>
     public static bool IsPermanent(string? reason) => reason is not null
         && (reason.StartsWith("ERROR:CM_CMDLETS_NOT_AVAILABLE", StringComparison.Ordinal)
             || reason.StartsWith("ERROR:SITE_CODE_MISMATCH", StringComparison.Ordinal));
-
-    // The text that Mask reads is cut here. A failure text is short.
-    private const int MaximumInput = 8192;
-
-    // The words after which the rest of the line is a credential. The text before a word can be part of a longer word (access_token, DbPassword),
-    // so no boundary stands before it. After a word come an optional "s" or quote, then a colon, an equals sign or white space.
-    private static readonly string[] Keywords =
-    [
-        "password", "passwd", "pwd", "pw", "secret", "token", "api key", "api-key", "api_key", "apikey", "credential", "authorization", "bearer",
-        "basic", "negotiate", "ntlm", "digest", "key"
-    ];
-
-    /// <summary>
-    /// The reason for the log, with a credential hidden. One linear pass; the design is to hide more than needed, never less:
-    /// 1. The text is cut at 8 KB.
-    /// 2. In a URL, the user information is replaced by <c>***@</c>: everything between <c>://</c> and the last at-sign of the word, before
-    ///    the first <c>?</c> or <c>#</c>. A word whose path holds an at-sign but whose host part has no user information keeps its host.
-    /// 3. After a word such as password, secret, token, key, authorization, bearer or basic, followed by a colon, an equals sign or white
-    ///    space, the rest of the line is hidden, an unterminated quote included.
-    /// The result can hide a harmless word that follows such a name ("Basic settings are missing" becomes "Basic ***").
-    /// </summary>
-    public static string Mask(string? reason)
-    {
-        if (string.IsNullOrEmpty(reason)) return "";
-        if (reason.Length > MaximumInput)
-        {
-            var cut = char.IsHighSurrogate(reason[MaximumInput - 1]) ? MaximumInput - 1 : MaximumInput;
-            reason = reason[..cut] + "...";
-        }
-        return HideKeywordValues(HideUrlAccounts(reason));
-    }
-
-    private static string HideUrlAccounts(string text)
-    {
-        var result = new System.Text.StringBuilder(text.Length);
-        var position = 0;
-        var mark = text.IndexOf("://", StringComparison.Ordinal);
-        while (mark >= 0)
-        {
-            var start = mark + 3;
-            // The word runs to white space; the user information ends at the last at-sign before a query or a fragment.
-            var at = -1;
-            var firstSlash = -1;
-            var firstColon = -1;
-            var i = start;
-            for (; i < text.Length && !char.IsWhiteSpace(text[i]); i++)
-            {
-                var c = text[i];
-                if (c is '?' or '#') { i = SkipWord(text, i); break; }
-                if (c == '/' && firstSlash < 0) firstSlash = i;
-                if (c == ':' && firstColon < 0) firstColon = i;
-                if (c == '@') at = i;
-            }
-            // A path with an at-sign and no user information ("host/path@x") keeps its host: user information has a colon before any slash,
-            // or no slash at all.
-            var userInformation = at >= 0 && (firstSlash < 0 || firstSlash > at || (firstColon >= 0 && firstColon < firstSlash));
-            if (userInformation)
-            {
-                result.Append(text, position, start - position).Append("***@");
-                position = at + 1;
-            }
-            mark = text.IndexOf("://", Math.Max(i, start), StringComparison.Ordinal);
-        }
-        return result.Append(text, position, text.Length - position).ToString();
-    }
-
-    private static int SkipWord(string text, int index)
-    {
-        while (index < text.Length && !char.IsWhiteSpace(text[index])) index++;
-        return index;
-    }
-
-    private static string HideKeywordValues(string text)
-    {
-        var result = new System.Text.StringBuilder(text.Length);
-        var position = 0;
-        var i = 0;
-        while (i < text.Length)
-        {
-            var end = KeywordEnd(text, i);
-            if (end < 0) { i++; continue; }
-            // The name stays, the value to the end of the line goes.
-            var valueStart = end;
-            while (valueStart < text.Length && text[valueStart] is ' ' or '\t') valueStart++;
-            if (valueStart >= text.Length || text[valueStart] is '\r' or '\n') { i = end; continue; }
-            var lineEnd = valueStart;
-            while (lineEnd < text.Length && text[lineEnd] is not ('\r' or '\n')) lineEnd++;
-            result.Append(text, position, end - position).Append(" ***");
-            position = lineEnd;
-            i = lineEnd;
-        }
-        return result.Append(text, position, text.Length - position).ToString();
-    }
-
-    // The end of a name and its separator at the index, or -1. The separator is a colon or an equals sign (with an optional quote before it), or white space.
-    private static int KeywordEnd(string text, int index)
-    {
-        foreach (var word in Keywords)
-        {
-            if (string.Compare(text, index, word, 0, word.Length, StringComparison.OrdinalIgnoreCase) != 0) continue;
-            var i = index + word.Length;
-            if (i < text.Length && (text[i] is 's' or 'S')) i++;
-            if (i < text.Length && text[i] is '"' or '\'') i++;
-            var separated = i < text.Length && text[i] is ':' or '=';
-            if (separated) return i + 1;
-            if (i < text.Length && text[i] is ' ' or '\t') return i;
-        }
-        return -1;
-    }
 }

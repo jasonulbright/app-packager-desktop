@@ -1,4 +1,8 @@
 using System.Windows;
+using ApplicationPackagerEngine.Services;
+using Microsoft.Extensions.DependencyInjection;
+using ApplicationPackagerUI.Views.Pages;
+using ApplicationPackagerUI.Views.Windows;
 using System.Windows.Automation;
 using System.Windows.Automation.Peers;
 using System.Windows.Controls;
@@ -260,7 +264,7 @@ public sealed class ContextStripReconnectWindowTests
             s =>
             {
                 s.SetConfigMgrConnection(ConfigMgrConnectionState.Testing);
-                return gate.Task.ContinueWith(_ => s.SetConfigMgrConnection(ConfigMgrConnectionState.Failed, "The site did not answer."));
+                return gate.Task.ContinueWith(_ => s.SetConfigMgrConnection(ConfigMgrConnectionState.Failed, "The site did not answer."), TaskContinuationOptions.ExecuteSynchronously);
             },
             p =>
             {
@@ -392,7 +396,7 @@ public sealed class ContextStripReconnectWindowTests
             // Review 4, F9: the site text has a tip with the host, whole, for the case that the strip trims or hides the host.
             var siteText = RenderKit.ById<TextBlock>(strip, "txtStripSite");
             Assert.Contains("configmgr-primary-01.corp.contoso.com", siteText.ToolTip as string ?? "");
-            // Review 4, F8: a wide dialog shows the long host whole. Review 5, N10: a host shows with 80 px or more, else it is hidden.
+            // Review 4, F8: a wide dialog shows the long host whole. Review 5, N10: a host shows with the least width or more, else it is hidden.
             var host = RenderKit.ById<TextBlock>(strip, "txtStripHost");
             Assert.True(!host.IsVisible || host.ActualWidth >= ContextStrip.MinimumHostWidth - 0.5, $"The host shows in {host.ActualWidth} px.");
             if (width >= 1100)
@@ -417,9 +421,9 @@ public sealed class ContextStripReconnectWindowTests
         finally { window.Close(); }
     });
 
-    // Review 5, N9: in the main window the strip is the header of the navigation view: a pane of 216 px and a margin of 24 px on both sides take
-    // 264 px of the window. The strip gets what is left. It keeps its one line of 51 px where it fits (1200 px and wider), and below that the
-    // signals go to a second line and the strip grows with them: nothing is cut off. The host shows only with 80 px or more.
+    // Review 5, N9 and review 6, M8: a MODEL of the main window: a grid with the pane of 216 px and the strip with a margin of 24 px at both sides. The
+    // real window has its own test (TheStripOfTheRealMainWindow...). The strip keeps its one line of 51 px where it fits (a window of 1116 px and wider),
+    // and below that the signals go to a second line, which fits in the same height. The host shows only with 72 px or more.
 
     public static IEnumerable<object[]> MainStripCases()
     {
@@ -431,7 +435,7 @@ public sealed class ContextStripReconnectWindowTests
 
     [Theory]
     [MemberData(nameof(MainStripCases))]
-    public void TheMainStripInTheNavigationHeaderLosesNothingAtEveryWidth(ApplicationTheme theme, double width, bool configured) => RenderKit.WithApplication(theme, () =>
+    public void TheModelOfTheMainStripInAGridOfThePaneAndTheMarginLosesNothingAtEveryWidth(ApplicationTheme theme, double width, bool configured) => RenderKit.WithApplication(theme, () =>
     {
         Application.Current.Resources.MergedDictionaries.Add(RenderKit.Palette(theme));
         var settings = Settings();
@@ -458,6 +462,9 @@ public sealed class ContextStripReconnectWindowTests
         {
             var border = (FrameworkElement)strip.FindName("Strip");
             Assert.True(border.ActualHeight >= 51);
+            // The signals wrap in a strip narrower than the rest width (a window of about 1116 px); their two lines fit in the 51 px of the strip.
+            var signalsHeight = RenderKit.Descendants(strip).OfType<ItemsControl>().Single().ActualHeight;
+            Assert.True(border.ActualHeight >= signalsHeight, $"The strip is {border.ActualHeight} px high, the signals {signalsHeight} px.");
             Assert.All(RenderKit.Descendants(strip).OfType<TextBlock>().Where(t => t.IsVisible && t.Text.Length > 0),
                 t => RenderKit.AssertInside(window, t, border.ActualHeight, t.Text));
             var connections = RenderKit.ById<Button>(strip, "btnContextConnections");
@@ -480,6 +487,146 @@ public sealed class ContextStripReconnectWindowTests
                 Assert.True(host.IsVisible && host.ActualWidth + 0.5 >= host.DesiredSize.Width - host.Margin.Left - host.Margin.Right, $"The host is trimmed to {host.ActualWidth} px.");
             }
             RenderKit.Pixels(window, border, $"main-{(configured ? "configured" : "notconfigured")}-{theme}-{width:0}");
+        }
+        finally { window.Close(); }
+    });
+
+    // Review 6, M8 and M9: the real MainWindow. The strip is the header of the navigation view: the pane of 216 px and the margin of 24 px at both sides
+    // take 264 px, so the strip is the window width minus 264 px (936 px in the default window of 1200 px). Where the signals do not fit one line
+    // (a strip narrower than MainRestWidth, a window narrower than about 1116 px) they go to a second line. Measured: the two lines of the signals take
+    // about 50 px and fit in the 51 px of the strip, so at the supported sizes (900 px and wider) the strip keeps its height. The border has a
+    // minimum height, not a fixed one: below the supported width a third line makes it grow (the test of the model at 800 px).
+
+    private static ServiceProvider RealWindowServices(ContextStripViewModel strip)
+    {
+        var services = new ServiceCollection().AddPackagerServices().AddSidebar();
+        Wpf.Ui.DependencyInjection.ServiceCollectionExtensions.AddNavigationViewPageProvider(services);
+        services.AddSingleton<MainWindowViewModel>();
+        services.AddSingleton<SiteManager>();
+        services.AddSingleton<Wpf.Ui.INavigationService, Wpf.Ui.NavigationService>();
+        services.AddSingleton<Wpf.Ui.ISnackbarService, Wpf.Ui.SnackbarService>();
+        services.AddSingleton<Wpf.Ui.IContentDialogService, Wpf.Ui.ContentDialogService>();
+        // The strip of the window has a state (no reconnector service: it would start a timer and a network hook).
+        services.AddSingleton(strip);
+        services.AddSingleton<MainWindow>();
+        foreach (var type in new[] { typeof(PackagesPage), typeof(AddAppPage), typeof(AddFilePage), typeof(SettingsPage),
+                     typeof(DetectionTesterPage), typeof(MaintenanceWindowsPage), typeof(CollectionCompliancePage), typeof(InstallerAnalysisPage),
+                     typeof(DeploymentHelperPage), typeof(DpContentManagerPage), typeof(PivotsScriptsPage), typeof(SiteHygienePage) })
+            services.AddSingleton(type, _ => new Page { Tag = type });
+        return services.BuildServiceProvider();
+    }
+
+    public static IEnumerable<object[]> RealWindowCases()
+    {
+        foreach (var theme in new[] { ApplicationTheme.Light, ApplicationTheme.Dark })
+            foreach (var width in new[] { 900, 1024, 1200, 1370 })
+                foreach (var configured in new[] { true, false })
+                    yield return [theme, width, configured];
+    }
+
+    [Theory]
+    [MemberData(nameof(RealWindowCases))]
+    public void TheStripOfTheRealMainWindowKeepsEverythingInsideItsBorderAtEveryWidth(ApplicationTheme theme, int width, bool configured)
+    {
+        var root = Path.Combine(Path.GetTempPath(), "apd-realstrip-" + Guid.NewGuid().ToString("N"));
+        var saved = Environment.GetEnvironmentVariable(ApplicationPackagerEngine.Services.AppDataPaths.DataRootVariable);
+        Environment.SetEnvironmentVariable(ApplicationPackagerEngine.Services.AppDataPaths.DataRootVariable, root);
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(ApplicationPackagerUI.Services.SettingsService.SettingsPath)!);
+            File.WriteAllText(ApplicationPackagerUI.Services.SettingsService.SettingsPath,
+                $$"""{ "FirstRunCompleted": true, "SiteCode": "MCM", "SiteCodeSaved": true, "ProviderMachine": "configmgr-primary-01.corp.contoso.com", "WindowWidth": {{width}}, "WindowHeight": 800, "PaneOpen": true }""");
+            RenderKit.WithApplication(theme, () =>
+            {
+                Application.Current.Resources.MergedDictionaries.Add(RenderKit.Palette(theme));
+                using var scope = SiteContext.Scope(null, root);
+                var settings = Settings();
+                settings.ProviderMachine = "configmgr-primary-01.corp.contoso.com";
+                if (configured)
+                {
+                    settings.Intune.TenantId = "t"; settings.Intune.ClientId = "c"; settings.Intune.ClientSecretProtected = "s";
+                    settings.Wsus.ServerName = "wsus01";
+                }
+                var app = new SiteStateService(() => settings, () => true);
+                app.SetConfigMgrConnection(ConfigMgrConnectionState.Failed, "ERROR:SITE_DRIVE_FAILED");
+                using var provider = RealWindowServices(new ContextStripViewModel(app, new ConfigMgrReconnector(app, _ => Task.CompletedTask)));
+                var window = provider.GetRequiredService<MainWindow>();
+                window.Left = -32000;
+                window.Top = -32000;
+                window.ShowActivated = false;
+                window.ShowInTaskbar = false;
+                window.Resources.MergedDictionaries.Add(new Wpf.Ui.Markup.ThemesDictionary { Theme = theme });
+                window.Resources.MergedDictionaries.Add(new Wpf.Ui.Markup.ControlsDictionary());
+                ApplicationHostService.ShowMainWindow(window);
+                RenderKit.Settle(window);
+                var where = $"{theme} {width} px {(configured ? "configured" : "not configured")}";
+                var content = (FrameworkElement)window.Content;
+
+                var strip = RenderKit.ById<ContextStrip>(content, "pnlContextStrip");
+                var border = (FrameworkElement)strip.FindName("Strip");
+                var signals = RenderKit.Descendants(strip).OfType<ItemsControl>().Single();
+                var connections = RenderKit.ById<Button>(strip, "btnContextConnections");
+                var host = RenderKit.ById<TextBlock>(strip, "txtStripHost");
+                var box = (FrameworkElement el) => el.TransformToAncestor(content).TransformBounds(new Rect(el.RenderSize));
+
+                // The model of the strip is right: the header is about 264 px narrower than the window.
+                Assert.InRange(content.ActualWidth - strip.ActualWidth, 250, 280);
+                var wraps = strip.ActualWidth < ContextStrip.MainRestWidth;
+                Assert.Equal(width < 1116, wraps);
+                // The strip holds its content: its border is at least as high as the signals; the signals have a second line exactly where they wrap.
+                Assert.True(border.ActualHeight >= signals.ActualHeight, $"{where}: the strip is {border.ActualHeight} px high, the signals {signals.ActualHeight} px.");
+                Assert.True(wraps == signals.ActualHeight > 40, $"{where}: the signals are {signals.ActualHeight} px high; wrapping expected: {wraps}.");
+                Assert.Equal(51, border.ActualHeight);
+                var strip0 = box(border);
+                foreach (var text in RenderKit.Descendants(strip).OfType<TextBlock>().Where(t => t.IsVisible && t.Text.Length > 0))
+                {
+                    var b = box(text);
+                    Assert.True(b.Bottom <= strip0.Bottom + 0.5 && b.Right <= strip0.Right + 0.5, $"{where}: '{text.Text}' stands at {b} outside the strip {strip0}.");
+                }
+                Assert.True(box(connections).Bottom <= strip0.Bottom + 0.5, $"{where}: Connections stands outside the strip.");
+                Assert.True(box(signals).Right <= box(connections).Left + 0.5, $"{where}: the signals reach the button Connections.");
+                // The host: hidden where less than the least width is left, trimmed in the default window, whole in a wide one.
+                var room = strip.ActualWidth - ContextStrip.MainRestWidth - host.Margin.Left;
+                Assert.Equal(room >= ContextStrip.MinimumHostWidth, host.IsVisible);
+                if (host.IsVisible) Assert.True(host.ActualWidth >= ContextStrip.MinimumHostWidth - 0.5, $"{where}: the host shows in {host.ActualWidth} px.");
+                if (width == 1200) Assert.True(host.IsVisible, "The host is hidden in the default window.");
+                if (width >= 1370)
+                {
+                    host.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                    Assert.True(host.ActualWidth + 0.5 >= host.DesiredSize.Width - host.Margin.Left - host.Margin.Right, $"{where}: the host is trimmed to {host.ActualWidth} px.");
+                }
+                Assert.Contains("configmgr-primary-01.corp.contoso.com", RenderKit.ById<TextBlock>(strip, "txtStripSite").ToolTip as string ?? "");
+                RenderKit.Pixels(window, border, $"mainwindow-{(configured ? "configured" : "notconfigured")}-{theme}-{width}");
+                // The window is not closed here: closing asks the page view model, which this host has not. The application of the test ends it.
+            });
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(ApplicationPackagerEngine.Services.AppDataPaths.DataRootVariable, saved);
+            TestCleanup.DeleteDirectory(root);
+        }
+    }
+
+    // Review 6, M8: the border has a minimum height, not a fixed one. Below the supported width (a window of 800 px: a strip of 536 px) the signals need
+    // a third line, and the strip grows with it; a fixed height of 51 px would leave the line outside the border.
+
+    [Fact]
+    public void AStripNarrowerThanTheSupportedWidthGrowsWithAThirdLineOfSignals() => RenderKit.WithApplication(ApplicationTheme.Light, () =>
+    {
+        Application.Current.Resources.MergedDictionaries.Add(RenderKit.Palette(ApplicationTheme.Light));
+        var settings = Settings();
+        var app = new SiteStateService(() => settings, () => true);
+        app.SetConfigMgrConnection(ConfigMgrConnectionState.Failed, "ERROR:SITE_DRIVE_FAILED");
+        var strip = new ContextStrip { DataContext = new ContextStripViewModel(app, new ConfigMgrReconnector(app, _ => Task.CompletedTask)), VerticalAlignment = VerticalAlignment.Top, Width = 536, HorizontalAlignment = System.Windows.HorizontalAlignment.Left };
+        var window = new Window { Width = 800, Height = 300, WindowStyle = WindowStyle.None, Content = strip };
+        RenderKit.Show(window);
+        try
+        {
+            var border = (FrameworkElement)strip.FindName("Strip");
+            var signals = RenderKit.Descendants(strip).OfType<ItemsControl>().Single();
+            Assert.True(signals.ActualHeight > 51, $"The signals are {signals.ActualHeight} px high: no third line.");
+            Assert.True(border.ActualHeight > 51, $"The strip stays {border.ActualHeight} px high: a fixed height holds it at one size.");
+            Assert.True(border.ActualHeight >= signals.ActualHeight, $"The strip is {border.ActualHeight} px high, the signals {signals.ActualHeight} px.");
         }
         finally { window.Close(); }
     });

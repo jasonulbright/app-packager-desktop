@@ -1014,8 +1014,10 @@ public partial class PackagesViewModel : ObservableObject
         bool Switched() => SiteKeyOf(_settingsService.Load()) != asked;
 
         string failure;
-        // The text of the failure as the query or the exception gave it. Only the log shows it, masked.
-        string? detail = null;
+        // What the log needs to name the failure: the reason of the result, or the exception. Neither text reaches the log: Describe keeps
+        // the stable code, the type of the exception and the sentence of the vocabulary.
+        string? reason = null;
+        Exception? error = null;
         var permanent = false;
         try
         {
@@ -1030,6 +1032,7 @@ public partial class PackagesViewModel : ObservableObject
                 _ = query.ContinueWith(t => _ = t.Exception, TaskContinuationOptions.OnlyOnFaulted);
                 if (Switched() || mine != _connectionTestNumber) return;
                 failure = SiteQueryFailure.TestTimeout;
+                reason = SiteQueryFailure.TestTimeout;
             }
             else
             {
@@ -1043,22 +1046,24 @@ public partial class PackagesViewModel : ObservableObject
                     return;
                 }
                 failure = SiteQueryFailure.Words(result.FailureReason);
-                detail = result.FailureReason;
+                reason = result.FailureReason;
                 permanent = SiteQueryFailure.IsPermanent(result.FailureReason);
             }
         }
         catch (Exception ex)
         {
             if (Switched()) return;
-            failure = ex is OperationCanceledException ? SiteQueryFailure.TestTimeout : SiteQueryFailure.Words(ex.Message);
-            if (ex is not OperationCanceledException) detail = ex.Message;
+            error = ex;
+            if (ex is OperationCanceledException) (failure, reason) = (SiteQueryFailure.TestTimeout, SiteQueryFailure.TestTimeout);
+            else failure = SiteQueryFailure.Words(ex.Message);
         }
 
+        var background = Background();
         SetConnectionFailed(failure, permanent);
-        if (Background()) return;
-        // The strip and the notice say a sentence of the fixed vocabulary. The log keeps the detail of the failure, with a credential hidden.
-        var shown = string.IsNullOrWhiteSpace(detail) || detail == failure ? "" : $" ({SiteQueryFailure.Mask(detail).Replace('\r', ' ').Replace('\n', ' ')})";
-        AddLogLine($"ConfigMgr: Connection failed — {failure}{shown}");
+        // The strip and the notice say a sentence of the fixed vocabulary. The log says which test failed and where, with the stable code and the
+        // type of the exception, so a support person can act; a test that nobody asked for writes the line too.
+        AddLogLine($"ConfigMgr: Connection failed ({(background ? "background" : "operator")} test {mine}, {SiteQueryFailure.Place(settings.SiteCode, settings.ProviderMachine)}). {SiteQueryFailure.Describe(reason, error)}");
+        if (background) return;
         // A view model that a test builds without its constructor has no snackbar.
         _snackbarService?.Show("ConfigMgr Connection",
             $"Could not connect to site {settings.SiteCode}. {SiteQueryFailure.Safe(failure)}",
@@ -1075,9 +1080,17 @@ public partial class PackagesViewModel : ObservableObject
     /// </summary>
     private void NoteSiteQuery(MecmQueryResult result)
     {
-        if (!result.Failed) MecmConnectionStatus = "Connected";
-        else if (SiteQueryFailure.SiteNotReached(result.FailureReason)) SetConnectionFailed(SiteQueryFailure.Words(result.FailureReason), SiteQueryFailure.IsPermanent(result.FailureReason));
-        else if (MecmConnectionStatus == "Connected") SetConnectionUnverified(SiteQueryFailure.Words(result.FailureReason));
+        if (!result.Failed) { MecmConnectionStatus = "Connected"; return; }
+        var changed = MecmConnectionStatus != "Failed";
+        if (SiteQueryFailure.SiteNotReached(result.FailureReason)) SetConnectionFailed(SiteQueryFailure.Words(result.FailureReason), SiteQueryFailure.IsPermanent(result.FailureReason));
+        else if (MecmConnectionStatus == "Connected") { SetConnectionUnverified(SiteQueryFailure.Words(result.FailureReason)); changed = true; }
+        else return;
+        // The state changed because of a query of a run: the log says why, once, with the code and without the text of the failure.
+        if (changed && _settingsService is { } settings)
+        {
+            var site = settings.Load();
+            AddLogLine($"ConfigMgr: A query of a run changed the connection state ({SiteQueryFailure.Place(site.SiteCode, site.ProviderMachine)}). {SiteQueryFailure.Describe(result.FailureReason)}");
+        }
     }
 
     private async Task CheckLatestAsync()
@@ -1193,6 +1206,10 @@ public partial class PackagesViewModel : ObservableObject
         }
     }
 
+    /// <summary>The log line of a row whose ConfigMgr query failed: the stable code and the sentence of the vocabulary, never the text of the failure.</summary>
+    internal static string QueryFailureLine(string application, string? reason) =>
+        $"ERROR: The ConfigMgr query for {application} failed. {SiteQueryFailure.Describe(reason)}";
+
     private async Task CheckMecmAsync()
     {
         var selected = SelectedPackagers.ToList();
@@ -1251,7 +1268,7 @@ public partial class PackagesViewModel : ObservableObject
                         }
                         PersistEnvironmentObservation(p, environment, operationId, null, InventoryOutcome.Failed, result.FailureReason);
                         p.Status = "Error";
-                        AddLogLine($"ERROR: {result.FailureReason}");
+                        AddLogLine(QueryFailureLine(p.Application, result.FailureReason));
                         continue;
                     }
 

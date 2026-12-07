@@ -850,13 +850,14 @@ public sealed class ConfigMgrReconnectTests
     [InlineData(null, SiteQueryFailure.NoReason)]
     [InlineData("", SiteQueryFailure.NoReason)]
     [InlineData("ERROR:QUERY_FAILED", "The site refused or did not complete the query.")]
-    [InlineData("ERROR:SITE_DRIVE_FAILED", "The site drive could not be opened. Check the site code and the SMS Provider in Settings.")]
-    [InlineData("ERROR:SITE_CODE_MISMATCH", "The SMS Provider does not serve this site code. Check the site code and the SMS Provider in Settings.")]
+    [InlineData("ERROR:SITE_DRIVE_FAILED", "The site drive could not be opened. The site code or the SMS Provider in Settings may be wrong.")]
+    [InlineData("ERROR:SITE_CODE_MISMATCH", "The SMS Provider does not serve this site code. The site code or the SMS Provider in Settings may be wrong.")]
     [InlineData("ERROR:CM_CMDLETS_NOT_AVAILABLE", "The Configuration Manager console and its PowerShell module are not available on this computer.")]
     [InlineData("query timed out after 90 s", SiteQueryFailure.NoAnswer)]
     [InlineData("The operation has timed out.", SiteQueryFailure.NoAnswer)]
-    [InlineData("Access is denied.", "ConfigMgr denied access. Check the rights of your account for the site.")]
-    [InlineData("The RPC server is unavailable.", "The SMS Provider cannot be reached. Check the network and the host name in Settings.")]
+    [InlineData("Access is denied.", "ConfigMgr denied access. Your account may lack rights for the site.")]
+    [InlineData("The RPC server is unavailable.", "The SMS Provider cannot be reached. The network or the host name in Settings may be wrong.")]
+    [InlineData("ERROR:QUERY_FAILED: more text with a value", "The site refused or did not complete the query.")]
     [InlineData("ERROR:SOMETHING_NEW", SiteQueryFailure.UnknownReason)]
     [InlineData("Something broke with password=Hunter2 at https://svc:Hunter2@cm01/x", SiteQueryFailure.UnknownReason)]
     public void TheUiSaysASentenceOfTheFixedVocabulary(string? reason, string expected)
@@ -881,137 +882,221 @@ public sealed class ConfigMgrReconnectTests
         Assert.DoesNotContain("logon", tip, StringComparison.OrdinalIgnoreCase);
     }
 
-    // Review 5 (B): the log keeps the detail and hides a credential. The design hides more than needed, never less: one linear pass, no list
-    // of words of a sentence. Every form of reviews 1 to 5 is a row; the secret must not show.
+    // Review 6 (design): the log holds no free text of a failure. A failure line holds the stable code, the type of the exception, and the sentence of
+    // the vocabulary. No message, no inner message, so there is nothing to mask and nothing that a form of a secret can slip through.
 
-    [Theory]
-    [InlineData("{\"user\":\"svc\",\"password\":\"Hunter2\"}", "Hunter2")]
-    [InlineData("sqlcmd failed with -Password Hunter2 -Server cm01", "Hunter2")]
-    [InlineData("--password Hunter2 was refused", "Hunter2")]
-    [InlineData("The header was Authorization: Bearer abc.def-123/xyz= and then", "abc.def-123/xyz=")]
-    [InlineData("Basic dXNlcjpIdW50ZXIy was sent", "dXNlcjpIdW50ZXIy")]
-    [InlineData("login pw=Hunter2 failed", "Hunter2")]
-    [InlineData("Server=cm01;Password=my secret phrase;Database=CM_MCM", "phrase")]
-    [InlineData("password=\"a;b c\" was wrong", "b c")]
-    [InlineData("Password={Hun;ter2};Database=x", "ter2")]
-    [InlineData("Connect to https://svc:Hun/ter2@cm01/AdminService failed", "ter2")]
-    [InlineData("pwd: Hunter; retry", "Hunter")]
-    [InlineData("access_token=Hunter2", "Hunter2")]
-    [InlineData("refresh_token: Hunter2abc", "Hunter2abc")]
-    [InlineData("AccessToken=Hunter2", "Hunter2")]
-    [InlineData("DbPassword=Hunter2;x=1", "Hunter2")]
-    [InlineData("Authorization: Basic dXNlcjpwYXNz", "dXNlcjpwYXNz")]
-    [InlineData("Authorization: Bearer abcdefgh", "abcdefgh")]
-    [InlineData("password: letmein and more text", "letmein")]
-    [InlineData("API key: abc 123", "abc")]
-    [InlineData("API key: abc 123", "123")]
-    [InlineData("client_secret=Hunter2&grant=x", "Hunter2")]
-    [InlineData("password: correct horse battery staple", "horse")]
-    [InlineData("password: correct horse battery staple", "staple")]
-    [InlineData("logon failed, password: correct horse battery staple; retry", "battery")]
-    [InlineData("https://svc:1234/abc@cm01/x", "1234")]
-    [InlineData("https://svc:1234/abc@cm01/x", "abc")]
-    [InlineData("Authorization: Bearer eyJhbGci.eyJzdWIi.sig12", "eyJhbGci")]
-    [InlineData("Authorization: Basic QWxhZGRpbjpvcGVu", "QWxhZGRpbjpvcGVu")]
-    [InlineData("Authorization: Basic abcdefgh", "abcdefgh")]
-    [InlineData("Bearer abcdefgh", "abcdefgh")]
-    [InlineData("Bearer Abcdefghijklmnop", "Abcdefghijklmnop")]
-    [InlineData("Bearer abcdefghijklmnopqrst", "abcdefghijklmnopqrst")]
-    [InlineData("password: login", "login")]
-    [InlineData("password: valid", "valid")]
-    [InlineData("password: account", "account")]
-    [InlineData("password: ok", "ok")]
-    [InlineData("password: none", "none")]
-    [InlineData("password: check", "check")]
-    [InlineData("password: see", "see")]
-    [InlineData("password: set", "set")]
-    [InlineData("The token: Hunter2", "Hunter2")]
-    [InlineData("Current password: correct horse", "horse")]
-    [InlineData("password: abc. Retry later; next", "abc")]
-    // N1: a password with an at-sign.
-    [InlineData("https://svc:P@ssw0rd@cm01/x", "P@ssw0rd")]
-    [InlineData("https://svc:P@ssw0rd@cm01/x", "ssw0rd")]
-    // N3: the other schemes of the Authorization header.
-    [InlineData("Authorization: Negotiate YIIGhgYGKwYBBQUCoIIGejCCBnagMDAu", "YIIGhgYGKwYBBQUCoIIGejCCBnagMDAu")]
-    [InlineData("Authorization: NTLM TlRMTVNTUAABAAAAB4IIAAAAAAAAAAAAAAAAAAAAAAA=", "TlRMTVNTUAABAAAAB4IIAAAAAAAAAAAAAAAAAAAAAAA=")]
-    [InlineData("Authorization: Digest username=\"u\", response=\"abcdef0123\"", "abcdef0123")]
-    [InlineData("WWW-Authenticate: Negotiate abcXYZ123", "abcXYZ123")]
-    // N4: a quote that is never closed.
-    [InlineData("password: \"abc def", "abc def")]
-    [InlineData("password: 'abc", "abc")]
-    [InlineData("password=\"abc def ; next", "abc def")]
-    [InlineData("{\"password\":\"abc def", "abc def")]
-    // N5: a plain word after a cue, and a quote inside a word.
-    [InlineData("the password: dragon", "dragon")]
-    [InlineData("Wrong password: hunter", "hunter")]
-    [InlineData("password: a'bcdef", "bcdef")]
-    [InlineData("Invalid token: signature mismatch", "signature")]
-    // N7: a stop at a full stop or a comma is no end of the value.
-    [InlineData("password: correct. horse", "horse")]
-    [InlineData("password: abc,def", "def")]
-    [InlineData("password: abc! def", "def")]
-    // The key of a connection and the credential of a service.
-    [InlineData("apikey: Hunter2", "Hunter2")]
-    [InlineData("x-api-key: Hunter2", "Hunter2")]
-    [InlineData("credential=Hunter2", "Hunter2")]
-    [InlineData("secret = Hunter2 with spaces", "spaces")]
-    public void TheLogNeverShowsTheSecret(string text, string secret) => Assert.DoesNotContain(secret, SiteQueryFailure.Mask(text));
+    private const string Marker = "Zq7Marker";
 
-    [Theory]
-    [InlineData("ERROR:SITE_DRIVE_FAILED")]
-    [InlineData("Connection refused by cm01 on port 443.")]
-    [InlineData("Server=cm01;Database=CM_MCM;Integrated Security=SSPI")]
-    [InlineData("http://cm01:80/foo")]
-    [InlineData("Connect to https://cm01:443/AdminService failed")]
-    // N2: an at-sign in the query, or in a path with no user information, keeps the host.
-    [InlineData("https://cm01:443/AdminService/wmi/X?mail=a@b.com")]
-    [InlineData("https://cm01/AdminService/x/y@z failed")]
-    public void TheLogKeepsAnOrdinaryText(string text) => Assert.Equal(text, SiteQueryFailure.Mask(text));
-
-    [Theory]
-    [InlineData("https://svc:P@ssw0rd@cm01/x", "https://***@cm01/x")]
-    [InlineData("Connect to https://svc:Hun/ter2@cm01/AdminService failed", "Connect to https://***@cm01/AdminService failed")]
-    [InlineData("https://token@cm01/x", "https://***@cm01/x")]
-    [InlineData("pwd: Hunter", "pwd: ***")]
-    [InlineData("first line\npassword=Hunter2\nnext line", "first line\npassword= ***\nnext line")]
-    // The text of the rest of the line goes too, a harmless word after a name included: the log can hide more than needed, never less.
-    [InlineData("Basic settings are missing", "Basic ***")]
-    // A user and a host in a URL with a port and a path that holds an at-sign cannot be told from user:password, so the user information goes.
-    [InlineData("http://cm01:80/foo@bar", "http://***@bar")]
-    public void TheLogShowsWhatIsLeftReadable(string text, string expected) => Assert.Equal(expected, SiteQueryFailure.Mask(text));
-
-    [Fact]
-    public void TheLogIsCutAt8KbWithAnEllipsisAndKeepsTheDetail()
+    // Every form of a secret of reviews 1 to 6. Each text has the marker, so a test can tell that no part of the text reaches a line.
+    public static TheoryData<string> Secrets() => new()
     {
-        var text = "first line " + new string('y', 20000) + " password=Hunter2";
-        var masked = SiteQueryFailure.Mask(text);
-        Assert.True(masked.Length <= 8192 + 3);
-        Assert.EndsWith("...", masked);
-        Assert.StartsWith("first line yyy", masked);
+        $"https://svc:Pa#ss1{Marker}@cm01/x",
+        $"https://svc:pa?ss{Marker}@cm01/x",
+        $"https://svc:P@ssw0rd{Marker}@cm01/x",
+        $"password%3D{Marker}",
+        $"password%3A{Marker}",
+        $"{{\\\"password\\\":\\\"{Marker}\\\"}}",
+        $"{{\"password\":\"{Marker}\"}}",
+        $"<Password>{Marker}</Password>",
+        $"password:\r\n{Marker}",
+        $"password\r\n{Marker}",
+        $"password {Marker}",
+        $"password：{Marker}",
+        $"pass={Marker}",
+        $"-Pass {Marker}",
+        $"passphrase={Marker}",
+        $"pin={Marker}",
+        $"sig={Marker}",
+        $"cookie: SESSION={Marker}",
+        $"Set-Cookie: id={Marker}",
+        $"Authorization: Negotiate {Marker}",
+        $"Authorization: NTLM {Marker}",
+        $"Authorization: Digest response=\"{Marker}\"",
+        $"password: \"{Marker} def",
+        $"password: a'{Marker}",
+        $"the password: {Marker}",
+        $"password: correct. {Marker}",
+        $"Server=cm01;Password=my {Marker} phrase;Database=CM_MCM",
+        $"Bearer {Marker}",
+        $"client_secret={Marker}&grant=x",
+        $"sas=sv=2020&sig={Marker}"
+    };
+
+    [Theory]
+    [MemberData(nameof(Secrets))]
+    public void ALogLineHasNoTextOfTheFailureWhateverTheForm(string secret)
+    {
+        var text = $"Zfailstart {secret} Yfailend";
+        var exception = new InvalidOperationException(text, new ArgumentException(text));
+
+        foreach (var line in new[]
+        {
+            SiteQueryFailure.Describe(text), SiteQueryFailure.Describe(null, exception), SiteQueryFailure.Describe(text, exception),
+            SiteQueryFailure.Describe("ERROR:QUERY_FAILED " + text), SiteQueryFailure.Words(text), SiteQueryFailure.Safe(text)
+        })
+        {
+            Assert.DoesNotContain(Marker, line);
+            Assert.DoesNotContain("Zfailstart", line);
+            Assert.DoesNotContain("Yfailend", line);
+            Assert.DoesNotContain("password", line, StringComparison.OrdinalIgnoreCase);
+            Assert.True(line.Length < 400, $"{line.Length} characters in a line.");
+        }
     }
 
-    // Review 5 (B5): a linear pass. Worst cases of 200 KB and of 8 KB run in under 100 ms each.
+    [Theory]
+    [InlineData(null, "none")]
+    [InlineData("", "none")]
+    [InlineData("ERROR:QUERY_FAILED", "ERROR:QUERY_FAILED")]
+    [InlineData("ERROR:SITE_DRIVE_FAILED", "ERROR:SITE_DRIVE_FAILED")]
+    [InlineData("ERROR:SITE_CODE_MISMATCH", "ERROR:SITE_CODE_MISMATCH")]
+    [InlineData("ERROR:CM_CMDLETS_NOT_AVAILABLE", "ERROR:CM_CMDLETS_NOT_AVAILABLE")]
+    [InlineData("query timed out after 90s", "timeout")]
+    [InlineData("Access is denied.", "access denied")]
+    [InlineData("The RPC server is unavailable.", "unreachable")]
+    [InlineData("anything else with password=x", "unknown")]
+    [InlineData("query exited 5", "query exited 5")]
+    [InlineData("query exited 5 password=x", "unknown")]
+    [InlineData("query exited 99999999", "unknown")]
+    public void TheLogLineNamesTheStableCode(string? reason, string code)
+    {
+        Assert.Equal(code, SiteQueryFailure.Code(reason));
+        Assert.StartsWith($"Code {code}.", SiteQueryFailure.Describe(reason));
+    }
 
     [Fact]
-    public void TheMaskStaysFastOnAHostileText()
+    public void TheLogLineNamesTheTypeOfTheExceptionAndNotItsMessage()
     {
-        string[] hostile =
-        [
-            "password" + new string(' ', 200000), "Bearer " + new string('a', 200000), "://" + string.Concat(Enumerable.Repeat("a:", 100000)),
-            "password: " + string.Concat(Enumerable.Repeat("x1 ", 70000)), "token:" + string.Concat(Enumerable.Repeat("a ", 100000)),
-            "://a:" + new string('b', 200000), string.Concat(Enumerable.Repeat("://1", 60000)), string.Concat(Enumerable.Repeat("@://", 50000)),
-            string.Concat(Enumerable.Repeat("key ", 50000)), string.Concat(Enumerable.Repeat("pw=", 70000)), string.Concat(Enumerable.Repeat("a" + "\n", 100000)),
-            "://" + new string('@', 200000), string.Concat(Enumerable.Repeat("api ", 50000)), string.Concat(Enumerable.Repeat("password:\n", 20000))
-        ];
-        SiteQueryFailure.Mask("warm up password: x https://a:b@c/d");
-        foreach (var text in hostile)
+        var line = SiteQueryFailure.Describe(null, new InvalidOperationException("Logon failed for svc", new TimeoutException("inner secret")));
+
+        Assert.Equal($"Code unknown. Type InvalidOperationException. {SiteQueryFailure.UnknownReason}", line);
+        Assert.DoesNotContain("Logon", line);
+        Assert.DoesNotContain("inner", line);
+    }
+
+    [Fact]
+    public void ThePlaceOfTheLogLineKeepsOnlyTheCharactersOfAName()
+    {
+        Assert.Equal("site MCM on cm01.contoso.com", SiteQueryFailure.Place("MCM", "cm01.contoso.com"));
+        Assert.Equal("site none on none", SiteQueryFailure.Place("", null));
+        Assert.Equal("site M?M on cm01?x", SiteQueryFailure.Place("M M", "cm01:x"));
+        Assert.True(SiteQueryFailure.Place(new string('a', 500), "h").Length < 100);
+    }
+
+    [Fact]
+    public void NoSentenceOfTheVocabularyIsAnImperative()
+    {
+        foreach (var reason in new[]
         {
-            var watch = System.Diagnostics.Stopwatch.StartNew();
-            SiteQueryFailure.Mask(text);
-            Assert.True(watch.Elapsed < TimeSpan.FromMilliseconds(100), $"{watch.Elapsed.TotalMilliseconds:0} ms for a text of {text.Length}: {text[..Math.Min(12, text.Length)]}");
-            watch.Restart();
-            SiteQueryFailure.Mask(text[..Math.Min(8192, text.Length)]);
-            Assert.True(watch.Elapsed < TimeSpan.FromMilliseconds(100), $"{watch.Elapsed.TotalMilliseconds:0} ms for 8 KB: {text[..Math.Min(12, text.Length)]}");
+            "ERROR:QUERY_FAILED", "ERROR:SITE_DRIVE_FAILED", "ERROR:SITE_CODE_MISMATCH", "ERROR:CM_CMDLETS_NOT_AVAILABLE", "timed out",
+            "Access is denied.", "The RPC server is unavailable.", "x", SiteQueryFailure.TestTimeout, SiteQueryFailure.NoReason
+        })
+        {
+            var words = SiteQueryFailure.Words(reason);
+            foreach (var sentence in words.Split(". ", StringSplitOptions.RemoveEmptyEntries))
+                Assert.DoesNotMatch(@"^(Check|Verify|Correct|Open|Select|Try|Make|Ensure|Contact|Install|Restart)\b", sentence);
         }
+    }
+
+    // A failure of the reconnector itself: the line has the number and the kind of the test, the place, the code and the type, and no message.
+
+    private static SiteStateService NewState()
+    {
+        var state = new SiteStateService(() => new AppSettings
+        {
+            SiteCode = "MCM", ProviderMachine = "cm01.contoso.com", FileShareRoot = "\\\\cm01\\share", Systems = new SystemsInUse { ConfigMgr = true, Intune = false, Wsus = false }
+        }, () => true);
+        state.SetConfigMgrConnection(ConfigMgrConnectionState.Failed, "The site did not answer.");
+        return state;
+    }
+
+    [Fact]
+    public void ATestThatEndsWithAnErrorWritesALineWithTheTypeAndNoMessage()
+    {
+        var lines = new List<string>();
+        var state = NewState();
+        var reconnector = new ConfigMgrReconnector(state, _ => throw new InvalidOperationException($"Logon failed https://svc:Pa#ss1{Marker}@cm01/x"), log: lines.Add);
+
+        reconnector.TestNowAsync().GetAwaiter().GetResult();
+
+        var line = Assert.Single(lines);
+        Assert.Contains("operator test 1", line);
+        Assert.Contains("site MCM on cm01.contoso.com", line);
+        Assert.Contains("Type InvalidOperationException", line);
+        Assert.Contains("Code ", line);
+        Assert.DoesNotContain(Marker, line);
+        Assert.DoesNotContain("Logon", line);
+        Assert.DoesNotContain(Marker, state.ConfigMgrFailure);
+        Assert.Equal(SiteQueryFailure.UnknownReason, state.ConfigMgrFailure);
+    }
+
+    [Fact]
+    public void ATestThatRunsPastTheTimeLimitWritesALineWithTheTimeoutCode()
+    {
+        var lines = new List<string>();
+        var state = NewState();
+        var hung = new TaskCompletionSource();
+        var reconnector = new ConfigMgrReconnector(state, _ => hung.Task, null, TimeSpan.FromSeconds(1), (_, _) => Task.CompletedTask, lines.Add);
+
+        reconnector.TestNowAsync().GetAwaiter().GetResult();
+
+        var line = Assert.Single(lines);
+        Assert.Contains("Code timeout.", line);
+        Assert.Contains(SiteQueryFailure.TestTimeout, line);
+        Assert.Equal(SiteQueryFailure.TestTimeout, state.ConfigMgrFailure);
+        hung.SetResult();
+    }
+
+    // Review 6, M5: a network nudge that arrives while a test of the timer runs is not lost when that test ends.
+
+    [Fact]
+    public void ANetworkNudgeDuringATestOfTheTimerPlansTheNextTestWithinOneMinimumGapOfItsEnd()
+    {
+        var h = AfterFiveFailures();
+        var gate = new TaskCompletionSource();
+        h.Body = () => gate.Task;
+        h.Now = h.Reconnector.NextAttempt!.Value;
+        var running = h.Reconnector.Tick()!;
+        Assert.True(h.Reconnector.IsTesting);
+        h.Advance(TimeSpan.FromSeconds(5));
+
+        Assert.Null(h.Reconnector.NudgeAfterNetworkChange());
+        h.Advance(TimeSpan.FromSeconds(5));
+        gate.SetResult();
+        running.GetAwaiter().GetResult();
+
+        // Without the plan the backoff of the timer (10 minutes) would hold the next test.
+        Assert.True(h.Reconnector.NextAttempt!.Value - h.Now <= ConfigMgrReconnector.MinimumGap, h.Reconnector.NextAttempt.ToString());
+        var runs = h.Runs;
+        h.Advance(ConfigMgrReconnector.MinimumGap);
+        Assert.NotNull(h.Reconnector.Tick());
+        Assert.Equal(runs + 1, h.Runs);
+    }
+
+    // Review 6, M6: two presses of one strip that wait for the same test say its result once.
+
+    [Fact]
+    public void TwoPressesOfOneStripThatWaitForOneTestAnnounceItOnce()
+    {
+        var h = new Harness();
+        var gate = new TaskCompletionSource();
+        h.Body = () => gate.Task;
+        var vm = new ContextStripViewModel(h.State, h.Reconnector);
+        var heard = new List<(object? Origin, string Message)>();
+        vm.AnnouncedFor += (origin, message) => heard.Add((origin, message));
+        var strip = new object();
+        var command = (CommunityToolkit.Mvvm.Input.IAsyncRelayCommand)vm.Systems[0].TestCommand!;
+
+        var first = command.ExecuteAsync(strip);
+        var second = command.ExecuteAsync(strip);
+        gate.SetResult();
+        Task.WaitAll(first, second);
+
+        Assert.Single(heard);
+        Assert.Same(strip, heard[0].Origin);
+        Assert.Equal(1, h.Runs);
+
+        // The next test is a new test and is said again.
+        command.ExecuteAsync(strip).GetAwaiter().GetResult();
+        Assert.Equal(2, heard.Count);
     }
 }

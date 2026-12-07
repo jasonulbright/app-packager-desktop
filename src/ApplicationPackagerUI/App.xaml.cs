@@ -80,7 +80,8 @@ public partial class App : Application
                 // activated or the network returns (Q-223). The test is the one of the Packages page, so every page shows the same result.
                 services.AddSingleton(sp => new ConfigMgrReconnector(sp.GetRequiredService<SiteStateService>(),
                     ConfigMgrReconnector.ThroughDispatcher(() => System.Windows.Application.Current?.Dispatcher,
-                        background => sp.GetRequiredService<PackagesViewModel>().TestConnectionFromStripAsync(background))));
+                        background => sp.GetRequiredService<PackagesViewModel>().TestConnectionFromStripAsync(background)),
+                    log: message => sp.GetRequiredService<PackagesViewModel>().AppendLog(message)));
                 services.AddSingleton<ContextStripViewModel>();
                 services.AddTransient<AddSiteWindow>();
                 services.AddTransient<ApplicationPackagerUI.ViewModels.Windows.AddSiteViewModel>();

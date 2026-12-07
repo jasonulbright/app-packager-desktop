@@ -84,8 +84,10 @@ public partial class ContextStripViewModel : ObservableObject
             // The parameter is the strip whose button was pressed: only that strip says the result.
             _testCommand = new AsyncRelayCommand<object?>(async origin =>
             {
-                // A press says the result only when a test ran, or when the press waited for the test that ran already.
-                if (await reconnector.TestNowAsync() && Announcement(state.Current) is { } message)
+                // A press says the result only when a test ran, or when the press waited for the test that ran already. Two presses that wait for
+                // the same test say it once: the first one to return.
+                var number = await reconnector.RunTestNowAsync();
+                if (number > 0 && Announcement(state.Current) is { } message && TakeAnnouncement(number))
                 {
                     Announced?.Invoke(message);
                     AnnouncedFor?.Invoke(origin, message);
@@ -99,6 +101,20 @@ public partial class ContextStripViewModel : ObservableObject
             if (dispatcher is null || dispatcher.CheckAccess()) Apply(state.Current);
             else dispatcher.BeginInvoke(() => Apply(state.Current));
         };
+    }
+
+    private readonly object _announcedGate = new();
+    private int _announcedTest;
+
+    // True once for each test number.
+    private bool TakeAnnouncement(int test)
+    {
+        lock (_announcedGate)
+        {
+            if (_announcedTest == test) return false;
+            _announcedTest = test;
+            return true;
+        }
     }
 
     /// <summary>The sentence for a screen reader after a test: the state, and the reason when there is one. Null while a test runs.</summary>

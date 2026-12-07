@@ -67,7 +67,7 @@ public sealed class PackagesConnectionTests : IDisposable
         typeof(PackagesViewModel).GetMethod("NoteSiteQuery", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(viewModel, [result]);
 
     [Fact]
-    public async Task ABackgroundTestThatFailsWritesNoFailureLineNoNoticeAndNoTestingState()
+    public async Task ABackgroundTestThatFailsWritesNoNoticeAndNoTestingState()
     {
         using var scope = SiteContext.Scope(null, _root);
         var p = Create();
@@ -77,7 +77,8 @@ public sealed class PackagesConnectionTests : IDisposable
 
         Assert.Equal(ConfigMgrConnectionState.Failed, p.State.ConfigMgr);
         Assert.Contains("site drive", p.State.ConfigMgrFailure);
-        Assert.DoesNotContain("Connection failed", p.ViewModel.LogText);
+        // The line of a background failure holds the code: the page says "the log has the detail" and it is true (review 6, M7).
+        Assert.Contains("Connection failed (background test 1", p.ViewModel.LogText);
         Assert.DoesNotContain("Testing connection", p.ViewModel.LogText);
         Assert.Empty(p.Snackbar.Shown);
         // The reason is not wiped by a Testing state while the background test runs.
@@ -284,7 +285,7 @@ public sealed class PackagesConnectionTests : IDisposable
     }
 
     [Fact]
-    public async Task TheLogLineKeepsTheDetailOfAFailureAndMasksACredential()
+    public async Task TheLogLineHoldsTheCodeThePlaceAndTheSentenceAndNoTextOfTheFailure()
     {
         // The notice builds an icon, which needs a thread with an apartment.
         StaTestHelper.Run(() => Run().GetAwaiter().GetResult());
@@ -293,15 +294,148 @@ public sealed class PackagesConnectionTests : IDisposable
             using var scope = SiteContext.Scope(null, _root);
             var p = Create();
             var detail = new string('d', 300);
-            p.Site.Answer = () => Task.FromResult(MecmQueryResult.Failure(detail + " password=Hunter2"));
+            p.Site.Answer = () => Task.FromResult(MecmQueryResult.Failure("ERROR:QUERY_FAILED " + detail + " password=Hunter2"));
 
             await p.ViewModel.TestConnectionFromStripAsync(background: false);
 
-            Assert.Contains(detail, p.ViewModel.LogText);
+            var line = p.ViewModel.LogText.Split('\n').Single(l => l.Contains("Connection failed"));
+            Assert.Contains("(operator test 1, site P01 on cm01.contoso.com). Code ERROR:QUERY_FAILED. The site refused or did not complete the query.", line);
+            Assert.DoesNotContain(detail, p.ViewModel.LogText);
             Assert.DoesNotContain("Hunter2", p.ViewModel.LogText);
             Assert.DoesNotContain("Hunter2", p.Snackbar.Shown.Single().Message);
             Assert.DoesNotContain("Hunter2", p.State.ConfigMgrFailure);
         }
+    }
+
+    [Fact]
+    public async Task AFailureThatThrowsLogsTheTypeAndNotTheMessage()
+    {
+        using var scope = SiteContext.Scope(null, _root);
+        var p = Create();
+        p.Site.Answer = () => throw new InvalidOperationException("Logon failed for https://svc:Pa#ss1@cm01/x", new ArgumentException("inner Hunter2"));
+
+        await p.ViewModel.TestConnectionFromStripAsync(background: true);
+
+        var line = p.ViewModel.LogText.Split('\n').Single(l => l.Contains("Connection failed"));
+        Assert.Contains("(background test 1, site P01 on cm01.contoso.com). Code unknown. Type InvalidOperationException.", line);
+        Assert.DoesNotContain("Logon", p.ViewModel.LogText);
+        Assert.DoesNotContain("Hunter2", p.ViewModel.LogText);
+        Assert.DoesNotContain("Pa#ss1", p.ViewModel.LogText);
+    }
+
+    // Review 6 (M7, M13): every place that logs, shows or stores a failure is free of the text of the failure. The text has every form of a secret.
+
+    [Theory]
+    [MemberData(nameof(ConfigMgrReconnectTests.Secrets), MemberType = typeof(ConfigMgrReconnectTests))]
+    public void NoPlaceThatLogsOrShowsAFailureHasTheTextOfTheFailure(string secret)
+    {
+        StaTestHelper.Run(() => Run().GetAwaiter().GetResult());
+        async Task Run()
+        {
+            using var scope = SiteContext.Scope(null, _root);
+            var p = Create();
+            var text = $"Zfailstart {secret} Yfailend";
+            var said = new List<string>();
+            var reconnectorLines = new List<string>();
+            using var reconnector = new ConfigMgrReconnector(p.State, p.ViewModel.TestConnectionFromStripAsync, log: reconnectorLines.Add);
+            var strip = new ContextStripViewModel(p.State, reconnector);
+            strip.Announced += said.Add;
+
+            // The press (operator test), the timer path (background test), a result of a run query, and a test that throws.
+            p.Site.Answer = () => Task.FromResult(MecmQueryResult.Failure("ERROR:SITE_DRIVE_FAILED " + text));
+            ((CommunityToolkit.Mvvm.Input.IAsyncRelayCommand)strip.Systems[0].TestCommand!).ExecuteAsync(null).GetAwaiter().GetResult();
+            await p.ViewModel.TestConnectionFromStripAsync(background: true);
+            p.Site.Answer = () => Task.FromResult(MecmQueryResult.NotFound());
+            await p.ViewModel.TestConnectionFromStripAsync(background: false);
+            Note(p.ViewModel, MecmQueryResult.Failure("ERROR:QUERY_FAILED " + text));
+            Note(p.ViewModel, MecmQueryResult.Failure("ERROR:SITE_DRIVE_FAILED " + text));
+            p.Site.Answer = () => throw new InvalidOperationException(text, new ArgumentException(text));
+            await p.ViewModel.TestConnectionFromStripAsync(background: true);
+            await p.ViewModel.TestConnectionFromStripAsync(background: false);
+            p.ViewModel.AppendLog(PackagesViewModel.QueryFailureLine("Contoso App", text));
+            p.State.SetConfigMgrConnection(ConfigMgrConnectionState.Failed, text);
+
+            var places = new List<string>
+            {
+                p.ViewModel.LogText, string.Join("\n", p.Snackbar.Shown.Select(s => s.Title + " " + s.Message)), p.State.ConfigMgrFailure,
+                string.Join("\n", strip.Systems.Select(s => s.Text + " " + s.ToolTip)), string.Join("\n", said), string.Join("\n", reconnectorLines),
+                ApplicationPackagerUI.ViewModels.Pages.SettingsViewModel.SignalToolTip(p.State.Current),
+                string.Join("\n", p.State.Current.Systems.Select(s => s.Text + " " + s.Reason))
+            };
+            Assert.NotEmpty(p.Snackbar.Shown);
+            Assert.Contains("Connection failed", p.ViewModel.LogText);
+            Assert.All(places, place =>
+            {
+                Assert.DoesNotContain(Marker, place);
+                Assert.DoesNotContain("Zfailstart", place);
+                Assert.DoesNotContain("Yfailend", place);
+            });
+        }
+    }
+
+    private const string Marker = "Zq7Marker";
+
+    [Fact]
+    public void NoLogCallOfTheConnectionCodeWritesTheTextOfAFailure()
+    {
+        // The guard of the sweep: a log call that is written later cannot put the text of a failure in a line without this test seeing it.
+        foreach (var (file, risky) in new[]
+        {
+            (Path.Combine("src", "ApplicationPackagerUI", "ViewModels", "Pages", "PackagesViewModel.cs"), new[] { "FailureReason", "SiteQueryFailure.Mask" }),
+            (Path.Combine("src", "ApplicationPackagerUI", "Services", "ConfigMgrReconnector.cs"), new[] { ".Message", "FailureReason" }),
+            (Path.Combine("src", "ApplicationPackagerUI", "Services", "SiteStateService.cs"), new[] { ".Message", "FailureReason" }),
+            (Path.Combine("src", "ApplicationPackagerUI", "App.xaml.cs"), new[] { ".Message", "FailureReason" })
+        })
+        {
+            var lines = File.ReadAllLines(Path.Combine(ApplicationPackagerEngine.Tests.Compliance.CatalogServiceTests.RepositoryRoot(), file));
+            foreach (var line in lines.Where(l => l.Contains("AddLogLine(") || l.Contains("_log(") || l.Contains("AppendLog(")))
+            {
+                // The only way to put a failure in a line is Describe: it keeps the code, the type and the sentence.
+                var checkedLine = line.Replace("SiteQueryFailure.Describe(result.FailureReason)", "").Replace("QueryFailureLine(p.Application, result.FailureReason)", "");
+                foreach (var word in risky)
+                    Assert.False(checkedLine.Contains(word, StringComparison.Ordinal), $"{file}: {line.Trim()}");
+            }
+        }
+        Assert.DoesNotContain("string Mask(", File.ReadAllText(Path.Combine(ApplicationPackagerEngine.Tests.Compliance.CatalogServiceTests.RepositoryRoot(), "src", "ApplicationPackagerEngine", "Models", "SiteQueryFailure.cs")));
+    }
+
+    // Review 6 (M7): a background failure leaves a line, so the sentence "The log has the detail" is true.
+
+    [Fact]
+    public async Task ABackgroundTestThatFailsWritesALineWithTheCodeAndNoNotice()
+    {
+        using var scope = SiteContext.Scope(null, _root);
+        var p = Create();
+        p.Site.Answer = () => Task.FromResult(MecmQueryResult.Failure("ERROR:SITE_DRIVE_FAILED"));
+
+        await p.ViewModel.TestConnectionFromStripAsync(background: true);
+
+        Assert.Contains("ConfigMgr: Connection failed (background test 1, site P01 on cm01.contoso.com). Code ERROR:SITE_DRIVE_FAILED.", p.ViewModel.LogText);
+        Assert.Empty(p.Snackbar.Shown);
+    }
+
+    [Fact]
+    public async Task ARunQueryThatLosesTheConnectionWritesALineOnceWithTheCode()
+    {
+        using var scope = SiteContext.Scope(null, _root);
+        var p = Create();
+        await p.ViewModel.TestConnectionFromStripAsync(background: false);
+
+        Note(p.ViewModel, MecmQueryResult.Failure("ERROR:QUERY_FAILED some text"));
+        Note(p.ViewModel, MecmQueryResult.Failure("ERROR:QUERY_FAILED some text"));
+
+        var lines = p.ViewModel.LogText.Split('\n').Where(l => l.Contains("A query of a run changed the connection state")).ToList();
+        var line = Assert.Single(lines);
+        Assert.Contains("Code ERROR:QUERY_FAILED.", line);
+        Assert.DoesNotContain("some text", line);
+    }
+
+    [Fact]
+    public void TheLineOfAFailedRunQueryHasTheCodeAndNoText()
+    {
+        var line = PackagesViewModel.QueryFailureLine("Contoso App", "ERROR:QUERY_FAILED password=Hunter2");
+
+        Assert.Equal("ERROR: The ConfigMgr query for Contoso App failed. Code ERROR:QUERY_FAILED. The site refused or did not complete the query.", line);
     }
 
     // Review 3, D3: an operator whose request meets a test that has ended already starts a test of its own; it does not leave "Testing..." behind.

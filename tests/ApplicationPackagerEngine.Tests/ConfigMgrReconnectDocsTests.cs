@@ -77,9 +77,22 @@ public sealed class ConfigMgrReconnectDocsTests
         var text = File.ReadAllText(Repo("docs", "core", "packages.md")).Replace("\r\n", "\n");
         Assert.Contains("The reason is not known. The log has the detail.", text);
         Assert.Contains("It is never the text of the error.", text);
-        Assert.Contains("replaces the user information of a URL with `***@`", text);
-        Assert.Contains("cuts the text at 8 KB", text);
-        Assert.Contains("hides the host name when less than 80 px are left", text);
+        // Review 6, M10: the reason is one or two short sentences, and the example is the whole sentence of the strip.
+        Assert.Contains("one or two short sentences from a fixed list", text);
+        Assert.Contains("`The site drive could not be opened. The site code or the SMS Provider in Settings may be wrong.`", text);
+        // The log holds the code, the type and the sentence, and no text of an error.
+        Assert.Contains("The log never holds the text of an error message or of an inner exception", text);
+        Assert.Contains("stable code of the failure", text);
+        Assert.Contains("hides the host name when less than 72 px are left", text);
         Assert.Contains("the next test comes within 30 seconds", text);
+        // Review 6, M9: the wrap starts below about 1116 px, and the host shows trimmed in the default window.
+        Assert.Contains("narrower than about 1116 px", text);
+        Assert.Contains("In the default window of 1200 px the host shows with 76 px", text);
+        Assert.DoesNotContain("narrower than about 1200 px", text);
+        // Review 6, M10: the wait of 30 seconds after the end applies to every test that nobody asked for, the timer included.
+        Assert.Contains("Every test that nobody asked for, whether the timer, a window switch or a network change starts it, begins at least 30 seconds after the end of the last test.", text);
+        // The vocabulary has no imperative (review 6, M12).
+        var test = text.IndexOf("### Test the ConfigMgr connection again", StringComparison.Ordinal);
+        Assert.DoesNotContain("Check the site code", text[test..text.IndexOf("\n## ", test, StringComparison.Ordinal)]);
     }
 }

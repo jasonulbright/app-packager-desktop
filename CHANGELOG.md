@@ -11,6 +11,9 @@
 - Show a fixed reason for a failed test, not the error text.
 - Keep the host name of the strip in a tip when the window is narrow.
 - Retest the ConfigMgr connection soon after the network returns.
+- Keep the text of a ConfigMgr error out of the log and the tips.
+- Add a log line for a failed background connection test.
+- Say the result of a test once to a screen reader.
 
 ## [2026.1206.72] - 2026-12-06
 

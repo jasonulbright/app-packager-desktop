@@ -19,11 +19,19 @@ public partial class ContextStrip
     /// </summary>
     public const double CompactRestWidth = 767;
 
-    /// <summary>The same for the strip of the main window (51 px, no padding, with the button Connections; measured 850 px), whose least width is 900 px.</summary>
+    /// <summary>
+    /// The same for the strip of the main window (51 px, no padding, with the button Connections; measured 850 px). In the main window the strip is the
+    /// header of the navigation view: the pane of 216 px and the margin of 24 px at both sides take 264 px of the window, so the strip is the window
+    /// width minus 264 px (936 px in the default window of 1200 px). The signals go to a second line when the strip is narrower than this value,
+    /// that is in a window narrower than 1116 px.
+    /// </summary>
     public const double MainRestWidth = 852;
 
-    /// <summary>The least width at which a strip shows the host.</summary>
-    public const double MinimumHostWidth = 80;
+    /// <summary>
+    /// The least width at which a strip shows the host. In the default window of 1200 px (strip 936 px) the host has 76 px and shows trimmed with its
+    /// tip; the host shows whole from a window of about 1400 px. Below this width the host is hidden, and the tip of the site text names it.
+    /// </summary>
+    public const double MinimumHostWidth = 72;
 
     /// <summary>The widest host text of any strip, in px. The rest of the text shows in the tip.</summary>
     public const double MaximumHostWidth = 360;
