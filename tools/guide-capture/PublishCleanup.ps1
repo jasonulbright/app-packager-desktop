@@ -38,7 +38,10 @@ function Get-GuideApplications { @(Invoke-GuideSite { Get-CMApplication -Fast -N
 function Format-GuideApp($App) { "CI_ID $($App.CI_ID) '$($App.LocalizedDisplayName)' version '$($App.SoftwareVersion)'" }
 
 function Get-GuideRunLog([string]$DataRoot) {
-    @(Get-ChildItem -LiteralPath $DataRoot -Recurse -File -Filter 'packr.log' -ErrorAction SilentlyContinue | ForEach-Object { Get-Content -LiteralPath $_.FullName -Raw }) -join "`n"
+    # In the profile mode (GUIDE_PROFILE_DATA, ApdUiDriver.ps1) the app writes its log in the folders of the profile, which hold the data of this run only.
+    $roots = @($DataRoot)
+    if (Test-ApdProfileData) { $roots += @('AppPackager', 'SRLPackr') | ForEach-Object { Join-Path (Get-ApdProfileBase) $_ } }
+    @($roots | Where-Object { Test-Path -LiteralPath $_ } | ForEach-Object { Get-ChildItem -LiteralPath $_ -Recurse -File -Filter 'packr.log' -ErrorAction SilentlyContinue } | ForEach-Object { Get-Content -LiteralPath $_.FullName -Raw }) -join "`n"
 }
 
 # The ModelNames that the log proves this run created, and the titles that it packaged.

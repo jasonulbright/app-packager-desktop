@@ -122,7 +122,10 @@ try {
     $x = [Math]::Max($r.L, 0); $y = [Math]::Max($r.T, 0)
     $rect = @($x, $y, ([Math]::Min($r.Rt, $area.Width) - $x), ([Math]::Min($r.B, $area.Height) - $y))
     "console window: $($r.L),$($r.T) $($r.Rt - $r.L)x$($r.B - $r.T)"
-    foreach ($theme in $Themes) { $script:GuideTheme = $theme; Shot 'core-cli-help' $rect }
+    # A console window has no UI Automation text. The text that it shows is the output of the same command and the prompt; the scan for identifiers reads it, and the
+    # sidecar of the image holds it, so the image has the record that every other image has.
+    $consoleTexts = @(& $cli --help 2>&1 | ForEach-Object { "$_" }) + @('PS ' + (Get-Location).Path + '>')
+    foreach ($theme in $Themes) { $script:GuideTheme = $theme; Shot 'core-cli-help' $rect -ConsoleTexts $consoleTexts }
 }
 finally {
     # The process that this run started, through its handle: the end of the console host closes its window. Run-InSession also ends the job of the run.

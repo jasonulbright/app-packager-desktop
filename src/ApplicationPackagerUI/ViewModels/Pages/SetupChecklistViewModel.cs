@@ -34,7 +34,7 @@ public static class SetupChecklistRules
     public const string Dismissed = "Dismissed";
 
     /// <summary>The file share of a new settings file. It is an example, so it does not count as a content folder.</summary>
-    public static string PlaceholderShare { get; } = new AppSettings().FileShareRoot;
+    public static string PlaceholderShare { get; } = AppSettings.ExampleShare;
 
     private static SystemsInUse Systems(AppSettings s) => s.Systems ?? new SystemsInUse();
 
@@ -43,7 +43,9 @@ public static class SetupChecklistRules
         if (string.IsNullOrWhiteSpace(s.DownloadRoot)) return false;
         if (!Systems(s).ConfigMgr) return true;
         var share = (s.FileShareRoot ?? "").Trim();
-        return share.Length > 0 && !string.Equals(share, PlaceholderShare, StringComparison.OrdinalIgnoreCase);
+        return share.Length > 0
+            && !string.Equals(share, PlaceholderShare, StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(share, AppSettings.EarlierExampleShare, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>True when the stored settings alone show a configured install: a system, a saved site when ConfigMgr is in use, and the folders.</summary>

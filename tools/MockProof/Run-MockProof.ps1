@@ -33,7 +33,9 @@ if (-not $NoBuild) {
     if ($LASTEXITCODE -ne 0) { $log | Select-String -Pattern ' error ' | Select-Object -Unique -First 20; throw 'build failed' }
 }
 if (-not $SessionId) {
-    . $CredentialScript
+    . (Join-Path $root 'tools\lab-tests\LabGuard.ps1')
+    Assert-LabTarget $Target
+    $LabCredential = Get-LabCredential $CredentialScript
     $name = $LogonUser.Split('\')[-1]
     $active = @(Invoke-Command -ComputerName $Target -Credential $LabCredential { quser } |
         ForEach-Object { if ($_ -match "^[ >]$([regex]::Escape($name))\s.*?\s(\d+)\s+Active\s") { [int]$Matches[1] } })

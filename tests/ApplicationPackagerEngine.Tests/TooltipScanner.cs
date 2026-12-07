@@ -1111,34 +1111,96 @@ internal static class TooltipScanner
         return list.SelectMany(k => InputWordProblems(k, tip).Concat(ValueControlProblems(k, tip))).Distinct();
     }
 
+    /// <summary>The validation phrases that keep the verb "Check": a check of a value, not a choice of a box. A name, a header or a tip that starts with "Check" and then one of these words is a validation.</summary>
+    internal static readonly string[] CheckValidationWords = ["for", "latest", "the"];
+
+    /// <summary>"Check", "Checks", "Mark" or "Marks" at the start, unless a validation word follows ("Check for updates", "Checks the site").</summary>
+    internal static readonly Regex CheckBoxVerb = new(@"^(?:Checks?|Marks?)\b(?!\s+(?:" + string.Join("|", CheckValidationWords) + @")\b)", RegexOptions.CultureInvariant);
+
     /// <summary>
-    /// The rule for a check box: a check box is selected and cleared, so its column header, its accessible name and its tip use "Select" (LX-022, Learn: select the
-    /// check box), never the verb "Check" or "Marks". A column that shows the outcome of a validation, or a check id, is no check box column and keeps "Check".
-    /// Returns "file:line: text" for each break. Reads a whole XAML document.
+    /// The rule for a check box: a check box is selected and cleared, so its column header, its accessible name, its content and its tip use "Select" (LX-022, Learn: select the
+    /// check box), never the verb "Check" or "Mark" ("Check all", "Check row", "Checks this application."). A validation ("Check for updates", "Check latest", "Checks the site") keeps "Check"
+    /// (<see cref="CheckValidationWords"/>). The texts are read from the attributes Content, AutomationProperties.Name, ToolTip and ToolTipService.ToolTip, from the property elements
+    /// (CheckBox.Content, CheckBox.ToolTip, ToolTipService.ToolTip, the header of a column) and from the text of the element. Returns "file:line: text" for each break. Reads a whole XAML document.
     /// </summary>
     internal static IEnumerable<string> CheckBoxColumnProblems(string file, XDocument document)
     {
-        var verb = new Regex(@"^(?:Checks?$|Marks?\b)", RegexOptions.CultureInvariant);
         static string? Attr(XElement e, string name) => e.Attributes().FirstOrDefault(a => a.Name.LocalName == name)?.Value;
+        // The literal texts that a property element holds (a string, a TextBlock with Text, a Run).
+        static IEnumerable<string> ElementTexts(XElement owner, string property) =>
+            owner.Elements().Where(c => c.Name.LocalName == property || c.Name.LocalName == owner.Name.LocalName + "." + property)
+                .SelectMany(c => c.DescendantsAndSelf().SelectMany(d => d.Attributes().Where(a => a.Name.LocalName is "Text" or "Content").Select(a => a.Value)
+                    .Concat(d.Nodes().OfType<XText>().Select(t => t.Value))))
+                .Select(t => t.Trim()).Where(t => t.Length > 0 && !t.StartsWith('{'));
         foreach (var box in document.Descendants().Where(e => e.Name.LocalName is "CheckBox"))
         {
-            // The accessible name of a check box is "Select <what>". The name "Check" alone and a name that starts with "Mark" are refused; "Check for ..." is a validation and stays.
-            if (Attr(box, "AutomationProperties.Name") is { } name && verb.IsMatch(name.Trim()))
-                yield return $"{file}:{Line(box)}: the accessible name of a check box is '{name}'; use 'Select ...'";
-            if (Attr(box, "ToolTip") is { } tip && Regex.IsMatch(tip.Trim(), @"^Marks?\b", RegexOptions.CultureInvariant))
-                yield return $"{file}:{Line(box)}: the tip of a check box starts with 'Marks': use 'Selects ...'";
+            var names = new List<(string Where, string Text)>();
+            if (Attr(box, "AutomationProperties.Name") is { } name) names.Add(("the accessible name", name));
+            if (Attr(box, "Content") is { } content) names.Add(("the content", content));
+            names.AddRange(ElementTexts(box, "Content").Select(t => ("the content", t)));
+            names.AddRange(box.Nodes().OfType<XText>().Select(t => ("the text", t.Value)));
+            foreach (var (where, text) in names)
+                if (CheckBoxVerb.IsMatch(text.Trim()))
+                    yield return $"{file}:{Line(box)}: {where} of a check box is '{text.Trim()}'; use 'Select ...'";
+            var tips = new List<string>();
+            if (Attr(box, "ToolTip") is { } tip) tips.Add(tip);
+            if (Attr(box, "ToolTipService.ToolTip") is { } service) tips.Add(service);
+            tips.AddRange(ElementTexts(box, "ToolTip"));
+            tips.AddRange(box.Elements().Where(c => c.Name.LocalName == "ToolTipService.ToolTip").SelectMany(c => c.DescendantsAndSelf().SelectMany(d => d.Attributes().Where(a => a.Name.LocalName == "Text").Select(a => a.Value).Concat(d.Nodes().OfType<XText>().Select(t => t.Value)))));
+            foreach (var tip2 in tips.Select(t => t.Trim()).Where(t => t.Length > 0))
+                if (CheckBoxVerb.IsMatch(tip2))
+                    yield return $"{file}:{Line(box)}: the tip of a check box starts with '{tip2.Split(' ')[0]}': use 'Selects ...'";
         }
         foreach (var column in document.Descendants().Where(e => e.Name.LocalName is "DataGridTemplateColumn" or "DataGridCheckBoxColumn"))
         {
             var holdsCheckBox = column.Name.LocalName == "DataGridCheckBoxColumn" || column.Descendants().Any(e => e.Name.LocalName == "CheckBox");
-            if (holdsCheckBox && Attr(column, "Header") is { } header && verb.IsMatch(header.Trim()))
-                yield return $"{file}:{Line(column)}: the header of a check box column is '{header}'; use 'Select'";
+            if (!holdsCheckBox) continue;
+            var headers = new List<string>();
+            if (Attr(column, "Header") is { } header) headers.Add(header);
+            headers.AddRange(ElementTexts(column, "Header"));
+            foreach (var header2 in headers)
+                if (CheckBoxVerb.IsMatch(header2.Trim()))
+                    yield return $"{file}:{Line(column)}: the header of a check box column is '{header2.Trim()}'; use 'Select'";
         }
     }
 
     /// <summary>The check box column problems of every XAML file of the UI project.</summary>
     internal static IEnumerable<string> CheckBoxColumnProblems(string uiRoot) =>
         Files(uiRoot, "*.xaml").SelectMany(f => CheckBoxColumnProblems(Relative(uiRoot, f), XDocument.Load(f, LoadOptions.SetLineInfo)));
+
+    /// <summary>
+    /// The same rule for check boxes that the code builds: the texts of a <c>new CheckBox { ... }</c> or <c>new DataGridCheckBoxColumn { ... }</c> (Content, Header, ToolTip, Text, also a
+    /// TextBlock inside) and the name that <c>AutomationProperties.SetName(variable, "...")</c> gives to the variable that holds the new check box. Reads the C# text of one file.
+    /// </summary>
+    internal static IEnumerable<string> CheckBoxCodeProblems(string file, string source)
+    {
+        var text = BlankRawStrings(source);
+        foreach (Match made in Regex.Matches(text, @"new\s+(?:[\w.]+\.)?(?<kind>CheckBox|DataGridCheckBoxColumn)\b\s*(?:\(\s*\))?\s*(?<open>\{)?", RegexOptions.CultureInvariant))
+        {
+            var kind = made.Groups["kind"].Value;
+            var line = text.AsSpan(0, made.Index).Count('\n') + 1;
+            var literals = new List<string>();
+            if (made.Groups["open"].Success)
+                literals.AddRange(Regex.Matches(Block(text, made.Groups["open"].Index), @"\b(?:Content|Header|ToolTip|Text)\s*=\s*(?:\$?""(?<t>(?:[^""\\]|\\.)*)""|new\s+(?:[\w.]+\.)?TextBlock\s*\{[^{}]*?\bText\s*=\s*""(?<t>(?:[^""\\]|\\.)*)"")", RegexOptions.CultureInvariant)
+                    .Select(m => m.Groups["t"].Value));
+            // A variable that holds the new control: var box = new CheckBox ...; the later assignments and the accessible name.
+            var variable = Regex.Match(text[Math.Max(0, made.Index - 80)..made.Index], @"(?<v>\w+)\s*=\s*$", RegexOptions.CultureInvariant);
+            if (variable.Success)
+            {
+                var v = Regex.Escape(variable.Groups["v"].Value);
+                literals.AddRange(Regex.Matches(text, $@"\b{v}\.(?:Content|Header|ToolTip)\s*=\s*""(?<t>(?:[^""\\]|\\.)*)""", RegexOptions.CultureInvariant).Select(m => m.Groups["t"].Value));
+                literals.AddRange(Regex.Matches(text, $@"AutomationProperties\.SetName\(\s*{v}\s*,\s*""(?<t>(?:[^""\\]|\\.)*)""", RegexOptions.CultureInvariant).Select(m => m.Groups["t"].Value));
+            }
+            foreach (var literal in literals.Select(t => t.Trim()).Where(t => t.Length > 0).Distinct())
+                if (CheckBoxVerb.IsMatch(literal))
+                    yield return $"{file}:{line}: a {kind} built in code has the text '{literal}'; use 'Select ...'";
+        }
+    }
+
+    /// <summary>The check boxes built in code, in every C# file of the UI project.</summary>
+    internal static IEnumerable<string> CheckBoxCodeProblems(string uiRoot, bool code) =>
+        Files(uiRoot, "*.cs").Where(f => !f.EndsWith(".g.cs", StringComparison.Ordinal) && !f.EndsWith(".g.i.cs", StringComparison.Ordinal))
+            .SelectMany(f => CheckBoxCodeProblems(Relative(uiRoot, f), File.ReadAllText(f)));
 
     /// <summary>The text of the braces that start at the index, with nesting and string literals.</summary>
     private static string Block(string text, int open)

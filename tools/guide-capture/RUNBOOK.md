@@ -17,7 +17,7 @@ $cap = "$out\capture"
 New-Item -ItemType Directory -Force $cap | Out-Null
 Copy-Item "$out\build\release-stage\*" $cap -Recurse -Force
 Copy-Item tools\guide-capture\*.ps1, tools\guide-capture\definitions $cap -Recurse -Force
-Copy-Item tools\lab-tests\ProcessJob.ps1, src\ApplicationPackagerEngine\Services\Wsus\WsusAdapter.ps1 $cap -Force
+Copy-Item tools\lab-tests\ProcessJob.ps1, tools\lab-tests\LabGuard.ps1, src\ApplicationPackagerEngine\Services\Wsus\WsusAdapter.ps1 $cap -Force
 ```
 
 ### 0.2 Capture folder with an older version stamp (update images only)
@@ -30,7 +30,7 @@ foreach ($p in 'src\ApplicationPackagerBuild\ApplicationPackagerBuild.csproj', '
     dotnet publish $p -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:Version=2026.1118.48 -o $old
 }
 Copy-Item tools\guide-capture\*.ps1 $old -Force
-Copy-Item tools\lab-tests\ProcessJob.ps1 $old -Force
+Copy-Item tools\lab-tests\ProcessJob.ps1, tools\lab-tests\LabGuard.ps1 $old -Force
 ```
 
 The update window shows the version and the release notes of the latest published release.
@@ -51,16 +51,26 @@ Preconditions of every capture: the work area of CLIENT01 is 1920 x 1032 at 100 
 
 Read every log. A line with `FAIL`, `REFUSED` or `LEFT` needs action. A script can end with exit code 0 when an image step failed.
 
-The guide images are the Light images: `images\light\<id>.png` (scripts with `-OutDir`: `Light\<id>.png` or `light\<id>.png`). Copy each one to `docs\images`. Never edit or mask an image, with one exception: the SID of the capture account.
+The guide images are the Light images: `images\light\<id>.png` (scripts with `-OutDir`: `Light\<id>.png` or `light\<id>.png`). Copy each one to `docs\images`. Never edit or mask an image. A mask hides text and can cut the text beside it; a new capture is the fix.
 
-A path that the app writes for a user has the form `Users\<SID>` below the data root, and the app builds that path itself. An image that shows such a path (a log folder, a report, the staging folder, a settings file) shows the SID of the account that ran the capture, and a public repository holds no identifier of that kind. `Start-RunApp` of `GuideLib.ps1` therefore sets the audit log of the Deployment Helper to a folder of the run that has no SID in its path. For every other path, run this on the development computer before each commit, in Windows PowerShell 5.1 (the Windows OCR does not load in PowerShell 7):
+### 0.4 Identifiers
+
+A path that the app writes for a user has the form `Users\<SID>` below the data root (`APP_PACKAGER_DATA_ROOT`), and the app builds that path itself. An image that shows such a path shows the SID of the account that ran the capture, and a public repository holds no identifier of that kind. Three measures keep the SID out of the images:
+
+0. The profile mode. With `$env:GUIDE_PROFILE_DATA = '1'` the driver starts the app without the data root variable, as a user starts it, so the data folders are the defaults of the profile of the lab account: `C:\Users\LabAdmin\AppData\Local\AppPackager` (settings, staging, workbench), `AppPackagerData` (sites) and `SRLPackr`. A path in an image reads `C:\Users\LabAdmin\...`, and the name of the lab account is public. Before the first run `Reset-ApdProfileData` renames each of the three folders to `<name>.guide-save` (or writes a `<name>.guide-none` marker when there was none) and removes what a later start finds. `Restore-ApdProfileData` puts the saved folders back and removes what the runs wrote. Run the capture as `$env:GUIDE_PROFILE_DATA = '1'; . .\ApdUiDriver.ps1; try { <capture command> } finally { Restore-ApdProfileData }`. Use this mode for each capture that shows a path: the Add pages, the Stage and publish logs, the options pages of the tools. `Capture-Sites.ps1`, `Capture-SiteImport.ps1` and `Capture-SiteFile.ps1` test the site layout below the data root and run without it. Scripts ask `Get-ApdUserRoot $data` (and `Get-ApdSiteRoot $data`) for the folder of the user files and never build `Users\<SID>` themselves. If a run stopped before `Restore-ApdProfileData`, run it by hand before the next run: the `.guide-save` folders hold the real data.
+1. The audit log of the Deployment Helper goes to a folder of the run (`Start-RunApp` of `GuideLib.ps1`).
+2. `Save-Shot` of `ApdUiDriver.ps1` (and the `Shot` of `Capture-Scenarios.ps1`) reads the UI Automation texts of the app windows before each image and stops when a text holds a SID, a name of `GUIDE_DENY_NAMES` or an owner name. The owner names come from the variable `GUIDE_OWNER_NAMES` (names separated by `|`), which the command of a run sets from the environment of the development computer (never from a file of the repository). The message names the kind and the place. It also shows the text with each match taken out (`<Sid>`, `<Owner>`, `<Deny>`), so the cause can be found. It never writes an identifier. The texts that an image shows are written beside it as `<image>.png.uia.json`.
+3. `Update-ImageTextManifest.ps1 -Source <result folders>` collects those texts for the Light images of `docs\images` into `docs\images\text-manifest.json`. Tests compare the texts with the banned wording and with the identifiers. Every image needs an entry.
+   A classic console window gives no UI Automation text. The capture of the help text (`Capture-UpdateAndCli.ps1`) passes the text of the command and the prompt with `-ConsoleTexts`; `Save-Shot` scans it for identifiers and the sidecar holds it. `Write-ImageTexts` throws and removes the image when no text lies inside it: an image that no scan read is not kept. Run that capture without `GUIDE_DENY_NAMES`: the check of the denied names needs an app window.
+
+The OCR scan is the second check. It runs on the development computer in Windows PowerShell 5.1 (the Windows OCR does not load in PowerShell 7) and fails closed: exit code 1 for a SID, an owner name, a path under `Users\`, an unreadable image or an image with no manifest entry; exit code 2 when the OCR cannot start. A clean result is no proof (the OCR does not read every small line), so the manifest is the check that covers the rest.
 
 ```powershell
-powershell.exe -NoProfile -File .\tools\guide-capture\Find-ImageIdentifiers.ps1            # lists each line with a SID; exit code 1 when there is one
-powershell.exe -NoProfile -File .\tools\guide-capture\Find-ImageIdentifiers.ps1 -Mask      # covers each SID with the colour of its background
+$env:GUIDE_OWNER_NAMES = ($env:USERNAME, $env:COMPUTERNAME) -join '|'                      # the names of this computer, from the environment; never write them in a file
+powershell.exe -NoProfile -File .\tools\guide-capture\Find-ImageIdentifiers.ps1            # exit code 1 for any finding
 ```
 
-Open every masked image after the run and check that only the SID is covered. The OCR does not always locate a SID in a long path, so cover a SID that the second command leaves by hand with a filled rectangle of the background colour. Run the first command again: it must find nothing. The scripts of a capture use a run folder with the owner name `guide` (`Run-InSession.ps1 -Owner guide`), so that the path of a run folder shows no task name.
+The scripts of a capture use a run folder with the owner name `guide` (`Run-InSession.ps1 -Owner guide`), so that the path of a run folder shows no task name. The capture folder also holds `LabGuard.ps1` and `IdentifierScan.ps1` (section 0.1): the app starts on a lab machine only.
 
 ## 1. Seed steps and preflight
 

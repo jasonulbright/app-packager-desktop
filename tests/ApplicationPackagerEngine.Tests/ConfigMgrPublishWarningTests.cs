@@ -8,7 +8,7 @@ public class ConfigMgrPublishWarningTests
     public void AnIconThatWasNotAppliedIsAWarningOfTheResult()
     {
         const string output = """
-            Connected to MECM
+            Connected to ConfigMgr
             Application icon not applied : Access is denied
             CI_ID: 1234
             """;

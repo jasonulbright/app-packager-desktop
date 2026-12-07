@@ -84,7 +84,7 @@ The page has the groups **Site** and **Discover unmanaged software**. Below them
 |---|---|---|
 | **Site code** | `MCM` | The site for every ConfigMgr step. Replace the default with your site code. This box shows the site code of the active site. Another code switches to that site when you save: see [Sites](sites.md). |
 | **SMS Provider host** | Empty | The host that the CMSite drive connects to. Empty means this computer. Leave it empty only when this computer is the SMS Provider. |
-| **Content share root (UNC)** | `\\fileserver\sccm$` | The root of the content share. Content goes under `Applications`. |
+| **Content share root (UNC)** | `\\fileserver\ContentShare$` | The root of the content share. Content goes under `Applications`. |
 | **Discovery source** | **Site database (SQL)** | Where Discover reads: the site database or the administration service of the SMS Provider. With the administration service, the **Site code** is required, and the result covers only what the role of your account can read. Site Hygiene Live still needs SQL. See [Discover unmanaged software](discover-unmanaged-software.md). |
 | **Discovery SQL Server** | Empty | The SQL Server instance of the site database. Empty means the value from the SMS Provider. |
 | **Discovery database** | Empty | The database name. Empty means `CM_` and the site code. |

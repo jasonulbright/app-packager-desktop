@@ -77,7 +77,7 @@ The site and Discover fields are on the page `ConfigMgr`. `Content Layout`, `Dow
 | `Password` | `SiteDatabasePasswordsProtected` | not set | The passwords of the site database accounts, encrypted (DPAPI) for the current Windows user, one for each site, in the global `settings.json` only. |
 | `Not offered by Discover`, `Clear list` | `DiscoveryDismissed` | empty list | Definition IDs that Discover no longer offers. `Clear list` takes effect on `Save settings`. |
 | (none; set by Discover) | `DiscoveryEnabled` | empty list | Definition IDs that Discover made visible. The first-run import of the hidden list never hides them again. |
-| `Content share root (UNC)` | `FileShareRoot` | `\\fileserver\sccm$` | The root of the content share. Content goes under `Applications\...`. |
+| `Content share root (UNC)` | `FileShareRoot` | `\\fileserver\ContentShare$` | The root of the content share. Content goes under `Applications\...`. |
 | `Content Layout` | `ContentLayout` | `Nested` | `Nested` writes `Applications\Vendor\App\Version`. `Flat` writes `Applications\Vendor-App-Version`. |
 | `Download Root (local staging)` | `DownloadRoot` | `%LOCALAPPDATA%\AppPackager\Staging` | The local staging folder. The app refuses a folder that other accounts can write. A root that is still the old default `C:\temp\ap` moves once to the per-user folder, with a notice. When the data root is refused, the default is empty. |
 | (none) | `StagingRootMigrated` | null | Internal flag of that move. |

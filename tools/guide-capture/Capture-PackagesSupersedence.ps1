@@ -54,8 +54,8 @@ $exe = Join-Path $AppFolder 'ApplicationPackagerUI.exe'
 $cli = Join-Path $AppFolder 'AppPackagerBuild.exe'
 $data = Join-Path $Run "data-$Scenario-$Theme"
 # The staging folder sits under the user folder of the data folder: a folder that other accounts can write to is refused.
-$sid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
-$staging = Join-Path $data (Join-Path 'Users' (Join-Path $sid 'Staging'))
+if (Test-ApdProfileData) { Reset-ApdProfileData }
+$staging = Join-Path (Get-ApdUserRoot $data) 'Staging'
 New-Item -ItemType Directory -Force $staging | Out-Null
 # The run folder inherits write access for Authenticated Users: the staging folder keeps only this account and the administrators.
 & icacls $staging /inheritance:r /grant:r "${env:USERNAME}:(OI)(CI)F" '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-18:(OI)(CI)F' | Out-Null
@@ -144,7 +144,7 @@ try {
     Start-Sleep 2
     if (-not (Click-Nav 'App Packager')) { throw 'The sidebar has no App Packager entry.' }
     Start-Sleep 3
-    $settingsFile = (Get-ChildItem $data -Recurse -Filter settings.json | Select-Object -First 1).FullName
+    $settingsFile = (Get-ChildItem (Get-ApdUserRoot $data) -Recurse -Filter settings.json | Select-Object -First 1).FullName
     $saved = Get-Content $settingsFile -Raw | ConvertFrom-Json
     "settings after the menu: default Mode='$($saved.Supersedence.Mode)'; overrides: $($saved.Supersedence.TitleOverrides | ConvertTo-Json -Compress)"
     "status: $(Status-Text $w)"

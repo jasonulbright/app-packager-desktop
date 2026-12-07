@@ -7,10 +7,10 @@
     session on it. When a restart is pending or an installer exits 3010, the run stops and says so.
 
 .PARAMETER ComputerName
-    Test machine name. The machine must accept PowerShell remoting from the controller.
+    Test machine name: CLIENT01 (the default) or CM01. Any other name, and the computer where the script runs, is refused. The machine must accept PowerShell remoting from the controller.
 
 .PARAMETER Credential
-    Administrator account on the test machine.
+    Administrator account on the test machine. Without it the script takes the lab credential from the lab file and never asks.
 
 .PARAMETER DefsDir
     Path to the JSON definitions on the controller. Default: the Definitions folder of this
@@ -24,14 +24,18 @@
 #>
 
 param(
-    [Parameter(Mandatory)][string]$ComputerName,
-    [Parameter(Mandatory)][PSCredential]$Credential,
+    [string]$ComputerName = 'CLIENT01',
+    [PSCredential]$Credential,
     [string]$DefsDir = (Join-Path $PSScriptRoot '..\..\src\ApplicationPackagerEngine\Definitions'),
     [string]$StagedRoot = 'C:\temp\ap',
     [string]$ResultsPath = "C:\temp\remote-test-results-$(Get-Date -Format 'yyyyMMdd-HHmmss').csv",
     [int]$TimeoutSec = 300
 )
 
+# The host guard: the target is CLIENT01 or CM01 and not this computer. The credential is the lab credential from the lab file; the script never asks for one.
+. (Join-Path $PSScriptRoot '..\lab-tests\LabGuard.ps1')
+Assert-LabTarget $ComputerName
+if (-not $Credential) { $Credential = Get-LabCredential }
 $cred = $Credential
 
 $skipDefs = @(

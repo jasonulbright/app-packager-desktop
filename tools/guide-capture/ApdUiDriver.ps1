@@ -11,6 +11,11 @@
     for a button, so they do not depend on the position of a control.
 #>
 Add-Type -AssemblyName System.Drawing, System.Windows.Forms, UIAutomationClient, UIAutomationTypes
+# The guard of the lab (the app starts on a lab machine only) and the identifiers that no image may show.
+$apdGuard = @((Join-Path $PSScriptRoot 'LabGuard.ps1'), (Join-Path $PSScriptRoot '..\lab-tests\LabGuard.ps1')) | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+if (-not $apdGuard) { throw 'LabGuard.ps1 is not beside this script or in ..\lab-tests.' }
+. $apdGuard
+. (Join-Path $PSScriptRoot 'IdentifierScan.ps1')
 if (-not ('ApdW' -as [type])) {
     Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public static class ApdW { [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c); [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h); [DllImport("user32.dll")] public static extern bool SetProcessDPIAware(); [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint x, uint y, uint d, UIntPtr e); }'
 }
@@ -76,10 +81,80 @@ function Get-ApdScreen { [System.Windows.Forms.Screen]::PrimaryScreen.WorkingAre
 
 # Saves the work area (1920 x 1032 on the 1080p display) as a PNG; with -Rect (x, y, width, height) only that part. The status bar shows the public names of
 # the lab, which are never masked. -MaskFooter is accepted for the scripts that pass it and changes nothing.
-function Save-Shot([string]$Path, [int[]]$Rect, [switch]$MaskFooter) {
+# ----------------------------------------------------------------------------------------------------------------------------------- identifiers on the screen
+
+# The texts that the windows of the app show now: the name of each element on the screen, and the value of a text box or a document. Each is (Text, Type, X, Y, W, H).
+function Get-ApdScreenTexts {
+    $result = New-Object System.Collections.Generic.List[object]
+    $cache = New-Object System.Windows.Automation.CacheRequest
+    foreach ($p in @($script:AE::NameProperty, $script:AE::BoundingRectangleProperty, $script:AE::IsOffscreenProperty, $script:AE::ControlTypeProperty)) { $cache.Add($p) }
+    foreach ($w in (Get-ApdWindows)) {
+        $all = $null
+        $cache.Activate()
+        try { $all = $w.FindAll($script:TS::Descendants, [System.Windows.Automation.Condition]::TrueCondition) } finally { $cache.Pop() }
+        foreach ($e in $all) {
+            $c = $e.Cached
+            if ($c.IsOffscreen) { continue }
+            $r = $c.BoundingRectangle
+            if ($r.IsEmpty) { continue }
+            $type = $c.ControlType.ProgrammaticName.Replace('ControlType.', '')
+            $texts = New-Object System.Collections.Generic.List[string]
+            if ($c.Name) { $texts.Add($c.Name) }
+            if ($type -in 'Edit', 'Document', 'ComboBox') {
+                $pattern = $null
+                if ($e.TryGetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern, [ref]$pattern)) { $v = $pattern.Current.Value; if ($v) { $texts.Add($v) } }
+                $pattern = $null
+                if ($e.TryGetCurrentPattern([System.Windows.Automation.TextPattern]::Pattern, [ref]$pattern)) { $v = $pattern.DocumentRange.GetText(20000); if ($v) { $texts.Add($v) } }
+            }
+            foreach ($t in ($texts | Select-Object -Unique)) { $result.Add([pscustomobject]@{ Text = $t; Type = $type; X = [int]$r.X; Y = [int]$r.Y; W = [int]$r.Width; H = [int]$r.Height }) }
+        }
+    }
+    $result
+}
+
+# Stops (throws) when a text on the screen holds an identifier: a SID, a name of GUIDE_DENY_NAMES, an owner name. The message names the kind, the type of the element and its place,
+# with the text shown only after each match is taken out. Returns the texts when none matches, so the caller can record them.
+function Assert-NoIdentifierOnScreen {
+    $texts = @(Get-ApdScreenTexts)
+    $patterns = Get-IdentifierPatterns
+    foreach ($t in $texts) {
+        $kinds = @(Find-IdentifierKinds $t.Text $patterns)
+        if ($kinds.Count -gt 0) {
+            # The text is shown with each match taken out (<SID>, <Owner>, <Deny>), so the cause can be found and no identifier is written.
+            $clean = $t.Text -replace '\s+', ' '
+            foreach ($pat in $patterns) { $clean = $pat.Regex.Replace($clean, '<' + $pat.Kind + '>') }
+            $shown = " Text with the matches taken out: '" + $clean.Substring(0, [Math]::Min(240, $clean.Length)) + "'."
+            throw "An identifier ($($kinds -join ', ')) is on screen in a $($t.Type) at [$($t.X),$($t.Y) $($t.W)x$($t.H)]. No image is saved.$shown"
+        }
+    }
+    $texts
+}
+
+# Writes the texts that an image shows beside it as <image>.uia.json (the elements that lie inside the rectangle of the image).
+function Write-ImageTexts([string]$Path, $Texts, [int[]]$Rect) {
+    $inside = $Texts | Where-Object { $_.X + $_.W -gt $Rect[0] -and $_.X -lt $Rect[0] + $Rect[2] -and $_.Y + $_.H -gt $Rect[1] -and $_.Y -lt $Rect[1] + $Rect[3] } | ForEach-Object { $_.Text -replace '\s+', ' ' }
+    # Fail closed: an image with no text that the scan read was not scanned. The image is not kept.
+    if (@($inside).Count -eq 0) { Remove-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue; throw "No text of the screen lies inside the image $(Split-Path $Path -Leaf). The scan for identifiers read nothing, so the image is not kept." }
+    $sidecar = [ordered]@{ Image = (Split-Path $Path -Leaf); Captured = (Get-Date -Format s); Texts = @($inside | Select-Object -Unique) }
+    Set-Content -LiteralPath ($Path + '.uia.json') -Value ($sidecar | ConvertTo-Json -Depth 4) -Encoding UTF8
+}
+
+function Save-Shot([string]$Path, [int[]]$Rect, [switch]$MaskFooter, [string[]]$ConsoleTexts) {
     $null = $MaskFooter
+    # No image is saved while a text on the screen holds an identifier (a SID, an owner name, a name of GUIDE_DENY_NAMES). The texts that the image shows are
+    # written beside it as <image>.uia.json; Update-ImageTextManifest.ps1 collects them for docs\images.
+    $screenTexts = @(Assert-NoIdentifierOnScreen)
     $b = Get-ApdScreen
     if (-not $Rect) { $Rect = @($b.X, $b.Y, $b.Width, $b.Height) }
+    if ($ConsoleTexts) {
+        # A classic console window gives no UI Automation text. The caller passes the text that the console shows (the output of the command and the prompt); the scan for
+        # identifiers reads it as it reads a text of the screen, and the sidecar of the image holds it.
+        $patterns = Get-IdentifierPatterns
+        foreach ($line in $ConsoleTexts) {
+            if (@(Find-IdentifierKinds $line $patterns).Count -gt 0) { throw 'An identifier is in the text of the console. No image is saved.' }
+        }
+        $screenTexts += @($ConsoleTexts | ForEach-Object { [pscustomobject]@{ Text = $_; Type = 'Console'; X = $Rect[0]; Y = $Rect[1]; W = $Rect[2]; H = $Rect[3] } })
+    }
     $bmp = New-Object System.Drawing.Bitmap $Rect[2], $Rect[3]
     $g = [System.Drawing.Graphics]::FromImage($bmp)
     $g.CopyFromScreen($Rect[0], $Rect[1], 0, 0, $bmp.Size)
@@ -89,13 +164,87 @@ function Save-Shot([string]$Path, [int[]]$Rect, [switch]$MaskFooter) {
     New-Item -ItemType Directory -Force (Split-Path $Path) | Out-Null
     $bmp.Save($Path, [System.Drawing.Imaging.ImageFormat]::Png)
     $bmp.Dispose()
+    Write-ImageTexts $Path $screenTexts $Rect
 }
 
 # Writes settings.json for the isolated data folder and starts the app maximized. Returns the process.
+# ----------------------------------------------------------------------------------------------------------------------------------- the data folders of a run
+
+# With APP_PACKAGER_DATA_ROOT set, the app scopes every path under Users\<SID> of the account that runs it, and the app shows such a path (the staging folder, the
+# saved definition, a report folder). The SID of the lab account then shows in an image. The environment variable GUIDE_PROFILE_DATA=1 starts the app as a user
+# starts it: with no data root variable, so the data folders are the defaults of the profile (%LOCALAPPDATA%\AppPackager, AppPackagerData, SRLPackr), and a path
+# in an image reads C:\Users\<lab account>\AppData\Local\AppPackager\... The lab account name is public. The folders of the profile are saved before the first
+# run (renamed to <name>.guide-save) and put back by Restore-ApdProfileData.
+function Test-ApdProfileData { $env:GUIDE_PROFILE_DATA -eq '1' }
+
+$script:ProfileFolders = @('AppPackager', 'AppPackagerData', 'SRLPackr')
+
+# GUIDE_PROFILE_BASE replaces the folder (a test of these functions uses a temporary folder).
+function Get-ApdProfileBase { if ($env:GUIDE_PROFILE_BASE) { $env:GUIDE_PROFILE_BASE } else { [Environment]::GetFolderPath([Environment+SpecialFolder]::LocalApplicationData) } }
+
+# The folder that holds the files of the user of the app: the user folder below the data root, or the profile folder in the profile mode.
+function Get-ApdUserRoot([string]$DataRoot) {
+    if (Test-ApdProfileData) { return (Join-Path (Get-ApdProfileBase) 'AppPackager') }
+    Join-Path $DataRoot (Join-Path 'Users' ([Security.Principal.WindowsIdentity]::GetCurrent().User.Value))
+}
+
+# The folder that holds the site data (sites\<code>, active-site.json).
+function Get-ApdSiteRoot([string]$DataRoot) {
+    if (Test-ApdProfileData) { return (Join-Path (Get-ApdProfileBase) 'AppPackagerData') }
+    Join-Path $DataRoot (Join-Path 'Users' ([Security.Principal.WindowsIdentity]::GetCurrent().User.Value))
+}
+
+# Saves the folders of the profile once (a name that has a .guide-save folder is not saved again), then removes them, so a run starts with no data.
+# -KeepStaging leaves the folder AppPackager\Staging that the caller made.
+function Reset-ApdProfileData([switch]$KeepStaging) {
+    if (-not (Test-ApdProfileData)) { return }
+    Assert-LabMachine
+    $base = Get-ApdProfileBase
+    foreach ($name in $script:ProfileFolders) {
+        $folder = Join-Path $base $name
+        $save = $folder + '.guide-save'
+        $mark = $folder + '.guide-none'
+        if (-not (Test-Path -LiteralPath $save) -and -not (Test-Path -LiteralPath $mark)) {
+            if (Test-Path -LiteralPath $folder) { Move-Item -LiteralPath $folder -Destination $save }
+            else { New-Item -ItemType File -Path $mark | Out-Null }
+        }
+        if (Test-Path -LiteralPath $folder) {
+            foreach ($child in @(Get-ChildItem -LiteralPath $folder -Force)) {
+                if ($KeepStaging -and $name -eq 'AppPackager' -and $child.Name -eq 'Staging') { continue }
+                Remove-Item -LiteralPath $child.FullName -Recurse -Force
+            }
+        }
+    }
+}
+
+# Puts the saved folders of the profile back and removes what the runs wrote.
+function Restore-ApdProfileData {
+    if (-not (Test-ApdProfileData)) { return }
+    Assert-LabMachine
+    $base = Get-ApdProfileBase
+    foreach ($name in $script:ProfileFolders) {
+        $folder = Join-Path $base $name
+        $save = $folder + '.guide-save'
+        $mark = $folder + '.guide-none'
+        if (Test-Path -LiteralPath $save) {
+            if (Test-Path -LiteralPath $folder) { Remove-Item -LiteralPath $folder -Recurse -Force }
+            Move-Item -LiteralPath $save -Destination $folder
+        }
+        elseif (Test-Path -LiteralPath $mark) {
+            if (Test-Path -LiteralPath $folder) { Remove-Item -LiteralPath $folder -Recurse -Force }
+            Remove-Item -LiteralPath $mark -Force
+        }
+    }
+}
+
+
 function Start-Apd([string]$Exe, [string]$DataRoot, [string]$Theme, [hashtable]$Settings = @{}, [string[]]$Arguments = @()) {
+    # The app starts on a lab machine only.
+    Assert-LabMachine
     if (-not (Test-Path -LiteralPath $Exe)) { throw "no app at $Exe (give -AppFolder)" }
-    $sid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
-    $userRoot = Join-Path $DataRoot (Join-Path 'Users' $sid)
+    # In the profile mode the data folders of the run are the defaults of the profile (see Reset-ApdProfileData); the staging folder that a caller made stays.
+    if (Test-ApdProfileData) { Reset-ApdProfileData -KeepStaging }
+    $userRoot = Get-ApdUserRoot $DataRoot
     New-Item -ItemType Directory -Force $userRoot | Out-Null
     # CheckForUpdatesAtStartup is off: the update window of a newer release must not cover a page in the image (Capture-UpdateAndCli opens it with its own button).
     $all = [ordered]@{ Theme = $Theme; FirstRunCompleted = $true; SiteCode = 'MCM'; ProviderMachine = 'cm01.contoso.com'; UseConfigMgr = $true; CheckForUpdatesAtStartup = $false; ShowPackIcons = $false }
@@ -112,7 +261,7 @@ function Start-Apd([string]$Exe, [string]$DataRoot, [string]$Theme, [hashtable]$
         New-Item -ItemType Directory -Force $icons | Out-Null
         Expand-Archive -LiteralPath $pack -DestinationPath $icons -Force
     }
-    $env:APP_PACKAGER_DATA_ROOT = $DataRoot
+    if (Test-ApdProfileData) { Remove-Item Env:\APP_PACKAGER_DATA_ROOT -ErrorAction SilentlyContinue } else { $env:APP_PACKAGER_DATA_ROOT = $DataRoot }
     if (Test-Path -LiteralPath 'C:\tools\dotnet') { $env:DOTNET_ROOT = 'C:\tools\dotnet' }
     $p = if ($Arguments) { Start-Process -FilePath $Exe -ArgumentList $Arguments -PassThru } else { Start-Process -FilePath $Exe -PassThru }
     Add-ApdOwnedProcess $p

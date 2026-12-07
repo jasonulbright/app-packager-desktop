@@ -27,7 +27,7 @@ public partial class PackagesViewModel
 
     /// <summary>
     /// The scan step of the setup checklist. It reads the hidden products, or every product when the Catalog hides none, because a scan of no
-    /// product finds nothing. Every matched product is checked in the prompt; the user still chooses the button.
+    /// product finds nothing. Every matched product is selected in the prompt; the user still chooses the button.
     /// </summary>
     public async Task RunChecklistDiscoveryAsync()
     {

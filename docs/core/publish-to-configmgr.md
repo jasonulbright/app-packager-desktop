@@ -124,7 +124,7 @@ A successful distribution request means that ConfigMgr accepted the content. The
 |---|---|---|
 | Site Code | `MCM` | Site for every ConfigMgr step. Save the site code once. |
 | SMS Provider host | empty | Host of the SMS Provider. Empty means this computer. |
-| Content share root (UNC) | `\\fileserver\sccm$` | Root of the content share. |
+| Content share root (UNC) | `\\fileserver\ContentShare$` | Root of the content share. |
 | Content Layout | `Nested` | Folder shape under the share. |
 | Estimated Runtime (mins) | 15 | Estimated install time on the deployment type. |
 | Maximum Runtime (mins) | 30 | Maximum run time on the deployment type. |

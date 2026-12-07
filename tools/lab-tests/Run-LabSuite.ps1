@@ -21,6 +21,9 @@ param(
     [int]$MinimumFreeMB = 200
 )
 $ErrorActionPreference = 'Stop'
+# The tests of this app run on the lab only (CLIENT01 or CM01), never on the development computer.
+. (Join-Path $PSScriptRoot 'LabGuard.ps1')
+Assert-LabMachine
 . (Join-Path $PSScriptRoot 'ProcessJob.ps1')
 # Full paths, so that the listing and each group read the same build whatever the current folder is.
 $Root = (Resolve-Path -LiteralPath $Root).ProviderPath

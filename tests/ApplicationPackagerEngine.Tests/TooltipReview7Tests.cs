@@ -291,9 +291,9 @@ public sealed class TooltipReview7WindowTests
         });
     }
 
-    /// <summary>The one exception that the render of the Workbench window in a test may raise: the load of the applications reads the settings, and the test has no settings service.</summary>
+    /// <summary>The one exception that the render of the Workbench window in a test may raise: the load of the applications reads the settings, and the test has no settings service. The throw site (the first frame of the stack) must be the load itself: a null reference in code that the load calls is a failure.</summary>
     internal static bool IsTheStopOfTheLoad(Exception e) =>
-        e is NullReferenceException && e.StackTrace?.Contains("WorkbenchWindowViewModel.InitializeAsync", StringComparison.Ordinal) == true;
+        e is NullReferenceException && e.StackTrace?.TrimStart().Split('\n')[0].Contains("WorkbenchWindowViewModel.InitializeAsync", StringComparison.Ordinal) == true;
 
     [Theory]
     [InlineData(ApplicationTheme.Light, 1370, 730)]

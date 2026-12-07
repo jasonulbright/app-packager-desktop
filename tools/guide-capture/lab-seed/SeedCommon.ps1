@@ -12,7 +12,9 @@
 
 # A remote session with the console module loaded and the site drive as the location.
 function New-GuideSiteSession([string]$Target, [string]$SiteCode, [string]$Provider, [string]$CredentialScript) {
-    . $CredentialScript
+    . (Join-Path $PSScriptRoot '..\..\lab-tests\LabGuard.ps1')
+    Assert-LabTarget $Target
+    $LabCredential = Get-LabCredential $CredentialScript
     $session = New-PSSession -ComputerName $Target -Credential $LabCredential
     try {
         Invoke-Command -Session $session -ScriptBlock {

@@ -129,7 +129,10 @@ foreach ($theme in $Themes) {
             # Export report writes the report of the application and opens the HTML page in the default browser.
             Real-Click (Need-El 'btnCveExport')
             Start-Sleep 12
-            Shot 'core-cve-report-html'
+            # The Edge address bar shows the path of the report, which has the SID of the signed-in account in the Reports folder. The picture starts under the
+            # address bar (the top 84 px of the work area: the tabs and the address bar), so the path is not in it. The UI Automation scan covers the app only.
+            $screen = Get-ApdScreen
+            Shot 'core-cve-report-html' @([int]$screen.X, ([int]$screen.Y + 84), [int]$screen.Width, ([int]$screen.Height - 84))
             # The browser is left as it is: it can hold windows of the person who is signed in. The CVEs window closes through its button element,
             # which sends no input.
             $c = Find-El $null 'btnCveClose' -Timeout 3

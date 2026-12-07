@@ -64,9 +64,10 @@ function Shot($path, [double]$minimumInk = 0.01) {
     $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
     $g.Dispose()
     if (Test-DeniedNameShows) { $bmp.Dispose(); "FAIL $(Split-Path $path -Leaf): a name that GUIDE_DENY_NAMES holds is on screen. No image is saved."; return }
+    try { $screenTexts = @(Assert-NoIdentifierOnScreen) } catch { $bmp.Dispose(); "FAIL $(Split-Path $path -Leaf): $($_.Exception.Message)"; return }
     $ink = BodyInk $bmp
     if ($ink -lt $minimumInk) { "REFUSED $(Split-Path $path -Leaf): the body has ink $([math]::Round($ink, 4)), like an empty page" }
-    else { $bmp.Save($path, [System.Drawing.Imaging.ImageFormat]::Png); "OK $(Split-Path $path -Leaf) ink $([math]::Round($ink, 4))" }
+    else { $bmp.Save($path, [System.Drawing.Imaging.ImageFormat]::Png); Write-ImageTexts $path $screenTexts @($b.X, $b.Y, $b.Width, $b.Height); "OK $(Split-Path $path -Leaf) ink $([math]::Round($ink, 4))" }
     $bmp.Dispose()
 }
 

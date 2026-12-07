@@ -36,7 +36,16 @@ param(
     [string]$CredentialScript = 'C:\projects\app-packager\docs\lab-credentials.local.ps1'
 )
 $ErrorActionPreference = 'Stop'
-. $CredentialScript
+# The host guard: a lab machine other than this computer is the only target, and the credential comes from the lab file only (never asked).
+. (Join-Path $PSScriptRoot 'LabGuard.ps1')
+Assert-LabTarget $Target
+$LabCredential = Get-LabCredential $CredentialScript
+# A command that runs the tests (a test assembly, vstest, dotnet test, the lab suite script) runs a build: the folder must hold the manifest of Build-ForLab.ps1 and
+# its files must still be the files of that build. The check runs here, before the copy, and again on the lab inside Run-LabSuite.ps1.
+if ($Command -match '\.Tests\.dll|\bvstest\b|\bdotnet\s+test\b|Run-LabSuite') {
+    . (Join-Path $PSScriptRoot 'Assert-FreshBuild.ps1')
+    Assert-FreshBuild -Root $Folder
+}
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $leaf = "$Owner-$stamp-$([guid]::NewGuid().ToString('N').Substring(0, 6))"
 $dest = "C:\guide\runs\$leaf"

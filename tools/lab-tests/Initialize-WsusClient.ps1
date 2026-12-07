@@ -15,7 +15,9 @@ param(
     [string]$CredentialScript = 'C:\projects\app-packager\docs\lab-credentials.local.ps1'
 )
 $ErrorActionPreference = 'Stop'
-. $CredentialScript
+. (Join-Path $PSScriptRoot 'LabGuard.ps1')
+Assert-LabTarget $Target
+$LabCredential = Get-LabCredential $CredentialScript
 $folder = "C:\guide\runs\wsus-client-$(Get-Date -Format 'yyyyMMdd-HHmmss')"
 $adapter = Join-Path $PSScriptRoot '..\..\src\ApplicationPackagerEngine\Services\Wsus\WsusAdapter.ps1'
 $session = New-PSSession -ComputerName $Target -Credential $LabCredential

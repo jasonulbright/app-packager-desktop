@@ -404,7 +404,7 @@
                                 </Grid>
                                 <TextBlock Text="Content share root (UNC)" Style="{StaticResource FieldLabel}" />
                                 <ui:TextBox ToolTip="{Binding FileShareRoot, Converter={StaticResource TipText}, ConverterParameter='UNC share that holds the content source of the applications. Current value: {0}|UNC share that holds the content source of the applications. No share is set.', FallbackValue='UNC share that holds the content source of the applications. No share is set.'}" Text="{Binding FileShareRoot, UpdateSourceTrigger=PropertyChanged}" helpers:SettingsSearchHints.Keywords="content share unc file"
-                                            PlaceholderText="\\fileserver\sccm$"
+                                            PlaceholderText="\\fileserver\ContentShare$"
                                             AutomationProperties.AutomationId="txtFileShareRoot" AutomationProperties.Name="Content share root (UNC)"
                                             AutomationProperties.HelpText="The UNC share where the content of each application goes. The ConfigMgr site must reach it." />
                             </StackPanel>
@@ -571,7 +571,7 @@
                                         <TextBlock.Style>
                                             <Style TargetType="TextBlock" BasedOn="{StaticResource FieldHint}">
                                                 <Setter Property="Margin" Value="0" />
-                                                <Setter Property="Text" Value="The server accepts a name, name,port or name\instance, for example cm01.contoso.com,1433 or cm01.contoso.com\SCCM. The SQL fields also apply to Site Hygiene Live." />
+                                                <Setter Property="Text" Value="The server accepts a name, name,port or name\instance, for example cm01.contoso.com,1433 or cm01.contoso.com\INSTANCE01. The SQL fields also apply to Site Hygiene Live." />
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding Discovery.Source}" Value="AdminService">
                                                         <Setter Property="Text" Value="The app always validates the certificate of the administration service. The SQL fields and the two check boxes apply to SQL Server only, for example in Site Hygiene Live." />
