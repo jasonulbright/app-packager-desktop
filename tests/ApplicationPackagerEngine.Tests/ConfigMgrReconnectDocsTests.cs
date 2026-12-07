@@ -8,7 +8,7 @@ public sealed class ConfigMgrReconnectDocsTests
 {
     private static string Repo(params string[] parts) => Path.Combine([CatalogServiceTests.RepositoryRoot(), .. parts]);
 
-    private static readonly string[] Verbs = ["Add", "Fix", "Test", "Show", "Change", "Remove", "Use", "Keep", "Stop", "Start", "Allow", "Mask", "Retest", "Name", "Say", "Offer", "Read", "Rank", "Hide"];
+    private static readonly string[] Verbs = ["Add", "Fix", "Test", "Show", "Change", "Remove", "Use", "Keep", "Stop", "Start", "Allow", "Mask", "Retest", "Name", "Say", "Offer", "Read", "Rank", "Hide", "Accept"];
 
     [Fact]
     public void EveryLineOfTheUnreleasedSectionIsOneShortSentenceThatStartsWithAVerb()

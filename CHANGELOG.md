@@ -5,7 +5,7 @@
 ### Fixed
 
 - Offer a pre-release such as 2.5 rc.2 in an update check.
-- Read a spaced pre-release word, such as 2.5 beta, under every language setting.
+- Accept a spaced pre-release word, such as 2.5 beta, under every language setting.
 - Rank a pre-release below its release when you pick the application to supersede.
 - Hide an empty Apps entry of the site file from the application list.
 - Read both spellings of the distribution point group name in the site file.
