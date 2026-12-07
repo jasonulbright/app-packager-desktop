@@ -20,6 +20,9 @@ param(
     [string]$AppFolder = $PSScriptRoot,
     # Collections of the lab, the first one with a query rule is used for the image of the WQL Editor.
     [string[]]$WqlCollections = @('All Workstations', 'All Servers', 'Copy of All Workstations', 'CH Lab 1.0.4'),
+    # The query that the editor holds when the preview runs. The lab holds a device that the public lab builder does not ship, and the preview of the query of a collection lists it. The image shows only the
+    # builder default CLIENT01: the query is the select list of a device query with the name of that machine. Empty keeps the query of the rule.
+    [string]$PreviewQuery = 'select SMS_R_System.ResourceId, SMS_R_System.ResourceType, SMS_R_System.Name, SMS_R_System.SMSUniqueIdentifier, SMS_R_System.ResourceDomainORWorkgroup, SMS_R_System.Client from SMS_R_System where SMS_R_System.Name = "CLIENT01"',
     # A shipped template with a parameter, its category, the label of the parameter and the value that the image shows.
     [string]$TemplateCategory = 'Software',
     [string]$Template = 'Software Installed by Name',
@@ -57,16 +60,21 @@ function BodyInk($bmp) {
     return 1.0 - ($max / $total)
 }
 
+# A FAIL or REFUSED line is a failure of the run: the line is written, the flag is set, and the script ends with exit code 1 after the last image. An image of a failed run is
+# not copied into docs\images, and the old image there stays with its old entry in the manifest only until the capture is run again.
+$script:ScenarioFailed = $false
+function Write-ScenarioFailure([string]$Line) { $script:ScenarioFailed = $true; $Line }
+
 function Shot($path, [double]$minimumInk = 0.01) {
     $b = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
     $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
     $g = [System.Drawing.Graphics]::FromImage($bmp)
     $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
     $g.Dispose()
-    if (Test-DeniedNameShows) { $bmp.Dispose(); "FAIL $(Split-Path $path -Leaf): a name that GUIDE_DENY_NAMES holds is on screen. No image is saved."; return }
-    try { $screenTexts = @(Assert-NoIdentifierOnScreen) } catch { $bmp.Dispose(); "FAIL $(Split-Path $path -Leaf): $($_.Exception.Message)"; return }
+    if (Test-DeniedNameShows) { $bmp.Dispose(); Write-ScenarioFailure "FAIL $(Split-Path $path -Leaf): a name that GUIDE_DENY_NAMES holds is on screen. No image is saved."; return }
+    try { $screenTexts = @(Assert-NoIdentifierOnScreen) } catch { $bmp.Dispose(); Write-ScenarioFailure "FAIL $(Split-Path $path -Leaf): $($_.Exception.Message)"; return }
     $ink = BodyInk $bmp
-    if ($ink -lt $minimumInk) { "REFUSED $(Split-Path $path -Leaf): the body has ink $([math]::Round($ink, 4)), like an empty page" }
+    if ($ink -lt $minimumInk) { Write-ScenarioFailure "REFUSED $(Split-Path $path -Leaf): the body has ink $([math]::Round($ink, 4)), like an empty page" }
     else { $bmp.Save($path, [System.Drawing.Imaging.ImageFormat]::Png); Write-ImageTexts $path $screenTexts @($b.X, $b.Y, $b.Width, $b.Height); "OK $(Split-Path $path -Leaf) ink $([math]::Round($ink, 4))" }
     $bmp.Dispose()
 }
@@ -78,7 +86,7 @@ function Set-PageState([string]$Theme, [string]$Id, [scriptblock]$State) {
     $script:StateOk = $false
     try { & $State; $script:StateOk = $true }
     catch {
-        "FAIL $Theme ${Id}: $(Hide-DeniedName $_.Exception.Message)"
+        Write-ScenarioFailure "FAIL $Theme ${Id}: $(Hide-DeniedName $_.Exception.Message)"
         if ($env:GUIDE_DENY_NAMES) { return }
         try { Move-MouseAway; Save-Shot (Join-Path $Run (Join-Path 'fail' ($Theme.ToLower() + '-' + $Id + '.png'))) } catch { $null = $_ }
     }
@@ -157,6 +165,7 @@ $states = @{
         }
         if (-not $used) { throw "None of these collections shows a query rule: $($WqlCollections -join ', ')." }
         "WQL Editor: collection $used"
+        if ($PreviewQuery) { Set-ElText (Need-El 'txtWql') $PreviewQuery; Start-Sleep -Seconds 1 }
         # Preview runs the query and shows the devices; it changes nothing on the site.
         Invoke-El (Need-El 'btnPreviewWql')
         Wait-State { @(Get-VisibleRows 'dgPreview').Count -ge 1 } 120 'the preview lists a device'
@@ -180,7 +189,7 @@ foreach ($theme in $Themes) {
     $data = Join-Path $Run "data-$theme"
     $script:GuideTheme = $theme
     Remove-Item $data -Recurse -Force -ErrorAction SilentlyContinue
-    try { $null = Start-Apd $exe $data $theme } catch { "FAIL $theme : $($_.Exception.Message)"; continue }
+    try { $null = Start-Apd $exe $data $theme } catch { Write-ScenarioFailure "FAIL $theme : $($_.Exception.Message)"; continue }
     try {
         $dir = Join-Path $Run (Join-Path 'images' $theme.ToLower())
         New-Item -ItemType Directory -Force $dir | Out-Null
@@ -188,13 +197,13 @@ foreach ($theme in $Themes) {
         if ($Scenario -eq 'InstallerAnalysis') {
             # A sample installer: the largest MSI of the Windows installer cache, copied so that nothing locks it.
             $sample = Get-ChildItem C:\Windows\Installer -Filter *.msi -ErrorAction SilentlyContinue | Sort-Object Length -Descending | Select-Object -First 1
-            if (-not $sample) { 'FAIL no MSI in C:\Windows\Installer'; continue }
+            if (-not $sample) { Write-ScenarioFailure 'FAIL no MSI in C:\Windows\Installer'; continue }
             New-Item -ItemType Directory -Force (Join-Path $Run 'sample') | Out-Null
             $copy = Copy-Item $sample.FullName (Join-Path $Run 'sample\sample.msi') -PassThru -Force
-            if (-not (Click-Nav 'Installer Analysis')) { "FAIL $theme : the sidebar has no Installer Analysis entry"; continue }
+            if (-not (Click-Nav 'Installer Analysis')) { Write-ScenarioFailure "FAIL $theme : the sidebar has no Installer Analysis entry"; continue }
             Start-Sleep -Seconds 3
             $open = Find-El $null 'btnOpenInstaller' -Timeout 15
-            if (-not $open) { "FAIL $theme : no btnOpenInstaller"; continue }
+            if (-not $open) { Write-ScenarioFailure "FAIL $theme : no btnOpenInstaller"; continue }
             Click-El $open
             Start-Sleep -Seconds 2
             Send-ApdKeys ($copy.FullName.Replace('+', '{+}').Replace('^', '{^}').Replace('%', '{%}').Replace('~', '{~}') + '{ENTER}')
@@ -207,7 +216,7 @@ foreach ($theme in $Themes) {
             foreach ($id in $tabs.Keys) {
                 # The guide image of the Inner Installers tab shows a bundle with its breadcrumb; Capture-Tools makes it.
                 if ($id -eq 'tools-installer-analysis-inner' -or $Skip -contains $id) { continue }
-                if (-not (Open-Tab $tabs[$id])) { "REFUSED $id.png: no tab $($tabs[$id])"; continue }
+                if (-not (Open-Tab $tabs[$id])) { Write-ScenarioFailure "REFUSED $id.png: no tab $($tabs[$id])"; continue }
                 Start-Sleep -Seconds 3
                 if ($states.ContainsKey($id)) { Set-PageState $theme $id $states[$id]; if (-not $script:StateOk) { continue } }
                 Move-MouseAway
@@ -235,13 +244,13 @@ foreach ($theme in $Themes) {
         }
         if ($Scenario -eq 'SiteHygiene') {
             # Scan reads the site (CM01); the findings and the other tabs are shown after it.
-            if (-not (Click-Nav 'Site Hygiene')) { "FAIL $theme : the sidebar has no Site Hygiene entry"; continue }
+            if (-not (Click-Nav 'Site Hygiene')) { Write-ScenarioFailure "FAIL $theme : the sidebar has no Site Hygiene entry"; continue }
             Start-Sleep -Seconds 4
             $scan = Find-El $null 'btnHygieneScan' -Timeout 20
-            if (-not $scan) { "FAIL $theme : no btnHygieneScan"; continue }
+            if (-not $scan) { Write-ScenarioFailure "FAIL $theme : no btnHygieneScan"; continue }
             if ($Skip -contains 'tools-site-hygiene-findings') {
                 if ($Skip -notcontains 'tools-site-hygiene-options') {
-                    if (-not (Open-Tab 'tabHygieneOptions')) { 'REFUSED tools-site-hygiene-options.png: no tab tabHygieneOptions'; continue }
+                    if (-not (Open-Tab 'tabHygieneOptions')) { Write-ScenarioFailure 'REFUSED tools-site-hygiene-options.png: no tab tabHygieneOptions'; continue }
                     Start-Sleep -Seconds 5; Move-MouseAway
                     Shot (Join-Path $dir 'tools-site-hygiene-options.png')
                 }
@@ -249,7 +258,7 @@ foreach ($theme in $Themes) {
             }
             $result = Invoke-ApdHygieneScan { Click-El $scan }
             Hide-DeniedName "scan: $($result.Status) $($result.Summary)"
-            if (-not $result.Ended) { "FAIL $theme : the scan did not end"; continue }
+            if (-not $result.Ended) { Write-ScenarioFailure "FAIL $theme : the scan did not end"; continue }
             Start-Sleep -Seconds 3
             # A selected finding shows its details and its fix text. Selecting a row changes nothing; no button of the findings is clicked.
             $finding = {
@@ -266,7 +275,7 @@ foreach ($theme in $Themes) {
             $tabs = [ordered]@{ 'tools-site-hygiene-relationships' = 'tabHygieneRelations'; 'tools-site-hygiene-summary' = 'tabHygieneSummary'; 'tools-site-hygiene-history' = 'tabHygieneHistory'; 'tools-site-hygiene-options' = 'tabHygieneOptions' }
             foreach ($id in $tabs.Keys) {
                 if ($Skip -contains $id) { "SKIPPED $theme $id"; continue }
-                if (-not (Open-Tab $tabs[$id])) { "REFUSED $id.png: no tab $($tabs[$id])"; continue }
+                if (-not (Open-Tab $tabs[$id])) { Write-ScenarioFailure "REFUSED $id.png: no tab $($tabs[$id])"; continue }
                 Start-Sleep -Seconds 5
                 if ($id -eq 'tools-site-hygiene-relationships') {
                     # Read relationships only reads the site.
@@ -297,12 +306,12 @@ foreach ($theme in $Themes) {
             # a run writes: Capture-ToolsDeploy.ps1 makes tools-deployment-helper-history and Capture-ToolsDp.ps1 makes tools-dp-content-history, each after a real
             # change on the lab site. The DPs tab of the lab has one row and shows its content only for a selected row: Capture-Tools.ps1 makes tools-dp-content-dps.
             foreach ($page in $pages) {
-                if (-not (Click-Nav $page.Nav)) { "FAIL $theme : the sidebar has no $($page.Nav) entry"; continue }
+                if (-not (Click-Nav $page.Nav)) { Write-ScenarioFailure "FAIL $theme : the sidebar has no $($page.Nav) entry"; continue }
                 Start-Sleep -Seconds $page.Wait
                 foreach ($tab in $page.Tabs) {
                     if ($Skip -contains $tab[0]) { "SKIPPED $theme $($tab[0])"; continue }
                     if ($tab[1]) {
-                        if (-not (Open-Tab $tab[1])) { "REFUSED $($tab[0]).png: no tab $($tab[1])"; continue }
+                        if (-not (Open-Tab $tab[1])) { Write-ScenarioFailure "REFUSED $($tab[0]).png: no tab $($tab[1])"; continue }
                         Start-Sleep -Seconds 6
                     }
                     if ($states.ContainsKey($tab[0])) { Set-PageState $theme $tab[0] $states[$tab[0]]; if (-not $script:StateOk) { continue } }
@@ -332,3 +341,5 @@ foreach ($theme in $Themes) {
     }
     finally { Stop-Apd }
 }
+# A finding of an identifier, a name that is denied, an empty page or a state that was not reached ends the run with a failure, so no caller copies the images into docs.
+if ($script:ScenarioFailed) { 'FAILED: at least one image was not saved. Do not copy the images of this run into docs\images.'; exit 1 }

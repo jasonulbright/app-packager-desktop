@@ -65,7 +65,7 @@ public class TooltipReview10Tests
     [InlineData("<CheckBox ToolTip=\"Checks this application.\" />", "starts with 'Checks'")]
     [InlineData("<CheckBox ToolTip=\"Marks this application.\" />", "starts with 'Marks'")]
     [InlineData("<CheckBox><CheckBox.ToolTip>Checks every row.</CheckBox.ToolTip></CheckBox>", "starts with 'Checks'")]
-    [InlineData("<CheckBox><CheckBox.ToolTip><TextBlock Text=\"Check the row\" /></CheckBox.ToolTip></CheckBox>", "NONE")]
+    [InlineData("<CheckBox><CheckBox.ToolTip><TextBlock Text=\"Check the row\" /></CheckBox.ToolTip></CheckBox>", "starts with 'Check'")]
     [InlineData("<CheckBox><CheckBox.ToolTip><TextBlock Text=\"Check every row\" /></CheckBox.ToolTip></CheckBox>", "starts with 'Check'")]
     [InlineData("<CheckBox ToolTipService.ToolTip=\"Checks this application.\" />", "starts with 'Checks'")]
     [InlineData("<CheckBox><CheckBox.Content>Check all rows</CheckBox.Content></CheckBox>", "content of a check box")]
@@ -90,7 +90,7 @@ public class TooltipReview10Tests
 
     [Fact]
     public void TheValidationPhrasesAreANamedList() =>
-        Assert.Equal(["for", "latest", "the"], TooltipScanner.CheckValidationWords);
+        Assert.Equal(["for", "latest"], TooltipScanner.CheckValidationWords);
 
     [Theory]
     [InlineData("var all = new CheckBox { Content = \"Check all\", ToolTip = \"Selects every row.\" };")]
@@ -164,7 +164,7 @@ public class TooltipReview10Tests
     {
         var earlier = new Regex(@"\\fileserver\\sccm\$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         var bad = ProgramTexts.All(Root(), scripts: true)
-            .Where(p => earlier.IsMatch(p.Text) && Path.GetFileName(p.Path) is not ("AppSettings.cs" or "SiteMergeRules.cs"))
+            .Where(p => earlier.IsMatch(p.Text) && !(p.Path.Replace('\\', '/') =="src/ApplicationPackagerEngine/Services/ShareExamples.cs" && p.Text == ApplicationPackagerEngine.Services.ShareExamples.Earlier))
             .Select(p => Path.GetRelativePath(Root(), p.Path)).ToList();
         Assert.True(bad.Count == 0, string.Join(Environment.NewLine, bad));
         Assert.Equal(@"\\fileserver\ContentShare$", AppSettings.ExampleShare);
@@ -500,7 +500,9 @@ public class TooltipReview10Tests
         Assert.Contains("Find-IdentifierKinds $line", save, StringComparison.Ordinal);
         var cli = Read("tools/guide-capture/Capture-UpdateAndCli.ps1");
         Assert.Contains("-ConsoleTexts $consoleTexts", cli, StringComparison.Ordinal);
-        Assert.Contains("--help 2>&1", cli, StringComparison.Ordinal);
+        // The text is the buffer of the console window itself (read by the window), not the output of a second run of the command.
+        Assert.Contains("GetBufferContents", cli, StringComparison.Ordinal);
+        Assert.DoesNotContain("& $cli --help 2>&1", cli, StringComparison.Ordinal);
         Assert.Contains("ConsoleTexts", Read("tools/guide-capture/GuideLib.ps1"), StringComparison.Ordinal);
     }
 
@@ -560,9 +562,17 @@ public class TooltipReview10Tests
     /// The forms in which a text names the state or the use of a check box with the verb "check" or "tick". The word "checked" alone stays: a status ("Not checked", "2 of 2 checked", "Source NVD, checked 2026-12-07")
     /// and a confirmation ("I checked the list") are no check box. A name that the system or the product creates stays too (Microsoft Configuration Manager Console, Systems by Last Logged On User).
     /// </summary>
+    private const string CheckBoxNoun = @"(?:app|application|row|box|item|object|package)(?:s|es)?";
+
     internal static readonly Regex CheckBoxForms = new(
-        @"\b(?:are|is|be|was|were|stay|stays|remain|remains) (?:un)?checked in\b|\b(?:un)?checked (?:app|application|row|box|item|object|package)s?\b(?! again)|\bbox(?:es)? (?:is |are |that is |that are )?(?:un)?checked\b"
-        + @"|\b(?:un)?ticked\b|\b(?:un)?tick (?:the|each|every|a|all)\b|\buncheck(?:s|ed|ing)?\b|\bcheck (?:the|each|every|a|all) (?:check ?)?box(?:es)?\b",
+        @"\b(?:are|is|be|was|were|stay|stays|remain|remains) (?:un)?checked in\b"
+        + @"|\b" + CheckBoxNoun + @" (?:that |which )?(?:is |are |was |were |stays? |remains? )?(?:not |no longer )?(?:un)?checked\b(?! again)(?! (?:on|against|with|by|for|at|in the|since)\b)"
+        + @"|\b(?:leave|leaves|left|keep|keeps|kept) (?:it|them|this|that|the \w+|all|every \w+) (?:un)?checked\b"
+        + @"|\b(?:un)?checked " + CheckBoxNoun + @"\b(?! again)"
+        + @"|\b(?:un)?ticked\b|\b(?:un)?tick (?:the|each|every|a|all|it|them|this|that|one|any)\b|\buncheck(?:s|ed|ing)?\b"
+        + @"|\bcheck (?:the|each|every|all|this|that|these|those|an?|any|your) (?:check ?)?box(?:es)?\b"
+        + @"|\bcheck (?:the|each|every|all|this|an?|any|your) (?:\w+ )?(?:app|application|row|item|object|package)(?:s|es)?\b(?! (?:in|on|with|against|for) (?:the )?(?:site|configmgr|intune|console|server)\b)"
+        + @"|\bcheck (?:it|them) to\b",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     /// <summary>The wording that the guide images may not show: the check box forms, the old product names and the console name of the earlier versions. A name that the app creates stays.</summary>

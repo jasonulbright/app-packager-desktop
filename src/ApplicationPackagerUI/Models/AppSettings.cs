@@ -40,9 +40,9 @@ public sealed class AppSettings
     /// </summary>
     public string ProviderMachine { get; set; } = "";
     /// <summary>The share example that a new settings file holds. It is not a content folder.</summary>
-    public const string ExampleShare = @"\\fileserver\ContentShare$";
+    public const string ExampleShare = ShareExamples.Current;
     /// <summary>The share example of the earlier versions. A settings file that still holds it has no share that the user chose.</summary>
-    public const string EarlierExampleShare = @"\\fileserver\sccm$";
+    public const string EarlierExampleShare = ShareExamples.Earlier;
     public string FileShareRoot { get; set; } = ExampleShare;
     /// <summary>
     /// Folder shape under &lt;share&gt;\Applications: Nested is Vendor\App\Version,

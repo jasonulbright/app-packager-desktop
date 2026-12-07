@@ -20,6 +20,8 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'ApdUiDriver.ps1')
+# This script starts the app or its command line: it runs on a lab machine only.
+Assert-LabMachine
 $exe = Join-Path $AppFolder 'ApplicationPackagerUI.exe'
 $cli = Join-Path $AppFolder 'AppPackagerBuild.exe'
 

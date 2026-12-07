@@ -1112,15 +1112,21 @@ internal static class TooltipScanner
     }
 
     /// <summary>The validation phrases that keep the verb "Check": a check of a value, not a choice of a box. A name, a header or a tip that starts with "Check" and then one of these words is a validation.</summary>
-    internal static readonly string[] CheckValidationWords = ["for", "latest", "the"];
+    internal static readonly string[] CheckValidationWords = ["for", "latest"];
 
-    /// <summary>"Check", "Checks", "Mark" or "Marks" at the start, unless a validation word follows ("Check for updates", "Checks the site").</summary>
-    internal static readonly Regex CheckBoxVerb = new(@"^(?:Checks?|Marks?)\b(?!\s+(?:" + string.Join("|", CheckValidationWords) + @")\b)", RegexOptions.CultureInvariant);
+    /// <summary>
+    /// The things that "Check the" or "Checks the" can validate ("Checks the site on every start"). The list is closed: "Check the row", "Check the box" and "Check the application" name a check box
+    /// and are not in it, so the article alone ("the") no longer makes a phrase a validation.
+    /// </summary>
+    internal static readonly string[] CheckValidationObjects = ["site", "share", "connection", "certificate", "version", "catalog", "query", "syntax", "definition", "profile", "settings", "server"];
+
+    /// <summary>"Check", "Checks", "Mark" or "Marks" at the start, unless a validation word or "the" with a validation object follows ("Check for updates", "Checks the site").</summary>
+    internal static readonly Regex CheckBoxVerb = new(@"^(?:Checks?|Marks?)\b(?!\s+(?:" + string.Join("|", CheckValidationWords) + @")\b)(?!\s+the\s+(?:" + string.Join("|", CheckValidationObjects) + @")s?\b)", RegexOptions.CultureInvariant);
 
     /// <summary>
     /// The rule for a check box: a check box is selected and cleared, so its column header, its accessible name, its content and its tip use "Select" (LX-022, Learn: select the
     /// check box), never the verb "Check" or "Mark" ("Check all", "Check row", "Checks this application."). A validation ("Check for updates", "Check latest", "Checks the site") keeps "Check"
-    /// (<see cref="CheckValidationWords"/>). The texts are read from the attributes Content, AutomationProperties.Name, ToolTip and ToolTipService.ToolTip, from the property elements
+    /// (<see cref="CheckValidationWords"/>, <see cref="CheckValidationObjects"/>). The texts are read from the attributes Content, AutomationProperties.Name, ToolTip and ToolTipService.ToolTip, from the property elements
     /// (CheckBox.Content, CheckBox.ToolTip, ToolTipService.ToolTip, the header of a column) and from the text of the element. Returns "file:line: text" for each break. Reads a whole XAML document.
     /// </summary>
     internal static IEnumerable<string> CheckBoxColumnProblems(string file, XDocument document)

@@ -11,6 +11,7 @@
     The OCR does not read a long small grey line, so a finding is certain and a clean result is not proof. The script therefore exits with 1 in each of these cases:
     - a line holds a SID (or a part of one), an owner name, a name of GUIDE_DENY_NAMES, or a path under Users\ (the app scopes every user path that way);
     - an image cannot be read, or the OCR cannot start (exit 2);
+    - no owner name is known (the variable GUIDE_OWNER_NAMES, the names file, or the names of this computer): the scan would check nothing, so it stops with 2;
     - an image has no entry in the manifest text-manifest.json (the texts of the UI Automation tree at the capture, which the capture checks for a SID before it saves the
       image). Give -AllowNoManifest only to look at an image that is not for the guide.
     With -Mask each SID that the scan locates is covered by a bar. The bar has the median colour of the strips above and below the text, and it covers the SID only.
@@ -35,6 +36,9 @@ param(
     [switch]$AllowNoManifest
 )
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'IdentifierScan.ps1')
+# With no owner name the scan would check nothing: it stops (exit 2) instead.
+try { Assert-OwnerNamesConfigured } catch { "FAIL $($_.Exception.Message)"; exit 2 }
 Add-Type -AssemblyName System.Runtime.WindowsRuntime
 Add-Type -AssemblyName System.Drawing
 $null = [Windows.Media.Ocr.OcrEngine, Windows.Foundation, ContentType = WindowsRuntime]
@@ -44,7 +48,6 @@ $asTask = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object {
 function Await($Operation, [Type]$Type) { $task = $asTask.MakeGenericMethod($Type).Invoke($null, @($Operation)); $task.Wait(-1) | Out-Null; $task.Result }
 $engine = [Windows.Media.Ocr.OcrEngine]::TryCreateFromUserProfileLanguages()
 if (-not $engine) { 'FAIL The Windows OCR has no language for this user. The scan cannot run.'; exit 2 }
-. (Join-Path $PSScriptRoot 'IdentifierScan.ps1')
 $patterns = @(Get-IdentifierPatterns -UsersFolder)
 
 # The words of one image as the OCR reads them at a multiple of its size.

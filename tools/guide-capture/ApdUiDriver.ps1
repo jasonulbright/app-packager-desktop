@@ -115,8 +115,11 @@ function Get-ApdScreenTexts {
 # Stops (throws) when a text on the screen holds an identifier: a SID, a name of GUIDE_DENY_NAMES, an owner name. The message names the kind, the type of the element and its place,
 # with the text shown only after each match is taken out. Returns the texts when none matches, so the caller can record them.
 function Assert-NoIdentifierOnScreen {
+    # A scan with no owner name checks nothing: the run stops instead of passing.
+    Assert-OwnerNamesConfigured
     $texts = @(Get-ApdScreenTexts)
-    $patterns = Get-IdentifierPatterns
+    # -UsersFolder: a path under Users\<name> other than the lab account stops the capture even when no owner name is known (the app scopes a user path under Users\<SID>).
+    $patterns = Get-IdentifierPatterns -UsersFolder
     foreach ($t in $texts) {
         $kinds = @(Find-IdentifierKinds $t.Text $patterns)
         if ($kinds.Count -gt 0) {
@@ -135,7 +138,9 @@ function Write-ImageTexts([string]$Path, $Texts, [int[]]$Rect) {
     $inside = $Texts | Where-Object { $_.X + $_.W -gt $Rect[0] -and $_.X -lt $Rect[0] + $Rect[2] -and $_.Y + $_.H -gt $Rect[1] -and $_.Y -lt $Rect[1] + $Rect[3] } | ForEach-Object { $_.Text -replace '\s+', ' ' }
     # Fail closed: an image with no text that the scan read was not scanned. The image is not kept.
     if (@($inside).Count -eq 0) { Remove-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue; throw "No text of the screen lies inside the image $(Split-Path $Path -Leaf). The scan for identifiers read nothing, so the image is not kept." }
-    $sidecar = [ordered]@{ Image = (Split-Path $Path -Leaf); Captured = (Get-Date -Format s); Texts = @($inside | Select-Object -Unique) }
+    # The hash of the PNG ties the record to the bytes that it describes: Update-ImageTextManifest.ps1 and a test compare it with the file in docs\images.
+    $hash = (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash
+    $sidecar = [ordered]@{ Image = (Split-Path $Path -Leaf); Sha256 = $hash; Captured = (Get-Date -Format s); Texts = @($inside | Select-Object -Unique) }
     Set-Content -LiteralPath ($Path + '.uia.json') -Value ($sidecar | ConvertTo-Json -Depth 4) -Encoding UTF8
 }
 
@@ -149,7 +154,8 @@ function Save-Shot([string]$Path, [int[]]$Rect, [switch]$MaskFooter, [string[]]$
     if ($ConsoleTexts) {
         # A classic console window gives no UI Automation text. The caller passes the text that the console shows (the output of the command and the prompt); the scan for
         # identifiers reads it as it reads a text of the screen, and the sidecar of the image holds it.
-        $patterns = Get-IdentifierPatterns
+        Assert-OwnerNamesConfigured
+        $patterns = Get-IdentifierPatterns -UsersFolder
         foreach ($line in $ConsoleTexts) {
             if (@(Find-IdentifierKinds $line $patterns).Count -gt 0) { throw 'An identifier is in the text of the console. No image is saved.' }
         }

@@ -27,6 +27,8 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'ApdUiDriver.ps1')
+# This script starts the app or its command line: it runs on a lab machine only.
+Assert-LabMachine
 . (Join-Path $PSScriptRoot 'GuideLib.ps1')
 . (Join-Path $PSScriptRoot 'PublishCleanup.ps1')
 if ($Scenario -eq 'Remember' -and $Applications.Count -lt 2) { $Applications = @('ZZAPD Everything', 'ZZAPD WizTree') }

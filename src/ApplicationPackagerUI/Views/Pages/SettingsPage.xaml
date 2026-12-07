@@ -610,7 +610,7 @@
 
                                 <TextBlock Text="Server" Style="{StaticResource SubHeader}" />
                                 <TextBlock Text="WSUS server" Style="{StaticResource FieldLabel}" />
-                                <ui:TextBox Width="360" HorizontalAlignment="Left" Text="{Binding Wsus.ServerName, UpdateSourceTrigger=PropertyChanged}" helpers:SettingsSearchHints.Keywords="wsus server" PlaceholderText="wsus01.contoso.com" Margin="0,0,0,8"
+                                <ui:TextBox Width="360" HorizontalAlignment="Left" Text="{Binding Wsus.ServerName, UpdateSourceTrigger=PropertyChanged}" helpers:SettingsSearchHints.Keywords="wsus server" PlaceholderText="cm01.contoso.com" Margin="0,0,0,8"
                                             AutomationProperties.Name="WSUS server" AutomationProperties.AutomationId="txtWsusServer"
                                             ToolTip="Host name of the WSUS server. With ConfigMgr, the WSUS server of the top-level software update point." />
                                 <TextBlock Text="Port" Style="{StaticResource FieldLabel}" />

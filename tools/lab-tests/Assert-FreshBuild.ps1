@@ -10,8 +10,10 @@
     content (a false fresh). So the build step (Build-ForLab.ps1) records the SHA-256 hash of every input file and of every built assembly in build-manifest.json, and
     Assert-FreshBuild computes the hashes again on the files that the run reads. A file that is new, missing or different stops the run, and the message names it.
 
-    The input files are: everything below src, tests and docs (without obj, bin and the folders of tools), the scripts and the texts below tools, and the files in
-    the root of the repository that change the build (Directory.Build.props, Directory.Packages.props, global.json, nuget.config, *.sln, *.slnx, README.md, CHANGELOG.md).
+    The input files are: everything below src, tests, docs, installer and licenses (without obj, bin and the folders of tools), the scripts and the texts below tools, and the files in
+    the root of the repository that change the build or that a test reads (Directory.Build.props, Directory.Packages.props, global.json, nuget.config, *.sln, *.slnx, README.md, CHANGELOG.md, THIRD-PARTY-NOTICES.md,
+    .editorconfig, .gitignore, .gitattributes), and the workflow files below .github (ReleaseCiGateTests reads them). The folder .git is no input: it holds the history, which a copy of the
+    files cannot carry, and the test that needs it is skipped with that reason (RequiresGitHistoryFactAttribute).
     The built files are the .dll files below the Release folders of src and tests.
 
     Get-BuildInputFiles, Get-BuildOutputFiles, New-BuildManifest and Assert-FreshBuild work on a folder, so a test can run them on a temporary tree.
@@ -19,7 +21,7 @@
 
 $script:BuildManifestName = 'build-manifest.json'
 $script:BuildSkipFolders = '(^|/)(obj|bin|\.git|\.vs|\.claude|TestResults|node_modules)(/|$)'
-$script:BuildRootFiles = @('Directory.Build.props', 'Directory.Build.targets', 'Directory.Packages.props', 'global.json', 'nuget.config', 'NuGet.Config', 'README.md', 'CHANGELOG.md')
+$script:BuildRootFiles = @('Directory.Build.props', 'Directory.Build.targets', 'Directory.Packages.props', 'global.json', 'nuget.config', 'NuGet.Config', 'README.md', 'CHANGELOG.md', 'THIRD-PARTY-NOTICES.md', '.editorconfig', '.gitignore', '.gitattributes')
 
 function Get-RelativeBuildPath([string]$Root, [string]$Path) {
     $Path.Substring($Root.TrimEnd('\').Length + 1).Replace('\', '/')
@@ -28,7 +30,7 @@ function Get-RelativeBuildPath([string]$Root, [string]$Path) {
 # The input files of the build and of the tests, as full paths.
 function Get-BuildInputFiles([string]$Root) {
     $found = New-Object System.Collections.Generic.List[string]
-    foreach ($folder in 'src', 'tests', 'docs') {
+    foreach ($folder in 'src', 'tests', 'docs', '.github', 'installer', 'licenses') {
         $path = Join-Path $Root $folder
         if (-not (Test-Path -LiteralPath $path)) { continue }
         foreach ($f in Get-ChildItem -LiteralPath $path -Recurse -File -Force -ErrorAction SilentlyContinue) {

@@ -18,8 +18,9 @@ param(
     [switch]$SkipFixes,
     # Image ids that the run leaves out. The first Live view holds the refresh that reads the whole site.
     [string[]]$Skip = @(),
-    # Text that a Live view is filtered to, by image id; a view without an entry is not filtered.
-    [hashtable]$LiveFilters = @{},
+    # Text that a Live view is filtered to, by image id; a view without an entry is not filtered. The lab holds a client that the public lab builder does not ship, so the two
+    # views of the clients show only the builder default CLIENT01 (the view of the inactive devices then holds no row).
+    [hashtable]$LiveFilters = @{ 'tools-site-hygiene-live-clients' = 'CLIENT01'; 'tools-site-hygiene-live-inactive' = 'CLIENT01' },
     # The copy of the record file of the seed script: only the recorded packages can be deleted.
     [string]$RecordFile = (Join-Path $PSScriptRoot 'zzapd-records.local.json')
 )

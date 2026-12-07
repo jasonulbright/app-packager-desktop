@@ -122,7 +122,7 @@
                                    Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
                         <TextBlock Text="WSUS server" Style="{StaticResource FieldLabel}" />
                         <ui:TextBox Text="{Binding WsusServerName, UpdateSourceTrigger=PropertyChanged}"
-                                    PlaceholderText="wsus01.contoso.com" Margin="0,0,0,12"
+                                    PlaceholderText="cm01.contoso.com" Margin="0,0,0,12"
                                     AutomationProperties.Name="WSUS server" AutomationProperties.AutomationId="txtSetupWsusServer"
                                     ToolTip="WSUS server name. For ConfigMgr, the top-level software update point." />
                         <TextBlock Text="Port" Style="{StaticResource FieldLabel}" />

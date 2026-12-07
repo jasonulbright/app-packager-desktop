@@ -10,7 +10,7 @@ namespace ApplicationPackagerEngine.Services;
 internal static class SiteMergeRules
 {
     /// <summary>The shares that an installation shows before the user enters one: the example of today and the example of the earlier versions.</summary>
-    private static readonly string[] PlaceholderShares = [@"\\fileserver\ContentShare$", @"\\fileserver\sccm$"];
+    private static readonly string[] PlaceholderShares = [ShareExamples.Current, ShareExamples.Earlier];
 
     private static readonly string[] HygieneViewState = ["TabLayout", "SelectedTab", "RelationsTab", "Sorts"];
 

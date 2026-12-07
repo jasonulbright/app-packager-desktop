@@ -16,7 +16,7 @@ An authenticated feed is an addendum to this specification (see "Authenticated f
 
 ## What exists today
 
-The program has no import of definitions from a URL. This was checked in the code (the loaders, the download service, the scrapers, the update service, the icon pack and the bundle import). These features are near it and stay as they are:
+The program has no import of definitions from a URL. This was verified in the code (the loaders, the download service, the scrapers, the update service, the icon pack and the bundle import). These features are near it and stay as they are:
 
 | Feature | What it does | Difference |
 |---|---|---|
