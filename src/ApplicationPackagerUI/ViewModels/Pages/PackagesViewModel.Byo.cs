@@ -154,7 +154,7 @@ public partial class PackagesViewModel
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException or InstallerAnalysisException)
         {
-            AddLogLine($"Package refused: {ex.Message}");
+            AddLogLine($"Package refused: {SiteQueryFailure.RefusalLine(ex)}");
             StatusText = "Package refused.";
             return;
         }
@@ -194,7 +194,7 @@ public partial class PackagesViewModel
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException or InstallerAnalysisException)
         {
-            AddLogLine($"Stage refused: {ex.Message}");
+            AddLogLine($"Stage refused: {SiteQueryFailure.RefusalLine(ex)}");
             StatusText = "Stage refused.";
             return null;
         }

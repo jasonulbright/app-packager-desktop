@@ -59,7 +59,7 @@ public sealed class UserDefinitionFilesTests : IDisposable
     [Fact]
     public void SaveNew_RefusesNamesWithoutLettersOrDigits()
     {
-        Assert.Throws<InvalidOperationException>(() => UserDefinitionFiles.GetPath(_root, "../"));
+        Assert.ThrowsAny<InvalidOperationException>(() => UserDefinitionFiles.GetPath(_root, "../"));
     }
 
     [Fact]

@@ -156,6 +156,12 @@ public static class SiteQueryFailure
     public static string SafeFailureLine(Exception exception) => $"Type {Token(exception.GetType().Name)}. The step failed.";
 
     /// <summary>
+    /// The log line of a refusal: the message as it is when the app wrote it (<see cref="AppRefusalException"/>, <c>InstallerAnalysisException</c>), the safe line for every other exception.
+    /// </summary>
+    public static string RefusalLine(Exception exception) =>
+        exception is AppRefusalException or Services.InstallerAnalysisException ? exception.Message : SafeFailureLine(exception);
+
+    /// <summary>
     /// The site and the host of a log line, as the settings hold them. They come from the settings, not from the text of a failure. Only the characters that
     /// can break a line or forge another one (control characters, line and paragraph separators) are removed; a host name keeps its form (an IPv6 address,
     /// a name with other letters, "host,port") up to 255 characters.

@@ -210,8 +210,11 @@ public class DroppedInstallerAnalysisServiceTests : IDisposable
         var service = MsiService();
         var analysis = await service.AnalyzeAsync(path);
 
-        var ex = Assert.Throws<InvalidOperationException>(() => service.BuildStageManifest(analysis));
+        var ex = Assert.ThrowsAny<InvalidOperationException>(() => service.BuildStageManifest(analysis));
         Assert.Contains("msp", ex.Message, StringComparison.OrdinalIgnoreCase);
+        // The app wrote the reason, so the log shows it; a framework exception of the same base type shows only its type.
+        Assert.Equal(ex.Message, ApplicationPackagerEngine.Models.SiteQueryFailure.RefusalLine(ex));
+        Assert.DoesNotContain("msp", ApplicationPackagerEngine.Models.SiteQueryFailure.RefusalLine(new InvalidOperationException(ex.Message)), StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -287,7 +290,7 @@ public class DroppedInstallerAnalysisServiceTests : IDisposable
 
         var overrides = new DroppedInstallerOverrides { AppName = "App", Publisher = "Vendor", SoftwareVersion = "1.0" };
 
-        var ex = Assert.Throws<InvalidOperationException>(() => service.BuildStageManifest(analysis, overrides));
+        var ex = Assert.ThrowsAny<InvalidOperationException>(() => service.BuildStageManifest(analysis, overrides));
         Assert.Contains("Confirm", ex.Message, StringComparison.OrdinalIgnoreCase);
 
         var manifest = service.BuildStageManifest(analysis, overrides, confirmed: true);
@@ -303,7 +306,7 @@ public class DroppedInstallerAnalysisServiceTests : IDisposable
         var service = ExeService();
         var analysis = await service.AnalyzeAsync(path);
 
-        var ex = Assert.Throws<InvalidOperationException>(() =>
+        var ex = Assert.ThrowsAny<InvalidOperationException>(() =>
             service.BuildStageManifest(analysis, null, confirmed: true));
         Assert.Contains("application name", ex.Message, StringComparison.OrdinalIgnoreCase);
     }
@@ -317,7 +320,7 @@ public class DroppedInstallerAnalysisServiceTests : IDisposable
 
         Assert.Equal("Unknown", analysis.Engine);
 
-        var ex = Assert.Throws<InvalidOperationException>(() => service.BuildStageManifest(analysis,
+        var ex = Assert.ThrowsAny<InvalidOperationException>(() => service.BuildStageManifest(analysis,
             new DroppedInstallerOverrides { AppName = "Mystery", Publisher = "Vendor", SoftwareVersion = "1.0" },
             confirmed: true));
         Assert.Contains("install arguments", ex.Message, StringComparison.OrdinalIgnoreCase);

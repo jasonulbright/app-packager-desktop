@@ -156,7 +156,7 @@ public sealed class AnalysisFoundationDefectTests : IDisposable
         var service = new DroppedInstallerAnalysisService(new FakeMsiInspector { Throws = true });
         var analysis = await service.AnalyzeAsync(_bed.Msix());
 
-        var ex = Assert.Throws<InvalidOperationException>(() => service.BuildStageManifest(analysis, confirmed: true));
+        var ex = Assert.ThrowsAny<InvalidOperationException>(() => service.BuildStageManifest(analysis, confirmed: true));
         Assert.Contains("Save it as a definition", ex.Message);
     }
 

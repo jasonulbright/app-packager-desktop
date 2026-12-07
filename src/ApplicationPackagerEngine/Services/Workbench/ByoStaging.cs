@@ -138,10 +138,10 @@ public static class ByoStaging
     {
         var record = BuildRecords.List(store.DataRoot, applicationId, profileId)
                          .FirstOrDefault(r => string.Equals(WorkbenchJson.Get(r, "BuildId").Text, buildId, StringComparison.OrdinalIgnoreCase))
-                     ?? throw new InvalidOperationException($"stale build: no sealed build record of {applicationId} carries BuildId '{buildId}'.");
+                     ?? throw new AppRefusalException($"stale build: no sealed build record of {applicationId} carries BuildId '{buildId}'.");
         var stageRoot = WorkbenchJson.Get(record, "StageRoot").Text;
         if (string.IsNullOrWhiteSpace(stageRoot))
-            throw new InvalidOperationException($"stale build: the build record of '{buildId}' names no stage root.");
+            throw new AppRefusalException($"stale build: the build record of '{buildId}' names no stage root.");
         return BuildRecords.ResolveStageManifestForBuild(buildId, stageRoot);
     }
 }

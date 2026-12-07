@@ -563,10 +563,8 @@ internal static class ExceptionTextAllowlist
         PackagesPage.xaml.cs | Page_DragOver | 1 | ApplicationPackagerUI/Views/Pages | e.Effects = e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None;
         PackagesPage.xaml.cs | Page_Drop | 1 | ApplicationPackagerUI/Views/Pages | if (!e.Data.GetDataPresent(DataFormats.FileDrop)) return;
         PackagesPage.xaml.cs | Page_Drop | 1 | ApplicationPackagerUI/Views/Pages | var paths = e.Data.GetData(DataFormats.FileDrop) as string[];
-        PackagesViewModel.Byo.cs | RunByoPackageAsync | 1 | ApplicationPackagerUI/ViewModels/Pages | AddLogLine($"Package refused: {ex.Message}");
         PackagesViewModel.Byo.cs | SaveDroppedInstallerAsApplicationAsync | 1 | ApplicationPackagerUI/ViewModels/Pages | AddLogLine($"Save as Application failed: {ex.Message}");
         PackagesViewModel.Byo.cs | SaveDroppedInstallerAsApplicationAsync | 1 | ApplicationPackagerUI/ViewModels/Pages | _snackbarService.Show("Save as Application", ex.Message,
-        PackagesViewModel.Byo.cs | StageByoCoreAsync | 1 | ApplicationPackagerUI/ViewModels/Pages | AddLogLine($"Stage refused: {ex.Message}");
         PackagesViewModel.Cve.cs | WriteCveReportAsync | 1 | ApplicationPackagerUI/ViewModels/Pages | AddLogLine($"CVE report failed: {ex.Message}");
         PackagesViewModel.Cve.cs | WriteCveReportAsync | 1 | ApplicationPackagerUI/ViewModels/Pages | AddLogLine($"CVE report not opened: {ex.Message}");
         PackagingOutcomeComposer.cs | ConfigMgrDetail | 1 | ApplicationPackagerEngine/Services | if (!string.IsNullOrWhiteSpace(error)) return error;
@@ -841,6 +839,7 @@ internal static class ExceptionTextAllowlist
         SiteSettingsImport.cs | Execute | 1 | ApplicationPackagerEngine/Services | var failed = rows.Select(r => r.Outcome is SiteImportOutcome.Copy or SiteImportOutcome.Replace ? r with { Outcome = SiteImportOutcome.Failed, Detail = FailureText(ex) } : r).ToList();
         SiteSettingsImport.cs | Execute | 1 | ApplicationPackagerEngine/Services | warning += $"The SMS Provider could not be added to site.json ({FailureText(ex)}). ";
         SiteSettingsImport.cs | Execute | 1 | ApplicationPackagerEngine/Services | warning += $"The log {LogFileName} could not be written ({FailureText(ex)}). ";
+        SiteQueryFailure.cs | RefusalLine | 1 | ApplicationPackagerEngine/Models | exception is AppRefusalException or Services.InstallerAnalysisException ? exception.Message : SafeFailureLine(exception);
         SiteSettingsImport.cs | TryReadObject | 1 | ApplicationPackagerEngine/Services | private static string FailureText(Exception ex) => ex is ImportCheckException ? ex.Message : SiteQueryFailure.SafeFailureLine(ex);
         StageLock.cs | AcquireAsync | 2 | ApplicationPackagerEngine/Services | onProgress?.Invoke($"The stage lock folder is not usable, so this stage runs without a lock: {ex.Message}");
         StagingRootGuard.cs | Check | 1 | ApplicationPackagerEngine/Services | catch (UnauthorizedAccessException ex) { return new FolderStatus(full, FolderState.Unreadable, [], ex.Message, null); }

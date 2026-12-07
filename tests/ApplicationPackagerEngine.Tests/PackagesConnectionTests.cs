@@ -535,7 +535,7 @@ public sealed class PackagesConnectionTests : IDisposable
     // The calls that keep the code and the type of an exception, and no text: the vocabulary, the failure line, the key of a failure and the page line.
     private static string StripVocabulary(string line) =>
         System.Text.RegularExpressions.Regex.Replace(line,
-            @"(?:SiteQueryFailure\.(?:Words|Code|Describe|Safe|FailureLine|SafeFailureLine)|FailureKey\.Of|QueryFailureLine)\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)", "");
+            @"(?:SiteQueryFailure\.(?:Words|Code|Describe|Safe|FailureLine|SafeFailureLine|RefusalLine)|FailureKey\.Of|QueryFailureLine)\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)", "");
 
     // True when a line leaks the text of an exception. The names are the ones that the file declares.
     private static bool LeaksExceptionText(string line, IEnumerable<string> declared, bool anyMessage = true) =>

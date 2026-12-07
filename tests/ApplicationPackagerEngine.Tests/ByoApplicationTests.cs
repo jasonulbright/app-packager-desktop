@@ -330,7 +330,7 @@ public sealed class ByoApplicationTests : IDisposable
         var saved = Store.SaveByoApplication(installer, ByoInstallerIdentity.From(analysis), "Plain", "Contoso", "1.0",
             new ByoStageValues { InstallArgs = "/quiet", Confirmed = false });
 
-        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => ByoStaging.PlanAsync(Store, analyzer, saved.ApplicationId));
+        var error = await Assert.ThrowsAnyAsync<InvalidOperationException>(() => ByoStaging.PlanAsync(Store, analyzer, saved.ApplicationId));
         Assert.Contains("predicted, not confirmed", error.Message);
     }
 

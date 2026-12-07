@@ -2470,7 +2470,7 @@ public partial class PackagesViewModel : ObservableObject
         }
         catch (ApplicationPackagerEngine.Services.AddFromInstaller.AddFromInstallerRefusedException ex)
         {
-            AddLogLine($"Drop refused: {SiteQueryFailure.SafeFailureLine(ex)}");
+            AddLogLine($"Drop refused: {SiteQueryFailure.RefusalLine(ex)}");
             return;
         }
         catch (Exception ex)
@@ -2556,7 +2556,7 @@ public partial class PackagesViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            AddLogLine($"Stage refused: {SiteQueryFailure.SafeFailureLine(ex)}");
+            AddLogLine($"Stage refused: {SiteQueryFailure.RefusalLine(ex)}");
             return;
         }
 
@@ -2645,7 +2645,7 @@ public partial class PackagesViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            AddLogLine($"Save as definition refused: {SiteQueryFailure.SafeFailureLine(ex)}");
+            AddLogLine($"Save as definition refused: {SiteQueryFailure.RefusalLine(ex)}");
             return;
         }
 
@@ -2657,7 +2657,7 @@ public partial class PackagesViewModel : ObservableObject
         }
         catch (Exception ex) when (ex is InvalidOperationException or UnauthorizedAccessException or ArgumentException)
         {
-            AddLogLine($"Save as definition failed: {SiteQueryFailure.SafeFailureLine(ex)}");
+            AddLogLine($"Save as definition failed: {SiteQueryFailure.RefusalLine(ex)}");
             return;
         }
 
