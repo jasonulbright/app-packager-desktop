@@ -77,7 +77,7 @@ public class TooltipReview11Tests
             // A stand-in for Invoke-Command that runs the block here, so the function runs without a remote session.
             var body = $"$env:GUIDE_OWNER_NAMES_FILE = '{file}'; $env:GUIDE_OWNER_NAMES = 'zzHarnessOwner'; $env:COMPUTERNAME = 'DEVBOX01'; $env:USERNAME = 'someone'; . '{Capture("IdentifierScan.ps1")}'; "
                 + "function Invoke-Command { param($Session, $ScriptBlock, $ArgumentList) $a = @($ArgumentList); & $ScriptBlock @a }; "
-                + $"$path = Publish-OwnerNames 'session'; if ($path -ne '{file}') {{ throw 'path' }}; $text = Get-Content -LiteralPath '{file}'; "
+                + $"$path = Publish-OwnerNames 'session' -File '{file}'; if ($path -ne '{file}') {{ throw 'path' }}; $text = Get-Content -LiteralPath '{file}'; "
                 + "if ($text -notcontains 'zzHarnessOwner') { throw 'name missing' }; if ($text -notcontains 'DEVBOX01' -or $text -notcontains 'someone') { throw 'local names missing' }; "
                 + $"Remove-OwnerNames 'session'; if (Test-Path -LiteralPath '{file}') {{ throw 'not removed' }}; 'DONE'";
             var (exit, output) = await Ps("$ErrorActionPreference = 'Stop'; " + body);
@@ -245,8 +245,9 @@ public class TooltipReview11Tests
             var (e4, o4) = await Collect(folder, $"-Source @() -Images '{images}'");
             Assert.True(e4 == 0 && o4.Contains("EXIT 1", StringComparison.Ordinal) && o4.Contains("a.png", StringComparison.Ordinal) && o4.Contains("differs", StringComparison.Ordinal), o4);
 
-            // An entry with no hash (a manifest of an earlier capture): refused; -Baseline writes the hash of the file once.
+            // An entry with no hash (a manifest of an earlier capture): refused; -Baseline writes the hash of the file once, for an image that was written when its texts were captured.
             File.WriteAllText(manifest, JsonSerializer.Serialize(new Dictionary<string, object> { ["a.png"] = new { Captured = "2026-12-07T10:00:00", Texts = new[] { "Ready" } } }));
+            File.SetLastWriteTime(png, new DateTime(2026, 12, 7, 10, 0, 30));
             var (e5, o5) = await Collect(folder, $"-Source @() -Images '{images}'");
             Assert.True(e5 == 0 && o5.Contains("EXIT 1", StringComparison.Ordinal), o5);
             var (e6, o6) = await Collect(folder, $"-Source @() -Images '{images}' -Baseline");
@@ -294,6 +295,11 @@ public class TooltipReview11Tests
     private static readonly (string File, string Command, string Reason)[] ReadOnlyOrBuildOnly =
     [
         ("tools/build-installer.ps1", "Start-Process", "Builds the installer on the development computer; the process is the uninstaller generator that the script just built. It starts no app of the family and reads no site."),
+        ("tools/build-installer.ps1", "call", "Calls the NSIS compiler (makensis) with the installer script on the development computer. It starts no app of the family and reads no site."),
+        ("tools/verify-signatures.ps1", "call", "Calls signtool verify on the files of a release on the development computer. It reads the signature of the files and changes nothing."),
+        ("tools/lab-tests/Install-WsusConsole.ps1", "Start-Job", "Runs Add-WindowsCapability in a job so that the policy restore in the finally block does not wait for a servicing call; the script holds the lab guard, runs on a lab client only and waits with a time limit."),
+        ("tools/lab-tests/Install-WsusConsole.ps1", "Wait-Job", "The wait with a time limit for the job above."),
+        ("tools/RemoteTestHarness/RemoteTestHarness.ps1", "Wait-Job", "Waits with a time limit for the remote test of one application. The harness runs the tests on a lab client through a remote session and stops the job at the limit."),
     ];
 
     [Fact]
@@ -409,7 +415,9 @@ public class TooltipReview11Tests
     public async Task EachLabScriptHasRiskyCommandsThatTheScanSawAndThatAreAllGuarded(string script)
     {
         var all = await AllTools.Value;
-        var mine = all.Where(f => Relative(f.File) == script && f.Command != "(function)").ToList();
+        // A job or a prompt is never guarded (the analyzer lists it in every case); the exempt list of the scan test names each of them by file, and the scripts of the list below hold the rest of the commands to the guard.
+        var notGuardable = new[] { "(function)", "Start-Job", "Wait-Job", "Get-Credential", "Read-Host", "prompt" };
+        var mine = all.Where(f => Relative(f.File) == script && !notGuardable.Contains(f.Command)).ToList();
         Assert.True(mine.Count > 0, $"{script}: the scan saw no command that needs the guard, so the entry of this list is wrong or the scan is blind.");
         Assert.True(mine.All(f => f.Guarded), $"{script}: " + string.Join(", ", mine.Where(f => !f.Guarded).Select(f => $"{f.Command}@{f.Line}")));
         Assert.Contains("LabGuard.ps1", Read(script) + (script.EndsWith("ApdUiDriver.ps1", StringComparison.Ordinal) ? "" : Read("tools/guide-capture/ApdUiDriver.ps1")), StringComparison.Ordinal);

@@ -19,11 +19,16 @@
     The manifest file. Default: text-manifest.json in the image folder.
 .PARAMETER Baseline
     Write the hash of the file for each entry that has no hash yet (the entries of the captures that were made before the manifest held hashes). Use it once; a new capture
-    always records its own hash.
+    always records its own hash. A hash of the file proves that the text belongs to that picture only when both come from the same capture, so the baseline refuses an entry
+    that has no capture time, and an entry whose capture time is more than -BaselineToleranceMinutes away from the write time of its image (the text is older or newer than the
+    picture). The run then lists these entries and writes nothing. An entry that a baseline hashed holds Origin 'baseline'; an entry from a sidecar holds Origin 'capture'.
+.PARAMETER BaselineToleranceMinutes
+    The largest distance between the capture time of the texts and the write time of the image for a baseline. Default: 5.
 #>
 param(
     [string[]]$Source = @(),
     [switch]$Baseline,
+    [int]$BaselineToleranceMinutes = 5,
     [string]$Images = (Join-Path (Split-Path (Split-Path $PSScriptRoot)) 'docs\images'),
     [string]$Manifest
 )
@@ -52,17 +57,32 @@ foreach ($folder in $Source) {
             $kinds = @(Find-IdentifierKinds $text $patterns)
             if ($kinds.Count -gt 0) { throw "The texts of $name hold an identifier ($($kinds -join ', '))." }
         }
-        $entries[$name] = [ordered]@{ Sha256 = $data.Sha256; Captured = $data.Captured; Texts = @($data.Texts) }
+        $entries[$name] = [ordered]@{ Sha256 = $data.Sha256; Captured = $data.Captured; Origin = 'capture'; Texts = @($data.Texts) }
         $added++
     }
 }
 $sorted = [ordered]@{}
+$refused = New-Object System.Collections.Generic.List[string]
 foreach ($k in ($entries.Keys | Sort-Object)) {
     $entry = $entries[$k]
-    if ($Baseline -and -not $entry.Sha256 -and (Test-Path -LiteralPath (Join-Path $Images $k))) {
-        $entry = [ordered]@{ Sha256 = (Get-FileHash -LiteralPath (Join-Path $Images $k) -Algorithm SHA256).Hash; Captured = $entry.Captured; Texts = @($entry.Texts) }
+    $file = Join-Path $Images $k
+    if ($Baseline -and -not $entry.Sha256 -and (Test-Path -LiteralPath $file)) {
+        $written = (Get-Item -LiteralPath $file).LastWriteTime
+        $captured = [datetime]::MinValue
+        if (-not $entry.Captured -or -not [datetime]::TryParse([string]$entry.Captured, [ref]$captured)) { $refused.Add("$k (no capture time)") }
+        elseif ([math]::Abs(($written - $captured).TotalMinutes) -gt $BaselineToleranceMinutes) {
+            $refused.Add("$k (texts captured $($captured.ToString('s')), image written $($written.ToString('s')): the text is " + $(if ($captured -lt $written) { 'older' } else { 'newer' }) + ' than the image)')
+        }
+        else { $entry = [ordered]@{ Sha256 = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash; Captured = $entry.Captured; Origin = 'baseline'; Texts = @($entry.Texts) } }
     }
+    # An entry that holds a hash and no origin was baselined (the hash was taken from the file).
+    elseif ($entry.Sha256 -and -not $entry.Origin) { $entry = [ordered]@{ Sha256 = $entry.Sha256; Captured = $entry.Captured; Origin = 'baseline'; Texts = @($entry.Texts) } }
     $sorted[$k] = $entry
+}
+if ($refused.Count -gt 0) {
+    "The baseline refuses $($refused.Count) entr$(if ($refused.Count -eq 1) { 'y' } else { 'ies' }); capture these images again so that the text and the hash come from the same capture. Nothing is written."
+    $refused | ForEach-Object { "  $_" }
+    exit 1
 }
 # UTF-8 with no byte order mark and LF line ends: the same bytes on every host (Windows PowerShell 5.1 writes a mark and CRLF by default).
 [System.IO.File]::WriteAllText($Manifest, (($sorted | ConvertTo-Json -Depth 5) -replace "`r`n", "`n") + "`n", (New-Object System.Text.UTF8Encoding $false))

@@ -84,6 +84,89 @@ function Compare-HashTables($Recorded, $Current) {
     $diff
 }
 
+# The commit that the folder is on, the id of the tree of its files, and whether the files differ from the commit. The tree id is the id that git gives to the folder as it stands (a temporary index,
+# the repository index is not touched, ignored files and the manifest are left out), so after the commit of these files the id equals the id of the tree of that commit. A folder with no history
+# (a copy on a lab machine) or a computer with no git gives empty values.
+function Get-RepositoryState([string]$Root) {
+    $state = [ordered]@{ CommitId = ''; TreeId = ''; Dirty = $null }
+    # git writes notes to stderr (for example about ignored paths); with Stop a native error would end the function.
+    $ErrorActionPreference = 'Continue'
+    if (-not (Get-Command git -ErrorAction SilentlyContinue) -or -not (Test-Path -LiteralPath (Join-Path $Root '.git'))) { return $state }
+    $commit = @(& git -C $Root rev-parse HEAD 2>$null)
+    if ($LASTEXITCODE -ne 0 -or $commit.Count -ne 1) { return $state }
+    $state.CommitId = "$($commit[0])".Trim()
+    $index = Join-Path ([IO.Path]::GetTempPath()) ('apd-index-' + [guid]::NewGuid().ToString('N'))
+    $old = $env:GIT_INDEX_FILE
+    try {
+        $env:GIT_INDEX_FILE = $index
+        $null = & git -C $Root add -A -- . 2>$null
+        $null = & git -C $Root rm --cached -q --ignore-unmatch -- $script:BuildManifestName 2>$null
+        $tree = @(& git -C $Root write-tree 2>$null)
+        if ($LASTEXITCODE -eq 0 -and $tree.Count -eq 1) { $state.TreeId = "$($tree[0])".Trim() }
+    }
+    finally {
+        if ($null -eq $old) { Remove-Item Env:\GIT_INDEX_FILE -ErrorAction SilentlyContinue } else { $env:GIT_INDEX_FILE = $old }
+        Remove-Item -LiteralPath $index -Force -ErrorAction SilentlyContinue
+    }
+    $head = @(& git -C $Root rev-parse 'HEAD^{tree}' 2>$null)
+    $state.Dirty = ($state.TreeId -ne "$($head[0])".Trim())
+    $state
+}
+
+# Writes run-info.json next to the TRX files of a lab run: the commit and tree of the files that were built, the hash of the build manifest that the run checked, the computer, and the tests of the
+# fixture class that builds a small git repository (the git fixtures) with their outcome. With git on the computer each of them must have passed: a skipped or missing fixture is a failure, so a reader
+# of the result sees that they ran. Returns the info object (Failures lists what is wrong).
+function Write-LabRunInfo {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)][string]$Root,
+        [Parameter(Mandatory)][string]$Results,
+        [string]$FixtureClass = 'ApplicationPackagerEngine.Tests.GuideImages.GuideImageStalenessTests',
+        # The one test of that class that reads the history of the real repository: skipped where the folder has no .git.
+        [string]$HistoryTest = 'TheStaleImagesOfTheRepositoryAreReported',
+        [switch]$RequireGitFixtures,
+        # Whether the program git is on this computer (a test names it to prove each case).
+        [bool]$GitProgram = [bool](Get-Command git -ErrorAction SilentlyContinue),
+        [string]$Name = 'run-info.json'
+    )
+    $manifestFile = Join-Path $Root $script:BuildManifestName
+    $manifest = if (Test-Path -LiteralPath $manifestFile) { Get-Content -LiteralPath $manifestFile -Raw | ConvertFrom-Json } else { $null }
+    $repository = if ($manifest -and $manifest.Repository) { $manifest.Repository } else { [pscustomobject]@{ CommitId = ''; TreeId = ''; Dirty = $null } }
+    $fixtures = New-Object System.Collections.Generic.List[object]
+    foreach ($trx in @(Get-ChildItem -LiteralPath $Results -Filter '*.trx' -File -Recurse -ErrorAction SilentlyContinue)) {
+        [xml]$x = Get-Content -LiteralPath $trx.FullName -Raw
+        $defs = @{}
+        foreach ($u in @($x.TestRun.TestDefinitions.UnitTest | Where-Object { $_ })) { $defs[[string]$u.id] = [pscustomobject]@{ Class = [string]$u.TestMethod.className; Method = [string]$u.TestMethod.name } }
+        foreach ($r in @($x.TestRun.Results.UnitTestResult | Where-Object { $_ })) {
+            $d = $defs[[string]$r.testId]
+            if ($d -and $d.Class -eq $FixtureClass -and $d.Method -ne $HistoryTest) { $fixtures.Add([pscustomobject]@{ Name = $d.Method; Outcome = [string]$r.outcome }) }
+        }
+    }
+    # A group that ran again (an incomplete group runs in halves) can list a test twice: the test counts as passed when one of its results passed.
+    $unique = @($fixtures | Group-Object Name | ForEach-Object { [pscustomobject]@{ Name = $_.Name; Outcome = $(if (@($_.Group | Where-Object { $_.Outcome -eq 'Passed' }).Count -gt 0) { 'Passed' } else { $_.Group[0].Outcome }) } })
+    $fixtures = New-Object System.Collections.Generic.List[object]
+    foreach ($u in $unique) { $fixtures.Add($u) }
+    $failures = New-Object System.Collections.Generic.List[string]
+    if ($RequireGitFixtures -and $GitProgram) {
+        if ($fixtures.Count -eq 0) { $failures.Add('No git fixture is in the result, and git is on this computer.') }
+        foreach ($f in $fixtures) { if ($f.Outcome -ne 'Passed') { $failures.Add("The git fixture $($f.Name) did not pass: $($f.Outcome).") } }
+    }
+    $info = [ordered]@{
+        Computer = $env:COMPUTERNAME
+        Written = (Get-Date -Format s)
+        CommitId = [string]$repository.CommitId
+        TreeId = [string]$repository.TreeId
+        Dirty = $repository.Dirty
+        ManifestSha256 = $(if (Test-Path -LiteralPath $manifestFile) { (Get-FileHash -LiteralPath $manifestFile -Algorithm SHA256).Hash } else { '' })
+        GitProgram = $GitProgram
+        GitFixtures = @($fixtures | Sort-Object Name)
+        GitFixturesPassed = @($fixtures | Where-Object { $_.Outcome -eq 'Passed' }).Count
+        Failures = @($failures)
+    }
+    [System.IO.File]::WriteAllText((Join-Path $Results $Name), (($info | ConvertTo-Json -Depth 5) -replace "`r`n", "`n") + "`n", (New-Object System.Text.UTF8Encoding $false))
+    [pscustomobject]$info
+}
+
 function ConvertTo-HashTable($Object) {
     $table = [ordered]@{}
     if ($Object) { foreach ($p in $Object.PSObject.Properties) { $table[$p.Name] = [string]$p.Value } }

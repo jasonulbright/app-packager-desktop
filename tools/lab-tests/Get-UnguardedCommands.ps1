@@ -6,8 +6,14 @@
 .DESCRIPTION
     A command is risky when it is one of: Start-Process, Start-Service, Stop-Service, Set-Service, Restart-Computer, Stop-Computer, Add-WindowsCapability, Add-WindowsFeature,
     Install-WindowsFeature, New-PSSession, Enter-PSSession, msiexec, reg, reg.exe; Invoke-Command with -ComputerName; a Set-, New- or Remove- Item or ItemProperty on a HKLM path; a
-    call (&) of vstest, of dotnet with the verb test, or of a variable that holds the product or its command line (Exe, Cli).
+    call (&) of vstest, of dotnet with the verb test, of a program (a string or an expression that names an .exe, .bat, .cmd or .com file, or any expression that is no script path), or of
+    a variable, whatever its name ($Exe, $Cli, $exe, $cmd, $program). A call of a variable is no risk only when the variable holds a script block: each assignment of it in the function (or the
+    script) gives a script block, or it is a parameter of the type [scriptblock]. A call of a script of the repository by a path that ends in .ps1 is no risk, and a call of the program dotnet
+    with a verb other than test (a build) is none.
     A call of Start-Apd or of another guarded function is not risky: the function holds the guard, and -MustGuard names the functions that must.
+
+    A forbidden command is listed in each case and is never guarded: Start-Job, Wait-Job, Get-Credential, Read-Host, and any command with the parameter -AsSecureString or -Prompt. A lab run
+    starts a process in a job object (ProcessJob.ps1) and never asks anybody for a text or a secret.
 
     A guard is a call of Assert-LabMachine or Assert-LabTarget. It counts for a risky command when it stands before the command in the same function (or, for a command that is
     not in a function, in the same script), outside every if, loop, switch and try with a catch (a guard that may not run is no guard). A guard that stands at script level before the
@@ -30,6 +36,10 @@ $language = 'System.Management.Automation.Language'
 $riskyNames = 'Start-Process', 'Start-Service', 'Stop-Service', 'Set-Service', 'Restart-Computer', 'Stop-Computer', 'Add-WindowsCapability', 'Add-WindowsFeature', 'Install-WindowsFeature',
     'New-PSSession', 'Enter-PSSession', 'msiexec', 'msiexec.exe', 'reg', 'reg.exe'
 $guardNames = 'Assert-LabMachine', 'Assert-LabTarget'
+# Commands that no guard makes safe: a job (the standing rule of the lab runs is a process in a job object, ProcessJob.ps1) and a prompt (a script of a lab run asks nobody).
+$forbiddenNames = 'Start-Job', 'Wait-Job', 'Get-Credential', 'Read-Host'
+# A parameter that makes any command a prompt for a secret or a text.
+$forbiddenParameters = 'AsSecureString', 'Prompt'
 
 function Get-Enclosing($Ast, [type]$Type) {
     $p = $Ast.Parent
@@ -58,6 +68,31 @@ function Test-Unconditional($Guard, $Scope, $Command) {
     $true
 }
 
+# True when a call (&) of this variable runs a script block and no program: every assignment of the variable in the file gives a script block, or the variable is a parameter of the type
+# [scriptblock]. A variable that is assigned anything else (a path, a string, the result of a command) or that is not assigned in the file can name a program.
+function Test-ScriptBlockVariable($Ast, [string]$VariableName, $Scope) {
+    # The variable of the function that holds the call; when that function has no such variable, the variable of the whole script.
+    $assignments = @(); $parameters = @()
+    foreach ($where in @($Scope, $Ast)) {
+        if (-not $where) { continue }
+        $assignments = @($where.FindAll({ param($n) $n -is [System.Management.Automation.Language.AssignmentStatementAst] -and $n.Left -is [System.Management.Automation.Language.VariableExpressionAst] -and $n.Left.VariablePath.UserPath -eq $VariableName }, $true))
+        $parameters = @($where.FindAll({ param($n) $n -is [System.Management.Automation.Language.ParameterAst] -and $n.Name.VariablePath.UserPath -eq $VariableName }, $true))
+        if (($assignments.Count + $parameters.Count) -gt 0) { break }
+    }
+    # A [scriptblock] cast or parameter type.
+    foreach ($p in $parameters) {
+        if (@($p.Attributes | Where-Object { $_ -is [System.Management.Automation.Language.TypeConstraintAst] -and $_.TypeName.Name -in 'scriptblock', 'System.Management.Automation.ScriptBlock' }).Count -eq 0) { return $false }
+    }
+    foreach ($a in $assignments) {
+        $right = $a.Right
+        if ($right -is [System.Management.Automation.Language.CommandExpressionAst]) { $right = $right.Expression }
+        $isBlock = $right -is [System.Management.Automation.Language.ScriptBlockExpressionAst] -or
+            ($right -is [System.Management.Automation.Language.ConvertExpressionAst] -and $right.StaticType -eq [scriptblock])
+        if (-not $isBlock) { return $false }
+    }
+    ($assignments.Count + $parameters.Count) -gt 0
+}
+
 $result = New-Object System.Collections.Generic.List[object]
 foreach ($file in $Path) {
     $tokens = $null; $errors = $null
@@ -68,14 +103,37 @@ foreach ($file in $Path) {
     foreach ($c in $commands) {
         $name = $c.GetCommandName()
         $risky = $false
-        if ($name) {
+        $forbidden = $false
+        $first = if ($c.CommandElements.Count -gt 0) { $c.CommandElements[0] } else { $null }
+        if ($forbiddenNames -contains $name) { $forbidden = $true }
+        elseif (@($c.CommandElements | Where-Object { $_ -is [System.Management.Automation.Language.CommandParameterAst] -and $forbiddenParameters -contains $_.ParameterName }).Count -gt 0) { $forbidden = $true }
+        if ($forbidden) {
+            # No guard changes this finding: the entry is never guarded.
+            $function = Get-Enclosing $c ([System.Management.Automation.Language.FunctionDefinitionAst])
+            $result.Add([pscustomobject]@{ File = $file; Function = $(if ($function) { $function.Name } else { '' }); Command = $(if ($forbiddenNames -contains $name) { $name } else { 'prompt' }); Line = $c.Extent.StartLineNumber; Guarded = $false })
+            continue
+        }
+        if ($name -and $c.InvocationOperator -ne [System.Management.Automation.Language.TokenKind]::Ampersand) {
             if ($riskyNames -contains $name) { $risky = $true }
             elseif ($name -eq 'Invoke-Command' -and @($c.CommandElements | Where-Object { $_ -is [System.Management.Automation.Language.CommandParameterAst] -and $_.ParameterName -eq 'ComputerName' }).Count -gt 0) { $risky = $true }
             elseif ($name -match '^(Set|New|Remove)-(Item|ItemProperty)$' -and $c.Extent.Text -match 'HKLM|HKEY_LOCAL_MACHINE') { $risky = $true }
         }
         elseif ($c.InvocationOperator -eq [System.Management.Automation.Language.TokenKind]::Ampersand) {
-            # The product and its command line (Exe, Cli), and the test host (vstest, or dotnet with the verb test). A dotnet build is no test.
-            if ($c.Extent.Text -match '^&\s+\$(?:Exe|Cli)\b' -or $c.Extent.Text -match '\bvstest\b' -or $c.Extent.Text -match '^&\s+\$DotNet\s+test\b') { $risky = $true }
+            # A call of a program, whatever the variable is named ($Exe, $Cli, $exe, $cmd, $program), or a path in a string or an expression: the target of the call must be a script block, or the call
+            # needs the guard. The test host (vstest, or dotnet with the verb test) is risky too; a dotnet build is no test.
+            if ($first -is [System.Management.Automation.Language.ScriptBlockExpressionAst]) { }
+            elseif ($c.Extent.Text -match '\bvstest\b' -or $c.Extent.Text -match '^&\s+\$DotNet\s+test\b') { $risky = $true }
+            elseif ($c.Extent.Text -match '^&\s+\$DotNet\b') { }
+            elseif ($first -is [System.Management.Automation.Language.VariableExpressionAst]) {
+                if (-not (Test-ScriptBlockVariable $ast $first.VariablePath.UserPath (Get-Enclosing $c ([System.Management.Automation.Language.FunctionDefinitionAst])))) { $risky = $true }
+            }
+            elseif ($first -is [System.Management.Automation.Language.StringConstantExpressionAst]) {
+                if ($riskyNames -contains $name -or $name -match '(?i)\.(exe|bat|cmd|com)$') { $risky = $true }
+            }
+            # A script of this repository that a path names (Join-Path ... 'x.ps1', ".\x-$Name.ps1") is a script and no program.
+            elseif (($first -is [System.Management.Automation.Language.ExpandableStringExpressionAst] -or $first -is [System.Management.Automation.Language.ParenExpressionAst]) -and $first.Extent.Text -match '(?i)\.ps1[''"]?\)?$') { }
+            elseif ($first -is [System.Management.Automation.Language.ExpandableStringExpressionAst] -or $first -is [System.Management.Automation.Language.ParenExpressionAst] -or
+                $first -is [System.Management.Automation.Language.MemberExpressionAst] -or $first -is [System.Management.Automation.Language.IndexExpressionAst]) { $risky = $true }
         }
         if (-not $risky) { continue }
         $function = Get-Enclosing $c ([System.Management.Automation.Language.FunctionDefinitionAst])

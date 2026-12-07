@@ -28,6 +28,8 @@ if ($LASTEXITCODE -ne 0) { throw "The build failed (exit code $LASTEXITCODE). No
 $after = New-BuildManifest $Root -WithOutput
 $changed = @(Compare-HashTables $before.Inputs $after.Inputs)
 if ($changed.Count -gt 0) { throw "A file changed while the build ran: $(($changed | Select-Object -First 5) -join ', '). Build again." }
+# The commit and the tree of the files that were built: the lab result names them (Write-LabRunInfo), so a result is tied to the files that it tested.
+$after.Repository = Get-RepositoryState $Root
 $file = Join-Path $Root 'build-manifest.json'
 Set-Content -LiteralPath $file -Value ($after | ConvertTo-Json -Depth 4) -Encoding UTF8
 "build-manifest.json: $($after.Inputs.Count) input file(s), $($after.Outputs.Count) built file(s)"

@@ -131,5 +131,10 @@ while ($queue.Count -gt 0) {
     "slice $n done: $($counters.passed) passed, $($counters.failed) failed of $($counters.total)"
 }
 "SUITE total=$total passed=$passed failed=$failed other=$skipped classes=$($classes.Count) classesWithoutResult=$($notRun.Count) lowestFreeMB=$lowestFree"
+# The result names the files that it tested (commit, tree, hash of the build manifest) and the git fixtures with their outcome, in run-info.json next to the TRX files.
+$info = Write-LabRunInfo -Root $Root -Results $Results -RequireGitFixtures
+"RUNINFO commit=$($info.CommitId) tree=$($info.TreeId) dirty=$($info.Dirty) manifest=$($info.ManifestSha256) gitFixtures=$($info.GitFixturesPassed)/$(@($info.GitFixtures).Count)"
+foreach ($g in $info.GitFixtures) { "GITFIXTURE $($g.Outcome) $($g.Name)" }
+foreach ($m in $info.Failures) { $failures.Add("run-info :: $m") }
 foreach ($f in $failures) { "FAILED $f" }
 foreach ($c in $notRun) { "NORESULT $c" }

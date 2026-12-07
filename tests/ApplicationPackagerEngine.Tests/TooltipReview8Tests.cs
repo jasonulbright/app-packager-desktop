@@ -128,7 +128,7 @@ public class TooltipReview8Tests
     public void NoFixtureOfATestTellsTheReaderToCheckABox()
     {
         // A test that renders a window with fixture text shows that text in a capture of the window. The files of the tooltip tests hold the banned words as data.
-        var dataFiles = new[] { "TooltipReview6Tests.cs", "TooltipReview7Tests.cs", "TooltipReview8Tests.cs", "TooltipReview9Tests.cs", "TooltipReview10Tests.cs", "TooltipReview11Tests.cs", "TooltipRuleTests.cs", "TooltipScanner.cs", "TooltipTextReachTests.cs", "ProgramTexts.cs" };
+        var dataFiles = new[] { "TooltipReview6Tests.cs", "TooltipReview7Tests.cs", "TooltipReview8Tests.cs", "TooltipReview9Tests.cs", "TooltipReview10Tests.cs", "TooltipReview11Tests.cs", "TooltipReview12Tests.cs", "TooltipRuleTests.cs", "TooltipScanner.cs", "TooltipTextReachTests.cs", "ProgramTexts.cs" };
         var imperative = TooltipReview6Tests.CheckBoxWords.Skip(6).ToArray();
         var bad = new List<string>();
         foreach (var file in Directory.EnumerateFiles(Path.Combine(Root(), "tests"), "*.cs", SearchOption.AllDirectories))

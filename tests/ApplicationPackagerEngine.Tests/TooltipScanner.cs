@@ -1123,6 +1123,35 @@ internal static class TooltipScanner
     /// <summary>"Check", "Checks", "Mark" or "Marks" at the start, unless a validation word or "the" with a validation object follows ("Check for updates", "Checks the site").</summary>
     internal static readonly Regex CheckBoxVerb = new(@"^(?:Checks?|Marks?)\b(?!\s+(?:" + string.Join("|", CheckValidationWords) + @")\b)(?!\s+the\s+(?:" + string.Join("|", CheckValidationObjects) + @")s?\b)", RegexOptions.CultureInvariant);
 
+    /// <summary>The nouns that name a check box or the row that it stands in.</summary>
+    internal const string CheckBoxNoun = @"(?:app|application|row|(?:check ?)?box|item|object|package)(?:s|es)?";
+
+    /// <summary>
+    /// The words that can stand between a noun of a check box and the participle "checked" ("the box is then checked", "a row that stays always checked"), or between the verb "check" and the noun
+    /// ("check all of the rows", "check only the boxes", "check at least one row", "check one or more apps"). The word "that" is not one of them: "Check that the application ..." is a validation.
+    /// </summary>
+    private const string StateFiller = @"(?:that|which|is|are|was|were|has|have|had|been|being|be|stays?|remains?|gets?|got|becomes?|then|now|later|first|always|only|also|still|already|automatically|just|not|no longer) ";
+
+    private const string VerbFiller = @"(?:and|or|then|only|also|first|just|all of|both|at least|up to|one or more|one|two|three|several|some|more|every|each|the|this|these|those|an?|any|your|all|\d+) ";
+
+    /// <summary>
+    /// The forms in which a text names the state or the use of a check box with the verb "check" or "tick". The word "checked" alone stays: a status ("Not checked", "2 of 2 checked", "Source NVD, checked 2026-12-07")
+    /// and a confirmation ("I checked the list") are no check box. A name that the system or the product creates stays too (Microsoft Configuration Manager Console, Systems by Last Logged On User).
+    /// A participle or an adverb between the noun and "checked" does not hide the form, and neither does a word between the verb and the noun.
+    /// </summary>
+    internal static readonly Regex CheckBoxForms = new(
+        @"\b(?:are|is|be|was|were|stay|stays|remain|remains|get|gets|got|become|becomes) (?:\w+ ){0,2}(?:un)?checked in\b"
+        + @"|\b" + CheckBoxNoun + @" (?:" + StateFiller + @")*(?:un)?checked\b(?! again)(?! (?:on|against|with|by|for|at|in the|since)\b)"
+        + @"|\b(?:leave|leaves|left|keep|keeps|kept) (?:it|them|this|that|the \w+|all|every \w+) (?:(?:also|still|always|simply|just) )?(?:un)?checked\b"
+        + @"|\b(?:un)?checked " + CheckBoxNoun + @"\b(?! again)"
+        + @"|\b(?:un)?ticked\b|\b(?:un)?tick (?:the|each|every|a|all|it|them|this|that|one|any)\b|\buncheck(?:s|ed|ing)?\b"
+        + @"|\bchecks? (?:or|and) (?:clear|clears|unselect)\b|\b(?:clear|clears|unselect) (?:or|and) check\b"
+        + @"|\bchecks? that (?:check ?)?box(?:es)?\b"
+        + @"|\bchecks? (?:" + VerbFiller + @")+(?:\w+ )?(?:check ?)?(?:box(?:es)?)\b"
+        + @"|(?:^|[.!?:;] |\bthen )check (?:" + VerbFiller + @")+(?:\w+ )?(?:app|application|row|item|object|package)(?:s|es)?\b(?! (?:in|on|with|against|for) (?:the )?(?:site|configmgr|intune|console|server)\b)"
+        + @"|\bcheck (?:it|them) to\b",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
     /// <summary>
     /// The rule for a check box: a check box is selected and cleared, so its column header, its accessible name, its content and its tip use "Select" (LX-022, Learn: select the
     /// check box), never the verb "Check" or "Mark" ("Check all", "Check row", "Checks this application."). A validation ("Check for updates", "Check latest", "Checks the site") keeps "Check"
@@ -1146,7 +1175,7 @@ internal static class TooltipScanner
             names.AddRange(ElementTexts(box, "Content").Select(t => ("the content", t)));
             names.AddRange(box.Nodes().OfType<XText>().Select(t => ("the text", t.Value)));
             foreach (var (where, text) in names)
-                if (CheckBoxVerb.IsMatch(text.Trim()))
+                if (CheckBoxVerb.IsMatch(text.Trim()) || CheckBoxForms.IsMatch(text))
                     yield return $"{file}:{Line(box)}: {where} of a check box is '{text.Trim()}'; use 'Select ...'";
             var tips = new List<string>();
             if (Attr(box, "ToolTip") is { } tip) tips.Add(tip);
@@ -1154,8 +1183,12 @@ internal static class TooltipScanner
             tips.AddRange(ElementTexts(box, "ToolTip"));
             tips.AddRange(box.Elements().Where(c => c.Name.LocalName == "ToolTipService.ToolTip").SelectMany(c => c.DescendantsAndSelf().SelectMany(d => d.Attributes().Where(a => a.Name.LocalName == "Text").Select(a => a.Value).Concat(d.Nodes().OfType<XText>().Select(t => t.Value)))));
             foreach (var tip2 in tips.Select(t => t.Trim()).Where(t => t.Length > 0))
+            {
                 if (CheckBoxVerb.IsMatch(tip2))
                     yield return $"{file}:{Line(box)}: the tip of a check box starts with '{tip2.Split(' ')[0]}': use 'Selects ...'";
+                else if (CheckBoxForms.IsMatch(tip2))
+                    yield return $"{file}:{Line(box)}: the tip of a check box names the box with the verb check or tick ('{tip2}'): use 'selected' and 'clear'";
+            }
         }
         foreach (var column in document.Descendants().Where(e => e.Name.LocalName is "DataGridTemplateColumn" or "DataGridCheckBoxColumn"))
         {
@@ -1165,7 +1198,7 @@ internal static class TooltipScanner
             if (Attr(column, "Header") is { } header) headers.Add(header);
             headers.AddRange(ElementTexts(column, "Header"));
             foreach (var header2 in headers)
-                if (CheckBoxVerb.IsMatch(header2.Trim()))
+                if (CheckBoxVerb.IsMatch(header2.Trim()) || CheckBoxForms.IsMatch(header2))
                     yield return $"{file}:{Line(column)}: the header of a check box column is '{header2.Trim()}'; use 'Select'";
         }
     }
@@ -1198,7 +1231,7 @@ internal static class TooltipScanner
                 literals.AddRange(Regex.Matches(text, $@"AutomationProperties\.SetName\(\s*{v}\s*,\s*""(?<t>(?:[^""\\]|\\.)*)""", RegexOptions.CultureInvariant).Select(m => m.Groups["t"].Value));
             }
             foreach (var literal in literals.Select(t => t.Trim()).Where(t => t.Length > 0).Distinct())
-                if (CheckBoxVerb.IsMatch(literal))
+                if (CheckBoxVerb.IsMatch(literal) || CheckBoxForms.IsMatch(literal))
                     yield return $"{file}:{line}: a {kind} built in code has the text '{literal}'; use 'Select ...'";
         }
     }

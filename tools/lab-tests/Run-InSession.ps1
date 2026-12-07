@@ -57,7 +57,8 @@ $token = '{0}|{1}|{2}' -f $leaf, $PID, (Get-Date -Format s)
 $zip = Join-Path ([IO.Path]::GetTempPath()) "$leaf.zip"
 $helper = Join-Path $PSScriptRoot 'ProcessJob.ps1'
 $haveLock = $false
-$ownerFile = $null
+# The names file of this run (a new name for each run): the cleanup removes it, and the start of the next run removes the file of a run that was killed.
+$ownerFile = New-OwnerNamesFileName
 $lockAttempted = $false
 $keepRunFolder = $false
 $failure = $null
@@ -86,11 +87,11 @@ try {
     Invoke-Command $session { param($d) $null = New-Item -ItemType Directory -Force "$d\app", "$d\out" } -ArgumentList $dest
     Copy-Item -LiteralPath $zip -Destination "$dest\app.zip" -ToSession $session
     Copy-Item -LiteralPath $helper -Destination "$dest\ProcessJob.ps1" -ToSession $session
-    $ownerFile = Publish-OwnerNames $session
+    $null = Publish-OwnerNames $session -File $ownerFile
 
     # command.ps1 holds the command; wrap.ps1 runs it in a job and watches the time limits.
     # The command stands on lines of its own, so a comment at its end hides nothing of the wrapper text. A terminating error ends with exit code 1.
-    $commandText = "`$ErrorActionPreference = 'Continue'`r`n`$RunOutput = '$dest\out'`r`nSet-Location -LiteralPath '$dest\app'`r`n`$global:LASTEXITCODE = 0`r`ntry {`r`n& {`r`n$Command`r`n} *>&1 | ForEach-Object { (`$_ | Out-String -Width 220).TrimEnd() }`r`n}`r`ncatch { (`$_ | Out-String); exit 1 }`r`nexit `$LASTEXITCODE`r`n"
+    $commandText = "`$ErrorActionPreference = 'Continue'`r`n`$env:GUIDE_OWNER_NAMES_FILE = '$ownerFile'`r`n`$RunOutput = '$dest\out'`r`nSet-Location -LiteralPath '$dest\app'`r`n`$global:LASTEXITCODE = 0`r`ntry {`r`n& {`r`n$Command`r`n} *>&1 | ForEach-Object { (`$_ | Out-String -Width 220).TrimEnd() }`r`n}`r`ncatch { (`$_ | Out-String); exit 1 }`r`nexit `$LASTEXITCODE`r`n"
     $wrapText = @'
 param([string]$Dir, [int]$Session, [int]$Minutes, [int]$Quiet)
 $out = "$Dir\out.txt"
@@ -195,6 +196,8 @@ finally { Set-Content "$Dir\done" 'done' }
 }
 finally {
     Remove-Item -LiteralPath $zip -Force -ErrorAction SilentlyContinue
+    # The names file goes first and on its own, so it is also removed when the run stopped before the lock was taken.
+    try { Invoke-Command $session { param($f) Remove-Item -LiteralPath $f -Force -ErrorAction SilentlyContinue } -ArgumentList $ownerFile } catch { }
     if ($lockAttempted) {
         # Only items that carry the name or the text of this run are touched, so the cleanup is safe also when the lock was never taken.
         $cleanup = {

@@ -1,7 +1,8 @@
 {
   "core-add-app-step1.png": {
     "Sha256": "494E688DCC235E988306369A1FEFCCF7C2EB0F10A8B33F46E65155B100BBB868",
-    "Captured": "2026-12-06T19:52:07",
+    "Captured": "2026-12-07T03:24:36",
+    "Origin": "capture",
     "Texts": [
       "Minimize",
       "Restore",
@@ -49,7 +50,7 @@
       "7",
       "Step 7 of 7: Review and save",
       "Back",
-      "Next Â· Version source",
+      "Next · Version source",
       "Basic information",
       "Enter the application details and the vendor page that provides the installer.",
       "Vendor",
@@ -59,14 +60,15 @@
       "Leave this field empty to use the application name in ConfigMgr.",
       "Architecture",
       "Vendor URL",
-      "Site switcher. Site MCM Â· cm01.contoso.com",
+      "Site switcher. Site MCM · cm01.contoso.com",
       "Site code and site server",
       "Ready"
     ]
   },
   "core-add-app-step2-test.png": {
     "Sha256": "9252F7789AA5D9CD70E6C7F75DA26B16B799DAACE0D84702FC55649D45BD7413",
-    "Captured": "2026-12-06T21:43:41",
+    "Captured": "2026-12-07T03:28:39",
+    "Origin": "capture",
     "Texts": [
       "Minimize",
       "Restore",
@@ -114,7 +116,7 @@
       "7",
       "Step 7 of 7: Review and save",
       "Back",
-      "Next Â· Download configuration",
+      "Next · Download configuration",
       "Version source",
       "Say where the application reads the latest version.",
       "Scraper type",
@@ -127,14 +129,15 @@
       "Test Scrape",
       "Scrape result",
       "Version: 0.85",
-      "Site switcher. Site MCM Â· cm01.contoso.com",
+      "Site switcher. Site MCM · cm01.contoso.com",
       "Site code and site server",
       "Ready"
     ]
   },
   "core-add-app-step3.png": {
-    "Sha256": "B37C7CCA825C6818635C6102655712BB21AB055BBD208A047A68DC0FD2F5F72F",
-    "Captured": "2026-12-06T21:43:47",
+    "Sha256": "656A3E16E608F0F03FD63B9401AC5B9EA13182AD82C369F5EDE8C8535C5210BA",
+    "Captured": "2026-12-07T03:28:44",
+    "Origin": "capture",
     "Texts": [
       "Minimize",
       "Restore",
@@ -182,7 +185,7 @@
       "7",
       "Step 7 of 7: Review and save",
       "Back",
-      "Next Â· Installer analysis",
+      "Next · Installer analysis",
       "Download configuration",
       "Say where the installer is downloaded from and what kind of installer it is.",
       "Download URL template",
@@ -192,7 +195,7 @@
       "Installer type",
       "Installer framework",
       "NativeMSI",
-      "Site switcher. Site MCM Â· cm01.contoso.com",
+      "Site switcher. Site MCM · cm01.contoso.com",
       "Site code and site server",
       "Ready"
     ]
@@ -200,6 +203,7 @@
   "core-add-app-step4-analysis.png": {
     "Sha256": "A13597645CBB9C30050679D8F5724A597E5D86ED6088372D21521D6C4C596EE8",
     "Captured": "2026-12-06T21:43:54",
+    "Origin": "baseline",
     "Texts": [
       "Minimize",
       "Restore",
@@ -282,7 +286,8 @@
   },
   "core-add-app-step5-install.png": {
     "Sha256": "E4D8BCD7F2E43BB6C4BFCF7FF0E8831E529AEE9BB53D835EE62A00222F0D2FF3",
-    "Captured": "2026-12-06T21:43:59",
+    "Captured": "2026-12-07T03:28:56",
+    "Origin": "capture",
     "Texts": [
       "Minimize",
       "Restore",
@@ -330,7 +335,7 @@
       "7",
       "Step 7 of 7: Review and save",
       "Back",
-      "Next Â· Detection",
+      "Next · Detection",
       "Install and uninstall",
       "Set the silent arguments and the install context.",
       "Confirmed",
@@ -340,14 +345,15 @@
       "/x {3B0346D3-155D-43E5-9561-B9BE51CF2EB6} /qn /norestart",
       "Predicted, not verified",
       "Install context",
-      "Site switcher. Site MCM Â· cm01.contoso.com",
+      "Site switcher. Site MCM · cm01.contoso.com",
       "Site code and site server",
       "Ready"
     ]
   },
   "core-add-app-step6-detection.png": {
     "Sha256": "0A82C2734629D484A45487A14C53261B5D95A29593C3A9BC2A3A99CCE64FB6D1",
-    "Captured": "2026-12-06T21:44:02",
+    "Captured": "2026-12-07T03:28:59",
+    "Origin": "capture",
     "Texts": [
       "Minimize",
       "Restore",
@@ -395,7 +401,7 @@
       "7",
       "Step 7 of 7: Review and save",
       "Back",
-      "Next Â· Review and save",
+      "Next · Review and save",
       "Detection",
       "Set the rule that tells ConfigMgr and Intune that the application is installed.",
       "Detection rule",
@@ -410,14 +416,15 @@
       "Detection version",
       "0.85.0.0",
       "64-bit registry and file view",
-      "Site switcher. Site MCM Â· cm01.contoso.com",
+      "Site switcher. Site MCM · cm01.contoso.com",
       "Site code and site server",
       "Ready"
     ]
   },
   "core-add-app-step7-review.png": {
     "Sha256": "923E48509C4F61B068F69BF87FAAE21D6AE6629E610D4ED63C3D9BDF3FE3F69B",
-    "Captured": "2026-12-06T21:44:05",
+    "Captured": "2026-12-07T03:29:02",
+    "Origin": "capture",
     "Texts": [
       "Minimize",
       "Restore",
@@ -471,14 +478,15 @@
       "Check the definition before you save it.",
       "Review",
       "Vendor: Simon Tatham Application: PuTTY (x64) CM name: PuTTY (x64) Architecture: x64 Vendor URL: https://www.chiark.greenend.org.uk/~sgtatham/putty/ Scraper type: HttpRegex Scraper URL: https://the.earth.li/~sgtatham/putty/latest/w64/ Pattern: putty-64bit-([0-9]+\\.[0-9]+)-installer\\.msi Version transform: (none) Download URL: https://the.earth.li/~sgtatham/putty/latest/w64/putty-64bit-{version}-installer.msi Installer type: MSI Installer framework: NativeMSI Install context: Machine Install arguments: /qn /norestart Uninstall arguments: /x {3B0346D3-155D-43E5-9561-B9BE51CF2EB6} /qn /norestart Detection: RegistryKeyValue HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\{3B0346D3-155D-43E5-9561-B9BE51CF2EB6} [DisplayVersion]",
-      "Site switcher. Site MCM Â· cm01.contoso.com",
+      "Site switcher. Site MCM · cm01.contoso.com",
       "Site code and site server",
       "Ready"
     ]
   },
   "core-add-file-pick.png": {
     "Sha256": "02B14D2744D72518D016E5A796F10598207F8C68D4FB3EFD16CE958A92F620D6",
-    "Captured": "2026-12-06T19:52:14",
+    "Captured": "2026-12-07T03:24:44",
+    "Origin": "capture",
     "Texts": [
       "Minimize",
       "Restore",
@@ -507,14 +515,14 @@
       "ConfigMgr connected",
       "Intune off",
       "WSUS off",
-      "î“œ",
+      "",
       "Analyzes an installer on this computer and adds it to the App Packager as a definition. Nothing in the installer is started.",
-      "î“¨",
+      "",
       "Drop an installer here",
       ".msi, .exe, .msp, .msix, .appx, .msixbundle or .appxbundle",
       "Open installer file...",
-      "ï¯",
-      "Site switcher. Site MCM Â· cm01.contoso.com",
+      "",
+      "Site switcher. Site MCM · cm01.contoso.com",
       "Site code and site server",
       "Ready"
     ]
@@ -522,6 +530,7 @@
   "core-add-file-review.png": {
     "Sha256": "F858EC072A940AB87B08BF8CDB4CB8A3708285514396C9A12B96E8C2462424E4",
     "Captured": "2026-12-06T21:44:26",
+    "Origin": "baseline",
     "Texts": [
       "Minimize",
       "Restore",
@@ -604,6 +613,7 @@
   "core-add-result-panel.png": {
     "Sha256": "7CBBEBAED7E224EAE056655965B974E4224752F5D8C60CAC06B5ECDDE8329465",
     "Captured": "2026-12-06T21:44:31",
+    "Origin": "baseline",
     "Texts": [
       "Minimize",
       "Restore",
@@ -652,7 +662,8 @@
   },
   "core-byo-replacement.png": {
     "Sha256": "5E89766D2879CE685A46EC8BBD05F57E2C28FF6C6D5733A7F1FEF22FA32AA27A",
-    "Captured": "2026-12-06T20:51:14",
+    "Captured": "2026-12-07T03:33:44",
+    "Origin": "capture",
     "Texts": [
       "Workbench",
       "Close window",
@@ -701,20 +712,20 @@
       "SHA-256",
       "Added",
       "Blocking changes",
-      "ByoSourceRow { Revision = 1, FileName = putty-installer.msi, Version = 0.85.0.0, InstallerType = MSI, Architecture = x64, Sha256 = 2213ebacf962b709411d654a40087508a694756bc4e41c5a1c24ad86596b2511, Added = 2026-12-06 20:50, Flags = , ShortSha256 = 2213ebacf962 }",
+      "ByoSourceRow { Revision = 1, FileName = putty-installer.msi, Version = 0.85.0.0, InstallerType = MSI, Architecture = x64, Sha256 = 2213ebacf962b709411d654a40087508a694756bc4e41c5a1c24ad86596b2511, Added = 2026-12-07 03:33, Flags = , ShortSha256 = 2213ebacf962 }",
       "1",
       "putty-installer.msi",
       "0.85.0.0",
       "MSI",
       "x64",
       "2213ebacf962",
-      "2026-12-06 20:50",
-      "Item: ByoSourceRow { Revision = 1, FileName = putty-installer.msi, Version = 0.85.0.0, InstallerType = MSI, Architecture = x64, Sha256 = 2213ebacf962b709411d654a40087508a694756bc4e41c5a1c24ad86596b2511, Added = 2026-12-06 20:50, Flags = , ShortSha256 = 2213ebacf962 }, Column Display Index: 7",
+      "2026-12-07 03:33",
+      "Item: ByoSourceRow { Revision = 1, FileName = putty-installer.msi, Version = 0.85.0.0, InstallerType = MSI, Architecture = x64, Sha256 = 2213ebacf962b709411d654a40087508a694756bc4e41c5a1c24ad86596b2511, Added = 2026-12-07 03:33, Flags = , ShortSha256 = 2213ebacf962 }, Column Display Index: 7",
       "Replace installer...",
       "CaretUp24",
-      "îŠ¾",
+      "",
       "CaretDown24",
-      "ï‰¢",
+      "",
       "Identity, source and validation",
       "Identity and source",
       "Stable identity",
@@ -760,8 +771,8 @@
       "Uninstall command",
       "Not set",
       "msi-uninstalls-by-product-code",
-      "Registry RegistryKeyValue: HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\{23170F69-40C1-2702-2606-000001000000} â€” DisplayVersion IsEquals version (64-bit view)",
-      "msi-property-table â€” MSI ProductCode detection: {23170F69-40C1-2702-2606-000001000000}",
+      "Registry RegistryKeyValue: HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\{23170F69-40C1-2702-2606-000001000000} — DisplayVersion IsEquals version (64-bit view)",
+      "msi-property-table — MSI ProductCode detection: {23170F69-40C1-2702-2606-000001000000}",
       "Add revision",
       "Cancel",
       "Minimize",
@@ -814,7 +825,7 @@
       "Item: ApplicationPackagerUI.Models.PackagerInfo, Column Display Index: 1",
       "NE",
       "Microsoft",
-      "â€”",
+      "—",
       "Item: ApplicationPackagerUI.Models.PackagerInfo, Column Display Index: 6",
       "Not checked",
       ".NET 11 Desktop Runtime (x64)",
@@ -868,25 +879,26 @@
       "Amazon Web Services",
       "Include Amazon Redshift ODBC Driver",
       "Amazon Redshift ODBC Driver",
-      "Site switcher. Site MCM Â· cm01.contoso.com",
+      "Site switcher. Site MCM · cm01.contoso.com",
       "Site code and site server",
       "Ready"
     ]
   },
   "core-catalog.png": {
     "Sha256": "966CBC56227C9452EEBB358391E4AE088D97FAAA5A4559240068888999EF920A",
-    "Captured": "2026-12-07T00:38:48",
+    "Captured": "2026-12-07T04:20:06",
+    "Origin": "capture",
     "Texts": [
       "Catalog",
-      "ï““",
+      "",
       "331 of 331 applications are visible in the App Packager grid.",
       "Search applications and vendors",
-      "ïš",
+      "",
       "2BrightSparks",
       "Expand or collapse 2BrightSparks",
       "Show every application of 2BrightSparks",
-      "îŒ†",
-      "ïŠ¤",
+      "",
+      "",
       "SyncBackFree",
       "JSON",
       "7-Zip",
@@ -908,13 +920,13 @@
       "Expand or collapse Aivar Annamaa",
       "Show every application of Aivar Annamaa",
       "CaretUp24",
-      "îŠ¾",
+      "",
       "CaretDown24",
-      "ï‰¢",
+      "",
       "Show all",
       "Hide all",
       "Save",
-      "ïš€",
+      "",
       "Close",
       "Minimize",
       "Restore",
@@ -979,7 +991,7 @@
       "Item: ApplicationPackagerUI.Models.PackagerInfo, Column Display Index: 1",
       "NE",
       "Microsoft",
-      "â€”",
+      "—",
       "Item: ApplicationPackagerUI.Models.PackagerInfo, Column Display Index: 6",
       "Not checked",
       "Item: ApplicationPackagerUI.Models.PackagerInfo, Column Display Index: 8",
@@ -1054,7 +1066,7 @@
       "Include Amazon Redshift ODBC Driver",
       "Amazon Redshift ODBC Driver",
       "CVEs of Amazon Redshift ODBC Driver: Not checked",
-      "Site switcher. Site MCM Â· cm01.contoso.com",
+      "Site switcher. Site MCM · cm01.contoso.com",
       "Site code and site server",
       "Ready"
     ]
@@ -1062,6 +1074,7 @@
   "core-cli-help.png": {
     "Sha256": "6118AECDBD1FB7216E42EE7D5AD26FCF9CD18D80801327A01C50B47DBEBB202A",
     "Captured": "2026-12-07T02:09:00",
+    "Origin": "baseline",
     "Texts": [
       "TITLE: AppPackagerBuild --help",
       "AppPackagerBuild - stage or package one application through a workbench profile, without the window.",
@@ -1143,6 +1156,7 @@
   "core-convert-window.png": {
     "Sha256": "7E299C49276E6AE05B1033043E7248E8E10AA6F670DAB41DA9B74E11C292326A",
     "Captured": "2026-12-07T00:39:02",
+    "Origin": "baseline",
     "Texts": [
       "Convert from ConfigMgr",
       "Enter the exact name of a ConfigMgr application. Each deployment type becomes one Intune Win32 app. Preview reads the application from the site and shows the plan. Nothing is written until you select Convert.",
@@ -1321,6 +1335,7 @@
   "core-cve-report-html.png": {
     "Sha256": "F5A40F367A189878A790B75D58D8C3A6304940202FEAE7417A64D2A003E1EF8F",
     "Captured": "2026-12-07T00:40:26",
+    "Origin": "baseline",
     "Texts": [
       "CVEs â€” ZZAPD Mozilla Firefox",
       "625 CVEs fixed by updating from 140.0 to 161.0.1. Source NVD, checked 2026-12-07T05:39:48Z. Fixed in latest 0, earlier 625. Newest CVE 2026-10-06, NVD updated 2026-11-03.",
@@ -1474,6 +1489,7 @@
   "core-cve-window.png": {
     "Sha256": "1EA33435ECD6EA2BF8B799CE35A355E2B35E1AF92D40FA6EA9FF14C7063E9FB5",
     "Captured": "2026-12-07T00:40:09",
+    "Origin": "baseline",
     "Texts": [
       "CVEs â€” ZZAPD Mozilla Firefox",
       "CVEs",
@@ -1637,6 +1653,7 @@
   "core-discover-prompt.png": {
     "Sha256": "A7528AF0CAD4240914B326810CD37F1ECE44EC2AF7CDFD1A6471D55311A9B35A",
     "Captured": "2026-12-07T00:39:20",
+    "Origin": "baseline",
     "Texts": [
       "Discover unmanaged software",
       "Found 16 supported apps installed on devices. Enable console view?",
@@ -1771,7 +1788,8 @@
   },
   "core-discover-settings.png": {
     "Sha256": "2AB95BBE4471258678B8E98332E82EF0B6F256031FAB575BBDE84EDDD4537E45",
-    "Captured": "2026-12-07T00:39:14",
+    "Captured": "2026-12-07T04:20:32",
+    "Origin": "capture",
     "Texts": [
       "Minimize",
       "Restore",
@@ -1857,14 +1875,15 @@
       "Open Systems in use",
       ".",
       "No unsaved changes",
-      "Site switcher. Site MCM Â· cm01.contoso.com",
+      "Site switcher. Site MCM · cm01.contoso.com",
       "Site code and site server",
       "Ready"
     ]
   },
   "core-one-click-plan.png": {
     "Sha256": "5D909FA318F918793EA33826866674A4EA261B47E0460E324EE3C7AFDFB07F44",
-    "Captured": "2026-12-07T00:05:03",
+    "Captured": "2026-12-07T04:02:06",
+    "Origin": "capture",
     "Texts": [
       "One Click",
       "Close window",
@@ -1876,7 +1895,7 @@
       "WSUS off",
       "One Click settings",
       "Review One Click plan",
-      "3 applications included Â· 0 skipped Â· ConfigMgr Site MCM",
+      "3 applications included · 0 skipped · ConfigMgr Site MCM",
       "ConfigMgr checks use Site MCM",
       "Action",
       "One Click action",
@@ -1965,7 +1984,7 @@
       "Item: ApplicationPackagerUI.Models.PackagerInfo, Column Display Index: 1",
       "NE",
       "Microsoft",
-      "â€”",
+      "—",
       "Item: ApplicationPackagerUI.Models.PackagerInfo, Column Display Index: 6",
       "Not checked",
       ".NET 11 Desktop Runtime (x64)",
@@ -2017,7 +2036,7 @@
       "Amazon Web Services",
       "Include Amazon Redshift ODBC Driver",
       "Amazon Redshift ODBC Driver",
-      "Site switcher. Site MCM Â· cm01.contoso.com",
+      "Site switcher. Site MCM · cm01.contoso.com",
       "Site code and site server",
       "Ready"
     ]
@@ -2025,6 +2044,7 @@
   "core-one-click-settings.png": {
     "Sha256": "7BC1FB16FE4A9EE5D7FA976EB2C06A9A2397120D626A1A7B4D675DA1AA1CE3D8",
     "Captured": "2026-12-06T20:01:06",
+    "Origin": "baseline",
     "Texts": [
       "Minimize",
       "Restore",
@@ -2157,6 +2177,7 @@
   "core-packages-buttons-disabled.png": {
     "Sha256": "FFCA09D63289003281FA46E05D2EB0C5605AE2B550C5A3716AAA1273BEFF6E63",
     "Captured": "2026-12-06T21:59:10",
+    "Origin": "baseline",
     "Texts": [
       "Needs setup before it publishes. Not ready: WSUS. Open Settings to set it.",
       "Minimize",
@@ -2292,7 +2313,8 @@
   },
   "core-packages-conflict-dialog.png": {
     "Sha256": "2448C260FB2A254875C7E45BED665D16CA58FADEE60B65811240097BF21F3D7F",
-    "Captured": "2026-12-07T00:06:40",
+    "Captured": "2026-12-07T04:03:55",
+    "Origin": "capture",
     "Texts": [
       "Minimize",
       "Restore",
@@ -2338,7 +2360,7 @@
       "Operation history",
       "Cancel",
       "Running",
-      "Packaging: 1 of 1 â€” ZZAPD gsudo (x64)",
+      "Packaging: 1 of 1 — ZZAPD gsudo (x64)",
       "Applications",
       "Selection",
       "Select applications",
@@ -2354,7 +2376,7 @@
       "Item: ApplicationPackagerUI.Models.PackagerInfo, Column Display Index: 1",
       "NE",
       "Microsoft",
-      "â€”",
+      "—",
       "Item: ApplicationPackagerUI.Models.PackagerInfo, Column Display Index: 6",
       "Not checked",
       ".NET 11 Desktop Runtime (x64)",
@@ -2414,7 +2436,7 @@
       "Amazon Web Services",
       "Include Amazon Redshift ODBC Driver",
       "Amazon Redshift ODBC Driver",
-      "Site switcher. Site MCM Â· cm01.contoso.com",
+      "Site switcher. Site MCM · cm01.contoso.com",
       "Site code and site server",
       "Application Already Exists",
       "'ZZAPD gsudo (x64) - 2.6.1' already exists at version 0.0.1. The staged version is 2.6.1. Overwrite updates its content and deployment types while keeping the application and its deployments. Skip leaves it unchanged; Cancel remaining stops the rest of the run.",
@@ -2427,6 +2449,7 @@
   "core-packages-context-menu.png": {
     "Sha256": "9FA92DC2BB558C1F696C84A6B3F889524FF2E9E92161A706079FC8C597C85BCF",
     "Captured": "2026-12-06T20:44:42",
+    "Origin": "baseline",
     "Texts": [
       "Opens the network share that holds the content source of this application.",
       "Show details",
@@ -2522,6 +2545,7 @@
   "core-packages-cve-columns.png": {
     "Sha256": "917F57280A8FBE9F7C05FA502958F1C32A39623EEF02A6EC39E4F145ECCA1410",
     "Captured": "2026-12-07T00:40:02",
+    "Origin": "baseline",
     "Texts": [
       "Minimize",
       "Restore",
@@ -2607,6 +2631,7 @@
   "core-packages-export-check-results.png": {
     "Sha256": "AA0BC16798365B0D6753055BE78AF28520B5C506172915762556C768F4DBC132",
     "Captured": "2026-12-06T21:59:07",
+    "Origin": "baseline",
     "Texts": [
       "Convert from ConfigMgr",
       "ï†Ž",
@@ -2762,6 +2787,7 @@
   "core-packages-list.png": {
     "Sha256": "D733E7826B60002853CF57F41A2FA9AB260351E1A3DE6652F6938271D4758E7B",
     "Captured": "2026-12-06T21:58:39",
+    "Origin": "baseline",
     "Texts": [
       "Minimize",
       "Restore",
@@ -2890,6 +2916,7 @@
   "core-packages-operation-history.png": {
     "Sha256": "9A659C08D4239EE1BD689184CD53CB5FCAA204881D4142E7F01A6540629CAC66",
     "Captured": "2026-12-06T21:59:23",
+    "Origin": "baseline",
     "Texts": [
       "Operation history â€” 7-Zip",
       "Operation history",
@@ -2980,6 +3007,7 @@
   "core-packages-review-dialog.png": {
     "Sha256": "3761FE78AB635A21669798AA2E2E074569D316D54DECCE0C77F42E286CCB8912",
     "Captured": "2026-12-06T21:59:44",
+    "Origin": "baseline",
     "Texts": [
       "Minimize",
       "Restore",
@@ -3116,6 +3144,7 @@
   "core-packages-select-update.png": {
     "Sha256": "2B83FA59DE442137B04B78A74FDA547021F746EFD4F9287F4D2DAC7E294AF686",
     "Captured": "2026-12-06T21:59:05",
+    "Origin": "baseline",
     "Texts": [
       "Minimize",
       "Restore",
@@ -3250,7 +3279,8 @@
   },
   "core-packages-supersedence-confirm-remember.png": {
     "Sha256": "B018319D07005ED453EA8A35D739FF15E7B0C7AEFF12EFF7E43E70115F11FABF",
-    "Captured": "2026-12-06T23:05:11",
+    "Captured": "2026-12-07T04:17:39",
+    "Origin": "capture",
     "Texts": [
       "Supersede the older version?",
       "Supersede the older version of this application?",
@@ -3258,7 +3288,7 @@
       "Packaging now: ZZAPD Everything (x64) - 1.4.1.1032 (1.4.1.1032)",
       "Yes: the new application supersedes the older one. The older application itself is not changed.",
       "Remember this answer for the other applications of this run",
-      "îŒ†",
+      "",
       "Yes",
       "_Yes",
       "Skip",
@@ -3310,7 +3340,7 @@
       "Operation history",
       "Cancel",
       "Running",
-      "Packaging: 1 of 2 â€” ZZAPD Everything (x64)",
+      "Packaging: 1 of 2 — ZZAPD Everything (x64)",
       "Applications",
       "Selection",
       "Select applications",
@@ -3326,7 +3356,7 @@
       "Item: ApplicationPackagerUI.Models.PackagerInfo, Column Display Index: 1",
       "NE",
       "Microsoft",
-      "â€”",
+      "—",
       "Item: ApplicationPackagerUI.Models.PackagerInfo, Column Display Index: 6",
       "Not checked",
       ".NET 11 Desktop Runtime (x64)",
@@ -3380,13 +3410,14 @@
       "Amazon Web Services",
       "Include Amazon Redshift ODBC Driver",
       "Amazon Redshift ODBC Driver",
-      "Site switcher. Site MCM Â· cm01.contoso.com",
+      "Site switcher. Site MCM · cm01.contoso.com",
       "Site code and site server"
     ]
   },
   "core-packages-supersedence-confirm.png": {
     "Sha256": "0299FC2B7242C3D9B4C7B0F1303D68C91F7FAE039F7C193116BA5F180222B6EE",
-    "Captured": "2026-12-06T23:10:55",
+    "Captured": "2026-12-07T04:11:44",
+    "Origin": "capture",
     "Texts": [
       "Supersede the older version?",
       "Supersede the older version of this application?",
@@ -3445,7 +3476,7 @@
       "Operation history",
       "Cancel",
       "Running",
-      "Packaging: 1 of 1 â€” ZZAPD Everything (x64)",
+      "Packaging: 1 of 1 — ZZAPD Everything (x64)",
       "Applications",
       "Selection",
       "Select applications",
@@ -3461,7 +3492,7 @@
       "Item: ApplicationPackagerUI.Models.PackagerInfo, Column Display Index: 1",
       "NE",
       "Microsoft",
-      "â€”",
+      "—",
       "Item: ApplicationPackagerUI.Models.PackagerInfo, Column Display Index: 6",
       "Not checked",
       ".NET 11 Desktop Runtime (x64)",
@@ -3515,13 +3546,14 @@
       "Amazon Web Services",
       "Include Amazon Redshift ODBC Driver",
       "Amazon Redshift ODBC Driver",
-      "Site switcher. Site MCM Â· cm01.contoso.com",
+      "Site switcher. Site MCM · cm01.contoso.com",
       "Site code and site server"
     ]
   },
   "core-packages-supersedence-log.png": {
     "Sha256": "1C48C1FD5A65E3FDD44CDCB4C933DA69C589AABA8CC2E82AA9AEBCE02A99E9E7",
     "Captured": "2026-12-06T23:11:31",
+    "Origin": "baseline",
     "Texts": [
       "Log",
       "The newest 2000 lines. The log file holds every line: C:\\Users\\LabAdmin\\AppData\\Local\\SRLPackr\\Logs\\packr-20261206-230637.log",
@@ -3664,6 +3696,7 @@
   "core-publish-configmgr-log.png": {
     "Sha256": "44466DC0068C70A9C984936C3D797252CED17344BD88F0783FA67D7BDE7D9221",
     "Captured": "2026-12-07T00:05:57",
+    "Origin": "baseline",
     "Texts": [
       "Log",
       "The newest 2000 lines. The log file holds every line: C:\\Users\\LabAdmin\\AppData\\Local\\SRLPackr\\Logs\\packr-20261207-000427.log",
@@ -3811,6 +3844,7 @@
   "core-publish-wsus-row.png": {
     "Sha256": "28B39FE77E2F07716E0621370676EFFD4BF13CA9835409E2739264611E916CF8",
     "Captured": "2026-12-06T23:27:29",
+    "Origin": "baseline",
     "Texts": [
       "Minimize",
       "Restore",
@@ -3885,7 +3919,8 @@
   },
   "core-script-signing-settings.png": {
     "Sha256": "B086EE588416519A645F59A599FBF4D20AF335CD2B5989D4BF6ACF69EAE73B6E",
-    "Captured": "2026-12-06T20:01:01",
+    "Captured": "2026-12-07T03:36:21",
+    "Origin": "capture",
     "Texts": [
       "Minimize",
       "Restore",
@@ -3964,7 +3999,7 @@
       "Test signing configuration",
       "Private keys are never exported and never reach profiles, manifests, logs or command lines. A key held on a hardware token may require a PIN and can prevent unattended runs.",
       "No unsaved changes",
-      "Site switcher. Site MCM Â· cm01.contoso.com",
+      "Site switcher. Site MCM · cm01.contoso.com",
       "Site code and site server",
       "Ready"
     ]
@@ -3972,6 +4007,7 @@
   "core-settings-about.png": {
     "Sha256": "EA4E0B084A72059E6E33172B88B3EC497D5194F906B920A1B43EBE5E6E1366AE",
     "Captured": "2026-12-06T20:00:56",
+    "Origin": "baseline",
     "Texts": [
       "Minimize",
       "Restore",
@@ -4041,7 +4077,8 @@
   },
   "core-settings-application-settings.png": {
     "Sha256": "D30D124F1086E25BA769B892588C8F3811BFE7DF0761C37ABC789AF73D7FAC46",
-    "Captured": "2026-12-06T20:07:04",
+    "Captured": "2026-12-07T03:45:55",
+    "Origin": "capture",
     "Texts": [
       "Minimize",
       "Restore",
@@ -4215,14 +4252,15 @@
       "Box",
       "7-Zip, Reboot after install: Sets what the deployment type does after the install: no reboot, soft, hard or force restart. Inherit uses the definition. The Workbench profile stores it.",
       "Unsaved changes",
-      "Site switcher. Site MCM Â· cm01.contoso.com",
+      "Site switcher. Site MCM · cm01.contoso.com",
       "Site code and site server",
       "Ready"
     ]
   },
   "core-settings-citrix.png": {
     "Sha256": "E3B728B9BFB6803B7FFB9760267DE827E0D9380A2DCA777D98A891A468815F69",
-    "Captured": "2026-12-06T20:00:10",
+    "Captured": "2026-12-07T03:35:30",
+    "Origin": "capture",
     "Texts": [
       "Minimize",
       "Restore",
@@ -4298,7 +4336,7 @@
       "Preview",
       "Current: /silent LTSR: /silent",
       "No unsaved changes",
-      "Site switcher. Site MCM Â· cm01.contoso.com",
+      "Site switcher. Site MCM · cm01.contoso.com",
       "Site code and site server",
       "Ready"
     ]
@@ -4306,6 +4344,7 @@
   "core-settings-configmgr.png": {
     "Sha256": "D9FFBF22B58483DB27D1118AF655879529CEA0DFD33EF24836732C39A2DA1EAF",
     "Captured": "2026-12-07T00:20:02",
+    "Origin": "baseline",
     "Texts": [
       "Minimize",
       "Restore",
@@ -4398,7 +4437,8 @@
   },
   "core-settings-defaults.png": {
     "Sha256": "D454EB01357FF6CD8FDF341FC3D908B5A0E4EEBEF6C623966062104199B59671",
-    "Captured": "2026-12-06T20:00:45",
+    "Captured": "2026-12-07T03:36:06",
+    "Origin": "capture",
     "Texts": [
       "Minimize",
       "Restore",
@@ -4460,15 +4500,15 @@
       "Estimated Runtime (mins)",
       "15",
       "Decrease",
-      "î¯‘",
+      "",
       "Increase",
-      "ï„Š",
+      "",
       "Maximum Runtime (mins)",
       "30",
       "Fallback DPs",
       "Neighbor/default DP",
       "No unsaved changes",
-      "Site switcher. Site MCM Â· cm01.contoso.com",
+      "Site switcher. Site MCM · cm01.contoso.com",
       "Site code and site server",
       "Ready"
     ]
@@ -4476,6 +4516,7 @@
   "core-settings-github-api.png": {
     "Sha256": "C1AC04763E6B271A754853A9A11E1818715BBE2E821F47BE81764CFA1DCCF71A",
     "Captured": "2026-12-06T20:00:40",
+    "Origin": "baseline",
     "Texts": [
       "Minimize",
       "Restore",
@@ -4553,7 +4594,8 @@
   },
   "core-settings-install-parameters-sources.png": {
     "Sha256": "3C142A77615083E283DD6F10A9926631A990A29D6015A5F044C4C67AA69093A7",
-    "Captured": "2026-12-06T20:00:50",
+    "Captured": "2026-12-07T03:36:11",
+    "Origin": "capture",
     "Texts": [
       "Minimize",
       "Restore",
@@ -4626,14 +4668,15 @@
       "TortoiseSVN",
       "Required. Stage takes the newest TortoiseSVN-*-x64-*.msi from this folder. The version comes from the file; there is no web version source. An unsigned file is staged, and the log says so. Download the 64-bit MSI from tortoisesvn.net by hand (TortoiseSVN-<version>-x64-svn-<svn version>.msi) and put it in that folder. The packager does not download it.",
       "No unsaved changes",
-      "Site switcher. Site MCM Â· cm01.contoso.com",
+      "Site switcher. Site MCM · cm01.contoso.com",
       "Site code and site server",
       "Ready"
     ]
   },
   "core-settings-install-parameters.png": {
     "Sha256": "B649AC8A0896E939B246D6D76425FC3F9B56DF76C84D713A38CD565CA90A035A",
-    "Captured": "2026-12-06T20:00:30",
+    "Captured": "2026-12-07T03:35:50",
+    "Origin": "capture",
     "Texts": [
       "Minimize",
       "Restore",
@@ -4698,7 +4741,7 @@
       "ApplicationPackagerUI.Models.InstallParameterGroup",
       "Adobe Acrobat Reader",
       "Adobe Inc. - 5 parameters",
-      "ïŠ¤",
+      "",
       "Beyond Compare 5",
       "Scooter Software - 2 parameters",
       "DBeaver Community",
@@ -4713,18 +4756,19 @@
       "MariaDB Server (x64)",
       "MariaDB - 2 parameters",
       "CaretUp24",
-      "îŠ¾",
+      "",
       "CaretDown24",
-      "ï‰¢",
+      "",
       "No unsaved changes",
-      "Site switcher. Site MCM Â· cm01.contoso.com",
+      "Site switcher. Site MCM · cm01.contoso.com",
       "Site code and site server",
       "Ready"
     ]
   },
   "core-settings-intune-cve.png": {
     "Sha256": "9B52210FC90D4989BF1C8651FF7CE3DC6CAC6AE4054FDF6EFCB6996BCF48C345",
-    "Captured": "2026-12-06T20:00:15",
+    "Captured": "2026-12-07T03:35:35",
+    "Origin": "capture",
     "Texts": [
       "Minimize",
       "Restore",
@@ -4790,18 +4834,19 @@
       "Every Intune app that is published gets this minimum release. Default: Windows10_21H2.",
       "Client Secret",
       "Show or hide the typed characters",
-      "î—³",
+      "",
       "Stored encrypted for the current Windows user. Leave empty to keep the saved secret.",
       "Only a publish to Intune builds the .intunewin; the first build downloads the Win32 Content Prep Tool when it is missing.",
       "No unsaved changes",
-      "Site switcher. Site MCM Â· cm01.contoso.com",
+      "Site switcher. Site MCM · cm01.contoso.com",
       "Site code and site server",
       "Ready"
     ]
   },
   "core-settings-tools.png": {
     "Sha256": "4F6251C26292DF0A4BC339A21E990B2BDB7621596FFEDBDEBEC0A5392A53A43A",
-    "Captured": "2026-12-06T20:00:35",
+    "Captured": "2026-12-07T03:35:55",
+    "Origin": "capture",
     "Texts": [
       "Minimize",
       "Restore",
@@ -4872,16 +4917,17 @@
       "Show icons from the icon pack",
       "Install from file...",
       "Download icon pack",
-      "Installed â€” pack 2026.11.19.0017, 329 icons.",
+      "Installed — pack 2026.11.19.0017, 329 icons.",
       "No unsaved changes",
-      "Site switcher. Site MCM Â· cm01.contoso.com",
+      "Site switcher. Site MCM · cm01.contoso.com",
       "Site code and site server",
       "Ready"
     ]
   },
   "core-settings-top.png": {
     "Sha256": "7F2AC47300FB6F3BECD29636FD015A2F7D09FC2990DCB9B1CFCB8E126E961F37",
-    "Captured": "2026-12-06T20:00:20",
+    "Captured": "2026-12-07T03:35:40",
+    "Origin": "capture",
     "Texts": [
       "Minimize",
       "Restore",
@@ -4954,7 +5000,7 @@
       "Import from App Packager (PowerShell)",
       "Shows a preview first. Credentials are never imported.",
       "No unsaved changes",
-      "Site switcher. Site MCM Â· cm01.contoso.com",
+      "Site switcher. Site MCM · cm01.contoso.com",
       "Site code and site server",
       "Ready"
     ]
@@ -4962,6 +5008,7 @@
   "core-settings-wsus.png": {
     "Sha256": "590544ACD18DF91425845F6DBB4634B0BB05206D1FF446B5877CC33B67EBB9FD",
     "Captured": "2026-12-07T01:51:30",
+    "Origin": "baseline",
     "Texts": [
       "Minimize",
       "Restore",
@@ -5050,6 +5097,7 @@
   "core-site-add.png": {
     "Sha256": "79699EE485D29F27166416BC283ED5D68FCA37E9733D38F9869C4876CF50E818",
     "Captured": "2026-12-06T20:53:03",
+    "Origin": "baseline",
     "Texts": [
       "Add site",
       "Each site keeps its own settings and data. Adding a site makes it the active site.",
@@ -5153,6 +5201,7 @@
   "core-site-file-import.png": {
     "Sha256": "8B5A62DBCC1276C5B4D45A92F9FA146A95B67660BA88F21116D7CB93DB3DABDE",
     "Captured": "2026-12-06T20:59:16",
+    "Origin": "baseline",
     "Texts": [
       "Import a site file",
       "Copy the site-scoped settings of another site into the active site. The source site is only read and is not changed. Nothing is written until you select Import.",
@@ -5330,6 +5379,7 @@
   "core-site-import.png": {
     "Sha256": "474F98755EA95EEB66D28DB143A5C9DB1636E354A695B0E414A1CDA0C9660278",
     "Captured": "2026-12-06T20:55:54",
+    "Origin": "baseline",
     "Texts": [
       "Import settings from another site",
       "Copy the site-scoped settings of another site into the active site. The source site is only read and is not changed. Nothing is written until you select Import.",
@@ -5506,15 +5556,16 @@
   },
   "core-site-switcher-menu.png": {
     "Sha256": "5709DAC534955F1DBEF7B837C687D8FB300FA6E358DC123A4797613FAB038124",
-    "Captured": "2026-12-06T20:54:07",
+    "Captured": "2026-12-07T03:43:11",
+    "Origin": "capture",
     "Texts": [
       "AB1 (cm.ab1.example.com)",
       "CD2 - Lab (cm.cd2.example.com)",
       "Add site...",
       "Import settings from another site...",
-      "î“£",
+      "",
       "Export site file...",
-      "î“§",
+      "",
       "Import site file...",
       "Hold later rings: create the first ring now, Promote creates each later ring",
       "Expanded rings",
@@ -5527,7 +5578,7 @@
       "Message",
       "Ring plans",
       "The connection to the ConfigMgr site failed. Check the site code and the SMS Provider in Settings, ConfigMgr.",
-      "Site switcher. Site AB1 Â· cm.ab1.example.com",
+      "Site switcher. Site AB1 · cm.ab1.example.com",
       "Site code and site server",
       "Ready"
     ]
@@ -5535,6 +5586,7 @@
   "core-stage-result-log.png": {
     "Sha256": "005183AD95067B8327D89071F94E36164CD9E3424D860DF94007DB9C9969B017",
     "Captured": "2026-12-07T00:05:22",
+    "Origin": "baseline",
     "Texts": [
       "Log",
       "The newest 2000 lines. The log file holds every line: C:\\Users\\LabAdmin\\AppData\\Local\\SRLPackr\\Logs\\packr-20261207-000427.log",
@@ -5682,6 +5734,7 @@
   "core-update-available.png": {
     "Sha256": "F40975036E0F8421803B5C689A27A477B805F0A5411E1BF7826155AF177CF43D",
     "Captured": "2026-12-06T23:40:42",
+    "Origin": "baseline",
     "Texts": [
       "Check for updates",
       "Installed version",
@@ -5823,6 +5876,7 @@
   "core-update-ready.png": {
     "Sha256": "ECEBCD03687ED68B93BEC7D31F6845580688EBA73F9DD45C0BC406C02256B0A5",
     "Captured": "2026-12-06T23:40:47",
+    "Origin": "baseline",
     "Texts": [
       "Check for updates",
       "Installed version",
@@ -5963,7 +6017,8 @@
   },
   "core-workbench-application.png": {
     "Sha256": "25F0AB018B0FD8F5B563BD562284B1640FD0F8B041BDA2B902C481984A04D34A",
-    "Captured": "2026-12-06T21:44:51",
+    "Captured": "2026-12-07T03:29:47",
+    "Origin": "capture",
     "Texts": [
       "Workbench",
       "Close window",
@@ -6069,7 +6124,7 @@
       "Item: ApplicationPackagerUI.Models.PackagerInfo, Column Display Index: 1",
       "NE",
       "Microsoft",
-      "â€”",
+      "—",
       "Item: ApplicationPackagerUI.Models.PackagerInfo, Column Display Index: 6",
       "Not checked",
       ".NET 11 Desktop Runtime (x64)",
@@ -6121,14 +6176,15 @@
       "Amazon Web Services",
       "Include Amazon Redshift ODBC Driver",
       "Amazon Redshift ODBC Driver",
-      "Site switcher. Site MCM Â· cm01.contoso.com",
+      "Site switcher. Site MCM · cm01.contoso.com",
       "Site code and site server",
       "Ready"
     ]
   },
   "core-workbench-bundle-menu.png": {
     "Sha256": "ADD394B6F350A89B9A359F53D1620BDFB3C1D438904C103FAB9A59739A7347F0",
-    "Captured": "2026-12-06T21:45:30",
+    "Captured": "2026-12-07T03:30:18",
+    "Origin": "capture",
     "Texts": [
       "Workbench",
       "Export bundle...",
@@ -6247,7 +6303,7 @@
       "Item: ApplicationPackagerUI.Models.PackagerInfo, Column Display Index: 1",
       "NE",
       "Microsoft",
-      "â€”",
+      "—",
       "Item: ApplicationPackagerUI.Models.PackagerInfo, Column Display Index: 6",
       "Not checked",
       ".NET 11 Desktop Runtime (x64)",
@@ -6300,14 +6356,15 @@
       "Amazon Web Services",
       "Include Amazon Redshift ODBC Driver",
       "Amazon Redshift ODBC Driver",
-      "Site switcher. Site MCM Â· cm01.contoso.com",
+      "Site switcher. Site MCM · cm01.contoso.com",
       "Site code and site server",
       "Ready"
     ]
   },
   "core-workbench-detection.png": {
     "Sha256": "7E490AF9B502D2B43DEF53C770891A92F0AF9534B8B2C8485FD92DC23F39E7D5",
-    "Captured": "2026-12-06T21:45:01",
+    "Captured": "2026-12-07T03:29:55",
+    "Origin": "capture",
     "Texts": [
       "Workbench",
       "Close window",
@@ -6357,9 +6414,9 @@
       "Subject",
       "Expected",
       "CaretUp24",
-      "îŠ¾",
+      "",
       "CaretDown24",
-      "ï‰¢",
+      "",
       "Identity, source and validation",
       "Identity and source",
       "Stable identity",
@@ -6428,7 +6485,7 @@
       "Item: ApplicationPackagerUI.Models.PackagerInfo, Column Display Index: 1",
       "NE",
       "Microsoft",
-      "â€”",
+      "—",
       "Item: ApplicationPackagerUI.Models.PackagerInfo, Column Display Index: 6",
       "Not checked",
       ".NET 11 Desktop Runtime (x64)",
@@ -6481,14 +6538,15 @@
       "Amazon Web Services",
       "Include Amazon Redshift ODBC Driver",
       "Amazon Redshift ODBC Driver",
-      "Site switcher. Site MCM Â· cm01.contoso.com",
+      "Site switcher. Site MCM · cm01.contoso.com",
       "Site code and site server",
       "Ready"
     ]
   },
   "core-workbench-install.png": {
     "Sha256": "25D99B1FA3B8458CEC93D23D5AF33092EAC822321B2DEC724784980FE11D9361",
-    "Captured": "2026-12-06T21:44:56",
+    "Captured": "2026-12-07T03:29:51",
+    "Origin": "capture",
     "Texts": [
       "Workbench",
       "Close window",
@@ -6604,7 +6662,7 @@
       "Item: ApplicationPackagerUI.Models.PackagerInfo, Column Display Index: 1",
       "NE",
       "Microsoft",
-      "â€”",
+      "—",
       "Item: ApplicationPackagerUI.Models.PackagerInfo, Column Display Index: 6",
       "Not checked",
       ".NET 11 Desktop Runtime (x64)",
@@ -6657,14 +6715,15 @@
       "Amazon Web Services",
       "Include Amazon Redshift ODBC Driver",
       "Amazon Redshift ODBC Driver",
-      "Site switcher. Site MCM Â· cm01.contoso.com",
+      "Site switcher. Site MCM · cm01.contoso.com",
       "Site code and site server",
       "Ready"
     ]
   },
   "core-workbench-requirements.png": {
     "Sha256": "C4E49BF95CB6AC4D9515BAEFDB9711D6F9B2B2B4D865508B2EF00541D6F6A3FC",
-    "Captured": "2026-12-06T21:45:06",
+    "Captured": "2026-12-07T03:29:59",
+    "Origin": "capture",
     "Texts": [
       "Workbench",
       "Close window",
@@ -6721,9 +6780,9 @@
       "VPN adapter patterns",
       "Zscaler, Juniper, PANGP, Cisco AnyConnect, Fortinet",
       "CaretUp24",
-      "îŠ¾",
+      "",
       "CaretDown24",
-      "ï‰¢",
+      "",
       "Identity, source and validation",
       "Identity and source",
       "Stable identity",
@@ -6792,7 +6851,7 @@
       "Item: ApplicationPackagerUI.Models.PackagerInfo, Column Display Index: 1",
       "NE",
       "Microsoft",
-      "â€”",
+      "—",
       "Item: ApplicationPackagerUI.Models.PackagerInfo, Column Display Index: 6",
       "Not checked",
       ".NET 11 Desktop Runtime (x64)",
@@ -6845,14 +6904,15 @@
       "Amazon Web Services",
       "Include Amazon Redshift ODBC Driver",
       "Amazon Redshift ODBC Driver",
-      "Site switcher. Site MCM Â· cm01.contoso.com",
+      "Site switcher. Site MCM · cm01.contoso.com",
       "Site code and site server",
       "Ready"
     ]
   },
   "core-workbench-review.png": {
     "Sha256": "AF18D6AD9378906E94E0CD25638087426BBFDF3684A1EFA8CA025F8C8BB890BB",
-    "Captured": "2026-12-06T21:45:25",
+    "Captured": "2026-12-07T03:30:15",
+    "Origin": "capture",
     "Texts": [
       "Workbench",
       "Close window",
@@ -6969,7 +7029,7 @@
       "Item: ApplicationPackagerUI.Models.PackagerInfo, Column Display Index: 1",
       "NE",
       "Microsoft",
-      "â€”",
+      "—",
       "Item: ApplicationPackagerUI.Models.PackagerInfo, Column Display Index: 6",
       "Not checked",
       ".NET 11 Desktop Runtime (x64)",
@@ -7022,14 +7082,15 @@
       "Amazon Web Services",
       "Include Amazon Redshift ODBC Driver",
       "Amazon Redshift ODBC Driver",
-      "Site switcher. Site MCM Â· cm01.contoso.com",
+      "Site switcher. Site MCM · cm01.contoso.com",
       "Site code and site server",
       "Ready"
     ]
   },
   "core-workbench-source-files.png": {
     "Sha256": "ED0157D21622584A6C770F7C5B355D593CB3C191F9CE8DE437BF97E9AA663995",
-    "Captured": "2026-12-06T21:45:16",
+    "Captured": "2026-12-07T03:30:07",
+    "Origin": "capture",
     "Texts": [
       "Workbench",
       "Close window",
@@ -7134,7 +7195,7 @@
       "Item: ApplicationPackagerUI.Models.PackagerInfo, Column Display Index: 1",
       "NE",
       "Microsoft",
-      "â€”",
+      "—",
       "Item: ApplicationPackagerUI.Models.PackagerInfo, Column Display Index: 6",
       "Not checked",
       ".NET 11 Desktop Runtime (x64)",
@@ -7187,14 +7248,15 @@
       "Amazon Web Services",
       "Include Amazon Redshift ODBC Driver",
       "Amazon Redshift ODBC Driver",
-      "Site switcher. Site MCM Â· cm01.contoso.com",
+      "Site switcher. Site MCM · cm01.contoso.com",
       "Site code and site server",
       "Ready"
     ]
   },
   "core-workbench-timing.png": {
     "Sha256": "C4C9C3A276B64221184527891BC8EE3B7BA28BAE23443F64AE1C2EB253440EDE",
-    "Captured": "2026-12-06T21:45:11",
+    "Captured": "2026-12-07T03:30:03",
+    "Origin": "capture",
     "Texts": [
       "Workbench",
       "Close window",
@@ -7305,7 +7367,7 @@
       "Item: ApplicationPackagerUI.Models.PackagerInfo, Column Display Index: 1",
       "NE",
       "Microsoft",
-      "â€”",
+      "—",
       "Item: ApplicationPackagerUI.Models.PackagerInfo, Column Display Index: 6",
       "Not checked",
       ".NET 11 Desktop Runtime (x64)",
@@ -7358,7 +7420,7 @@
       "Amazon Web Services",
       "Include Amazon Redshift ODBC Driver",
       "Amazon Redshift ODBC Driver",
-      "Site switcher. Site MCM Â· cm01.contoso.com",
+      "Site switcher. Site MCM · cm01.contoso.com",
       "Site code and site server",
       "Ready"
     ]
@@ -7366,6 +7428,7 @@
   "core-wsus-catalog-import.png": {
     "Sha256": "F1A37AC91DEC4841D7ECDDD71A5C1803F3DDFEC439CC7ED5A250CF248DA26BA8",
     "Captured": "2026-12-06T23:46:49",
+    "Origin": "baseline",
     "Texts": [
       "WSUS Updates",
       "Catalog Import",
@@ -7527,6 +7590,7 @@
   "core-wsus-updates-window.png": {
     "Sha256": "DFE9934564013009EC4EC08B48CCB06E64B85D6E771EF9E6F8E52285E54F0D0B",
     "Captured": "2026-12-06T23:27:37",
+    "Origin": "baseline",
     "Texts": [
       "WSUS Updates",
       "Show updates from other publishers",
@@ -7636,6 +7700,7 @@
   "packages.png": {
     "Sha256": "D733E7826B60002853CF57F41A2FA9AB260351E1A3DE6652F6938271D4758E7B",
     "Captured": "2026-12-06T21:58:40",
+    "Origin": "baseline",
     "Texts": [
       "Minimize",
       "Restore",
@@ -7764,6 +7829,7 @@
   "start-first-package-end-to-end.png": {
     "Sha256": "06F52618588288E95FFA74C372C93CF7C122ED0103405772D1F1E3C3B717AFB3",
     "Captured": "2026-12-06T23:26:38",
+    "Origin": "baseline",
     "Texts": [
       "Minimize",
       "Restore",
@@ -7838,6 +7904,7 @@
   "start-setup-connection.png": {
     "Sha256": "92CB4DB373DA10AA4C5FA90AF1361EB65002EA8C0FEED9F9934CFFDA685484AE",
     "Captured": "2026-12-07T00:21:16",
+    "Origin": "baseline",
     "Texts": [
       "Setup",
       "Connection details",
@@ -7987,14 +8054,15 @@
   },
   "start-setup-systems.png": {
     "Sha256": "890190F9D67976B3437CE3031EC5130A5B1510DCA96D48517017037FE81D72D7",
-    "Captured": "2026-12-07T00:21:08",
+    "Captured": "2026-12-07T03:40:30",
+    "Origin": "capture",
     "Texts": [
       "Setup",
       "Welcome to App Packager Desktop",
       "Select the systems you publish to, then fill in their settings. Review publish on the App Packager page publishes to the systems in use. Everything here can be changed later in Settings.",
       "Systems in Use",
       "ConfigMgr",
-      "îŒ†",
+      "",
       "Turns on publishing to ConfigMgr and Check ConfigMgr. Needs the Configuration Manager console, a site and a content share.",
       "Intune",
       "Turns on publishing to Intune and the Intune column. Needs an app registration.",
@@ -8003,7 +8071,7 @@
       "Don't show this again",
       "Skip",
       "Next",
-      "ï†‚",
+      "",
       "Minimize",
       "Restore",
       "Close",
@@ -8064,7 +8132,7 @@
       "Item: ApplicationPackagerUI.Models.PackagerInfo, Column Display Index: 1",
       "NE",
       "Microsoft",
-      "â€”",
+      "—",
       "Item: ApplicationPackagerUI.Models.PackagerInfo, Column Display Index: 6",
       "Not checked",
       ".NET 11 Desktop Runtime (x64)",
@@ -8118,7 +8186,7 @@
       "Amazon Web Services",
       "Include Amazon Redshift ODBC Driver",
       "Amazon Redshift ODBC Driver",
-      "Site switcher. Site MCM Â· cm01.contoso.com",
+      "Site switcher. Site MCM · cm01.contoso.com",
       "Site code and site server",
       "Ready"
     ]
@@ -8126,6 +8194,7 @@
   "start-sidebar-context-menu.png": {
     "Sha256": "42027BFDCA6B81CC8717DE88FDEE4C7AE2AC403FA34CF56473C6E5A2F27E011D",
     "Captured": "2026-12-07T00:04:36",
+    "Origin": "baseline",
     "Texts": [
       "Lists the hidden tools. Select one to show it in the sidebar again.",
       "Site Hygiene",
@@ -8252,7 +8321,8 @@
   },
   "start-sidebar-default.png": {
     "Sha256": "387B794D6B87EA5233BD38BBACEF264DC9677349FFD9C015DBB284AB62D79EB7",
-    "Captured": "2026-12-06T19:51:59",
+    "Captured": "2026-12-07T03:24:29",
+    "Origin": "capture",
     "Texts": [
       "Minimize",
       "Restore",
@@ -8314,7 +8384,7 @@
       "Item: ApplicationPackagerUI.Models.PackagerInfo, Column Display Index: 1",
       "NE",
       "Microsoft",
-      "â€”",
+      "—",
       "Item: ApplicationPackagerUI.Models.PackagerInfo, Column Display Index: 6",
       "Not checked",
       ".NET 11 Desktop Runtime (x64)",
@@ -8368,7 +8438,7 @@
       "Amazon Web Services",
       "Include Amazon Redshift ODBC Driver",
       "Amazon Redshift ODBC Driver",
-      "Site switcher. Site MCM Â· cm01.contoso.com",
+      "Site switcher. Site MCM · cm01.contoso.com",
       "Site code and site server",
       "Ready"
     ]
@@ -8376,6 +8446,7 @@
   "tools-collections-editor.png": {
     "Sha256": "083DEF366122B2E767247DB391F2C459D624B9FB6366424DDDD143672A97B668",
     "Captured": "2026-12-06T21:25:28",
+    "Origin": "baseline",
     "Texts": [
       "Edit collection",
       "Name",
@@ -8497,6 +8568,7 @@
   "tools-collections-list.png": {
     "Sha256": "96B0DD6B62D93C61A7C6593CBC794CF71C317D74D5E34860D0A76037A0DC86A2",
     "Captured": "2026-12-06T21:19:03",
+    "Origin": "baseline",
     "Texts": [
       "Minimize",
       "Restore",
@@ -8601,6 +8673,7 @@
   "tools-collections-remove-plan.png": {
     "Sha256": "97CC49E500582AE1A99A0B2296B78EF9E4B56046F77E2D371315FBA032C9FDDD",
     "Captured": "2026-12-06T21:25:36",
+    "Origin": "baseline",
     "Texts": [
       "Remove collection",
       "1 change. Review the list, then confirm.",
@@ -8716,7 +8789,8 @@
   },
   "tools-collections-site-queries.png": {
     "Sha256": "495E8BDE2A912C34506167BCF2B2B4CF177DF7D5B132170D562985B3A9F369CA",
-    "Captured": "2026-12-06T21:19:46",
+    "Captured": "2026-12-07T04:25:13",
+    "Origin": "capture",
     "Texts": [
       "Minimize",
       "Restore",
@@ -8745,7 +8819,7 @@
       "ConfigMgr connected",
       "Intune off",
       "WSUS off",
-      "î«‰",
+      "",
       "Collections",
       "Compliance",
       "Show, create and change device collections, their rules and saved queries, and the configuration items and baselines of the site. Every change shows a plan first.",
@@ -8753,15 +8827,15 @@
       "Templates",
       "Site Queries",
       "Refresh",
-      "ï†‘",
+      "",
       "Load to Editor",
-      "ï‹°",
+      "",
       "Save as New",
-      "ï„Š",
+      "",
       "Update Saved",
-      "ïš€",
+      "",
       "Delete",
-      "ï",
+      "",
       "Saved queries",
       "Name",
       "Query ID",
@@ -8835,14 +8909,15 @@
       "Query",
       "Saved query",
       "select sms_r_system.Name, sms_r_system.SMSAssignedSites, sms_r_system.OperatingSystemNameandVersion, sms_r_system.ResourceDomainORWorkgroup, sms_r_system.LastLogonUserName, sms_r_system.IPAddresses, sms_r_system.IPSubnets, sms_r_system.ResourceId, sms_r_system.ResourceType, sms_r_system.ClientType from sms_r_system AS sms_r_system inner join SMS_G_System_SYSTEM as c on c.resourceid=sms_r_system.resourceid where datepart(yy,c.timestamp) >= 1997 AND datepart(mm,c.timestamp) >= 01 AND datepart(dd,c.timestamp) >= 01",
-      "Site switcher. Site MCM Â· cm01.contoso.com",
+      "Site switcher. Site MCM · cm01.contoso.com",
       "Site code and site server",
       "Ready"
     ]
   },
   "tools-collections-templates.png": {
     "Sha256": "57E0AA6E6CF3706D5CC976D3E170E6074A05DD980307598BFF7A1CA43AB6D679",
-    "Captured": "2026-12-06T21:19:36",
+    "Captured": "2026-12-07T04:25:03",
+    "Origin": "capture",
     "Texts": [
       "Minimize",
       "Restore",
@@ -8871,7 +8946,7 @@
       "ConfigMgr connected",
       "Intune off",
       "WSUS off",
-      "î«‰",
+      "",
       "Collections",
       "Compliance",
       "Show, create and change device collections, their rules and saved queries, and the configuration items and baselines of the site. Every change shows a plan first.",
@@ -8896,23 +8971,24 @@
       "Finds devices with a specific software title installed (partial match on display name)",
       "Software Name",
       "7-Zip",
-      "ïª",
+      "",
       "Partial match (e.g., 'Java', '7-Zip')",
       "Final query",
       "select SMS_R_SYSTEM.ResourceID,SMS_R_SYSTEM.ResourceType,SMS_R_SYSTEM.Name,SMS_R_SYSTEM.SMSUniqueIdentifier,SMS_R_SYSTEM.ResourceDomainORWorkgroup,SMS_R_SYSTEM.Client from SMS_R_System inner join SMS_G_System_ADD_REMOVE_PROGRAMS on SMS_G_System_ADD_REMOVE_PROGRAMS.ResourceID = SMS_R_System.ResourceId where SMS_G_System_ADD_REMOVE_PROGRAMS.DisplayName like '%7-Zip%'",
       "Copy to WQL Editor",
-      "ï‹°",
+      "",
       "Apply to Collections",
-      "ï„Š",
+      "",
       "Site Queries",
-      "Site switcher. Site MCM Â· cm01.contoso.com",
+      "Site switcher. Site MCM · cm01.contoso.com",
       "Site code and site server",
       "Ready"
     ]
   },
   "tools-collections-wql.png": {
     "Sha256": "C8818AD342B6BFA8D6D810E6E25CBE76BF84F8931F51ECD1D0B02027CD5A4AEC",
-    "Captured": "2026-12-07T01:46:30",
+    "Captured": "2026-12-07T04:24:51",
+    "Origin": "capture",
     "Texts": [
       "Minimize",
       "Restore",
@@ -8990,7 +9066,8 @@
   },
   "tools-compliance-catalog.png": {
     "Sha256": "0CD410238550150A0A78A69610A1E7783981717E9B8A22A18B0B2D448D482A3C",
-    "Captured": "2026-12-06T21:25:59",
+    "Captured": "2026-12-07T03:53:07",
+    "Origin": "capture",
     "Texts": [
       "Minimize",
       "Restore",
@@ -9019,14 +9096,14 @@
       "ConfigMgr connected",
       "Intune off",
       "WSUS off",
-      "î«‰",
+      "",
       "Collections",
       "Compliance",
       "Show, create and change device collections, their rules and saved queries, and the configuration items and baselines of the site. Every change shows a plan first.",
       "Catalog",
       "Filter",
       "SMB",
-      "ïš",
+      "",
       "CVE or plugin ID",
       "Subcategory",
       "Severity",
@@ -9034,9 +9111,9 @@
       "Operating system",
       "2 of 16 entries",
       "Deploy",
-      "ï™¸",
+      "",
       "Details",
-      "îŒ†",
+      "",
       "Catalog entries",
       "Name",
       "Version",
@@ -9080,13 +9157,13 @@
       "Needs",
       "(none)",
       "CaretUp24",
-      "îŠ¾",
+      "",
       "CaretDown24",
-      "ï‰¢",
+      "",
       "Live CI/CB",
       "Editor",
       "Auditing",
-      "Site switcher. Site MCM Â· cm01.contoso.com",
+      "Site switcher. Site MCM · cm01.contoso.com",
       "Site code and site server",
       "Ready"
     ]
@@ -9094,6 +9171,7 @@
   "tools-compliance-compliance.png": {
     "Sha256": "5A64A83BBE7B04D3B925B951ADC8E1E9D9002450E12646B8C2B4ADC7A75E89D8",
     "Captured": "2026-12-06T21:27:57",
+    "Origin": "baseline",
     "Texts": [
       "Minimize",
       "Restore",
@@ -9173,7 +9251,8 @@
   },
   "tools-compliance-deploy.png": {
     "Sha256": "EDFBE80D0A2584C370BA89F35FA20A748640185FF312500B7813A479B9442932",
-    "Captured": "2026-12-06T21:26:06",
+    "Captured": "2026-12-07T03:53:13",
+    "Origin": "capture",
     "Texts": [
       "Deploy SMB Signing Required",
       "SMB Signing Required 1.0.0. Creates 1 configuration item and 1 baseline.",
@@ -9188,11 +9267,11 @@
       "FQDN of the Configuration Manager SMS Provider computer.",
       "CollectionName",
       "Pick CollectionName",
-      "ïš",
+      "",
       "Pick",
       "If specified, deploys the baseline to this collection daily.",
       "DetectOnly",
-      "îŒ†",
+      "",
       "Create / deploy without remediation.",
       "Detect only: clients report compliance and change nothing.",
       "Show plan",
@@ -9223,7 +9302,7 @@
       "ConfigMgr connected",
       "Intune off",
       "WSUS off",
-      "î«‰",
+      "",
       "Collections",
       "Compliance",
       "Show, create and change device collections, their rules and saved queries, and the configuration items and baselines of the site. Every change shows a plan first.",
@@ -9237,7 +9316,7 @@
       "Operating system",
       "2 of 16 entries",
       "Deploy",
-      "ï™¸",
+      "",
       "Details",
       "Catalog entries",
       "Name",
@@ -9282,13 +9361,13 @@
       "Needs",
       "(none)",
       "CaretUp24",
-      "îŠ¾",
+      "",
       "CaretDown24",
-      "ï‰¢",
+      "",
       "Live CI/CB",
       "Editor",
       "Auditing",
-      "Site switcher. Site MCM Â· cm01.contoso.com",
+      "Site switcher. Site MCM · cm01.contoso.com",
       "Site code and site server",
       "Ready"
     ]
@@ -9296,6 +9375,7 @@
   "tools-compliance-drift.png": {
     "Sha256": "662DBF571CBBFC2FB0B46AB3A9E3FD8A12B4364EF30205A2060DE56D6D71E0E2",
     "Captured": "2026-12-06T21:27:46",
+    "Origin": "baseline",
     "Texts": [
       "Minimize",
       "Restore",
@@ -9382,6 +9462,7 @@
   "tools-compliance-editor.png": {
     "Sha256": "EB3968B56A2C5F9789AB2BECE8EFA421EF6958EA9C597FFBC7668CEFC36BECA9",
     "Captured": "2026-12-06T21:27:02",
+    "Origin": "baseline",
     "Texts": [
       "Edit setting RequireSecuritySignature",
       "Configuration item",
@@ -9483,6 +9564,7 @@
   "tools-compliance-live.png": {
     "Sha256": "07173ABDBC7EF0947F04CC4E87517230795AB90FA0B68D00ADCEB06A7F15960C",
     "Captured": "2026-12-06T21:27:25",
+    "Origin": "baseline",
     "Texts": [
       "Minimize",
       "Restore",
@@ -9582,7 +9664,8 @@
   },
   "tools-compliance-plan.png": {
     "Sha256": "2E5AEBCB2C7AD587E981732A09C409A0E01267F1438EB27EDFE3F50BB1F7BF16",
-    "Captured": "2026-12-06T21:26:34",
+    "Captured": "2026-12-07T03:53:42",
+    "Origin": "capture",
     "Texts": [
       "Deploy SMB Signing Required",
       "1 change. Review the list, then confirm.",
@@ -9595,11 +9678,11 @@
       "SMB Signing Required 1.0.0",
       "Runs the builder of catalog entry SMB Signing Required (smb-signing-require 1.0.0) against site MCM. Creates configuration item Hardening: SMB Signing Required. Creates baseline Hardening SMB Signing Required. No configuration item or baseline with these names exists now. Deploys to collection Zone 13 (MCM00352) (0 members now), evaluated every day (CollectionName). Mode: REMEDIATE. Clients change these registry values to the catalog values at each evaluation: HKLM\\SYSTEM\\CurrentControlSet\\Services\\LanmanWorkstation\\Parameters: RequireSecuritySignature HKLM\\SYSTEM\\CurrentControlSet\\Services\\LanmanServer\\Parameters: RequireSecuritySignature Remediation needs a second, separate confirmation. No restart is needed. Adds the drift tag [ccm:smb-signing-require@1.0.0] to the description of each baseline. Undo removes the deployments, baselines and configuration items this run creates. Objects that existed before are not touched.",
       "I understand that remediation changes registry values on every device of 1 collection (0 devices now).",
-      "îŒ†",
+      "",
       "Deploy with remediation",
-      "ïŠ•",
+      "",
       "Cancel",
-      "ïª",
+      "",
       "_Cancel",
       "SMB Signing Required 1.0.0. Creates 1 configuration item and 1 baseline.",
       "Fields with * are required.",
@@ -9614,7 +9697,7 @@
       "CollectionName",
       "Zone 13",
       "Pick CollectionName",
-      "ïš",
+      "",
       "Pick",
       "If specified, deploys the baseline to this collection daily.",
       "DetectOnly",
@@ -9647,7 +9730,7 @@
       "ConfigMgr connected",
       "Intune off",
       "WSUS off",
-      "î«‰",
+      "",
       "Collections",
       "Compliance",
       "Show, create and change device collections, their rules and saved queries, and the configuration items and baselines of the site. Every change shows a plan first.",
@@ -9660,7 +9743,7 @@
       "Status",
       "Operating system",
       "2 of 16 entries",
-      "ï™¸",
+      "",
       "Details",
       "Catalog entries",
       "Name",
@@ -9705,13 +9788,13 @@
       "Needs",
       "(none)",
       "CaretUp24",
-      "îŠ¾",
+      "",
       "CaretDown24",
-      "ï‰¢",
+      "",
       "Live CI/CB",
       "Editor",
       "Auditing",
-      "Site switcher. Site MCM Â· cm01.contoso.com",
+      "Site switcher. Site MCM · cm01.contoso.com",
       "Site code and site server",
       "Ready"
     ]
@@ -9719,6 +9802,7 @@
   "tools-deployment-helper-deploy.png": {
     "Sha256": "474A7622071C22C9285664261BEBBF381005CC8EF4CB5D9BBB9A31CE0B491E65",
     "Captured": "2026-12-06T21:07:15",
+    "Origin": "baseline",
     "Texts": [
       "Minimize",
       "Restore",
@@ -9820,6 +9904,7 @@
   "tools-deployment-helper-distribute-create.png": {
     "Sha256": "9E87197352E8C9CF0D3D32C6889819CE1428A2B63AEC0E79C8EA1C19A13BD292",
     "Captured": "2026-12-06T21:05:29",
+    "Origin": "baseline",
     "Texts": [
       "Deploy ZZAPD Deploy Tool",
       "1 change. Review the list, then confirm.",
@@ -9938,6 +10023,7 @@
   "tools-deployment-helper-history.png": {
     "Sha256": "FFBDC31DFB79B25E0D0B92A21395EB06EDCD024B6661D10224C112F49F31590A",
     "Captured": "2026-12-06T21:06:28",
+    "Origin": "baseline",
     "Texts": [
       "Minimize",
       "Restore",
@@ -10025,6 +10111,7 @@
   "tools-deployment-helper-options.png": {
     "Sha256": "3051CBD2E97D93A9462F58EB939695F1E25DE85A0545519BCF9CA4B005028D79",
     "Captured": "2026-12-06T21:20:10",
+    "Origin": "baseline",
     "Texts": [
       "Minimize",
       "Restore",
@@ -10113,6 +10200,7 @@
   "tools-deployment-helper-plan-required.png": {
     "Sha256": "7DBC2208457F957E317F71788697BC8BB8A71473B6C829C6B3ECA2D3AAA36702",
     "Captured": "2026-12-06T21:05:09",
+    "Origin": "baseline",
     "Texts": [
       "Deploy ZZAPD Deploy Tool",
       "1 change. Review the list, then confirm.",
@@ -10240,6 +10328,7 @@
   "tools-deployment-rings-new-run.png": {
     "Sha256": "4D52353B0A3961E65A8E99F06BDCCD7F30C8F5558F3E6524139A2C4229DBEC29",
     "Captured": "2026-12-06T21:08:26",
+    "Origin": "baseline",
     "Texts": [
       "Minimize",
       "Restore",
@@ -10402,6 +10491,7 @@
   "tools-deployment-rings-open-runs.png": {
     "Sha256": "BE29EF123288F44AC4666E90BE85927B6E9DA380A361B0FE0B56B00D4938F89D",
     "Captured": "2026-12-06T21:10:19",
+    "Origin": "baseline",
     "Texts": [
       "Minimize",
       "Restore",
@@ -10602,6 +10692,7 @@
   "tools-deployment-rings-plan-editor.png": {
     "Sha256": "EA99EA365CB27B04EE1FC5812429CB037C13F05C3D62D6C947FA574CA83B34DE",
     "Captured": "2026-12-06T21:07:47",
+    "Origin": "baseline",
     "Texts": [
       "New ring plan",
       "Plan name",
@@ -10807,6 +10898,7 @@
   "tools-deployment-rings-plan-required.png": {
     "Sha256": "DCC5F346DA6A1536F6E9E6CEDF7323B9E01C3BA4CD153AE2A3E75168DB9CAD19",
     "Captured": "2026-12-06T21:08:59",
+    "Origin": "baseline",
     "Texts": [
       "Ring run of ZZAPD Deploy Tool with Empty zones required",
       "8 changes. Review the list, then confirm.",
@@ -10988,6 +11080,7 @@
   "tools-detection-tester-installed.png": {
     "Sha256": "CB103CC04EBB07D9E5AE10FA1341421EED71A25105ACA5545E979E7C9C0A45D2",
     "Captured": "2026-12-06T21:25:06",
+    "Origin": "baseline",
     "Texts": [
       "Minimize",
       "Restore",
@@ -11100,6 +11193,7 @@
   "tools-detection-tester-registry.png": {
     "Sha256": "C1620E2A135E07766C38896D404C3E1D09B97DB467CF929225CBD76D366BA1E1",
     "Captured": "2026-12-06T21:24:40",
+    "Origin": "baseline",
     "Texts": [
       "Minimize",
       "Restore",
@@ -11183,6 +11277,7 @@
   "tools-detection-tester-script.png": {
     "Sha256": "8EBF4F938A7D1FFF0189013DAE4B319259D323AB00D96BD6570C1C9BF6F55647",
     "Captured": "2026-12-06T21:24:55",
+    "Origin": "baseline",
     "Texts": [
       "Minimize",
       "Restore",
@@ -11271,6 +11366,7 @@
   "tools-dp-content-content.png": {
     "Sha256": "B4CB61AEE30E225B7A6C7EB5C408B13682BB32B640B300DD422079A2F7898DBA",
     "Captured": "2026-12-06T21:20:38",
+    "Origin": "baseline",
     "Texts": [
       "Minimize",
       "Restore",
@@ -11366,6 +11462,7 @@
   "tools-dp-content-dps.png": {
     "Sha256": "CF82439F4A157141B69F5CF6B7B3107F406B04A2766C31CDD209C2EDF41A3FF3",
     "Captured": "2026-12-06T21:29:21",
+    "Origin": "baseline",
     "Texts": [
       "Minimize",
       "Restore",
@@ -11483,6 +11580,7 @@
   "tools-dp-content-history.png": {
     "Sha256": "047E5D8F962F0E703E9CC69DB5D67EA57EE38CCD104EFCEB187B0ECB6B66FC57",
     "Captured": "2026-12-06T22:22:36",
+    "Origin": "baseline",
     "Texts": [
       "Minimize",
       "Restore",
@@ -11581,6 +11679,7 @@
   "tools-dp-content-issues.png": {
     "Sha256": "20994209A4BA02DD662DE250329BB411AC376262EE7509DBC62AF5C0F8E7988B",
     "Captured": "2026-12-06T22:20:32",
+    "Origin": "baseline",
     "Texts": [
       "Minimize",
       "Restore",
@@ -11660,6 +11759,7 @@
   "tools-dp-content-plan-remove.png": {
     "Sha256": "9125A94F7A450D09D2AE7A7EABBAE9778C8301215994FCD4E8225A39CFA65B92",
     "Captured": "2026-12-06T21:29:55",
+    "Origin": "baseline",
     "Texts": [
       "Remove content from distribution points",
       "1 change. Review the list, then confirm.",
@@ -11776,6 +11876,7 @@
   "tools-dp-content-results.png": {
     "Sha256": "C8664687830762AC7DE459471898FD0C417990AE13A421D215D38B0818D34101",
     "Captured": "2026-12-06T22:21:51",
+    "Origin": "baseline",
     "Texts": [
       "Minimize",
       "Restore",
@@ -11868,6 +11969,7 @@
   "tools-installer-analysis-file-browser.png": {
     "Sha256": "9DDF8080D68FBE162A2960A151D32B6C16AA19A3CF602D79F95803B97ABD0B69",
     "Captured": "2026-12-06T20:13:16",
+    "Origin": "baseline",
     "Texts": [
       "Minimize",
       "Restore",
@@ -11998,6 +12100,7 @@
   "tools-installer-analysis-inner.png": {
     "Sha256": "9ABAAD0E9E2930B4F407797CD7106E2A0B1E9E10F33E2A1E9BF2F407CDB1ABF7",
     "Captured": "2026-12-06T21:31:32",
+    "Origin": "baseline",
     "Texts": [
       "Minimize",
       "Restore",
@@ -12093,6 +12196,7 @@
   "tools-installer-analysis-msi-properties.png": {
     "Sha256": "EF5069361F02E2EE3F1ED9BDC508F0E87C01C35968A416E8F3F127CCFD285F89",
     "Captured": "2026-12-06T20:13:04",
+    "Origin": "baseline",
     "Texts": [
       "Minimize",
       "Restore",
@@ -12225,6 +12329,7 @@
   "tools-installer-analysis-overview.png": {
     "Sha256": "22FAB96D5762D563BA2285D4765B87CB2F3ADFFCB29C041055147A354B7F3DEE",
     "Captured": "2026-12-06T20:12:59",
+    "Origin": "baseline",
     "Texts": [
       "Minimize",
       "Restore",
@@ -12363,6 +12468,7 @@
   "tools-installer-analysis-payload.png": {
     "Sha256": "500FF1182287B8267EDE97E6DD40F8B523A88FFB1E9C5D010262645FFEA46D6B",
     "Captured": "2026-12-06T20:13:12",
+    "Origin": "baseline",
     "Texts": [
       "Minimize",
       "Restore",
@@ -12507,6 +12613,7 @@
   "tools-installer-analysis-registry.png": {
     "Sha256": "5D29459BC8B1354A1D7D713187FEE06E860B032CF6CC977FBE2D01EC8362ADF1",
     "Captured": "2026-12-06T20:13:45",
+    "Origin": "baseline",
     "Texts": [
       "Minimize",
       "Restore",
@@ -12668,6 +12775,7 @@
   "tools-installer-analysis-strings.png": {
     "Sha256": "911E505874CD146C0546CD7FC7E6C5F5EDB2A88D643834B62E2417EAB06F8100",
     "Captured": "2026-12-06T20:13:22",
+    "Origin": "baseline",
     "Texts": [
       "Minimize",
       "Restore",
@@ -12805,6 +12913,7 @@
   "tools-maintenance-windows-apply-template.png": {
     "Sha256": "2B339BEE857632CDD048E8DDCB5E90E20BD9E0B81704E7412EED4794B2C4F99F",
     "Captured": "2026-12-06T21:28:48",
+    "Origin": "baseline",
     "Texts": [
       "Apply template",
       "Template",
@@ -12914,7 +13023,8 @@
   },
   "tools-maintenance-windows-coverage.png": {
     "Sha256": "1E4968A158086B9442D1D2B4A34775037EBF650F0398A48A69B38EEF05EB919D",
-    "Captured": "2026-12-06T21:18:30",
+    "Captured": "2026-12-07T04:23:56",
+    "Origin": "capture",
     "Texts": [
       "Minimize",
       "Restore",
@@ -12943,14 +13053,14 @@
       "ConfigMgr connected",
       "Intune off",
       "WSUS off",
-      "ïˆž",
+      "",
       "Show, create, edit and remove the maintenance windows of the device collections. Every change shows a plan first.",
       "Windows",
       "Coverage",
       "Apply template",
-      "ïˆ’",
+      "",
       "Refresh",
-      "ï†‘",
+      "",
       "Folder",
       "Only collections without a window",
       "13 collections, 11 without a window",
@@ -12959,8 +13069,7 @@
       "Members",
       "Built-in",
       "Zone 01, Has a window",
-      "Item: Zone 01, Has a window, Column Display Index: 0",
-      "ïŠ™",
+      "",
       "Has a window",
       "Zone 01",
       "MCM00346",
@@ -12968,34 +13077,27 @@
       "No",
       "Deployment Rings",
       "Zone 02, Has a window",
-      "Item: Zone 02, Has a window, Column Display Index: 0",
       "Zone 02",
       "MCM00347",
       "Zone 03, No window",
-      "Item: Zone 03, No window, Column Display Index: 0",
-      "ï®",
+      "",
       "No window",
       "Zone 03",
       "MCM00348",
       "0",
       "Zone 04, No window",
-      "Item: Zone 04, No window, Column Display Index: 0",
       "Zone 04",
       "MCM00349",
       "Zone 05, No window",
-      "Item: Zone 05, No window, Column Display Index: 0",
       "Zone 05",
       "MCM0034A",
       "Zone 06, No window",
-      "Item: Zone 06, No window, Column Display Index: 0",
       "Zone 06",
       "MCM0034B",
       "Zone 07, No window",
-      "Item: Zone 07, No window, Column Display Index: 0",
       "Zone 07",
       "MCM0034C",
       "Zone 08, No window",
-      "Item: Zone 08, No window, Column Display Index: 0",
       "Zone 08",
       "MCM0034D",
       "Zone 09, No window",
@@ -13019,7 +13121,7 @@
       "Zone 13",
       "MCM00352",
       "Templates",
-      "Site switcher. Site MCM Â· cm01.contoso.com",
+      "Site switcher. Site MCM · cm01.contoso.com",
       "Site code and site server",
       "Ready"
     ]
@@ -13027,6 +13129,7 @@
   "tools-maintenance-windows-editor.png": {
     "Sha256": "1D4381986A1FA146FCB9EF129957FC2E410F8D49DE4376B5B3AB7B1BCB27B4F1",
     "Captured": "2026-12-06T21:28:19",
+    "Origin": "baseline",
     "Texts": [
       "Edit maintenance window",
       "Collection",
@@ -13160,6 +13263,7 @@
   "tools-maintenance-windows-list.png": {
     "Sha256": "0B9BD82CDAC5C4A61E34A12EB1DDDA966782D84403810F35AEE88AE8B0C235A6",
     "Captured": "2026-12-06T21:18:16",
+    "Origin": "baseline",
     "Texts": [
       "Minimize",
       "Restore",
@@ -13265,6 +13369,7 @@
   "tools-maintenance-windows-plan.png": {
     "Sha256": "9BD5691C4973B9DD7295794D08FD0284430BC5618556FFCEF496AE9D46971274",
     "Captured": "2026-12-06T21:28:27",
+    "Origin": "baseline",
     "Texts": [
       "Remove maintenance windows",
       "1 change. Review the list, then confirm.",
@@ -13384,7 +13489,8 @@
   },
   "tools-maintenance-windows-templates.png": {
     "Sha256": "B07D3172C635599DADFF426EE0EB9F1A7215D9077741A381E40383A684B4BEBA",
-    "Captured": "2026-12-06T21:18:38",
+    "Captured": "2026-12-07T04:24:04",
+    "Origin": "capture",
     "Texts": [
       "Minimize",
       "Restore",
@@ -13413,19 +13519,19 @@
       "ConfigMgr connected",
       "Intune off",
       "WSUS off",
-      "ïˆž",
+      "",
       "Show, create, edit and remove the maintenance windows of the device collections. Every change shows a plan first.",
       "Windows",
       "Coverage",
       "Templates",
       "New Template",
-      "ï„Š",
+      "",
       "Edit",
-      "ïž",
+      "",
       "Delete",
-      "ï",
+      "",
       "Apply",
-      "ïˆ’",
+      "",
       "Name",
       "Recurrence",
       "Type",
@@ -13451,7 +13557,7 @@
       "Weekly Sunday 2 AM",
       "Weekly",
       "Select a template to see its schedule.",
-      "Site switcher. Site MCM Â· cm01.contoso.com",
+      "Site switcher. Site MCM · cm01.contoso.com",
       "Site code and site server",
       "Ready"
     ]
@@ -13459,6 +13565,7 @@
   "tools-pivots-history.png": {
     "Sha256": "482829DCB877B2FACDB8280FB9FB01D595CE7300553A5A35186597D16AD613CF",
     "Captured": "2026-12-06T21:49:55",
+    "Origin": "baseline",
     "Texts": [
       "Minimize",
       "Restore",
@@ -13541,7 +13648,8 @@
   },
   "tools-pivots-options.png": {
     "Sha256": "50EE0FC71E69DCF480DAD6F0FFBCC5D675EA9AD9A459594317FE295408F5D239",
-    "Captured": "2026-12-06T21:30:18",
+    "Captured": "2026-12-07T03:56:21",
+    "Origin": "capture",
     "Texts": [
       "Minimize",
       "Restore",
@@ -13570,7 +13678,7 @@
       "ConfigMgr connected",
       "Intune off",
       "WSUS off",
-      "ï‹°",
+      "",
       "Runs a CMPivot query or an approved site script on resolved devices, and submits, approves, denies or removes site scripts. Every action shows a plan first. A run cannot be undone.",
       "Site MCM on cm01.contoso.com.",
       "Pivot",
@@ -13582,19 +13690,19 @@
       "Site code: MCM SMS Provider: cm01.contoso.com",
       "Change the site code and the SMS Provider in Settings, ConfigMgr. The page calls only the SMS Provider: its AdminService and the ConfigMgr session.",
       "Test connection",
-      "î¦š",
+      "",
       "ConfigMgr session: connected to site MCM (version 5.00.9146.1000). Administration service on cm01.contoso.com: answers with the Windows identity of this session.",
       "Library folder",
       "The query and script libraries show the built-in samples, then the files of this folder. Leave it empty for the samples only.",
       "Clear the library folder",
       "Clear",
       "Browse for the library folder",
-      "ï¯",
+      "",
       "Browse",
       "Result wait time",
       "The page polls the site for the results of a run for at most this many minutes. Stop waiting ends the wait sooner; the clients still run the request.",
       "Result wait time in minutes",
-      "Site switcher. Site MCM Â· cm01.contoso.com",
+      "Site switcher. Site MCM · cm01.contoso.com",
       "Site code and site server",
       "Ready"
     ]
@@ -13602,6 +13710,7 @@
   "tools-pivots-pivot.png": {
     "Sha256": "7EAA3C5239ECE8BED093660AF995113F18FAA2ECD2A0D8CA13D272714D1AC9EB",
     "Captured": "2026-12-06T21:50:42",
+    "Origin": "baseline",
     "Texts": [
       "Minimize",
       "Restore",
@@ -13709,6 +13818,7 @@
   "tools-pivots-plan-script.png": {
     "Sha256": "78AEF64CFDBCAE55BAF8606C85F82DF063986EAEC1F4563AD0521B9CF8264F48",
     "Captured": "2026-12-06T21:49:11",
+    "Origin": "baseline",
     "Texts": [
       "Run a script on devices",
       "1 change. Review the list, then confirm.",
@@ -13831,6 +13941,7 @@
   "tools-pivots-results.png": {
     "Sha256": "83851AE52D48A2B5FB27A08AA09BD51DA41D4B36C2CC02D97C61EAC233BF19C0",
     "Captured": "2026-12-06T21:49:40",
+    "Origin": "baseline",
     "Texts": [
       "Minimize",
       "Restore",
@@ -13936,6 +14047,7 @@
   "tools-pivots-script.png": {
     "Sha256": "917A3A41A15C564ED04382BD6B6E8C773400AFD19BF8FDA9528BE4E8DEE1942F",
     "Captured": "2026-12-06T21:48:56",
+    "Origin": "baseline",
     "Texts": [
       "Minimize",
       "Restore",
@@ -14038,6 +14150,7 @@
   "tools-pivots-site-scripts.png": {
     "Sha256": "210B8A244488158785FEA691C3A3DBD1886438A8DE53C8E0504575B56F1711E9",
     "Captured": "2026-12-06T21:30:34",
+    "Origin": "baseline",
     "Texts": [
       "Minimize",
       "Restore",
@@ -14123,6 +14236,7 @@
   "tools-settings-supersedence.png": {
     "Sha256": "179D3534D5531EFF70C02A6D9191DADD98CFE1817049967E2C13A4F0909EF946",
     "Captured": "2026-12-06T20:09:50",
+    "Origin": "baseline",
     "Texts": [
       "Minimize",
       "Restore",
@@ -14295,6 +14409,7 @@
   "tools-site-hygiene-alerts.png": {
     "Sha256": "E05C0FEA9FF42863AD4A27F7CC76B56D129EFF7BE1847496A1D2BD19CFBB795F",
     "Captured": "2026-12-06T23:19:01",
+    "Origin": "baseline",
     "Texts": [
       "Minimize",
       "Restore",
@@ -14384,6 +14499,7 @@
   "tools-site-hygiene-blockers.png": {
     "Sha256": "C594F1DD0AE5921B78C2DF028A2E6EA04FF68A9089F8A5A8DD0658FEA22E0806",
     "Captured": "2026-12-06T22:15:53",
+    "Origin": "baseline",
     "Texts": [
       "What blocks the delete of ZZAPD Blocker Retired",
       "2 objects refer to the application and block its delete. Task sequence: 1. Dependency: 1.",
@@ -14501,6 +14617,7 @@
   "tools-site-hygiene-findings.png": {
     "Sha256": "D8CF157B5EA072A31454093142E77DD5FB27F29E4F07D0CD1DABCD9BE64F2C78",
     "Captured": "2026-12-06T23:13:58",
+    "Origin": "baseline",
     "Texts": [
       "Minimize",
       "Restore",
@@ -14675,6 +14792,7 @@
   "tools-site-hygiene-history.png": {
     "Sha256": "2EB35976D7B635C5EB375A1B3BB19A0B5E129B8A87040A0AB6FC2C9D4B385F60",
     "Captured": "2026-12-06T23:20:36",
+    "Origin": "baseline",
     "Texts": [
       "Minimize",
       "Restore",
@@ -14770,7 +14888,8 @@
   },
   "tools-site-hygiene-import.png": {
     "Sha256": "62DFC98FAB9EA551F5831CF7115F8E254318D146B3A7D861BF1EE33EAB97C263",
-    "Captured": "2026-12-06T23:16:31",
+    "Captured": "2026-12-07T04:31:23",
+    "Origin": "capture",
     "Texts": [
       "Import from the Health Dashboard",
       "The import copies the values below from the retired Health Dashboard. It reads the old files only: it does not move, change or delete them. A setting fills only a value that was never set on this page.",
@@ -14806,40 +14925,40 @@
       "ConfigMgr connected",
       "Intune off",
       "WSUS off",
-      "ïˆ‚",
+      "",
       "Finds unused, broken or misconfigured site objects. Every fix shows a plan first. Deletes are final.",
       "Scan the site",
-      "ï˜†",
+      "",
       "Scan",
       "Cancel the scan",
-      "ïª",
+      "",
       "Export CSV",
-      "î•Œ",
+      "",
       "Export HTML",
-      "ï‘›",
+      "",
       "Open folder",
-      "ï¯",
+      "",
       "Scan areas: all 18. Change them on the Options tab.",
       "No Live refresh yet. Select Refresh all to read the site.",
       "Findings",
       "Relationships",
       "Live",
       "Refresh every Live view",
-      "ï†‘",
+      "",
       "Refresh all",
       "Cancel refresh",
       "Pause auto-refresh",
-      "ï–¢",
+      "",
       "Copy summary",
-      "ïŒ¬",
+      "",
       "Open the alerts log",
-      "î•˜",
+      "",
       "Alerts log",
       "Auto-refresh starts after the first successful refresh.",
       "Live view",
       "Status",
       "Live filter",
-      "ïš",
+      "",
       "Not now",
       "A retired Health Dashboard folder was found: C:\\Users\\LabAdmin\\AppData\\Local\\AppPackagerSuite\\site-hygiene. Select Import to see what it copies and confirm it, or Not now.",
       "This view was not read yet. Select Refresh all.",
@@ -14847,14 +14966,15 @@
       "Summary",
       "History",
       "Options",
-      "Site switcher. Site MCM Â· cm01.contoso.com",
+      "Site switcher. Site MCM · cm01.contoso.com",
       "Site code and site server",
       "Ready"
     ]
   },
   "tools-site-hygiene-live-clients.png": {
-    "Sha256": "8A134760113870981276A6D7949A80B683FC5E73B97E97A847CA13092A88F230",
-    "Captured": "2026-12-07T01:49:39",
+    "Sha256": "0E8A64A3EC8FA8D7C48DF3BFC83667A2BD0071FB7ABB68CB58B514AE8D22E8B9",
+    "Captured": "2026-12-07T04:32:22",
+    "Origin": "capture",
     "Texts": [
       "Minimize",
       "Restore",
@@ -14898,7 +15018,7 @@
       "Open folder",
       "",
       "Scan areas: all 18. Change them on the Options tab.",
-      "Last refresh 12/7/2026 1:49 AM: Deployments 13 rows, Content 0 rows, Distribution Points 1 row, Client Health 4 rows, Inactive Devices 1 row, Site Health 84 rows.",
+      "Last refresh 12/7/2026 4:31 AM: Deployments 13 rows, Content 0 rows, Distribution Points 1 row, Client Health 4 rows, Inactive Devices 1 row, Site Health 84 rows.",
       "Findings",
       "Relationships",
       "Live",
@@ -14932,7 +15052,7 @@
       "✓ Healthy CLIENT01 Healthy",
       "✓ Healthy",
       "Healthy",
-      "2026-12-07 01:01",
+      "2026-12-07 03:15",
       "2026-12-02 23:00",
       "2026-12-03 02:36",
       "5.00.9146.1009",
@@ -14948,6 +15068,7 @@
   "tools-site-hygiene-live-content.png": {
     "Sha256": "D608CF95EBDAB3558B911E55BACD566948C756ED3CA25666F0E282F5A5F0FF7E",
     "Captured": "2026-12-06T23:17:06",
+    "Origin": "baseline",
     "Texts": [
       "Minimize",
       "Restore",
@@ -15034,6 +15155,7 @@
   "tools-site-hygiene-live-deployments.png": {
     "Sha256": "4EC251183C05AFF0A5F4DE86DD7ACE09F50FD3D7DC4E3C0992CADE5423105E66",
     "Captured": "2026-12-06T23:16:56",
+    "Origin": "baseline",
     "Texts": [
       "Minimize",
       "Restore",
@@ -15121,6 +15243,7 @@
   "tools-site-hygiene-live-dps.png": {
     "Sha256": "F562BEBB67D7F53E68048F806B73795DAA77E12529108D239BD104D6C78756F8",
     "Captured": "2026-12-06T23:17:17",
+    "Origin": "baseline",
     "Texts": [
       "Minimize",
       "Restore",
@@ -15207,8 +15330,9 @@
     ]
   },
   "tools-site-hygiene-live-inactive.png": {
-    "Sha256": "491FF393215A867F18FCAB688001D73E5D7E01A629257143B0FD484CB840C889",
-    "Captured": "2026-12-07T01:49:49",
+    "Sha256": "E2809862339AA8FEB961443B0D8EF4DD2871D97738D1119667F0038085BF5611",
+    "Captured": "2026-12-07T04:28:07",
+    "Origin": "capture",
     "Texts": [
       "Minimize",
       "Restore",
@@ -15252,7 +15376,7 @@
       "Open folder",
       "",
       "Scan areas: all 18. Change them on the Options tab.",
-      "Last refresh 12/7/2026 1:49 AM: Deployments 13 rows, Content 0 rows, Distribution Points 1 row, Client Health 4 rows, Inactive Devices 1 row, Site Health 84 rows.",
+      "Last refresh 12/7/2026 4:27 AM: Deployments 13 rows, Content 0 rows, Distribution Points 1 row, Client Health 4 rows, Inactive Devices 2 rows, Site Health 84 rows.",
       "Findings",
       "Relationships",
       "Live",
@@ -15273,7 +15397,7 @@
       "Live filter",
       "CLIENT01",
       "",
-      "0 of 1 row",
+      "1 of 2 rows",
       "Inactive Devices",
       "Device",
       "Last active",
@@ -15281,6 +15405,13 @@
       "Days since contact",
       "Operating system",
       "Client version",
+      "▲ Past the threshold CLIENT01 2026-12-07 03:15",
+      "▲ Past the threshold",
+      "2026-12-07 03:15",
+      "2026-11-17 04:26",
+      "20",
+      "Microsoft Windows NT Workstation 10.0",
+      "5.00.9146.1009",
       "Summary",
       "History",
       "Options",
@@ -15293,6 +15424,7 @@
   "tools-site-hygiene-live-options.png": {
     "Sha256": "40FED87BB09FD7093AB48AEB59ED0229C745059E059C1DE1144E5F04A64E07E4",
     "Captured": "2026-12-06T23:19:15",
+    "Origin": "baseline",
     "Texts": [
       "Minimize",
       "Restore",
@@ -15416,6 +15548,7 @@
   "tools-site-hygiene-live-site-health.png": {
     "Sha256": "A3E4273CD74B5549CAE757F94AA6620C4C7F754E4338D593452D4ED077776BC1",
     "Captured": "2026-12-06T23:17:49",
+    "Origin": "baseline",
     "Texts": [
       "Minimize",
       "Restore",
@@ -15545,6 +15678,7 @@
   "tools-site-hygiene-options.png": {
     "Sha256": "89BFA40CF13B375E5B2854D79D6746574514C18A666DBFEDA8F159212A64294D",
     "Captured": "2026-12-06T23:14:34",
+    "Origin": "baseline",
     "Texts": [
       "Minimize",
       "Restore",
@@ -15654,6 +15788,7 @@
   "tools-site-hygiene-picker.png": {
     "Sha256": "943FDAF31C429AC70F578FAD1C954DB8D980CA13B7D00402CB4E20F85A17F781",
     "Captured": "2026-12-06T23:19:45",
+    "Origin": "baseline",
     "Texts": [
       "Delete package",
       "Clear each object that must stay. Only the selected objects are checked again on the site and planned. A delete cannot be undone.",
@@ -15785,6 +15920,7 @@
   "tools-site-hygiene-plan-fix.png": {
     "Sha256": "1759658E6F9165BAF54F0B2D0AC0665578DD9FD9189C5762451265FBFA875FDF",
     "Captured": "2026-12-06T23:19:50",
+    "Origin": "baseline",
     "Texts": [
       "Site Hygiene: delete package (cannot be undone)",
       "2 changes. Review the list, then confirm.",
@@ -15918,6 +16054,7 @@
   "tools-site-hygiene-relationships.png": {
     "Sha256": "F7555B1B48E79FD20CFE34C598C505C7F295A2EAC44BF7042679DB559C3A4628",
     "Captured": "2026-12-06T23:14:13",
+    "Origin": "baseline",
     "Texts": [
       "Minimize",
       "Restore",
@@ -15996,6 +16133,7 @@
   "tools-site-hygiene-summary.png": {
     "Sha256": "7CE69BCD7B21A52C2F40E6FE5F1D36B4D743395EA6FFEC72FDF494D4ADADA264",
     "Captured": "2026-12-06T23:14:21",
+    "Origin": "baseline",
     "Texts": [
       "Minimize",
       "Restore",
@@ -16120,6 +16258,7 @@
   "tools-site-hygiene-trends.png": {
     "Sha256": "F44A4ABA1591ACC9B787D5E1CB76E8382850B8ABF75EA46C189B526B7C822AD4",
     "Captured": "2026-12-06T23:18:00",
+    "Origin": "baseline",
     "Texts": [
       "Minimize",
       "Restore",

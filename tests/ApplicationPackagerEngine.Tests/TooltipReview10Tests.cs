@@ -356,6 +356,8 @@ public class TooltipReview10Tests
         var bad = new List<string>();
         foreach (var file in Directory.EnumerateFiles(Path.Combine(Root(), "tools"), "*.ps1", SearchOption.AllDirectories))
         {
+            // The analyzer names these commands as data (its list and its comment); its own rules are tested by mutation in TooltipReview12Tests.
+            if (Path.GetFileName(file) == "Get-UnguardedCommands.ps1") continue;
             var lines = File.ReadAllLines(file);
             for (var i = 0; i < lines.Length; i++)
             {
@@ -562,18 +564,7 @@ public class TooltipReview10Tests
     /// The forms in which a text names the state or the use of a check box with the verb "check" or "tick". The word "checked" alone stays: a status ("Not checked", "2 of 2 checked", "Source NVD, checked 2026-12-07")
     /// and a confirmation ("I checked the list") are no check box. A name that the system or the product creates stays too (Microsoft Configuration Manager Console, Systems by Last Logged On User).
     /// </summary>
-    private const string CheckBoxNoun = @"(?:app|application|row|box|item|object|package)(?:s|es)?";
-
-    internal static readonly Regex CheckBoxForms = new(
-        @"\b(?:are|is|be|was|were|stay|stays|remain|remains) (?:un)?checked in\b"
-        + @"|\b" + CheckBoxNoun + @" (?:that |which )?(?:is |are |was |were |stays? |remains? )?(?:not |no longer )?(?:un)?checked\b(?! again)(?! (?:on|against|with|by|for|at|in the|since)\b)"
-        + @"|\b(?:leave|leaves|left|keep|keeps|kept) (?:it|them|this|that|the \w+|all|every \w+) (?:un)?checked\b"
-        + @"|\b(?:un)?checked " + CheckBoxNoun + @"\b(?! again)"
-        + @"|\b(?:un)?ticked\b|\b(?:un)?tick (?:the|each|every|a|all|it|them|this|that|one|any)\b|\buncheck(?:s|ed|ing)?\b"
-        + @"|\bcheck (?:the|each|every|all|this|that|these|those|an?|any|your) (?:check ?)?box(?:es)?\b"
-        + @"|\bcheck (?:the|each|every|all|this|an?|any|your) (?:\w+ )?(?:app|application|row|item|object|package)(?:s|es)?\b(?! (?:in|on|with|against|for) (?:the )?(?:site|configmgr|intune|console|server)\b)"
-        + @"|\bcheck (?:it|them) to\b",
-        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+    internal static readonly Regex CheckBoxForms = TooltipScanner.CheckBoxForms;
 
     /// <summary>The wording that the guide images may not show: the check box forms, the old product names and the console name of the earlier versions. A name that the app creates stays.</summary>
     private static readonly (Regex Pattern, string Use)[] ImageBanned =

@@ -31,6 +31,12 @@ Every change shows a plan first. Nothing changes until you read the plan and sel
 9. Review the plan. The plan shows the rule name, the query and the line about the last preview. If you did not run `Preview` for this query, the plan states "Preview was not run for this query."
 10. Select the action button `Add rule`.
 
+The image shows this query. It selects one device by name:
+
+```
+select SMS_R_System.ResourceId, SMS_R_System.ResourceType, SMS_R_System.Name, SMS_R_System.SMSUniqueIdentifier, SMS_R_System.ResourceDomainORWorkgroup, SMS_R_System.Client from SMS_R_System where SMS_R_System.Name = "CLIENT01"
+```
+
 ![The WQL Editor tab with a query rule and the preview](../images/tools-collections-wql.png)
 
 ## Steps: change or remove a query rule
