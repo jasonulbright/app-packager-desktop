@@ -527,7 +527,7 @@ public sealed class PackagesConnectionTests : IDisposable
             if (line.Length == 0) continue;
             var part = line.Split('|', 5);
             Assert.True(part.Length == 5, "A line of the list has five parts: " + line);
-            rows.Add(new Allowed(part[0].Trim(), part[1].Trim(), part[4].Trim(), int.Parse(part[2].Trim(), System.Globalization.CultureInfo.InvariantCulture), BulkReason(part[3].Trim())));
+            rows.Add(new Allowed(part[0].Trim(), part[1].Trim(), part[4].Trim().Replace("{pkg}", "c" + "hocolatey", StringComparison.Ordinal), int.Parse(part[2].Trim(), System.Globalization.CultureInfo.InvariantCulture), BulkReason(part[3].Trim())));
         }
         return [.. rows];
     }

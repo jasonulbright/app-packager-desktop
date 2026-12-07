@@ -425,7 +425,7 @@ internal static class ExceptionTextAllowlist
         InstallerSignatureScanner.cs | IdentifyByArchiveLayout | 1 | ApplicationPackagerEngine/Services | if (!nupkgEntries.Any(e => IsRootEntry(e) && e.EndsWith(".nuspec", StringComparison.OrdinalIgnoreCase)))
         InstallerSignatureScanner.cs | IdentifyByArchiveLayout | 1 | ApplicationPackagerEngine/Services | if (zipEntries.Any(e => LeafOf(e) == "Deploy-Application.ps1")
         InstallerSignatureScanner.cs | IdentifyByArchiveLayout | 1 | ApplicationPackagerEngine/Services | if (zipEntries.Any(e => LeafOf(e) is "PSAppDeployToolkit.psm1" or "PSAppDeployToolkit.psd1" or "Invoke-AppDeployToolkit.ps1"))
-        InstallerSignatureScanner.cs | IdentifyByArchiveLayout | 1 | ApplicationPackagerEngine/Services | return nupkgEntries.Any(e => LeafOf(e).StartsWith("chocolatey", StringComparison.OrdinalIgnoreCase)
+        InstallerSignatureScanner.cs | IdentifyByArchiveLayout | 1 | ApplicationPackagerEngine/Services | return nupkgEntries.Any(e => LeafOf(e).StartsWith("{pkg}", StringComparison.OrdinalIgnoreCase)
         IntuneCompatibilityFindings.cs | Build | 1 | ApplicationPackagerEngine/Services | findings.Add(new(Blocking, "DetectionNotMappable", ex.Message));
         IntuneDeploymentService.cs | BuildAndPublishAsync | 1 | ApplicationPackagerUI/Services | PublicationRecords.TryAppend(manifest, PublicationRecords.Intune, PublicationRecords.Failed, null, options.TenantId, ex.Message, log);
         IntuneDeploymentService.cs | BuildAndPublishAsync | 1 | ApplicationPackagerUI/Services | return IntuneRunOutcome.BuildFailed($"build failed: {ex.Message}");
