@@ -141,7 +141,7 @@ public static class SiteDataMigration
     /// <summary>Secret manifest ids. They are never copied.</summary>
     public static readonly IReadOnlyList<string> SecretIds = ["apd.github-token", "apd.intune-secret", "apd.feed-credentials", "apd.nvd-key", "apd.sql-password"];
 
-    internal static readonly Regex SecretName = new("token|secret|password|passwd|apikey|api_key|credential|protected|webhook", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+    internal static readonly Regex SecretName = new("token|secret|password|passwd|pwd|apikey|api_key|api-key|privatekey|private_key|private-key|accesskey|access_key|access-key|authorization|connectionstring|connection_string|connection-string|credential|protected|webhook", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     /// <summary>The report of what a run would do. Writes nothing and creates no folder.</summary>
     public static SiteMigrationReport Plan(SiteMigrationOptions? options = null) => Execute(options ?? new SiteMigrationOptions(), dryRun: true);

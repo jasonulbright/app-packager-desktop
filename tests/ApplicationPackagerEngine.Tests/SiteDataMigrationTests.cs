@@ -348,6 +348,38 @@ public sealed class SiteDataMigrationTests : IDisposable
     }
 
     [Fact]
+    public void The_secret_name_list_equals_the_list_of_the_PowerShell_app_and_the_shared_library()
+    {
+        // The same text is in AppPackagerCommon.psm1 and SuiteCommon.psm1. A change is made in all three at once.
+        Assert.Equal(
+            "token|secret|password|passwd|pwd|apikey|api_key|api-key|privatekey|private_key|private-key|accesskey|access_key|access-key|authorization|connectionstring|connection_string|connection-string|credential|protected|webhook",
+            SiteDataMigration.SecretName.ToString());
+    }
+
+    [Theory]
+    [InlineData("Api-Key")]
+    [InlineData("api_key")]
+    [InlineData("ApiKey")]
+    [InlineData("Pwd")]
+    [InlineData("PrivateKey")]
+    [InlineData("private_key")]
+    [InlineData("private-key")]
+    [InlineData("AccessKey")]
+    [InlineData("access_key")]
+    [InlineData("Authorization")]
+    [InlineData("ConnectionString")]
+    [InlineData("connection_string")]
+    [InlineData("connection-string")]
+    public void A_secret_name_is_dropped_at_any_depth_and_its_value_never_stays(string name)
+    {
+        var node = System.Text.Json.Nodes.JsonNode.Parse("{\"Keep\":1,\"Inner\":{\"" + name + "\":\"VALUE\",\"Keep\":2},\"List\":[{\"" + name + "\":\"VALUE\"}]}")!;
+        var dropped = new List<string>();
+        SiteDataMigration.Sanitize(node, "", dropped);
+        Assert.DoesNotContain("VALUE", node.ToJsonString());
+        Assert.Equal(new[] { "Inner." + name, "List." + name }, dropped);
+    }
+
+    [Fact]
     public void A_copy_that_does_not_match_its_source_stops_the_run_and_the_old_files_stay()
     {
         SeedLegacyProfile();
