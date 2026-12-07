@@ -16,7 +16,7 @@
 - Test a failed ConfigMgr connection again by itself, also after the network returns.
 - Show a short fixed reason for a failed test, in the state tip.
 - Keep the host name of the strip in a tip when the window is narrow.
-- Add a tip to each button and icon that had none, and fill each empty tip.
+- Add a missing or empty tip to each button and icon.
 - Use the ConfigMgr and distribution point terms in tips, labels and messages.
 
 ## [2026.1206.72] - 2026-12-06
