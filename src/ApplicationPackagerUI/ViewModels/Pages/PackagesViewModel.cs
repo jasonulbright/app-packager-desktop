@@ -134,8 +134,10 @@ public partial class PackagesViewModel : ObservableObject
         ApplicationPackagerEngine.Services.IDiscoveryService discovery,
         IDiscoveryPrompt discoveryPrompt,
         IAddFileRoute addFileRoute,
-        SiteStateService siteState)
+        SiteStateService siteState,
+        FailureLogThrottle failureLog)
     {
+        _failureLog = failureLog ?? throw new ArgumentNullException(nameof(failureLog));
         // Made here, so the log belongs to the UI thread.
         _logLines = new OperationLog();
         _siteState = siteState;
@@ -352,11 +354,10 @@ public partial class PackagesViewModel : ObservableObject
     /// <summary>The site that the running test asks, and the number of the newest test. A test of another site is not dropped.</summary>
     private string? _connectionTestSite;
     private int _connectionTestNumber;
-    // Made on first use: a view model that a test builds without its constructor has no field initializers.
-    private FailureLogThrottle? _failureLogThrottle;
-    private FailureLogThrottle _failureLog => _failureLogThrottle ??= new FailureLogThrottle();
-    // The throttle of the failure lines; a test sets one with a clock of its own.
-    internal FailureLogThrottle FailureLogThrottle { get => _failureLog; set => _failureLogThrottle = value; }
+    // The one throttle of the app, shared with the reconnector (ConfigMgrConnectionRegistration). It resets when the state becomes Connected.
+    // A view model that a test builds without its constructor has none: the test sets it.
+    private FailureLogThrottle _failureLog = null!;
+    internal FailureLogThrottle FailureLogThrottle { get => _failureLog; set => _failureLog = value; }
     private Task? _connectionTestTask;
 
     /// <summary>True while the running test was started by nobody (the timer, the window): it shows no state and no notice. A test of the operator takes it over.</summary>
@@ -1058,8 +1059,6 @@ public partial class PackagesViewModel : ObservableObject
                 if (!result.Failed)
                 {
                     MecmConnectionStatus = "Connected";
-                    // The site answered: a failure that comes later is a new outage and writes its line again.
-                    _failureLog.Succeeded(settings.SiteCode, settings.ProviderMachine);
                     if (!Background()) AddLogLine($"ConfigMgr: Connected to site {settings.SiteCode}");
                     return;
                 }
@@ -1102,7 +1101,14 @@ public partial class PackagesViewModel : ObservableObject
     /// </summary>
     private void NoteSiteQuery(MecmQueryResult result)
     {
-        if (!result.Failed) { MecmConnectionStatus = "Connected"; return; }
+        if (!result.Failed)
+        {
+            MecmConnectionStatus = "Connected";
+            // The query proved the site. The page can already read "Connected" while the shared state does not (the reconnector wrote a failure of its
+            // own), so the state is told directly; it tells the log throttle (SiteStateService.ConfigMgrConnected).
+            _siteState?.SetConfigMgrConnection(ConfigMgrConnectionState.Connected);
+            return;
+        }
         var changed = MecmConnectionStatus != "Failed";
         if (SiteQueryFailure.SiteNotReached(result.FailureReason)) SetConnectionFailed(SiteQueryFailure.Words(result.FailureReason), SiteQueryFailure.IsPermanent(result.FailureReason));
         else if (MecmConnectionStatus == "Connected") { SetConnectionUnverified(SiteQueryFailure.Words(result.FailureReason)); changed = true; }
@@ -1899,6 +1905,9 @@ public partial class PackagesViewModel : ObservableObject
 
                     if (result is not null) LogIntuneNotes(p, result);
                 }
+                // The text of what a publish run threw (staging, the files of the package, the packager process) is the output of the run that the operator started: the
+                // stderr of the same run is logged as it is. The connection test and the query of the site report in a result and throw nothing into this flow, so the
+                // two lines below are no text of a failed connection (the sweep of PackagesConnectionTests lists them with this reason).
                 catch (OperationCanceledException ex)
                 {
                     if (tally.RecordInterruptedOrFailed(_operationCts.Token))

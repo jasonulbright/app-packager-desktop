@@ -81,6 +81,12 @@ public sealed class SiteStateService
     public event Action? Changed;
 
     /// <summary>
+    /// Raised each time the connection is set to Connected, by any route: the test of the page, a test of the reconnector, the query of a run
+    /// that proves the site. The one place that learns that the site answered; the log throttle resets its failures here. It can run on any thread.
+    /// </summary>
+    public event Action? ConfigMgrConnected;
+
+    /// <summary>
     /// The connection test writes its result here, and so does a query of a run that could not reach the site. <paramref name="failure"/> is the
     /// reason of a failed test; it is cleaned of a credential. Unknown with a reason means that a proven connection was lost, and the state is
     /// retestable. <paramref name="permanent"/> marks a failure that no wait cures.
@@ -90,12 +96,16 @@ public sealed class SiteStateService
         var reason = connection is ConfigMgrConnectionState.Failed or ConfigMgrConnectionState.Unknown ? SiteQueryFailure.Safe(failure) : "";
         var lost = connection == ConfigMgrConnectionState.Unknown && reason.Length > 0;
         var never = connection == ConfigMgrConnectionState.Failed && permanent;
+        bool changed;
         lock (_gate)
         {
-            if (_connection == connection && _failure == reason && _lostProof == lost && _permanent == never) return;
-            (_connection, _failure, _lostProof, _permanent) = (connection, reason, lost, never);
+            changed = !(_connection == connection && _failure == reason && _lostProof == lost && _permanent == never);
+            if (changed) (_connection, _failure, _lostProof, _permanent) = (connection, reason, lost, never);
         }
-        Refresh();
+        // Every set to Connected tells the listeners, a repeat of it included: the site answered. It runs before Changed, so a handler of Changed
+        // that logs sees the reset.
+        if (connection == ConfigMgrConnectionState.Connected) ConfigMgrConnected?.Invoke();
+        if (changed) Refresh();
     }
 
     /// <summary>

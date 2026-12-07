@@ -71,6 +71,10 @@ public sealed class ConfigMgrReconnector : IDisposable
     private bool _disposed;
 
     /// <param name="state">The shared state; the test writes its result there.</param>
+    /// <param name="logThrottle">
+    /// Decides which failures write a line. The one of the app, shared with the Packages page; there is no default, so a composition that forgets it does not
+    /// compile. The throttle resets when the state becomes Connected (<see cref="SiteStateService.ConfigMgrConnected"/>), not here.
+    /// </param>
     /// <param name="runTest">
     /// Runs one connection test of the saved site and writes the result to <paramref name="state"/>. Its argument is true for a test that nobody
     /// asked for (the timer, the window, the network): that test publishes no Testing state and shows no notice. A failure of it writes a line to
@@ -89,12 +93,11 @@ public sealed class ConfigMgrReconnector : IDisposable
     /// notice) and returns when that test ends. It starts no test: it does nothing when the page has no running test. When null, <paramref name="runTest"/>
     /// is called with false, which is right for a function that joins a running test.
     /// </param>
-    /// <param name="logThrottle">Decides which failures write a line; a test replaces it with one that has its own clock.</param>
-    public ConfigMgrReconnector(SiteStateService state, Func<bool, Task> runTest, Func<DateTimeOffset>? clock = null, TimeSpan? testTimeout = null,
-        Func<TimeSpan, CancellationToken, Task>? delay = null, Action<string>? log = null, Func<Task>? takeOver = null, FailureLogThrottle? logThrottle = null)
+    public ConfigMgrReconnector(SiteStateService state, FailureLogThrottle logThrottle, Func<bool, Task> runTest, Func<DateTimeOffset>? clock = null,
+        TimeSpan? testTimeout = null, Func<TimeSpan, CancellationToken, Task>? delay = null, Action<string>? log = null, Func<Task>? takeOver = null)
     {
         _log = log;
-        _logThrottle = logThrottle ?? new FailureLogThrottle();
+        _logThrottle = logThrottle ?? throw new ArgumentNullException(nameof(logThrottle));
         _takeOver = takeOver ?? (() => runTest(false));
         _delay = delay ?? Task.Delay;
         _state = state;
@@ -303,7 +306,7 @@ public sealed class ConfigMgrReconnector : IDisposable
                     if (_state.ConfigMgr != ConfigMgrConnectionState.Connected)
                     {
                         _state.SetConfigMgrConnection(ConfigMgrConnectionState.Failed, SiteQueryFailure.TestTimeout);
-                        Log(background, null, SiteQueryFailure.TestTimeout);
+                        Log(EffectiveBackground(number, background), null, SiteQueryFailure.TestTimeout);
                     }
                 }
             }
@@ -314,7 +317,7 @@ public sealed class ConfigMgrReconnector : IDisposable
                     // The message can name the account or repeat a value that was sent. Only the sentence of the vocabulary goes to the state,
                     // and the log gets the code and the type of the exception, not the message.
                     _state.SetConfigMgrConnection(ConfigMgrConnectionState.Failed, SiteQueryFailure.Words(ex.Message));
-                    Log(background, ex, null);
+                    Log(EffectiveBackground(number, background), ex, null);
                 }
                 catch (Exception)
                 {
@@ -334,6 +337,13 @@ public sealed class ConfigMgrReconnector : IDisposable
             Finished(byTimer, network, nudgesAtStart);
         }
         finally { done.TrySetResult(); }
+    }
+
+    // The kind of the test when it ends. The operator can take over a test that nobody asked for while it runs (the press clears the flag under the gate): its
+    // timeout or its error is then the failure of a test of the operator, which always writes its line, and not one that the throttle keeps out of the log.
+    private bool EffectiveBackground(int number, bool startedAsBackground)
+    {
+        lock (_gate) return _currentNumber == number ? _currentBackground : startedAsBackground;
     }
 
     private void Log(bool background, Exception? exception, string? reason)
@@ -358,8 +368,6 @@ public sealed class ConfigMgrReconnector : IDisposable
         lock (_gate)
         {
             if (_disposed) return;
-            // The site answered: a failure of it that comes later is a new outage and writes its line again.
-            if (_state.ConfigMgr == ConfigMgrConnectionState.Connected) _logThrottle.Succeeded(_state.Current.SiteCode, _state.Current.Host);
             if (_state.ConfigMgrRetestable)
             {
                 // Only a test that the timer started spends the backoff and moves the due time. A nudge or a press leaves the timer as it was:

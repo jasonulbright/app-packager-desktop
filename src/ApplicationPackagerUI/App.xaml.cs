@@ -68,22 +68,8 @@ public partial class App : Application
                 services.AddSingleton<UpdateCoordinator>();
                 services.AddSingleton<IChangePlanDialogs, ChangePlanDialogs>();
 
-                services.AddSingleton<SiteManager>();
-                services.AddSingleton(sp =>
-                {
-                    var settings = sp.GetRequiredService<SettingsService>();
-                    var sites = sp.GetRequiredService<SiteManager>();
-                    return new SiteStateService(settings.Load, ApplicationPackagerEngine.Services.ConfigMgrConsole.IsInstalled,
-                        refresh => settings.OperatorSaved += _ => refresh(), refresh => sites.Changed += refresh);
-                });
-                // Tests the ConfigMgr connection again from the status of the strip, in the background after a failure, and when the window is
-                // activated or the network returns (Q-223). The test is the one of the Packages page, so every page shows the same result.
-                services.AddSingleton(sp => new ConfigMgrReconnector(sp.GetRequiredService<SiteStateService>(),
-                    ConfigMgrReconnector.ThroughDispatcher(() => System.Windows.Application.Current?.Dispatcher,
-                        background => sp.GetRequiredService<PackagesViewModel>().TestConnectionFromStripAsync(background)),
-                    log: message => sp.GetRequiredService<PackagesViewModel>().AppendLog(message),
-                    takeOver: ConfigMgrReconnector.ThroughDispatcher(() => System.Windows.Application.Current?.Dispatcher,
-                        () => sp.GetRequiredService<PackagesViewModel>().TakeOverConnectionTestFromStripAsync())));
+                // The site manager, the state of the strip, the one log throttle and the reconnector (Q-223).
+                services.AddConfigMgrConnection();
                 services.AddSingleton<ContextStripViewModel>();
                 services.AddTransient<AddSiteWindow>();
                 services.AddTransient<ApplicationPackagerUI.ViewModels.Windows.AddSiteViewModel>();

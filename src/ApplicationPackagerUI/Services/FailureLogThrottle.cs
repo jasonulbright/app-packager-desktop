@@ -40,6 +40,15 @@ public sealed class FailureLogThrottle
     /// <param name="clock">A monotonic time; a test replaces it. The time since an arbitrary start of the process, never the time of day.</param>
     public FailureLogThrottle(Func<TimeSpan>? clock = null) => _clock = clock ?? (() => Stopwatch.GetElapsedTime(Origin));
 
+    /// <summary>
+    /// A throttle that resets with the state: each time the state becomes Connected, by any route (<see cref="SiteStateService.ConfigMgrConnected"/>),
+    /// the failures of the site that answered are forgotten, so the next failure of it writes its line. This is the one place of the reset.
+    /// </summary>
+    /// <param name="state">The shared state of the strip.</param>
+    /// <param name="clock">A monotonic time; a test replaces it.</param>
+    public FailureLogThrottle(SiteStateService state, Func<TimeSpan>? clock = null) : this(clock) =>
+        state.ConfigMgrConnected += () => Succeeded(state.Current.SiteCode, state.Current.Host);
+
     /// <summary>True when a line for this failure is to be written now.</summary>
     public bool ShouldWrite(FailureKey key)
     {
@@ -58,8 +67,8 @@ public sealed class FailureLogThrottle
         }
     }
 
-    /// <summary>The site answered: its failures are over. The next failure of that site writes a line again.</summary>
-    public void Succeeded(string? siteCode, string? host)
+    /// <summary>The site answered: its failures are over. The next failure of that site writes a line again. Called by the state only (see the constructor).</summary>
+    internal void Succeeded(string? siteCode, string? host)
     {
         var site = SiteIdentity.Key(siteCode, host);
         lock (_gate)

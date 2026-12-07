@@ -45,8 +45,8 @@ public partial class ContextStrip
         InitializeComponent();
         // The view model is a singleton that every dialog strip shares. A strip listens only while it is loaded, so a closed dialog is not kept
         // alive by the view model and does not announce a result a second time.
-        Loaded += (_, _) => Listen();
-        Unloaded += (_, _) => StopListening();
+        Loaded += (_, _) => { Track(this, true); Listen(); };
+        Unloaded += (_, _) => { Track(this, false); StopListening(); };
         DataContextChanged += (_, _) => { if (IsLoaded) Listen(); };
         Strip.SizeChanged += (_, e) => { if (e.WidthChanged) FitHost(); };
     }
@@ -78,12 +78,34 @@ public partial class ContextStrip
                 System.Windows.Automation.AutomationNotificationProcessing.ImportantMostRecent, message, "ConfigMgrConnectionTest");
     }
 
-    // The strip of the window that is active; with no active window of the app, the strip of its main window.
+    // The strip that is loaded now, one for each window that shows one. A weak list: a strip that nobody holds is not kept alive by it.
+    private static readonly List<WeakReference<ContextStrip>> LoadedStrips = [];
+
+    private static void Track(ContextStrip strip, bool loaded)
+    {
+        lock (LoadedStrips)
+        {
+            LoadedStrips.RemoveAll(r => !r.TryGetTarget(out var other) || ReferenceEquals(other, strip));
+            if (loaded) LoadedStrips.Add(new WeakReference<ContextStrip>(strip));
+        }
+    }
+
+    // Only a strip of this thread counts: a strip on another dispatcher cannot be read here, and it cannot be in the window of this one.
+    private static bool HasLoadedStrip(Window window)
+    {
+        lock (LoadedStrips)
+            return LoadedStrips.Any(r => r.TryGetTarget(out var strip) && strip.Dispatcher.CheckAccess() && strip.IsLoaded && ReferenceEquals(Window.GetWindow(strip), window));
+    }
+
+    // The strip of the window that is active. The active window can be one that holds no strip (a file dialog, a window of another kind) and the
+    // pressed strip can be gone: then the strip of the main window says it, as it does with no active window of the app.
     private bool SaysForTheActiveWindow()
     {
         if (Window.GetWindow(this) is not { } window) return false;
         var windows = Application.Current?.Windows.OfType<Window>().ToList() ?? [];
-        return windows.Any(w => w.IsActive) ? window.IsActive : ReferenceEquals(window, Application.Current?.MainWindow);
+        var active = windows.FirstOrDefault(w => w.IsActive);
+        var speaker = active is not null && HasLoadedStrip(active) ? active : Application.Current?.MainWindow;
+        return ReferenceEquals(window, speaker);
     }
 
     /// <summary>Raised with the sentence that a screen reader says after the operator pressed "Test" and the test ended.</summary>

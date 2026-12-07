@@ -49,7 +49,7 @@ public sealed class ContextStripReconnectWindowTests
         settings.Wsus.ServerName = "wsus01";
         var state = new SiteStateService(() => settings, () => true);
         var runs = new List<int>();
-        var reconnector = new ConfigMgrReconnector(state, _ => { runs.Add(runs.Count + 1); return test(state); });
+        var reconnector = new ConfigMgrReconnector(state, new FailureLogThrottle(state), _ => { runs.Add(runs.Count + 1); return test(state); });
         state.SetConfigMgrConnection(first, first == ConfigMgrConnectionState.Failed ? reason : "");
         var strip = new ContextStrip { DataContext = new ContextStripViewModel(state, reconnector), VerticalAlignment = VerticalAlignment.Top };
         var announcements = new List<string>();
@@ -339,7 +339,7 @@ public sealed class ContextStripReconnectWindowTests
         Application.Current.Resources.MergedDictionaries.Add(RenderKit.Palette(ApplicationTheme.Light));
         var settings = Settings();
         var state = new SiteStateService(() => settings, () => true);
-        var reconnector = new ConfigMgrReconnector(state, _ => { state.SetConfigMgrConnection(ConfigMgrConnectionState.Connected); return Task.CompletedTask; });
+        var reconnector = new ConfigMgrReconnector(state, new FailureLogThrottle(state), _ => { state.SetConfigMgrConnection(ConfigMgrConnectionState.Connected); return Task.CompletedTask; });
         state.SetConfigMgrConnection(ConfigMgrConnectionState.Failed, "The site did not answer.");
         var shared = new ContextStripViewModel(state, reconnector);
 
@@ -405,7 +405,7 @@ public sealed class ContextStripReconnectWindowTests
         app.SetConfigMgrConnection(state, state == ConfigMgrConnectionState.Failed ? "The site did not answer." : "");
         var strip = new ContextStrip
         {
-            DataContext = new ContextStripViewModel(app, new ConfigMgrReconnector(app, _ => Task.CompletedTask)), Compact = true, VerticalAlignment = VerticalAlignment.Top
+            DataContext = new ContextStripViewModel(app, new ConfigMgrReconnector(app, new FailureLogThrottle(app), _ => Task.CompletedTask)), Compact = true, VerticalAlignment = VerticalAlignment.Top
         };
         // A dialog of 900 px on a work area of the given width: the window is no wider than the area and its minimum is lowered with it.
         var window = new Window { Width = Math.Max(width, 900), MinWidth = 900, Height = 300, WindowStyle = WindowStyle.None, Content = strip };
@@ -472,7 +472,7 @@ public sealed class ContextStripReconnectWindowTests
         }
         var app = new SiteStateService(() => settings, () => true);
         app.SetConfigMgrConnection(ConfigMgrConnectionState.Failed, "ERROR:SITE_DRIVE_FAILED");
-        var strip = new ContextStrip { DataContext = new ContextStripViewModel(app, new ConfigMgrReconnector(app, _ => Task.CompletedTask)), VerticalAlignment = VerticalAlignment.Top };
+        var strip = new ContextStrip { DataContext = new ContextStripViewModel(app, new ConfigMgrReconnector(app, new FailureLogThrottle(app), _ => Task.CompletedTask)), VerticalAlignment = VerticalAlignment.Top };
         // The grid of the window: the pane, then the header with its margin (Shell.xaml).
         var grid = new Grid { VerticalAlignment = VerticalAlignment.Top };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(216) });
@@ -576,7 +576,7 @@ public sealed class ContextStripReconnectWindowTests
                 }
                 var app = new SiteStateService(() => settings, () => true);
                 app.SetConfigMgrConnection(ConfigMgrConnectionState.Failed, "ERROR:SITE_DRIVE_FAILED");
-                using var provider = RealWindowServices(new ContextStripViewModel(app, new ConfigMgrReconnector(app, _ => Task.CompletedTask)));
+                using var provider = RealWindowServices(new ContextStripViewModel(app, new ConfigMgrReconnector(app, new FailureLogThrottle(app), _ => Task.CompletedTask)));
                 var window = provider.GetRequiredService<MainWindow>();
                 window.Left = -32000;
                 window.Top = -32000;
@@ -643,7 +643,7 @@ public sealed class ContextStripReconnectWindowTests
         var settings = Settings();
         var app = new SiteStateService(() => settings, () => true);
         app.SetConfigMgrConnection(ConfigMgrConnectionState.Failed, "ERROR:SITE_DRIVE_FAILED");
-        var strip = new ContextStrip { DataContext = new ContextStripViewModel(app, new ConfigMgrReconnector(app, _ => Task.CompletedTask)), VerticalAlignment = VerticalAlignment.Top, Width = 536, HorizontalAlignment = System.Windows.HorizontalAlignment.Left };
+        var strip = new ContextStrip { DataContext = new ContextStripViewModel(app, new ConfigMgrReconnector(app, new FailureLogThrottle(app), _ => Task.CompletedTask)), VerticalAlignment = VerticalAlignment.Top, Width = 536, HorizontalAlignment = System.Windows.HorizontalAlignment.Left };
         var window = new Window { Width = 800, Height = 300, WindowStyle = WindowStyle.None, Content = strip };
         RenderKit.Show(window);
         try
@@ -690,7 +690,7 @@ public sealed class ContextStripReconnectWindowTests
                 settings.Wsus.ServerName = "wsus01";
                 var app = new SiteStateService(() => settings, () => true);
                 app.SetConfigMgrConnection(ConfigMgrConnectionState.Failed, "ERROR:SITE_DRIVE_FAILED");
-                using var provider = RealWindowServices(new ContextStripViewModel(app, new ConfigMgrReconnector(app, _ => Task.CompletedTask)));
+                using var provider = RealWindowServices(new ContextStripViewModel(app, new ConfigMgrReconnector(app, new FailureLogThrottle(app), _ => Task.CompletedTask)));
                 var window = provider.GetRequiredService<MainWindow>();
                 window.Left = -32000;
                 window.Top = -32000;
@@ -777,7 +777,7 @@ public sealed class ContextStripReconnectWindowTests
         var settings = Settings();
         var state = new SiteStateService(() => settings, () => true);
         var gate = new TaskCompletionSource();
-        var reconnector = new ConfigMgrReconnector(state, _ =>
+        var reconnector = new ConfigMgrReconnector(state, new FailureLogThrottle(state), _ =>
         {
             state.SetConfigMgrConnection(ConfigMgrConnectionState.Testing);
             return gate.Task.ContinueWith(_ => state.SetConfigMgrConnection(ConfigMgrConnectionState.Connected), CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
@@ -829,7 +829,7 @@ public sealed class ContextStripReconnectWindowTests
         var settings = Settings();
         var state = new SiteStateService(() => settings, () => true);
         var gate = new TaskCompletionSource();
-        var reconnector = new ConfigMgrReconnector(state, _ =>
+        var reconnector = new ConfigMgrReconnector(state, new FailureLogThrottle(state), _ =>
         {
             state.SetConfigMgrConnection(ConfigMgrConnectionState.Testing);
             return gate.Task.ContinueWith(_ => state.SetConfigMgrConnection(ConfigMgrConnectionState.Connected), CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
@@ -871,6 +871,59 @@ public sealed class ContextStripReconnectWindowTests
         finally { main.Close(); if (!closed) dialog.Close(); Application.Current.MainWindow = null; }
     });
 
+    // Review 9, F4: the active window holds no strip (a window of another kind, as a file dialog or a message box is) and the strip that was pressed has closed:
+    // the strip of the main window says the result, as it does when no window of the app is active.
+
+    [Fact]
+    public void WhenTheActiveWindowHasNoStripAndNoPressedStripIsLeftTheMainStripSaysTheResult() => RenderKit.WithApplication(ApplicationTheme.Light, () =>
+    {
+        Application.Current.Resources.MergedDictionaries.Add(RenderKit.Palette(ApplicationTheme.Light));
+        var settings = Settings();
+        var state = new SiteStateService(() => settings, () => true);
+        var gate = new TaskCompletionSource();
+        var reconnector = new ConfigMgrReconnector(state, new FailureLogThrottle(state), _ =>
+        {
+            state.SetConfigMgrConnection(ConfigMgrConnectionState.Testing);
+            return gate.Task.ContinueWith(_ => state.SetConfigMgrConnection(ConfigMgrConnectionState.Connected), CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
+        });
+        state.SetConfigMgrConnection(ConfigMgrConnectionState.Failed, "ERROR:SITE_DRIVE_FAILED");
+        var shared = new ContextStripViewModel(state, reconnector);
+        var heardMain = new List<string>();
+        var heardDialog = new List<string>();
+        Window Make(List<string> heard, out ContextStrip strip, bool compact)
+        {
+            strip = new ContextStrip { DataContext = shared, Compact = compact, VerticalAlignment = VerticalAlignment.Top };
+            strip.Announced += heard.Add;
+            var window = new Window { Width = 1200, Height = 300, WindowStyle = WindowStyle.None, Content = strip };
+            RenderKit.Show(window);
+            return window;
+        }
+        var main = Make(heardMain, out _, false);
+        var dialog = Make(heardDialog, out var dialogStrip, true);
+        Application.Current.MainWindow = main;
+        var other = new Window { Width = 400, Height = 200, WindowStyle = WindowStyle.None, Content = new System.Windows.Controls.TextBlock { Text = "A window with no strip" } };
+        var closed = false;
+        try
+        {
+            Step(() => "the press of the dialog strip", () => Press(TestButton(dialogStrip), dialog));
+            dialog.Close();
+            closed = true;
+            RenderKit.Show(other);
+            other.Activate();
+            Step(() => "the window without a strip to be active", () => StaTestHelper.PumpUntil(() => other.IsActive, TimeSpan.FromSeconds(10)));
+            Assert.True(other.IsActive);
+            Assert.False(main.IsActive);
+            gate.SetResult();
+            Step(() => $"the state to read Connected (state {state.ConfigMgr})", () => StaTestHelper.PumpUntil(() => state.ConfigMgr == ConfigMgrConnectionState.Connected, TimeSpan.FromSeconds(10)));
+            Step(() => $"the announcement (heard by main {heardMain.Count})", () => StaTestHelper.PumpUntil(() => heardMain.Count > 0, TimeSpan.FromSeconds(10)));
+            RenderKit.Settle(main);
+
+            Assert.Equal(["ConfigMgr connected."], heardMain);
+            Assert.Empty(heardDialog);
+        }
+        finally { other.Close(); main.Close(); if (!closed) dialog.Close(); Application.Current.MainWindow = null; }
+    });
+
     // Review 5, N8: a press that says nothing does not leave its strip ready to say the result of a press on another strip.
 
     [Fact]
@@ -879,7 +932,7 @@ public sealed class ContextStripReconnectWindowTests
         Application.Current.Resources.MergedDictionaries.Add(RenderKit.Palette(ApplicationTheme.Light));
         var settings = Settings();
         var state = new SiteStateService(() => settings, () => true);
-        var reconnector = new ConfigMgrReconnector(state, _ => { state.SetConfigMgrConnection(ConfigMgrConnectionState.Connected); return Task.CompletedTask; });
+        var reconnector = new ConfigMgrReconnector(state, new FailureLogThrottle(state), _ => { state.SetConfigMgrConnection(ConfigMgrConnectionState.Connected); return Task.CompletedTask; });
         state.SetConfigMgrConnection(ConfigMgrConnectionState.Failed, "ERROR:SITE_DRIVE_FAILED");
         var shared = new ContextStripViewModel(state, reconnector);
         var heardMain = new List<string>();
@@ -921,7 +974,7 @@ public sealed class ContextStripReconnectWindowTests
         var settings = Settings();
         settings.ProviderMachine = "configmgr-primary-01.corp.contoso.com";
         var state = new SiteStateService(() => settings, () => true);
-        var strip = new ContextStrip { DataContext = new ContextStripViewModel(state, new ConfigMgrReconnector(state, _ => Task.CompletedTask)), VerticalAlignment = VerticalAlignment.Top };
+        var strip = new ContextStrip { DataContext = new ContextStripViewModel(state, new ConfigMgrReconnector(state, new FailureLogThrottle(state), _ => Task.CompletedTask)), VerticalAlignment = VerticalAlignment.Top };
         var window = new Window { Width = 1400, Height = 300, WindowStyle = WindowStyle.None, Content = strip };
         RenderKit.Show(window);
         try
@@ -950,7 +1003,7 @@ public sealed class ContextStripReconnectWindowTests
         Application.Current.Resources.MergedDictionaries.Add(RenderKit.Palette(ApplicationTheme.Light));
         var settings = Settings();
         var state = new SiteStateService(() => settings, () => true);
-        var reconnector = new ConfigMgrReconnector(state, _ => { state.SetConfigMgrConnection(ConfigMgrConnectionState.Connected); return Task.CompletedTask; });
+        var reconnector = new ConfigMgrReconnector(state, new FailureLogThrottle(state), _ => { state.SetConfigMgrConnection(ConfigMgrConnectionState.Connected); return Task.CompletedTask; });
         state.SetConfigMgrConnection(ConfigMgrConnectionState.Failed, "The site did not answer.");
         var shared = new ContextStripViewModel(state, reconnector);
         var heardBehind = new List<string>();
@@ -995,7 +1048,7 @@ public sealed class ContextStripReconnectWindowTests
             var settings = Settings();
             settings.Systems.ConfigMgr = false;
             var state = new SiteStateService(() => settings, () => true);
-            var strip = new ContextStrip { DataContext = new ContextStripViewModel(state, new ConfigMgrReconnector(state, _ => Task.CompletedTask)) };
+            var strip = new ContextStrip { DataContext = new ContextStripViewModel(state, new ConfigMgrReconnector(state, new FailureLogThrottle(state), _ => Task.CompletedTask)) };
             var window = new Window { Width = 1024, Height = 720, WindowStyle = WindowStyle.None, Content = strip };
             RenderKit.Show(window);
             try { Assert.DoesNotContain(RenderKit.Descendants(strip).OfType<Button>(), b => AutomationProperties.GetAutomationId(b) == TestButtonId); }

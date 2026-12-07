@@ -47,9 +47,10 @@ public sealed class PackagesConnectionTests : IDisposable
         }
     }
 
-    private sealed record Parts(PackagesViewModel ViewModel, Site Site, SiteStateService State, SettingsService Settings, FakeSnackbar Snackbar, List<ConfigMgrConnectionState> Seen);
+    private sealed record Parts(PackagesViewModel ViewModel, Site Site, SiteStateService State, SettingsService Settings, FakeSnackbar Snackbar, List<ConfigMgrConnectionState> Seen, FailureLogThrottle Throttle);
 
-    private static Parts Create()
+    // The page and a reconnector of the test take the one throttle, which resets on the state, as the app composes them (ConfigMgrConnectionRegistration).
+    private static Parts Create(Func<TimeSpan>? clock = null)
     {
         var settings = new SettingsService();
         var viewModel = PublishRunKit.Create(settings, new PublishRunKit.Dialogs());
@@ -58,10 +59,12 @@ public sealed class PackagesConnectionTests : IDisposable
         var snackbar = new FakeSnackbar();
         PublishRunKit.Set(viewModel, "_mecmQueryService", site);
         PublishRunKit.Set(viewModel, "_siteState", state);
+        var throttle = new FailureLogThrottle(state, clock);
+        viewModel.FailureLogThrottle = throttle;
         PublishRunKit.Set(viewModel, "_snackbarService", snackbar);
         var seen = new List<ConfigMgrConnectionState>();
         state.Changed += () => seen.Add(state.ConfigMgr);
-        return new Parts(viewModel, site, state, settings, snackbar, seen);
+        return new Parts(viewModel, site, state, settings, snackbar, seen, throttle);
     }
 
     private static void Note(PackagesViewModel viewModel, MecmQueryResult result) =>
@@ -246,7 +249,7 @@ public sealed class PackagesConnectionTests : IDisposable
         await p.ViewModel.TestConnectionFromStripAsync(background: false);
         Assert.Equal(ConfigMgrConnectionState.Connected, p.State.ConfigMgr);
         var now = new DateTimeOffset(2026, 12, 6, 12, 0, 0, TimeSpan.Zero);
-        using var reconnector = new ConfigMgrReconnector(p.State, p.ViewModel.TestConnectionFromStripAsync, () => now);
+        using var reconnector = new ConfigMgrReconnector(p.State, p.Throttle, p.ViewModel.TestConnectionFromStripAsync, () => now);
 
         Note(p.ViewModel, MecmQueryResult.Failure("ERROR:QUERY_FAILED"));
 
@@ -338,7 +341,7 @@ public sealed class PackagesConnectionTests : IDisposable
             var text = $"Zfailstart {secret} Yfailend";
             var said = new List<string>();
             var reconnectorLines = new List<string>();
-            using var reconnector = new ConfigMgrReconnector(p.State, p.ViewModel.TestConnectionFromStripAsync, log: reconnectorLines.Add);
+            using var reconnector = new ConfigMgrReconnector(p.State, p.Throttle, p.ViewModel.TestConnectionFromStripAsync, log: reconnectorLines.Add);
             var strip = new ContextStripViewModel(p.State, reconnector);
             strip.Announced += said.Add;
 
@@ -376,70 +379,188 @@ public sealed class PackagesConnectionTests : IDisposable
 
     private const string Marker = "Zq7Marker";
 
-    // The forms in which the text of an exception reaches a line, a screen, a store or a throw. The name of an exception is ex, e, err, error, exception,
-    // an inner one, or any name that ends in Ex or Exception.
-    private const string ExceptionName = @"(?:ex|e|err|error|exception|inner\w*|\w*Ex|\w*Exception)";
+    // The forms in which the text of an exception reaches a line, a screen, a store or a throw. The name of the exception is read from the file, not
+    // listed: the name that follows an exception type (a catch, a pattern, a variable, a parameter) in the same file, whatever it is (ioe, oce, cause, boom),
+    // and the usual ones that also name a field or a task result (ex, e, err, error, exception, inner*, *Ex, *Exception).
+    private const string UsualExceptionName = @"ex|e|err|error|exception|inner\w*|\w*Ex|\w*Exception";
 
-    private static readonly System.Text.RegularExpressions.Regex[] ExceptionTextForms =
-    [
-        new(@"\b" + ExceptionName + @"\??\.Message\b"),
-        new(@"\.InnerException\b"),
-        new(@"\b" + ExceptionName + @"\??\.ToString\(\)"),
-        new(@"\{\s*" + ExceptionName + @"\s*(?::[^}]*)?\}"),
-        new(@"string\.Format\("),
-        new(@"[+]\s*" + ExceptionName + @"\b(?!\s*\.)"),
-        new(@"\b" + ExceptionName + @"\s*[+]"),
-        new(@"\bAggregateException\b"),
-        new(@"\.Exception\??\.(Message|ToString|InnerException|Flatten)")
-    ];
+    private static readonly System.Text.RegularExpressions.Regex DeclaredException =
+        new(@"\b(?:[A-Za-z]\w*)?Exception\??\s+([A-Za-z_]\w*)\b");
+
+    private static readonly HashSet<string> NotAName = new(StringComparer.Ordinal) { "when", "is", "as", "and", "or", "not", "in", "by", "of" };
+
+    // The names that the lines declare for an exception: catch (Type name), a pattern (is Type name), a variable or a parameter of an exception type.
+    private static HashSet<string> ExceptionNames(IEnumerable<string> lines)
+    {
+        var names = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var line in lines)
+            foreach (System.Text.RegularExpressions.Match match in DeclaredException.Matches(line))
+                if (!NotAName.Contains(match.Groups[1].Value)) names.Add(match.Groups[1].Value);
+        return names;
+    }
+
+    private static System.Text.RegularExpressions.Regex[] ExceptionTextForms(IEnumerable<string> declared)
+    {
+        var name = "(?:" + string.Join("|", declared.Select(System.Text.RegularExpressions.Regex.Escape).Append(UsualExceptionName)) + ")";
+        return
+        [
+            new(@"\b" + name + @"\??\.Message\b"),
+            new(@"\.InnerException\b"),
+            new(@"\.GetBaseException\("),
+            new(@"\b" + name + @"\??\.ToString\(\)"),
+            new(@"\{\s*" + name + @"\s*(?::[^}]*)?\}"),
+            new(@"string\.Format\("),
+            new(@"[+]\s*" + name + @"\b(?!\s*\.)"),
+            new(@"\b" + name + @"\s*[+]"),
+            new(@"\bAggregateException\b"),
+            new(@"\.Exception\??\.(Message|ToString|InnerException|Flatten)")
+        ];
+    }
 
     // What stays after the first query of the site in a file, and is no query of the site: a vendor check, a stage, a drop, a save of a definition,
-    // a configuration of the report. The text of those errors is the text of a file or a download, not of a site. The count is the most that the file may have;
-    // a new line of this kind stops the test, so that someone looks at it.
-    private static readonly Dictionary<(string File, string Line), int> NotASiteQuery = new()
-    {
-        [("CveReport.cs", "output.Error(ex.Message);")] = 1,
-        [("PackagesViewModel.cs", "AddLogLine($\"Drop analysis failed: {ex.Message}\");")] = 1,
-        [("PackagesViewModel.cs", "AddLogLine($\"Drop refused: {ex.Message}\");")] = 1,
-        [("PackagesViewModel.cs", "AddLogLine($\"ERROR: {ex.Message}\");")] = 6,
-        [("PackagesViewModel.cs", "AddLogLine($\"Intune review: the accepted drops were not stored ({ex.Message}). The run is cancelled.\");")] = 1,
-        [("PackagesViewModel.cs", "AddLogLine($\"Save as definition failed: {ex.Message}\");")] = 2,
-        [("PackagesViewModel.cs", "AddLogLine($\"Save as definition refused: {ex.Message}\");")] = 1,
-        [("PackagesViewModel.cs", "AddLogLine($\"Stage ERROR: {ex.Message}\");")] = 1,
-        [("PackagesViewModel.cs", "AddLogLine($\"Stage refused: {ex.Message}\");")] = 1,
-        [("PackagesViewModel.cs", "AddLogLine($\"{p.Application}: the version could not be read. {ex.Message}\");")] = 1,
-        [("PackagesViewModel.cs", "PersistVendorCheck(p, operationId, source, null, InventoryOutcome.Cancelled, ex.Message);")] = 1,
-        [("PackagesViewModel.cs", "PersistVendorCheck(p, operationId, source, null, InventoryOutcome.Failed, ex.Message);")] = 2,
-        [("PackagesViewModel.cs", "_stageFailures[p] = ex.Message;")] = 2,
-        [("PackagesViewModel.cs", "if (StagingRootGuard.IsBlockedText(ex.Message)) stagingBlock = ex.Message;")] = 1,
-        [("PackagesViewModel.cs", "p.StatusDetail = ex.Message;")] = 2,
-        [("PackagesViewModel.cs", "return new StageAttempt(null, ex.Message);")] = 1
-    };
+    // a configuration of the report, a publish run. The text of those errors is the text of a file, a download or a process, not of a site. An entry is pinned to
+    // its file, its method and its line, with the exact count: a catch that moves to another method, or a line that changes, stops the test, and so does an entry
+    // that no line uses any more, so that someone looks at it.
+    private sealed record Allowed(string File, string Method, string Line, int Count, string Reason);
+
+    private const string Dropped = "the text of the dropped file: its analysis, its save or its staging; the site is not asked";
+    private const string VendorCheck = "the text of a vendor check: a download or a feed; the version of the site is another call";
+    private const string Staging = "the text of the staging of the installer files; the site is not asked";
+
+    private static readonly Allowed[] NotASiteQuery =
+    [
+        new("CveReport.cs", "RunAsync", "output.Error(ex.Message);", 1, "the report writes the error of its own run (a setting, a file); it asks no site"),
+        new("PackagesViewModel.cs", "AnalyzeDroppedInstallerAsync", "AddLogLine($\"Drop analysis failed: {ex.Message}\");", 1, Dropped),
+        new("PackagesViewModel.cs", "AnalyzeDroppedInstallerAsync", "AddLogLine($\"Drop refused: {ex.Message}\");", 1, Dropped),
+        new("PackagesViewModel.cs", "RunCheckLatestOnList", "AddLogLine($\"ERROR: {ex.Message}\");", 2, VendorCheck),
+        new("PackagesViewModel.cs", "RunCheckLatestOnList", "PersistVendorCheck(p, operationId, source, null, InventoryOutcome.Cancelled, ex.Message);", 1, VendorCheck),
+        new("PackagesViewModel.cs", "RunCheckLatestOnList", "PersistVendorCheck(p, operationId, source, null, InventoryOutcome.Failed, ex.Message);", 2, VendorCheck),
+        new("PackagesViewModel.cs", "RunCheckLatestOnList", "p.StatusDetail = ex.Message;", 2, VendorCheck),
+        new("PackagesViewModel.cs", "RunStageAsync", "AddLogLine($\"ERROR: {ex.Message}\");", 2, Staging),
+        new("PackagesViewModel.cs", "RunStageAsync", "_stageFailures[p] = ex.Message;", 2, Staging),
+        new("PackagesViewModel.cs", "RunStageAsync", "if (StagingRootGuard.IsBlockedText(ex.Message)) stagingBlock = ex.Message;", 1, Staging),
+        new("PackagesViewModel.cs", "StageBeforePublishAsync", "return new StageAttempt(null, ex.Message);", 1, Staging),
+        new("PackagesViewModel.cs", "StageDroppedInstallerAsync", "AddLogLine($\"Stage ERROR: {ex.Message}\");", 1, Dropped),
+        new("PackagesViewModel.cs", "StageDroppedInstallerAsync", "AddLogLine($\"Stage refused: {ex.Message}\");", 1, Dropped),
+        new("PackagesViewModel.cs", "SaveDroppedInstallerAsDefinition", "AddLogLine($\"Save as definition failed: {ex.Message}\");", 2, Dropped),
+        new("PackagesViewModel.cs", "SaveDroppedInstallerAsDefinition", "AddLogLine($\"Save as definition refused: {ex.Message}\");", 1, Dropped),
+        new("PackagesViewModel.cs", "ReviewIntuneCompatibilityAsync", "AddLogLine($\"Intune review: the accepted drops were not stored ({ex.Message}). The run is cancelled.\");", 1,
+            "the text of a store write of the accepted drops; the site is not asked"),
+        new("PackagesViewModel.cs", "ReadMissingVersionsAsync", "AddLogLine($\"{p.Application}: the version could not be read. {ex.Message}\");", 1,
+            "the text of the read of the version from the package files; the version of the site is another call and reports in its result"),
+        // The publish run: staging, the files of the package and the packager process. A ConfigMgr failure of the process reaches the log as the stderr of that
+        // process (LogStdErr, a few lines above), by design, as the output of the run the operator started; the connection test and the query of the site report in a
+        // result and throw nothing here. The row catch writes what the run threw.
+        new("PackagesViewModel.cs", "PublishHeldAsync", "AddLogLine($\"ERROR: {ex.Message}\");", 2,
+            "the text of the publish run (staging, files, the packager process): the operator's own run, whose stderr the same flow logs; no connection test")
+    ];
 
     private static string StripVocabulary(string line) =>
         System.Text.RegularExpressions.Regex.Replace(line, @"SiteQueryFailure\.(Words|Code|Describe|Safe)\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)", "");
 
-    // The text of a line that leaks the text of an exception, or null.
-    private static bool LeaksExceptionText(string line) => ExceptionTextForms.Any(form => form.IsMatch(StripVocabulary(line)));
+    // True when a line leaks the text of an exception. The names are the ones that the file declares.
+    private static bool LeaksExceptionText(string line, IEnumerable<string> declared) =>
+        ExceptionTextForms(declared).Any(form => form.IsMatch(StripVocabulary(line)));
+
+    // The member (method, constructor, property) that holds a line: the last line at the indent of a member that opens one. A local function and a lambda
+    // are deeper and belong to their member.
+    private static readonly System.Text.RegularExpressions.Regex MemberDeclaration = new(
+        @"^ {4}(?!\s)(?:(?:public|private|internal|protected|static|async|override|virtual|sealed|partial|new|unsafe)\s+)*[\w<>\[\],.?()\s]*?(\w+)\s*(?:<[^>]*>)?\s*\(");
+
+    private static readonly string[] NotAMember = ["if", "for", "foreach", "while", "using", "catch", "return", "await", "var", "lock", "switch", "else", "try", "throw", "case", "do"];
+
+    private static string MemberOf(string[] lines, int index)
+    {
+        for (var i = index; i >= 0; i--)
+        {
+            var match = MemberDeclaration.Match(lines[i]);
+            if (match.Success && !NotAMember.Any(word => lines[i].TrimStart().StartsWith(word, StringComparison.Ordinal)) && !lines[i].TrimEnd().EndsWith(';'))
+                return match.Groups[1].Value;
+        }
+        return "";
+    }
 
     [Theory]
-    [InlineData("AddLogLine(ex.ToString());", true)]
-    [InlineData("AddLogLine($\"failed: {ex}\");", true)]
-    [InlineData("AddLogLine($\"failed: {error:G}\");", true)]
-    [InlineData("AddLogLine(string.Format(\"failed: {0}\", ex));", true)]
-    [InlineData("AddLogLine(\"failed: \" + ex);", true)]
-    [InlineData("AddLogLine(exception + \" failed\");", true)]
-    [InlineData("AddLogLine(ex.InnerException.Message);", true)]
-    [InlineData("AddLogLine(ex.InnerException?.ToString());", true)]
-    [InlineData("catch (AggregateException ag) { x = ag.Message; }", true)]
-    [InlineData("x = task.Exception.Flatten().Message;", true)]
-    [InlineData("x = t.Exception?.Message;", true)]
-    [InlineData("AddLogLine(queryEx.Message);", true)]
-    [InlineData("failure = SiteQueryFailure.Words(ex.Message);", false)]
-    [InlineData("AddLogLine(SiteQueryFailure.Describe(reason, ex));", false)]
-    [InlineData("_ = t.Exception;", false)]
-    [InlineData("catch (Exception ex) { error = ex; }", false)]
-    public void TheSweepRecognisesEveryFormInWhichTheTextOfAnExceptionLeaves(string line, bool leaks) => Assert.Equal(leaks, LeaksExceptionText(line));
+    // The first column declares the name of the exception, as a catch of the file does.
+    [InlineData("catch (Exception ex) {", "AddLogLine(ex.ToString());", true)]
+    [InlineData("catch (Exception ex) {", "AddLogLine($\"failed: {ex}\");", true)]
+    [InlineData("Exception error;", "AddLogLine($\"failed: {error:G}\");", true)]
+    [InlineData("catch (Exception ex) {", "AddLogLine(string.Format(\"failed: {0}\", ex));", true)]
+    [InlineData("catch (Exception ex) {", "AddLogLine(\"failed: \" + ex);", true)]
+    [InlineData("Exception exception;", "AddLogLine(exception + \" failed\");", true)]
+    [InlineData("catch (Exception ex) {", "AddLogLine(ex.InnerException.Message);", true)]
+    [InlineData("catch (Exception ex) {", "AddLogLine(ex.InnerException?.ToString());", true)]
+    [InlineData("", "catch (AggregateException ag) { x = ag.Message; }", true)]
+    [InlineData("", "x = task.Exception.Flatten().Message;", true)]
+    [InlineData("", "x = t.Exception?.Message;", true)]
+    [InlineData("catch (Exception queryEx) {", "AddLogLine(queryEx.Message);", true)]
+    // Review 9: any name of the caught exception, and the base exception.
+    [InlineData("catch (InvalidOperationException ioe) {", "AddLogLine(ioe.Message);", true)]
+    [InlineData("catch (OperationCanceledException oce) {", "AddLogLine($\"ERROR: {oce.Message}\");", true)]
+    [InlineData("catch (ArgumentException ae) {", "x = ae.Message;", true)]
+    [InlineData("catch (UnauthorizedAccessException uae) {", "AddLogLine(uae.Message);", true)]
+    [InlineData("catch (Exception cause) {", "AddLogLine(cause.Message);", true)]
+    [InlineData("catch (Exception cause) {", "AddLogLine($\"{cause}\");", true)]
+    [InlineData("catch (Exception cause) {", "AddLogLine(\"x \" + cause);", true)]
+    [InlineData("catch (Exception cause) {", "AddLogLine(cause.ToString());", true)]
+    [InlineData("catch (Exception ex) {", "AddLogLine(ex.GetBaseException().Message);", true)]
+    [InlineData("catch (Exception ex) {", "var root = ex.GetBaseException();", true)]
+    [InlineData("catch (Exception cause) {", "AddLogLine(cause.GetBaseException().ToString());", true)]
+    [InlineData("when (thrown is IOException boom) {", "AddLogLine(boom.Message);", true)]
+    [InlineData("void Handle(IOException failure) {", "AddLogLine(failure.Message);", true)]
+    [InlineData("catch (Exception ex) {", "failure = SiteQueryFailure.Words(ex.Message);", false)]
+    [InlineData("catch (Exception cause) {", "failure = SiteQueryFailure.Words(cause.Message);", false)]
+    [InlineData("catch (Exception ex) {", "AddLogLine(SiteQueryFailure.Describe(reason, ex));", false)]
+    [InlineData("catch (Exception cause) {", "AddLogLine(SiteQueryFailure.Describe(reason, cause));", false)]
+    [InlineData("", "_ = t.Exception;", false)]
+    [InlineData("", "catch (Exception ex) { error = ex; }", false)]
+    // A name that no exception type declares in the file is not an exception.
+    [InlineData("var item = Step();", "AddLogLine(item.Count);", false)]
+    public void TheSweepRecognisesEveryFormInWhichTheTextOfAnExceptionLeaves(string declaration, string line, bool leaks) =>
+        Assert.Equal(leaks, LeaksExceptionText(line, ExceptionNames([declaration, line])));
+
+    [Theory]
+    [InlineData("catch (InvalidOperationException ioe) {", "ioe")]
+    [InlineData("catch (Exception cause) when (cause is not null) {", "cause")]
+    [InlineData("} catch (OperationCanceledException oce) {", "oce")]
+    [InlineData("if (value is UnauthorizedAccessException uae) return;", "uae")]
+    [InlineData("static string Say(Exception failure) =>", "failure")]
+    public void TheSweepReadsTheNameOfTheCaughtExceptionFromTheFile(string line, string name) => Assert.Contains(name, ExceptionNames([line]));
+
+    [Fact]
+    public void TheSweepDoesNotTakeAKeywordForTheNameOfAnException()
+    {
+        Assert.Empty(ExceptionNames(["catch (Exception) when (x) {", "if (value is Exception or null) return;", "throw new Exception(\"x\");"]));
+    }
+
+    [Fact]
+    public void TheSweepFindsTheMemberThatHoldsALine()
+    {
+        string[] lines =
+        [
+            "public sealed class C",
+            "{",
+            "    private int _x;",
+            "    public void First()",
+            "    {",
+            "        try { }",
+            "        catch (Exception ex)",
+            "        {",
+            "            Log(ex.Message);",
+            "        }",
+            "    }",
+            "",
+            "    private async Task<int> Second(int a)",
+            "    {",
+            "        void Local(string s) { Log(s); }",
+            "        Log(\"x\");",
+            "    }",
+            "}"
+        ];
+        Assert.Equal("First", MemberOf(lines, 8));
+        Assert.Equal("Second", MemberOf(lines, 15));
+        Assert.Equal("Second", MemberOf(lines, 14));
+    }
 
     [Fact]
     public void NoSourceFileOfTheAppTakesTheTextOfAConnectionFailureToTheLogTheScreenTheStoreOrAThrow()
@@ -447,7 +568,8 @@ public sealed class PackagesConnectionTests : IDisposable
         // The guard of the sweep. The list of files is the directory, so a file that is written later is in it. Two rules: a value that can hold the
         // text of a failed query (FailureReason) leaves a file only as a code or as a sentence of the vocabulary; and in a file that asks the site
         // for a version, from the first such call to the end of the file (a file holds one type, and its partial parts are files of their own), no text of an
-        // exception goes anywhere but into SiteQueryFailure, which keeps the code and the type. A line that is no query of the site is listed in NotASiteQuery.
+        // exception goes anywhere but into SiteQueryFailure, which keeps the code and the type. The exception is any name that the file declares for one. A line
+        // that is no query of the site is listed in NotASiteQuery, with its method.
         var src = Path.Combine(ApplicationPackagerEngine.Tests.Compliance.CatalogServiceTests.RepositoryRoot(), "src");
         var files = Directory.EnumerateFiles(src, "*.cs", SearchOption.AllDirectories)
             .Where(f => !f.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar) && !f.Contains(Path.DirectorySeparatorChar + "bin" + Path.DirectorySeparatorChar))
@@ -456,7 +578,7 @@ public sealed class PackagesConnectionTests : IDisposable
         Assert.Contains(files, f => f.EndsWith("CveReport.cs", StringComparison.Ordinal));
         Assert.Contains(files, f => f.EndsWith("PublishPlan.cs", StringComparison.Ordinal));
         var problems = new List<string>();
-        var allowedUsed = new Dictionary<(string, string), int>();
+        var used = new Dictionary<(string File, string Method, string Line), int>();
         var callFiles = new List<string>();
         var assignment = 0;
         foreach (var file in files)
@@ -487,19 +609,26 @@ public sealed class PackagesConnectionTests : IDisposable
             }
             if (firstCall < 0) continue;
             callFiles.Add(name);
-            // Rule 2: from the first call that asks the site for a version to the end of the file.
+            // Rule 2: from the first call that asks the site for a version to the end of the file. The names of the exceptions are the ones of the whole file.
+            var declared = ExceptionNames(lines.Where(IsCode));
             for (var j = firstCall + 1; j < lines.Length; j++)
             {
-                if (!IsCode(lines[j]) || !LeaksExceptionText(lines[j])) continue;
-                var key = (name, lines[j].Trim());
-                allowedUsed[key] = allowedUsed.GetValueOrDefault(key) + 1;
-                if (!NotASiteQuery.TryGetValue(key, out var most) || allowedUsed[key] > most) problems.Add($"{name}:{j + 1}: {lines[j].Trim()}");
+                if (!IsCode(lines[j]) || !LeaksExceptionText(lines[j], declared)) continue;
+                var key = (name, MemberOf(lines, j), lines[j].Trim());
+                used[key] = used.GetValueOrDefault(key) + 1;
+                var allowed = NotASiteQuery.FirstOrDefault(a => (a.File, a.Method, a.Line) == key);
+                if (allowed is null || used[key] > allowed.Count) problems.Add($"{name}:{j + 1} in {key.Item2}: {lines[j].Trim()}");
             }
         }
+        // An entry that no line uses at its count is stale or moved: the list is exact.
+        foreach (var entry in NotASiteQuery)
+            if (used.GetValueOrDefault((entry.File, entry.Method, entry.Line)) != entry.Count)
+                problems.Add($"allowed entry not found {entry.Count} times: {entry.File} {entry.Method}: {entry.Line}");
         Assert.Equal(1, assignment);
         // The files that ask the site are the ones that this sweep knows; a new one is looked at.
         Assert.Equal(["CveReport.cs", "PackagesViewModel.Retry.cs", "PackagesViewModel.cs"], callFiles.OrderBy(f => f, StringComparer.Ordinal).ToList());
         Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
+        Assert.All(NotASiteQuery, entry => Assert.False(string.IsNullOrWhiteSpace(entry.Reason)));
         Assert.DoesNotContain("string Mask(", File.ReadAllText(Path.Combine(src, "ApplicationPackagerEngine", "Models", "SiteQueryFailure.cs")));
     }
 
@@ -552,9 +681,8 @@ public sealed class PackagesConnectionTests : IDisposable
         async Task Run()
         {
             using var scope = SiteContext.Scope(null, _root);
-            var p = Create();
             var mono = TimeSpan.Zero;
-            p.ViewModel.FailureLogThrottle = new FailureLogThrottle(() => mono);
+            var p = Create(() => mono);
             var code = "ERROR:SITE_DRIVE_FAILED";
             var fail = true;
             p.Site.Answer = () => Task.FromResult(fail ? MecmQueryResult.Failure(code) : MecmQueryResult.NotFound());
@@ -596,6 +724,46 @@ public sealed class PackagesConnectionTests : IDisposable
 
     // Review 8, F3 and F9: the page and the reconnector write the same line and use the same key. A failure that one of them wrote is not written again by the other.
 
+    // Review 9, F2: the query of a run that proves the site is an answer of the site, as the test of the page is.
+
+    [Fact]
+    public async Task AFailureThatComesBackAfterTheQueryOfARunProvedTheSiteWritesItsLineAgain()
+    {
+        using var scope = SiteContext.Scope(null, _root);
+        var p = Create(() => TimeSpan.Zero);
+        p.Site.Answer = () => Task.FromResult(MecmQueryResult.Failure("ERROR:SITE_DRIVE_FAILED"));
+        int Lines() => p.ViewModel.LogText.Split('\n').Count(l => l.Contains("Connection failed (background"));
+
+        await p.ViewModel.TestConnectionFromStripAsync(background: true);
+        await p.ViewModel.TestConnectionFromStripAsync(background: true);
+        Assert.Equal(1, Lines());
+
+        // A run asks the site for a version, and the site answers.
+        Note(p.ViewModel, MecmQueryResult.NotFound());
+        Assert.Equal(ConfigMgrConnectionState.Connected, p.State.ConfigMgr);
+
+        await p.ViewModel.TestConnectionFromStripAsync(background: true);
+        Assert.Equal(2, Lines());
+    }
+
+    [Fact]
+    public void TheQueryOfARunThatProvesTheSiteResetsTheFailuresAlsoWhenThePageReadsConnectedAlready()
+    {
+        using var scope = SiteContext.Scope(null, _root);
+        var p = Create(() => TimeSpan.Zero);
+        var key = FailureKey.Of("P01", "cm01.contoso.com", "ERROR:SITE_DRIVE_FAILED", null);
+        p.ViewModel.MecmConnectionStatus = "Connected";
+        // The reconnector wrote a failure of its own: the shared state reads Failed, the status of the page still reads Connected.
+        Assert.True(p.Throttle.ShouldWrite(key));
+        p.State.SetConfigMgrConnection(ConfigMgrConnectionState.Failed, "The site did not answer.");
+        Assert.False(p.Throttle.ShouldWrite(key));
+
+        Note(p.ViewModel, MecmQueryResult.NotFound());
+
+        Assert.Equal(ConfigMgrConnectionState.Connected, p.State.ConfigMgr);
+        Assert.True(p.Throttle.ShouldWrite(key));
+    }
+
     [Fact]
     public void ThePageAndTheReconnectorShareOneKeyAndOneFormatOfTheLine()
     {
@@ -604,12 +772,10 @@ public sealed class PackagesConnectionTests : IDisposable
         {
             using var scope = SiteContext.Scope(null, _root);
             var p = Create();
-            var shared = new FailureLogThrottle(() => TimeSpan.Zero);
-            p.ViewModel.FailureLogThrottle = shared;
             var thrown = new InvalidOperationException("ERROR:SITE_DRIVE_FAILED Zq7Marker");
             p.Site.Answer = () => throw thrown;
             var reconnectorLines = new List<string>();
-            using var reconnector = new ConfigMgrReconnector(p.State, _ => throw thrown, log: reconnectorLines.Add, logThrottle: shared);
+            using var reconnector = new ConfigMgrReconnector(p.State, p.Throttle, _ => throw thrown, log: reconnectorLines.Add);
 
             // The reconnector writes first (a test that it ran itself, with an exception); the page then finds the same failure written.
             await reconnector.TestNowAsync();
@@ -762,7 +928,7 @@ public sealed class PackagesConnectionTests : IDisposable
             var gate = new TaskCompletionSource<MecmQueryResult>();
             p.Site.Answer = () => gate.Task;
             p.State.SetConfigMgrConnection(ConfigMgrConnectionState.Failed, "The site did not answer.");
-            using var reconnector = new ConfigMgrReconnector(p.State, p.ViewModel.TestConnectionFromStripAsync, takeOver: p.ViewModel.TakeOverConnectionTestFromStripAsync);
+            using var reconnector = new ConfigMgrReconnector(p.State, p.Throttle, p.ViewModel.TestConnectionFromStripAsync, takeOver: p.ViewModel.TakeOverConnectionTestFromStripAsync);
             var strip = new ContextStripViewModel(p.State, reconnector);
             var said = new List<string>();
             strip.Announced += said.Add;

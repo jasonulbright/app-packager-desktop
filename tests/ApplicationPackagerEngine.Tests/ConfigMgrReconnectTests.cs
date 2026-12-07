@@ -36,7 +36,7 @@ public sealed class ConfigMgrReconnectTests
             Func<Task>? takeOver = null)
         {
             State = new SiteStateService(() => Settings, () => true, handler => Saved = handler);
-            Reconnector = new ConfigMgrReconnector(State, RunAsync, () => Now, timeout, delay, takeOver: takeOver);
+            Reconnector = new ConfigMgrReconnector(State, new FailureLogThrottle(State), RunAsync, () => Now, timeout, delay, takeOver: takeOver);
             if (first != ConfigMgrConnectionState.Unknown) State.SetConfigMgrConnection(first, first == ConfigMgrConnectionState.Failed ? "The site did not answer." : "");
         }
 
@@ -1059,6 +1059,37 @@ public sealed class ConfigMgrReconnectTests
         Assert.Equal("site MCM on ab", SiteQueryFailure.Place("MCM", "a" + (char)0xDC00 + (char)0xD800 + "b"));
     }
 
+    // A character outside the first plane is a pair of surrogates. Its category is the category of the whole code point: the tag characters (Cf), the musical
+    // format character U+1D173 (Cf), a private use character and a code point that nothing uses are dropped as the same kinds of the first plane are.
+    [Theory]
+    [InlineData(0xE0041)]
+    [InlineData(0xE0042)]
+    [InlineData(0xE0001)]
+    [InlineData(0xE007F)]
+    [InlineData(0x1D173)]
+    [InlineData(0x1D17A)]
+    [InlineData(0xF0000)]
+    [InlineData(0x10FFFD)]
+    [InlineData(0x10FFFF)]
+    public void ThePlaceOfTheLogLineDropsAHiddenCharacterOutsideTheFirstPlane(int codePoint)
+    {
+        var hidden = char.ConvertFromUtf32(codePoint);
+        Assert.Equal(2, hidden.Length);
+        Assert.Equal("site MCM on cm01.com", SiteQueryFailure.Place("MCM", "cm01" + hidden + ".com"));
+        Assert.Equal("site MCM on cm01.com", SiteQueryFailure.Place("MCM", hidden + "cm01.com" + hidden));
+        Assert.Equal("site none on none", SiteQueryFailure.Place(hidden, hidden + hidden));
+    }
+
+    [Theory]
+    [InlineData(0x1F600)]
+    [InlineData(0x10400)]
+    [InlineData(0x20000)]
+    public void ThePlaceOfTheLogLineKeepsAVisibleCharacterOutsideTheFirstPlane(int codePoint)
+    {
+        var shown = char.ConvertFromUtf32(codePoint);
+        Assert.Equal("site MCM on cm01" + shown + ".com", SiteQueryFailure.Place("MCM", "cm01" + shown + ".com"));
+    }
+
     [Fact]
     public void ThePlaceOfTheLogLineKeepsALongNameAndRemovesLineBreaks()
     {
@@ -1105,7 +1136,7 @@ public sealed class ConfigMgrReconnectTests
     {
         var lines = new List<string>();
         var state = NewState();
-        var reconnector = new ConfigMgrReconnector(state, _ => throw new InvalidOperationException($"Logon failed https://svc:Pa#ss1{Marker}@cm01/x"), log: lines.Add);
+        var reconnector = new ConfigMgrReconnector(state, new FailureLogThrottle(state), _ => throw new InvalidOperationException($"Logon failed https://svc:Pa#ss1{Marker}@cm01/x"), log: lines.Add);
 
         reconnector.TestNowAsync().GetAwaiter().GetResult();
 
@@ -1126,7 +1157,7 @@ public sealed class ConfigMgrReconnectTests
         var lines = new List<string>();
         var state = NewState();
         var hung = new TaskCompletionSource();
-        var reconnector = new ConfigMgrReconnector(state, _ => hung.Task, null, TimeSpan.FromSeconds(1), (_, _) => Task.CompletedTask, lines.Add);
+        var reconnector = new ConfigMgrReconnector(state, new FailureLogThrottle(state), _ => hung.Task, null, TimeSpan.FromSeconds(1), (_, _) => Task.CompletedTask, lines.Add);
 
         reconnector.TestNowAsync().GetAwaiter().GetResult();
 
@@ -1236,8 +1267,9 @@ public sealed class ConfigMgrReconnectTests
         var now = new DateTimeOffset(2026, 12, 6, 12, 0, 0, TimeSpan.Zero);
         var mono = TimeSpan.Zero;
         var kind = 0;
-        var reconnector = new ConfigMgrReconnector(NewState(), _ => throw (kind == 0 ? new InvalidOperationException("Zq7First") : new TimeoutException("Zq7Second")), () => now,
-            log: lines.Add, logThrottle: new FailureLogThrottle(() => mono));
+        var state = NewState();
+        var reconnector = new ConfigMgrReconnector(state, new FailureLogThrottle(state, () => mono),
+            _ => throw (kind == 0 ? new InvalidOperationException("Zq7First") : new TimeoutException("Zq7Second")), () => now, log: lines.Add);
 
         for (var i = 0; i < 5; i++)
         {
@@ -1364,12 +1396,12 @@ public sealed class ConfigMgrReconnectTests
     // Review 8, F2 and F3: every failure has its own slot, a failure that returns after an answer writes again, and the wall clock moves nothing.
 
     private static ConfigMgrReconnector ThrottledReconnector(SiteStateService state, Func<int> kind, List<string> lines, Func<DateTimeOffset> now, FailureLogThrottle throttle) =>
-        new(state, _ => kind() switch
+        new(state, throttle, _ => kind() switch
         {
             2 => Succeeded(state),
             1 => throw new TimeoutException("Zq7Second"),
             _ => throw new InvalidOperationException("Zq7First")
-        }, now, log: lines.Add, logThrottle: throttle);
+        }, now, log: lines.Add);
 
     private static Task Succeeded(SiteStateService state)
     {
@@ -1385,7 +1417,7 @@ public sealed class ConfigMgrReconnectTests
         var mono = TimeSpan.Zero;
         var kind = 0;
         var state = NewState();
-        var reconnector = ThrottledReconnector(state, () => kind, lines, () => now, new FailureLogThrottle(() => mono));
+        var reconnector = ThrottledReconnector(state, () => kind, lines, () => now, new FailureLogThrottle(state, () => mono));
 
         // Two failures that alternate: each writes its line once, not a line for every change.
         foreach (var next in new[] { 0, 1, 0, 1, 0, 1 })
@@ -1406,7 +1438,7 @@ public sealed class ConfigMgrReconnectTests
         var mono = TimeSpan.Zero;
         var kind = 0;
         var state = NewState();
-        var reconnector = ThrottledReconnector(state, () => kind, lines, () => now, new FailureLogThrottle(() => mono));
+        var reconnector = ThrottledReconnector(state, () => kind, lines, () => now, new FailureLogThrottle(state, () => mono));
         void Pass()
         {
             now += TimeSpan.FromMinutes(2);
@@ -1439,7 +1471,8 @@ public sealed class ConfigMgrReconnectTests
         var lines = new List<string>();
         var now = new DateTimeOffset(2026, 12, 6, 12, 0, 0, TimeSpan.Zero);
         var mono = TimeSpan.Zero;
-        var reconnector = ThrottledReconnector(NewState(), () => 0, lines, () => now, new FailureLogThrottle(() => mono));
+        var clockState = NewState();
+        var reconnector = ThrottledReconnector(clockState, () => 0, lines, () => now, new FailureLogThrottle(clockState, () => mono));
         reconnector.Nudge()!.GetAwaiter().GetResult();
         Assert.Single(lines);
 
@@ -1511,7 +1544,8 @@ public sealed class ConfigMgrReconnectTests
     public void TheLineOfTheReconnectorHasTheFormatOfThePageAndNoNumberOfATest()
     {
         var lines = new List<string>();
-        var reconnector = new ConfigMgrReconnector(NewState(), _ => throw new InvalidOperationException("Zq7First"), log: lines.Add);
+        var formatState = NewState();
+        var reconnector = new ConfigMgrReconnector(formatState, new FailureLogThrottle(formatState), _ => throw new InvalidOperationException("Zq7First"), log: lines.Add);
 
         reconnector.TestNowAsync().GetAwaiter().GetResult();
 
@@ -1579,6 +1613,128 @@ public sealed class ConfigMgrReconnectTests
         Assert.Equal([true], h.Asked);
         Assert.Equal(1, h.Runs);
         Assert.True(press.Result > 0);
+    }
+
+    // Review 9, F6: a test that nobody asked for and that the operator took over ends as a test of the operator: its failure writes its line, and the throttle does not keep it out.
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ATakenOverTestThatFailsWritesTheLineOfAnOperatorTestEvenWhenTheFailureWasLoggedBefore(bool timeout)
+    {
+        var lines = new List<string>();
+        var state = NewState();
+        var throttle = new FailureLogThrottle(state);
+        var now = new DateTimeOffset(2026, 12, 6, 12, 0, 0, TimeSpan.Zero);
+        var release = new TaskCompletionSource();
+        var hung = new TaskCompletionSource();
+        var thrown = new InvalidOperationException("ERROR:SITE_DRIVE_FAILED");
+        // The same failure was logged a minute ago: a line of a test that nobody asked for would be kept out now.
+        Assert.True(throttle.ShouldWrite(timeout
+            ? FailureKey.Of("MCM", "cm01.contoso.com", SiteQueryFailure.TestTimeout, null)
+            : FailureKey.Of("MCM", "cm01.contoso.com", null, thrown)));
+        using var reconnector = new ConfigMgrReconnector(state, throttle,
+            async _ =>
+            {
+                await release.Task;
+                if (!timeout) throw thrown;
+                await hung.Task;
+            },
+            () => now, testTimeout: TimeSpan.FromSeconds(1), delay: (_, _) => timeout ? release.Task : hung.Task, takeOver: () => Task.CompletedTask, log: lines.Add);
+        now = reconnector.NextAttempt!.Value;
+        var background = reconnector.Tick()!;
+
+        var press = reconnector.RunTestNowAsync();
+        release.SetResult();
+        Task.WaitAll(background, press);
+
+        var line = Assert.Single(lines);
+        Assert.Contains("operator test,", line);
+        Assert.DoesNotContain("background", line);
+    }
+
+    [Fact]
+    public void ATestThatNobodyTookOverStillWritesItsFailureOnceAsABackgroundTest()
+    {
+        var lines = new List<string>();
+        var state = NewState();
+        var now = new DateTimeOffset(2026, 12, 6, 12, 0, 0, TimeSpan.Zero);
+        using var reconnector = new ConfigMgrReconnector(state, new FailureLogThrottle(state), _ => throw new InvalidOperationException("ERROR:SITE_DRIVE_FAILED"), () => now, log: lines.Add);
+        now = reconnector.NextAttempt!.Value;
+        reconnector.Tick()!.GetAwaiter().GetResult();
+        now = reconnector.NextAttempt!.Value;
+        reconnector.Tick()!.GetAwaiter().GetResult();
+
+        var line = Assert.Single(lines);
+        Assert.Contains("background test,", line);
+    }
+
+    // Review 9, F2: the throttle forgets the failures of a site when the state becomes Connected, by any route, and by nothing else.
+
+    [Fact]
+    public void TheThrottleForgetsTheFailuresOfASiteWheneverTheStateBecomesConnected()
+    {
+        var state = NewState();
+        var throttle = new FailureLogThrottle(state, () => TimeSpan.Zero);
+        var here = FailureKey.Of(state.Current.SiteCode, state.Current.Host, "ERROR:SITE_DRIVE_FAILED", null);
+        var other = FailureKey.Of("P01", "cm02", "ERROR:SITE_DRIVE_FAILED", null);
+        Assert.True(throttle.ShouldWrite(here));
+        Assert.True(throttle.ShouldWrite(other));
+
+        // A failure and a test that runs are no answer of the site.
+        state.SetConfigMgrConnection(ConfigMgrConnectionState.Testing);
+        state.SetConfigMgrConnection(ConfigMgrConnectionState.Failed, "The site did not answer.");
+        Assert.False(throttle.ShouldWrite(here));
+
+        state.SetConfigMgrConnection(ConfigMgrConnectionState.Connected);
+        Assert.True(throttle.ShouldWrite(here));
+        // Another site keeps its failures.
+        Assert.False(throttle.ShouldWrite(other));
+
+        // The state is Connected already, and the site answers again: the failures that were written since are forgotten also.
+        Assert.False(throttle.ShouldWrite(here));
+        state.SetConfigMgrConnection(ConfigMgrConnectionState.Connected);
+        Assert.True(throttle.ShouldWrite(here));
+    }
+
+    [Fact]
+    public void TheStateRaisesTheAnswerOfTheSiteOnlyForConnected()
+    {
+        var state = NewState();
+        var raised = 0;
+        state.ConfigMgrConnected += () => raised++;
+
+        state.SetConfigMgrConnection(ConfigMgrConnectionState.Testing);
+        state.SetConfigMgrConnection(ConfigMgrConnectionState.Failed, "The site did not answer.");
+        state.SetConfigMgrConnection(ConfigMgrConnectionState.Unknown, "The connection was lost.");
+        Assert.Equal(0, raised);
+
+        state.SetConfigMgrConnection(ConfigMgrConnectionState.Connected);
+        Assert.Equal(1, raised);
+        state.SetConfigMgrConnection(ConfigMgrConnectionState.Connected);
+        Assert.Equal(2, raised);
+    }
+
+    [Fact]
+    public void AFailureThatComesBackAfterTheRunQueryProvedTheSiteWritesItsLineAgain()
+    {
+        // The route of the reconnector: its test fails, the query of a run proves the site (the state is set to Connected by the page, not by the reconnector),
+        // and the same failure comes back inside the interval.
+        var lines = new List<string>();
+        var state = NewState();
+        var now = new DateTimeOffset(2026, 12, 6, 12, 0, 0, TimeSpan.Zero);
+        using var reconnector = new ConfigMgrReconnector(state, new FailureLogThrottle(state), _ => throw new InvalidOperationException("ERROR:SITE_DRIVE_FAILED"),
+            () => now, log: lines.Add);
+        now = reconnector.NextAttempt!.Value;
+        reconnector.Tick()!.GetAwaiter().GetResult();
+        Assert.Single(lines);
+
+        state.SetConfigMgrConnection(ConfigMgrConnectionState.Connected);
+        state.SetConfigMgrConnection(ConfigMgrConnectionState.Failed, "The site did not answer.");
+        now = reconnector.NextAttempt!.Value;
+        reconnector.Tick()!.GetAwaiter().GetResult();
+
+        Assert.Equal(2, lines.Count);
     }
 
     // Review 8, F7: the view model does not hold a strip, and a strip that is not loaded any more is not the one that speaks.

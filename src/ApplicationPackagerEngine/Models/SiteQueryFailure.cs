@@ -157,6 +157,12 @@ public static class SiteQueryFailure
 
     private const int TokenLength = 255;
 
+    /// <summary>True for a category that a log line must not carry: control, format (tag characters, bidi marks, zero-width characters), private use, not assigned.</summary>
+    private static bool Hidden(System.Globalization.UnicodeCategory category) => category is
+        System.Globalization.UnicodeCategory.Control or System.Globalization.UnicodeCategory.Format
+        or System.Globalization.UnicodeCategory.PrivateUse or System.Globalization.UnicodeCategory.OtherNotAssigned
+        or System.Globalization.UnicodeCategory.Surrogate;
+
     private static string Token(string? value)
     {
         if (string.IsNullOrWhiteSpace(value)) return "none";
@@ -167,17 +173,20 @@ public static class SiteQueryFailure
             var c = text[i];
             if (char.IsHighSurrogate(c) && i + 1 < text.Length && char.IsLowSurrogate(text[i + 1]))
             {
-                // A pair is one character: it goes whole or not at all, so the cut at the limit never splits it.
+                // A pair is one character: it goes whole or not at all, so the cut at the limit never splits it. Its category is the category of the
+                // whole code point (the tag characters U+E0001 to U+E007F and U+1D173 are format characters, planes 15 and 16 are private use).
                 if (result.Length + 2 > TokenLength) break;
-                result.Append(c).Append(text[i + 1]);
+                if (!Hidden(System.Globalization.CharUnicodeInfo.GetUnicodeCategory(text, i)))
+                {
+                    result.Append(c).Append(text[i + 1]);
+                }
                 i++;
                 continue;
             }
             if (result.Length >= TokenLength) break;
             // A lone half of a pair is no character. Control characters (Cc), format characters (Cf: bidi overrides, zero-width characters, the byte order mark)
             // and the line and paragraph separators can break a line, forge another one or hide text: they are removed.
-            if (char.IsSurrogate(c) || char.IsControl(c) || c is '\u2028' or '\u2029'
-                || System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c) == System.Globalization.UnicodeCategory.Format) continue;
+            if (char.IsSurrogate(c) || c is '\u2028' or '\u2029' || Hidden(System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c))) continue;
             result.Append(c);
         }
         return result.Length == 0 ? "none" : result.ToString();
