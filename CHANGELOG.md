@@ -1,6 +1,8 @@
 # Changelog
 
-## [Unreleased]
+## [2026.1207.73] - 2026-12-07
+
+## 12 fixes to the ConfigMgr status, tips and the site file
 
 ### Fixed
 
@@ -14,6 +16,8 @@
 - Test a failed ConfigMgr connection again by itself, also after the network returns.
 - Show a short fixed reason for a failed test, in the state tip.
 - Keep the host name of the strip in a tip when the window is narrow.
+- Add a tip to each button and icon that had none, and fill each empty tip.
+- Use the ConfigMgr and distribution point terms in tips, labels and messages.
 
 ## [2026.1206.72] - 2026-12-06
 
