@@ -39,7 +39,7 @@ public sealed class SiteSwitchAndClippingTests : IDisposable
 
     public SiteSwitchAndClippingTests()
     {
-        foreach (var name in new[] { AppDataPaths.DataRootVariable, SettingsService.LauncherSiteCodeVariable, SettingsService.LauncherProviderVariable, SiteDataPaths.AppSiteVariable })
+        foreach (var name in new[] { AppDataPaths.DataRootVariable, SettingsService.LauncherSiteCodeVariable, SettingsService.LauncherProviderVariable, SiteDataPaths.AppSiteVariable, "SMS_ADMIN_UI_PATH" })
             _saved[name] = Environment.GetEnvironmentVariable(name);
         Environment.SetEnvironmentVariable(AppDataPaths.DataRootVariable, _root);
         Environment.SetEnvironmentVariable(SettingsService.LauncherSiteCodeVariable, null);
@@ -114,6 +114,10 @@ public sealed class SiteSwitchAndClippingTests : IDisposable
     public void ABlockedReviewPublishShowsTheFullReasonOnItsOwnLineWhateverTheStatusLineSays()
     {
         using var scope = SiteContext.Scope(null);
+        // The console is part of the readiness: a computer without it (a CI runner) always blocks ConfigMgr, so the test gives it one.
+        var console = Directory.CreateDirectory(Path.Combine(_root, "console", "bin")).FullName;
+        File.WriteAllText(Path.Combine(_root, "console", "ConfigurationManager.psd1"), "");
+        Environment.SetEnvironmentVariable("SMS_ADMIN_UI_PATH", console);
         var settings = new SettingsService();
         Save(settings, "AB1", configMgr: true, wsus: false);
         var edited = settings.Load();
