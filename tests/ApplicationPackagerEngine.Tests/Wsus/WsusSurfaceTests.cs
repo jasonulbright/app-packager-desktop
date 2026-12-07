@@ -399,11 +399,13 @@ public sealed class WsusSurfaceTests
     public async Task ADatabaseTimeoutEndsWithTheCauseAndTheRemedy()
     {
         var rejected = WsusMessages.PublishRejected(SqlTimeout, 100, 384);
-        var failed = await WsusPublishStep.RunAsync(new FakePublisher(() => throw new WsusOperationException(WsusErrorKinds.PublishRejected, rejected)),
+        var failed = await WsusPublishStep.RunAsync(new FakePublisher(() => throw new WsusOperationException(WsusErrorKinds.PublishRejected, rejected, carriesServerText: true)),
             new StageManifest(), "c:\\x", new WsusSettings());
 
         Assert.Equal(WsusStepStatus.Failed, failed.Status);
-        Assert.StartsWith("WSUS rejected the package: Execution Timeout Expired.", failed.Message);
+        // The text of the server is not part of the step: the type, one fixed sentence and the fix.
+        Assert.StartsWith("WSUS publish failed. Type WsusOperationException. The step failed. ", failed.Message);
+        Assert.DoesNotContain("Execution Timeout Expired", failed.Message);
         Assert.EndsWith(" " + WsusMessages.DatabaseTimeoutHint, failed.Message);
         Assert.Equal(1, CountOf(failed.Message, WsusMessages.DatabaseTimeoutHint));
         Assert.EndsWith(WsusMessages.DatabaseTimeoutHint, OneClickPlanner.WsusResult(failed).Cell);
@@ -412,9 +414,9 @@ public sealed class WsusSurfaceTests
     [Fact]
     public async Task ADatabaseTimeoutOutsideTheCommitStepGetsTheSameSentence()
     {
-        var failed = await WsusPublishStep.RunAsync(new FakePublisher(() => throw new WsusOperationException(WsusErrorKinds.Failed, SqlTimeout)),
+        var failed = await WsusPublishStep.RunAsync(new FakePublisher(() => throw new WsusOperationException(WsusErrorKinds.Failed, SqlTimeout, carriesServerText: true)),
             new StageManifest(), "c:\\x", new WsusSettings());
-        Assert.Equal(SqlTimeout + " " + WsusMessages.DatabaseTimeoutHint, failed.Message);
+        Assert.Equal("WSUS publish failed. Type WsusOperationException. The step failed. " + WsusMessages.DatabaseTimeoutHint, failed.Message);
     }
 
     [Fact]
@@ -422,11 +424,11 @@ public sealed class WsusSurfaceTests
     {
         Assert.Equal("The WSUS database did not answer in time. Run WSUS database maintenance on the server (update statistics and rebuild the SUSDB indexes), then publish again.",
             WsusMessages.DatabaseTimeoutHint);
-        Assert.Equal("no route", WsusMessages.PublishFailure("no route"));
+        Assert.Equal("WSUS publish failed. Type IOException. The step failed.", WsusMessages.PublishFailure(new IOException("no route")));
         Assert.Equal(WsusMessages.DatabaseTimeoutHint, WsusMessages.PublishFailureHint(
             "Execution Timeout Expired.  The timeout period elapsed prior to completion of the operation or the server is not responding."));
         Assert.Equal("", WsusMessages.PublishFailureHint("Access is denied."));
-        Assert.EndsWith(" " + WsusMessages.DatabaseTimeoutHint, WsusMessages.PublishFailure("Timeout expired while waiting for the server."));
+        Assert.EndsWith(" " + WsusMessages.DatabaseTimeoutHint, WsusMessages.PublishFailure(new InvalidOperationException("Timeout expired while waiting for the server.")));
     }
 
     private static int CountOf(string text, string part)

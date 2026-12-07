@@ -206,12 +206,12 @@ public sealed class SiteDatabaseSignInTests
         var ex = await Assert.ThrowsAsync<DiscoveryException>(() => discovery.ScanAsync(request, CancellationToken.None));
 
         Assert.StartsWith("SQL Server on sql01 denied the SQL Server login apd_reader.", ex.Message);
-        Assert.Contains("[redacted]", ex.Message);
+        Assert.DoesNotContain("bad value", ex.Message);
         AssertNoPassword([ex.Message, ex.ToString()]);
     }
 
     [Theory]
-    [InlineData("{\"t\":\"error\",\"stage\":\"signin\",\"reason\":\"logon\",\"code\":1326,\"detail\":\"The user name or password is incorrect\"}", "Windows did not accept the sign-in of the Windows account CONTOSO\\reader (Windows error 1326: The user name or password is incorrect).")]
+    [InlineData("{\"t\":\"error\",\"stage\":\"signin\",\"reason\":\"logon\",\"code\":1326,\"detail\":\"The user name or password is incorrect\"}", "Windows did not accept the sign-in of the Windows account CONTOSO\\reader (Windows error 1326).")]
     [InlineData("{\"t\":\"error\",\"stage\":\"signin\",\"reason\":\"read\"}", "The script did not receive the password of the Windows account CONTOSO\\reader.")]
     [InlineData("{\"t\":\"error\",\"stage\":\"sql\",\"numbers\":[18452]}", "The sign-in of the Windows account CONTOSO\\reader to SQL Server sql01 failed.")]
     [InlineData("{\"t\":\"error\",\"stage\":\"sql\",\"numbers\":[229]}", "The Windows account CONTOSO\\reader cannot read the inventory views in CM_MCM on sql01.")]

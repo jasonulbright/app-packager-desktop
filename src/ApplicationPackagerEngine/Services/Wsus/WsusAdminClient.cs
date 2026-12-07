@@ -4,10 +4,15 @@ using ApplicationPackagerEngine.Models;
 
 namespace ApplicationPackagerEngine.Services.Wsus;
 
-/// <summary>A WSUS operation that failed; Kind is the adapter's error kind.</summary>
-public sealed class WsusOperationException(string kind, string message) : Exception(message)
+/// <summary>
+/// A WSUS operation that failed; Kind is the adapter's error kind. <see cref="CarriesServerText"/> is true when the message holds text that the
+/// server or the adapter answered with, so a log or a screen shows the type of the exception and not the message.
+/// </summary>
+public sealed class WsusOperationException(string kind, string message, bool carriesServerText = false) : Exception(message)
 {
     public string Kind { get; } = kind;
+
+    public bool CarriesServerText { get; } = carriesServerText;
 }
 
 /// <summary>The server's signing certificate as the public certificate reads.</summary>
@@ -265,7 +270,7 @@ public sealed class WsusAdminClient(IWsusAdapterRunner? runner = null, Func<Date
     internal static JsonObject Data(WsusAdapterResult result, WsusSettings settings) =>
         result.Ok
             ? result.Data ?? new JsonObject()
-            : throw new WsusOperationException(result.ErrorKind, WsusMessages.Compose(result, settings));
+            : throw new WsusOperationException(result.ErrorKind, WsusMessages.Compose(result, settings), carriesServerText: true);
 
     internal static WsusCertificateInfo? ReadCertificate(JsonObject? node) => node is null
         ? null

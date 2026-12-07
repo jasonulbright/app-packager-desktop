@@ -68,14 +68,8 @@ public partial class App : Application
                 services.AddSingleton<UpdateCoordinator>();
                 services.AddSingleton<IChangePlanDialogs, ChangePlanDialogs>();
 
-                services.AddSingleton<SiteManager>();
-                services.AddSingleton(sp =>
-                {
-                    var settings = sp.GetRequiredService<SettingsService>();
-                    var sites = sp.GetRequiredService<SiteManager>();
-                    return new SiteStateService(settings.Load, ApplicationPackagerEngine.Services.ConfigMgrConsole.IsInstalled,
-                        refresh => settings.OperatorSaved += _ => refresh(), refresh => sites.Changed += refresh);
-                });
+                // The site manager, the state of the strip, the one log throttle and the reconnector (Q-223).
+                services.AddConfigMgrConnection();
                 services.AddSingleton<ContextStripViewModel>();
                 services.AddTransient<AddSiteWindow>();
                 services.AddTransient<ApplicationPackagerUI.ViewModels.Windows.AddSiteViewModel>();

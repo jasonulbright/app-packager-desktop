@@ -39,27 +39,85 @@
                     </DataTrigger>
                 </Style.Triggers>
             </Style>
+
+            <!-- The small button next to the status of ConfigMgr (Q-223). It is a button of the app: an edge, a fill and bold text (D-07); the
+                 status text beside it stays normal. -->
+            <Style x:Key="StatusTestButton" TargetType="Button" BasedOn="{StaticResource Mk.Button}">
+                <Setter Property="FontSize" Value="12" />
+                <Setter Property="Height" Value="26" />
+                <Setter Property="MinHeight" Value="26" />
+                <Setter Property="Padding" Value="9,0" />
+                <Setter Property="Margin" Value="10,0,0,0" />
+                <Setter Property="VerticalAlignment" Value="Center" />
+                <Setter Property="Cursor" Value="Hand" />
+                <Setter Property="TabIndex" Value="0" />
+                <Setter Property="IsTabStop" Value="True" />
+                <Setter Property="Focusable" Value="True" />
+            </Style>
+
+            <!-- A long tip wraps in a box of limited width. -->
+            <DataTemplate x:Key="WrapTip">
+                <TextBlock Text="{Binding}" TextWrapping="Wrap" MaxWidth="360" />
+            </DataTemplate>
+
+            <!-- The glyph and the word of one system. -->
+            <DataTemplate x:Key="SystemFace">
+                <StackPanel Orientation="Horizontal" Background="Transparent">
+                    <mk:Ico Glyph="{Binding Glyph}" Foreground="{Binding Foreground, ElementName=txtSystem}" />
+                    <TextBlock x:Name="txtSystem" Text="{Binding Text}" RenderTransform="{DynamicResource StripText}" Style="{StaticResource SystemText}" Margin="6,1,0,0" />
+                </StackPanel>
+            </DataTemplate>
+
+            <!-- Intune and WSUS have no test, and ConfigMgr has none while it is off or not configured: text with a tip. -->
+            <DataTemplate x:Key="SystemPlain">
+                <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource SystemFace}" ToolTip="{Binding ToolTip}" />
+            </DataTemplate>
+
+            <!-- ConfigMgr when it can test: the status, then the button "Test". -->
+            <DataTemplate x:Key="SystemTestable">
+                <StackPanel Orientation="Horizontal">
+                    <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource SystemFace}">
+                        <ContentPresenter.ToolTip>
+                            <ToolTip DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}" Content="{Binding ToolTip}"
+                                     ContentTemplate="{StaticResource WrapTip}" />
+                        </ContentPresenter.ToolTip>
+                    </ContentPresenter>
+                    <Button Style="{StaticResource StatusTestButton}" Command="{Binding TestCommand}"
+                            CommandParameter="{Binding RelativeSource={RelativeSource AncestorType=UserControl}}" Content="Test"
+                            ToolTipService.ShowOnDisabled="True"
+                            AutomationProperties.AutomationId="btnContextTestConnection"
+                            AutomationProperties.Name="Test ConfigMgr connection"
+                            AutomationProperties.HelpText="{Binding ToolTip}">
+                        <Button.ToolTip>
+                            <ToolTip DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}" Content="{Binding ToolTip}"
+                                     ContentTemplate="{StaticResource WrapTip}" />
+                        </Button.ToolTip>
+                    </Button>
+                </StackPanel>
+            </DataTemplate>
         </ResourceDictionary>
     </UserControl.Resources>
 
     <!-- .context { height:51px; gap:18px; border-bottom:1px solid the color line); font-size:13px }: the site and the host, then one signal per
          system, then the link to the connection settings. -->
-    <Border x:Name="Strip" Height="51" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource MkLineBrush}" SnapsToDevicePixels="True">
-        <DockPanel LastChildFill="False">
-            <Button x:Name="btnConnections" DockPanel.Dock="Right" Style="{StaticResource Mk.Button}" mk:Mk.Icon="settings" mk:Mk.IconDrop="-1" mk:Mk.FaceDrop="-1" Content="Connections" FontSize="13"
+    <Border x:Name="Strip" MinHeight="51" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource MkLineBrush}" SnapsToDevicePixels="True">
+        <DockPanel LastChildFill="False" KeyboardNavigation.TabNavigation="Local">
+            <Button x:Name="btnConnections" DockPanel.Dock="Right" TabIndex="1" Style="{StaticResource Mk.Button}" mk:Mk.Icon="settings" mk:Mk.IconDrop="-1" mk:Mk.FaceDrop="-1" Content="Connections" FontSize="13"
                     VerticalAlignment="Center" Margin="0,2,0,0" Click="Connections_Click"
                     ToolTip="Open Settings to change the site, the SMS Provider host and the systems in use."
                     AutomationProperties.AutomationId="btnContextConnections" />
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                 <mk:Ico Glyph="server" Foreground="{DynamicResource MkTextBrush}" />
                 <TextBlock x:Name="txtStripSite" RenderTransform="{DynamicResource StripText}" Text="{Binding SiteText}" FontSize="13" FontWeight="Bold" Margin="8,1,0,0" VerticalAlignment="Center"
-                           Foreground="{DynamicResource MkTextBrush}" AutomationProperties.AutomationId="txtStripSite" />
-                <TextBlock x:Name="txtStripHost" RenderTransform="{DynamicResource StripText}" Text="{Binding HostText}" FontSize="13" Margin="8,1,0,0" VerticalAlignment="Center"
+                           Foreground="{DynamicResource MkTextBrush}" AutomationProperties.AutomationId="txtStripSite" ToolTip="{Binding SiteTip}" />
+                <TextBlock x:Name="txtStripHost" RenderTransform="{DynamicResource StripText}" Text="{Binding HostText}" FontSize="13" Margin="8,1,0,0" VerticalAlignment="Center" MaxWidth="360" TextTrimming="CharacterEllipsis"
+                           ToolTip="{Binding HostText}" ToolTipService.ShowOnDisabled="True"
                            Foreground="{DynamicResource MkMutedBrush}" AutomationProperties.AutomationId="txtStripHost" />
             </StackPanel>
             <!-- The 6 px right margin of the site, the gap of 18 and the divider's own margin of 4. -->
             <Rectangle Style="{StaticResource Mk.Divider}" Margin="27,0,23,0" />
-            <ItemsControl ItemsSource="{Binding Systems}" VerticalAlignment="Center" Focusable="False" IsTabStop="False">
+            <!-- The Connections button stands first in the tree for the layout, but Tab goes to the signals on the left first. -->
+            <ItemsControl ItemsSource="{Binding Systems}" VerticalAlignment="Center" Focusable="False" IsTabStop="False" TabIndex="0">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
                         <!-- In a narrow window the signals that find no room go to a second line, not under the Connections button. -->
@@ -68,21 +126,23 @@
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <StackPanel Orientation="Horizontal" Background="Transparent" ToolTip="{Binding ToolTip}">
-                            <StackPanel.Style>
-                                <Style TargetType="StackPanel">
+                        <ContentControl Content="{Binding}" Focusable="False" IsTabStop="False">
+                            <ContentControl.Style>
+                                <Style TargetType="ContentControl">
+                                    <Setter Property="ContentTemplate" Value="{StaticResource SystemPlain}" />
                                     <Setter Property="Margin" Value="0,0,18,0" />
-                                    <!-- The words of a state that is not verified are a fraction of a unit wider than in the mock. -->
                                     <Style.Triggers>
+                                        <DataTrigger Binding="{Binding CanTest}" Value="True">
+                                            <Setter Property="ContentTemplate" Value="{StaticResource SystemTestable}" />
+                                        </DataTrigger>
+                                        <!-- The words of a state that is not verified are a fraction of a unit wider than in the mock. -->
                                         <DataTrigger Binding="{Binding StateKey}" Value="Unverified">
                                             <Setter Property="Margin" Value="0,0,17,0" />
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
-                            </StackPanel.Style>
-                            <mk:Ico Glyph="{Binding Glyph}" Foreground="{Binding Foreground, ElementName=txtSystem}" />
-                            <TextBlock x:Name="txtSystem" Text="{Binding Text}" RenderTransform="{DynamicResource StripText}" Style="{StaticResource SystemText}" Margin="6,1,0,0" />
-                        </StackPanel>
+                            </ContentControl.Style>
+                        </ContentControl>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>

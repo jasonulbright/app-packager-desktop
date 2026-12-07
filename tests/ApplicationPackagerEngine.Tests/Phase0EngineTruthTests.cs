@@ -131,7 +131,7 @@ public sealed class Phase0EngineTruthTests
 
         Assert.Null(run.Package);
         Assert.Equal(PublishDestinationKind.Failed, run.Result.For("ConfigMgr")!.Kind);
-        Assert.Equal("share unreachable", run.Result.For("ConfigMgr")!.Message);
+        Assert.Equal("Type InvalidOperationException. The step failed.", run.Result.For("ConfigMgr")!.Message);
         Assert.Equal(1, calls.Wsus);
     }
 
@@ -143,7 +143,7 @@ public sealed class Phase0EngineTruthTests
             () => throw new InvalidOperationException("the build is gone"), _ => { }, default);
         Assert.Null(run.Wsus);
         Assert.True(run.WsusFailed);
-        Assert.Equal("the build is gone", run.Result.For("WSUS")!.Message);
+        Assert.Equal("Type InvalidOperationException. The step failed.", run.Result.For("WSUS")!.Message);
         Assert.False((await Run(PublishRunTargets.ConfigMgrAndWsus, new Calls())).WsusFailed);
     }
 

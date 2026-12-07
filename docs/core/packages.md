@@ -17,7 +17,7 @@ This page covers the page layout, the version checks, the menus and the buttons.
 | Action | Requirement |
 |---|---|
 | **Check latest** | Network access from this computer to the vendor hosts. No ConfigMgr setting is necessary. |
-| **Check ConfigMgr** | **ConfigMgr** is selected under Settings, Systems in Use. The ConfigMgr console is installed on this computer. **Site code** is set under Settings, ConfigMgr. The account can read applications in ConfigMgr. |
+| **Check ConfigMgr** | **ConfigMgr** is selected under Settings, Systems in Use. The Configuration Manager console is installed on this computer. **Site code** is set under Settings, ConfigMgr. The account can read applications in ConfigMgr. |
 | **Review publish** | See [Stage and publish](stage-and-publish.md) and [WSUS publishing](wsus-publishing.md). |
 
 - ConfigMgr work runs in Windows PowerShell 5.1.
@@ -39,19 +39,33 @@ While the [setup checklist](../getting-started.md#the-setup-checklist) is open, 
 
 ## The context strip
 
-The strip shows the site (`Site <code>` or `Site not set`), the SMS Provider host (or `server not set`) and one state for each of ConfigMgr, Intune and WSUS. Each state has a symbol and a word. Point at a state to read the reason when the system is not configured.
+The strip shows the site (`Site <code>` or `Site not set`), the SMS Provider host (or `server not set`) and one state for each of ConfigMgr, Intune and WSUS. Each state has a symbol and a word. Point at a state to read the reason when the system is not configured, or when a ConfigMgr test failed.
 
 | Word | Meaning |
 |---|---|
 | `off` | The system is not selected under Systems in Use. |
 | `not configured` | The system is selected, and a requirement is missing. |
-| `not verified` | ConfigMgr only. The system is selected and configured, and no connection test has a result. |
+| `not verified` | ConfigMgr only. The system is selected and configured, and no connection test has a result, or a query of a run failed after the connection had passed. |
 | `enabled` | Intune or WSUS. The system is selected and configured. Intune and WSUS have no connection test. |
 | `testing` | The ConfigMgr connection test is running. |
 | `connected` | The last ConfigMgr connection test passed. |
 | `connection failed` | The last ConfigMgr connection test failed. |
 
+In a narrow window the strip shows less of the host name. It hides the host name when less than 56 px are left, and the tip of the site text names the site and the host. In the main window the strip is the header next to the pane of 216 px, so it is 264 px narrower than the window. The rest of the strip needs 852 px and the host has a margin of 8 px, so the host is hidden in a window narrower than about 1180 px (852 + 8 + 56 + 264). In the default window of 1200 px the host shows with 76 px, trimmed, and its tip holds the whole name. The host shows whole when the window has room for its text. The signals go to a second line when the window is narrower than about 1116 px; the two lines fit in the height of the strip. The strip of a dialog stays on one line.
+
 The button **Connections** at the right opens **Settings**. The strip has no box to edit. To change the site or add a site, use the site switcher at the lower right of the window. See [Sites](sites.md).
+
+### Test the ConfigMgr connection again
+
+The strip shows the button **Test** next to the ConfigMgr state when ConfigMgr is in use and configured. The state reads `not verified`, `testing`, `connected` or `connection failed`. To test the connection to the site again, select **Test**, or focus it with the Tab key and press Enter or Space. Tab goes to **Test** first and then to **Connections**. The state reads `testing` while the test runs, then `connected` or `connection failed`. A press while a test runs waits for that test and starts no second one. A screen reader says the result of a test that you started. Point at the state or at **Test** to read the site and, after a failure, the reason of the last test. The reason is one or two short sentences from a fixed list, for example `The site drive could not be opened. The site code or the SMS Provider in Settings may be wrong.` It is never the text of the error. A reason that the list does not know reads `The reason is not known.`
+
+After a failure, the app tests the connection again without your action. The first test runs 30 seconds after the failure. The waits then grow to 1, 2, 5 and 10 minutes, and stay at 10 minutes. The waits grow only with the tests that the timer starts: a press of **Test**, a switch back to the window and a network change do not use them up. The app also tests once when you switch back to the window and when Windows reports that the network is available again. A test after a switch back to the window does not start less than the current wait after the last test, so during a long outage the gap grows with the waits. A network change waits only 30 seconds after the last test and not the waits, because the return of the network is new information. A network change does not prove that the site answers, so the app tests then, and the state shows the result. When a test is running, or ended less than 30 seconds ago, or the test of a network change fails, the next test comes within 30 seconds. Every test that nobody asked for, whether the timer, a window switch or a network change starts it, begins at least 30 seconds after the end of the last test. When a network change arrives while a test of the timer runs, the next test still comes within 30 seconds of the end of that test.
+
+The app also tests again when the state reads `not verified` because a query of a run failed after the connection had passed. A state that reads `not verified` before any test is not tested by itself: select **Test**.
+
+A failure that no wait can cure is not tested again by itself: the Configuration Manager console is not installed, or the SMS Provider does not serve the site code. Select **Test** after you fix the cause, or change the settings. Every other failure is tested again every 10 minutes at the longest wait, including a site drive that cannot be opened and an answer that the app does not know.
+
+A test that nobody asked for shows no `testing` state and no notice. It writes a log line when it fails. If you select **Test** while such a test runs, that test answers you: the state reads `testing`, and the result shows with a notice and a log line. A failed test writes one line to the log, from every test: yours, the timer, a switch back to the window and a network change. The line holds the kind of the test (`operator` or `background`), the site code, the host, the stable code of the failure (for example `ERROR:QUERY_FAILED`, `ERROR:SITE_DRIVE_FAILED`, `timeout`, `query exited 5`), the type of the exception when there is one, and the same sentence as the strip. A failure that repeats (the same site, the same code and the same type) writes one line from the tests that nobody asked for. It writes a new line after 30 minutes, and when the site answered in between and the failure comes back. Each failure has its own count of the 30 minutes, so a network that changes between two codes does not write a line for every test. The 30 minutes run on a timer that a change of the clock of Windows does not move. A test that you started always writes its line. The same is true for the stored result of a check of a run and for the notes of a publish plan: they hold the code, the type and the sentence, never the text of the error. The log never holds the text of an error message or of an inner exception, because that text can name an account or repeat a value that was sent. A test that does not finish within 90 seconds ends as `connection failed`. The tests stop when the state reads `connected`, when ConfigMgr is not in use or not configured, and when you change the site code or the SMS Provider host. A change of the site code or the host starts again from `not verified`.
 
 ## Steps
 
@@ -203,7 +217,7 @@ There is one publish button. To publish to one system only, select only that sys
 
 | Reason after the system name | Cause |
 |---|---|
-| `The ConfigMgr Console is required. It is not detected on this workstation.` | The ConfigMgr console is not installed on this computer. |
+| `The ConfigMgr Console is required. It is not detected on this workstation.` | The Configuration Manager console is not installed on this computer. |
 | `SiteCode is required. Open Settings to configure.` | **Site code** is empty. |
 | `Content share root (UNC) is required. Open Settings to configure.` | **Content share root (UNC)** is empty. |
 | `Publish requires Intune credentials. Open Settings, Intune, to configure Tenant ID, Client ID, and Client Secret.` | An Intune credential is missing. |
@@ -242,6 +256,7 @@ The full list is in [Settings reference](../reference/settings.md).
 - Check Latest and Check ConfigMgr process the rows one after the other, in grid order. They do not run in parallel.
 - A row that the search box hides stays checked. An operation still includes it. Ctrl+A, the header check box and **Select updates** change only the rows that the grid shows.
 - Check ConfigMgr stops a query for one application after 60 seconds. The log shows `query timed out after 60s`.
+- The log of a Publish run holds four kinds of line. First, the output of the packager process, as the process wrote it. Second, the standard error of a stage or a package step, as the step reported it: it can hold the text of an error of a file, a download or the staging folder. Third, sentences that the app wrote: a plan, a skip, a refusal, a status, and the fixed fix of a known WSUS failure. Fourth, for an exception that a step of the run threw (a row, a WSUS step, a stage manifest, a retry, a publish report), the type of the exception and the sentence "The step failed.", never the text of the exception. A failed connection to the site writes its stable code, the type and one sentence.
 - The update check at start and the button **Check for updates** are not on this page. They are on the **General** page of Settings. See [Updates](updates.md).
 - The window opens at 1200 by 800 and cannot be smaller than 900 by 600. The supported minimum size is 1024 by 720. A smaller size can work and is not supported.
 - The grid scrolls sideways. A long application name ends with an ellipsis. The tooltip shows the full name.

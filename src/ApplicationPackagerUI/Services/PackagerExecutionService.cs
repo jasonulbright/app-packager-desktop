@@ -452,7 +452,7 @@ public class PackagerExecutionService(
         try { manifest = new ManifestService().Read(manifestPath); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException)
         {
-            return new WsusStepResult(WsusStepStatus.Failed, $"The stage manifest {manifestPath} could not be read: {ex.Message}", [], []);
+            return new WsusStepResult(WsusStepStatus.Failed, $"The stage manifest {manifestPath} could not be read. {SiteQueryFailure.SafeFailureLine(ex)}", [], []);
         }
         // A stage made before the manifest carried the exit codes of the definition gets them from the definition.
         if (packager.IsJsonDefined && packager.DefinitionPath is not null)
@@ -463,7 +463,7 @@ public class PackagerExecutionService(
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException)
                 {
                     return new WsusStepResult(WsusStepStatus.Failed,
-                        $"The definition {packager.DefinitionPath} could not be read, so its installer exit codes could not be added to the update: {ex.Message}", [], []);
+                        $"The definition {packager.DefinitionPath} could not be read, so its installer exit codes could not be added to the update. {SiteQueryFailure.SafeFailureLine(ex)}", [], []);
                 }
             }
         }
@@ -501,7 +501,7 @@ public class PackagerExecutionService(
         }
         catch (Exception ex)
         {
-            onOutputLine?.Invoke("Inventory stage record failed: " + ex.Message);
+            onOutputLine?.Invoke("Inventory stage record failed. " + SiteQueryFailure.SafeFailureLine(ex));
         }
     }
 
@@ -529,7 +529,7 @@ public class PackagerExecutionService(
             {
                 CompleteInventoryOperation(operationId, InventoryOutcome.Failed, ex.Message, onOutputLine);
             }
-            onOutputLine?.Invoke("Inventory stage record failed: " + ex.Message);
+            onOutputLine?.Invoke("Inventory stage record failed. " + SiteQueryFailure.SafeFailureLine(ex));
         }
     }
 
@@ -617,14 +617,14 @@ public class PackagerExecutionService(
         }
         catch (Exception ex)
         {
-            onOutputLine?.Invoke($"Inventory {destination} record failed: {ex.Message}");
+            onOutputLine?.Invoke($"Inventory {destination} record failed. {SiteQueryFailure.SafeFailureLine(ex)}");
         }
     }
 
     private void CompleteInventoryOperation(string operationId, InventoryOutcome outcome, string? detail, Action<string>? onOutputLine)
     {
         try { inventory?.CompleteOperation(operationId, outcome, DateTimeOffset.UtcNow, detail); }
-        catch (Exception ex) { onOutputLine?.Invoke($"Inventory operation completion failed: {ex.Message}"); }
+        catch (Exception ex) { onOutputLine?.Invoke($"Inventory operation completion failed. {SiteQueryFailure.SafeFailureLine(ex)}"); }
     }
 
     private InventoryApplicationIdentity InventoryIdentity(IPackagerExecutionRequest row, RunSnapshot? snapshot, StageManifest? manifest)
@@ -700,7 +700,7 @@ public class PackagerExecutionService(
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException
                                    or InvalidOperationException or JsonException)
         {
-            message = "No build record sealed: " + ex.Message;
+            message = "No build record sealed. " + SiteQueryFailure.SafeFailureLine(ex);
         }
         if (onOutputLine is not null)
             OutputLineDispatch.Post(onOutputLine, message);
@@ -1075,7 +1075,7 @@ public class PackagerExecutionService(
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException
                                    or ArgumentException or JsonException)
         {
-            var line = $"Run snapshot not created for {Path.GetFileNameWithoutExtension(packager.Script)}: {ex.Message}";
+            var line = $"Run snapshot not created for {Path.GetFileNameWithoutExtension(packager.Script)}. {SiteQueryFailure.SafeFailureLine(ex)}";
             if (onOutputLine is not null)
                 OutputLineDispatch.Post(onOutputLine, line);
             return null;
@@ -1201,7 +1201,7 @@ public class PackagerExecutionService(
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException
                                    or ArgumentException or JsonException)
         {
-            refusal = $"Run snapshot not created for profile {plan.ProfileId}: {ex.Message}";
+            refusal = $"Run snapshot not created for profile {plan.ProfileId}. {SiteQueryFailure.SafeFailureLine(ex)}";
             return null;
         }
     }

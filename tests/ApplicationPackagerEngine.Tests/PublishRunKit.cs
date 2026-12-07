@@ -56,6 +56,8 @@ internal static class PublishRunKit
             field.SetValue(viewModel, new CommunityToolkit.Mvvm.Input.AsyncRelayCommand(() => Task.CompletedTask));
         Set(viewModel, "_settingsService", settings);
         Set(viewModel, "_publishDialogs", dialogs);
+        // The constructor takes the throttle from the container; a view model made without it gets one with no state, which a test that needs its reset replaces.
+        viewModel.FailureLogThrottle = new ApplicationPackagerUI.Services.FailureLogThrottle();
         viewModel.Packagers = new(rows);
         viewModel.FilteredPackagers = new(rows);
         viewModel.LogText = "";

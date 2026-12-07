@@ -11,6 +11,10 @@
 - Hide an empty Apps entry of the site file from the application list.
 - Read both spellings of the distribution point group name in the site file.
 - Use the App Packager Desktop distribution point group when both differ, and list the other.
+- Add the button Test to the context strip.
+- Test a failed ConfigMgr connection again by itself, also after the network returns.
+- Show a short fixed reason for a failed test, in the state tip.
+- Keep the host name of the strip in a tip when the window is narrow.
 
 ## [2026.1206.72] - 2026-12-06
 

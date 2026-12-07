@@ -77,15 +77,14 @@ public static partial class WsusMessages
     }
 
     /// <summary>
-    /// The text of a failed WSUS publish as the row log, the One Click report and the
-    /// command-line build show it: a SQL timeout from the server ends with its cause and remedy.
+    /// The text of a failed WSUS publish as the row log, the One Click report and the command-line build show it, for an exception that carries the text
+    /// of the server or of the system: the type of the exception, one fixed sentence, and the fix of <see cref="PublishFailureHint"/> when the text of
+    /// the exception matches a known failure (a SQL timeout ends with its cause and remedy). The text itself is not part of it.
     /// </summary>
-    public static string PublishFailure(string message)
+    public static string PublishFailure(Exception exception)
     {
-        if (!message.Contains("timeout expired", StringComparison.OrdinalIgnoreCase)
-            || message.EndsWith(DatabaseTimeoutHint, StringComparison.Ordinal))
-            return message;
-        return message.TrimEnd() + " " + DatabaseTimeoutHint;
+        var hint = PublishFailureHint(exception.Message);
+        return "WSUS publish failed. " + SiteQueryFailure.SafeFailureLine(exception) + (hint.Length > 0 ? " " + hint : "");
     }
 
     /// <summary>The message of one failed state change, with the fix for the refusals whose cause is known.</summary>
