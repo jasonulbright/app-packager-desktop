@@ -8,7 +8,7 @@ public sealed class ConfigMgrReconnectDocsTests
 {
     private static string Repo(params string[] parts) => Path.Combine([CatalogServiceTests.RepositoryRoot(), .. parts]);
 
-    private static readonly string[] Verbs = ["Add", "Fix", "Test", "Show", "Change", "Remove", "Use", "Keep", "Stop", "Start", "Allow", "Mask", "Retest", "Name", "Say"];
+    private static readonly string[] Verbs = ["Add", "Fix", "Test", "Show", "Change", "Remove", "Use", "Keep", "Stop", "Start", "Allow", "Mask", "Retest", "Name", "Say", "Offer", "Read", "Rank", "Hide"];
 
     [Fact]
     public void EveryLineOfTheUnreleasedSectionIsOneShortSentenceThatStartsWithAVerb()
@@ -20,8 +20,8 @@ public sealed class ConfigMgrReconnectDocsTests
         var bullets = section.Split('\n').Where(l => l.StartsWith("- ", StringComparison.Ordinal)).Select(l => l[2..].Trim()).ToList();
 
         Assert.NotEmpty(bullets);
-        // Review 7, F12: one fix has the lines that a user sees (the button, the new test by itself, the reason, the narrow window), not a line for each step of the work.
-        Assert.True(bullets.Count <= 5, $"{bullets.Count} lines in Unreleased.");
+        // Review 7, F12: the lines that a user sees (the button, the new test by itself, the reason, the narrow window and the other fixes of the release), not a line for each step of the work.
+        Assert.True(bullets.Count <= 10, $"{bullets.Count} lines in Unreleased.");
         Assert.Contains(bullets, l => l.Contains("button Test", StringComparison.Ordinal));
         Assert.Contains(bullets, l => l.Contains("again by itself", StringComparison.Ordinal));
         Assert.Contains(bullets, l => l.Contains("reason", StringComparison.Ordinal));

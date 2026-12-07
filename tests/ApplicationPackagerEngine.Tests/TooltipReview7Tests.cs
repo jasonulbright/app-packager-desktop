@@ -135,8 +135,8 @@ public class TooltipReview7Tests
     [Fact]
     public void TheConnectionFailureTextOfTheDocsIsTheTextTheProgramWrites()
     {
-        // The program writes "Could not connect to site {SiteCode}. {failure}" and the failure is a sentence of SiteQueryFailure.Words.
-        Assert.Contains("$\"Could not connect to site {settings.SiteCode}. {failure}\"", Read("src/ApplicationPackagerUI/ViewModels/Pages/PackagesViewModel.cs"));
+        // The program writes "Could not connect to site {SiteCode}. {reason}" and the reason is a sentence of SiteQueryFailure.Words.
+        Assert.Contains("$\"Could not connect to site {settings.SiteCode}. {SiteQueryFailure.Safe(failure)}\"", Read("src/ApplicationPackagerUI/ViewModels/Pages/PackagesViewModel.cs"));
         foreach (var doc in new[] { "docs/core/packages.md", "docs/getting-started.md", "docs/reference/error-messages.md", "docs/troubleshooting.md" })
         {
             var text = Read(doc);

@@ -314,16 +314,16 @@ public sealed class ContextStripReconnectWindowTests
         p =>
         {
             var button = TestButton(p.Strip);
-            var tip = Assert.IsType<ToolTip>(button.ToolTip);
-            tip.PlacementTarget = button;
             RenderKit.Settle(p.Window);
-            var text = Assert.IsType<string>(tip.Content);
+            var text = Assert.IsType<string>(button.ToolTip);
             Assert.StartsWith("Tests ", text);
             Assert.Contains("site MCM", text);
             Assert.Contains("The site did not answer.", text);
 
-            // The content is a wrapping block with a maximum width, so that a long tip is not one line across the screen.
-            var block = Assert.IsType<TextBlock>(tip.ContentTemplate.LoadContent());
+            // The tip is a bound text; the tip style of the strip shows it in a wrapping block with a maximum width, so that a long tip is not one line across the screen.
+            var style = Assert.IsType<Style>(p.Strip.FindResource(typeof(ToolTip)));
+            var template = Assert.IsType<DataTemplate>(style.Setters.OfType<Setter>().Single(s => s.Property == ContentControl.ContentTemplateProperty).Value);
+            var block = Assert.IsType<TextBlock>(template.LoadContent());
             Assert.Equal(TextWrapping.Wrap, block.TextWrapping);
             Assert.InRange(block.MaxWidth, 200, 420);
             block.Text = new string('w', 8).PadRight(8) + string.Join(' ', Enumerable.Repeat("word", 60));

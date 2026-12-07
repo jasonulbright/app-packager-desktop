@@ -452,6 +452,7 @@ public sealed class PackagesConnectionTests : IDisposable
         new("WsusMessages.cs", "PublishFailure", "var hint = PublishFailureHint(exception.Message);", 1, "the text selects a fixed hint; it is not part of the result"),
         new("SiteSettingsImport.cs", "TryReadObject", "private static string FailureText(Exception ex) => ex is ImportCheckException ? ex.Message : SiteQueryFailure.SafeFailureLine(ex);", 1,
             OwnSentence + "; any other exception gets the type and a fixed sentence"),
+        new("TipTextConverter.cs", "Convert", "return string.Format(culture, parts[0], string.IsNullOrWhiteSpace(text) ? \"this value\" : text);", 1, "the text of a view-model property that a tip shows in a fixed format; no exception text and no site query"),
         new("CveReport.cs", "RunAsync", "output.Error(ex.Message);", 1, "the report writes the error of its own run (a setting, a file); it asks no site"),
         new("PackagesViewModel.cs", "RunCheckLatestOnList", "PersistVendorCheck(p, operationId, source, null, InventoryOutcome.Cancelled, ex.Message);", 1, VendorCheck),
         new("PackagesViewModel.cs", "RunCheckLatestOnList", "PersistVendorCheck(p, operationId, source, null, InventoryOutcome.Failed, ex.Message);", 2, VendorCheck),

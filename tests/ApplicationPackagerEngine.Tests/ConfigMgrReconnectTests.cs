@@ -597,7 +597,7 @@ public sealed class ConfigMgrReconnectTests
         Assert.Contains("The site did not answer.", tip);
 
         var missing = new SiteStateService(() => h.Settings, () => false);
-        Assert.Contains("ConfigMgr Console", ApplicationPackagerUI.ViewModels.Pages.SettingsViewModel.SignalToolTip(missing.Current));
+        Assert.Contains("Configuration Manager console", ApplicationPackagerUI.ViewModels.Pages.SettingsViewModel.SignalToolTip(missing.Current));
     }
 
     // Review 2, N1: a press during a background test says the result of that test, not the old state.

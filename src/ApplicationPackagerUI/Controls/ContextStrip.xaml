@@ -59,6 +59,10 @@
             <DataTemplate x:Key="WrapTip">
                 <TextBlock Text="{Binding}" TextWrapping="Wrap" MaxWidth="360" />
             </DataTemplate>
+            <!-- The text tip of a control of the strip wraps in the same box. -->
+            <Style TargetType="ToolTip" BasedOn="{StaticResource {x:Type ToolTip}}">
+                <Setter Property="ContentTemplate" Value="{StaticResource WrapTip}" />
+            </Style>
 
             <!-- The glyph and the word of one system. -->
             <DataTemplate x:Key="SystemFace">
@@ -87,12 +91,8 @@
                             ToolTipService.ShowOnDisabled="True"
                             AutomationProperties.AutomationId="btnContextTestConnection"
                             AutomationProperties.Name="Test ConfigMgr connection"
-                            AutomationProperties.HelpText="{Binding ToolTip}">
-                        <Button.ToolTip>
-                            <ToolTip DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}" Content="{Binding ToolTip}"
-                                     ContentTemplate="{StaticResource WrapTip}" />
-                        </Button.ToolTip>
-                    </Button>
+                            AutomationProperties.HelpText="{Binding ToolTip}"
+                            ToolTip="{Binding ToolTip, Converter={StaticResource TipText}, ConverterParameter='Tests the ConfigMgr connection again.', FallbackValue='Tests the ConfigMgr connection again.'}" />
                 </StackPanel>
             </DataTemplate>
         </ResourceDictionary>

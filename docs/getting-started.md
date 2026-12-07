@@ -160,7 +160,7 @@ The first-run flag, the state of the checklist and the system choices are stored
 
 | Message | Cause | Fix |
 |---|---|---|
-| Could not connect to site `<code>`. followed by the reason, for example: The site drive could not be opened. Check the site code and the SMS Provider in Settings. | The connection test failed. | Do as the reason says. If the reason names the Configuration Manager console, install the console on this computer. |
+| Could not connect to site `<code>`. followed by the reason, for example: The site drive could not be opened. The site code or the SMS Provider in Settings may be wrong. | The connection test failed. | Do as the reason says. If the reason names the Configuration Manager console, install the console on this computer. |
 | SiteCode is required. Open Settings to configure. | The site code is empty. | Enter the site code in **Settings**. |
 | Content share root (UNC) is required. Open Settings to configure. | The share root is empty. | Enter the UNC path in **Settings**. |
 

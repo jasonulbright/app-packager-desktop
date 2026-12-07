@@ -6,7 +6,7 @@ if (-not (Get-PSDrive -Name 'P01' -ErrorAction SilentlyContinue)) {
     New-PSDrive -Name 'P01' -PSProvider CMSite -Root $env:COMPUTERNAME | Out-Null
 }
 Set-Location 'P01:'
-Write-Host 'Connected to MECM'
+Write-Host 'Connected to ConfigMgr'
 function Get-ApkgGlobalCondition {
     param(
         [string]$Name, [int]$PlatformType, [string]$Kind,
@@ -47,7 +47,7 @@ function Get-ApkgGlobalCondition {
 $expectedDts = @('App')
 $existing = @()
 try { $existing = @(Get-CMApplication -Name 'App' -DisableWildcardHandling -ErrorAction SilentlyContinue) } catch { }
-if ($existing.Count -gt 1) { throw "Multiple existing MECM applications matched 'App'; refusing to package until the duplicate names are resolved." }
+if ($existing.Count -gt 1) { throw "Multiple existing ConfigMgr applications matched 'App'; refusing to package until the duplicate names are resolved." }
 $app = $null
 $replaceExisting = $false
 $replaceDtNames = @()
@@ -63,7 +63,7 @@ if ($existing.Count -eq 1) {
         Write-Host "CI_ID: $($app.CI_ID)"
         exit 0
     }
-    throw "Existing MECM application 'App' is missing deployment type(s): $($missingDts -join ', '). This looks like a partial prior package run; fix or remove the partial app before packaging again."
+    throw "Existing ConfigMgr application 'App' is missing deployment type(s): $($missingDts -join ', '). This looks like a partial prior package run; fix or remove the partial app before packaging again."
     if ($replaceExisting) { $replaceDtNames = $currentDts }
 }
 $dt0_gc0 = Get-ApkgGlobalCondition -Name 'APKG - VPN Connected' -PlatformType 0 -Kind 'Script' -DataType 'Boolean' -Namespace '' -Class '' -Property '' -ScriptText '$patterns = @(''Zscaler'', ''Juniper'', ''PANGP'', ''Cisco AnyConnect'', ''Fortinet'')
