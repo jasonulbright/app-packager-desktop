@@ -81,7 +81,9 @@ public partial class App : Application
                 services.AddSingleton(sp => new ConfigMgrReconnector(sp.GetRequiredService<SiteStateService>(),
                     ConfigMgrReconnector.ThroughDispatcher(() => System.Windows.Application.Current?.Dispatcher,
                         background => sp.GetRequiredService<PackagesViewModel>().TestConnectionFromStripAsync(background)),
-                    log: message => sp.GetRequiredService<PackagesViewModel>().AppendLog(message)));
+                    log: message => sp.GetRequiredService<PackagesViewModel>().AppendLog(message),
+                    takeOver: ConfigMgrReconnector.ThroughDispatcher(() => System.Windows.Application.Current?.Dispatcher,
+                        () => sp.GetRequiredService<PackagesViewModel>().TakeOverConnectionTestFromStripAsync())));
                 services.AddSingleton<ContextStripViewModel>();
                 services.AddTransient<AddSiteWindow>();
                 services.AddTransient<ApplicationPackagerUI.ViewModels.Windows.AddSiteViewModel>();

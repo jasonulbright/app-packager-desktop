@@ -104,22 +104,41 @@ public partial class ContextStripViewModel : ObservableObject
         };
     }
 
+    /// <summary>
+    /// The target of a result for which no strip of a press is left (every strip that was pressed has closed): the strip of the window that is
+    /// active says it, or, when no window is active, the strip of the main window.
+    /// </summary>
+    public static readonly object ActiveStrip = new();
+
     private readonly object _announcedGate = new();
     private int _announcedTest;
-    private readonly Dictionary<int, object?> _pressOf = [];
+    // The presses of each test, oldest first. A press is a weak reference to its strip (null for a press that did not come from a strip): the
+    // view model is a singleton and must not keep a strip, that is a dialog that closed, alive until the next announcement.
+    private readonly Dictionary<int, List<WeakReference<object>?>> _pressOf = [];
 
-    // A press starts or joins a test: its strip becomes the one that says the result of that test. The latest press wins.
+    // A press starts or joins a test: its strip becomes the one that says the result of that test. The latest press that is still there wins.
     private void NotePress(int test, object? origin)
     {
-        lock (_announcedGate) _pressOf[test] = origin;
+        lock (_announcedGate)
+        {
+            if (!_pressOf.TryGetValue(test, out var presses)) _pressOf[test] = presses = [];
+            presses.Add(origin is null ? null : new WeakReference<object>(origin));
+        }
     }
 
-    // True once for each test number. The target is the strip of the latest press of that test.
+    // True once for each test number. The target is the strip of the latest press of that test that is loaded; ActiveStrip when there is none.
     private bool TakeAnnouncement(int test, out object? target)
     {
         lock (_announcedGate)
         {
-            _pressOf.TryGetValue(test, out target);
+            target = ActiveStrip;
+            if (_pressOf.TryGetValue(test, out var presses))
+                for (var i = presses.Count - 1; i >= 0; i--)
+                {
+                    // A press that did not come from a strip: nobody speaks, as before.
+                    if (presses[i] is null) { target = null; break; }
+                    if (presses[i]!.TryGetTarget(out var strip) && strip is not System.Windows.FrameworkElement { IsLoaded: false }) { target = strip; break; }
+                }
             foreach (var old in _pressOf.Keys.Where(k => k <= test).ToList()) _pressOf.Remove(old);
             if (_announcedTest == test) return false;
             _announcedTest = test;

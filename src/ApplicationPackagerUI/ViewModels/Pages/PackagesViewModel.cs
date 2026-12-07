@@ -355,9 +355,8 @@ public partial class PackagesViewModel : ObservableObject
     // Made on first use: a view model that a test builds without its constructor has no field initializers.
     private FailureLogThrottle? _failureLogThrottle;
     private FailureLogThrottle _failureLog => _failureLogThrottle ??= new FailureLogThrottle();
-    private Func<DateTimeOffset>? _failureLogClock;
-    // The clock of the throttle of the failure lines; a test sets it.
-    internal Func<DateTimeOffset> FailureLogClock { get => _failureLogClock ?? (() => DateTimeOffset.UtcNow); set => _failureLogClock = value; }
+    // The throttle of the failure lines; a test sets one with a clock of its own.
+    internal FailureLogThrottle FailureLogThrottle { get => _failureLog; set => _failureLogThrottle = value; }
     private Task? _connectionTestTask;
 
     /// <summary>True while the running test was started by nobody (the timer, the window): it shows no state and no notice. A test of the operator takes it over.</summary>
@@ -382,6 +381,17 @@ public partial class PackagesViewModel : ObservableObject
     /// few minutes. The page raises the test on the UI thread; the query of the site runs off it.
     /// </summary>
     public Task TestConnectionFromStripAsync(bool background) => GuardedConnectionTestAsync(background);
+
+    /// <summary>
+    /// The operator pressed the button of the strip while a test that nobody asked for runs: this test now answers the operator (Testing, the notice).
+    /// It starts no test. When the page has no running test, or its test has ended already (the reconnector has not released it yet), it does nothing.
+    /// </summary>
+    public Task TakeOverConnectionTestFromStripAsync()
+    {
+        var site = _settingsService is { } settings ? SiteKeyOf(settings.Load()) : null;
+        if (!_connectionTestRunning || _connectionTestSite != site || _connectionTestTask is not { IsCompleted: false }) return Task.CompletedTask;
+        return GuardedConnectionTestAsync(background: false);
+    }
 
     private IEnumerable<PackagerInfo> SelectedPackagers =>
         Packagers.Where(p => p.IsSelected && p.IsRunnable);
@@ -1048,6 +1058,8 @@ public partial class PackagesViewModel : ObservableObject
                 if (!result.Failed)
                 {
                     MecmConnectionStatus = "Connected";
+                    // The site answered: a failure that comes later is a new outage and writes its line again.
+                    _failureLog.Succeeded(settings.SiteCode, settings.ProviderMachine);
                     if (!Background()) AddLogLine($"ConfigMgr: Connected to site {settings.SiteCode}");
                     return;
                 }
@@ -1068,11 +1080,11 @@ public partial class PackagesViewModel : ObservableObject
         SetConnectionFailed(failure, permanent);
         // The strip and the notice say a sentence of the fixed vocabulary. The log says which test failed and where, with the stable code and the
         // type of the exception, so a support person can act; a test that nobody asked for writes the line too.
-        // A test that nobody asked for writes the line once for a failure that repeats (the same code of the same site): a network that flaps does
-        // not fill the log. A test that the operator asked for always writes it. The tests of the strip are numbered in one place only, the line of the reconnector.
-        var repeated = !_failureLog.ShouldWrite($"{asked}|{SiteQueryFailure.Code(reason ?? error?.Message)}", FailureLogClock());
-        if (!background || !repeated)
-            AddLogLine($"ConfigMgr: Connection failed ({(background ? "background" : "operator")} test, {SiteQueryFailure.Place(settings.SiteCode, settings.ProviderMachine)}). {SiteQueryFailure.Describe(reason, error)}");
+        // A test that nobody asked for writes the line once for a failure that repeats (the same site, code and exception type): a network that
+        // flaps does not fill the log. A test that the operator asked for always writes it. The reconnector builds the same key and the same line.
+        var first = _failureLog.ShouldWrite(FailureKey.Of(settings.SiteCode, settings.ProviderMachine, reason, error));
+        if (!background || first)
+            AddLogLine(SiteQueryFailure.FailureLine(background, settings.SiteCode, settings.ProviderMachine, reason, error));
         if (background) return;
         // A view model that a test builds without its constructor has no snackbar.
         _snackbarService?.Show("ConfigMgr Connection",

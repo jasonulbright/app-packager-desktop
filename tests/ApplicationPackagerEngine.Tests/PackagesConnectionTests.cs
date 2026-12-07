@@ -376,12 +376,78 @@ public sealed class PackagesConnectionTests : IDisposable
 
     private const string Marker = "Zq7Marker";
 
+    // The forms in which the text of an exception reaches a line, a screen, a store or a throw. The name of an exception is ex, e, err, error, exception,
+    // an inner one, or any name that ends in Ex or Exception.
+    private const string ExceptionName = @"(?:ex|e|err|error|exception|inner\w*|\w*Ex|\w*Exception)";
+
+    private static readonly System.Text.RegularExpressions.Regex[] ExceptionTextForms =
+    [
+        new(@"\b" + ExceptionName + @"\??\.Message\b"),
+        new(@"\.InnerException\b"),
+        new(@"\b" + ExceptionName + @"\??\.ToString\(\)"),
+        new(@"\{\s*" + ExceptionName + @"\s*(?::[^}]*)?\}"),
+        new(@"string\.Format\("),
+        new(@"[+]\s*" + ExceptionName + @"\b(?!\s*\.)"),
+        new(@"\b" + ExceptionName + @"\s*[+]"),
+        new(@"\bAggregateException\b"),
+        new(@"\.Exception\??\.(Message|ToString|InnerException|Flatten)")
+    ];
+
+    // What stays after the first query of the site in a file, and is no query of the site: a vendor check, a stage, a drop, a save of a definition,
+    // a configuration of the report. The text of those errors is the text of a file or a download, not of a site. The count is the most that the file may have;
+    // a new line of this kind stops the test, so that someone looks at it.
+    private static readonly Dictionary<(string File, string Line), int> NotASiteQuery = new()
+    {
+        [("CveReport.cs", "output.Error(ex.Message);")] = 1,
+        [("PackagesViewModel.cs", "AddLogLine($\"Drop analysis failed: {ex.Message}\");")] = 1,
+        [("PackagesViewModel.cs", "AddLogLine($\"Drop refused: {ex.Message}\");")] = 1,
+        [("PackagesViewModel.cs", "AddLogLine($\"ERROR: {ex.Message}\");")] = 6,
+        [("PackagesViewModel.cs", "AddLogLine($\"Intune review: the accepted drops were not stored ({ex.Message}). The run is cancelled.\");")] = 1,
+        [("PackagesViewModel.cs", "AddLogLine($\"Save as definition failed: {ex.Message}\");")] = 2,
+        [("PackagesViewModel.cs", "AddLogLine($\"Save as definition refused: {ex.Message}\");")] = 1,
+        [("PackagesViewModel.cs", "AddLogLine($\"Stage ERROR: {ex.Message}\");")] = 1,
+        [("PackagesViewModel.cs", "AddLogLine($\"Stage refused: {ex.Message}\");")] = 1,
+        [("PackagesViewModel.cs", "AddLogLine($\"{p.Application}: the version could not be read. {ex.Message}\");")] = 1,
+        [("PackagesViewModel.cs", "PersistVendorCheck(p, operationId, source, null, InventoryOutcome.Cancelled, ex.Message);")] = 1,
+        [("PackagesViewModel.cs", "PersistVendorCheck(p, operationId, source, null, InventoryOutcome.Failed, ex.Message);")] = 2,
+        [("PackagesViewModel.cs", "_stageFailures[p] = ex.Message;")] = 2,
+        [("PackagesViewModel.cs", "if (StagingRootGuard.IsBlockedText(ex.Message)) stagingBlock = ex.Message;")] = 1,
+        [("PackagesViewModel.cs", "p.StatusDetail = ex.Message;")] = 2,
+        [("PackagesViewModel.cs", "return new StageAttempt(null, ex.Message);")] = 1
+    };
+
+    private static string StripVocabulary(string line) =>
+        System.Text.RegularExpressions.Regex.Replace(line, @"SiteQueryFailure\.(Words|Code|Describe|Safe)\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)", "");
+
+    // The text of a line that leaks the text of an exception, or null.
+    private static bool LeaksExceptionText(string line) => ExceptionTextForms.Any(form => form.IsMatch(StripVocabulary(line)));
+
+    [Theory]
+    [InlineData("AddLogLine(ex.ToString());", true)]
+    [InlineData("AddLogLine($\"failed: {ex}\");", true)]
+    [InlineData("AddLogLine($\"failed: {error:G}\");", true)]
+    [InlineData("AddLogLine(string.Format(\"failed: {0}\", ex));", true)]
+    [InlineData("AddLogLine(\"failed: \" + ex);", true)]
+    [InlineData("AddLogLine(exception + \" failed\");", true)]
+    [InlineData("AddLogLine(ex.InnerException.Message);", true)]
+    [InlineData("AddLogLine(ex.InnerException?.ToString());", true)]
+    [InlineData("catch (AggregateException ag) { x = ag.Message; }", true)]
+    [InlineData("x = task.Exception.Flatten().Message;", true)]
+    [InlineData("x = t.Exception?.Message;", true)]
+    [InlineData("AddLogLine(queryEx.Message);", true)]
+    [InlineData("failure = SiteQueryFailure.Words(ex.Message);", false)]
+    [InlineData("AddLogLine(SiteQueryFailure.Describe(reason, ex));", false)]
+    [InlineData("_ = t.Exception;", false)]
+    [InlineData("catch (Exception ex) { error = ex; }", false)]
+    public void TheSweepRecognisesEveryFormInWhichTheTextOfAnExceptionLeaves(string line, bool leaks) => Assert.Equal(leaks, LeaksExceptionText(line));
+
     [Fact]
     public void NoSourceFileOfTheAppTakesTheTextOfAConnectionFailureToTheLogTheScreenTheStoreOrAThrow()
     {
         // The guard of the sweep. The list of files is the directory, so a file that is written later is in it. Two rules: a value that can hold the
-        // text of a failed query (FailureReason) leaves a file only as a code or as a sentence of the vocabulary; and in a method that asks the site
-        // for a version, no exception message goes anywhere but into SiteQueryFailure, which keeps the code and the type.
+        // text of a failed query (FailureReason) leaves a file only as a code or as a sentence of the vocabulary; and in a file that asks the site
+        // for a version, from the first such call to the end of the file (a file holds one type, and its partial parts are files of their own), no text of an
+        // exception goes anywhere but into SiteQueryFailure, which keeps the code and the type. A line that is no query of the site is listed in NotASiteQuery.
         var src = Path.Combine(ApplicationPackagerEngine.Tests.Compliance.CatalogServiceTests.RepositoryRoot(), "src");
         var files = Directory.EnumerateFiles(src, "*.cs", SearchOption.AllDirectories)
             .Where(f => !f.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar) && !f.Contains(Path.DirectorySeparatorChar + "bin" + Path.DirectorySeparatorChar))
@@ -390,11 +456,15 @@ public sealed class PackagesConnectionTests : IDisposable
         Assert.Contains(files, f => f.EndsWith("CveReport.cs", StringComparison.Ordinal));
         Assert.Contains(files, f => f.EndsWith("PublishPlan.cs", StringComparison.Ordinal));
         var problems = new List<string>();
+        var allowedUsed = new Dictionary<(string, string), int>();
+        var callFiles = new List<string>();
+        var assignment = 0;
         foreach (var file in files)
         {
             var name = Path.GetFileName(file);
             var lines = File.ReadAllLines(file);
             bool IsCode(string line) => !line.TrimStart().StartsWith("//", StringComparison.Ordinal) && !line.TrimStart().StartsWith("*", StringComparison.Ordinal);
+            var firstCall = -1;
             for (var i = 0; i < lines.Length; i++)
             {
                 if (!IsCode(lines[i])) continue;
@@ -404,22 +474,31 @@ public sealed class PackagesConnectionTests : IDisposable
                 {
                     var rest = System.Text.RegularExpressions.Regex.Replace(line, @"SiteQueryFailure\.\w+\(\s*[\w.]*FailureReason\s*\)", "");
                     rest = System.Text.RegularExpressions.Regex.Replace(rest, @"QueryFailureLine\(\s*[\w.]+,\s*[\w.]*FailureReason\)", "");
-                    rest = System.Text.RegularExpressions.Regex.Replace(rest, @"^\s*reason = result\.FailureReason;\s*$", "");
+                    // The one assignment of the connection test of the page: the value goes to Describe, FailureKey and FailureLine, which keep the code only.
+                    if (name == "PackagesViewModel.cs" && System.Text.RegularExpressions.Regex.IsMatch(rest, @"^\s*reason = result\.FailureReason;\s*$"))
+                    {
+                        assignment++;
+                        rest = "";
+                    }
                     if (rest.Contains("FailureReason", StringComparison.Ordinal)) problems.Add($"{name}:{i + 1}: {line.Trim()}");
                 }
-                // Rule 2: after a call that asks the site for a version, up to the next member, an exception message goes only into SiteQueryFailure.
-                if (line.Contains("QueryVersionAsync(", StringComparison.Ordinal) && !line.Contains("Task<MecmQueryResult>", StringComparison.Ordinal))
-                {
-                    for (var j = i + 1; j < lines.Length && j < i + 150; j++)
-                    {
-                        if (System.Text.RegularExpressions.Regex.IsMatch(lines[j], @"^ {4,8}(public|private|internal|protected)\s")) break;
-                        if (!IsCode(lines[j])) continue;
-                        var checkedLine = System.Text.RegularExpressions.Regex.Replace(lines[j], @"SiteQueryFailure\.(Words|Code|Describe|Safe)\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)", "");
-                        if (System.Text.RegularExpressions.Regex.IsMatch(checkedLine, @"\.Message\b")) problems.Add($"{name}:{j + 1}: {lines[j].Trim()}");
-                    }
-                }
+                if (firstCall < 0 && line.Contains("QueryVersionAsync(", StringComparison.Ordinal) && !line.Contains("Task<MecmQueryResult>", StringComparison.Ordinal))
+                    firstCall = i;
+            }
+            if (firstCall < 0) continue;
+            callFiles.Add(name);
+            // Rule 2: from the first call that asks the site for a version to the end of the file.
+            for (var j = firstCall + 1; j < lines.Length; j++)
+            {
+                if (!IsCode(lines[j]) || !LeaksExceptionText(lines[j])) continue;
+                var key = (name, lines[j].Trim());
+                allowedUsed[key] = allowedUsed.GetValueOrDefault(key) + 1;
+                if (!NotASiteQuery.TryGetValue(key, out var most) || allowedUsed[key] > most) problems.Add($"{name}:{j + 1}: {lines[j].Trim()}");
             }
         }
+        Assert.Equal(1, assignment);
+        // The files that ask the site are the ones that this sweep knows; a new one is looked at.
+        Assert.Equal(["CveReport.cs", "PackagesViewModel.Retry.cs", "PackagesViewModel.cs"], callFiles.OrderBy(f => f, StringComparer.Ordinal).ToList());
         Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
         Assert.DoesNotContain("string Mask(", File.ReadAllText(Path.Combine(src, "ApplicationPackagerEngine", "Models", "SiteQueryFailure.cs")));
     }
@@ -463,47 +542,127 @@ public sealed class PackagesConnectionTests : IDisposable
         Assert.Equal("ERROR: The ConfigMgr query for Contoso App failed. Code ERROR:QUERY_FAILED. The site refused or did not complete the query.", line);
     }
 
-    // Review 7, F9: a background failure that repeats writes one line; a change of the code, or 30 minutes, writes another. One numbering only:
-    // the line of the page has no test number (the line of the reconnector has it).
+    // Review 8, F2 and F3: every failure has its own slot, so two codes that alternate write one line each; the answer of the site clears them, so a
+    // failure that comes back writes again; a test of the operator always writes. The time is monotonic and injected. The line has no number of a test.
 
     [Fact]
-    public void ABackgroundFailureThatFlapsWritesOneLineAndAnOperatorTestWritesItsOwn()
+    public void ABackgroundFailureWritesOneLineForEachFailureAgainAfterAnAnswerAndAfterTheInterval()
     {
         StaTestHelper.Run(() => Run().GetAwaiter().GetResult());
         async Task Run()
         {
             using var scope = SiteContext.Scope(null, _root);
             var p = Create();
-            var now = new DateTimeOffset(2026, 12, 6, 12, 0, 0, TimeSpan.Zero);
-            p.ViewModel.FailureLogClock = () => now;
-            var fail = true;
+            var mono = TimeSpan.Zero;
+            p.ViewModel.FailureLogThrottle = new FailureLogThrottle(() => mono);
             var code = "ERROR:SITE_DRIVE_FAILED";
+            var fail = true;
             p.Site.Answer = () => Task.FromResult(fail ? MecmQueryResult.Failure(code) : MecmQueryResult.NotFound());
             int Lines() => p.ViewModel.LogText.Split('\n').Count(l => l.Contains("Connection failed (background"));
-
-            for (var i = 0; i < 6; i++)
+            async Task Background()
             {
-                fail = i % 2 == 0;
                 await p.ViewModel.TestConnectionFromStripAsync(background: true);
-                now += TimeSpan.FromMinutes(1);
+                mono += TimeSpan.FromMinutes(1);
             }
-            Assert.Equal(1, Lines());
+
+            // Two codes that alternate: one line each, not one for every change.
+            foreach (var next in new[] { "ERROR:SITE_DRIVE_FAILED", "ERROR:QUERY_FAILED", "ERROR:SITE_DRIVE_FAILED", "ERROR:QUERY_FAILED", "ERROR:SITE_DRIVE_FAILED" })
+            {
+                code = next;
+                await Background();
+            }
+            Assert.Equal(2, Lines());
             Assert.DoesNotMatch(@"test \d", p.ViewModel.LogText);
 
-            // Another code is a change.
+            // The site answers: the same failure that comes back is a new outage, and it writes.
+            fail = false;
+            await Background();
             fail = true;
-            code = "ERROR:QUERY_FAILED";
-            await p.ViewModel.TestConnectionFromStripAsync(background: true);
-            Assert.Equal(2, Lines());
+            await Background();
+            Assert.Equal(3, Lines());
+            await Background();
+            Assert.Equal(3, Lines());
 
             // After the interval the same failure writes again.
-            now += ApplicationPackagerUI.Services.FailureLogThrottle.Interval + TimeSpan.FromMinutes(1);
-            await p.ViewModel.TestConnectionFromStripAsync(background: true);
-            Assert.Equal(3, Lines());
+            mono += FailureLogThrottle.Interval;
+            await Background();
+            Assert.Equal(4, Lines());
 
             // A test that the operator asked for writes its line whatever the last one said.
             await p.ViewModel.TestConnectionFromStripAsync(background: false);
             Assert.Equal(1, p.ViewModel.LogText.Split('\n').Count(l => l.Contains("Connection failed (operator")));
+        }
+    }
+
+    // Review 8, F3 and F9: the page and the reconnector write the same line and use the same key. A failure that one of them wrote is not written again by the other.
+
+    [Fact]
+    public void ThePageAndTheReconnectorShareOneKeyAndOneFormatOfTheLine()
+    {
+        StaTestHelper.Run(() => Run().GetAwaiter().GetResult());
+        async Task Run()
+        {
+            using var scope = SiteContext.Scope(null, _root);
+            var p = Create();
+            var shared = new FailureLogThrottle(() => TimeSpan.Zero);
+            p.ViewModel.FailureLogThrottle = shared;
+            var thrown = new InvalidOperationException("ERROR:SITE_DRIVE_FAILED Zq7Marker");
+            p.Site.Answer = () => throw thrown;
+            var reconnectorLines = new List<string>();
+            using var reconnector = new ConfigMgrReconnector(p.State, _ => throw thrown, log: reconnectorLines.Add, logThrottle: shared);
+
+            // The reconnector writes first (a test that it ran itself, with an exception); the page then finds the same failure written.
+            await reconnector.TestNowAsync();
+            await p.ViewModel.TestConnectionFromStripAsync(background: true);
+            Assert.Single(reconnectorLines);
+            Assert.DoesNotContain("Connection failed (background", p.ViewModel.LogText);
+
+            // The operator test of the page writes its own line, and the two lines have one format.
+            await p.ViewModel.TestConnectionFromStripAsync(background: false);
+            var pageLine = Assert.Single(p.ViewModel.LogText.Split('\n').Where(l => l.Contains("Connection failed (operator")));
+            Assert.EndsWith(reconnectorLines[0], pageLine.Trim());
+            Assert.DoesNotContain(Marker, pageLine);
+        }
+    }
+
+    // Review 8, F13: the takeover acts only on a running test of the page. A test that ended (the service is not free yet) is not asked again.
+
+    [Fact]
+    public void ATakeoverOfATestThatHasEndedStartsNoSecondQueryAndShowsNoTesting()
+    {
+        StaTestHelper.Run(() => Run().GetAwaiter().GetResult());
+        async Task Run()
+        {
+            using var scope = SiteContext.Scope(null, _root);
+            var p = Create();
+            var key = typeof(PackagesViewModel).GetMethod("SiteKeyOf", BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null, [p.Settings.Load()]);
+            PublishRunKit.Set(p.ViewModel, "_connectionTestRunning", true);
+            PublishRunKit.Set(p.ViewModel, "_connectionTestSite", key);
+            PublishRunKit.Set(p.ViewModel, "_connectionTestBackground", true);
+            PublishRunKit.Set(p.ViewModel, "_connectionTestTask", Task.CompletedTask);
+
+            await p.ViewModel.TakeOverConnectionTestFromStripAsync();
+
+            Assert.Empty(p.Site.Providers);
+            Assert.NotEqual("Testing...", p.ViewModel.MecmConnectionStatus);
+            Assert.DoesNotContain("Testing connection", p.ViewModel.LogText);
+            Assert.DoesNotContain(ConfigMgrConnectionState.Testing, p.Seen);
+        }
+    }
+
+    [Fact]
+    public void ATakeoverWithNoTestOnThePageStartsNoQuery()
+    {
+        StaTestHelper.Run(() => Run().GetAwaiter().GetResult());
+        async Task Run()
+        {
+            using var scope = SiteContext.Scope(null, _root);
+            var p = Create();
+
+            await p.ViewModel.TakeOverConnectionTestFromStripAsync();
+
+            Assert.Empty(p.Site.Providers);
+            Assert.DoesNotContain(ConfigMgrConnectionState.Testing, p.Seen);
         }
     }
 
@@ -603,7 +762,7 @@ public sealed class PackagesConnectionTests : IDisposable
             var gate = new TaskCompletionSource<MecmQueryResult>();
             p.Site.Answer = () => gate.Task;
             p.State.SetConfigMgrConnection(ConfigMgrConnectionState.Failed, "The site did not answer.");
-            using var reconnector = new ConfigMgrReconnector(p.State, p.ViewModel.TestConnectionFromStripAsync);
+            using var reconnector = new ConfigMgrReconnector(p.State, p.ViewModel.TestConnectionFromStripAsync, takeOver: p.ViewModel.TakeOverConnectionTestFromStripAsync);
             var strip = new ContextStripViewModel(p.State, reconnector);
             var said = new List<string>();
             strip.Announced += said.Add;

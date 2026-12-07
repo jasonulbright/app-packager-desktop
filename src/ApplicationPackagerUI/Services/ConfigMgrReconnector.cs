@@ -56,10 +56,12 @@ public sealed class ConfigMgrReconnector : IDisposable
     private int _testNumber;
     private int _currentNumber;
     private bool _currentBackground;
-    // A network nudge arrived while a test ran: the test that ends then must not push the next one past one minimum gap (Finished).
-    // The number of the test that a network nudge found running (0 for none). A newer test has its own number, so the flag of the old one does not touch it.
-    private int _networkSeenDuring;
-    private readonly FailureLogThrottle _logThrottle = new();
+    // The count of the network nudges that no test answered (a test ran, or one started or ended less than a minimum gap ago). A test remembers the
+    // count at its start; when the count changed at its end, a network nudge came during the test or in the gap between its end and the plan
+    // for the next one, and the next test comes within one minimum gap (Finished). The count moves under the gate, as the end of a test does.
+    private int _networkNudges;
+    private readonly FailureLogThrottle _logThrottle;
+    private readonly Func<Task> _takeOver;
 
     /// <summary>Test seam: called after a test ended and before the plan for the next one is made.</summary>
     internal Action<int>? EndedHook { get; set; }
@@ -71,7 +73,8 @@ public sealed class ConfigMgrReconnector : IDisposable
     /// <param name="state">The shared state; the test writes its result there.</param>
     /// <param name="runTest">
     /// Runs one connection test of the saved site and writes the result to <paramref name="state"/>. Its argument is true for a test that nobody
-    /// asked for (the timer, the window, the network): that test publishes no Testing state, shows no notice and writes no line for a failure.
+    /// asked for (the timer, the window, the network): that test publishes no Testing state and shows no notice. A failure of it writes a line to
+    /// the log, once for a failure that repeats (<see cref="FailureLogThrottle"/>); the test of the operator always writes it.
     /// </param>
     /// <param name="clock">The time; a test replaces it.</param>
     /// <param name="testTimeout">The time limit of one test; <see cref="DefaultTimeout"/> when null.</param>
@@ -79,12 +82,20 @@ public sealed class ConfigMgrReconnector : IDisposable
     /// <param name="log">
     /// Writes a line to the log of the app when a test ends with an error or runs past its time limit. The line holds the number and the kind of
     /// the test, the site, the host, the stable code and the type of the exception, and the sentence of the vocabulary: never the message of the
-    /// exception (<see cref="SiteQueryFailure.Describe"/>).
+    /// exception (<see cref="SiteQueryFailure.FailureLine"/>).
     /// </param>
+    /// <param name="takeOver">
+    /// Called once when the operator presses the button while a test that nobody asked for runs. It makes the page show that test as its own (Testing, the
+    /// notice) and returns when that test ends. It starts no test: it does nothing when the page has no running test. When null, <paramref name="runTest"/>
+    /// is called with false, which is right for a function that joins a running test.
+    /// </param>
+    /// <param name="logThrottle">Decides which failures write a line; a test replaces it with one that has its own clock.</param>
     public ConfigMgrReconnector(SiteStateService state, Func<bool, Task> runTest, Func<DateTimeOffset>? clock = null, TimeSpan? testTimeout = null,
-        Func<TimeSpan, CancellationToken, Task>? delay = null, Action<string>? log = null)
+        Func<TimeSpan, CancellationToken, Task>? delay = null, Action<string>? log = null, Func<Task>? takeOver = null, FailureLogThrottle? logThrottle = null)
     {
         _log = log;
+        _logThrottle = logThrottle ?? new FailureLogThrottle();
+        _takeOver = takeOver ?? (() => runTest(false));
         _delay = delay ?? Task.Delay;
         _state = state;
         _runTest = runTest;
@@ -103,6 +114,14 @@ public sealed class ConfigMgrReconnector : IDisposable
         var target = dispatcher();
         if (target is null || target.HasShutdownStarted || target.HasShutdownFinished) return Task.CompletedTask;
         return target.InvokeAsync(() => test(background)).Task.Unwrap();
+    };
+
+    /// <summary><see cref="ThroughDispatcher(Func{Dispatcher?}, Func{bool, Task})"/> for a function without an argument (the takeover).</summary>
+    public static Func<Task> ThroughDispatcher(Func<Dispatcher?> dispatcher, Func<Task> test) => () =>
+    {
+        var target = dispatcher();
+        if (target is null || target.HasShutdownStarted || target.HasShutdownFinished) return Task.CompletedTask;
+        return target.InvokeAsync(test).Task.Unwrap();
     };
 
     /// <summary>The wait after the given number of failed tests: 30 seconds, 1, 2, 5, then 10 minutes.</summary>
@@ -153,18 +172,21 @@ public sealed class ConfigMgrReconnector : IDisposable
         {
             joined = !_disposed && _running ? _current : null;
             joinedNumber = _currentNumber;
-            joinedBackground = _currentBackground;
+            // The takeover happens once: the test is the operator's from now on, so a second press only waits. The flag changes in the same
+            // step that reads the running test, so two presses cannot both take it over.
+            joinedBackground = joined is not null && _currentBackground;
+            if (joinedBackground) _currentBackground = false;
         }
         if (joined is not null)
         {
             started?.Invoke(joinedNumber);
             // A test that nobody asked for runs. The page takes it over: it shows Testing, writes the log line and the notice, and waits for the
-            // running test without a second query.
-            // A test that the operator started needs no takeover: the press only waits for it, and no second call of the test is made.
+            // running test without a second query; when its test has ended already, it does nothing and no second test starts.
+            // A test that the operator started needs no takeover: the press only waits for it, and no second call is made.
             Task takeover;
             if (!joinedBackground) takeover = Task.CompletedTask;
             else
-                try { takeover = _runTest(false); }
+                try { takeover = _takeOver(); }
                 catch (Exception ex) { takeover = Task.FromException(ex); }
             try { await Task.WhenAll(joined, takeover).ConfigureAwait(false); }
             catch (Exception) { /* A failed test is in the state; the press has no more to say. */ }
@@ -210,8 +232,9 @@ public sealed class ConfigMgrReconnector : IDisposable
             lock (_gate)
             {
                 PlanSoon();
-                // A test runs now: when it ends and the timer started it, its own plan (the backoff) must not take this one away.
-                if (_running) _networkSeenDuring = _currentNumber;
+                // A test runs now, or has ended a moment ago and its plan for the next test is not made yet: that plan (the backoff) must not take
+                // this one away. The count tells every such test, whichever phase it is in.
+                _networkNudges++;
             }
         return task;
     }
@@ -229,6 +252,7 @@ public sealed class ConfigMgrReconnector : IDisposable
     private Task? StartTest(bool background, bool byTimer, TimeSpan? gap, bool network, out int number)
     {
         number = 0;
+        int nudges;
         var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         lock (_gate)
         {
@@ -251,11 +275,12 @@ public sealed class ConfigMgrReconnector : IDisposable
             _current = done.Task;
             number = _currentNumber = ++_testNumber;
             _currentBackground = background;
+            nudges = _networkNudges;
         }
-        return RunAsync(background, byTimer, network, done, number);
+        return RunAsync(background, byTimer, network, done, number, nudges);
     }
 
-    private async Task RunAsync(bool background, bool byTimer, bool network, TaskCompletionSource done, int number)
+    private async Task RunAsync(bool background, bool byTimer, bool network, TaskCompletionSource done, int number, int nudgesAtStart)
     {
         // The task that a press joined is completed whatever happens below, also when a handler of the state throws.
         try
@@ -278,7 +303,7 @@ public sealed class ConfigMgrReconnector : IDisposable
                     if (_state.ConfigMgr != ConfigMgrConnectionState.Connected)
                     {
                         _state.SetConfigMgrConnection(ConfigMgrConnectionState.Failed, SiteQueryFailure.TestTimeout);
-                        Log(number, background, null, SiteQueryFailure.TestTimeout);
+                        Log(background, null, SiteQueryFailure.TestTimeout);
                     }
                 }
             }
@@ -289,7 +314,7 @@ public sealed class ConfigMgrReconnector : IDisposable
                     // The message can name the account or repeat a value that was sent. Only the sentence of the vocabulary goes to the state,
                     // and the log gets the code and the type of the exception, not the message.
                     _state.SetConfigMgrConnection(ConfigMgrConnectionState.Failed, SiteQueryFailure.Words(ex.Message));
-                    Log(number, background, ex, null);
+                    Log(background, ex, null);
                 }
                 catch (Exception)
                 {
@@ -306,21 +331,21 @@ public sealed class ConfigMgrReconnector : IDisposable
                 }
             }
             EndedHook?.Invoke(number);
-            Finished(byTimer, network, number);
+            Finished(byTimer, network, nudgesAtStart);
         }
         finally { done.TrySetResult(); }
     }
 
-    private void Log(int number, bool background, Exception? exception, string? reason)
+    private void Log(bool background, Exception? exception, string? reason)
     {
         if (_log is null) return;
         try
         {
             var current = _state.Current;
-            // A failure that repeats (the same code of the same site) writes one line, not one for every test.
-            var repeated = !_logThrottle.ShouldWrite($"{current.SiteCode}|{SiteQueryFailure.Code(reason ?? exception?.Message)}|{exception?.GetType().Name}", _clock());
-            if (background && repeated) return;
-            _log($"ConfigMgr: A connection test ended with an error ({(background ? "background" : "operator")} test {number} of the strip, {SiteQueryFailure.Place(current.SiteCode, current.Host)}). {SiteQueryFailure.Describe(reason, exception)}");
+            // A failure that repeats (the same site, code and exception type) writes one line, not one for every test; the page builds the same key.
+            var first = _logThrottle.ShouldWrite(FailureKey.Of(current.SiteCode, current.Host, reason, exception));
+            if (background && !first) return;
+            _log(SiteQueryFailure.FailureLine(background, current.SiteCode, current.Host, reason, exception));
         }
         catch (Exception)
         {
@@ -328,11 +353,13 @@ public sealed class ConfigMgrReconnector : IDisposable
         }
     }
 
-    private void Finished(bool byTimer, bool network, int number)
+    private void Finished(bool byTimer, bool network, int nudgesAtStart)
     {
         lock (_gate)
         {
             if (_disposed) return;
+            // The site answered: a failure of it that comes later is a new outage and writes its line again.
+            if (_state.ConfigMgr == ConfigMgrConnectionState.Connected) _logThrottle.Succeeded(_state.Current.SiteCode, _state.Current.Host);
             if (_state.ConfigMgrRetestable)
             {
                 // Only a test that the timer started spends the backoff and moves the due time. A nudge or a press leaves the timer as it was:
@@ -341,14 +368,14 @@ public sealed class ConfigMgrReconnector : IDisposable
                 _armed = true;
                 if (byTimer) _failures++;
                 if (byTimer || first || _next is null) _next = _clock() + DelayAfter(_failures);
-                // A test that the network started and that failed: the next one comes soon, not after the long wait.
-                if (network || _networkSeenDuring == number) PlanSoon();
+                // A test that the network started and that failed, or a network nudge that came while it ran or after its end: the next test
+                // comes soon, not after the long wait.
+                if (network || _networkNudges != nudgesAtStart) PlanSoon();
             }
             else if (_state.ConfigMgr != ConfigMgrConnectionState.Testing)
             {
                 (_armed, _failures, _next) = (false, 0, null);
             }
-            if (_networkSeenDuring == number) _networkSeenDuring = 0;
         }
     }
 

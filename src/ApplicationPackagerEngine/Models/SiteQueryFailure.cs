@@ -123,8 +123,10 @@ public static class SiteQueryFailure
         const string prefix = "ERROR:";
         if (!reason.StartsWith(prefix, StringComparison.Ordinal)) return null;
         var at = prefix.Length;
+        // A code starts with a capital letter (A to Z): an underscore or a digit first is no code.
+        if (at >= reason.Length || reason[at] is not (>= 'A' and <= 'Z')) return null;
         while (at < reason.Length && at - prefix.Length < 40 && (reason[at] is (>= 'A' and <= 'Z') or '_' || (at > prefix.Length && reason[at] is >= '0' and <= '9'))) at++;
-        // A code starts with a capital letter, has at least two characters, and ends where a letter, a digit or an underscore no longer follows.
+        // A code has at least two characters, and ends where a letter, a digit or an underscore no longer follows.
         if (at - prefix.Length < 2 || (at < reason.Length && (char.IsAsciiLetterOrDigit(reason[at]) || reason[at] == '_'))) return null;
         return reason[..at];
     }
@@ -160,14 +162,33 @@ public static class SiteQueryFailure
         if (string.IsNullOrWhiteSpace(value)) return "none";
         var text = value.Trim();
         var result = new System.Text.StringBuilder(Math.Min(text.Length, TokenLength));
-        foreach (var c in text)
+        for (var i = 0; i < text.Length; i++)
         {
+            var c = text[i];
+            if (char.IsHighSurrogate(c) && i + 1 < text.Length && char.IsLowSurrogate(text[i + 1]))
+            {
+                // A pair is one character: it goes whole or not at all, so the cut at the limit never splits it.
+                if (result.Length + 2 > TokenLength) break;
+                result.Append(c).Append(text[i + 1]);
+                i++;
+                continue;
+            }
             if (result.Length >= TokenLength) break;
-            if (char.IsControl(c) || c is '\u2028' or '\u2029') continue;
+            // A lone half of a pair is no character. Control characters (Cc), format characters (Cf: bidi overrides, zero-width characters, the byte order mark)
+            // and the line and paragraph separators can break a line, forge another one or hide text: they are removed.
+            if (char.IsSurrogate(c) || char.IsControl(c) || c is '\u2028' or '\u2029'
+                || System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c) == System.Globalization.UnicodeCategory.Format) continue;
             result.Append(c);
         }
         return result.Length == 0 ? "none" : result.ToString();
     }
+
+    /// <summary>
+    /// The one line that the log gets for a connection test that failed, from the page and from the reconnector alike: the kind of the test, the
+    /// site and host, the stable code, the type of the exception and the sentence of the vocabulary. It holds no number of a test and no text of the failure.
+    /// </summary>
+    public static string FailureLine(bool background, string? siteCode, string? host, string? reason, Exception? exception = null) =>
+        $"ConfigMgr: Connection failed ({(background ? "background" : "operator")} test, {Place(siteCode, host)}). {Describe(reason, exception)}";
 
     /// <summary>True for a failure that no wait cures: the console or its module is missing, or the SMS Provider serves another site code. Only a change of the settings or the computer helps.</summary>
     public static bool IsPermanent(string? reason) => reason is not null

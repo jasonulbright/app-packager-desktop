@@ -298,7 +298,9 @@ public sealed class ContextStripReconnectWindowTests
                 Assert.Contains("ConfigMgr testing", TextsOf(p.Strip));
 
                 gate.SetResult();
-                StaTestHelper.PumpUntil(() => p.State.ConfigMgr == ConfigMgrConnectionState.Failed, TimeSpan.FromSeconds(10));
+                // The state changes on the thread that ends the test, and the strip is redrawn later on the thread of the window: wait for the text,
+                // not for the state, or the check can run between the two.
+                StaTestHelper.PumpUntil(() => p.State.ConfigMgr == ConfigMgrConnectionState.Failed && TextsOf(p.Strip).Contains("ConfigMgr connection failed"), TimeSpan.FromSeconds(10));
                 RenderKit.Settle(p.Window);
                 Assert.Contains("ConfigMgr connection failed", TextsOf(p.Strip));
                 Assert.Same(button, TestButton(p.Strip));
@@ -613,16 +615,11 @@ public sealed class ContextStripReconnectWindowTests
                 }
                 Assert.True(box(connections).Bottom <= strip0.Bottom + 0.5, $"{where}: Connections stands outside the strip.");
                 Assert.True(box(signals).Right <= box(connections).Left + 0.5, $"{where}: the signals reach the button Connections.");
-                // The host: hidden where less than the least width is left, trimmed in the default window, whole in a wide one.
+                // The host: hidden where less than the least width is left (the test of the host measures whole and trimmed).
                 var room = strip.ActualWidth - ContextStrip.MainRestWidth - host.Margin.Left;
                 Assert.Equal(room >= ContextStrip.MinimumHostWidth, host.IsVisible);
                 if (host.IsVisible) Assert.True(host.ActualWidth >= ContextStrip.MinimumHostWidth - 0.5, $"{where}: the host shows in {host.ActualWidth} px.");
                 if (width == 1200) Assert.True(host.IsVisible, "The host is hidden in the default window.");
-                if (width >= 1370)
-                {
-                    host.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-                    Assert.True(host.ActualWidth + 0.5 >= host.DesiredSize.Width - host.Margin.Left - host.Margin.Right, $"{where}: the host is trimmed to {host.ActualWidth} px.");
-                }
                 Assert.Contains("configmgr-primary-01.corp.contoso.com", RenderKit.ById<TextBlock>(strip, "txtStripSite").ToolTip as string ?? "");
                 RenderKit.Pixels(window, border, $"mainwindow-{(configured ? "configured" : "notconfigured")}-{theme}-{width}");
                 }
@@ -660,14 +657,20 @@ public sealed class ContextStripReconnectWindowTests
         finally { window.Close(); }
     });
 
-    // Review 7, F10: the host of the default window (1200 px) has room for 20 px more than the least width at every display scale, so that a change of the
-    // text metrics does not flip it. The scale is the root DPI of the window (VisualTreeHelper.SetRootDpi), as a monitor with another scale sets it.
+    // Review 8, F4 and F5: the real main window, measured at several widths with three host names. The host is hidden when less than the least width is
+    // left; otherwise it shows whole when the room is as wide as its text and trimmed when it is not. The room is the width of the strip, less the rest width
+    // and the margin of the host. The window is measured at the display scale of the machine of the test and at no other: the test makes no claim about a scale.
+
+    public static IEnumerable<object[]> HostCases()
+    {
+        foreach (var host in new[] { "cm01.contoso.com", "cm01.lab.contoso.com", "configmgr-primary-01.corp.contoso.com" })
+            foreach (var width in new[] { 1170, 1190, 1200, 1250, 1370, 1400, 1600 })
+                yield return [width, host];
+    }
 
     [Theory]
-    [InlineData(1.0)]
-    [InlineData(1.25)]
-    [InlineData(1.5)]
-    public void TheHostOfTheDefaultWindowShowsWithAMarginAtEveryDisplayScale(double scale)
+    [MemberData(nameof(HostCases))]
+    public void TheHostOfTheRealMainWindowShowsWholeWhenTheWindowHasRoomForItsTextAndIsHiddenBelowTheLeastWidth(int width, string hostName)
     {
         var root = Path.Combine(Path.GetTempPath(), "apd-realstrip-" + Guid.NewGuid().ToString("N"));
         var saved = Environment.GetEnvironmentVariable(ApplicationPackagerEngine.Services.AppDataPaths.DataRootVariable);
@@ -676,12 +679,13 @@ public sealed class ContextStripReconnectWindowTests
         {
             Directory.CreateDirectory(Path.GetDirectoryName(ApplicationPackagerUI.Services.SettingsService.SettingsPath)!);
             File.WriteAllText(ApplicationPackagerUI.Services.SettingsService.SettingsPath,
-                """{ "FirstRunCompleted": true, "SiteCode": "MCM", "SiteCodeSaved": true, "ProviderMachine": "cm01.contoso.com", "WindowWidth": 1200, "WindowHeight": 800, "PaneOpen": true }""");
+                $$"""{ "FirstRunCompleted": true, "SiteCode": "MCM", "SiteCodeSaved": true, "ProviderMachine": "{{hostName}}", "WindowWidth": {{width}}, "WindowHeight": 800, "PaneOpen": true }""");
             RenderKit.WithApplication(ApplicationTheme.Light, () =>
             {
                 Application.Current.Resources.MergedDictionaries.Add(RenderKit.Palette(ApplicationTheme.Light));
                 using var scope = SiteContext.Scope(null, root);
                 var settings = Settings();
+                settings.ProviderMachine = hostName;
                 settings.Intune.TenantId = "t"; settings.Intune.ClientId = "c"; settings.Intune.ClientSecretProtected = "s";
                 settings.Wsus.ServerName = "wsus01";
                 var app = new SiteStateService(() => settings, () => true);
@@ -694,37 +698,39 @@ public sealed class ContextStripReconnectWindowTests
                 window.ShowInTaskbar = false;
                 window.Resources.MergedDictionaries.Add(new Wpf.Ui.Markup.ThemesDictionary { Theme = ApplicationTheme.Light });
                 window.Resources.MergedDictionaries.Add(new Wpf.Ui.Markup.ControlsDictionary());
-                System.Windows.Media.VisualTreeHelper.SetRootDpi(window, new DpiScale(scale, scale));
                 ApplicationHostService.ShowMainWindow(window);
                 try
                 {
                     RenderKit.Settle(window);
-                    var where = $"scale {scale}";
-                    Assert.Equal(scale, System.Windows.Media.VisualTreeHelper.GetDpi(window).DpiScaleX);
                     var content = (FrameworkElement)window.Content;
                     var strip = RenderKit.ById<ContextStrip>(content, "pnlContextStrip");
                     var border = (FrameworkElement)strip.FindName("Strip");
                     var host = RenderKit.ById<TextBlock>(strip, "txtStripHost");
-                    var signals = RenderKit.Descendants(strip).OfType<ItemsControl>().Single();
-                    var connections = RenderKit.ById<Button>(strip, "btnContextConnections");
-                    var box = (FrameworkElement el) => el.TransformToAncestor(content).TransformBounds(new Rect(el.RenderSize));
-                    var strip0 = box(border);
-
-                    Assert.True(host.IsVisible, $"{where}: the host is hidden in the default window.");
-                    // The room of the host is the room that the strip gives it, and it stays at least 16 px above the least width.
                     var room = strip.ActualWidth - ContextStrip.MainRestWidth - host.Margin.Left;
-                    Assert.True(room - ContextStrip.MinimumHostWidth >= 16, $"{where}: the host has {room} px, the least width is {ContextStrip.MinimumHostWidth} px.");
-                    // The text is trimmed to whole characters inside the room, so it is a little narrower than the room.
-                    Assert.True(host.ActualWidth >= 40 && host.ActualWidth <= room + 0.5, $"{where}: the host shows in {host.ActualWidth} px.");
-                    Assert.Equal(51, border.ActualHeight);
-                    Assert.True(signals.ActualHeight <= 40, $"{where}: the signals wrap in the default window ({signals.ActualHeight} px).");
-                    foreach (var text in RenderKit.Descendants(strip).OfType<TextBlock>().Where(t => t.IsVisible && t.Text.Length > 0))
+                    // The width of the whole text, as the host would take it with no limit.
+                    var limit = host.MaxWidth;
+                    host.MaxWidth = double.PositiveInfinity;
+                    host.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                    var natural = host.DesiredSize.Width - host.Margin.Left - host.Margin.Right;
+                    host.MaxWidth = limit;
+                    RenderKit.Settle(window);
+                    var where = $"window {width} px (measured {window.ActualWidth:0.#} px), host '{hostName}' ({hostName.Length} characters): strip {strip.ActualWidth:0.#} px, room {room:0.#} px, text {natural:0.#} px, host shows {host.ActualWidth:0.#} px, visible {host.IsVisible}";
+
+                    // The strip is the window less the pane and the margins, and the 1180 px of the docs is this arithmetic: 852 + 8 + 56 + 264.
+                    Assert.InRange(content.ActualWidth - strip.ActualWidth, 250, 280);
+                    Assert.Equal(room >= ContextStrip.MinimumHostWidth, host.IsVisible);
+                    // The window of 1170 px is the one below the 1180 px of the docs, and the window of 1190 px the one above.
+                    if (width is 1170 or 1190) Assert.Equal(width == 1190, host.IsVisible);
+                    if (host.IsVisible)
                     {
-                        var b = box(text);
-                        Assert.True(b.Bottom <= strip0.Bottom + 0.5 && b.Right <= strip0.Right + 0.5, $"{where}: '{text.Text}' stands at {b} outside the strip {strip0}.");
+                        if (room >= natural + 1) Assert.True(host.ActualWidth + 0.5 >= natural, $"The host is trimmed in a room that holds it: {where}.");
+                        else if (room <= natural - 1) Assert.True(host.ActualWidth + 0.5 < natural && host.ActualWidth <= room + 0.5, $"The host is not trimmed to the room: {where}.");
                     }
-                    Assert.True(box(signals).Right <= box(connections).Left + 0.5, $"{where}: the signals reach the button Connections.");
-                    RenderKit.Pixels(window, border, $"mainwindow-scale{(int)Math.Round(scale * 100)}-1200");
+                    Assert.Equal(51, border.ActualHeight);
+                    // The default window: the host has room for 20 px more than the least width.
+                    if (width == 1200) Assert.True(room - ContextStrip.MinimumHostWidth >= 16, where);
+                    Assert.Contains(hostName, RenderKit.ById<TextBlock>(strip, "txtStripSite").ToolTip as string ?? "");
+                    RenderKit.Pixels(window, border, $"mainwindow-host{hostName.Length}-{width}");
                 }
                 finally { window.Close(); }
             });
@@ -736,11 +742,27 @@ public sealed class ContextStripReconnectWindowTests
         }
     }
 
-    // Names the step that waited too long, so that a failure says where it stood.
-    private static void Step(string what, Action step)
+    // Names the step that waited too long. The text is built when the step has failed, so it holds the values of that moment and not those of the start.
+    private static void Step(Func<string> what, Action step)
     {
         try { step(); }
-        catch (TimeoutException ex) { throw new TimeoutException($"Waiting for {what}: {ex.Message}", ex); }
+        catch (TimeoutException ex) { throw new TimeoutException($"Waiting for {what()}: {ex.Message}", ex); }
+    }
+
+    // Review 8, F11: the name of a step that failed holds the values of the moment of the failure, not those of the start of the step.
+    [Fact]
+    public void TheStepNamesTheValuesOfTheMomentOfTheFailureAndNotOfItsStart()
+    {
+        var state = "Testing";
+
+        var ex = Assert.Throws<TimeoutException>(() => Step(() => $"the state ({state})", () =>
+        {
+            state = "Failed";
+            throw new TimeoutException("late");
+        }));
+
+        Assert.Contains("the state (Failed)", ex.Message);
+        Assert.DoesNotContain("Testing", ex.Message);
     }
 
     // Review 7, F6: two strips share the press of one test. The result goes to the strip that was pressed last (the strip of a dialog over the main window,
@@ -777,10 +799,15 @@ public sealed class ContextStripReconnectWindowTests
         try
         {
             var (firstStrip, firstWindow, secondStrip, secondWindow) = dialogFirst ? (dialogStrip, dialog, mainStrip, main) : (mainStrip, main, dialogStrip, dialog);
-            Step("the first press", () => Press(TestButton(firstStrip), firstWindow));
-            Step("the second press", () => Press(TestButton(secondStrip), secondWindow));
+            // Both strips listen before the first press: a strip hears the view model only while it is loaded.
+            Assert.True(mainStrip.IsLoaded && dialogStrip.IsLoaded, $"A strip is not loaded: main {mainStrip.IsLoaded}, dialog {dialogStrip.IsLoaded}.");
+            Step(() => "the first press", () => Press(TestButton(firstStrip), firstWindow));
+            Step(() => "the second press", () => Press(TestButton(secondStrip), secondWindow));
             gate.SetResult();
-            Step($"the result (state {state.ConfigMgr})", () => StaTestHelper.PumpUntil(() => heardMain.Count + heardDialog.Count > 0 && state.ConfigMgr == ConfigMgrConnectionState.Connected, TimeSpan.FromSeconds(10)));
+            // Each condition has its own wait and its own name, and the message is built when the wait has failed: it says which half did not come.
+            Step(() => $"the state to read Connected (state {state.ConfigMgr})", () => StaTestHelper.PumpUntil(() => state.ConfigMgr == ConfigMgrConnectionState.Connected, TimeSpan.FromSeconds(10)));
+            Step(() => $"the announcement (heard by main {heardMain.Count}, by dialog {heardDialog.Count}; loaded main {mainStrip.IsLoaded}, dialog {dialogStrip.IsLoaded}; state {state.ConfigMgr})",
+                () => StaTestHelper.PumpUntil(() => heardMain.Count + heardDialog.Count > 0, TimeSpan.FromSeconds(10)));
             RenderKit.Settle(main);
             RenderKit.Settle(dialog);
 
@@ -788,6 +815,60 @@ public sealed class ContextStripReconnectWindowTests
             Assert.Empty(dialogFirst ? heardDialog : heardMain);
         }
         finally { main.Close(); dialog.Close(); }
+    });
+
+    // Review 8, F7: the strip of the latest press closes before the test ends (a dialog that closes). The result is not lost: the strip pressed before it says it, or,
+    // when no pressed strip is left, the strip of the active window (here the main window, the only one that is open).
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AStripThatClosesBeforeTheEndOfTheTestLeavesTheResultToTheStripThatIsStillOpen(bool mainPressedFirst) => RenderKit.WithApplication(ApplicationTheme.Light, () =>
+    {
+        Application.Current.Resources.MergedDictionaries.Add(RenderKit.Palette(ApplicationTheme.Light));
+        var settings = Settings();
+        var state = new SiteStateService(() => settings, () => true);
+        var gate = new TaskCompletionSource();
+        var reconnector = new ConfigMgrReconnector(state, _ =>
+        {
+            state.SetConfigMgrConnection(ConfigMgrConnectionState.Testing);
+            return gate.Task.ContinueWith(_ => state.SetConfigMgrConnection(ConfigMgrConnectionState.Connected), CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
+        });
+        state.SetConfigMgrConnection(ConfigMgrConnectionState.Failed, "ERROR:SITE_DRIVE_FAILED");
+        var shared = new ContextStripViewModel(state, reconnector);
+        var heardMain = new List<string>();
+        var heardDialog = new List<string>();
+        Window Make(List<string> heard, out ContextStrip strip, bool compact)
+        {
+            strip = new ContextStrip { DataContext = shared, Compact = compact, VerticalAlignment = VerticalAlignment.Top };
+            strip.Announced += heard.Add;
+            var window = new Window { Width = 1200, Height = 300, WindowStyle = WindowStyle.None, Content = strip };
+            RenderKit.Show(window);
+            return window;
+        }
+        var main = Make(heardMain, out var mainStrip, false);
+        var dialog = Make(heardDialog, out var dialogStrip, true);
+        Application.Current.MainWindow = main;
+        var closed = false;
+        try
+        {
+            Assert.True(mainStrip.IsLoaded && dialogStrip.IsLoaded);
+            if (mainPressedFirst) Step(() => "the press of the main strip", () => Press(TestButton(mainStrip), main));
+            Step(() => "the press of the dialog strip", () => Press(TestButton(dialogStrip), dialog));
+            // The dialog closes while the test runs.
+            dialog.Close();
+            closed = true;
+            RenderKit.Settle(main);
+            Assert.False(dialogStrip.IsLoaded);
+            gate.SetResult();
+            Step(() => $"the state to read Connected (state {state.ConfigMgr})", () => StaTestHelper.PumpUntil(() => state.ConfigMgr == ConfigMgrConnectionState.Connected, TimeSpan.FromSeconds(10)));
+            Step(() => $"the announcement (heard by main {heardMain.Count}, by dialog {heardDialog.Count})", () => StaTestHelper.PumpUntil(() => heardMain.Count > 0, TimeSpan.FromSeconds(10)));
+            RenderKit.Settle(main);
+
+            Assert.Equal(["ConfigMgr connected."], heardMain);
+            Assert.Empty(heardDialog);
+        }
+        finally { main.Close(); if (!closed) dialog.Close(); Application.Current.MainWindow = null; }
     });
 
     // Review 5, N8: a press that says nothing does not leave its strip ready to say the result of a press on another strip.

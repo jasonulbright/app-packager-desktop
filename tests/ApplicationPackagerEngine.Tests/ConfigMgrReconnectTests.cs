@@ -32,10 +32,11 @@ public sealed class ConfigMgrReconnectTests
         public Action? Enter;
         public List<bool> Asked = [];
 
-        public Harness(ConfigMgrConnectionState first = ConfigMgrConnectionState.Failed, TimeSpan? timeout = null, Func<TimeSpan, CancellationToken, Task>? delay = null)
+        public Harness(ConfigMgrConnectionState first = ConfigMgrConnectionState.Failed, TimeSpan? timeout = null, Func<TimeSpan, CancellationToken, Task>? delay = null,
+            Func<Task>? takeOver = null)
         {
             State = new SiteStateService(() => Settings, () => true, handler => Saved = handler);
-            Reconnector = new ConfigMgrReconnector(State, RunAsync, () => Now, timeout, delay);
+            Reconnector = new ConfigMgrReconnector(State, RunAsync, () => Now, timeout, delay, takeOver: takeOver);
             if (first != ConfigMgrConnectionState.Unknown) State.SetConfigMgrConnection(first, first == ConfigMgrConnectionState.Failed ? "The site did not answer." : "");
         }
 
@@ -968,6 +969,11 @@ public sealed class ConfigMgrReconnectTests
     [InlineData("ERROR:SOMETHING_NEW: Logon failed password=x", "ERROR:SOMETHING_NEW")]
     [InlineData("ERROR:E2 detail", "ERROR:E2")]
     [InlineData("ERROR:lower password=x", "unknown")]
+    // Review 8, F12: a code starts with a capital letter; an underscore or a digit first is no code.
+    [InlineData("ERROR:_SECRET", "unknown")]
+    [InlineData("ERROR:__", "unknown")]
+    [InlineData("ERROR:1ABC", "unknown")]
+    [InlineData("ERROR:A_", "ERROR:A_")]
     [InlineData("ERROR:X", "unknown")]
     [InlineData("ERROR:", "unknown")]
     [InlineData("ERROR:ABC=password", "ERROR:ABC")]
@@ -1009,6 +1015,48 @@ public sealed class ConfigMgrReconnectTests
     public void ThePlaceOfTheLogLineKeepsAHostAsTheSettingsHoldIt(string host)
     {
         Assert.Equal($"site MCM on {host}", SiteQueryFailure.Place("MCM", host));
+    }
+
+    // Review 8, F10: format characters (bidi overrides, zero-width characters, the byte order mark) leave a name, and a cut at the limit keeps a pair of surrogates whole.
+    [Theory]
+    [InlineData("cm01\u202Eevil.com", "cm01evil.com")]
+    [InlineData("cm01\u2066x\u2069", "cm01x")]
+    [InlineData("cm\u200B01\u200D", "cm01")]
+    [InlineData("\uFEFFcm01\u00AD", "cm01")]
+    [InlineData("\u202E\u200B", "none")]
+    public void ThePlaceOfTheLogLineRemovesFormatCharactersAndLoneSurrogates(string host, string expected) =>
+        Assert.Equal($"site MCM on {expected}", SiteQueryFailure.Place("MCM", host));
+
+    [Fact]
+    public void TheCutAtTheLimitNeverSplitsAPairOfSurrogates()
+    {
+        const string prefix = "site M on ";
+        var smile = char.ConvertFromUtf32(0x1F600);
+        // 254 characters and a pair: the pair does not fit and goes whole.
+        var cut = SiteQueryFailure.Place("M", new string('h', 254) + smile + "tail")[prefix.Length..];
+        Assert.Equal(new string('h', 254), cut);
+        // 253 characters and a pair fit exactly.
+        var fits = SiteQueryFailure.Place("M", new string('h', 253) + smile + "tail")[prefix.Length..];
+        Assert.Equal(255, fits.Length);
+        Assert.EndsWith(smile, fits);
+        Assert.All(fits.Where(char.IsSurrogate), c => Assert.True(char.IsHighSurrogate(c) || char.IsLowSurrogate(c)));
+        foreach (var text in new[] { cut, fits })
+            for (var i = 0; i < text.Length; i++)
+                if (char.IsHighSurrogate(text[i])) Assert.True(i + 1 < text.Length && char.IsLowSurrogate(text[i++ + 1]));
+                else Assert.False(char.IsLowSurrogate(text[i]));
+    }
+
+    // A lone half of a pair cannot be written in the data of a theory (it is replaced there), so the names are built here.
+    [Fact]
+    public void ThePlaceOfTheLogLineDropsALoneHalfOfAPairOfSurrogates()
+    {
+        Assert.Equal("site MCM on cm01.com", SiteQueryFailure.Place("MCM", "cm01" + (char)0xD800 + ".com"));
+        Assert.Equal("site MCM on cm01.com", SiteQueryFailure.Place("MCM", "cm01" + (char)0xDC00 + ".com"));
+        // A pair that is whole stays whole.
+        var smile = char.ConvertFromUtf32(0x1F600);
+        Assert.Equal("site MCM on cm01" + smile + ".com", SiteQueryFailure.Place("MCM", "cm01" + smile + ".com"));
+        // The halves in the wrong order are two lone halves.
+        Assert.Equal("site MCM on ab", SiteQueryFailure.Place("MCM", "a" + (char)0xDC00 + (char)0xD800 + "b"));
     }
 
     [Fact]
@@ -1062,7 +1110,7 @@ public sealed class ConfigMgrReconnectTests
         reconnector.TestNowAsync().GetAwaiter().GetResult();
 
         var line = Assert.Single(lines);
-        Assert.Contains("operator test 1", line);
+        Assert.Contains("operator test,", line);
         Assert.Contains("site MCM on cm01.contoso.com", line);
         Assert.Contains("Type InvalidOperationException", line);
         Assert.Contains("Code ", line);
@@ -1186,13 +1234,16 @@ public sealed class ConfigMgrReconnectTests
     {
         var lines = new List<string>();
         var now = new DateTimeOffset(2026, 12, 6, 12, 0, 0, TimeSpan.Zero);
+        var mono = TimeSpan.Zero;
         var kind = 0;
-        var reconnector = new ConfigMgrReconnector(NewState(), _ => throw (kind == 0 ? new InvalidOperationException("Zq7First") : new TimeoutException("Zq7Second")), () => now, log: lines.Add);
+        var reconnector = new ConfigMgrReconnector(NewState(), _ => throw (kind == 0 ? new InvalidOperationException("Zq7First") : new TimeoutException("Zq7Second")), () => now,
+            log: lines.Add, logThrottle: new FailureLogThrottle(() => mono));
 
         for (var i = 0; i < 5; i++)
         {
             reconnector.Nudge()!.GetAwaiter().GetResult();
             now += TimeSpan.FromMinutes(2);
+            mono += TimeSpan.FromMinutes(2);
         }
         Assert.Single(lines);
         Assert.DoesNotContain("Zq7First", lines[0]);
@@ -1201,6 +1252,7 @@ public sealed class ConfigMgrReconnectTests
         reconnector.TestNowAsync().GetAwaiter().GetResult();
         Assert.Equal(2, lines.Count);
         now += TimeSpan.FromMinutes(11);
+        mono += TimeSpan.FromMinutes(11);
 
         // Another failure (another type of exception) is a change: it writes.
         kind = 1;
@@ -1210,9 +1262,11 @@ public sealed class ConfigMgrReconnectTests
 
         // The same failure after the interval writes once more.
         now += FailureLogThrottle.Interval + TimeSpan.FromMinutes(1);
+        mono += FailureLogThrottle.Interval + TimeSpan.FromMinutes(1);
         reconnector.Nudge()!.GetAwaiter().GetResult();
         Assert.Equal(4, lines.Count);
         now += TimeSpan.FromMinutes(11);
+        mono += TimeSpan.FromMinutes(11);
         reconnector.Nudge()!.GetAwaiter().GetResult();
         Assert.Equal(4, lines.Count);
     }
@@ -1280,5 +1334,318 @@ public sealed class ConfigMgrReconnectTests
 
         Assert.Equal([true, false], h.Asked);
         Assert.Equal(1, h.Runs);
+    }
+
+    // Review 8, F1: the network returns after a test ended and before the plan for the next one is made. The plan must not take that news away.
+
+    [Fact]
+    public void ANetworkNudgeBetweenTheEndOfATestAndItsPlanIsNotLost()
+    {
+        var h = AfterFiveFailures();
+        h.Now = h.Reconnector.NextAttempt!.Value;
+        h.Reconnector.EndedHook = _ =>
+        {
+            // The test has ended (the service is free) and its plan is not made: the network returns now.
+            h.Advance(TimeSpan.FromSeconds(1));
+            Assert.Null(h.Reconnector.NudgeAfterNetworkChange());
+        };
+
+        h.Reconnector.Tick()!.GetAwaiter().GetResult();
+
+        // Without the count of the nudges the plan of the timer (10 minutes) is made after the nudge and holds the next test.
+        Assert.True(h.Reconnector.NextAttempt!.Value - h.Now <= ConfigMgrReconnector.MinimumGap, h.Reconnector.NextAttempt.ToString());
+        h.Reconnector.EndedHook = null;
+        h.Advance(ConfigMgrReconnector.MinimumGap);
+        var runs = h.Runs;
+        Assert.NotNull(h.Reconnector.Tick());
+        Assert.Equal(runs + 1, h.Runs);
+    }
+
+    // Review 8, F2 and F3: every failure has its own slot, a failure that returns after an answer writes again, and the wall clock moves nothing.
+
+    private static ConfigMgrReconnector ThrottledReconnector(SiteStateService state, Func<int> kind, List<string> lines, Func<DateTimeOffset> now, FailureLogThrottle throttle) =>
+        new(state, _ => kind() switch
+        {
+            2 => Succeeded(state),
+            1 => throw new TimeoutException("Zq7Second"),
+            _ => throw new InvalidOperationException("Zq7First")
+        }, now, log: lines.Add, logThrottle: throttle);
+
+    private static Task Succeeded(SiteStateService state)
+    {
+        state.SetConfigMgrConnection(ConfigMgrConnectionState.Connected);
+        return Task.CompletedTask;
+    }
+
+    [Fact]
+    public void FailuresThatAlternateWriteOneLineEachAndAFailureAfterAnAnswerWritesAgain()
+    {
+        var lines = new List<string>();
+        var now = new DateTimeOffset(2026, 12, 6, 12, 0, 0, TimeSpan.Zero);
+        var mono = TimeSpan.Zero;
+        var kind = 0;
+        var state = NewState();
+        var reconnector = ThrottledReconnector(state, () => kind, lines, () => now, new FailureLogThrottle(() => mono));
+
+        // Two failures that alternate: each writes its line once, not a line for every change.
+        foreach (var next in new[] { 0, 1, 0, 1, 0, 1 })
+        {
+            kind = next;
+            reconnector.Nudge()!.GetAwaiter().GetResult();
+            now += TimeSpan.FromMinutes(2);
+            mono += TimeSpan.FromMinutes(2);
+        }
+        Assert.Equal(2, lines.Count);
+    }
+
+    [Fact]
+    public void AFailureThatReturnsAfterTheSiteAnsweredWritesItsLineAgain()
+    {
+        var lines = new List<string>();
+        var now = new DateTimeOffset(2026, 12, 6, 12, 0, 0, TimeSpan.Zero);
+        var mono = TimeSpan.Zero;
+        var kind = 0;
+        var state = NewState();
+        var reconnector = ThrottledReconnector(state, () => kind, lines, () => now, new FailureLogThrottle(() => mono));
+        void Pass()
+        {
+            now += TimeSpan.FromMinutes(2);
+            mono += TimeSpan.FromMinutes(2);
+        }
+
+        reconnector.Nudge()!.GetAwaiter().GetResult();
+        Pass();
+        reconnector.Nudge()!.GetAwaiter().GetResult();
+        Assert.Single(lines);
+
+        // The site answers, and the same failure that comes back is a new outage: its line is written again.
+        kind = 2;
+        Pass();
+        reconnector.Nudge()!.GetAwaiter().GetResult();
+        Assert.Equal(ConfigMgrConnectionState.Connected, state.ConfigMgr);
+        Pass();
+        state.SetConfigMgrConnection(ConfigMgrConnectionState.Failed, "The site did not answer.");
+        kind = 0;
+        reconnector.Nudge()!.GetAwaiter().GetResult();
+        Assert.Equal(2, lines.Count);
+        Pass();
+        reconnector.Nudge()!.GetAwaiter().GetResult();
+        Assert.Equal(2, lines.Count);
+    }
+
+    [Fact]
+    public void AClockThatStepsForwardDoesNotLetAFailureWriteBeforeTheIntervalHasPassed()
+    {
+        var lines = new List<string>();
+        var now = new DateTimeOffset(2026, 12, 6, 12, 0, 0, TimeSpan.Zero);
+        var mono = TimeSpan.Zero;
+        var reconnector = ThrottledReconnector(NewState(), () => 0, lines, () => now, new FailureLogThrottle(() => mono));
+        reconnector.Nudge()!.GetAwaiter().GetResult();
+        Assert.Single(lines);
+
+        // The clock of Windows jumps two hours (a correction of the time); the monotonic time moves one minute.
+        now += TimeSpan.FromHours(2);
+        mono += TimeSpan.FromMinutes(1);
+        reconnector.Nudge()!.GetAwaiter().GetResult();
+        Assert.Single(lines);
+
+        // The interval passes on the monotonic time, and the failure writes once more.
+        now += TimeSpan.FromMinutes(31);
+        mono += FailureLogThrottle.Interval;
+        reconnector.Nudge()!.GetAwaiter().GetResult();
+        Assert.Equal(2, lines.Count);
+    }
+
+    [Fact]
+    public void TheThrottleHasFewSlotsTheOldestGoesAndATimeThatGoesBackIsNotInsideTheInterval()
+    {
+        var mono = TimeSpan.FromHours(5);
+        var throttle = new FailureLogThrottle(() => mono);
+        FailureKey Key(int i) => FailureKey.Of("MCM", "cm01", "ERROR:E" + i.ToString("D2"), null);
+        for (var i = 0; i < FailureLogThrottle.Slots + 4; i++)
+        {
+            Assert.True(throttle.ShouldWrite(Key(i)));
+            mono += TimeSpan.FromSeconds(1);
+        }
+        // The newest failures are remembered, the oldest were dropped for them.
+        Assert.False(throttle.ShouldWrite(Key(FailureLogThrottle.Slots + 3)));
+        Assert.True(throttle.ShouldWrite(Key(0)));
+
+        // A time that went back (it cannot on a monotonic clock) never hides a line.
+        mono -= TimeSpan.FromHours(3);
+        Assert.True(throttle.ShouldWrite(Key(FailureLogThrottle.Slots + 3)));
+
+        // The answer of a site clears its failures and no other site's.
+        throttle.Succeeded("MCM", "cm01");
+        Assert.True(throttle.ShouldWrite(Key(0)));
+        var other = FailureKey.Of("P01", "cm02", "ERROR:E00", null);
+        Assert.True(throttle.ShouldWrite(other));
+        throttle.Succeeded("MCM", "cm01");
+        Assert.False(throttle.ShouldWrite(other));
+    }
+
+    [Fact]
+    public void OneFailureHasOneKeyWhoeverBuildsIt()
+    {
+        var thrown = new InvalidOperationException("ERROR:SITE_DRIVE_FAILED with a message");
+        // The reason of a result, or the message of the exception when there is no reason: the same code. The type of the exception is part of the key.
+        Assert.Equal(FailureKey.Of("mcm", "CM01", "ERROR:SITE_DRIVE_FAILED", thrown), FailureKey.Of("MCM", "cm01 ", null, thrown));
+        Assert.NotEqual(FailureKey.Of("MCM", "cm01", "ERROR:SITE_DRIVE_FAILED", thrown), FailureKey.Of("MCM", "cm01", "ERROR:SITE_DRIVE_FAILED", null));
+        Assert.NotEqual(FailureKey.Of("MCM", "cm01", "ERROR:SITE_DRIVE_FAILED", thrown), FailureKey.Of("MCM", "cm02", "ERROR:SITE_DRIVE_FAILED", thrown));
+        Assert.NotEqual(FailureKey.Of("MCM", "cm01", "ERROR:SITE_DRIVE_FAILED", thrown), FailureKey.Of("MCM", "cm01", "ERROR:QUERY_FAILED", thrown));
+    }
+
+    // Review 8, F6: the comment of the test function says what the code does.
+
+    [Fact]
+    public void TheCommentOfTheTestFunctionSaysThatABackgroundFailureWritesAThrottledLine()
+    {
+        var text = File.ReadAllText(Path.Combine(ApplicationPackagerEngine.Tests.Compliance.CatalogServiceTests.RepositoryRoot(), "src", "ApplicationPackagerUI", "Services", "ConfigMgrReconnector.cs"));
+        Assert.DoesNotContain("writes no line for a failure", text);
+        Assert.Contains("A failure of it writes a line to", text);
+    }
+
+    // Review 8, F9: the page and the reconnector write the same line for the same event; neither has a number of a test.
+
+    [Fact]
+    public void TheLineOfTheReconnectorHasTheFormatOfThePageAndNoNumberOfATest()
+    {
+        var lines = new List<string>();
+        var reconnector = new ConfigMgrReconnector(NewState(), _ => throw new InvalidOperationException("Zq7First"), log: lines.Add);
+
+        reconnector.TestNowAsync().GetAwaiter().GetResult();
+
+        Assert.Equal(SiteQueryFailure.FailureLine(false, "MCM", "cm01.contoso.com", null, new InvalidOperationException("x")), Assert.Single(lines));
+        Assert.StartsWith("ConfigMgr: Connection failed (operator test, site MCM on cm01.contoso.com). Code ", lines[0]);
+        Assert.DoesNotContain("of the strip", lines[0]);
+        Assert.DoesNotMatch(@"test \d", lines[0]);
+    }
+
+    // Review 8, F13: a press during a test that nobody asked for calls the takeover once, never the test itself, and a later press only waits.
+
+    [Fact]
+    public void TwoPressesDuringATestThatNobodyAskedForCallTheTakeoverOnceAndStartNoTest()
+    {
+        var gate = new TaskCompletionSource();
+        var takeovers = 0;
+        var h = new Harness(takeOver: () => { takeovers++; return gate.Task; });
+        h.Body = () => gate.Task;
+        h.Now = h.Reconnector.NextAttempt!.Value;
+        var background = h.Reconnector.Tick()!;
+
+        var first = h.Reconnector.RunTestNowAsync();
+        var second = h.Reconnector.RunTestNowAsync();
+        Assert.Equal(1, takeovers);
+        gate.SetResult();
+        Task.WaitAll(background, first, second);
+
+        Assert.Equal(1, takeovers);
+        Assert.Equal([true], h.Asked);
+        Assert.Equal(1, h.Runs);
+        Assert.Equal(first.Result, second.Result);
+    }
+
+    [Fact]
+    public void AnOperatorTestIsNeverTakenOver()
+    {
+        var gate = new TaskCompletionSource();
+        var takeovers = 0;
+        var h = new Harness(takeOver: () => { takeovers++; return Task.CompletedTask; });
+        h.Body = () => gate.Task;
+
+        var first = h.Reconnector.RunTestNowAsync();
+        var second = h.Reconnector.RunTestNowAsync();
+        gate.SetResult();
+        Task.WaitAll(first, second);
+
+        Assert.Equal(0, takeovers);
+        Assert.Equal([false], h.Asked);
+    }
+
+    [Fact]
+    public void ATakeoverThatFindsNoTestOnThePageStartsNoSecondTest()
+    {
+        // The page has no running test (its test ended, the service is not free yet): the takeover returns at once, as the page does.
+        var h = new Harness(takeOver: () => Task.CompletedTask);
+        var gate = new TaskCompletionSource();
+        h.Body = () => gate.Task;
+        h.Now = h.Reconnector.NextAttempt!.Value;
+        var background = h.Reconnector.Tick()!;
+
+        var press = h.Reconnector.RunTestNowAsync();
+        gate.SetResult();
+        Task.WaitAll(background, press);
+
+        Assert.Equal([true], h.Asked);
+        Assert.Equal(1, h.Runs);
+        Assert.True(press.Result > 0);
+    }
+
+    // Review 8, F7: the view model does not hold a strip, and a strip that is not loaded any more is not the one that speaks.
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static WeakReference<object> PressOnce(CommunityToolkit.Mvvm.Input.IAsyncRelayCommand command)
+    {
+        var origin = new object();
+        command.ExecuteAsync(origin).GetAwaiter().GetResult();
+        return new WeakReference<object>(origin);
+    }
+
+    [Fact]
+    public void TheViewModelDoesNotKeepAStripAliveWhoseTestHadNoResultToSay()
+    {
+        var h = new Harness();
+        var vm = new ContextStripViewModel(h.State, h.Reconnector);
+        var command = (CommunityToolkit.Mvvm.Input.IAsyncRelayCommand)vm.Systems[0].TestCommand!;
+        // The system goes out of use during the test: there is no result to announce, and nothing takes the press away.
+        h.Body = () =>
+        {
+            h.Settings.Systems.ConfigMgr = false;
+            h.Saved?.Invoke();
+            return Task.CompletedTask;
+        };
+
+        var strip = PressOnce(command);
+        for (var i = 0; i < 3; i++)
+        {
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+        }
+
+        Assert.False(strip.TryGetTarget(out _), "The view model still holds the strip.");
+        GC.KeepAlive(vm);
+    }
+
+    [Fact]
+    public void AStripThatIsNotLoadedAnyMoreIsPassedOverForTheStripPressedBeforeIt()
+    {
+        StaTestHelper.Run(() =>
+        {
+            var h = new Harness();
+            var gate = new TaskCompletionSource();
+            h.Body = () => gate.Task;
+            var vm = new ContextStripViewModel(h.State, h.Reconnector);
+            var heard = new List<(object? Origin, string Message)>();
+            vm.AnnouncedFor += (origin, message) => heard.Add((origin, message));
+            var main = new object();
+            var closedDialog = new System.Windows.FrameworkElement();
+            var command = (CommunityToolkit.Mvvm.Input.IAsyncRelayCommand)vm.Systems[0].TestCommand!;
+
+            var first = command.ExecuteAsync(main);
+            var second = command.ExecuteAsync(closedDialog);
+            gate.SetResult();
+            Task.WaitAll(first, second);
+
+            // The dialog was pressed last, but it is not loaded: the strip pressed before it says the result.
+            var said = Assert.Single(heard);
+            Assert.Same(main, said.Origin);
+
+            // Every strip that pressed has closed: the strip of the active window says it.
+            heard.Clear();
+            h.Body = () => Task.CompletedTask;
+            command.ExecuteAsync(closedDialog).GetAwaiter().GetResult();
+            said = Assert.Single(heard);
+            Assert.Same(ContextStripViewModel.ActiveStrip, said.Origin);
+        });
     }
 }

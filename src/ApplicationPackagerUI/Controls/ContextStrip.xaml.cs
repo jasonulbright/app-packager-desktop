@@ -28,10 +28,10 @@ public partial class ContextStrip
     public const double MainRestWidth = 852;
 
     /// <summary>
-    /// The least width at which a strip shows the host. In the default window of 1200 px (strip 936 px) the host has 76 px, that is 20 px more than
-    /// this value, so a small change of the text metrics or of the display scale (measured at 100, 125 and 150 percent) does not flip the host. The
-    /// host shows whole when the room is as wide as its text: for a host name of about 20 characters, in a window of about 1400 px or wider. Below
-    /// this width the host is hidden, and the tip of the site text names it.
+    /// The least width at which a strip shows the host. The room of the host is the width of the strip, less <see cref="MainRestWidth"/> and the margin
+    /// of the host (8 px): 76 px in the default window of 1200 px (strip 936 px), that is 20 px more than this value. The host shows whole when the
+    /// room is as wide as its text, and trimmed with its tip when it is not. Below this width the host is hidden, and the tip of the site text names it.
+    /// The tests measure the real main window at widths from 1170 px to 1600 px and with three host names, at the display scale of the test machine.
     /// </summary>
     public const double MinimumHostWidth = 56;
 
@@ -69,12 +69,21 @@ public partial class ContextStrip
     {
         // Every strip that is loaded hears the view model, and the strip of the main window stays loaded behind a dialog. Only the strip whose
         // button was pressed says the result: the press can come from the mouse, the keyboard or a screen reader, with or without an active window.
-        if (!ReferenceEquals(origin, this)) return;
+        // When that strip has closed before the test ended (a dialog), the strip of the active window says it.
+        if (ReferenceEquals(origin, ContextStripViewModel.ActiveStrip) ? !SaysForTheActiveWindow() : !ReferenceEquals(origin, this)) return;
         Announced?.Invoke(message);
         // A notification event reaches the screen reader without a move of the focus: the button keeps it.
         if (System.Windows.Automation.Peers.UIElementAutomationPeer.FromElement(this) is { } peer)
             peer.RaiseNotificationEvent(System.Windows.Automation.AutomationNotificationKind.ActionCompleted,
                 System.Windows.Automation.AutomationNotificationProcessing.ImportantMostRecent, message, "ConfigMgrConnectionTest");
+    }
+
+    // The strip of the window that is active; with no active window of the app, the strip of its main window.
+    private bool SaysForTheActiveWindow()
+    {
+        if (Window.GetWindow(this) is not { } window) return false;
+        var windows = Application.Current?.Windows.OfType<Window>().ToList() ?? [];
+        return windows.Any(w => w.IsActive) ? window.IsActive : ReferenceEquals(window, Application.Current?.MainWindow);
     }
 
     /// <summary>Raised with the sentence that a screen reader says after the operator pressed "Test" and the test ended.</summary>

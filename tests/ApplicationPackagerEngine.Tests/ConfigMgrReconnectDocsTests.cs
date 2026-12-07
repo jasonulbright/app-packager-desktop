@@ -91,11 +91,18 @@ public sealed class ConfigMgrReconnectDocsTests
         Assert.Contains("The log never holds the text of an error message or of an inner exception", text);
         Assert.Contains("stable code of the failure", text);
         Assert.Contains($"hides the host name when less than {ApplicationPackagerUI.Controls.ContextStrip.MinimumHostWidth} px are left", text);
-        // Review 7, F10: the host has 20 px more than the least width in the default window, and the claim of the whole host is for a name of a known length.
-        Assert.True(ApplicationPackagerUI.Controls.ContextStrip.MaximumHostWidth > 0 && 76 - ApplicationPackagerUI.Controls.ContextStrip.MinimumHostWidth >= 16);
-        Assert.Contains("for a name of about 20 characters", text);
-        Assert.Contains("narrower than about 1180 px", text);
+        // Review 8, F4 and F5: the docs state no display scale and no length of a name. The 1180 px is arithmetic of the constants, and the window tests measure it.
+        Assert.Contains("narrower than about 1180 px (852 + 8 + 56 + 264)", text);
+        Assert.Equal(1180, ApplicationPackagerUI.Controls.ContextStrip.MainRestWidth + 8 + ApplicationPackagerUI.Controls.ContextStrip.MinimumHostWidth + 264, 0.5);
+        Assert.Contains("The host shows whole when the window has room for its text.", text);
+        Assert.DoesNotContain("about 20 characters", text);
+        Assert.DoesNotContain("about 1400 px", text);
+        Assert.DoesNotContain("display scale", text, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("one line from the tests that nobody asked for", text);
+        // Review 8, F2, F3 and F9: a failure has its own count, a failure that comes back after an answer writes again, and the clock of Windows does not move the timer.
+        Assert.Contains("Each failure has its own count of the 30 minutes", text);
+        Assert.Contains("when the site answered in between and the failure comes back", text);
+        Assert.Contains("a change of the clock of Windows does not move", text);
         Assert.Contains("the next test comes within 30 seconds", text);
         // Review 6, M9: the wrap starts below about 1116 px, and the host shows trimmed in the default window.
         Assert.Contains("narrower than about 1116 px", text);
