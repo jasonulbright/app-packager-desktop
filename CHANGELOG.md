@@ -1,5 +1,22 @@
 # Changelog
 
+## [2026.1208.75] - 2026-12-08
+
+## 2 definitions added: Inkscape and Bambu Studio
+
+### Added
+
+- Add the Inkscape and Bambu Studio definitions.
+
+### Fixed
+
+- Install both the x64 and the x86 .NET 8 runtime from one application.
+- Name Azure PowerShell with the month, as the PowerShell app does.
+- Find an application published under an earlier Azure PowerShell name.
+- Name staged applications with the product name and version of the installer.
+- Keep the Windows ADK and Windows PE add-on application names unchanged.
+- Stop the .NET 8 uninstall from failing when only the x64 runtime is present.
+
 ## [2026.1207.74] - 2026-12-07
 
 ## 6 more secret names removed from the site file copy
