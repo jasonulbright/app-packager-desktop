@@ -1,5 +1,13 @@
 # Changelog
 
+## [2026.1207.74] - 2026-12-07
+
+## 6 more secret names removed from the site file copy
+
+### Fixed
+
+- Remove the names Pwd, Api-Key, PrivateKey, AccessKey, Authorization and ConnectionString from a site file copy.
+
 ## [2026.1207.73] - 2026-12-07
 
 ## 12 fixes to the ConfigMgr status, tips and the site file
