@@ -235,7 +235,7 @@ public sealed class CveReportRunner(
 
         public async Task<CveMonitorConfigMgrVersion> GetConfigMgrVersionAsync(CveMonitorApp app, CancellationToken ct)
         {
-            var result = await mecm.QueryVersionAsync(app.CMName, ct);
+            var result = await mecm.QueryVersionAsync(app.CMName, rows[app.Uid].EarlierNames, ct);
             if (result.Failed) throw new InvalidOperationException("The ConfigMgr query failed. " + ApplicationPackagerEngine.Models.SiteQueryFailure.Describe(result.FailureReason));
             return new CveMonitorConfigMgrVersion(result.Found, result.SoftwareVersion ?? "");
         }

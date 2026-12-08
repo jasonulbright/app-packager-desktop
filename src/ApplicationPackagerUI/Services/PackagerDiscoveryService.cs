@@ -244,6 +244,7 @@ public partial class PackagerDiscoveryService(SettingsService settingsService)
         Application = def.Application,
         CMName = def.CMName,
         ArpName = def.ArpName ?? "",
+        EarlierNames = def.EarlierNames ?? [],
         Script = Path.GetFileName(jsonPath),
         FullPath = jsonPath,
         VendorUrl = def.VendorUrl,

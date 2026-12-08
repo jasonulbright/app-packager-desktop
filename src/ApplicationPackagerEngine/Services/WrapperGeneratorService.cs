@@ -148,7 +148,7 @@ public sealed class WrapperGeneratorService
             var lines = new List<string> { "$ok = @(0, 3010, 1641)", "$codes = @()" };
             // An uninstall of a product that is not on the device (an installer set where only one architecture is installed) has
             // nothing to remove: ERROR_UNKNOWN_PRODUCT (1605) and ERROR_PRODUCT_UNINSTALLED (1614), as they are or as a HRESULT, count as done.
-            if (uninstall) lines.Add("$absent = @(1605, 1614, -2147023803, -2147023794)");
+            if (uninstall) lines.Add("$absent = @(1605, 1614, -2147023291, -2147023282)");
             foreach (var name in exeFileNames)
             {
                 lines.Add($"$exePath = Join-Path $PSScriptRoot '{EscapePsLiteral(name)}'");

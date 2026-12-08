@@ -30,6 +30,8 @@ public partial class PackagerInfo : ObservableObject, IPackagerExecutionRequest
     public string CMName { get; init; } = "";
     /// <summary>The Add/Remove Programs name of the installer; Check ConfigMgr uses it as its last tier.</summary>
     public string ArpName { get; init; } = "";
+    /// <summary>Names that earlier releases of the definition published under; Check ConfigMgr asks for them when CMName finds nothing.</summary>
+    public IReadOnlyList<string> EarlierNames { get; init; } = [];
     public string Script { get; init; } = "";
     public string FullPath { get; init; } = "";
     public string VendorUrl { get; init; } = "";

@@ -56,6 +56,22 @@ public class DiscoveryMatcherTests
     }
 
     [Fact]
+    public void ADefinitionIsManagedWhenTheSiteHoldsItUnderAnEarlierName()
+    {
+        var def = DefinitionFixture.Load("azurepowershell.json");
+        var packager = DiscoveryPackagers.From(def);
+        var rows = new[] { Row("Microsoft Azure PowerShell - November 2026", "Microsoft", "17.0.0", "x64") };
+
+        // The site holds the application as an earlier APD release published it.
+        var earlier = Find(Snapshot(rows, "Azure PowerShell (Az module, x64) - 16.0.0"), [packager with { ArpName = "Microsoft Azure PowerShell*" }], [def.Id]);
+        var none = Find(Snapshot(rows, "Contoso Tool"), [packager with { ArpName = "Microsoft Azure PowerShell*" }], [def.Id]);
+
+        Assert.Empty(earlier);
+        Assert.Single(none);
+        Assert.Equal(["Azure PowerShell (Az module, x64)", "Azure PowerShell"], packager.EarlierNames);
+    }
+
+    [Fact]
     public void AWildcardMatchesIgnoringCase() =>
         Assert.Equal("npp", Assert.Single(Find(Snapshot(Rows()), [Packager("npp", "Notepad++", "NOTEPAD++*")], ["npp"])).Id);
 

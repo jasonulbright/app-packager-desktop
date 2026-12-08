@@ -4,7 +4,7 @@ namespace ApplicationPackagerEngine.Services;
 
 /// <summary>One definition as Discover matches it. <see cref="Id"/> is the hidden-list key.</summary>
 public sealed record DiscoveryPackager(string Id, string Vendor, string Application, string CMName,
-                                       string ArpName, string? ArpVersion, string? ArpArch);
+                                       string ArpName, string? ArpVersion, string? ArpArch, IReadOnlyList<string>? EarlierNames = null);
 
 /// <summary>Where Discover reads the inventory and the application names.</summary>
 public enum DiscoverySourceKind
@@ -75,6 +75,6 @@ public static class DiscoveryPackagers
         static string? Optional(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
         var cmName = string.IsNullOrWhiteSpace(definition.CMName) ? definition.Application : definition.CMName;
         return new DiscoveryPackager(definition.Id, definition.Vendor, definition.Application, cmName.Trim(),
-            definition.ArpName?.Trim() ?? "", Optional(definition.ArpVersion), Optional(definition.ArpArch)?.ToLowerInvariant());
+            definition.ArpName?.Trim() ?? "", Optional(definition.ArpVersion), Optional(definition.ArpArch)?.ToLowerInvariant(), definition.EarlierNames);
     }
 }

@@ -78,7 +78,9 @@ internal static class DiscoveryMatcher
         {
             var p = m.Packager;
             var cmName = p.CMName?.Trim() ?? "";
-            var managed = cmName.Length > 0 && MecmApplicationTitleRule.IsManaged(cmName, applications);
+            // A site can hold the application under a name that earlier releases of the definition published (EarlierNames).
+            var managed = cmName.Length > 0 && (MecmApplicationTitleRule.IsManaged(cmName, applications)
+                || (p.EarlierNames ?? []).Any(earlier => !string.IsNullOrWhiteSpace(earlier) && MecmApplicationTitleRule.IsManaged(earlier.Trim(), applications)));
             if (managed && !includeManaged) continue;
 
             var matched = false;

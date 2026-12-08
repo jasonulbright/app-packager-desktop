@@ -169,8 +169,38 @@ public sealed class SupersedenceRedesignTests
             "CI" + index, title, "16.0.0", false, [new LineDeploymentType("DT" + index, title)], "Microsoft")).ToList();
         Assert.NotNull(SupersedenceLookup.Choose(applications, identity.AppName, "17.1.0", key).Old);
         var script = SupersedenceScripts.BuildLookupScript("MCM", null, key, identity.AppName);
-        Assert.Contains("$earlierTitles = @('Azure PowerShell')", script);
+        Assert.Contains("$earlierTitles = @('Azure PowerShell (Az module, x64)', 'Azure PowerShell')", script);
         Assert.Contains("Test-MecmApplicationTitle $_ $candidateTitle", script);
+    }
+
+    [Theory]
+    [InlineData("Azure PowerShell (Az module, x64) - 16.0.0", "16.0.0")]
+    [InlineData("Azure PowerShell (Az module, x64) - 16.0.0 (x64)", "16.0.0")]
+    [InlineData("Azure PowerShell - 16.1.0 (x64)", "16.1.0")]
+    [InlineData("Azure PowerShell 16.1.0", "16.1.0")]
+    public void TheVersionOfAnIntuneAppPublishedUnderAnEarlierNameCanBeRead(string title, string expected)
+    {
+        var def = DefinitionFixture.Load("azurepowershell.json");
+        var key = SupersedenceKey.For(new StageManifest
+        {
+            AppName = "Microsoft Azure PowerShell - December 2026", SoftwareVersion = "17.1.0", Publisher = "Microsoft", Architecture = "x64", EarlierNames = def.EarlierNames
+        })!;
+
+        var found = key.BaseTitleFinding(title);
+
+        Assert.NotNull(found);
+        Assert.Equal(expected, IntuneTitleVersion.Read(title, found!));
+    }
+
+    [Fact]
+    public void TheNameVersionsAreReadFromTheNameTheManifestHolds()
+    {
+        var def = DefinitionFixture.Load("vim.json");
+        var tokens = new StageTokens { Version = "9.2.1491", ProductVersion = "9.2.1491.0" };
+
+        Assert.Equal(["9.2"], tokens.NameVersions(def.AppName, "Vim 9.2 (x64)"));
+        // A stage with several deployment types holds the CMName, which carries no version: nothing is left to strip.
+        Assert.Null(tokens.NameVersions(def.AppName, "Vim"));
     }
 
     [Fact]

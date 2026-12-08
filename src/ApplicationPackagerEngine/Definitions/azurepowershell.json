@@ -8,7 +8,7 @@
   "Application": "Azure PowerShell (Az module, x64)",
   "StageFolderName": "Azure PowerShell (x64)",
   "CMName": "Microsoft Azure PowerShell",
-  "EarlierNames": ["Azure PowerShell"],
+  "EarlierNames": ["Azure PowerShell (Az module, x64)", "Azure PowerShell"],
   "AppName": "{ProductName}",
   "Architecture": "x64",
   "VendorUrl": "https://learn.microsoft.com/powershell/azure/",

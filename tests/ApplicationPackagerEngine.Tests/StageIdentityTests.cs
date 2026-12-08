@@ -83,6 +83,19 @@ public class StageIdentityTests
         Assert.Equal(string.IsNullOrWhiteSpace(def.Publisher) ? "Contoso" : def.Publisher, identity.Publisher);
     }
 
+    [Fact]
+    public void EveryStageManifestOfTheStagingServiceCopiesTheEarlierPublishersAndTheEarlierNamesOfTheDefinition()
+    {
+        var source = File.ReadAllText(Path.Combine(Compliance.CatalogServiceTests.RepositoryRoot(),
+            "src", "ApplicationPackagerEngine", "Services", "StagingService.cs"));
+
+        var sites = System.Text.RegularExpressions.Regex.Matches(source, @"new StageManifest\b").Count;
+
+        Assert.True(sites >= 3, sites.ToString());
+        Assert.Equal(sites, System.Text.RegularExpressions.Regex.Matches(source, @"EarlierPublishers = def\.EarlierPublishers,").Count);
+        Assert.Equal(sites, System.Text.RegularExpressions.Regex.Matches(source, @"EarlierNames = def\.EarlierNames,").Count);
+    }
+
     [Theory]
     [InlineData("windowsadk.json", "10.1.26100.2454")]
     [InlineData("windowspeaddon.json", "10.1.26100.2454")]

@@ -12,12 +12,13 @@ namespace ApplicationPackagerEngine.Services.Supersedence;
 public sealed record SupersedenceKey(string BaseTitle, string Publisher, string Architecture = "", IReadOnlyList<string>? EarlierPublishers = null,
     IReadOnlyList<string>? EarlierTitles = null)
 {
-    /// <summary>The base title that finds <paramref name="title"/> under the title rule: the base title, or a name that earlier releases published under. Null when none does.</summary>
-    public string? BaseTitleFinding(string? title)
-    {
-        if (MecmApplicationTitleRule.Matches(BaseTitle, title)) return BaseTitle;
-        return (EarlierTitles ?? []).FirstOrDefault(earlier => !string.IsNullOrWhiteSpace(earlier) && MecmApplicationTitleRule.Matches(earlier, title));
-    }
+    /// <summary>
+    /// The base title that finds <paramref name="title"/> under the title rule: the base title, or a name that earlier releases published
+    /// under. The longest one that matches wins, because the version follows the longest name ("Azure PowerShell (Az module, x64) - 16.0.0").
+    /// Null when none matches.
+    /// </summary>
+    public string? BaseTitleFinding(string? title) =>
+        SearchTitles.Where(candidate => MecmApplicationTitleRule.Matches(candidate, title)).OrderByDescending(candidate => candidate.Length).FirstOrDefault();
 
     /// <summary>Every title that the lookup searches for: the base title and the names of earlier releases.</summary>
     public IReadOnlyList<string> SearchTitles => [BaseTitle, .. (EarlierTitles ?? []).Where(t => !string.IsNullOrWhiteSpace(t))];
