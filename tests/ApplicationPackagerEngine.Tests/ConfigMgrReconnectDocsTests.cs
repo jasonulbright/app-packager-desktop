@@ -16,7 +16,7 @@ public sealed class ConfigMgrReconnectDocsTests
         var text = File.ReadAllText(Repo("CHANGELOG.md")).Replace("\r\n", "\n");
         // After a release the section is named for the version: read the newest section then.
         var start = text.IndexOf("## [Unreleased]", StringComparison.Ordinal);
-        if (start < 0) start = text.IndexOf("## [20", StringComparison.Ordinal);
+        if (start < 0) start = text.IndexOf("## [2026.1207.73]", StringComparison.Ordinal);
         var end = text.IndexOf("\n## [", start + 1, StringComparison.Ordinal);
         var section = text[start..(end < 0 ? text.Length : end)];
         var bullets = section.Split('\n').Where(l => l.StartsWith("- ", StringComparison.Ordinal)).Select(l => l[2..].Trim()).ToList();
