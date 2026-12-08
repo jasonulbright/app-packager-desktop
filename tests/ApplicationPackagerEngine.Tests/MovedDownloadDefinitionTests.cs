@@ -130,6 +130,25 @@ public sealed class MovedDownloadDefinitionTests
     }
 
     [Fact]
+    public async Task InkscapeTakesTheHighestWholeNumberedReleaseOfTheListingAndNotThePreRelease()
+    {
+        var scraper = DefinitionFixture.Load("inkscape.json").VersionScraper;
+        using var server = new LoopbackFileServer(new Dictionary<string, byte[]>
+        {
+            ["list/"] = "<a href=\"/release/inkscape-1.0/\">1.0</a><a href=\"/release/inkscape-1.4.4/\">1.4.4</a><a href=\"/release/inkscape-1.4/\">1.4</a><a href=\"/release/inkscape-1.5alpha/\">1.5alpha</a>"u8.ToArray(),
+            ["list/inkscape-1.4.4/"] = "<a href=\"/gallery/item/58917/inkscape-1.4.4.msi\">msi</a>"u8.ToArray()
+        });
+        var hops = scraper.Hops!.Select(h => new ScraperHop
+        {
+            Url = h.Url, Pattern = h.Pattern, SelectHighestVersion = h.SelectHighestVersion, FallBackToLowerMatch = h.FallBackToLowerMatch
+        }).ToList();
+        hops[1].Url = server.Url("list/inkscape-{version}/");
+        var config = new VersionScraperConfig { Type = scraper.Type, Url = server.Url("list/"), Pattern = scraper.Pattern, Hops = hops };
+
+        Assert.Equal("1.4.4", await new ChainedHttpRegexScraper().GetLatestVersionAsync(config));
+    }
+
+    [Fact]
     public async Task OperaTakesTheHighestReleaseOfTheListing()
     {
         var scraper = DefinitionFixture.Load("opera.json").VersionScraper;

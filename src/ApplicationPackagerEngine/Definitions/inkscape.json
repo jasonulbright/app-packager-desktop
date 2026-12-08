@@ -23,7 +23,9 @@
                            "DownloadUrlQuery":  "CHAINED",
                            "Hops":  [
                                {
-                                   "Pattern":  "/release/inkscape-(?<version>\\d+\\.\\d+(?:\\.\\d+)?)/"
+                                   "Pattern":  "/release/inkscape-(?<version>\\d+\\.\\d+(?:\\.\\d+)?)/",
+                                   "SelectHighestVersion":  true,
+                                   "FallBackToLowerMatch":  true
                                },
                                {
                                    "Url":  "https://inkscape.org/release/inkscape-{version}/windows/64-bit/msi/dl/",
