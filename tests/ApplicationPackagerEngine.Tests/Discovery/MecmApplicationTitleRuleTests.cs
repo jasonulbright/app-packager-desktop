@@ -204,7 +204,7 @@ public class MecmApplicationTitleRuleTests
         {
             var name = string.IsNullOrWhiteSpace(definition.AppName)
                 ? $"{definition.Application} - {version} ({definition.Architecture})"
-                : new StageTokens { Version = version, ProductVersion = version + ".0", ProductName = definition.Application }
+                : DefinitionFixture.StageTokensFor(definition, version)
                     .Apply(definition.AppName.Replace("{version}", version, StringComparison.OrdinalIgnoreCase))!.Trim();
             yield return name;
             foreach (var mode in new[] { TitleMode.IncludeVersion, TitleMode.NoVersion })

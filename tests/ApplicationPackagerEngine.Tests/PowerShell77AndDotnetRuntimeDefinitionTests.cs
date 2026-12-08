@@ -201,6 +201,54 @@ public sealed class PowerShell77AndDotnetRuntimeDefinitionTests
     }
 
     [Theory]
+    [InlineData(0, 1605, 0)]
+    [InlineData(1605, 1605, 0)]
+    [InlineData(1605, 1614, 0)]
+    [InlineData(0, -2147023803, 0)]
+    [InlineData(3010, 1605, 3010)]
+    [InlineData(0, 1603, 1603)]
+    [InlineData(1603, 0, 1603)]
+    public void TheInstallerSetUninstallTreatsAnInstallerThatFindsNothingToRemoveAsDone(int firstCode, int secondCode, int expectedExit)
+    {
+        // A device with only the x64 runtime: the uninstall of the x86 installer answers "not installed". The two installers are
+        // stand-ins (cmd files) that return a code, so the generated script runs as it does on a device.
+        var dir = Path.Combine(Path.GetTempPath(), "packr-set-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            new WrapperGeneratorService().GenerateExeSetWrappers(dir, ["x64.cmd", "x86.cmd"], "/install /quiet", "/uninstall /quiet");
+            File.WriteAllText(Path.Combine(dir, "x64.cmd"), $"@exit /b {firstCode}");
+            File.WriteAllText(Path.Combine(dir, "x86.cmd"), $"@exit /b {secondCode}");
+
+            using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("powershell.exe")
+            {
+                ArgumentList = { "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", Path.Combine(dir, "uninstall.ps1") },
+                UseShellExecute = false,
+                CreateNoWindow = true
+            })!;
+            process.WaitForExit();
+
+            Assert.Equal(expectedExit, process.ExitCode);
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
+    [Fact]
+    public void TheInstallerSetInstallStillFailsOnTheCodeThatMeansNotInstalled()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "packr-set-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            new WrapperGeneratorService().GenerateExeSetWrappers(dir, ["x64.exe", "x86.exe"], "/install /quiet", "/uninstall /quiet");
+
+            Assert.DoesNotContain("$absent", File.ReadAllText(Path.Combine(dir, "install.ps1")));
+            Assert.Contains("$absent = @(1605, 1614", File.ReadAllText(Path.Combine(dir, "uninstall.ps1")));
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
+    [Theory]
     [InlineData("8.0.34", "8.0.35")]
     [InlineData("10.0.9", "10.0.10")]
     public void TheNextPatchTokenRaisesTheLastNumber(string version, string expected) =>

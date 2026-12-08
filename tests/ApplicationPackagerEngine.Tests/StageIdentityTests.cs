@@ -83,6 +83,22 @@ public class StageIdentityTests
         Assert.Equal(string.IsNullOrWhiteSpace(def.Publisher) ? "Contoso" : def.Publisher, identity.Publisher);
     }
 
+    [Theory]
+    [InlineData("windowsadk.json", "10.1.26100.2454")]
+    [InlineData("windowspeaddon.json", "10.1.26100.2454")]
+    public void TheBootstrapperLayoutAndOfficeFlowsKeepTheNamesThatEarlierReleasesCreated(string file, string version)
+    {
+        var def = DefinitionFixture.Load(file);
+
+        var (appName, displayName) = StagingService.FlowNames(def, version);
+
+        // "<Application> - <version> (<architecture>)": the name of a definition (AppName) does not rename the application on a site.
+        Assert.Equal(TitleNaming.FallbackAppName(def, version), appName);
+        Assert.Equal(TitleNaming.FallbackDisplayName(def), displayName);
+        Assert.StartsWith(TitleNaming.BaseName(def) + " - " + version, appName);
+        Assert.NotEqual(def.AppName!.Replace("{version}", version), appName);
+    }
+
     [Fact]
     public void ANameThatNeedsAPayloadValueRefusesTheStageWithoutIt()
     {

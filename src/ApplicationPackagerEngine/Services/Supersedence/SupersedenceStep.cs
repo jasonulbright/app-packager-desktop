@@ -42,12 +42,22 @@ public static class SupersedenceScripts
         MecmTarget.AppendCmPreamble(sb, siteCode, providerMachine);
         sb.AppendLine(MecmApplicationTitleRule.PowerShellFunctions);
         sb.AppendLine($"$baseTitle = '{PowerShellLiteral.EscapeSingleQuoted(key.BaseTitle)}'");
+        // Names that earlier releases published the application under are searched too.
+        var earlier = key.SearchTitles.Skip(1).ToList();
+        if (earlier.Count > 0)
+            sb.AppendLine("$earlierTitles = @(" + string.Join(", ", earlier.Select(title => $"'{PowerShellLiteral.EscapeSingleQuoted(title)}'")) + ")");
         // The new application is found by its name: every save makes a new revision with a new CI_ID (checked on the lab site), so an
         // identifier that the package script read is not reliable here.
         sb.AppendLine($"$newApplicationName = '{PowerShellLiteral.EscapeSingleQuoted(newApplicationName)}'");
         sb.AppendLine("foreach ($candidate in @(Get-CMApplication)) {");
         sb.AppendLine("    if ($candidate.LocalizedDisplayName -ne $newApplicationName) {");
-        sb.AppendLine("        if (-not (Test-MecmApplicationTitle $baseTitle ([string]$candidate.LocalizedDisplayName))) { continue }");
+        if (earlier.Count == 0)
+            sb.AppendLine("        if (-not (Test-MecmApplicationTitle $baseTitle ([string]$candidate.LocalizedDisplayName))) { continue }");
+        else
+        {
+            sb.AppendLine("        $candidateTitle = [string]$candidate.LocalizedDisplayName");
+            sb.AppendLine("        if (-not (Test-MecmApplicationTitle $baseTitle $candidateTitle) -and @($earlierTitles | Where-Object { Test-MecmApplicationTitle $_ $candidateTitle }).Count -eq 0) { continue }");
+        }
         sb.AppendLine("    }");
         sb.AppendLine("    $titleB64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes([string]$candidate.LocalizedDisplayName))");
         sb.AppendLine("    $expired = if ($candidate.IsExpired) { 1 } else { 0 }");

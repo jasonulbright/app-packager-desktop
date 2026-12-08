@@ -9,8 +9,19 @@ namespace ApplicationPackagerEngine.Services.Supersedence;
 /// and the architecture are compared in <see cref="SupersedenceLookup.Choose"/>; nothing is written into the application to make it
 /// findable. <see cref="Architecture"/> is x64, x86 or arm64, or empty when the manifest names none.
 /// </summary>
-public sealed record SupersedenceKey(string BaseTitle, string Publisher, string Architecture = "", IReadOnlyList<string>? EarlierPublishers = null)
+public sealed record SupersedenceKey(string BaseTitle, string Publisher, string Architecture = "", IReadOnlyList<string>? EarlierPublishers = null,
+    IReadOnlyList<string>? EarlierTitles = null)
 {
+    /// <summary>The base title that finds <paramref name="title"/> under the title rule: the base title, or a name that earlier releases published under. Null when none does.</summary>
+    public string? BaseTitleFinding(string? title)
+    {
+        if (MecmApplicationTitleRule.Matches(BaseTitle, title)) return BaseTitle;
+        return (EarlierTitles ?? []).FirstOrDefault(earlier => !string.IsNullOrWhiteSpace(earlier) && MecmApplicationTitleRule.Matches(earlier, title));
+    }
+
+    /// <summary>Every title that the lookup searches for: the base title and the names of earlier releases.</summary>
+    public IReadOnlyList<string> SearchTitles => [BaseTitle, .. (EarlierTitles ?? []).Where(t => !string.IsNullOrWhiteSpace(t))];
+
     /// <summary>True when <paramref name="vendor"/> is the publisher of this application, now or as an earlier release published it.</summary>
     public bool MatchesPublisher(string? vendor) =>
         VendorKey.Same(Publisher, vendor)
@@ -23,13 +34,20 @@ public sealed record SupersedenceKey(string BaseTitle, string Publisher, string 
     public static SupersedenceKey? For(StageManifest manifest)
     {
         if (string.IsNullOrWhiteSpace(manifest.AppName)) return null;
-        string baseTitle;
-        try { baseTitle = ApplicationTitle.Resolve(manifest.AppName, manifest.SoftwareVersion, TitleMode.NoVersion); }
+        // The staged version, then the other version texts of the name (the payload ProductVersion, the first parts of the version), longest first.
+        var baseTitle = manifest.AppName;
+        try
+        {
+            foreach (var version in new[] { manifest.SoftwareVersion }.Concat(manifest.NameVersions ?? [])
+                         .Where(v => !string.IsNullOrWhiteSpace(v)).Distinct(StringComparer.OrdinalIgnoreCase).OrderByDescending(v => v.Length))
+                baseTitle = ApplicationTitle.Resolve(baseTitle, version, TitleMode.NoVersion);
+            if (string.IsNullOrWhiteSpace(manifest.SoftwareVersion)) baseTitle = ApplicationTitle.Resolve(baseTitle, "", TitleMode.NoVersion);
+        }
         catch (InvalidOperationException) { return null; }
         var withoutMonth = Regex.Replace(baseTitle.Trim(), ReleaseMonthPattern, "", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
         if (!string.IsNullOrWhiteSpace(withoutMonth)) baseTitle = withoutMonth;
         return string.IsNullOrWhiteSpace(baseTitle) ? null
             : new SupersedenceKey(baseTitle.Trim(), (manifest.Publisher ?? "").Trim(), TitleArchitecture.Normalize(manifest.Architecture) ?? "",
-                manifest.EarlierPublishers);
+                manifest.EarlierPublishers, manifest.EarlierNames);
     }
 }

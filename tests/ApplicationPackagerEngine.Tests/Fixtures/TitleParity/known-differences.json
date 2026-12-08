@@ -19,6 +19,7 @@
     { "Definition": "wiztree", "Reason": "Not in the PowerShell catalog." }
   ],
   "Defects": [
-    { "Packager": "axcrypt", "Field": "StageName", "Reason": "APD keeps the application name that its releases created for AxCrypt (name - version (architecture)); the PowerShell app keeps AxCrypt and the version." }
+    { "Packager": "axcrypt", "Field": "StageName", "Reason": "APD keeps the application name that its releases created for AxCrypt (name - version (architecture)); the PowerShell app keeps AxCrypt and the version." },
+    { "Packager": "azurepowershell", "Field": "CMName", "Reason": "The MSI names the product Microsoft Azure PowerShell - <month year>, which the title rule finds only with the word Microsoft. Earlier APD releases published Azure PowerShell (Az module, x64) - <version>; the definition lists that name as an earlier name." }
   ]
 }

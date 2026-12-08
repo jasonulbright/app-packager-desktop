@@ -510,9 +510,9 @@ public sealed class IntunePublishService : IDisposable
                     var id = (string?)app?["id"];
                     var title = (string?)app?["displayName"] ?? "";
                     if (string.IsNullOrEmpty(id) || (string?)app?["@odata.type"] != "#microsoft.graph.win32LobApp") continue;
-                    if (!MecmApplicationTitleRule.Matches(key.BaseTitle, title)) continue;
+                    if (key.BaseTitleFinding(title) is not { } foundBy) continue;
                     var publisher = ((string?)app?["publisher"] ?? "").Trim();
-                    var version = Supersedence.IntuneTitleVersion.Read(title, key.BaseTitle);
+                    var version = Supersedence.IntuneTitleVersion.Read(title, foundBy);
                     if (version is null)
                     {
                         if (!string.Equals(title, newTitle, StringComparison.OrdinalIgnoreCase))

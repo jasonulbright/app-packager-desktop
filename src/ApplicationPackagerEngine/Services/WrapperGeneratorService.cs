@@ -143,16 +143,28 @@ public sealed class WrapperGeneratorService
         if (string.IsNullOrWhiteSpace(installArgs) || string.IsNullOrWhiteSpace(uninstallArgs))
             throw new InvalidOperationException("An installer set needs silent install and uninstall arguments.");
 
-        string Script(string arguments)
+        string Script(string arguments, bool uninstall)
         {
             var lines = new List<string> { "$ok = @(0, 3010, 1641)", "$codes = @()" };
+            // An uninstall of a product that is not on the device (an installer set where only one architecture is installed) has
+            // nothing to remove: ERROR_UNKNOWN_PRODUCT (1605) and ERROR_PRODUCT_UNINSTALLED (1614), as they are or as a HRESULT, count as done.
+            if (uninstall) lines.Add("$absent = @(1605, 1614, -2147023803, -2147023794)");
             foreach (var name in exeFileNames)
             {
                 lines.Add($"$exePath = Join-Path $PSScriptRoot '{EscapePsLiteral(name)}'");
                 lines.Add($"$proc = Start-Process -FilePath $exePath{ArgumentList(arguments)} -Wait -PassThru -NoNewWindow");
                 lines.Add(ExitCodeFileLine);
-                lines.Add("if ($proc.ExitCode -notin $ok) { exit $proc.ExitCode }");
-                lines.Add("$codes += $proc.ExitCode");
+                if (uninstall)
+                {
+                    lines.Add("if ($proc.ExitCode -in $absent) { $codes += 0 }");
+                    lines.Add("elseif ($proc.ExitCode -notin $ok) { exit $proc.ExitCode }");
+                    lines.Add("else { $codes += $proc.ExitCode }");
+                }
+                else
+                {
+                    lines.Add("if ($proc.ExitCode -notin $ok) { exit $proc.ExitCode }");
+                    lines.Add("$codes += $proc.ExitCode");
+                }
             }
             lines.Add("$result = 0");
             lines.Add("foreach ($code in $codes) { if ($code -ne 0) { $result = $code; break } }");
@@ -161,7 +173,7 @@ public sealed class WrapperGeneratorService
             return GuardNullProcess(string.Join("\r\n", lines));
         }
 
-        WriteWrappers(outputPath, Script(installArgs), Script(uninstallArgs));
+        WriteWrappers(outputPath, Script(installArgs, false), Script(uninstallArgs, true));
     }
 
     private const string PostInstallGuardLine = "if ($proc.ExitCode -ne 0) { exit $proc.ExitCode }";

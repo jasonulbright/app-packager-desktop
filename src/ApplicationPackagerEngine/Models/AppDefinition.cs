@@ -39,6 +39,9 @@ public sealed class AppDefinition
     /// <summary>Publishers that earlier releases of this definition published under. Supersedence finds their applications too.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string[]? EarlierPublishers { get; set; }
+    /// <summary>Names (CMName form) that earlier releases of this definition published under. Supersedence finds their applications too.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string[]? EarlierNames { get; set; }
     /// <summary>
     /// The name that the stage folder, the installer file name and the uninstall name match were built from before the
     /// grid title followed the PowerShell app (2026-11-24). A stage that exists keeps its folder, so the folder does not

@@ -157,6 +157,49 @@ public sealed partial class StageTokens
             : throw new InvalidOperationException($"No ZIP entry token named '{m.Groups[1].Value}' was read for {m.Value}."));
     }
 
+    [GeneratedRegex(@"\{version_part(?:s|s_joined)?:\d\}|\{version_numeric\}", RegexOptions.IgnoreCase)]
+    private static partial Regex VersionTextToken();
+
+    [GeneratedRegex(@"(?<![\w.])v?\d+(?:\.\d+)+(?![\w.])")]
+    private static partial Regex DottedNumber();
+
+    /// <summary>
+    /// The version texts that the fixed name <paramref name="appName"/> carries besides the staged version: the payload ProductVersion,
+    /// the first parts of the version ({version_parts:2} is "9.2" for 9.2.1491), and a dotted number of the MSI ProductName that starts
+    /// the staged version or the ProductVersion or is started by one of them ("KeePass 2.62" for 2.62.0). The title of the application keeps
+    /// them, so the supersedence key has to leave them out. Null when the name carries none.
+    /// </summary>
+    public string[]? NameVersions(string? appName, string resolvedName)
+    {
+        if (string.IsNullOrWhiteSpace(appName)) return null;
+        var found = new List<string>();
+        if (appName.Contains(ProductVersionToken, StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(ProductVersion))
+            found.Add(ProductVersion!);
+        foreach (System.Text.RegularExpressions.Match m in VersionTextToken().Matches(appName))
+        {
+            try { if (ApplyVersionParts(m.Value, Version) is { Length: > 0 } text) found.Add(text); }
+            catch (InvalidOperationException) { }
+        }
+        if (appName.Contains(ProductNameToken, StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(ProductName))
+            foreach (System.Text.RegularExpressions.Match m in DottedNumber().Matches(ProductName!))
+            {
+                var number = m.Value.TrimStart('v', 'V');
+                if (SameLine(number, Version) || (!string.IsNullOrWhiteSpace(ProductVersion) && SameLine(number, ProductVersion!))) found.Add(number);
+            }
+        var result = found.Where(v => v.Length > 0 && resolvedName.Contains(v, StringComparison.OrdinalIgnoreCase))
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        return result.Length == 0 ? null : result;
+    }
+
+    /// <summary>True when one dotted number starts the other, on whole parts: 4.4.0 and 4.4.0.0, 9.2 and 9.2.1491, not 9.2 and 9.21.</summary>
+    private static bool SameLine(string a, string b)
+    {
+        var x = a.Split('.');
+        var y = b.Split('.');
+        var shared = Math.Min(x.Length, y.Length);
+        return shared >= 2 && x.Take(shared).SequenceEqual(y.Take(shared), StringComparer.OrdinalIgnoreCase);
+    }
+
     /// <summary>A copy of a detection config with every owned token resolved in its text fields.</summary>
     public DetectionConfig Apply(DetectionConfig det) => Rewrite(det, Apply);
 

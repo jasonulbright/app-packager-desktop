@@ -817,6 +817,8 @@ public sealed class StagingService
                 Publisher = publisher,
                 VendorFolder = def.VendorFolder,
                 EarlierPublishers = def.EarlierPublishers,
+                EarlierNames = def.EarlierNames,
+                NameVersions = tokens.NameVersions(def.AppName, stageIdentity.AppName),
                 SoftwareVersion = cmVersion,
                 InstallerFile = installerFileName,
                 InstallerType = def.InstallerType,
@@ -2971,16 +2973,12 @@ public sealed class StagingService
     }
 
     /// <summary>
-    /// The staged names of a stage flow that reads no installer metadata (bootstrapper layout, ODT): the fixed name of the
-    /// definition, else "Application - version (architecture)".
+    /// The staged names of a stage flow that reads no installer metadata (bootstrapper layout, ODT): "Application - version
+    /// (architecture)". These flows keep the names that earlier releases created, so the name of the definition (AppName) does not
+    /// change them and no application on a site is orphaned.
     /// </summary>
-    public static (string AppName, string DisplayName) FlowNames(AppDefinition def, string version)
-    {
-        if (string.IsNullOrWhiteSpace(def.AppName))
-            return (TitleNaming.FallbackAppName(def, version), TitleNaming.FallbackDisplayName(def));
-        var identity = ResolveStageIdentity(def, version, def.Vendor, null);
-        return (identity.AppName, identity.DisplayName);
-    }
+    public static (string AppName, string DisplayName) FlowNames(AppDefinition def, string version) =>
+        (TitleNaming.FallbackAppName(def, version), TitleNaming.FallbackDisplayName(def));
 
     /// <summary>
     /// True when the fixed name takes a value that the stage reads or computes ({ProductName} and {ProductVersion} of the payload, {version_parts:N}). Such a

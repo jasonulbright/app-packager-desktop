@@ -59,7 +59,7 @@ public sealed class TitleNamingTests
         foreach (var def in all)
         {
             var identity = StagingService.ResolveStageIdentity(def, "1.2.3", def.Vendor, null, null,
-                new StageTokens { Version = "1.2.3", ProductVersion = "1.2.3.0", ProductName = def.Application });
+                DefinitionFixture.StageTokensFor(def, "1.2.3"));
             foreach (var mode in new[] { TitleMode.Default, TitleMode.NoVersion, TitleMode.IncludeVersion })
             {
                 var title = ApplicationTitle.Resolve(identity.AppName, "1.2.3", mode);

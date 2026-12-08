@@ -62,6 +62,117 @@ public sealed class SupersedenceRedesignTests
         Assert.Equal("3.1.41.0", IntuneTitleVersion.Read("AxCrypt - 3.1.41.0 (x64)", key.BaseTitle));
     }
 
+    /// <summary>The shipped definitions whose AppName fixes the form of the name, with the shape of the versions that their payloads carry.</summary>
+    public static TheoryData<string, string, string, string, string> FixedNameDefinitions => new()
+    {
+        { "arduinoide.json", "2.3.6", "2.3.6", "2.3.5", "2.3.5" },
+        { "awssamcli.json", "1.140.0", "1.140.0.0", "1.139.0", "1.139.0.0" },
+        { "bruno.json", "4.4.0", "4.4.0.0", "4.3.0", "4.3.0.0" },
+        { "chrome-x64.json", "131.0.6778.86", "131.0.6778.86", "131.0.6778.69", "131.0.6778.69" },
+        { "drawio.json", "28.0.6", "28.0.6", "28.0.5", "28.0.5" },
+        { "everything.json", "1.4.1.1032", "1.4.1.1032", "1.4.1.1030", "1.4.1.1030" },
+        { "inkscape.json", "1.4.4", "1.4.4", "1.4.3", "1.4.3" },
+        { "libreoffice.json", "26.2.0", "26.2.0.3", "25.8.4", "25.8.4.2" },
+        { "mremoteng.json", "1.77.3", "1.77.3.0", "1.77.2", "1.77.2.0" },
+        { "teamviewer.json", "15.60.5", "15.60.5.0", "15.60.4", "15.60.4.0" },
+        { "vim.json", "9.2.1491", "9.2.1491.0", "9.2.1480", "9.2.1480.0" },
+        { "azurepowershell.json", "17.1.0", "17.1.0.41426", "16.0.0", "16.0.0.40000" },
+        { "msodbcsql18.json", "18.7.1.1", "18.7.1.1", "18.6.1.1", "18.6.1.1" },
+        { "keepass.json", "2.62", "2.62.0", "2.61", "2.61.0" }
+    };
+
+    [Theory]
+    [MemberData(nameof(FixedNameDefinitions))]
+    public void TheKeyOfADefinitionWithAFixedNameLeavesEveryVersionTextOutAndFindsTheEarlierReleasesAndTitles(
+        string file, string scraped, string payloadVersion, string olderScraped, string olderPayloadVersion)
+    {
+        var def = DefinitionFixture.Load(file);
+        StageTokens Tokens(string version, string payload) => new()
+        {
+            Version = version, ProductVersion = payload, ProductName = DefinitionFixture.MsiProductName(def, payload)
+        };
+        StageManifest Staged(string version, string payload)
+        {
+            var tokens = Tokens(version, payload);
+            var identity = StagingService.ResolveStageIdentity(def, version, def.Vendor, null, null, tokens);
+            return new StageManifest
+            {
+                AppName = identity.AppName, SoftwareVersion = version, Publisher = identity.Publisher, Architecture = "x64",
+                EarlierNames = def.EarlierNames, NameVersions = tokens.NameVersions(def.AppName, identity.AppName)
+            };
+        }
+
+        var current = Staged(scraped, payloadVersion);
+        var older = Staged(olderScraped, olderPayloadVersion);
+        var key = SupersedenceKey.For(current);
+
+        Assert.NotNull(key);
+        foreach (var text in new[] { scraped, payloadVersion, olderScraped })
+            Assert.DoesNotContain(text, key!.BaseTitle);
+        // The names that an earlier release of the definition created: the same form with the older versions, and the name that a
+        // definition without AppName makes ("Application - version (Architecture)").
+        var titles = new[] { older.AppName, TitleNaming.FallbackAppName(def, olderScraped) }
+            .Where(title => !string.Equals(title, current.AppName, StringComparison.OrdinalIgnoreCase)).Distinct().ToList();
+        Assert.NotEmpty(titles);
+        foreach (var title in titles)
+            Assert.True(key!.BaseTitleFinding(title) is not null, $"{file}: the key '{key.BaseTitle}' does not find '{title}'");
+        var applications = titles.Select((title, index) => new LineApplication(
+            "CI" + index, title, olderScraped, false, [new LineDeploymentType("DT" + index, title)], current.Publisher)).ToList();
+        var chosen = SupersedenceLookup.Choose(applications, current.AppName, scraped, key);
+        Assert.True(chosen.Old is not null, $"{file}: {chosen.Summary}");
+    }
+
+    [Theory]
+    [InlineData("vim.json", "9.2.1491", "9.2.1491.0", "Vim - 9.2.1480 (x64)")]
+    [InlineData("vim.json", "9.2.1491", "9.2.1491.0", "Vim 9.1 (x64)")]
+    [InlineData("bruno.json", "4.4.0", "4.4.0.0", "Bruno - 4.3.0 (x64)")]
+    [InlineData("bruno.json", "4.4.0", "4.4.0.0", "Bruno 4.3.0.0")]
+    public void TheKeyOfVimAndBrunoFindsTheTitlesThatEarlierReleasesPublished(string file, string scraped, string payloadVersion, string olderTitle)
+    {
+        var def = DefinitionFixture.Load(file);
+        var tokens = new StageTokens { Version = scraped, ProductVersion = payloadVersion };
+        var identity = StagingService.ResolveStageIdentity(def, scraped, def.Vendor, null, null, tokens);
+        var key = SupersedenceKey.For(new StageManifest
+        {
+            AppName = identity.AppName, SoftwareVersion = scraped, Publisher = identity.Publisher, Architecture = "x64",
+            NameVersions = tokens.NameVersions(def.AppName, identity.AppName)
+        });
+
+        Assert.Equal(file == "vim.json" ? "Vim (x64)" : "Bruno", key!.BaseTitle);
+        Assert.NotNull(key.BaseTitleFinding(olderTitle));
+    }
+
+    [Fact]
+    public void TheKeyOfAnAzurePowerShellReleaseFindsTheNamesThatEarlierAPDReleasesPublished()
+    {
+        var def = DefinitionFixture.Load("azurepowershell.json");
+        var tokens = new StageTokens { Version = "17.1.0", ProductVersion = "17.1.0.41426", ProductName = "Microsoft Azure PowerShell - December 2026" };
+        var identity = StagingService.ResolveStageIdentity(def, "17.1.0", def.Vendor, null, null, tokens);
+        var key = SupersedenceKey.For(new StageManifest
+        {
+            AppName = identity.AppName, SoftwareVersion = "17.1.0", Publisher = identity.Publisher, Architecture = "x64", EarlierNames = def.EarlierNames
+        })!;
+        string[] published =
+        [
+            "Azure PowerShell (Az module, x64) - 16.0.0 (x64)",
+            "Azure PowerShell (Az module, x64) - 16.0.0",
+            "Azure PowerShell - 16.1.0 (x64)",
+            "Azure PowerShell 16.1.0",
+            "Microsoft Azure PowerShell - November 2026"
+        ];
+
+        Assert.Equal("Microsoft Azure PowerShell", key.BaseTitle);
+        foreach (var title in published) Assert.True(key.BaseTitleFinding(title) is not null, title);
+        Assert.Null(key.BaseTitleFinding("Microsoft Azure CLI - 2.70.0"));
+        Assert.Null(key.BaseTitleFinding("Azure PowerShell Tools - 1.0.0"));
+        var applications = published.Select((title, index) => new LineApplication(
+            "CI" + index, title, "16.0.0", false, [new LineDeploymentType("DT" + index, title)], "Microsoft")).ToList();
+        Assert.NotNull(SupersedenceLookup.Choose(applications, identity.AppName, "17.1.0", key).Old);
+        var script = SupersedenceScripts.BuildLookupScript("MCM", null, key, identity.AppName);
+        Assert.Contains("$earlierTitles = @('Azure PowerShell')", script);
+        Assert.Contains("Test-MecmApplicationTitle $_ $candidateTitle", script);
+    }
+
     [Fact]
     public void ATitleThatIsOnlyItsVersionHasNoKey() =>
         Assert.Null(SupersedenceKey.For(Manifest("2.0.1", "2.0.1")));
