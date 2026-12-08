@@ -238,6 +238,21 @@ The stage accepts these payloads under these conditions only:
 - `DownloadUrl` resolves to an https address.
 - `RequirePayloadHash` is `true`, and `PayloadSha256` or `PayloadHashQuery` is set.
 
+## CompanionPayloads
+
+A list of further EXE installers of the same release that one deployment type installs after the base installer. The .NET 8 Desktop Runtime (x86+x64) definition uses it for the x86 runtime beside the x64 runtime.
+
+| Field | Type | Meaning | Default |
+|---|---|---|---|
+| `DownloadUrl` | string | Address of the installer, with the tokens of the base `DownloadUrl`. | `""` |
+
+- The content holds every installer. The install wrapper and the uninstall wrapper run them in order, each with `InstallArgs` or `UninstallArgs`.
+- The exit codes 0, 3010 and 1641 are successes. Another code stops the wrapper and is its exit code. When all succeed, the first code that is not 0 is the exit code.
+- The detection rule must cover every installer.
+- `InstallerType` is `EXE`. The definition cannot also use variants, an archive, an extract step, a layout, a local source, a post-install script, an uninstall command, a fixed hash or exit code lists.
+- `RequireValidSignature` applies to every installer.
+- A definition from an imported feed cannot carry it.
+
 ## Limits
 
 - The two pages cover every field of the definition model. A field in a file that the model does not have is ignored.

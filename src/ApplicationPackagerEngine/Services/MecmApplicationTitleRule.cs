@@ -48,6 +48,12 @@ public static partial class MecmApplicationTitleRule
     [GeneratedRegex(@"^(" + VersionPatternText + @"|\([^)]*\)|latest)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex DashDetailRegex();
 
+    [GeneratedRegex(@"^(January|February|March|April|May|June|July|August|September|October|November|December)$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex MonthRegex();
+
+    [GeneratedRegex(@"^20\d\d$")]
+    private static partial Regex YearRegex();
+
     [GeneratedRegex(@"\d$")]
     private static partial Regex EndsInDigitRegex();
 
@@ -112,6 +118,7 @@ public static partial class MecmApplicationTitleRule
                 if ($titleQualifier.ContainsKey($class) -and -not $titleQualifier[$class].SetEquals($nameQualifier[$class])) { return $false }
             }
             $arch = '(-(x64|x86|arm64|amd64))?'
+            $months = '^(January|February|March|April|May|June|July|August|September|October|November|December)$'
             $detail = '^(\([^)]*\)|' + $script:MecmVersionPattern + '|x64|x86|arm64|amd64)$'
             $allWords = @([regex]::Matches($CMName.Trim(), $script:MecmTitleTokenPattern) | ForEach-Object { $_.Value })
             $words = @($allWords | Where-Object {
@@ -129,6 +136,8 @@ public static partial class MecmApplicationTitleRule
                 if ($token -eq '-' -and $next -gt 0 -and @($words | Select-Object -Skip $next | Where-Object { -not (Test-MecmQualifierWord $_) }).Count -eq 0) {
                     if ($i + 1 -ge $tokens.Count) { return $false }
                     if ((Test-MecmMatch $tokens[$i + 1] ('^(' + $script:MecmVersionPattern + '|\([^)]*\)|latest)$')) -or ((Test-MecmQualifierWord $tokens[$i + 1]) -and $tokens[$i + 1].IndexOfAny([char[]]'()') -lt 0)) { return $true }
+                    # A release named by its month ("Microsoft Azure PowerShell - November 2026").
+                    if ($i + 2 -lt $tokens.Count -and (Test-MecmMatch $tokens[$i + 1] $months) -and $tokens[$i + 2] -match '^20\d\d$') { return $true }
                     if ($versionedAt -ne $i - 1 -or $i + 3 -ge $tokens.Count) { return $false }
                     if ($tokens[$i + 1] -ine 'Windows' -or $tokens[$i + 2] -ine 'Server' -or $tokens[$i + 3] -ine 'Hosting') { return $false }
                     for ($k = $i + 4; $k -lt $tokens.Count; $k++) { if (-not (Test-MecmMatch $tokens[$k] $detail)) { return $false } }
@@ -215,6 +224,8 @@ public static partial class MecmApplicationTitleRule
             {
                 if (i + 1 >= tokens.Count) return false;
                 if (DashDetailRegex().IsMatch(tokens[i + 1]) || (IsQualifierWord(tokens[i + 1]) && tokens[i + 1].IndexOfAny(['(', ')']) < 0)) return true;
+                // A release named by its month ("Microsoft Azure PowerShell - November 2026").
+                if (i + 2 < tokens.Count && MonthRegex().IsMatch(tokens[i + 1]) && YearRegex().IsMatch(tokens[i + 2])) return true;
                 return versionedAt == i - 1 && i + 3 < tokens.Count
                     && HostingWords.Select((w, k) => string.Equals(w, tokens[i + 1 + k], StringComparison.OrdinalIgnoreCase)).All(x => x)
                     && tokens.Skip(i + 4).All(t => DetailRegex().IsMatch(t));

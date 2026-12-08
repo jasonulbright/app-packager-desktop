@@ -34,6 +34,39 @@ public sealed class PackagesConnectionTests : IDisposable
         TestCleanup.DeleteDirectory(_root);
     }
 
+    private sealed class NamedSite(SettingsService settings, Dictionary<string, MecmQueryResult> answers) : MecmQueryService(settings)
+    {
+        public List<string> Asked { get; } = [];
+
+        public override Task<MecmQueryResult> QueryVersionAsync(string cmName, CancellationToken ct = default, string? arpName = null)
+        {
+            Asked.Add(cmName);
+            return Task.FromResult(answers.TryGetValue(cmName, out var answer) ? answer : MecmQueryResult.NotFound());
+        }
+    }
+
+    [Fact]
+    public async Task CheckConfigMgrAsksForTheEarlierNamesWhenTheSiteHoldsNothingUnderCMName()
+    {
+        var def = DefinitionFixture.Load("azurepowershell.json");
+        var row = PackagerDiscoveryService.DefinitionRow(def, "azurepowershell.json");
+        var found = new MecmQueryResult { Status = MecmQueryStatus.Found, SoftwareVersion = "16.0.0" };
+        var site = new NamedSite(new SettingsService(), new() { ["Azure PowerShell (Az module, x64)"] = found });
+
+        var result = await site.QueryVersionAsync(row.CMName, row.EarlierNames, CancellationToken.None, row.ArpName);
+
+        Assert.True(result.Found);
+        Assert.Equal(["Microsoft Azure PowerShell", "Azure PowerShell (Az module, x64)"], site.Asked);
+        // CMName finds it: the earlier names are not asked.
+        var current = new NamedSite(new SettingsService(), new() { ["Microsoft Azure PowerShell"] = found });
+        Assert.True((await current.QueryVersionAsync(row.CMName, row.EarlierNames, CancellationToken.None, row.ArpName)).Found);
+        Assert.Equal(["Microsoft Azure PowerShell"], current.Asked);
+        // Nothing found under any name.
+        var none = new NamedSite(new SettingsService(), []);
+        Assert.False((await none.QueryVersionAsync(row.CMName, row.EarlierNames, CancellationToken.None, row.ArpName)).Found);
+        Assert.Equal(3, none.Asked.Count);
+    }
+
     private sealed class Site(SettingsService settings) : MecmQueryService(settings)
     {
         public Func<Task<MecmQueryResult>> Answer { get; set; } = () => Task.FromResult(MecmQueryResult.NotFound());

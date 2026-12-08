@@ -1320,7 +1320,7 @@ public partial class PackagesViewModel : ObservableObject
                     _inventory.BeginOperation(new InventoryOperation(operationId, "CheckEnvironment", p.Uid,
                         ApplicationInventoryProjection.ReferenceFor(p), environment.Key, startedAt));
                     var askedSite = QueriedSite();
-                    var result = await _mecmQueryService.QueryVersionAsync(p.CMName, _operationCts.Token, p.ArpName);
+                    var result = await _mecmQueryService.QueryVersionAsync(p.CMName, p.EarlierNames, _operationCts.Token, p.ArpName);
                     if (!_operationCts.IsCancellationRequested && QueriedSite() == askedSite) NoteSiteQuery(result);
 
                     // A query that never reached an answer establishes nothing, so the last

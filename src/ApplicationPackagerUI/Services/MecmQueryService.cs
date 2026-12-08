@@ -197,6 +197,23 @@ public class MecmQueryService(SettingsService settingsService)
         return startInfo;
     }
 
+    /// <summary>
+    /// The query for CMName; when the site holds no application under it, the names that earlier releases of the definition published
+    /// under are asked in turn. A failed query is returned as it is.
+    /// </summary>
+    public async Task<MecmQueryResult> QueryVersionAsync(string cmName, IReadOnlyList<string>? earlierNames, CancellationToken ct = default, string? arpName = null)
+    {
+        var result = await QueryVersionAsync(cmName, ct, arpName).ConfigureAwait(false);
+        if (result.Found || result.Failed) return result;
+        foreach (var earlier in earlierNames ?? [])
+        {
+            if (string.IsNullOrWhiteSpace(earlier) || string.Equals(earlier.Trim(), cmName?.Trim(), StringComparison.OrdinalIgnoreCase)) continue;
+            var other = await QueryVersionAsync(earlier.Trim(), ct, null).ConfigureAwait(false);
+            if (other.Found || other.Failed) return other;
+        }
+        return result;
+    }
+
     public virtual async Task<MecmQueryResult> QueryVersionAsync(string cmName, CancellationToken ct = default, string? arpName = null)
     {
         var settings = settingsService.Load();

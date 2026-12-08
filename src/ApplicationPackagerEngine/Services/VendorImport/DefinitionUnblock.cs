@@ -44,6 +44,7 @@ public static class DefinitionUnblock
         // An extra file can be a bootstrapper, a program that the feed chooses and that runs as the system.
         if (d.ExtraFiles is { Length: > 0 }) items.Add(new("ExtraFiles", CodeKind.Permanent, ""));
         if (!string.IsNullOrWhiteSpace(d.FallbackDownloadUrl)) items.Add(new("FallbackDownloadUrl", CodeKind.Permanent, ""));
+        if (d.CompanionPayloads is { Length: > 0 }) items.Add(new("CompanionPayloads", CodeKind.Permanent, ""));
         if (d.TargetSecret is not null) items.Add(new("TargetSecret", CodeKind.Permanent, ""));
         if (d.Odt is not null) items.Add(new("Odt", CodeKind.Permanent, ""));
         if (d.ZipPayload is not null) items.Add(new("ZipPayload", CodeKind.Permanent, ""));

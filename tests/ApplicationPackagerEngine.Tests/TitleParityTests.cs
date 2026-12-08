@@ -167,11 +167,16 @@ public sealed class TitleParityTests
     public void ADefinitionOfAPackagerThatReadsTheNameFromTheInstallerDoesNotFixAName()
     {
         // The PowerShell packager takes the name of the application from the installer (MSI ProductName and the like). APD does the same
-        // when the definition fixes no name; a definition that fixes one must be a name the PowerShell app also builds from a version.
+        // when the definition fixes no name; a definition that fixes one must be a name the PowerShell app also builds from a version
+        // or from a value of the payload ({ProductVersion}, {ProductName}).
         var definitions = Definitions();
         var fixedNames = LoadGolden().Packagers.Where(p => p.Definition.Length > 0 && p.StageKind == "installer" && !string.IsNullOrWhiteSpace(definitions[p.Definition].AppName))
             .Select(p => p.Packager).Order().ToList();
-        Assert.Equal(["msvcruntimesx64", "msvcruntimesx86"], fixedNames);
+        Assert.Equal(
+        [
+            "arduinoide", "awssamcli", "azurepowershell", "bruno", "chrome", "drawio", "everything", "inkscape", "keepass", "libreoffice",
+            "mremoteng", "msodbcsql18", "msvcruntimesx64", "msvcruntimesx86", "teamviewer", "vim"
+        ], fixedNames);
     }
 
     [Fact]

@@ -7,6 +7,8 @@
     "Application":  "mRemoteNG",
     "StageFolderName":  "mRemoteNG (x64)",
     "CMName":  "mRemoteNG",
+    "AppName":  "mRemoteNG {ProductVersion}",
+    "Publisher":  "mRemoteNG",
     "Architecture":  "x64",
     "VendorUrl":  "https://mremoteng.org/",
     "Cpe":  "cpe:2.3:a:mremoteng:mremoteng:*:*:*:*:*:*:*:*",

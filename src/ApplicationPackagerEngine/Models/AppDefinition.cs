@@ -39,6 +39,9 @@ public sealed class AppDefinition
     /// <summary>Publishers that earlier releases of this definition published under. Supersedence finds their applications too.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string[]? EarlierPublishers { get; set; }
+    /// <summary>Names (CMName form) that earlier releases of this definition published under. Supersedence finds their applications too.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string[]? EarlierNames { get; set; }
     /// <summary>
     /// The name that the stage folder, the installer file name and the uninstall name match were built from before the
     /// grid title followed the PowerShell app (2026-11-24). A stage that exists keeps its folder, so the folder does not
@@ -213,6 +216,14 @@ public sealed class AppDefinition
     public AppDefinitionPayloadVariant[]? PayloadVariants { get; set; }
 
     /// <summary>
+    /// Further EXE installers of the same release that one deployment type installs after the base installer
+    /// (the x86 runtime beside the x64 runtime). Each takes InstallArgs and UninstallArgs. The content holds
+    /// all of them, and install and uninstall run them in order. Detection must cover every one.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public CompanionPayload[]? CompanionPayloads { get; set; }
+
+    /// <summary>
     /// Install modes the installer accepts through a command-line switch,
     /// from the set CurrentUser, AllUsers. Declared only where the compiled
     /// script offers both; the operator then chooses System or User per app
@@ -350,6 +361,12 @@ public sealed class AppDefinition
 }
 
 /// <summary>One separately acquired architecture payload in a multi-payload stage.</summary>
+public sealed class CompanionPayload
+{
+    /// <summary>Download address; takes {version} and {display_version}.</summary>
+    public string DownloadUrl { get; set; } = "";
+}
+
 public sealed class AppDefinitionPayloadVariant
 {
     public string NameSuffix { get; set; } = "";

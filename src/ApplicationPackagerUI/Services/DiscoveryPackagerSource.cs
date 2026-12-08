@@ -25,7 +25,7 @@ public static class DiscoveryPackagerSource
             var (arpName, arpVersion, arpArch) = ReadArpTags(definition.SourcePath, log);
             packagers.Add(new DiscoveryPackager(definition.Id, definition.Vendor, definition.Application,
                 string.IsNullOrWhiteSpace(definition.CMName) ? definition.Application : definition.CMName,
-                arpName, arpVersion, arpArch));
+                arpName, arpVersion, arpArch, definition.EarlierNames));
         }
         return packagers;
     }

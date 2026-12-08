@@ -1,6 +1,7 @@
 using System.Text.Json;
 using ApplicationPackagerEngine.Models;
 using ApplicationPackagerEngine.Scrapers;
+using ApplicationPackagerEngine.Services;
 
 namespace ApplicationPackagerEngine.Tests;
 
@@ -156,4 +157,106 @@ public sealed class PowerShell77AndDotnetRuntimeDefinitionTests
                                      "ASP.NET 9 Server Hosting Bundle (x64)", "ASP.NET 11 Server Hosting Bundle (x64)" })
             Assert.Single(all, d => d.Application == name);
     }
+
+    [Fact]
+    public void TheDesktopRuntime8X86AndX64DefinitionDeliversBothArchitectures()
+    {
+        var def = DefinitionFixture.Load("dotnet8-x64.json");
+
+        Assert.EndsWith("-win-x64.exe", def.DownloadUrl);
+        Assert.EndsWith("-win-x86.exe", Assert.Single(def.CompanionPayloads!).DownloadUrl);
+
+        var detection = StagingService.BuildDetection(def, null, "8.0.34", "8.0.34", tokens: new StageTokens { Version = "8.0.34" });
+
+        Assert.Equal("Compound", detection.Type);
+        Assert.Equal([2, 2], detection.GroupSizes);
+        Assert.Equal(
+        [
+            @"C:\Program Files (x86)\dotnet\shared\Microsoft.WindowsDesktop.App\8.0.34",
+            @"C:\Program Files\dotnet\shared\Microsoft.WindowsDesktop.App\8.0.34",
+            @"C:\Program Files (x86)\dotnet\shared\Microsoft.WindowsDesktop.App\8.0.35",
+            @"C:\Program Files\dotnet\shared\Microsoft.WindowsDesktop.App\8.0.35"
+        ], detection.Clauses!.Select(c => c.FilePath));
+        Assert.Equal([false, true, false, true], detection.Clauses!.Select(c => c.Is64Bit));
+    }
+
+    [Fact]
+    public void TheInstallerSetWrappersRunEveryInstallerAndARebootCodeDoesNotSkipTheNextOne()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "packr-set-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            new WrapperGeneratorService().GenerateExeSetWrappers(dir, ["x64.exe", "x86.exe"], "/install /quiet", "/uninstall /quiet");
+
+            var install = File.ReadAllText(Path.Combine(dir, "install.ps1"));
+            var uninstall = File.ReadAllText(Path.Combine(dir, "uninstall.ps1"));
+            Assert.Contains("$ok = @(0, 3010, 1641)", install);
+            Assert.True(install.IndexOf("'x64.exe'", StringComparison.Ordinal) < install.IndexOf("'x86.exe'", StringComparison.Ordinal));
+            Assert.Equal(2, install.Split("if ($proc.ExitCode -notin $ok) { exit $proc.ExitCode }").Length - 1);
+            Assert.Equal(2, uninstall.Split("-ArgumentList '/uninstall /quiet'").Length - 1);
+            Assert.EndsWith("exit $result", install.TrimEnd());
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
+    [Theory]
+    [InlineData(0, 1605, 0)]
+    [InlineData(1605, 1605, 0)]
+    [InlineData(1605, 1614, 0)]
+    [InlineData(0, unchecked((int)0x80070645), 0)]
+    [InlineData(unchecked((int)0x8007064E), 0, 0)]
+    [InlineData(unchecked((int)0x80070645), unchecked((int)0x8007064E), 0)]
+    [InlineData(3010, 1605, 3010)]
+    [InlineData(0, 1603, 1603)]
+    [InlineData(1603, 0, 1603)]
+    public void TheInstallerSetUninstallTreatsAnInstallerThatFindsNothingToRemoveAsDone(int firstCode, int secondCode, int expectedExit)
+    {
+        // A device with only the x64 runtime: the uninstall of the x86 installer answers "not installed". The two installers are
+        // stand-ins (cmd files) that return a code, so the generated script runs as it does on a device.
+        var dir = Path.Combine(Path.GetTempPath(), "packr-set-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            new WrapperGeneratorService().GenerateExeSetWrappers(dir, ["x64.cmd", "x86.cmd"], "/install /quiet", "/uninstall /quiet");
+            File.WriteAllText(Path.Combine(dir, "x64.cmd"), $"@exit /b {firstCode}");
+            File.WriteAllText(Path.Combine(dir, "x86.cmd"), $"@exit /b {secondCode}");
+
+            using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("powershell.exe")
+            {
+                ArgumentList = { "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", Path.Combine(dir, "uninstall.ps1") },
+                UseShellExecute = false,
+                CreateNoWindow = true
+            })!;
+            process.WaitForExit();
+
+            Assert.Equal(expectedExit, process.ExitCode);
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
+    [Fact]
+    public void TheInstallerSetInstallStillFailsOnTheCodeThatMeansNotInstalled()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "packr-set-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            new WrapperGeneratorService().GenerateExeSetWrappers(dir, ["x64.exe", "x86.exe"], "/install /quiet", "/uninstall /quiet");
+
+            Assert.DoesNotContain("$absent", File.ReadAllText(Path.Combine(dir, "install.ps1")));
+            Assert.Contains("$absent = @(1605, 1614", File.ReadAllText(Path.Combine(dir, "uninstall.ps1")));
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
+    [Theory]
+    [InlineData("8.0.34", "8.0.35")]
+    [InlineData("10.0.9", "10.0.10")]
+    public void TheNextPatchTokenRaisesTheLastNumber(string version, string expected) =>
+        Assert.Equal(expected, StageTokens.ApplyVersionParts("{version_next_patch}", version));
+
+    [Fact]
+    public void TheNextPatchTokenRefusesAVersionThatIsNoDottedNumber() =>
+        Assert.Throws<InvalidOperationException>(() => StageTokens.ApplyVersionParts("{version_next_patch}", "10.0.0-rc.1"));
 }

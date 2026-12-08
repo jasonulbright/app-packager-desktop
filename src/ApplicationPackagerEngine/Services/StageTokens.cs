@@ -12,16 +12,22 @@ namespace ApplicationPackagerEngine.Services;
 public sealed partial class StageTokens
 {
     public const string ProductVersionToken = "{ProductVersion}";
+    public const string ProductNameToken = "{ProductName}";
     public const string HeaderDisplayVersionToken = "{HeaderDisplayVersion}";
     public const string BundleIdToken = "{BundleId}";
     public const string FeedBuildToken = "{FeedBuild}";
     public const string NumericVersionToken = "{version_numeric}";
+    /// <summary>The staged version with its last dotted number raised by one: 8.0.31 for 8.0.30.</summary>
+    public const string NextPatchVersionToken = "{version_next_patch}";
 
     /// <summary>The staged display version the version-part tokens read.</summary>
     public string Version { get; init; } = "";
 
     /// <summary>MSI ProductVersion, or the EXE version-resource ProductVersion.</summary>
     public string? ProductVersion { get; init; }
+
+    /// <summary>MSI ProductName.</summary>
+    public string? ProductName { get; init; }
 
     /// <summary>DisplayVersion the NSIS or Inno Setup script registers.</summary>
     public string? HeaderDisplayVersion { get; init; }
@@ -70,6 +76,15 @@ public sealed partial class StageTokens
             text = text.Replace(NumericVersionToken, numeric.Value, StringComparison.OrdinalIgnoreCase);
         }
 
+        if (text.Contains(NextPatchVersionToken, StringComparison.OrdinalIgnoreCase))
+        {
+            var numbers = version.Split('.');
+            if (!numbers.All(p => int.TryParse(p, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out _)))
+                throw new InvalidOperationException($"Version '{version}' is not a dotted number, so {NextPatchVersionToken} has no value.");
+            numbers[^1] = (int.Parse(numbers[^1], System.Globalization.CultureInfo.InvariantCulture) + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            text = text.Replace(NextPatchVersionToken, string.Join(".", numbers), StringComparison.OrdinalIgnoreCase);
+        }
+
         if (!text.Contains("{version_part", StringComparison.OrdinalIgnoreCase))
             return text;
 
@@ -108,6 +123,13 @@ public sealed partial class StageTokens
             text = text.Replace(ProductVersionToken, ProductVersion, StringComparison.OrdinalIgnoreCase);
         }
 
+        if (text.Contains(ProductNameToken, StringComparison.OrdinalIgnoreCase))
+        {
+            if (string.IsNullOrWhiteSpace(ProductName))
+                throw new InvalidOperationException("The definition uses {ProductName}, but the payload carries no MSI ProductName.");
+            text = text.Replace(ProductNameToken, ProductName, StringComparison.OrdinalIgnoreCase);
+        }
+
         // A DisplayVersion the script computes at run time, or one that is not
         // a version, falls back to the staged version.
         if (text.Contains(HeaderDisplayVersionToken, StringComparison.OrdinalIgnoreCase))
@@ -133,6 +155,49 @@ public sealed partial class StageTokens
         return ZipToken().Replace(text, m => Zip.TryGetValue(m.Groups[1].Value, out var value)
             ? value
             : throw new InvalidOperationException($"No ZIP entry token named '{m.Groups[1].Value}' was read for {m.Value}."));
+    }
+
+    [GeneratedRegex(@"\{version_part(?:s|s_joined)?:\d\}|\{version_numeric\}", RegexOptions.IgnoreCase)]
+    private static partial Regex VersionTextToken();
+
+    [GeneratedRegex(@"(?<![\w.])v?\d+(?:\.\d+)+(?![\w.])")]
+    private static partial Regex DottedNumber();
+
+    /// <summary>
+    /// The version texts that the fixed name <paramref name="appName"/> carries besides the staged version: the payload ProductVersion,
+    /// the first parts of the version ({version_parts:2} is "9.2" for 9.2.1491), and a dotted number of the MSI ProductName that starts
+    /// the staged version or the ProductVersion or is started by one of them ("KeePass 2.62" for 2.62.0). The title of the application keeps
+    /// them, so the supersedence key has to leave them out. Null when the name carries none.
+    /// </summary>
+    public string[]? NameVersions(string? appName, string resolvedName)
+    {
+        if (string.IsNullOrWhiteSpace(appName)) return null;
+        var found = new List<string>();
+        if (appName.Contains(ProductVersionToken, StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(ProductVersion))
+            found.Add(ProductVersion!);
+        foreach (System.Text.RegularExpressions.Match m in VersionTextToken().Matches(appName))
+        {
+            try { if (ApplyVersionParts(m.Value, Version) is { Length: > 0 } text) found.Add(text); }
+            catch (InvalidOperationException) { }
+        }
+        if (appName.Contains(ProductNameToken, StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(ProductName))
+            foreach (System.Text.RegularExpressions.Match m in DottedNumber().Matches(ProductName!))
+            {
+                var number = m.Value.TrimStart('v', 'V');
+                if (SameLine(number, Version) || (!string.IsNullOrWhiteSpace(ProductVersion) && SameLine(number, ProductVersion!))) found.Add(number);
+            }
+        var result = found.Where(v => v.Length > 0 && resolvedName.Contains(v, StringComparison.OrdinalIgnoreCase))
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        return result.Length == 0 ? null : result;
+    }
+
+    /// <summary>True when one dotted number starts the other, on whole parts: 4.4.0 and 4.4.0.0, 9.2 and 9.2.1491, not 9.2 and 9.21.</summary>
+    private static bool SameLine(string a, string b)
+    {
+        var x = a.Split('.');
+        var y = b.Split('.');
+        var shared = Math.Min(x.Length, y.Length);
+        return shared >= 2 && x.Take(shared).SequenceEqual(y.Take(shared), StringComparer.OrdinalIgnoreCase);
     }
 
     /// <summary>A copy of a detection config with every owned token resolved in its text fields.</summary>
@@ -167,6 +232,7 @@ public sealed partial class StageTokens
     {
         static bool Has(string? s) => s is not null
             && (s.Contains("{version_part", StringComparison.OrdinalIgnoreCase)
+                || s.Contains(NextPatchVersionToken, StringComparison.OrdinalIgnoreCase)
                 || s.Contains(NumericVersionToken, StringComparison.OrdinalIgnoreCase)
                 || s.Contains(BundleIdToken, StringComparison.OrdinalIgnoreCase)
                 || s.Contains(FeedBuildToken, StringComparison.OrdinalIgnoreCase)

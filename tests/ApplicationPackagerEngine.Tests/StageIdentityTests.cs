@@ -62,6 +62,65 @@ public class StageIdentityTests
     }
 
     [Theory]
+    [InlineData("bruno.json", "4.4.0", "4.4.0.0", "Bruno 4.4.0.0")]
+    [InlineData("vim.json", "9.2.1491", "9.2.1491.0", "Vim 9.2 (x64)")]
+    [InlineData("azurepowershell.json", "17.1.0.41426", "17.1.0.41426", "Microsoft Azure PowerShell - December 2026")]
+    [InlineData("msodbcsql18.json", "18.7.1.1", "18.7.1.1", "Microsoft ODBC Driver 18 for SQL Server 18.7.1.1")]
+    public void ADefinitionThatFixesTheFormOfTheNameTakesTheValuesOfThePayloadLikeThePowerShellApp(
+        string file, string scraped, string productVersion, string expectedName)
+    {
+        var def = DefinitionFixture.Load(file);
+        var tokens = new StageTokens
+        {
+            Version = scraped,
+            ProductVersion = productVersion,
+            ProductName = expectedName.StartsWith("Microsoft ODBC", StringComparison.Ordinal) ? "Microsoft ODBC Driver 18 for SQL Server" : expectedName
+        };
+
+        var identity = StagingService.ResolveStageIdentity(def, scraped, "Contoso", null, null, tokens);
+
+        Assert.Equal(expectedName, identity.AppName);
+        Assert.Equal(string.IsNullOrWhiteSpace(def.Publisher) ? "Contoso" : def.Publisher, identity.Publisher);
+    }
+
+    [Fact]
+    public void EveryStageManifestOfTheStagingServiceCopiesTheEarlierPublishersAndTheEarlierNamesOfTheDefinition()
+    {
+        var source = File.ReadAllText(Path.Combine(Compliance.CatalogServiceTests.RepositoryRoot(),
+            "src", "ApplicationPackagerEngine", "Services", "StagingService.cs"));
+
+        var sites = System.Text.RegularExpressions.Regex.Matches(source, @"new StageManifest\b").Count;
+
+        Assert.True(sites >= 3, sites.ToString());
+        Assert.Equal(sites, System.Text.RegularExpressions.Regex.Matches(source, @"EarlierPublishers = def\.EarlierPublishers,").Count);
+        Assert.Equal(sites, System.Text.RegularExpressions.Regex.Matches(source, @"EarlierNames = def\.EarlierNames,").Count);
+    }
+
+    [Theory]
+    [InlineData("windowsadk.json", "10.1.26100.2454")]
+    [InlineData("windowspeaddon.json", "10.1.26100.2454")]
+    public void TheBootstrapperLayoutAndOfficeFlowsKeepTheNamesThatEarlierReleasesCreated(string file, string version)
+    {
+        var def = DefinitionFixture.Load(file);
+
+        var (appName, displayName) = StagingService.FlowNames(def, version);
+
+        // "<Application> - <version> (<architecture>)": the name of a definition (AppName) does not rename the application on a site.
+        Assert.Equal(TitleNaming.FallbackAppName(def, version), appName);
+        Assert.Equal(TitleNaming.FallbackDisplayName(def), displayName);
+        Assert.StartsWith(TitleNaming.BaseName(def) + " - " + version, appName);
+        Assert.NotEqual(def.AppName!.Replace("{version}", version), appName);
+    }
+
+    [Fact]
+    public void ANameThatNeedsAPayloadValueRefusesTheStageWithoutIt()
+    {
+        var def = DefinitionFixture.Load("bruno.json");
+
+        Assert.Throws<InvalidOperationException>(() => StagingService.ResolveStageIdentity(def, "4.4.0", "Contoso", null));
+    }
+
+    [Theory]
     [InlineData("windowsadk.json", true)]
     [InlineData("windowspeaddon.json", true)]
     [InlineData("aspnethostingbundle8.json", false)]

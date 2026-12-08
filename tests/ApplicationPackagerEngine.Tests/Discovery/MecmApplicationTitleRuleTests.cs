@@ -121,6 +121,9 @@ public class MecmApplicationTitleRuleTests
         { "Microsoft .NET 8", "Microsoft .NET 8.0.31 - Windows Server Hosting Bundle", false },
         { "Microsoft .NET 8", "Microsoft .NET 8 - Windows Server Hosting", false },
         { "Foo", "Foo - 26.03", true },
+        { "Microsoft Azure PowerShell", "Microsoft Azure PowerShell - November 2026", true },
+        { "Microsoft Azure PowerShell", "Microsoft Azure PowerShell - November", false },
+        { "Microsoft Azure PowerShell", "Microsoft Azure PowerShell - Smarch 2026", false },
         { "Foo", "Foo - 1.2.3-beta", true },
         { "Foo", "Foo - 2024.1", true },
         { "Foo", "Foo - 1.2.3+build_7", true },
@@ -201,7 +204,8 @@ public class MecmApplicationTitleRuleTests
         {
             var name = string.IsNullOrWhiteSpace(definition.AppName)
                 ? $"{definition.Application} - {version} ({definition.Architecture})"
-                : definition.AppName.Replace("{version}", version, StringComparison.OrdinalIgnoreCase).Trim();
+                : DefinitionFixture.StageTokensFor(definition, version)
+                    .Apply(definition.AppName.Replace("{version}", version, StringComparison.OrdinalIgnoreCase))!.Trim();
             yield return name;
             foreach (var mode in new[] { TitleMode.IncludeVersion, TitleMode.NoVersion })
             {

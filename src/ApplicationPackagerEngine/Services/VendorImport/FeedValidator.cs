@@ -309,6 +309,8 @@ public static partial class FeedValidator
         Check("BootstrapperLayout.BootstrapperUrl", d.BootstrapperLayout?.BootstrapperUrl);
         foreach (var (variant, index) in (d.PayloadVariants ?? []).Select((v, i) => (v, i)))
             Check($"PayloadVariants[{index}].DownloadUrl", variant.DownloadUrl);
+        foreach (var (companion, index) in (d.CompanionPayloads ?? []).Select((c, i) => (c, i)))
+            Check($"CompanionPayloads[{index}].DownloadUrl", companion.DownloadUrl);
     }
 }
 
@@ -322,13 +324,13 @@ public static class DefinitionCode
     public static readonly IReadOnlyCollection<string> CodeProperties =
     [
         "PostInstallScript", "UninstallCommand", "ExtractSetup", "BootstrapperLayout", "InstallerSettings",
-        "LocalSource", "LocalInstaller", "SideFiles", "ExtraFiles", "FallbackDownloadUrl", "TargetSecret", "Odt", "ZipPayload", "InstallerTypeOverrides"
+        "LocalSource", "LocalInstaller", "SideFiles", "ExtraFiles", "FallbackDownloadUrl", "TargetSecret", "Odt", "ZipPayload", "InstallerTypeOverrides", "CompanionPayloads"
     ];
 
     /// <summary>The top-level properties that hold no code (the nested values are checked by <see cref="Find"/>).</summary>
     public static readonly IReadOnlyCollection<string> OtherProperties =
     [
-        "Schema", "Id", "WsusSupport", "Vendor", "Application", "StageFolderName", "CMName", "AppName", "Publisher", "VendorFolder", "EarlierPublishers", "Architecture", "VendorUrl", "Cpe",
+        "Schema", "Id", "WsusSupport", "Vendor", "Application", "StageFolderName", "CMName", "AppName", "Publisher", "VendorFolder", "EarlierPublishers", "EarlierNames", "Architecture", "VendorUrl", "Cpe",
         "ArpName", "ArpVersion", "ArpArch", "SecurityAdvisoryUrl", "InstallerType", "InstallerFramework", "InstallContext", "VersionScraper",
         "DownloadUrl", "InstallerFileName", "InstallArgs", "UninstallArgs", "ReviewBeforeStage", "CanUninstall", "Detection", "RunningProcess",
         "PostInstallKillProcesses", "RebootExitCodes", "SuccessExitCodes", "Icon", "IconFormat", "IconSource", "DisplayVersionOverride",
@@ -367,6 +369,8 @@ public static class DefinitionCode
         if (d.ExtraFiles is { Length: > 0 }) found.Add("ExtraFiles");
         // A second download address is a second place that the document sends the stage to.
         if (!string.IsNullOrWhiteSpace(d.FallbackDownloadUrl)) found.Add("FallbackDownloadUrl");
+        // Each companion is a further installer that runs on the device.
+        if (d.CompanionPayloads is { Length: > 0 }) found.Add("CompanionPayloads");
         if (d.TargetSecret is not null) found.Add("TargetSecret");
         // The Office Deployment Tool configuration is built from these values without escaping and runs as SYSTEM; the zip payload
         // deletes a folder and a registry key that the document names.

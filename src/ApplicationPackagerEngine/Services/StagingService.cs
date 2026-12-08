@@ -505,6 +505,9 @@ public sealed class StagingService
                     await AcquireDownloadAsync(def, contentPath, version, rawVersion, onProgress, ct, downloadRoot, finalizer);
             }
 
+            var companionFiles = await StageCompanionPayloadsAsync(def, contentPath, installerFileName, version, rawVersion,
+                finalizer, onProgress, ct, downloadRoot);
+
             // A ZIP payload stays whole: the wrapper extracts it on the client.
             IReadOnlyDictionary<string, string> zipTokens = new Dictionary<string, string>();
             if (def.ZipPayload is not null)
@@ -548,6 +551,7 @@ public sealed class StagingService
 
             string? productCode = null;
             string? productVersion = null;
+            string? productName = null;
             string publisher = def.Vendor;
 
             StageMsixPackage? msixPackage = null;
@@ -604,6 +608,7 @@ public sealed class StagingService
                 var msiProps = _msiService.ReadProperties(installerPath);
                 productCode = msiProps.ProductCode;
                 productVersion = msiProps.ProductVersion;
+                productName = msiProps.ProductName;
                 if (!string.IsNullOrWhiteSpace(msiProps.Manufacturer) &&
                     msiProps.Manufacturer.IndexOfAny(Path.GetInvalidFileNameChars()) < 0)
                     publisher = msiProps.Manufacturer;
@@ -644,7 +649,7 @@ public sealed class StagingService
                     if (!string.IsNullOrEmpty(installerMetadata.ProductVersion))
                         onProgress?.Invoke($"ProductVersion (from {installerMetadata.MetadataSource}): {installerMetadata.ProductVersion}");
                     // A manufacturer read off the wrong bundled EXE is as wrong as its name.
-                    if (string.IsNullOrWhiteSpace(def.AppName) &&
+                    if ((string.IsNullOrWhiteSpace(def.AppName) || NameCarriesStageTokens(def)) &&
                         !string.IsNullOrEmpty(installerMetadata.Manufacturer) &&
                         installerMetadata.Manufacturer.IndexOfAny(Path.GetInvalidFileNameChars()) < 0 &&
                         IsProductNamePlausible(installerMetadata, def))
@@ -684,7 +689,7 @@ public sealed class StagingService
                 feedBuild = await ResolveFeedBuildAsync(def.VersionScraper, rawVersion, ct);
                 if (feedBuild is not null) onProgress?.Invoke($"Feed build: {feedBuild}");
             }
-            var tokens = BuildStageTokens(def, installerPath, displayVersion, isMsiPayload ? productVersion : null, zipTokens, feedBuild);
+            var tokens = BuildStageTokens(def, installerPath, displayVersion, isMsiPayload ? productVersion : null, zipTokens, feedBuild, isMsiPayload ? productName : null);
 
             if (!string.IsNullOrWhiteSpace(def.CitrixSwitchStream))
                 installArgs = BuildCitrixInstallArgs(def.CitrixSwitchStream, inputs?.CitrixSwitches, onProgress);
@@ -747,6 +752,10 @@ public sealed class StagingService
                 wrappers.GenerateExtractSetupWrappers(contentPath, installerFileName,
                     def.ExtractSetup, installArgs, uninstallArgs);
             }
+            else if (companionFiles.Count > 0)
+            {
+                wrappers.GenerateExeSetWrappers(contentPath, [installerFileName, .. companionFiles], installArgs, uninstallArgs);
+            }
             else
             {
                 var (arpKeyName, installFolder) = WrapperGeneratorService.ResolveUninstallHints(detection);
@@ -788,7 +797,7 @@ public sealed class StagingService
                 }
             }
 
-            var stageIdentity = ResolveStageIdentity(def, displayVersion, publisher, installerMetadata, onProgress);
+            var stageIdentity = ResolveStageIdentity(def, displayVersion, publisher, installerMetadata, onProgress, tokens);
             var cmAppName = stageIdentity.AppName;
             var cmDisplayName = stageIdentity.DisplayName;
             publisher = stageIdentity.Publisher;
@@ -808,6 +817,8 @@ public sealed class StagingService
                 Publisher = publisher,
                 VendorFolder = def.VendorFolder,
                 EarlierPublishers = def.EarlierPublishers,
+                EarlierNames = def.EarlierNames,
+                NameVersions = tokens.NameVersions(def.AppName, cmAppName),
                 SoftwareVersion = cmVersion,
                 InstallerFile = installerFileName,
                 InstallerType = def.InstallerType,
@@ -1322,6 +1333,52 @@ public sealed class StagingService
             return Models.Workbench.ApplicationIds.IsValid(id) ? id : "";
         }
         catch (ArgumentException) { return ""; }
+    }
+
+    /// <summary>
+    /// Downloads the companion installers into the content folder and returns their file names, in the order
+    /// of the definition.
+    /// </summary>
+    private async Task<IReadOnlyList<string>> StageCompanionPayloadsAsync(
+        AppDefinition def, string contentPath, string installerFileName, string version, string rawVersion,
+        Workbench.StageFinalizer finalizer, Action<string>? onProgress, CancellationToken ct, string? downloadRoot)
+    {
+        if (def.CompanionPayloads is not { Length: > 0 } companions) return [];
+        if (!def.InstallerType.Equals("EXE", StringComparison.OrdinalIgnoreCase)
+            || def.PayloadVariants is { Length: > 0 } || def.ZipPayload is not null || def.ExtractSetup is not null
+            || def.BootstrapperLayout is not null || def.PostInstallScript is not null || def.LocalSource is not null
+            || !string.IsNullOrWhiteSpace(def.UninstallCommand) || !string.IsNullOrWhiteSpace(def.PayloadSha256)
+            || def.RebootExitCodes is { Length: > 0 } || def.SuccessExitCodes is { Length: > 0 })
+            throw new InvalidOperationException(
+                "CompanionPayloads needs a plain EXE definition: no variants, archive, extract step, layout, local source, post-install script, uninstall command, fixed hash or exit code list.");
+
+        var names = new List<string>();
+        foreach (var companion in companions)
+        {
+            var one = new AppDefinition
+            {
+                Id = def.Id,
+                Vendor = def.Vendor,
+                Application = def.Application,
+                InstallerType = def.InstallerType,
+                DownloadUrl = companion.DownloadUrl,
+                RequireValidSignature = def.RequireValidSignature,
+                VersionScraper = new VersionScraperConfig
+                {
+                    Type = def.VersionScraper.Type,
+                    Url = def.VersionScraper.Url,
+                    RequestHeaders = def.VersionScraper.RequestHeaders,
+                    NoUserAgent = def.VersionScraper.NoUserAgent
+                }
+            };
+            var (_, fileName, installerPath) = await AcquireDownloadAsync(
+                one, contentPath, version, rawVersion, onProgress, ct, downloadRoot, finalizer);
+            if (fileName.Equals(installerFileName, StringComparison.OrdinalIgnoreCase) || names.Contains(fileName, StringComparer.OrdinalIgnoreCase))
+                throw new InvalidOperationException($"Two installers of the application have the file name {fileName}.");
+            ValidateInstallerMagic(installerPath, "EXE");
+            names.Add(fileName);
+        }
+        return names;
     }
 
     private async Task<StageDeploymentType[]?> StageOptionalArchitecturePayloadsAsync(
@@ -1873,7 +1930,7 @@ public sealed class StagingService
     /// names their token.
     /// </summary>
     public static StageTokens BuildStageTokens(AppDefinition def, string installerPath, string displayVersion,
-        string? msiProductVersion, IReadOnlyDictionary<string, string> zipTokens, string? feedBuild = null)
+        string? msiProductVersion, IReadOnlyDictionary<string, string> zipTokens, string? feedBuild = null, string? msiProductName = null)
     {
         var text = System.Text.Json.JsonSerializer.Serialize(def);
         var productVersion = msiProductVersion;
@@ -1893,6 +1950,7 @@ public sealed class StagingService
         {
             Version = displayVersion,
             ProductVersion = string.IsNullOrWhiteSpace(productVersion) ? null : productVersion,
+            ProductName = string.IsNullOrWhiteSpace(msiProductName) ? null : msiProductName,
             HeaderDisplayVersion = header,
             BundleId = bundleId,
             FeedBuild = feedBuild,
@@ -2097,14 +2155,16 @@ public sealed class StagingService
                 msiProps.ProductCode, msiProps.ProductVersion, onProgress);
 
             var manifestPath = Path.Combine(contentPath, "stage-manifest.json");
+            var flowNames = FlowNames(def, version);
             var manifest = new StageManifest
             {
                 ApplicationId = CatalogApplicationId(def),
-                AppName = TitleNaming.FallbackAppName(def, version),
-                DisplayName = TitleNaming.FallbackDisplayName(def),
+                AppName = flowNames.AppName,
+                DisplayName = flowNames.DisplayName,
                 Publisher = publisher,
                 VendorFolder = def.VendorFolder,
                 EarlierPublishers = def.EarlierPublishers,
+                EarlierNames = def.EarlierNames,
                 SoftwareVersion = version,
                 InstallerFile = bootstrapperFileName,
                 InstallerType = "EXE",
@@ -2443,14 +2503,16 @@ public sealed class StagingService
             var detection = DetectionVersionGuard.Apply(BuildDetection(def, null, version), null, version, onProgress, payloadOwnsFiles: true);
             var manifestPath = Path.Combine(contentPath, "stage-manifest.json");
             var publisher = DeclaredPublisher(def) ?? def.Vendor;
+            var flowNames = FlowNames(def, version);
             var manifest = new StageManifest
             {
                 ApplicationId = CatalogApplicationId(def),
-                AppName = TitleNaming.FallbackAppName(def, version),
-                DisplayName = TitleNaming.FallbackDisplayName(def),
+                AppName = flowNames.AppName,
+                DisplayName = flowNames.DisplayName,
                 Publisher = publisher,
                 VendorFolder = def.VendorFolder,
                 EarlierPublishers = def.EarlierPublishers,
+                EarlierNames = def.EarlierNames,
                 SoftwareVersion = version,
                 InstallerFile = "setup.exe",
                 InstallerType = "ODT",
@@ -2888,15 +2950,18 @@ public sealed class StagingService
     /// constructed name.
     /// </summary>
     public static StageIdentity ResolveStageIdentity(AppDefinition def, string displayVersion, string publisher,
-        InstallerMetadata? installerMetadata, Action<string>? onProgress = null)
+        InstallerMetadata? installerMetadata, Action<string>? onProgress = null, StageTokens? tokens = null)
     {
+        // {version} is the staged version. A token of StageTokens ({ProductVersion} of the payload, {version_parts:N})
+        // takes its value from the stage; a token without a value refuses the stage.
         var fixedName = string.IsNullOrWhiteSpace(def.AppName)
             ? null
-            : def.AppName.Replace("{version}", displayVersion, StringComparison.OrdinalIgnoreCase).Trim();
+            : (tokens ?? new StageTokens { Version = displayVersion })
+                .Apply(def.AppName.Replace("{version}", displayVersion, StringComparison.OrdinalIgnoreCase))!.Trim();
         var trustMetadataName = fixedName is null && installerMetadata is not null
             && IsProductNamePlausible(installerMetadata, def);
         var name = fixedName ?? (trustMetadataName ? installerMetadata!.ProductName : null);
-        publisher = DeclaredPublisher(def) ?? (fixedName is null ? publisher : def.Vendor);
+        publisher = DeclaredPublisher(def) ?? (fixedName is null || NameCarriesStageTokens(def) ? publisher : def.Vendor);
         if (installerMetadata?.ProductName is { Length: > 0 } && !trustMetadataName)
             onProgress?.Invoke($"Installer metadata names '{installerMetadata.ProductName}' ({installerMetadata.MetadataSource}); keeping the definition's name.");
         if (installerMetadata?.ProductVersion is { Length: > 0 } metadataVersion
@@ -2908,6 +2973,24 @@ public sealed class StagingService
             publisher,
             displayVersion);
     }
+
+    /// <summary>
+    /// The staged names of a stage flow that reads no installer metadata (bootstrapper layout, ODT): "Application - version
+    /// (architecture)". These flows keep the names that earlier releases created, so the name of the definition (AppName) does not
+    /// change them and no application on a site is orphaned.
+    /// </summary>
+    public static (string AppName, string DisplayName) FlowNames(AppDefinition def, string version) =>
+        (TitleNaming.FallbackAppName(def, version), TitleNaming.FallbackDisplayName(def));
+
+    /// <summary>
+    /// True when the fixed name takes a value that the stage reads or computes ({ProductName} and {ProductVersion} of the payload, {version_parts:N}). Such a
+    /// definition fixes the form of the name only; its publisher is resolved as for a definition without a fixed name.
+    /// </summary>
+    private static bool NameCarriesStageTokens(AppDefinition def) =>
+        def.AppName is { } name
+        && (name.Contains(StageTokens.ProductVersionToken, StringComparison.OrdinalIgnoreCase)
+            || name.Contains(StageTokens.ProductNameToken, StringComparison.OrdinalIgnoreCase)
+            || name.Contains("{version_part", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>The Publisher of the definition, which wins over the publisher an installer names; null when it declares none.</summary>
     private static string? DeclaredPublisher(AppDefinition def) =>

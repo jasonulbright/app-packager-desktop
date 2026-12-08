@@ -6,6 +6,7 @@
     "Vendor":  "Inkscape Project",
     "Application":  "Inkscape",
     "CMName":  "Inkscape",
+    "AppName":  "Inkscape {ProductVersion}",
     "Architecture":  "x64",
     "VendorUrl":  "https://inkscape.org/",
     "Cpe":  "cpe:2.3:a:inkscape:inkscape:*:*:*:*:*:*:*:*",
@@ -22,7 +23,9 @@
                            "DownloadUrlQuery":  "CHAINED",
                            "Hops":  [
                                {
-                                   "Pattern":  "/release/inkscape-(?<version>\\d+\\.\\d+(?:\\.\\d+)?)/"
+                                   "Pattern":  "/release/inkscape-(?<version>\\d+\\.\\d+(?:\\.\\d+)?)/",
+                                   "SelectHighestVersion":  true,
+                                   "FallBackToLowerMatch":  true
                                },
                                {
                                    "Url":  "https://inkscape.org/release/inkscape-{version}/windows/64-bit/msi/dl/",

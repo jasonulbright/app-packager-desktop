@@ -84,6 +84,8 @@ public static partial class CapturedValueRules
         Check("BootstrapperLayout.BootstrapperUrl", d.BootstrapperLayout?.BootstrapperUrl);
         foreach (var (variant, index) in (d.PayloadVariants ?? []).Select((v, i) => (v, i)))
             Check($"PayloadVariants[{index}].DownloadUrl", variant.DownloadUrl);
+        foreach (var (companion, index) in (d.CompanionPayloads ?? []).Select((c, i) => (c, i)))
+            Check($"CompanionPayloads[{index}].DownloadUrl", companion.DownloadUrl);
         return found;
     }
 
@@ -93,7 +95,8 @@ public static partial class CapturedValueRules
         var sources = SourceHosts(d);
         var tokens = new List<string>();
         foreach (var address in new[] { d.DownloadUrl, d.PayloadSha256Url, d.VersionScraper?.ServedUrlTemplate, d.BootstrapperLayout?.BootstrapperUrl }
-                     .Concat((d.PayloadVariants ?? []).Select(v => v.DownloadUrl)))
+                     .Concat((d.PayloadVariants ?? []).Select(v => v.DownloadUrl))
+                     .Concat((d.CompanionPayloads ?? []).Select(c => c.DownloadUrl)))
         {
             var host = HostOf(address);
             if (host is null || address is null || (sources.Count > 0 && sources.Contains(host))) continue;

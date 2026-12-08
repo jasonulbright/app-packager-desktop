@@ -24,6 +24,12 @@ public sealed class StageManifest
     /// <summary>Publishers that earlier releases published the application under, for the supersedence lookup.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string[]? EarlierPublishers { get; set; }
+    /// <summary>Names that earlier releases published the application under, for the supersedence lookup.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string[]? EarlierNames { get; set; }
+    /// <summary>Version texts that the application name carries besides <see cref="SoftwareVersion"/> (the payload ProductVersion, the first parts of the version). The supersedence key leaves them out of the title.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string[]? NameVersions { get; set; }
     public string SoftwareVersion { get; set; } = "";
     public string InstallerFile { get; set; } = "";
     public string InstallerType { get; set; } = "MSI";

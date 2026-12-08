@@ -7,6 +7,7 @@
   "VendorFolder": "Google",
   "Application": "Google Chrome",
   "CMName": "Google Chrome",
+  "AppName": "Google Chrome {ProductVersion}",
   "Architecture": "x64",
   "VendorUrl": "https://www.google.com/chrome/",
   "Cpe": "cpe:2.3:a:google:chrome:*:*:*:*:*:*:*:*",

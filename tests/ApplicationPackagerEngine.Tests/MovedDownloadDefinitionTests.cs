@@ -130,6 +130,41 @@ public sealed class MovedDownloadDefinitionTests
     }
 
     [Fact]
+    public async Task InkscapeTakesTheHighestWholeNumberedReleaseOfTheListingAndNotThePreRelease()
+    {
+        var scraper = DefinitionFixture.Load("inkscape.json").VersionScraper;
+        using var server = new LoopbackFileServer(new Dictionary<string, byte[]>
+        {
+            ["list/"] = "<a href=\"/release/inkscape-1.0/\">1.0</a><a href=\"/release/inkscape-1.4.4/\">1.4.4</a><a href=\"/release/inkscape-1.4/\">1.4</a><a href=\"/release/inkscape-1.5alpha/\">1.5alpha</a>"u8.ToArray(),
+            ["list/inkscape-1.4.4/"] = "<a href=\"/gallery/item/58917/inkscape-1.4.4.msi\">msi</a>"u8.ToArray()
+        });
+        var hops = scraper.Hops!.Select(h => new ScraperHop
+        {
+            Url = h.Url, Pattern = h.Pattern, SelectHighestVersion = h.SelectHighestVersion, FallBackToLowerMatch = h.FallBackToLowerMatch
+        }).ToList();
+        hops[1].Url = server.Url("list/inkscape-{version}/");
+        var config = new VersionScraperConfig { Type = scraper.Type, Url = server.Url("list/"), Pattern = scraper.Pattern, Hops = hops };
+
+        Assert.Equal("1.4.4", await new ChainedHttpRegexScraper().GetLatestVersionAsync(config));
+    }
+
+    [Theory]
+    [InlineData("Bambu_Studio_v02.09.02.65-20261207204539.exe")]
+    [InlineData("Bambu_Studio_win-v02.09.02.62-20261124164959.exe")]
+    [InlineData("Bambu_Studio_win_v02.08.04.57-20260922164607.exe")]
+    public void BambuStudioFindsTheWindowsInstallerUnderEveryNamePrefixTheVendorUsed(string asset)
+    {
+        var query = DefinitionFixture.Load("bambustudio.json").VersionScraper.DownloadUrlQuery!;
+        var json = "\"browser_download_url\": \"https://github.com/bambulab/BambuStudio/releases/download/v1/Bambu_Studio_mac-v1-20261207204539.dmg\", " +
+                   "\"browser_download_url\": \"https://github.com/bambulab/BambuStudio/releases/download/v1/" + asset + "\"";
+
+        var match = System.Text.RegularExpressions.Regex.Match(json, query);
+
+        Assert.True(match.Success);
+        Assert.EndsWith("/" + asset, match.Groups[1].Value);
+    }
+
+    [Fact]
     public async Task OperaTakesTheHighestReleaseOfTheListing()
     {
         var scraper = DefinitionFixture.Load("opera.json").VersionScraper;

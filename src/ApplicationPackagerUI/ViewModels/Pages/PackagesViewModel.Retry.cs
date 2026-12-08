@@ -297,7 +297,7 @@ public partial class PackagesViewModel
         try
         {
             var askedSite = QueriedSite();
-            var result = await _mecmQueryService.QueryVersionAsync(p.CMName, token, p.ArpName);
+            var result = await _mecmQueryService.QueryVersionAsync(p.CMName, p.EarlierNames, token, p.ArpName);
             if (token.IsCancellationRequested) return null;
             if (QueriedSite() == askedSite) NoteSiteQuery(result);
             return result.Failed ? ConfigMgrFact.Unreadable(SiteQueryFailure.Describe(result.FailureReason))

@@ -36,6 +36,7 @@ A text editor. The file is JSON with the extension `.json`.
 | `Publisher` | string or null | Publisher of the staged application. Set, it wins over the publisher an installer names. Absent, a definition with `AppName` uses `Vendor`, and any other uses the publisher of its installer. | `null` | 11; `"Microsoft Corporation"` |
 | `VendorFolder` | string or null | Vendor folder on the content share where it is not the publisher, so that the definitions of one vendor share one folder. | `null` | 27; `"Microsoft"` in `msoledb.json` |
 | `EarlierPublishers` | list of strings or null | Publishers that earlier releases of the definition published under. Supersedence finds their applications too. | `null` | 3; `["Salesforce (Tableau)"]` |
+| `EarlierNames` | list of strings or null | Names (in the form of `CMName`) that earlier releases of the definition published under. Supersedence, Check ConfigMgr and Discover find applications under these names too, with the title rule of Check ConfigMgr. | `null` | 1; `["Azure PowerShell (Az module, x64)", "Azure PowerShell"]` |
 | `Architecture` | string | Architecture of the installer: `x64`, `x86` or `ARM64`. | `"x64"` | 327 (306 `x64`, 20 `x86`, 1 `ARM64`) |
 | `VendorUrl` | string | Web site of the vendor. The context menu entry **Open Vendor URL** opens it. | `""` | 327 |
 | `WsusSupport` | string or null | Whether WSUS can take the default build: `Yes`, or `No (Code)` with the blocking refusal codes joined by `\|`. The One Click plan shows a declared refusal before a run. Absent declares nothing. | `null` | 327; `"No (PerUserInstall\|CustomInstall)"` in `githubdesktop.json` |
@@ -106,6 +107,7 @@ These fields hold an object or a list. The page [Definition format: sections](de
 | `ExtraFiles` | list | `null` | 3 |
 | `ZipPayload` | object | `null` | 1 |
 | `PayloadVariants` | list | `null` | 1 |
+| `CompanionPayloads` | list | `null` | 1 |
 
 ## VersionScraper
 
@@ -160,11 +162,11 @@ Example (`rtools.json`, two hops):
 | `RegistryKeyTemplate` | string or null | Registry | Key path below the hive. `{ProductCode}` and `{version}` are replaced at stage. | `null` |
 | `ValueName` | string or null | `RegistryKeyValue` | Name of the value. | `"DisplayVersion"` |
 | `Operator` | string or null | `RegistryKeyValue`, `File` | `IsEquals`, `NotEquals`, `GreaterThan`, `GreaterEquals`, `LessThan`, `LessEquals`, `BeginsWith`, `EndsWith` or `Contains`. | `"IsEquals"` |
-| `FilePath` | string or null | `File` | Folder of the file. `{version}` is replaced at stage. | `null` |
+| `FilePath` | string or null | `File` | Folder of the file. `{version}` and `{version_next_patch}` are replaced at stage. | `null` |
 | `FileName` | string or null | `File` | Name of the file. | `null` |
 | `PropertyType` | string or null | `RegistryKeyValue`, `File` | `Version`, `String`, `Existence` or an integer type (`Integer`, `Int`, `Int32`, `Int64`, `DWORD`, `QWORD`). For a file, `Size` (the value is in bytes), `DateModified` and `DateCreated` (a date with a UTC offset, for example `2025-03-01T10:00:00Z`) also work. When absent, stage uses `String` for a registry value and `Version` for a file. | `null` |
 | `Is64Bit` | bool | Registry, `File` | `true` reads the 64-bit view. `false` reads the 32-bit view. | `true` |
-| `ExpectedValue` | string or null | `RegistryKeyValue`, `File` | The value to compare, instead of the scraped version. Takes `{version}`, `{version_parts:N}`, `{version_parts_joined:N}`, `{version_part:N}`, `{ProductVersion}` and `{HeaderDisplayVersion}`. | `null` |
+| `ExpectedValue` | string or null | `RegistryKeyValue`, `File` | The value to compare, instead of the scraped version. Takes `{version}`, `{version_parts:N}`, `{version_parts_joined:N}`, `{version_part:N}`, `{version_next_patch}` (the version with its last number raised by one), `{ProductVersion}` and `{HeaderDisplayVersion}`. | `null` |
 | `ScriptLanguage` | string or null | `Script` | `PowerShell`, `VBScript` or `JavaScript`. | `null` (PowerShell) |
 | `ScriptText` | string or null | `Script` | Script body. `{version}` is replaced at stage. | `null` |
 | `Connector` | string or null | `Compound` | `And` or `Or`. Ignored when `GroupSizes` is set. | `null` (And) |
@@ -172,7 +174,7 @@ Example (`rtools.json`, two hops):
 | `GroupSizes` | number list or null | `Compound` | Two sizes of clause runs, larger than 0, that add up to the clause count. The result is `(run1 AND ...) OR (run2 AND ...)`. | `null` |
 | `ArpEntry` | object or null | `ArpEntry` | The Add/Remove Programs entry. See below. | `null` |
 
-Shipped use: `RegistryKeyValue` 215, `File` 82, `RegistryKey` 10, `Script` 11, `Compound` 4, `ArpEntry` 5. Operators of the top-level rule: `GreaterEquals` 236, `IsEquals` 43, `BeginsWith` 6. Property types of the top-level rule: `Version` 236, `Existence` 12, `String` 7.
+Shipped use: `RegistryKeyValue` 215, `File` 81, `RegistryKey` 10, `Script` 11, `Compound` 5, `ArpEntry` 5. Operators of the top-level rule: `GreaterEquals` 236, `IsEquals` 43, `BeginsWith` 6. Property types of the top-level rule: `Version` 236, `Existence` 11, `String` 7.
 
 Example (`nomachine.json`, `Compound`):
 
