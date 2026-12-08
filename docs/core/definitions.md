@@ -97,10 +97,10 @@ The `Detection` field decides when ConfigMgr, Intune or WSUS counts the applicat
 | Type | Checks | Definitions | Example |
 |---|---|---|---|
 | `RegistryKeyValue` | A value under a registry key, compared with the version. | 215 | `7zip.json` |
-| `File` | The version of a file, or that the file exists. | 82 | `notepadplusplus.json` |
+| `File` | The version of a file, or that the file exists. | 81 | `notepadplusplus.json` |
 | `RegistryKey` | That a registry key exists. | 10 | `corretto-jdk8-x64.json` |
 | `Script` | That a script writes text to the output stream. | 11 | `tableaudesktop.json` |
-| `Compound` | Several clauses that you join with `And` or `Or`. | 4 | `nomachine.json` |
+| `Compound` | Several clauses that you join with `And` or `Or`. | 5 | `nomachine.json` |
 | `ArpEntry` | An Add/Remove Programs entry. The stage turns it into a script. | 5 | `aspnethostingbundle10.json` |
 
 ## Counts in the shipped catalog
