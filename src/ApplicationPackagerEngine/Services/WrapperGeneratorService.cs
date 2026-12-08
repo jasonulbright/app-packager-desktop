@@ -131,6 +131,39 @@ public sealed class WrapperGeneratorService
             ApplyRebootExitCodes(GuardNullProcess(uninstallPs1), rebootExitCodes));
     }
 
+    /// <summary>
+    /// Wrappers for several EXE installers in one deployment type. Install and uninstall run them in order with the
+    /// same arguments. 0, 3010 and 1641 are successes: a reboot code of the first installer must not skip the
+    /// next one. Any other code stops the script and is its exit code. After all succeeded, the first code that
+    /// is not 0 is the exit code, so a pending reboot is reported.
+    /// </summary>
+    public void GenerateExeSetWrappers(string outputPath, IReadOnlyList<string> exeFileNames, string installArgs, string uninstallArgs)
+    {
+        if (exeFileNames.Count < 2) throw new InvalidOperationException("An installer set has two or more installers.");
+        if (string.IsNullOrWhiteSpace(installArgs) || string.IsNullOrWhiteSpace(uninstallArgs))
+            throw new InvalidOperationException("An installer set needs silent install and uninstall arguments.");
+
+        string Script(string arguments)
+        {
+            var lines = new List<string> { "$ok = @(0, 3010, 1641)", "$codes = @()" };
+            foreach (var name in exeFileNames)
+            {
+                lines.Add($"$exePath = Join-Path $PSScriptRoot '{EscapePsLiteral(name)}'");
+                lines.Add($"$proc = Start-Process -FilePath $exePath{ArgumentList(arguments)} -Wait -PassThru -NoNewWindow");
+                lines.Add(ExitCodeFileLine);
+                lines.Add("if ($proc.ExitCode -notin $ok) { exit $proc.ExitCode }");
+                lines.Add("$codes += $proc.ExitCode");
+            }
+            lines.Add("$result = 0");
+            lines.Add("foreach ($code in $codes) { if ($code -ne 0) { $result = $code; break } }");
+            lines.Add("$result | Out-File (Join-Path $PSScriptRoot 'exitcode.txt') -NoNewline");
+            lines.Add("exit $result");
+            return GuardNullProcess(string.Join("\r\n", lines));
+        }
+
+        WriteWrappers(outputPath, Script(installArgs), Script(uninstallArgs));
+    }
+
     private const string PostInstallGuardLine = "if ($proc.ExitCode -ne 0) { exit $proc.ExitCode }";
 
     /// <summary>

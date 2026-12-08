@@ -7,6 +7,7 @@
   "Application": "Bruno",
   "StageFolderName": "Bruno (x64)",
   "CMName": "Bruno",
+  "AppName": "Bruno {ProductVersion}",
   "Architecture": "x64",
   "VendorUrl": "https://www.usebruno.com/",
   "Cpe": "cpe:2.3:a:usebruno:bruno:*:*:*:*:*:*:*:*",

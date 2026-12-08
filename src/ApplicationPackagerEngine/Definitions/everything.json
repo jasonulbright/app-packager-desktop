@@ -6,6 +6,8 @@
     "Vendor":  "Voidtools",
     "Application":  "Everything (x64)",
     "CMName":  "Everything",
+    "AppName":  "Everything {ProductVersion} (x64)",
+    "Publisher":  "Voidtools",
     "Architecture":  "x64",
     "VendorUrl":  "https://www.voidtools.com/",
     "Cpe":  "cpe:2.3:a:voidtools:everything:*:*:*:*:*:*:*:*",

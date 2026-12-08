@@ -565,7 +565,8 @@ public sealed class VendorImportTests : IDisposable
         { "TargetSecret", "TargetSecret" },
         { "Odt", "Odt" },
         { "ZipPayload", "ZipPayload" },
-        { "InstallerTypeOverrides", "InstallerTypeOverrides" }
+        { "InstallerTypeOverrides", "InstallerTypeOverrides" },
+        { "CompanionPayloads", "CompanionPayloads" }
     };
 
     private static AppDefinition WithCode(string property)
@@ -587,6 +588,7 @@ public sealed class VendorImportTests : IDisposable
             case "Odt": d.Odt = new OdtConfig(); break;
             case "ZipPayload": d.ZipPayload = new ZipPayloadConfig { InstallDir = @"C:\Windows\System32" }; break;
             case "InstallerTypeOverrides": d.InstallerTypeOverrides = new() { ["EXE"] = new System.Text.Json.Nodes.JsonObject { ["InstallArgs"] = "/S" } }; break;
+            case "CompanionPayloads": d.CompanionPayloads = [new CompanionPayload { DownloadUrl = "https://example.test/x86.exe" }]; break;
             default: throw new InvalidOperationException(property);
         }
         return d;

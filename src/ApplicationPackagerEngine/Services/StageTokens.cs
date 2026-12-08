@@ -12,16 +12,22 @@ namespace ApplicationPackagerEngine.Services;
 public sealed partial class StageTokens
 {
     public const string ProductVersionToken = "{ProductVersion}";
+    public const string ProductNameToken = "{ProductName}";
     public const string HeaderDisplayVersionToken = "{HeaderDisplayVersion}";
     public const string BundleIdToken = "{BundleId}";
     public const string FeedBuildToken = "{FeedBuild}";
     public const string NumericVersionToken = "{version_numeric}";
+    /// <summary>The staged version with its last dotted number raised by one: 8.0.31 for 8.0.30.</summary>
+    public const string NextPatchVersionToken = "{version_next_patch}";
 
     /// <summary>The staged display version the version-part tokens read.</summary>
     public string Version { get; init; } = "";
 
     /// <summary>MSI ProductVersion, or the EXE version-resource ProductVersion.</summary>
     public string? ProductVersion { get; init; }
+
+    /// <summary>MSI ProductName.</summary>
+    public string? ProductName { get; init; }
 
     /// <summary>DisplayVersion the NSIS or Inno Setup script registers.</summary>
     public string? HeaderDisplayVersion { get; init; }
@@ -70,6 +76,15 @@ public sealed partial class StageTokens
             text = text.Replace(NumericVersionToken, numeric.Value, StringComparison.OrdinalIgnoreCase);
         }
 
+        if (text.Contains(NextPatchVersionToken, StringComparison.OrdinalIgnoreCase))
+        {
+            var numbers = version.Split('.');
+            if (!numbers.All(p => int.TryParse(p, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out _)))
+                throw new InvalidOperationException($"Version '{version}' is not a dotted number, so {NextPatchVersionToken} has no value.");
+            numbers[^1] = (int.Parse(numbers[^1], System.Globalization.CultureInfo.InvariantCulture) + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            text = text.Replace(NextPatchVersionToken, string.Join(".", numbers), StringComparison.OrdinalIgnoreCase);
+        }
+
         if (!text.Contains("{version_part", StringComparison.OrdinalIgnoreCase))
             return text;
 
@@ -106,6 +121,13 @@ public sealed partial class StageTokens
             if (string.IsNullOrWhiteSpace(ProductVersion))
                 throw new InvalidOperationException("The definition uses {ProductVersion}, but the payload carries no ProductVersion.");
             text = text.Replace(ProductVersionToken, ProductVersion, StringComparison.OrdinalIgnoreCase);
+        }
+
+        if (text.Contains(ProductNameToken, StringComparison.OrdinalIgnoreCase))
+        {
+            if (string.IsNullOrWhiteSpace(ProductName))
+                throw new InvalidOperationException("The definition uses {ProductName}, but the payload carries no MSI ProductName.");
+            text = text.Replace(ProductNameToken, ProductName, StringComparison.OrdinalIgnoreCase);
         }
 
         // A DisplayVersion the script computes at run time, or one that is not
@@ -167,6 +189,7 @@ public sealed partial class StageTokens
     {
         static bool Has(string? s) => s is not null
             && (s.Contains("{version_part", StringComparison.OrdinalIgnoreCase)
+                || s.Contains(NextPatchVersionToken, StringComparison.OrdinalIgnoreCase)
                 || s.Contains(NumericVersionToken, StringComparison.OrdinalIgnoreCase)
                 || s.Contains(BundleIdToken, StringComparison.OrdinalIgnoreCase)
                 || s.Contains(FeedBuildToken, StringComparison.OrdinalIgnoreCase)

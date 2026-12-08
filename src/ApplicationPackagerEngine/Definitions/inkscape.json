@@ -6,6 +6,7 @@
     "Vendor":  "Inkscape Project",
     "Application":  "Inkscape",
     "CMName":  "Inkscape",
+    "AppName":  "Inkscape {ProductVersion}",
     "Architecture":  "x64",
     "VendorUrl":  "https://inkscape.org/",
     "Cpe":  "cpe:2.3:a:inkscape:inkscape:*:*:*:*:*:*:*:*",

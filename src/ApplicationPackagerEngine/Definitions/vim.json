@@ -7,6 +7,8 @@
     "Application":  "Vim",
     "StageFolderName":  "Vim (x64)",
     "CMName":  "Vim",
+    "AppName":  "Vim {version_parts:2} (x64)",
+    "Publisher":  "The Vim Project",
     "Architecture":  "x64",
     "VendorUrl":  "https://www.vim.org/",
     "Cpe":  "cpe:2.3:a:vim:vim:*:*:*:*:*:*:*:*",

@@ -24,14 +24,21 @@
                            "Pattern":  "releases-index[?channel-version=8.0].latest-runtime"
                        },
     "DownloadUrl":  "https://builds.dotnet.microsoft.com/dotnet/WindowsDesktop/{version}/windowsdesktop-runtime-{version}-win-x64.exe",
+    "CompanionPayloads":  [
+        { "DownloadUrl":  "https://builds.dotnet.microsoft.com/dotnet/WindowsDesktop/{version}/windowsdesktop-runtime-{version}-win-x86.exe" }
+    ],
     "InstallArgs":  "/install /quiet /norestart",
     "UninstallArgs":  "/uninstall /quiet /norestart",
     "Detection":  {
-        "Type":  "File",
-        "FilePath":  "C:\\Program Files\\dotnet\\shared\\Microsoft.WindowsDesktop.App\\{version}",
-        "FileName":  "PresentationFramework.dll",
-        "PropertyType":  "Existence",
-        "Is64Bit":  true
+        "Type":  "Compound",
+        "Connector":  "Or",
+        "GroupSizes":  [ 2, 2 ],
+        "Clauses":  [
+            { "Type":  "File", "FilePath":  "C:\\Program Files (x86)\\dotnet\\shared\\Microsoft.WindowsDesktop.App\\{version}", "FileName":  "PresentationFramework.dll", "PropertyType":  "Existence", "Is64Bit":  false },
+            { "Type":  "File", "FilePath":  "C:\\Program Files\\dotnet\\shared\\Microsoft.WindowsDesktop.App\\{version}", "FileName":  "PresentationFramework.dll", "PropertyType":  "Existence", "Is64Bit":  true },
+            { "Type":  "File", "FilePath":  "C:\\Program Files (x86)\\dotnet\\shared\\Microsoft.WindowsDesktop.App\\{version_next_patch}", "FileName":  "PresentationFramework.dll", "PropertyType":  "Existence", "Is64Bit":  false },
+            { "Type":  "File", "FilePath":  "C:\\Program Files\\dotnet\\shared\\Microsoft.WindowsDesktop.App\\{version_next_patch}", "FileName":  "PresentationFramework.dll", "PropertyType":  "Existence", "Is64Bit":  true }
+        ]
     },
     "RunningProcess":  [
 

@@ -1,6 +1,7 @@
 using System.Text.Json;
 using ApplicationPackagerEngine.Models;
 using ApplicationPackagerEngine.Scrapers;
+using ApplicationPackagerEngine.Services;
 
 namespace ApplicationPackagerEngine.Tests;
 
@@ -156,4 +157,56 @@ public sealed class PowerShell77AndDotnetRuntimeDefinitionTests
                                      "ASP.NET 9 Server Hosting Bundle (x64)", "ASP.NET 11 Server Hosting Bundle (x64)" })
             Assert.Single(all, d => d.Application == name);
     }
+
+    [Fact]
+    public void TheDesktopRuntime8X86AndX64DefinitionDeliversBothArchitectures()
+    {
+        var def = DefinitionFixture.Load("dotnet8-x64.json");
+
+        Assert.EndsWith("-win-x64.exe", def.DownloadUrl);
+        Assert.EndsWith("-win-x86.exe", Assert.Single(def.CompanionPayloads!).DownloadUrl);
+
+        var detection = StagingService.BuildDetection(def, null, "8.0.34", "8.0.34", tokens: new StageTokens { Version = "8.0.34" });
+
+        Assert.Equal("Compound", detection.Type);
+        Assert.Equal([2, 2], detection.GroupSizes);
+        Assert.Equal(
+        [
+            @"C:\Program Files (x86)\dotnet\shared\Microsoft.WindowsDesktop.App\8.0.34",
+            @"C:\Program Files\dotnet\shared\Microsoft.WindowsDesktop.App\8.0.34",
+            @"C:\Program Files (x86)\dotnet\shared\Microsoft.WindowsDesktop.App\8.0.35",
+            @"C:\Program Files\dotnet\shared\Microsoft.WindowsDesktop.App\8.0.35"
+        ], detection.Clauses!.Select(c => c.FilePath));
+        Assert.Equal([false, true, false, true], detection.Clauses!.Select(c => c.Is64Bit));
+    }
+
+    [Fact]
+    public void TheInstallerSetWrappersRunEveryInstallerAndARebootCodeDoesNotSkipTheNextOne()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "packr-set-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            new WrapperGeneratorService().GenerateExeSetWrappers(dir, ["x64.exe", "x86.exe"], "/install /quiet", "/uninstall /quiet");
+
+            var install = File.ReadAllText(Path.Combine(dir, "install.ps1"));
+            var uninstall = File.ReadAllText(Path.Combine(dir, "uninstall.ps1"));
+            Assert.Contains("$ok = @(0, 3010, 1641)", install);
+            Assert.True(install.IndexOf("'x64.exe'", StringComparison.Ordinal) < install.IndexOf("'x86.exe'", StringComparison.Ordinal));
+            Assert.Equal(2, install.Split("if ($proc.ExitCode -notin $ok) { exit $proc.ExitCode }").Length - 1);
+            Assert.Equal(2, uninstall.Split("-ArgumentList '/uninstall /quiet'").Length - 1);
+            Assert.EndsWith("exit $result", install.TrimEnd());
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
+    [Theory]
+    [InlineData("8.0.34", "8.0.35")]
+    [InlineData("10.0.9", "10.0.10")]
+    public void TheNextPatchTokenRaisesTheLastNumber(string version, string expected) =>
+        Assert.Equal(expected, StageTokens.ApplyVersionParts("{version_next_patch}", version));
+
+    [Fact]
+    public void TheNextPatchTokenRefusesAVersionThatIsNoDottedNumber() =>
+        Assert.Throws<InvalidOperationException>(() => StageTokens.ApplyVersionParts("{version_next_patch}", "10.0.0-rc.1"));
 }

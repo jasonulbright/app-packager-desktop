@@ -7,6 +7,8 @@
     "Application":  "draw.io",
     "StageFolderName":  "draw.io Desktop (x64)",
     "CMName":  "draw.io",
+    "AppName":  "draw.io {ProductVersion}",
+    "Publisher":  "JGraph Ltd",
     "Architecture":  "x64",
     "VendorUrl":  "https://www.drawio.com/",
     "Cpe":  "cpe:2.3:a:jgraph:drawio:*:*:*:*:*:*:*:*",

@@ -6,6 +6,7 @@
     "Vendor":  "Dominik Reichl",
     "Application":  "KeePass",
     "CMName":  "KeePass",
+    "AppName":  "{ProductName}",
     "Architecture":  "x64",
     "VendorUrl":  "https://keepass.info/",
     "Cpe":  "cpe:2.3:a:keepass:keepass:*:*:*:*:*:*:*:*",

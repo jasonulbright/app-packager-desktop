@@ -62,6 +62,36 @@ public class StageIdentityTests
     }
 
     [Theory]
+    [InlineData("bruno.json", "4.4.0", "4.4.0.0", "Bruno 4.4.0.0")]
+    [InlineData("vim.json", "9.2.1491", "9.2.1491.0", "Vim 9.2 (x64)")]
+    [InlineData("azurepowershell.json", "17.1.0.41426", "17.1.0.41426", "Microsoft Azure PowerShell - December 2026")]
+    [InlineData("msodbcsql18.json", "18.7.1.1", "18.7.1.1", "Microsoft ODBC Driver 18 for SQL Server 18.7.1.1")]
+    public void ADefinitionThatFixesTheFormOfTheNameTakesTheValuesOfThePayloadLikeThePowerShellApp(
+        string file, string scraped, string productVersion, string expectedName)
+    {
+        var def = DefinitionFixture.Load(file);
+        var tokens = new StageTokens
+        {
+            Version = scraped,
+            ProductVersion = productVersion,
+            ProductName = expectedName.StartsWith("Microsoft ODBC", StringComparison.Ordinal) ? "Microsoft ODBC Driver 18 for SQL Server" : expectedName
+        };
+
+        var identity = StagingService.ResolveStageIdentity(def, scraped, "Contoso", null, null, tokens);
+
+        Assert.Equal(expectedName, identity.AppName);
+        Assert.Equal(string.IsNullOrWhiteSpace(def.Publisher) ? "Contoso" : def.Publisher, identity.Publisher);
+    }
+
+    [Fact]
+    public void ANameThatNeedsAPayloadValueRefusesTheStageWithoutIt()
+    {
+        var def = DefinitionFixture.Load("bruno.json");
+
+        Assert.Throws<InvalidOperationException>(() => StagingService.ResolveStageIdentity(def, "4.4.0", "Contoso", null));
+    }
+
+    [Theory]
     [InlineData("windowsadk.json", true)]
     [InlineData("windowspeaddon.json", true)]
     [InlineData("aspnethostingbundle8.json", false)]

@@ -42,6 +42,16 @@ public sealed class SupersedenceRedesignTests
     }
 
     [Fact]
+    public void TheKeyOfAReleaseNamedByItsMonthFindsTheReleaseOfAnEarlierMonth()
+    {
+        var key = SupersedenceKey.For(Manifest("Microsoft Azure PowerShell - December 2026", "17.1.0.41426"));
+
+        Assert.Equal("Microsoft Azure PowerShell", key!.BaseTitle);
+        Assert.True(MecmApplicationTitleRule.Matches(key.BaseTitle, "Microsoft Azure PowerShell - November 2026"));
+        Assert.False(MecmApplicationTitleRule.Matches(key.BaseTitle, "Microsoft Azure CLI - November 2026"));
+    }
+
+    [Fact]
     public void TheKeyOfAFallbackTitleFindsTheOlderReleaseAndItsVersion()
     {
         // The name of a definition without AppName is "Application - version (Architecture)".

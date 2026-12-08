@@ -252,7 +252,6 @@ public sealed class SecurityDefaultsDefinitionTests : IDisposable
     // ---- the .NET Desktop runtime -----------------------------------------
 
     [Theory]
-    [InlineData("dotnet8-x64.json", @"C:\Program Files\dotnet\shared\Microsoft.WindowsDesktop.App\8.0.21")]
     [InlineData("dotnet8-x86.json", @"C:\Program Files (x86)\dotnet\shared\Microsoft.WindowsDesktop.App\8.0.21")]
     [InlineData("Dotnet9x64.json", @"C:\Program Files\dotnet\shared\Microsoft.WindowsDesktop.App\8.0.21")]
     [InlineData("Dotnet10x64.json", @"C:\Program Files\dotnet\shared\Microsoft.WindowsDesktop.App\8.0.21")]
