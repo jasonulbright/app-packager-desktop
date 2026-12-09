@@ -25,6 +25,7 @@ public sealed class SiteHygieneLiveService : ISiteHygieneLiveService
     public const int DefaultMaxDps = 10_000;
     public const int DefaultMaxSiteRows = 50_000;
     public const int DefaultMaxSqlRows = 200_000;
+    public const int DefaultMaxInventoryRows = 10_000_000;
 
     public const int SqlConnectTimeoutSeconds = DiscoveryService.ConnectTimeoutSeconds;
     public const int SqlCommandTimeoutSeconds = 120;
@@ -74,6 +75,7 @@ public sealed class SiteHygieneLiveService : ISiteHygieneLiveService
     public int MaxDps { get; init; } = DefaultMaxDps;
     public int MaxSiteRows { get; init; } = DefaultMaxSiteRows;
     public int MaxSqlRows { get; init; } = DefaultMaxSqlRows;
+    public int MaxInventoryRows { get; init; } = DefaultMaxInventoryRows;
     public TimeSpan TargetTimeout { get; init; } = DefaultTargetTimeout;
 
     private ConfigMgrConnection? Connection()
@@ -247,6 +249,81 @@ public sealed class SiteHygieneLiveService : ISiteHygieneLiveService
             return Failed(view, UnreadableMessage);
         }
     }
+
+    public async Task<LiveInventoryResult> ReadInventoryAsync(IProgress<string> progress, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(progress);
+        ct.ThrowIfCancellationRequested();
+        progress.Report("Reading applications, packages, task sequences and collection references from the SMS Provider.");
+        var parameters = new ConfigMgrParameters { { "Operation", "Inventory" }, { "MaxRows", MaxInventoryRows } };
+        if (Connection() is { } connection)
+        {
+            parameters["ExpectSite"] = connection.NormalizedSiteCode;
+            parameters["ExpectProvider"] = connection.NormalizedProvider;
+        }
+
+        ConfigMgrCommandResult output;
+        try
+        {
+            output = await _session.InvokeAsync(Script, parameters, ct, ReadTimeout).ConfigureAwait(false);
+        }
+        catch (ConfigMgrSessionException ex)
+        {
+            _log?.Warning(LogArea, $"The inventory read failed in the ConfigMgr session: {ex.Failure}.");
+            return InventoryFailed("The SMS Provider could not read the site inventory. The CSV was not written.");
+        }
+
+        ct.ThrowIfCancellationRequested();
+        try
+        {
+            var queries = 0;
+            string? failure = null;
+            foreach (var item in output.Output)
+            {
+                if (item.ValueKind != JsonValueKind.Object || !item.TryGetProperty("Kind", out var kind) || kind.ValueKind != JsonValueKind.String) continue;
+                switch (kind.GetString())
+                {
+                    case "Connection":
+                        _log?.Warning(LogArea, "The inventory read found the session on another site or provider and read nothing.");
+                        return InventoryFailed(OtherConnectionMessage);
+                    case "Failed":
+                        failure = item.TryGetProperty("Failure", out var code) && code.ValueKind == JsonValueKind.String ? code.GetString() : "error";
+                        break;
+                    case "Queries":
+                        if (item.TryGetProperty("Count", out var count) && count.TryGetInt32(out var value)) queries = value;
+                        break;
+                }
+            }
+            if (failure is not null)
+            {
+                _log?.Warning(LogArea, $"The inventory read failed: {failure}.");
+                return InventoryFailed("The SMS Provider could not read the site inventory. The CSV was not written.", queries);
+            }
+
+            var read = HygieneSiteRead.Parse(output.Output);
+            if (!read.Tables.TryGetValue("Inventory", out var table) || table.State == HygieneSetStates.Failed)
+            {
+                _log?.Warning(LogArea, "The inventory read returned no complete data set.");
+                return InventoryFailed("The SMS Provider did not return a complete site inventory. The CSV was not written.", queries);
+            }
+            if (table.State == HygieneSetStates.Cut)
+            {
+                _log?.Warning(LogArea, $"The inventory read exceeded its row cap ({MaxInventoryRows}). No partial CSV was written.");
+                return InventoryFailed("The site inventory exceeds the read limit. The CSV was not written.", queries);
+            }
+
+            var rows = table.Rows.Select(row => (IReadOnlyList<string>)row).ToList();
+            _log?.Info(LogArea, $"Site inventory rows read: {rows.Count.ToString("N0", CultureInfo.InvariantCulture)} rows in {queries.ToString("N0", CultureInfo.InvariantCulture)} provider queries.");
+            return new LiveInventoryResult(table.Columns, rows, Failed: false, Message: null, queries);
+        }
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException or FormatException)
+        {
+            _log?.Warning(LogArea, $"The SMS Provider returned inventory data that could not be read ({ex.GetType().Name}).", ex);
+            return InventoryFailed(UnreadableMessage);
+        }
+    }
+
+    private static LiveInventoryResult InventoryFailed(string message, int queries = 0) => new([], [], Failed: true, message, queries);
 
     // ---- SQL views -----------------------------------------------------------------------------
 

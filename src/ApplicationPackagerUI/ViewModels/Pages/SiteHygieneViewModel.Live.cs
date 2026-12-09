@@ -137,9 +137,17 @@ public sealed partial class SiteHygieneViewModel
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(CancelRefreshCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ExportInventoryCommand))]
     private bool _isRefreshing;
 
     [ObservableProperty] private string _refreshProgress = "";
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ExportInventoryCommand))]
+    [NotifyCanExecuteChangedFor(nameof(RefreshAllCommand))]
+    private bool _isExportingInventory;
+
+    [ObservableProperty] private string _inventoryExportProgress = "";
 
     /// <summary>The time of the last refresh and the state of each view.</summary>
     [ObservableProperty] private string _liveSummaryLine = LiveNotRefreshed;
@@ -226,7 +234,79 @@ public sealed partial class SiteHygieneViewModel
     public AlertSettings CurrentAlertSettings() => new(Enabled: AlertsEnabled, SiteCritical: AlertSiteCritical, DpCritical: AlertDpCritical, ContentFailed: AlertContentFailed,
         CompliancePctFloor: AlertCompliance ? CompliancePctFloor : null);
 
-    private bool CanRefreshAll() => HasLive;
+    private bool CanRefreshAll() => HasLive && !IsExportingInventory;
+
+    private bool CanExportInventory() => HasLive && !IsRefreshing && !IsExportingInventory;
+
+    [RelayCommand(CanExecute = nameof(CanExportInventory))]
+    private async Task ExportInventory()
+    {
+        if (Services.Live is not { } live)
+        {
+            StatusMessage = LiveNotSetUp;
+            return;
+        }
+        if (IsRefreshing)
+        {
+            StatusMessage = RefreshRunning;
+            return;
+        }
+        if (IsPreviousRefreshEnding)
+        {
+            StatusMessage = RefreshStillEnding;
+            return;
+        }
+
+        var site = SiteKey();
+        IsExportingInventory = true;
+        InventoryExportProgress = "Starting the inventory read.";
+        var progress = new Progress<string>(text =>
+        {
+            if (IsExportingInventory) InventoryExportProgress = SecretMask.Apply(text);
+        });
+        try
+        {
+            var result = await live.Live.ReadInventoryAsync(progress, CancellationToken.None);
+            if (!string.Equals(SiteKey(), site, StringComparison.Ordinal))
+            {
+                StatusMessage = LiveSiteChanged;
+                return;
+            }
+            if (result.Failed)
+            {
+                StatusMessage = result.Message ?? "The site inventory could not be read. The CSV was not written.";
+                Services.Log.Warning(LogArea, "The site inventory export stopped before it produced a complete list.");
+                return;
+            }
+            var report = new LiveReport("Inventory", result.Columns, result.Rows, Truncated: false,
+                Note: "This list reads metadata from the SMS Provider. It copies no Configuration Manager object or content.");
+            string path;
+            try { path = await Task.Run(() => live.Reports.WriteCsv(report)); }
+            catch (Exception ex)
+            {
+                StatusMessage = ReportFailed("CSV");
+                Services.Log.Warning(LogArea, $"The inventory CSV could not be written ({ex.GetType().Name}).", ex);
+                return;
+            }
+            StatusMessage = $"Saved the site inventory CSV to {path}: {SiteHygieneLabels.Count(report.Rows.Count, "row")}.";
+            Services.Log.Info(LogArea, $"Saved the site inventory CSV with {SiteHygieneLabels.Count(report.Rows.Count, "row")}.");
+            LastReportFolder = Path.GetDirectoryName(path) is { Length: > 0 } folder ? folder : null;
+        }
+        catch (OperationCanceledException)
+        {
+            StatusMessage = "The inventory read was cancelled. No CSV was written.";
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = "The site inventory could not be read. The CSV was not written. The log has the details.";
+            Services.Log.Warning(LogArea, $"The inventory read failed ({FailureName(ex)}).", ex);
+        }
+        finally
+        {
+            IsExportingInventory = false;
+            InventoryExportProgress = "";
+        }
+    }
 
     [RelayCommand(CanExecute = nameof(CanRefreshAll))]
     private Task RefreshAll() => RefreshLiveAsync();

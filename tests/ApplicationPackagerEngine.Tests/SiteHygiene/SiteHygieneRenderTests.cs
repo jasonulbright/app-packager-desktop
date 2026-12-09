@@ -279,7 +279,7 @@ public sealed class SiteHygieneRenderTests
             Check(VM.RelationsTab, "scrollRelationsTab", "btnReadRelations", "btnCancelRelations", "txtRelationsSummary", "txtEdgeFilter", "cboEdgeKind", "dgEdges");
             Check(VM.SummaryTab, "scrollSummaryTab", "dgCategories", "dgChecks");
             Check(VM.HistoryTab, "scrollHygieneHistoryTab", "txtHygieneHistoryFilter", "btnHygieneHistoryRefresh", "txtHygieneHistoryCount", "dgHygieneHistory", "txtHygieneHistoryDetail");
-            Check(VM.LiveTab, "scrollLiveTab", "btnLiveRefresh", "btnLiveCancel", "btnLivePause", "btnLiveCopySummary", "btnLiveAlertsLog", "txtAutoRefresh", "cboLiveView", "cboLiveStatus",
+            Check(VM.LiveTab, "scrollLiveTab", "btnLiveRefresh", "btnLiveCancel", "btnLivePause", "btnLiveCopySummary", "btnLiveAlertsLog", "btnLiveExportInventory", "txtAutoRefresh", "cboLiveView", "cboLiveStatus",
                 "txtLiveFilter", "txtLiveCount", "dgLive");
             Check(VM.OptionsTab, "scrollOptionsTab", "btnAreasAll", "btnAreasClear", "lstAreas", "cboPause", "chkProbeSources", "txtLiveSqlServer", "txtLiveSqlDatabase", "btnTestSql",
                 "chkTrustSqlCertificate", "cboRefreshMinutes", "cboInactiveDays", "chkAlertsEnabled", "chkAlertSiteCritical", "chkAlertDpCritical", "chkAlertContentFailed", "chkAlertCompliance",

@@ -277,7 +277,7 @@ public sealed class SiteHygieneLiveRenderTests
                 Assert.True(shown.ActualHeight >= SiteHygienePage.LiveViewMinHeight - 0.5, $"{view} gets {shown.ActualHeight:0} px at {width}x{height}.");
                 foreach (var id in ids) AssertReachable(window, scroller, ById<FrameworkElement>(page, id), $"{id} at {width}x{height}");
             }
-            Check(SiteHygieneLiveLabels.Views[0], "dgLive", "btnLiveRefresh", "btnLiveCancel", "btnLivePause", "btnLiveCopySummary", "btnLiveAlertsLog", "txtAutoRefresh", "cboLiveView",
+            Check(SiteHygieneLiveLabels.Views[0], "dgLive", "btnLiveRefresh", "btnLiveCancel", "btnLivePause", "btnLiveCopySummary", "btnLiveAlertsLog", "btnLiveExportInventory", "txtAutoRefresh", "cboLiveView",
                 "cboLiveStatus", "txtLiveFilter", "txtLiveCount", "dgLive");
             Check(Pane(LivePane.Trends), "pnlTrends", "cboTrendMetric", "cboTrendDays", "chartTrend", "txtTrendReadout", "txtTrendNote", "dgTrend");
             var chart = ById<FrameworkElement>(page, "chartTrend");

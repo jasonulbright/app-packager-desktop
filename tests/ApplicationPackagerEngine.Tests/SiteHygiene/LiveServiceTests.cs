@@ -32,6 +32,30 @@ public sealed class LiveServiceTests
     private static Task<LiveSnapshot> Refresh(SiteHygieneLiveService service, IReadOnlySet<LiveView>? views = null, LiveSettings? settings = null, CancellationToken ct = default) =>
         service.RefreshAsync(settings ?? Overrides, views ?? ProviderViews, new Progress(), ct);
 
+    private static StubHygieneSite InventorySite()
+    {
+        var site = new StubHygieneSite(LiveFixtures.State());
+        site.Class("SMS_Application").Clear();
+        site.Class("SMS_Application").Add(new JsonObject
+        {
+            ["ModelName"] = "ScopeId_APP/Application_AppA",
+            ["LocalizedDisplayName"] = "App A",
+            ["IsLatest"] = true,
+            ["SDMPackageXML"] = "<AppMgmtDigest><Content><Location>\\\\source\\app</Location></Content></AppMgmtDigest>"
+        });
+        site.Class("SMS_Package").Add(new JsonObject { ["PackageID"] = "PKG00001", ["Name"] = "Package A", ["PackageSize"] = 123, ["PkgSourcePath"] = "\\\\source\\package" });
+        site.Class("SMS_TaskSequencePackage").Add(new JsonObject { ["PackageID"] = "TS000001", ["Name"] = "Task Sequence A", ["PackageSize"] = 456, ["PkgSourcePath"] = "\\\\source\\sequence" });
+        site.Class("SMS_ObjectContentInfo").Add(new JsonObject { ["ObjectID"] = "PKG00001", ["ObjectType"] = 0, ["SourceSize"] = 123 });
+        site.Class("SMS_ObjectContentInfo").Add(new JsonObject { ["ObjectID"] = "TS000001", ["ObjectType"] = 4, ["SourceSize"] = 456 });
+        site.Class("SMS_ObjectContentInfo").Add(new JsonObject { ["ObjectID"] = "ScopeId_APP/Application_AppA", ["ObjectType"] = 512, ["SourceSize"] = 640 });
+        site.Class("SMS_ApplicationAssignment").Add(new JsonObject { ["AssignedCI_UniqueID"] = "ScopeId_APP/Application_AppA", ["CollectionName"] = "Applications", ["TargetCollectionID"] = "COL001" });
+        site.Class("SMS_Advertisement").Add(new JsonObject { ["PackageID"] = "PKG00001", ["CollectionID"] = "COL002" });
+        site.Class("SMS_Collection").Add(new JsonObject { ["CollectionID"] = "COL001", ["Name"] = "Applications" });
+        site.Class("SMS_Collection").Add(new JsonObject { ["CollectionID"] = "COL002", ["Name"] = "Packages" });
+        site.Class("SMS_CollectionDependencies").Add(new JsonObject { ["DependentCollectionID"] = "COL002", ["RelationshipType"] = 2, ["SourceCollectionID"] = "COL001" });
+        return site;
+    }
+
     private static DiscoveryService.ScriptRunner WithUnreadableSqlLine(FakeSqlHost sql) => async (script, ct) =>
     {
         var result = await sql.Runner(script, ct);
@@ -82,6 +106,57 @@ public sealed class LiveServiceTests
         Assert.Equal((LiveStatus.Ok, "OK", "Program", "Required"), (ok.Status, ok.StatusText, ok.Cells[1], ok.Cells[3]));
         Assert.Equal(LiveAggregator.DeploymentColumns.Count, view.Columns.Count);
         Assert.All(view.Rows, r => Assert.Equal(view.Columns.Count, r.Cells.Count));
+    }
+
+    [Fact]
+    public async Task InventoryReadListsProviderObjectsSizesPathsAndCollectionReferences()
+    {
+        var site = InventorySite();
+
+        var result = await Service(site).ReadInventoryAsync(new Progress(), CancellationToken.None);
+
+        Assert.False(result.Failed, result.Message);
+        Assert.Equal(8, result.QueryCount);
+        Assert.Equal(["ItemType", "Name", "ObjectID", "Size", "SizeField", "SourcePath", "CollectionReferences"], result.Columns);
+        Assert.Contains(result.Rows, row => row.SequenceEqual(["Application", "App A", "ScopeId_APP/Application_AppA", "640", "SMS_ObjectContentInfo.SourceSize", "\\\\source\\app", "Application deployment: Applications [COL001]"]));
+        Assert.Contains(result.Rows, row => row.SequenceEqual(["Package", "Package A", "PKG00001", "123", "SMS_ObjectContentInfo.SourceSize", "\\\\source\\package", "Package deployment: Packages [COL002]"]));
+        Assert.Contains(result.Rows, row => row.SequenceEqual(["Task Sequence", "Task Sequence A", "TS000001", "456", "SMS_ObjectContentInfo.SourceSize", "\\\\source\\sequence", ""]));
+        Assert.Contains(result.Rows, row => row.SequenceEqual(["Collection Reference", "Packages -> Applications", "COL002", "", "", "", "Include: Applications [COL001]"]));
+        Assert.Empty(site.Commands);
+        Assert.Equal(1, site.Queries("SMS_ObjectContentInfo"));
+        Assert.Equal(1, site.Queries("SMS_ApplicationAssignment"));
+        Assert.Equal(1, site.Queries("SMS_Advertisement"));
+        Assert.Equal(1, site.Queries("SMS_CollectionDependencies"));
+    }
+
+    [Fact]
+    public async Task InventoryReadOverTheRowLimitReturnsNoPartialList()
+    {
+        var site = InventorySite();
+        var service = new SiteHygieneLiveService(site, new FakeSqlHost().Runner,
+            connection: () => new ConfigMgrConnection("MCM", "CM01")) { MaxInventoryRows = 1 };
+
+        var result = await service.ReadInventoryAsync(new Progress(), CancellationToken.None);
+
+        Assert.True(result.Failed);
+        Assert.Empty(result.Rows);
+        Assert.Contains("exceeds the read limit", result.Message);
+        Assert.Equal(8, result.QueryCount);
+        Assert.Empty(site.Commands);
+    }
+
+    [Fact]
+    public async Task InventoryReadFailureReturnsNoPartialList()
+    {
+        var site = InventorySite();
+        site.Fail("query:SMS_Advertisement");
+
+        var result = await Service(site).ReadInventoryAsync(new Progress(), CancellationToken.None);
+
+        Assert.True(result.Failed);
+        Assert.Empty(result.Rows);
+        Assert.Contains("CSV was not written", result.Message);
+        Assert.Empty(site.Commands);
     }
 
     [Fact]

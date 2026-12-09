@@ -578,6 +578,64 @@ public sealed class SiteHygieneLiveTests
     }
 
     [Fact]
+    public async Task InventoryExportWritesTheCompleteProviderListAsCsv()
+    {
+        var h = new SiteHygienePageHarness();
+        var vm = await h.OpenAsync();
+        vm.SelectedTabIndex = VM.LiveTab;
+        Live(h).Service.Inventory = new LiveInventoryResult(
+            ["ItemType", "Name", "ObjectID", "Size", "SizeField", "SourcePath", "CollectionReferences"],
+            [
+                new[] { "Application", "App A", "ScopeId_A/Application_A", "640", "SMS_ObjectContentInfo.SourceSize", "\\\\source\\app", "Application deployment: Apps [COL001]" },
+                new[] { "Package", "Package A", "PKG00001", "123", "SMS_ObjectContentInfo.SourceSize", "\\\\source\\package", "Package deployment: Packages [COL002]" },
+                new[] { "Task Sequence", "Build", "TS000001", "456", "SMS_TaskSequencePackage.PackageSize", "\\\\source\\ts", "" },
+                new[] { "Collection Reference", "All -> Apps", "COL003", "", "", "", "Include: Apps [COL001]" }
+            ], Failed: false, Message: null, QueryCount: 8);
+
+        await vm.ExportInventoryCommand.ExecuteAsync(null);
+
+        var (format, report) = Assert.Single(Live(h).Reports.Written);
+        Assert.Equal("csv", format);
+        Assert.Equal("Inventory", report.View);
+        Assert.Equal(["ItemType", "Name", "ObjectID", "Size", "SizeField", "SourcePath", "CollectionReferences"], report.Columns);
+        Assert.Equal(4, report.Rows.Count);
+        Assert.Contains("copies no Configuration Manager object or content", report.Note);
+        Assert.Equal(1, Live(h).Service.InventoryCalls);
+        Assert.Contains("Saved the site inventory CSV to", vm.StatusMessage);
+        Assert.False(vm.IsExportingInventory);
+    }
+
+    [Fact]
+    public async Task FailedInventoryReadDoesNotWriteAPartialCsv()
+    {
+        var h = new SiteHygienePageHarness();
+        var vm = await h.OpenAsync();
+        vm.SelectedTabIndex = VM.LiveTab;
+        Live(h).Service.Inventory = new LiveInventoryResult([], [], Failed: true,
+            Message: "The SMS Provider did not return a complete site inventory. The CSV was not written.", QueryCount: 8);
+
+        await vm.ExportInventoryCommand.ExecuteAsync(null);
+
+        Assert.Empty(Live(h).Reports.Written);
+        Assert.Contains("CSV was not written", vm.StatusMessage);
+    }
+
+    [Fact]
+    public async Task CutInventoryReadDoesNotWriteAPartialCsv()
+    {
+        var h = new SiteHygienePageHarness();
+        var vm = await h.OpenAsync();
+        vm.SelectedTabIndex = VM.LiveTab;
+        Live(h).Service.Inventory = new LiveInventoryResult([], [], Failed: true,
+            Message: "The site inventory exceeds the read limit. The CSV was not written.", QueryCount: 8);
+
+        await vm.ExportInventoryCommand.ExecuteAsync(null);
+
+        Assert.Empty(Live(h).Reports.Written);
+        Assert.Contains("exceeds the read limit", vm.StatusMessage);
+    }
+
+    [Fact]
     public async Task TheFirstVisitWithoutHistoryOffersTheImportAndCopiesNothingByItself()
     {
         var h = new SiteHygienePageHarness();
@@ -1068,6 +1126,8 @@ public sealed class SiteHygieneLiveTests
         }
 
         public Task<string> TestSqlAsync(LiveSettings settings, CancellationToken ct) => sql.TestSqlAsync(settings, ct);
+
+        public Task<LiveInventoryResult> ReadInventoryAsync(IProgress<string> progress, CancellationToken ct) => sql.ReadInventoryAsync(progress, ct);
     }
 
     private static async Task TickAsync(SiteHygienePageHarness h, VM vm)
