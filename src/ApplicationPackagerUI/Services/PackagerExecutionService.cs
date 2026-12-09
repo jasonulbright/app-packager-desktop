@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
 using ApplicationPackagerEngine.Models;
@@ -565,7 +565,8 @@ public class PackagerExecutionService(
             var status = result.IntuneOutcome ?? (result.ExitCode == 0 ? InventoryOutcome.Succeeded : InventoryOutcome.Failed);
             RecordDestination(row, identity, settings, "Intune", version, status,
                 result.IntuneObjectId ?? IntuneAppId(result.IntunePublishNote), buildId, operationId, at,
-                result.IntuneDetail ?? result.IntunePublishNote ?? result.StdErr, onOutputLine);
+                result.IntuneDetail ?? result.IntunePublishNote ?? result.StdErr, onOutputLine,
+                intuneTenantId: result.IntuneTenantId, intuneCloud: result.IntuneCloud);
         }
     }
 
@@ -605,13 +606,17 @@ public class PackagerExecutionService(
 
     private void RecordDestination(IPackagerExecutionRequest row, InventoryApplicationIdentity? identity, AppSettings settings,
         string destination, string version, InventoryOutcome outcome, string? objectId, string? buildId,
-        string operationId, DateTimeOffset at, string? detail, Action<string>? onOutputLine, string? configMgrCiId = null, string? configMgrModelName = null)
+        string operationId, DateTimeOffset at, string? detail, Action<string>? onOutputLine, string? configMgrCiId = null, string? configMgrModelName = null,
+        string? intuneTenantId = null, string? intuneCloud = null)
     {
         if (inventory is null) return;
         try
         {
-            var environment = ApplicationInventoryProjection.Environments(settings)
-                .First(item => string.Equals(item.Destination, destination, StringComparison.OrdinalIgnoreCase)).Environment;
+            var environment = string.Equals(destination, "Intune", StringComparison.OrdinalIgnoreCase)
+                && !string.IsNullOrWhiteSpace(intuneTenantId)
+                ? InventoryEnvironmentIdentity.Intune(intuneTenantId, intuneCloud)
+                : ApplicationInventoryProjection.Environments(settings)
+                    .First(item => string.Equals(item.Destination, destination, StringComparison.OrdinalIgnoreCase)).Environment;
             inventory.RecordDestinationOutcome(new InventoryDestinationOutcome(row.Uid, identity, environment, "Publish",
                 version, outcome, objectId, at, buildId, operationId, detail, configMgrCiId, configMgrModelName));
         }
@@ -661,6 +666,48 @@ public class PackagerExecutionService(
     }
 
     private static string? NonBlank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    private static string? AppendFailure(string? first, string? second) =>
+        string.IsNullOrWhiteSpace(first) ? second : string.IsNullOrWhiteSpace(second) ? first : $"{first}; {second}";
+
+    private static string? ConfigMgrContentPath(AppSettings settings, StageManifest manifest)
+    {
+        if (string.IsNullOrWhiteSpace(settings.FileShareRoot)) return null;
+        try
+        {
+            var vendor = MecmTarget.SanitizeFolderNamePublic(manifest.VendorFolder ?? manifest.Publisher);
+            var app = manifest.DisplayName ?? manifest.AppName;
+            var version = ProfileContentScope.ForManifest(manifest).ScopedVersionFolder(manifest.SoftwareVersion);
+            return ContentLayouts.ContentPath(settings.FileShareRoot, settings.ContentLayout, vendor, app, version);
+        }
+        catch (ArgumentException) { return null; }
+    }
+
+    private static string? CopyIntuneArtifactToShare(IntuneRunOutcome outcome, PackagingResult? mecmResult,
+        AppSettings settings, StageManifest intuneManifest, StageManifest configMgrManifest, string target, Action<string> report)
+    {
+        if (string.IsNullOrWhiteSpace(outcome.ArtifactPath) || DeploymentTargets.SkipsMecm(target)
+            || mecmResult is not { Success: true }) return null;
+        try
+        {
+            var vendor = MecmTarget.SanitizeFolderNamePublic(configMgrManifest.VendorFolder ?? configMgrManifest.Publisher);
+            var app = configMgrManifest.DisplayName ?? configMgrManifest.AppName;
+            var version = ProfileContentScope.ForManifest(configMgrManifest).ScopedVersionFolder(configMgrManifest.SoftwareVersion);
+            var contentPath = string.IsNullOrWhiteSpace(mecmResult.NetworkContentPath)
+                ? ContentLayouts.ContentPath(settings.FileShareRoot, settings.ContentLayout, vendor, app, version)
+                : mecmResult.NetworkContentPath;
+            var shareName = IntuneWinArtifact.ShareFileName(intuneManifest, settings.ContentLayout, contentPath);
+            var destination = IntuneWinArtifact.CopyToNetwork(outcome.ArtifactPath, contentPath, shareName);
+            report($"Intune package copied to ConfigMgr share: {destination}");
+            return null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
+        {
+            var message = $"The Intune package was not copied to the ConfigMgr share: {ex.Message}";
+            report(message);
+            return message;
+        }
+    }
 
     private static string FirstNonBlank(params string?[] values) =>
         values.FirstOrDefault(value => !string.IsNullOrWhiteSpace(value)) ?? "";
@@ -716,12 +763,12 @@ public class PackagerExecutionService(
         IPackagerExecutionRequest packager, string comment, Action<string>? onOutputLine = null,
         CancellationToken ct = default, OnExistingBehavior onExisting = OnExistingBehavior.Skip,
         RunSnapshot? snapshot = null, string? targetOverride = null, string? operationId = null, bool recordInventory = true,
-        string? reviewedVersion = null)
+        string? reviewedVersion = null, string? intuneShareContentPath = null)
     {
         if (NotAPublishTargetRefusal(targetOverride) is { } notATarget) return notATarget;
         if (!recordInventory)
             return await PackageCoreAsync(packager, comment, onOutputLine, ct, onExisting, snapshot,
-                DeploymentTargets.Normalize(targetOverride ?? DeploymentTargets.Mecm), reviewedVersion);
+                DeploymentTargets.Normalize(targetOverride ?? DeploymentTargets.Mecm), reviewedVersion, intuneShareContentPath);
 
         var target = DeploymentTargets.Normalize(targetOverride ?? DeploymentTargets.Mecm);
         var ownsOperation = operationId is null;
@@ -736,7 +783,7 @@ public class PackagerExecutionService(
         try
         {
             ct.ThrowIfCancellationRequested();
-            var result = await PackageCoreAsync(packager, comment, onOutputLine, ct, onExisting, snapshot, target, reviewedVersion);
+            var result = await PackageCoreAsync(packager, comment, onOutputLine, ct, onExisting, snapshot, target, reviewedVersion, intuneShareContentPath);
             PersistPackageOutcomes(packager, snapshot, target, result, operationId, startedAt, onOutputLine);
             outcome = result.Conflict is not null && result.ExitCode == 0 ? InventoryOutcome.Skipped
                 : result.ExitCode == 0 ? InventoryOutcome.Succeeded
@@ -767,11 +814,12 @@ public class PackagerExecutionService(
 
     private async Task<PackagerExecutionResult> PackageCoreAsync(
         IPackagerExecutionRequest packager, string comment, Action<string>? onOutputLine,
-        CancellationToken ct, OnExistingBehavior onExisting, RunSnapshot? snapshot, string target, string? reviewedVersion)
+        CancellationToken ct, OnExistingBehavior onExisting, RunSnapshot? snapshot, string target, string? reviewedVersion,
+        string? intuneShareContentPath)
     {
         if (WsusTargetRefusal(target) is { } wsusRefusal) return wsusRefusal;
         if (packager.StagedManifestPath is not null)
-            return await PackageStagedManifestAsync(packager.StagedManifestPath, comment, onOutputLine, ct, onExisting, snapshot, target, reviewedVersion);
+            return await PackageStagedManifestAsync(packager.StagedManifestPath, comment, onOutputLine, ct, onExisting, snapshot, target, reviewedVersion, intuneShareContentPath);
 
         var settings = settingsService.Load();
 
@@ -916,6 +964,8 @@ public class PackagerExecutionService(
                 notes = await intuneDeploymentService.BuildAndPublishAsync(
                     supersedence.IntuneManifest, stagedContentPath, Report, comment, ct, signingPolicy, requirements,
                     IntuneSupersedenceFor(supersedence, applicationTitle, manifest.SoftwareVersion));
+                contentFailure = AppendFailure(contentFailure, CopyIntuneArtifactToShare(notes, mecmResult, settings,
+                    supersedence.IntuneManifest, supersedence.ConfigMgrManifest, target, Report));
             }
 
             var outcome = PackagingOutcomeComposer.Compose(
@@ -938,6 +988,12 @@ public class PackagerExecutionService(
                 ConfigMgrCiId = NonBlank(mecmResult?.CiId),
                 ConfigMgrModelName = NonBlank(mecmResult?.ModelName),
                 IntuneOutcome = !intuneRequested ? null : IntuneOutcome(notes),
+                IntuneTenantId = notes.TenantId,
+                IntuneCloud = notes.Cloud,
+                IntuneArtifactPath = notes.ArtifactPath,
+                IntuneArtifactShareFileName = string.IsNullOrWhiteSpace(intuneShareContentPath) ? null
+                : IntuneWinArtifact.ShareFileName(supersedence.IntuneManifest, settings.ContentLayout, intuneShareContentPath),
+                ConfigMgrContentPath = mecmResult?.NetworkContentPath ?? ConfigMgrContentPath(settings, supersedence.ConfigMgrManifest),
                 IntuneObjectId = IntuneAppId(notes.PublishNote),
                 IntuneDetail = !string.IsNullOrWhiteSpace(notes.SupersedenceFailure)
                     ? "Published, supersedence not applied: " + notes.SupersedenceFailure
@@ -1305,7 +1361,8 @@ public class PackagerExecutionService(
     public async Task<PackagerExecutionResult> PackageStagedManifestAsync(
         string manifestPath, string comment, Action<string>? onOutputLine = null,
         CancellationToken ct = default, OnExistingBehavior onExisting = OnExistingBehavior.Skip,
-        RunSnapshot? snapshot = null, string? target = null, string? reviewedVersion = null)
+        RunSnapshot? snapshot = null, string? target = null, string? reviewedVersion = null,
+        string? intuneShareContentPath = null)
     {
         if (NotAPublishTargetRefusal(target) is { } notATarget) return notATarget;
         target = DeploymentTargets.Normalize(target ?? DeploymentTargets.Mecm);
@@ -1389,6 +1446,8 @@ public class PackagerExecutionService(
             supersedence.IntuneManifest.AppName = applicationTitle;
             notes = await intuneDeploymentService.BuildAndPublishAsync(supersedence.IntuneManifest, stagedContentPath, Report, comment, ct, signingPolicy,
                 untranslatedRequirements: null, supersedence: IntuneSupersedenceFor(supersedence, applicationTitle, manifest.SoftwareVersion));
+            contentFailure = AppendFailure(contentFailure, CopyIntuneArtifactToShare(notes, mecmResult, settings,
+                supersedence.IntuneManifest, supersedence.ConfigMgrManifest, target, Report));
         }
 
         var outcome = PackagingOutcomeComposer.Compose(
@@ -1411,6 +1470,12 @@ public class PackagerExecutionService(
             ConfigMgrCiId = NonBlank(mecmResult?.CiId),
             ConfigMgrModelName = NonBlank(mecmResult?.ModelName),
             IntuneOutcome = !intuneRequested ? null : IntuneOutcome(notes),
+            IntuneTenantId = notes.TenantId,
+            IntuneCloud = notes.Cloud,
+            IntuneArtifactPath = notes.ArtifactPath,
+            IntuneArtifactShareFileName = string.IsNullOrWhiteSpace(intuneShareContentPath) ? null
+                : IntuneWinArtifact.ShareFileName(supersedence.IntuneManifest, settings.ContentLayout, intuneShareContentPath),
+            ConfigMgrContentPath = mecmResult?.NetworkContentPath ?? ConfigMgrContentPath(settings, supersedence.ConfigMgrManifest),
             IntuneObjectId = IntuneAppId(notes.PublishNote),
             IntuneDetail = !string.IsNullOrWhiteSpace(notes.SupersedenceFailure)
                     ? "Published, supersedence not applied: " + notes.SupersedenceFailure

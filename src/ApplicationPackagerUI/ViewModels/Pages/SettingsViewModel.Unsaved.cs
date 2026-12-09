@@ -199,6 +199,7 @@ public partial class SettingsViewModel
 
         Put(nameof(IntuneTenantId), Trimmed(IntuneTenantId));
         Put(nameof(IntuneClientId), Trimmed(IntuneClientId));
+        Put(nameof(IntuneCloud), ApplicationPackagerEngine.Services.IntuneCloudEnvironment.Normalize(IntuneCloud));
         Put(nameof(IntuneMinimumWindowsRelease), IntuneMinimumWindowsRelease);
 
         Put(nameof(SkipConfigReview), SkipConfigReview);

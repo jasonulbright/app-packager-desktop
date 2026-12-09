@@ -108,6 +108,64 @@ public sealed class IntunePublishServiceTests : IDisposable
         """{"value":[{"id":"app-existing","@odata.type":"#microsoft.graph.win32LobApp"}]}""";
 
     [Theory]
+    [InlineData("Commercial", "https://login.microsoftonline.com", "https://graph.microsoft.com", "https://graph.microsoft.com/.default")]
+    [InlineData("USGov", "https://login.microsoftonline.us", "https://graph.microsoft.us", "https://graph.microsoft.us/.default")]
+    [InlineData("USGovDoD", "https://login.microsoftonline.us", "https://dod-graph.microsoft.us", "https://dod-graph.microsoft.us/.default")]
+    public async Task Publish_UsesTheSelectedCloudForAuthenticationAndGraph(string cloud, string authority, string graph, string expectedScope)
+    {
+        var package = IntuneWinFixture.Create(_dir);
+        var handler = BuildHandler(NoApps);
+        using var svc = new IntunePublishService(handler);
+        var options = Options();
+        options.Cloud = cloud;
+
+        await svc.PublishAsync(package, Manifest(), options);
+
+        var token = Assert.Single(handler.Requests, r => r.Uri.Contains("/oauth2/v2.0/token"));
+        Assert.StartsWith($"{authority}/tenant-id/oauth2/v2.0/token", token.Uri);
+        Assert.Contains("scope=" + Uri.EscapeDataString(expectedScope), token.Body, StringComparison.OrdinalIgnoreCase);
+        var graphRequests = handler.Requests.Where(r => !r.Uri.Contains("oauth2/v2.0/token") && !r.Uri.Contains("blob.core.windows.net")).ToList();
+        Assert.NotEmpty(graphRequests);
+        Assert.All(graphRequests, r => Assert.StartsWith(graph, r.Uri));
+    }
+
+    [Theory]
+    [InlineData("Commercial", "https://graph.microsoft.com")]
+    [InlineData("USGov", "https://graph.microsoft.us")]
+    [InlineData("USGovDoD", "https://dod-graph.microsoft.us")]
+    public async Task Supersedence_UsesSelectedCloudBetaEndpoint(string cloud, string graph)
+    {
+        var handler = BuildHandler(NoApps);
+        using var service = new IntunePublishService(handler);
+        var options = Options();
+        options.Cloud = cloud;
+
+        await service.ApplySupersedenceAsync(options, "new-app", "old-app", "Widget", "1.0", uninstall: false);
+
+        Assert.Contains(handler.Requests, request => request.Method == HttpMethod.Get
+            && request.Uri == $"{graph}/beta/deviceAppManagement/mobileApps/new-app/relationships");
+        Assert.Contains(handler.Requests, request => request.Method == HttpMethod.Post
+            && request.Uri == $"{graph}/beta/deviceAppManagement/mobileApps/new-app/updateRelationships");
+    }
+
+    [Fact]
+    public async Task FindExistingApp_RefusesContinuationLinkOutsideGraphOrigin()
+    {
+        var handler = new FakeGraphHandler((_, _) => FakeGraphHandler.Json(new JsonObject
+        {
+            ["value"] = new JsonArray(),
+            ["@odata.nextLink"] = "https://attacker.example/collect"
+        }.ToJsonString()));
+        using var service = new IntunePublishService(handler);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => service.FindExistingAppAsync(
+            "https://graph.microsoft.com/v1.0", "sensitive-token", "tag", "Widget"));
+
+        Assert.Single(handler.Requests);
+        Assert.DoesNotContain(handler.Requests, request => request.Uri.Contains("attacker.example", StringComparison.Ordinal));
+    }
+
+    [Theory]
     [InlineData("Windows11_23H2", "Windows11_23H2")]
     [InlineData("windows11_24h2", "Windows11_24H2")]
     [InlineData("", "Windows10_21H2")]

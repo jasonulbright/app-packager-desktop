@@ -51,9 +51,10 @@ public sealed class CmImportPublisher(IntuneWinToolService tool, IntunePublishSe
             {
                 var perApp = new IntunePublishOptions
                 {
+                    Cloud = options.Cloud,
                     TenantId = options.TenantId, ClientId = options.ClientId, ClientSecret = options.ClientSecret,
                     MinimumSupportedWindowsRelease = options.MinimumSupportedWindowsRelease,
-                    GraphBase = options.GraphBase, TokenAuthority = options.TokenAuthority,
+                    GraphBase = options.GraphBase, GraphBetaBase = options.GraphBetaBase, TokenAuthority = options.TokenAuthority,
                     PollTimeoutSec = options.PollTimeoutSec, PollInterval = options.PollInterval,
                     CommitPollInterval = options.CommitPollInterval, BlockSizeBytes = options.BlockSizeBytes,
                     MaxRetries = options.MaxRetries, RetryBaseDelay = options.RetryBaseDelay, RetryMaxDelay = options.RetryMaxDelay,

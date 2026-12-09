@@ -349,6 +349,9 @@ public static class PowerShellOptionsImport
         Add(Rule.Choice("Intune.DeploymentTarget", [.. DeploymentTargets.Names],
             s => s.Intune.DeploymentTarget, (s, v) => s.Intune.DeploymentTarget = v,
             legacy: new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["MECM"] = DeploymentTargets.Mecm, ["MECMAndIntune"] = DeploymentTargets.MecmAndIntune, ["MECMAndWSUS"] = DeploymentTargets.MecmAndWsus }));
+        Add(Rule.Choice("Intune.Cloud", ApplicationPackagerEngine.Services.IntuneCloudEnvironment.Choices,
+            s => ApplicationPackagerEngine.Services.IntuneCloudEnvironment.Normalize(s.Intune.Cloud),
+            (s, v) => s.Intune.Cloud = ApplicationPackagerEngine.Services.IntuneCloudEnvironment.Normalize(v)));
         Add(Rule.Text("Intune.MinimumWindowsRelease", s => ApplicationPackagerEngine.Services.IntuneWindowsReleases.Resolve(s.Intune.MinimumWindowsRelease),
             (s, v) => s.Intune.MinimumWindowsRelease = ApplicationPackagerEngine.Services.IntuneWindowsReleases.Resolve(v),
             v => ApplicationPackagerEngine.Services.IntuneWindowsReleases.IsWellFormed(v.Trim()) ? null : "A release looks like Windows10_21H2 or Windows11_23H2."));

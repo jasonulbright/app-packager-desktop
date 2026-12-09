@@ -13,6 +13,16 @@ namespace ApplicationPackagerEngine.Services;
 /// <summary>Options for one Intune Win32 publish.</summary>
 public sealed class IntunePublishOptions
 {
+    private string? _graphBase;
+    private string? _graphBetaBase;
+    private string? _tokenAuthority;
+
+    private string _cloud = IntuneCloudEnvironment.Commercial;
+    public string Cloud
+    {
+        get => _cloud;
+        set => _cloud = IntuneCloudEnvironment.Normalize(value);
+    }
     public string TenantId { get; set; } = "";
     public string ClientId { get; set; } = "";
     public string ClientSecret { get; set; } = "";
@@ -20,14 +30,26 @@ public sealed class IntunePublishOptions
     public string MinimumSupportedWindowsRelease { get; set; } = IntuneWindowsReleases.Default;
     /// <summary>x86 or x64.</summary>
     public string Architecture { get; set; } = "x64";
-    public string GraphBase { get; set; } = "https://graph.microsoft.com/v1.0";
+    public string GraphBase
+    {
+        get => _graphBase ?? IntuneCloudEnvironment.Resolve(Cloud).GraphV1;
+        set => _graphBase = value;
+    }
     /// <summary>
     /// THE ONE BETA EXCEPTION (owner decision Q-94b, 2026-11-19). Graph v1.0 has no call that writes a supersedence relationship; only
     /// /beta has it (mobileAppSupersedence and updateRelationships). Only <see cref="IntunePublishService.ApplySupersedenceAsync"/> uses
     /// this base. Every other Intune call stays on <see cref="GraphBase"/> (v1.0). A beta call can change without notice.
     /// </summary>
-    public string GraphBetaBase { get; set; } = "https://graph.microsoft.com/beta";
-    public string TokenAuthority { get; set; } = "https://login.microsoftonline.com";
+    public string GraphBetaBase
+    {
+        get => _graphBetaBase ?? IntuneCloudEnvironment.Resolve(Cloud).GraphBeta;
+        set => _graphBetaBase = value;
+    }
+    public string TokenAuthority
+    {
+        get => _tokenAuthority ?? IntuneCloudEnvironment.Resolve(Cloud).Authority;
+        set => _tokenAuthority = value;
+    }
     public int PollTimeoutSec { get; set; } = 600;
     public TimeSpan PollInterval { get; set; } = TimeSpan.FromSeconds(3);
     public TimeSpan CommitPollInterval { get; set; } = TimeSpan.FromSeconds(5);
@@ -438,7 +460,7 @@ public sealed class IntunePublishService : IDisposable
                     if (CarriesTag((string?)app["notes"], identityTag)) tagged.Add(app);
                     else if (formerTags is { Count: > 0 } && CarriesOnlyTagsOf((string?)app["notes"], formerTags)) formerTagged.Add(app);
                 }
-            uri = (string?)page?["@odata.nextLink"];
+            uri = NextGraphLink(page, graph);
         }
         if (tagged.Count > 1)
             throw new InvalidOperationException(
@@ -458,7 +480,7 @@ public sealed class IntunePublishService : IDisposable
             foreach (var app in page?["value"] as JsonArray ?? [])
                 if (app is not null && (string?)app["@odata.type"] == Win32Type && !CarriesAnyTag((string?)app["notes"]))
                     candidates.Add(app);
-            uri = (string?)page?["@odata.nextLink"];
+            uri = NextGraphLink(page, graph);
         }
         if (candidates.Count > 1)
             throw new InvalidOperationException(
@@ -521,7 +543,7 @@ public sealed class IntunePublishService : IDisposable
                     }
                     apps.Add(new Supersedence.LineApplication(id, title, version, false, [], publisher));
                 }
-                uri = (string?)page?["@odata.nextLink"];
+                uri = NextGraphLink(page, graph);
             }
             var chosen = Supersedence.SupersedenceLookup.Choose(apps, newTitle, newVersion, key);
             return new Supersedence.LookupResult(chosen.Old, notes.Concat(chosen.Notes).ToList());
@@ -549,7 +571,7 @@ public sealed class IntunePublishService : IDisposable
             var beta = options.GraphBetaBase.TrimEnd('/');
             var relationsUri = $"{beta}/deviceAppManagement/mobileApps/{newAppId}/relationships";
             JsonArray existing;
-            try { existing = await ReadRelationshipsAsync(relationsUri, token, ct).ConfigureAwait(false); }
+            try { existing = await ReadRelationshipsAsync(relationsUri, token, beta, ct).ConfigureAwait(false); }
             catch (Exception ex) when (ex is not OperationCanceledException)
             { return Fail($"the relations of the new app could not be read, so nothing was written: {ex.Message}"); }
 
@@ -576,7 +598,7 @@ public sealed class IntunePublishService : IDisposable
             {
                 try
                 {
-                    if (HasSupersedenceOf(await ReadRelationshipsAsync(relationsUri, token, ct).ConfigureAwait(false), oldAppId))
+                    if (HasSupersedenceOf(await ReadRelationshipsAsync(relationsUri, token, beta, ct).ConfigureAwait(false), oldAppId))
                         return new(Supersedence.SupersedenceStepStatus.Applied, done, []);
                 }
                 catch (Exception readEx) when (readEx is not OperationCanceledException) { }
@@ -594,7 +616,7 @@ public sealed class IntunePublishService : IDisposable
             new(Supersedence.SupersedenceStepStatus.NotApplied, message, []);
     }
 
-    private async Task<JsonArray> ReadRelationshipsAsync(string uri, string token, CancellationToken ct)
+    private async Task<JsonArray> ReadRelationshipsAsync(string uri, string token, string graphRoot, CancellationToken ct)
     {
         var all = new JsonArray();
         string? next = uri;
@@ -602,9 +624,24 @@ public sealed class IntunePublishService : IDisposable
         {
             var page = await GraphJsonAsync(HttpMethod.Get, next, token, null, ct).ConfigureAwait(false);
             foreach (var item in page?["value"] as JsonArray ?? []) all.Add(item?.DeepClone());
-            next = (string?)page?["@odata.nextLink"];
+            next = NextGraphLink(page, graphRoot);
         }
         return all;
+    }
+
+    private static string? NextGraphLink(JsonObject? page, string graphRoot)
+    {
+        var next = (string?)page?["@odata.nextLink"];
+        if (string.IsNullOrWhiteSpace(next)) return null;
+        if (!Uri.TryCreate(graphRoot, UriKind.Absolute, out var expected)
+            || !Uri.TryCreate(next, UriKind.Absolute, out var candidate)
+            || expected.Scheme != Uri.UriSchemeHttps
+            || candidate.Scheme != Uri.UriSchemeHttps
+            || !string.IsNullOrEmpty(candidate.UserInfo)
+            || !string.Equals(expected.IdnHost, candidate.IdnHost, StringComparison.OrdinalIgnoreCase)
+            || expected.Port != candidate.Port)
+            throw new InvalidOperationException("Microsoft Graph returned a continuation link outside the selected Graph service.");
+        return candidate.AbsoluteUri;
     }
 
     private static bool HasSupersedenceOf(JsonArray relations, string oldAppId) =>
@@ -694,7 +731,7 @@ public sealed class IntunePublishService : IDisposable
                 ["grant_type"] = "client_credentials",
                 ["client_id"] = options.ClientId,
                 ["client_secret"] = options.ClientSecret,
-                ["scope"] = "https://graph.microsoft.com/.default"
+                ["scope"] = IntuneCloudEnvironment.Resolve(options.Cloud).GraphScope
             })
         }, repeatable: true, ct).ConfigureAwait(false);
         await EnsureSuccessAsync(response, uri, ct).ConfigureAwait(false);

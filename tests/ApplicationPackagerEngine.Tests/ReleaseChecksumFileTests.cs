@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
+using ApplicationPackagerEngine.Services;
 
 namespace ApplicationPackagerEngine.Tests;
 
@@ -25,10 +26,12 @@ public class ReleaseChecksumFileTests
             File.WriteAllBytes(setup, Encoding.ASCII.GetBytes("setup"));
             var output = Path.Combine(dir, "checksums.txt");
 
-            var start = new ProcessStartInfo("pwsh")
+            var shell = OperatingSystem.IsWindows() ? "powershell.exe" : "pwsh";
+            var start = new ProcessStartInfo(shell)
             {
                 RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, CreateNoWindow = true
             };
+            WindowsPowerShellHost.ApplyLogonModulePath(start);
             var script = Path.Combine(AppContext.BaseDirectory, "Tools", "write-checksums.ps1");
             foreach (var a in new[] { "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command",
                          $"& {Quote(script)} -Path @({Quote(zip)}, {Quote(setup)}) -Destination {Quote(output)}" })

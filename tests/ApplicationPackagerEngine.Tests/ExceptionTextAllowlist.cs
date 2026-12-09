@@ -429,8 +429,11 @@ internal static class ExceptionTextAllowlist
         IntuneCompatibilityFindings.cs | Build | 1 | ApplicationPackagerEngine/Services | findings.Add(new(Blocking, "DetectionNotMappable", ex.Message));
         IntuneDeploymentService.cs | BuildAndPublishAsync | 1 | ApplicationPackagerUI/Services | PublicationRecords.TryAppend(manifest, PublicationRecords.Intune, PublicationRecords.Failed, null, options.TenantId, ex.Message, log);
         IntuneDeploymentService.cs | BuildAndPublishAsync | 1 | ApplicationPackagerUI/Services | return IntuneRunOutcome.BuildFailed($"build failed: {ex.Message}");
-        IntuneDeploymentService.cs | BuildAndPublishAsync | 1 | ApplicationPackagerUI/Services | return IntuneRunOutcome.PublishFailed(winNote, $"publish failed: {ex.Message}");
-        IntuneDeploymentService.cs | BuildAndPublishAsync | 1 | ApplicationPackagerUI/Services | return IntuneRunOutcome.PublishFailed(winNote, ex.Message);
+        IntuneDeploymentService.cs | BuildAndPublishAsync | 1 | ApplicationPackagerUI/Services | return IntuneRunOutcome.PublishFailed(winNote, $"publish failed: {ex.Message}") with { ArtifactPath = intuneWinPath, TenantId = tenantId, Cloud = cloud };
+        IntuneDeploymentService.cs | BuildAndPublishAsync | 1 | ApplicationPackagerUI/Services | return IntuneRunOutcome.PublishFailed(winNote, ex.Message) with { ArtifactPath = intuneWinPath, TenantId = tenantId, Cloud = cloud };
+        OneClickRowRunner.cs | RunAsync | 1 | ApplicationPackagerUI/Services | var message = $"The pending Intune package copy failed: {ex.Message}";
+        OneClickRowRunner.cs | RunAsync | 1 | ApplicationPackagerUI/Services | shareCopyError = $"The Intune package was not copied to the ConfigMgr share: {copyError.Message}";
+        PackagerExecutionService.cs | CopyIntuneArtifactToShare | 1 | ApplicationPackagerUI/Services | var message = $"The Intune package was not copied to the ConfigMgr share: {ex.Message}";
         IntunePublishService.cs | ApplySupersedenceAsync | 1 | ApplicationPackagerEngine/Services | return Fail($"the relation could not be written: {ex.Message}");
         IntunePublishService.cs | ApplySupersedenceAsync | 1 | ApplicationPackagerEngine/Services | return Fail(ex.Message);
         IntunePublishService.cs | ApplySupersedenceAsync | 1 | ApplicationPackagerEngine/Services | { return Fail($"the relations of the new app could not be read, so nothing was written: {ex.Message}"); }

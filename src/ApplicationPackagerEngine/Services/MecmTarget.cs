@@ -101,8 +101,15 @@ public sealed partial class MecmTarget
                 if (decision is not null)
                 {
                     if (decision.LogLine is not null) onProgress?.Invoke(decision.LogLine);
-                    return probeWarnings.Count == 0 || !decision.Result.Success ? decision.Result
-                        : new PackagingResult { Success = true, AlreadyExists = true, ApplicationName = appName, Warnings = probeWarnings };
+                    if (!decision.Result.Success || !decision.Result.AlreadyExists) return decision.Result;
+                    return new PackagingResult
+                    {
+                        Success = true,
+                        AlreadyExists = true,
+                        ApplicationName = appName,
+                        NetworkContentPath = networkContentPath,
+                        Warnings = decision.Result.Warnings.Concat(probeWarnings).Distinct(StringComparer.OrdinalIgnoreCase).ToArray()
+                    };
                 }
             }
 
@@ -1277,7 +1284,7 @@ public sealed partial class MecmTarget
     public static string ResolveRebootBehavior(string? postExecutionBehavior) =>
         StagingService.NormalizePostExecutionBehavior(postExecutionBehavior) ?? "BasedOnExitCode";
 
-    internal static string SanitizeFolderNamePublic(string name) => SanitizeFolderName(name);
+    public static string SanitizeFolderNamePublic(string name) => SanitizeFolderName(name);
 
     /// <summary>
     /// Sanitizes a string for use as a filesystem folder name.

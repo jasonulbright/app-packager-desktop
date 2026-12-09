@@ -287,6 +287,42 @@ public sealed class SettingsDurabilityTests : IDisposable
         Assert.Equal(target, (string?)JsonNode.Parse(File.ReadAllText(SettingsService.SettingsPath))!["Intune"]!["DeploymentTarget"]);
     }
 
+    [Theory]
+    [InlineData("USGov", "USGov")]
+    [InlineData("GCC High", "USGov")]
+    [InlineData("usgovdod", "USGovDoD")]
+    [InlineData("DoD", "USGovDoD")]
+    public void TheStoredIntuneCloudIsNormalizedAndSaved(string stored, string expected)
+    {
+        File.WriteAllText(SettingsService.SettingsPath, $$"""{ "Intune": { "Cloud": "{{stored}}" } }""");
+        var service = new SettingsService();
+        var settings = service.Load();
+
+        Assert.Equal(expected, settings.Intune.Cloud);
+        Assert.Null(service.TakeLoadWarning());
+        service.Save(settings);
+        Assert.Equal(expected, (string?)JsonNode.Parse(File.ReadAllText(SettingsService.SettingsPath))!["Intune"]!["Cloud"]);
+    }
+
+    [Fact]
+    public void AnUnknownStoredIntuneCloudUsesCommercialAndWarns()
+    {
+        File.WriteAllText(SettingsService.SettingsPath, """{ "Intune": { "Cloud": "unsupported" } }""");
+        var service = new SettingsService();
+
+        Assert.Equal(IntuneCloudEnvironment.Commercial, service.Load().Intune.Cloud);
+        Assert.Contains("cloud 'unsupported'", service.TakeLoadWarning());
+        Assert.Null(service.TakeLoadWarning());
+    }
+
+    [Fact]
+    public void ASettingsFileWithoutAnIntuneCloudUsesCommercial()
+    {
+        File.WriteAllText(SettingsService.SettingsPath, "{}");
+
+        Assert.Equal(IntuneCloudEnvironment.Commercial, new SettingsService().Load().Intune.Cloud);
+    }
+
     /// <summary>Settings from before the rename still hold MECM, MECMAndIntune or MECMAndWSUS. They load as the ConfigMgr names and save that way.</summary>
     [Theory]
     [InlineData("MECM", "ConfigMgr")]

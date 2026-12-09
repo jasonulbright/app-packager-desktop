@@ -47,6 +47,8 @@ public sealed class IntuneDeploymentService(SettingsService settingsService)
         }
 
         var winNote = $"{(reused ? "reused" : "built")} {Path.GetFileName(intuneWinPath)}";
+        string? tenantId = null;
+        string? cloud = null;
 
         // Reading settings and resolving options can both fail on stored data; neither is
         // a published app, so both answer through the same failure path.
@@ -55,6 +57,8 @@ public sealed class IntuneDeploymentService(SettingsService settingsService)
         try
         {
             var settings = settingsService.Load();
+            tenantId = settings.Intune.TenantId;
+            cloud = IntuneCloudEnvironment.Normalize(settings.Intune.Cloud);
             options = BuildOptions(settings.Intune, manifest, description);
             signingPolicy ??= settings.ScriptSigning;
             // The requirement rules of the application: the saved conditions of the run, the condition
@@ -69,16 +73,16 @@ public sealed class IntuneDeploymentService(SettingsService settingsService)
         }
         catch (Exception ex)
         {
-            return IntuneRunOutcome.PublishFailed(winNote, ex.Message);
+            return IntuneRunOutcome.PublishFailed(winNote, ex.Message) with { ArtifactPath = intuneWinPath, TenantId = tenantId, Cloud = cloud };
         }
         if (options is null)
             return IntuneRunOutcome.PublishRefused(winNote,
-                "Intune credentials not configured; set Tenant ID, Client ID, and Client Secret in Settings.");
+                "Intune credentials not configured; set Tenant ID, Client ID, and Client Secret in Settings.") with { ArtifactPath = intuneWinPath, TenantId = tenantId, Cloud = cloud };
 
         var findings = IntuneCompatibilityFindings.Build(manifest, requirementPlan.Extra, requirementPlan.Templates, requirementPlan.AcceptedDrops);
         foreach (var finding in findings) log?.Invoke(IntuneCompatibilityFindings.LogLine(finding));
         if (IntuneCompatibilityFindings.RefusalMessage(findings) is { } refusal)
-            return IntuneRunOutcome.PublishRefused(winNote, refusal);
+            return IntuneRunOutcome.PublishRefused(winNote, refusal) with { ArtifactPath = intuneWinPath, TenantId = tenantId, Cloud = cloud };
 
         try
         {
@@ -88,7 +92,7 @@ public sealed class IntuneDeploymentService(SettingsService settingsService)
             var appId = await publisher.PublishAsync(intuneWinPath, manifest, options, log, ct,
                 IntuneScriptRuleContext.FromManifest(manifest, signingPolicy, stagedContentPath), findings, requirements: requirementPlan).ConfigureAwait(false);
             PublicationRecords.TryAppend(manifest, PublicationRecords.Intune, PublicationRecords.Succeeded, appId, options.TenantId, onLog: log);
-            var published = IntuneRunOutcome.Published(winNote, $"published (app id {appId})");
+            var published = IntuneRunOutcome.Published(winNote, $"published (app id {appId})") with { ArtifactPath = intuneWinPath, TenantId = tenantId, Cloud = cloud };
             // The app is published whatever the relation does; a failed relation is reported, never silent.
             return plan is null ? published
                 : published with { SupersedenceFailure = await IntuneSupersedenceFlow.ApplyRelationAsync(publisher, options, plan, appId, log, ct).ConfigureAwait(false) };
@@ -100,7 +104,7 @@ public sealed class IntuneDeploymentService(SettingsService settingsService)
         catch (Exception ex)
         {
             PublicationRecords.TryAppend(manifest, PublicationRecords.Intune, PublicationRecords.Failed, null, options.TenantId, ex.Message, log);
-            return IntuneRunOutcome.PublishFailed(winNote, $"publish failed: {ex.Message}");
+            return IntuneRunOutcome.PublishFailed(winNote, $"publish failed: {ex.Message}") with { ArtifactPath = intuneWinPath, TenantId = tenantId, Cloud = cloud };
         }
     }
 
@@ -146,6 +150,7 @@ public sealed class IntuneDeploymentService(SettingsService settingsService)
 
         var options = new IntunePublishOptions
         {
+            Cloud = stored.Cloud,
             TenantId = stored.TenantId.Trim(),
             ClientId = stored.ClientId.Trim(),
             ClientSecret = secret,
