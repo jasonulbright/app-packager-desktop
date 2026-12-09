@@ -30,6 +30,11 @@ public sealed record IntuneRunOutcome(IntuneStepStatus Status, string BuildNote,
     /// </summary>
     public string? SupersedenceFailure { get; init; }
 
+    /// <summary>The artifact and environment used by this Intune attempt, when known.</summary>
+    public string? ArtifactPath { get; init; }
+    public string? TenantId { get; init; }
+    public string? Cloud { get; init; }
+
     public static IntuneRunOutcome Published(string buildNote, string publishNote) =>
         new(IntuneStepStatus.Published, buildNote, publishNote);
 

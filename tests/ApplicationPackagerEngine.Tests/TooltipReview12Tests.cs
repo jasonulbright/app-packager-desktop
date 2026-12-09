@@ -411,13 +411,15 @@ public class TooltipReview12Tests
     [Fact]
     public async Task EachRunGetsItsOwnNamesFileNameWithAGuidInTheFolderOfTheLock()
     {
-        var (exit, output) = await Ps($". '{Capture("IdentifierScan.ps1")}'; (New-OwnerNamesFileName); (New-OwnerNamesFileName); (New-OwnerNamesFileName 'D:\\x')");
+        var (exit, output) = await Ps($". '{Capture("IdentifierScan.ps1")}'; $one = New-OwnerNamesFileName; $two = New-OwnerNamesFileName; $three = New-OwnerNamesFileName 'C:\\x'; Write-Output ('OWNER_PATHS:' + $one + '|' + $two + '|' + $three)");
         Assert.Equal(0, exit);
-        var lines = output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var line = Assert.Single(output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Where(text => text.StartsWith("OWNER_PATHS:", StringComparison.Ordinal)));
+        var lines = line["OWNER_PATHS:".Length..].Split('|');
         Assert.Equal(3, lines.Length);
         Assert.All(lines.Take(2), l => Assert.Matches(@"^C:\\guide\\owner-names-[0-9a-f]{32}\.local\.txt$", l));
         Assert.NotEqual(lines[0], lines[1]);
-        Assert.StartsWith(@"D:\x\owner-names-", lines[2], StringComparison.Ordinal);
+        Assert.StartsWith(@"C:\x\owner-names-", lines[2], StringComparison.Ordinal);
     }
 
     [Fact]

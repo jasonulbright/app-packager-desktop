@@ -244,6 +244,20 @@ public sealed class PowerShellOptionsImportTests
         Assert.Equal(PowerShellImportOutcome.Skipped, Row(preview, "Intune.PublishToIntune").Outcome);
     }
 
+    [Fact]
+    public void ImportReadsAValidIntuneCloudAndSkipsAnUnknownOne()
+    {
+        var settings = new AppSettings();
+        var preview = PowerShellOptionsImport.Preview("""{ "Intune": { "Cloud": "USGovDoD" } }""", settings);
+
+        Assert.Equal(PowerShellImportOutcome.Import, Row(preview, "Intune.Cloud").Outcome);
+        PowerShellOptionsImport.Apply(preview, settings);
+        Assert.Equal(IntuneCloudEnvironment.UsGovDod, settings.Intune.Cloud);
+
+        var invalid = PowerShellOptionsImport.Preview("""{ "Intune": { "Cloud": "SecretCloud" } }""", new AppSettings());
+        Assert.Equal(PowerShellImportOutcome.Skipped, Row(invalid, "Intune.Cloud").Outcome);
+    }
+
     // ---- the SQL Server name: three keys of the PowerShell file, one name in APD
 
     [Theory]

@@ -168,7 +168,7 @@ public sealed class ApplicationInventoryProjection(ApplicationInventoryService i
         return
         [
             (OneClickDestinations.ConfigMgr, InventoryEnvironmentIdentity.ConfigMgr(settings.SiteCode, settings.ProviderMachine)),
-            (OneClickDestinations.Intune, InventoryEnvironmentIdentity.Intune(settings.Intune.TenantId)),
+            (OneClickDestinations.Intune, InventoryEnvironmentIdentity.Intune(settings.Intune.TenantId, settings.Intune.Cloud)),
             (OneClickDestinations.Wsus, wsus)
         ];
     }

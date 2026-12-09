@@ -17,10 +17,15 @@ public sealed record InventoryEnvironmentIdentity(string Destination, string Key
             ? Unknown("ConfigMgr")
             : new("ConfigMgr", ApplicationPackagerEngine.Services.SiteIdentity.Key(siteCode, providerMachine));
 
-    public static InventoryEnvironmentIdentity Intune(string? tenantId) =>
-        string.IsNullOrWhiteSpace(tenantId)
-            ? Unknown("Intune")
-            : new("Intune", tenantId.Trim().ToUpperInvariant());
+    public static InventoryEnvironmentIdentity Intune(string? tenantId, string? cloud = null)
+    {
+        if (string.IsNullOrWhiteSpace(tenantId)) return Unknown("Intune");
+        var key = tenantId.Trim().ToUpperInvariant();
+        var normalizedCloud = ApplicationPackagerEngine.Services.IntuneCloudEnvironment.Normalize(cloud);
+        return new("Intune", normalizedCloud == ApplicationPackagerEngine.Services.IntuneCloudEnvironment.Commercial
+            ? key
+            : $"{key}@{normalizedCloud.ToLowerInvariant()}");
+    }
 
     public static InventoryEnvironmentIdentity Wsus(ApplicationPackagerEngine.Models.WsusSettings settings)
     {

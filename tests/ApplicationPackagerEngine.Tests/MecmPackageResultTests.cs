@@ -92,6 +92,46 @@ public sealed class MecmPackageResultTests : IDisposable
         Assert.Empty(ContentSyncService.UnexpectedFiles(Path.Combine(_dir, "absent"), manifest));
     }
 
+    [Fact]
+    public void IntuneNetworkArtifactIsCopiedBesideTheConfigMgrVersionFolder()
+    {
+        var networkContent = Path.Combine(_dir, "share", "Applications", "Contoso", "Widget", "1.0");
+        var sourceFolder = Path.Combine(_dir, "local");
+        Directory.CreateDirectory(sourceFolder);
+        var source = Path.Combine(sourceFolder, "Widget-1.0.intunewin");
+        File.WriteAllText(source, "new encrypted package");
+        var destination = IntuneWinArtifact.NetworkPathFor(networkContent, "Widget-1.0.intunewin");
+        Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
+        File.WriteAllText(destination, "old package");
+
+        Assert.Equal(destination, IntuneWinArtifact.CopyToNetwork(source, networkContent));
+        Assert.Equal("new encrypted package", File.ReadAllText(destination));
+        Assert.False(File.Exists(Path.Combine(networkContent, "Widget-1.0.intunewin")));
+        Assert.Throws<ArgumentException>(() => IntuneWinArtifact.NetworkPathFor(networkContent, "..\\escape.intunewin"));
+    }
+
+    [Fact]
+    public void IntuneShareArtifactNamesKeepFlatAppsAndWorkbenchProfilesDistinct()
+    {
+        var manifest = Manifest();
+        Assert.Equal("Widget-1.0.intunewin", IntuneWinArtifact.ShareFileName(manifest, ContentLayouts.Nested));
+        Assert.Equal("Contoso-Widget-1.0.intunewin", IntuneWinArtifact.ShareFileName(manifest, ContentLayouts.Flat));
+        manifest.AppName = "Widget 1.0"; // Publish title can differ from the folder ConfigMgr actually created.
+        Assert.Equal("Contoso-Widget-1.0.intunewin", IntuneWinArtifact.ShareFileName(manifest, ContentLayouts.Flat,
+            Path.Combine(_dir, "share", "Contoso-Widget-1.0")));
+        Assert.Equal("Widget-1.0.intunewin", IntuneWinArtifact.ShareFileName(manifest, ContentLayouts.Nested,
+            Path.Combine(_dir, "share", "Widget", "1.0")));
+        manifest.AppName = "Widget";
+        manifest.DisplayName = "C++";
+        var plusName = IntuneWinArtifact.ShareFileName(manifest, ContentLayouts.Flat);
+        manifest.DisplayName = "C";
+        Assert.NotEqual(plusName, IntuneWinArtifact.ShareFileName(manifest, ContentLayouts.Flat));
+        manifest.DisplayName = null;
+        manifest.ProfileId = "profile123456";
+        manifest.BuildId = "20261209-120000-abcdef01";
+        Assert.Equal("Widget-1.0-profile1.intunewin", IntuneWinArtifact.ShareFileName(manifest, ContentLayouts.Nested));
+    }
+
     [Theory]
     [InlineData("InstallForUser")]
     [InlineData("InstallForSystem")]

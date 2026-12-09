@@ -204,7 +204,7 @@ public sealed class SettingsUnsavedChangesTests : IDisposable
             || path is "RemoveNvdApiKey" or "RemoveGitHubToken"
             // Fields of a section that one edit of the section covers.
             || path.StartsWith("Signing.") || path.StartsWith("TitleOptions.") || path.StartsWith("Wsus.")
-            || path is "UseConfigMgr" or "UseWsus" or "OneClickDefaultConfigMgr" or "OneClickDefaultIntune" or "IntuneMinimumWindowsRelease"
+            || path is "UseConfigMgr" or "UseWsus" or "OneClickDefaultConfigMgr" or "OneClickDefaultIntune" or "IntuneCloud" or "IntuneMinimumWindowsRelease"
                 or "ConfigMgr" or "Intune" or "Wsus";
 
         var missing = bound.Where(path => !notSettings.Contains(path) && !Covered(path)).ToList();
@@ -222,6 +222,7 @@ public sealed class SettingsUnsavedChangesTests : IDisposable
             ["UseWsus"] = () => viewModel.UseWsus = !viewModel.UseWsus,
             ["OneClickDefaultConfigMgr"] = () => viewModel.OneClickDefaultConfigMgr = !viewModel.OneClickDefaultConfigMgr,
             ["OneClickDefaultIntune"] = () => viewModel.OneClickDefaultIntune = !viewModel.OneClickDefaultIntune,
+            ["IntuneCloud"] = () => viewModel.IntuneCloud = "GCC High",
             ["IntuneMinimumWindowsRelease"] = () => viewModel.IntuneMinimumWindowsRelease = ApplicationPackagerEngine.Services.IntuneWindowsReleases.Known.First(r => r != viewModel.IntuneMinimumWindowsRelease),
             ["Wsus.Classification"] = () => viewModel.Wsus.Classification = "SecurityUpdates",
             ["Signing.RequireDeployment"] = () => viewModel.Signing.RequireDeployment = !viewModel.Signing.RequireDeployment,

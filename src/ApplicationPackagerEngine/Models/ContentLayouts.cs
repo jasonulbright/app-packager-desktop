@@ -22,6 +22,14 @@ public static class ContentLayouts
 
     public static bool IsFlat(string? value) => Normalize(value) == Flat;
 
+    public static string FlatFolderName(string vendorFolder, string appFolder, string version)
+    {
+        AssertSegment(vendorFolder, nameof(vendorFolder));
+        AssertSegment(appFolder, nameof(appFolder));
+        AssertSegment(version, nameof(version));
+        return TrimSegment($"{vendorFolder}-{appFolder}-{version}");
+    }
+
     /// <summary>
     /// The content version folder for one application under the chosen layout.
     /// </summary>
@@ -33,7 +41,7 @@ public static class ContentLayouts
 
         var applicationsRoot = Path.GetFullPath(Path.Combine(fileServerPath, "Applications"));
         var candidate = IsFlat(layout)
-            ? Path.Combine(applicationsRoot, TrimSegment($"{vendorFolder}-{appFolder}-{version}"))
+            ? Path.Combine(applicationsRoot, FlatFolderName(vendorFolder, appFolder, version))
             : Path.Combine(applicationsRoot, TrimSegment(vendorFolder), TrimSegment(appFolder), TrimSegment(version));
         var fullPath = Path.GetFullPath(candidate);
         var relative = Path.GetRelativePath(applicationsRoot, fullPath);

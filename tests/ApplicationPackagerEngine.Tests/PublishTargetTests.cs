@@ -221,6 +221,9 @@ public sealed class PublishTargetTests : IDisposable
 
         Assert.StartsWith("Staged content ready", result.StdOut);
         Assert.Contains("credentials not configured", result.IntunePublishNote);
+        Assert.Null(result.ConfigMgrOutcome);
+        Assert.True(File.Exists(intunewin));
+        Assert.Equal(IntuneWinArtifact.OutputFolder(content), Path.GetDirectoryName(intunewin));
 
         var direct = await Service().PackageStagedManifestAsync(manifestPath, "", target: PublishRunTargets.IntuneOnly);
         Assert.StartsWith("Staged content ready", direct.StdOut);

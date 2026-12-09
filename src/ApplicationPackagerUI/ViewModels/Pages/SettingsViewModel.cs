@@ -97,6 +97,8 @@ public partial class SettingsViewModel : ObservableObject, ISettingsReload
 
     [ObservableProperty] private string _intuneTenantId = "";
     [ObservableProperty] private string _intuneClientId = "";
+    [ObservableProperty] private string _intuneCloud = ApplicationPackagerEngine.Services.IntuneCloudEnvironment.Commercial;
+    public IReadOnlyList<string> IntuneCloudChoices { get; } = ApplicationPackagerEngine.Services.IntuneCloudEnvironment.DisplayChoices;
     [ObservableProperty] private string _intuneMinimumWindowsRelease = ApplicationPackagerEngine.Services.IntuneWindowsReleases.Default;
 
     // Version rule and supersedence mode: the site defaults. Shipped: Minimum, Minimum, Off.
@@ -1024,6 +1026,7 @@ public partial class SettingsViewModel : ObservableObject, ISettingsReload
 
         IntuneTenantId = s.Intune.TenantId;
         IntuneClientId = s.Intune.ClientId;
+        IntuneCloud = ApplicationPackagerEngine.Services.IntuneCloudEnvironment.DisplayName(s.Intune.Cloud);
         var storedRelease = ApplicationPackagerEngine.Services.IntuneWindowsReleases.Resolve(s.Intune.MinimumWindowsRelease);
         IntuneWindowsReleaseChoices = ApplicationPackagerEngine.Services.IntuneWindowsReleases.Known.Contains(storedRelease)
             ? ApplicationPackagerEngine.Services.IntuneWindowsReleases.Known
@@ -1161,6 +1164,7 @@ public partial class SettingsViewModel : ObservableObject, ISettingsReload
             SetOrRemove(s.SideFiles, row.Key, row.Path);
         s.Intune.TenantId = IntuneTenantId.Trim();
         s.Intune.ClientId = IntuneClientId.Trim();
+        s.Intune.Cloud = ApplicationPackagerEngine.Services.IntuneCloudEnvironment.Normalize(IntuneCloud);
         s.Intune.MinimumWindowsRelease = ApplicationPackagerEngine.Services.IntuneWindowsReleases.Resolve(IntuneMinimumWindowsRelease);
         s.Supersedence ??= new();
         s.Supersedence.ConfigMgrVersionRule = ConfigMgrVersionRule;

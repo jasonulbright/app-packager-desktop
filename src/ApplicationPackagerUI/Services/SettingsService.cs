@@ -112,6 +112,10 @@ public class SettingsService : IRunSettingsReader<AppSettings>
                 // Settings written before the Intune target existed carry no section, or a section
                 // with no target; the property default, ConfigMgr, applies to a missing value.
                 settings.Intune ??= new IntuneSettings();
+                if (!string.IsNullOrWhiteSpace(settings.Intune.Cloud)
+                    && !ApplicationPackagerEngine.Services.IntuneCloudEnvironment.IsSupported(settings.Intune.Cloud))
+                    QueueCloudWarning(settings.Intune.Cloud);
+                settings.Intune.Cloud = ApplicationPackagerEngine.Services.IntuneCloudEnvironment.Normalize(settings.Intune.Cloud);
                 settings.FirstRunCompleted = FirstRunDecision.ResolveCompleted(settings.FirstRunCompleted, settingsFileExisted: true);
                 if (settings.CitrixSwitches is null && settings.Cwa is not null)
                     settings.CitrixSwitches = settings.Cwa.ToSwitches();
@@ -419,6 +423,19 @@ public class SettingsService : IRunSettingsReader<AppSettings>
     private string? _unreadableReason;
     private string? _pendingWarning;
     private bool _warned;
+    private bool _intuneCloudWarningGiven;
+
+    private void QueueCloudWarning(string cloud)
+    {
+        lock (_gate)
+        {
+            if (_intuneCloudWarningGiven) return;
+            _intuneCloudWarningGiven = true;
+            var notice = $"The cloud '{cloud}' in the settings file is not valid. The app uses Commercial. Use one of: Commercial, USGov, USGovDoD.";
+            if (_pendingWarning is null) _pendingWarning = notice;
+            else if (!_pendingWarning.Contains(notice, StringComparison.Ordinal)) _pendingWarning += " " + notice;
+        }
+    }
 
     /// <summary>True while the settings file on disk failed to load; no automatic save writes it.</summary>
     public bool IsFileUnreadable

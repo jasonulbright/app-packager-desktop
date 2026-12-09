@@ -25,7 +25,7 @@ public interface IOneClickExecution
     RunSnapshot? CreateRowSnapshot(PackagerInfo row, PackagerExecutionService.OneClickBuildPlan plan, string target, out string? refusal);
     Task<PackagerExecutionResult> StageAsync(PackagerInfo row, Action<string> log, RunSnapshot snapshot, CancellationToken ct);
     Task<PackagerExecutionResult> PackageAsync(PackagerInfo row, string comment, Action<string> log, OnExistingBehavior onExisting,
-        RunSnapshot snapshot, string target, CancellationToken ct);
+        RunSnapshot snapshot, string target, CancellationToken ct, string? intuneShareContentPath = null);
     Task<WsusStepResult> PublishWsusAsync(PackagerInfo row, PackagerExecutionResult stage, RunSnapshot snapshot, Action<string> log, CancellationToken ct);
 
 }
@@ -51,8 +51,9 @@ public sealed class OneClickExecution(PackagerExecutionService execution, IWsusP
         execution.StageAsync(row, log, ct, null, snapshot, recordInventory: false);
 
     public Task<PackagerExecutionResult> PackageAsync(PackagerInfo row, string comment, Action<string> log, OnExistingBehavior onExisting,
-        RunSnapshot snapshot, string target, CancellationToken ct) =>
-        execution.PackageAsync(row, comment, log, ct, onExisting, snapshot, target, recordInventory: false);
+        RunSnapshot snapshot, string target, CancellationToken ct, string? intuneShareContentPath = null) =>
+        execution.PackageAsync(row, comment, log, ct, onExisting, snapshot, target, recordInventory: false,
+            intuneShareContentPath: intuneShareContentPath);
 
     public Task<WsusStepResult> PublishWsusAsync(PackagerInfo row, PackagerExecutionResult stage, RunSnapshot snapshot, Action<string> log, CancellationToken ct) =>
         execution.PublishWsusAsync(row, stage, snapshot, wsusPublisher, log, ct, recordInventory: false);
@@ -68,6 +69,7 @@ public sealed class OneClickExecution(PackagerExecutionService execution, IWsusP
 public sealed class OneClickRowRunner(IOneClickExecution execution, ISettingsReader<AppSettings> settingsService,
     ApplicationInventoryService inventory, ApplicationInventoryProjection projection, Action<string> log)
 {
+    private const string IntuneArtifactCopyActionPrefix = "IntuneArtifactCopy:";
     /// <summary>Called after the check wrote the row's latest version.</summary>
     public Action? VersionChecked { get; init; }
 
@@ -176,6 +178,74 @@ public sealed class OneClickRowRunner(IOneClickExecution execution, ISettingsRea
 
         var reasons = decision.SkipReasons.ToList();
 
+        var configMgrEnvironment = ApplicationInventoryProjection.Environments(settings)
+            .First(item => string.Equals(item.Destination, OneClickDestinations.ConfigMgr, StringComparison.OrdinalIgnoreCase)).Environment;
+        var profileId = identity.ProfileId ?? ApplicationIds.DefaultProfileId;
+        var artifactCopyAction = IntuneArtifactCopyActionPrefix + profileId;
+        var pendingArtifactCopy = inventory.GetDestinationState(p.Uid, configMgrEnvironment, artifactCopyAction);
+        IntuneArtifactCopyPending? pendingCopy = null;
+        if (pendingArtifactCopy?.LastAttemptOutcome == InventoryOutcome.Failed)
+        {
+            try { pendingCopy = JsonSerializer.Deserialize<IntuneArtifactCopyPending>(pendingArtifactCopy.LastAttemptDetail ?? ""); }
+            catch (JsonException) { }
+        }
+        var packageState = inventory.GetPackageState(identity.ApplicationId, identity.ProfileId ?? ApplicationIds.DefaultProfileId);
+        if (packageState is null && pendingArtifactCopy is not null
+            && !string.IsNullOrWhiteSpace(pendingArtifactCopy.ApplicationId)
+            && !string.IsNullOrWhiteSpace(pendingArtifactCopy.ProfileId))
+            packageState = inventory.GetPackageState(pendingArtifactCopy.ApplicationId, pendingArtifactCopy.ProfileId);
+        var copyVersionMatches = pendingArtifactCopy is not null
+            && string.Equals(pendingArtifactCopy.LastAttemptVersion, toPublish, StringComparison.OrdinalIgnoreCase);
+        var copyProfileMatches = pendingCopy is not null
+            && string.Equals(pendingCopy.ProfileId, profileId, StringComparison.OrdinalIgnoreCase)
+            && pendingCopy.ProfileRevision == identity.ProfileRevision;
+        var copyBuildMatches = pendingCopy is not null && packageState is not null
+            && string.Equals(pendingCopy.BuildId, packageState.BuildId, StringComparison.OrdinalIgnoreCase);
+        if (pendingArtifactCopy?.LastAttemptOutcome == InventoryOutcome.Failed
+            && (buildStale || !copyVersionMatches || !copyProfileMatches || !copyBuildMatches))
+        {
+            RecordArtifactCopy(p, identity, configMgrEnvironment, pendingArtifactCopy.LastAttemptVersion ?? toPublish,
+                InventoryOutcome.Skipped, pendingArtifactCopy.LastAttemptObjectId, pendingCopy?.DestinationPath,
+                pendingCopy?.BuildId ?? "", operationId);
+        }
+        if (!decision.Stage && action == OneClickActionNames.StageAndPackage && item.ConfigMgr && item.Intune
+            && !item.NotReady.ContainsKey(OneClickDestinations.ConfigMgr)
+            && !item.NotReady.ContainsKey(OneClickDestinations.Intune)
+            && !buildStale && copyVersionMatches && copyProfileMatches && copyBuildMatches
+            && pendingArtifactCopy?.LastAttemptOutcome == InventoryOutcome.Failed)
+        {
+            var sourcePath = pendingArtifactCopy.LastAttemptObjectId;
+            var destinationPath = pendingCopy!.DestinationPath;
+            var copyIdentity = packageState is not null
+                && string.Equals(packageState.BuildId, pendingCopy.BuildId, StringComparison.OrdinalIgnoreCase)
+                && string.Equals(packageState.PackagerUid, p.Uid, StringComparison.OrdinalIgnoreCase)
+                ? new InventoryApplicationIdentity(p.Uid, packageState.ApplicationId, packageState.ProfileId, packageState.ProfileRevision)
+                : identity;
+            try
+            {
+                if (string.IsNullOrWhiteSpace(sourcePath) || string.IsNullOrWhiteSpace(destinationPath)
+                    || !IsUnderRoot(settings.FileShareRoot, destinationPath))
+                    throw new InvalidOperationException("The saved ConfigMgr artifact destination is invalid.");
+                var copied = IntuneWinArtifact.CopyToPath(sourcePath, destinationPath);
+                RecordArtifactCopy(p, copyIdentity, configMgrEnvironment, pendingArtifactCopy.LastAttemptVersion ?? toPublish,
+                    InventoryOutcome.Succeeded, sourcePath, copied, pendingCopy.BuildId, operationId);
+                log($"Retried Intune package copy to ConfigMgr share: {copied}");
+                p.Status = "Published";
+                item.SetResult(OneClickDestinations.ConfigMgr, "Intune package copy repaired");
+                Finish(item, OneClickOutcomes.Published, "Intune package copy repaired");
+                return;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
+            {
+                var message = $"The pending Intune package copy failed: {ex.Message}";
+                RecordArtifactCopy(p, copyIdentity, configMgrEnvironment, pendingArtifactCopy.LastAttemptVersion ?? toPublish,
+                    InventoryOutcome.Failed, sourcePath, destinationPath, pendingCopy.BuildId, operationId);
+                p.Status = "Publish error";
+                Finish(item, OneClickOutcomes.Failed, message);
+                return;
+            }
+        }
+
         if (!decision.Stage)
         {
             p.Status = "Up to date";
@@ -247,6 +317,7 @@ public sealed class OneClickRowRunner(IOneClickExecution execution, ISettingsRea
 
         // ConfigMgr publishes first: it is the only destination that reads the network copy.
         var publishedTo = new List<string>();
+        string? configMgrContentPath = null;
         int published = 0, failed = 0, notSupported = 0;
         foreach (var destination in decision.PublishTo)
         {
@@ -261,6 +332,8 @@ public sealed class OneClickRowRunner(IOneClickExecution execution, ISettingsRea
             // The cell of what the destination answered, set as soon as it answers: a later error must not hide a publish that happened.
             PublishDestinationResult? answered = null;
             var intune = false;
+            string? intuneTenantId = null, intuneCloud = null;
+            string? shareCopyError = null;
             try
             {
                 switch (destination)
@@ -270,6 +343,7 @@ public sealed class OneClickRowRunner(IOneClickExecution execution, ISettingsRea
                         var onExisting = OneClickOnExisting.Normalize(options.OnExisting) == OneClickOnExisting.Overwrite
                             ? OnExistingBehavior.Overwrite : OnExistingBehavior.Skip;
                         var result = await execution.PackageAsync(p, options.Comment, stepLog, onExisting, snapshot, PublishRunTargets.ConfigMgr, ct);
+                        configMgrContentPath = result.ConfigMgrContentPath;
                         answered = PublishDestinationResult.FromConfigMgr(result);
                         id = ApplicationName(result.StdOut);
                         if (result.Conflict is { } conflict)
@@ -327,23 +401,53 @@ public sealed class OneClickRowRunner(IOneClickExecution execution, ISettingsRea
                     }
                     default:
                     {
-                        var result = await execution.PackageAsync(p, options.Comment, stepLog, OnExistingBehavior.Skip, snapshot, PublishRunTargets.IntuneOnly, ct);
+                        var result = await execution.PackageAsync(p, options.Comment, stepLog, OnExistingBehavior.Skip, snapshot,
+                            PublishRunTargets.IntuneOnly, ct, intuneShareContentPath: item.ConfigMgr
+                                && !item.NotReady.ContainsKey(OneClickDestinations.ConfigMgr) ? configMgrContentPath : null);
                         // The Intune cell keeps what the publish said: a supersedence that was not applied, or a destination that cannot take it.
                         answered = PublishDestinationResult.FromIntune(result);
                         intune = true;
+                        intuneTenantId = result.IntuneTenantId;
+                        intuneCloud = result.IntuneCloud;
+                        configMgrContentPath ??= result.ConfigMgrContentPath;
+                        var configMgrReady = item.ConfigMgr && !item.NotReady.ContainsKey(OneClickDestinations.ConfigMgr);
+                        if (configMgrReady && !string.IsNullOrWhiteSpace(configMgrContentPath) && !string.IsNullOrWhiteSpace(result.IntuneArtifactPath))
+                        {
+                            var shareFileName = result.IntuneArtifactShareFileName ?? Path.GetFileName(result.IntuneArtifactPath);
+                            var destinationPath = IntuneWinArtifact.NetworkPathFor(configMgrContentPath, shareFileName);
+                            try
+                            {
+                                IntuneWinArtifact.CopyToPath(result.IntuneArtifactPath, destinationPath);
+                                RecordArtifactCopy(p, identity, configMgrEnvironment, toPublish, InventoryOutcome.Succeeded,
+                                    result.IntuneArtifactPath, destinationPath, snapshot.BuildId, operationId);
+                                log($"Intune package copied to ConfigMgr share: {destinationPath}");
+                            }
+                            catch (Exception copyError) when (copyError is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
+                            {
+                                shareCopyError = $"The Intune package was not copied to the ConfigMgr share: {copyError.Message}";
+                                RecordArtifactCopy(p, identity, configMgrEnvironment, toPublish, InventoryOutcome.Failed,
+                                    result.IntuneArtifactPath, destinationPath, snapshot.BuildId, operationId);
+                                log(shareCopyError);
+                            }
+                        }
                         IntuneNotes?.Invoke(p, result);
                         if (result.ExitCode == 0)
                         {
                             destinationOutcome = InventoryOutcome.Succeeded;
                             ok = true;
                             id = IntuneAppId(result.IntunePublishNote);
-                            cell = "published " + id;
+                            cell = shareCopyError is null ? "published " + id : $"published {id}; ConfigMgr share copy failed";
+                            if (shareCopyError is not null)
+                            {
+                                detail = shareCopyError;
+                                answered = answered with { Message = shareCopyError };
+                            }
                         }
                         else
                         {
                             destinationOutcome = InventoryOutcome.Failed;
-                            cell = string.IsNullOrWhiteSpace(result.IntunePublishNote) ? $"failed: exit code {result.ExitCode}" : result.IntunePublishNote;
-                            detail = result.StdErr.Trim();
+                            cell = shareCopyError ?? (string.IsNullOrWhiteSpace(result.IntunePublishNote) ? $"failed: exit code {result.ExitCode}" : result.IntunePublishNote);
+                            detail = shareCopyError ?? result.StdErr.Trim();
                         }
                         break;
                     }
@@ -366,8 +470,14 @@ public sealed class OneClickRowRunner(IOneClickExecution execution, ISettingsRea
             // The cell is added before the history write, which can fail on its own.
             item.Cells.Add(intune && answered is not null ? answered
                 : ResultCell(destination, destinationOutcome, detail.Length > 0 ? detail : cell, id));
-            RecordDestination(p, identity, settings, destination, toPublish, id, destinationOutcome, detail, snapshot.BuildId, operationId, ciId, modelName);
+            RecordDestination(p, identity, settings, destination, toPublish, id, destinationOutcome, detail, snapshot.BuildId, operationId,
+                ciId, modelName, intuneTenantId, intuneCloud);
             item.SetResult(destination, cell, id, detail);
+            if (shareCopyError is not null)
+            {
+                failed++;
+                reasons.Add("ConfigMgr share copy failed: " + shareCopyError);
+            }
             if (ok)
             {
                 if (!present) published++;
@@ -527,11 +637,36 @@ public sealed class OneClickRowRunner(IOneClickExecution execution, ISettingsRea
 
     private void RecordDestination(PackagerInfo row, InventoryApplicationIdentity identity, AppSettings settings,
         string destination, string version, string? objectId, InventoryOutcome outcome, string? detail,
-        string? buildId, string operationId, string? configMgrCiId = null, string? configMgrModelName = null)
+        string? buildId, string operationId, string? configMgrCiId = null, string? configMgrModelName = null,
+        string? intuneTenantId = null, string? intuneCloud = null)
     {
-        var environment = ApplicationInventoryProjection.Environments(settings)
-            .First(item => string.Equals(item.Destination, destination, StringComparison.OrdinalIgnoreCase)).Environment;
+        var environment = string.Equals(destination, OneClickDestinations.Intune, StringComparison.OrdinalIgnoreCase)
+            && !string.IsNullOrWhiteSpace(intuneTenantId)
+            ? InventoryEnvironmentIdentity.Intune(intuneTenantId, intuneCloud)
+            : ApplicationInventoryProjection.Environments(settings)
+                .First(item => string.Equals(item.Destination, destination, StringComparison.OrdinalIgnoreCase)).Environment;
         inventory.RecordDestinationOutcome(new InventoryDestinationOutcome(row.Uid, identity, environment, "Publish",
             version, outcome, objectId, DateTimeOffset.UtcNow, buildId, operationId, detail, configMgrCiId, configMgrModelName));
+    }
+
+    private void RecordArtifactCopy(PackagerInfo row, InventoryApplicationIdentity identity, InventoryEnvironmentIdentity environment,
+        string version, InventoryOutcome outcome, string? sourcePath, string? destinationPath, string buildId, string operationId)
+    {
+        var detail = JsonSerializer.Serialize(new IntuneArtifactCopyPending(destinationPath ?? "", buildId,
+            identity.ProfileId ?? ApplicationIds.DefaultProfileId, identity.ProfileRevision));
+        inventory.RecordDestinationOutcome(new InventoryDestinationOutcome(row.Uid, identity, environment,
+            IntuneArtifactCopyActionPrefix + (identity.ProfileId ?? ApplicationIds.DefaultProfileId),
+            version, outcome, sourcePath, DateTimeOffset.UtcNow, buildId, operationId, detail));
+    }
+
+    private sealed record IntuneArtifactCopyPending(string DestinationPath, string BuildId, string ProfileId, int? ProfileRevision);
+
+    private static bool IsUnderRoot(string root, string path)
+    {
+        if (string.IsNullOrWhiteSpace(root) || string.IsNullOrWhiteSpace(path)) return false;
+        var rootPath = Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+            + Path.DirectorySeparatorChar;
+        var candidate = Path.GetFullPath(path);
+        return candidate.StartsWith(rootPath, StringComparison.OrdinalIgnoreCase);
     }
 }

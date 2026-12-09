@@ -25,7 +25,8 @@ public class ReleaseChecksumFileTests
             File.WriteAllBytes(setup, Encoding.ASCII.GetBytes("setup"));
             var output = Path.Combine(dir, "checksums.txt");
 
-            var start = new ProcessStartInfo("pwsh")
+            var shell = OperatingSystem.IsWindows() ? "powershell.exe" : "pwsh";
+            var start = new ProcessStartInfo(shell)
             {
                 RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, CreateNoWindow = true
             };

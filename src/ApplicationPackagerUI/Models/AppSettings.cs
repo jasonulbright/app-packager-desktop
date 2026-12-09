@@ -283,6 +283,7 @@ public sealed class AppSettings
 public sealed class IntuneSettings
 {
     public string DeploymentTarget { get; set; } = DeploymentTargets.Mecm;
+    public string Cloud { get; set; } = ApplicationPackagerEngine.Services.IntuneCloudEnvironment.Commercial;
     public string TenantId { get; set; } = "";
     public string ClientId { get; set; } = "";
 

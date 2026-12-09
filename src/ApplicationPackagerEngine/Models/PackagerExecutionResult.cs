@@ -30,6 +30,11 @@ public sealed class PackagerExecutionResult
     public Inventory.InventoryOutcome? IntuneOutcome { get; init; }
     public string? IntuneObjectId { get; init; }
     public string? IntuneDetail { get; init; }
+    public string? IntuneTenantId { get; init; }
+    public string? IntuneCloud { get; init; }
+    public string? IntuneArtifactPath { get; init; }
+    public string? IntuneArtifactShareFileName { get; init; }
+    public string? ConfigMgrContentPath { get; init; }
     public string? PublishedVersion { get; init; }
     public string? PublishedBuildId { get; init; }
 }

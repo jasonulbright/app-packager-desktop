@@ -191,7 +191,7 @@
                     <TreeViewItem Header="Systems in use" ToolTip="Opens the page for the systems that you publish to." Tag="systems" AutomationProperties.AutomationId="nav_systems" />
                     <TreeViewItem Header="ConfigMgr" ToolTip="Holds the site code, the site server, the Discover unmanaged software settings and the file share." Tag="configmgr" AutomationProperties.AutomationId="nav_configmgr" />
                     <TreeViewItem Header="WSUS" ToolTip="Holds the WSUS server, the signing certificate and the publishing options." Tag="wsus" AutomationProperties.AutomationId="nav_wsus" />
-                    <TreeViewItem Header="Intune" ToolTip="Holds the tenant ID, the client ID, the client secret and the minimum Windows release." Tag="intune" AutomationProperties.AutomationId="nav_intune" />
+                    <TreeViewItem Header="Intune" ToolTip="Holds the tenant ID, the client ID, the cloud, the client secret and the minimum Windows release." Tag="intune" AutomationProperties.AutomationId="nav_intune" />
                     <TreeViewItem Header="GitHub API" ToolTip="Holds the GitHub token and shows the API request limit." Tag="github" AutomationProperties.AutomationId="nav_github" />
                 </TreeViewItem>
                 <TreeViewItem Header="Packaging" ToolTip="Holds the settings for packaging applications." IsExpanded="True" AutomationProperties.AutomationId="nav_packaging" Style="{StaticResource Mk.Settings.TreeGroup}">
@@ -679,6 +679,14 @@
                                 <mk:TrackedText Text="Intune" Style="{StaticResource SectionHeader}" />
 
                                 <TextBlock Text="Publishing needs an Entra app registration with the application permission DeviceManagementApps.ReadWrite.All, admin-consented."
+                                           Foreground="{DynamicResource MkMutedBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,8" />
+
+                                <TextBlock Text="Microsoft cloud" Style="{StaticResource FieldLabel}" />
+                                <ComboBox ItemsSource="{Binding IntuneCloudChoices}" SelectedItem="{Binding IntuneCloud}"
+                                          Width="240" HorizontalAlignment="Left" Margin="0,0,0,4"
+                                          AutomationProperties.Name="Microsoft cloud" AutomationProperties.AutomationId="cboIntuneCloud"
+                                          ToolTip="Select Commercial, GCC High or DoD. The selection sets the Entra authority and Microsoft Graph endpoints for Intune." />
+                                <TextBlock Text="Commercial is the default. GCC High and DoD use their own tenant cloud endpoints."
                                            Foreground="{DynamicResource MkMutedBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,8" />
 
                                 <TextBlock Text="Tenant ID" Style="{StaticResource FieldLabel}" />

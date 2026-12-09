@@ -179,6 +179,10 @@ public sealed class ApplicationInventoryServiceTests : IDisposable
     {
         Assert.Equal(InventoryEnvironmentIdentity.ConfigMgr(" abc ", "cm01"), InventoryEnvironmentIdentity.ConfigMgr("ABC", "CM01 "));
         Assert.Equal(InventoryEnvironmentIdentity.Intune("tenant-a"), InventoryEnvironmentIdentity.Intune(" TENANT-A "));
+        Assert.Equal(InventoryEnvironmentIdentity.Intune("tenant-a"), InventoryEnvironmentIdentity.Intune(" TENANT-A ", "commercial"));
+        Assert.NotEqual(InventoryEnvironmentIdentity.Intune("tenant-a", IntuneCloudEnvironment.UsGov),
+            InventoryEnvironmentIdentity.Intune("tenant-a", IntuneCloudEnvironment.UsGovDod));
+        Assert.NotEqual(InventoryEnvironmentIdentity.Intune("tenant-a"), InventoryEnvironmentIdentity.Intune("tenant-a", IntuneCloudEnvironment.UsGov));
         Assert.NotEqual(InventoryEnvironmentIdentity.Wsus(new() { ServerName = "wsus01", PortNumber = 8530 }),
             InventoryEnvironmentIdentity.Wsus(new() { ServerName = "WSUS01", PortNumber = 8531, UseSsl = true }));
         Assert.Equal("unknown", InventoryEnvironmentIdentity.Intune("").Key);
