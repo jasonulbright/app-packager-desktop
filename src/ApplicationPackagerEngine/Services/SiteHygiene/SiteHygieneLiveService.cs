@@ -25,7 +25,7 @@ public sealed class SiteHygieneLiveService : ISiteHygieneLiveService
     public const int DefaultMaxDps = 10_000;
     public const int DefaultMaxSiteRows = 50_000;
     public const int DefaultMaxSqlRows = 200_000;
-    public const int DefaultMaxInventoryRows = 10_000_000;
+    public const int DefaultMaxInventoryRows = HygieneReportWriter.MaxRows;
 
     public const int SqlConnectTimeoutSeconds = DiscoveryService.ConnectTimeoutSeconds;
     public const int SqlCommandTimeoutSeconds = 120;
@@ -255,7 +255,7 @@ public sealed class SiteHygieneLiveService : ISiteHygieneLiveService
         ArgumentNullException.ThrowIfNull(progress);
         ct.ThrowIfCancellationRequested();
         progress.Report("Reading applications, packages, task sequences and collection references from the SMS Provider.");
-        var parameters = new ConfigMgrParameters { { "Operation", "Inventory" }, { "MaxRows", MaxInventoryRows } };
+        var parameters = new ConfigMgrParameters { { "Operation", "Inventory" }, { "MaxRows", Math.Min(MaxInventoryRows, HygieneReportWriter.MaxRows) } };
         if (Connection() is { } connection)
         {
             parameters["ExpectSite"] = connection.NormalizedSiteCode;

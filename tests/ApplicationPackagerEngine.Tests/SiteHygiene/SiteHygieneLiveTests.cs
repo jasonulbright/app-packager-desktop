@@ -4,11 +4,13 @@ using ApplicationPackagerUI.Models;
 using ApplicationPackagerUI.Services;
 using ApplicationPackagerEngine.Services.ConfigMgrSession;
 using ApplicationPackagerUI.ViewModels.Pages;
+using Xunit;
 using VM = ApplicationPackagerUI.ViewModels.Pages.SiteHygieneViewModel;
 
 namespace ApplicationPackagerEngine.Tests.SiteHygiene;
 
 /// <summary>The Live tab without a window, over fake Live services: refresh, cancel, timer, filters, alerts, Trends, import and choices.</summary>
+[Collection(ProcessEnvironmentCollection.Name)]
 public sealed class SiteHygieneLiveTests
 {
     private static async Task WaitUntil(Func<bool> condition, string? what = null)
@@ -603,6 +605,51 @@ public sealed class SiteHygieneLiveTests
         Assert.Equal(1, Live(h).Service.InventoryCalls);
         Assert.Contains("Saved the site inventory CSV to", vm.StatusMessage);
         Assert.False(vm.IsExportingInventory);
+    }
+
+    [Fact]
+    public async Task InventoryCsvStaysInTheSiteThatWasActiveWhenTheReadStarted()
+    {
+        var h = new SiteHygienePageHarness();
+        var vm = await h.OpenAsync();
+        vm.SelectedTabIndex = VM.LiveTab;
+        Live(h).Service.Inventory = new LiveInventoryResult(
+            ["ItemType", "Name", "ObjectID", "Size", "SizeField", "SourcePath", "CollectionReferences"],
+            [new[] { "Package", "Package A", "PKG00001", "123", "Size", "\\\\source\\package", "" }],
+            Failed: false, Message: null, QueryCount: 8);
+
+        var root = Path.Combine(Path.GetTempPath(), "apd-inventory-site-" + Guid.NewGuid().ToString("N"));
+        var previousSite = SiteContext.ActiveFolderName;
+        var previousRoot = SiteContext.DataRoot;
+        string? writerSite = null;
+        using var entered = new ManualResetEventSlim();
+        using var release = new ManualResetEventSlim();
+        Live(h).Reports.BeforeCsvWrite = () =>
+        {
+            entered.Set();
+            if (!release.Wait(TimeSpan.FromSeconds(30))) throw new TimeoutException("The inventory export test did not release the CSV writer.");
+            writerSite = SiteContext.ActiveFolderName;
+        };
+
+        try
+        {
+            SiteContext.Activate("AB1", root);
+            var export = vm.ExportInventoryCommand.ExecuteAsync(null);
+            Assert.True(await Task.Run(() => entered.Wait(TimeSpan.FromSeconds(10))), "The CSV writer did not start.");
+            SiteContext.Activate("CD2", root);
+            release.Set();
+            await export;
+
+            Assert.Equal("AB1", writerSite);
+            Assert.Single(Live(h).Reports.Written);
+        }
+        finally
+        {
+            release.Set();
+            SiteContext.Deactivate();
+            SiteContext.UseDataRoot(previousRoot);
+            if (previousSite is not null) SiteContext.Activate(previousSite, previousRoot);
+        }
     }
 
     [Fact]

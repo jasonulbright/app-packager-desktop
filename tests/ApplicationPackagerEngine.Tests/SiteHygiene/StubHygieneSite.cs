@@ -230,7 +230,7 @@ internal sealed class StubHygieneSite : IConfigMgrSession
             Test-Fail ('cmd:Get-CMApplication')
             if (-not $ModelName) {
                 return @(Rows 'SMS_Application' | Where-Object { $_.IsLatest } | ForEach-Object {
-                    [pscustomobject]@{ ModelName = [string]$_.ModelName; LocalizedDisplayName = [string]$_.LocalizedDisplayName; SDMPackageXML = [string]$_.SDMPackageXML }
+                    [pscustomobject]@{ ModelName = [string]$_.ModelName; ModelID = [int]$_.ModelID; LocalizedDisplayName = [string]$_.LocalizedDisplayName; SDMPackageXML = [string]$_.SDMPackageXML }
                 })
             }
             $row = Rows 'SMS_Application' | Where-Object { $_.ModelName -eq $ModelName -and $_.IsLatest } | Select-Object -First 1

@@ -39,6 +39,7 @@ public sealed class LiveServiceTests
         site.Class("SMS_Application").Add(new JsonObject
         {
             ["ModelName"] = "ScopeId_APP/Application_AppA",
+            ["ModelID"] = 40000001,
             ["LocalizedDisplayName"] = "App A",
             ["IsLatest"] = true,
             ["SDMPackageXML"] = "<AppMgmtDigest><Content><Location>\\\\source\\app</Location></Content></AppMgmtDigest>"
@@ -48,7 +49,7 @@ public sealed class LiveServiceTests
         site.Class("SMS_ObjectContentInfo").Add(new JsonObject { ["ObjectID"] = "PKG00001", ["ObjectType"] = 0, ["SourceSize"] = 123 });
         site.Class("SMS_ObjectContentInfo").Add(new JsonObject { ["ObjectID"] = "TS000001", ["ObjectType"] = 4, ["SourceSize"] = 456 });
         site.Class("SMS_ObjectContentInfo").Add(new JsonObject { ["ObjectID"] = "ScopeId_APP/Application_AppA", ["ObjectType"] = 512, ["SourceSize"] = 640 });
-        site.Class("SMS_ApplicationAssignment").Add(new JsonObject { ["AssignedCI_UniqueID"] = "ScopeId_APP/Application_AppA", ["CollectionName"] = "Applications", ["TargetCollectionID"] = "COL001" });
+        site.Class("SMS_ApplicationAssignment").Add(new JsonObject { ["AssignedCI_UniqueID"] = "ScopeId_APP/Application_AppA/2", ["AppModelID"] = 40000001, ["CollectionName"] = "Applications", ["TargetCollectionID"] = "COL001" });
         site.Class("SMS_Advertisement").Add(new JsonObject { ["PackageID"] = "PKG00001", ["CollectionID"] = "COL002" });
         site.Class("SMS_Collection").Add(new JsonObject { ["CollectionID"] = "COL001", ["Name"] = "Applications" });
         site.Class("SMS_Collection").Add(new JsonObject { ["CollectionID"] = "COL002", ["Name"] = "Packages" });
@@ -127,6 +128,12 @@ public sealed class LiveServiceTests
         Assert.Equal(1, site.Queries("SMS_ApplicationAssignment"));
         Assert.Equal(1, site.Queries("SMS_Advertisement"));
         Assert.Equal(1, site.Queries("SMS_CollectionDependencies"));
+    }
+
+    [Fact]
+    public void DefaultInventoryRowLimitMatchesTheCsvWriterLimit()
+    {
+        Assert.Equal(HygieneReportWriter.MaxRows, SiteHygieneLiveService.DefaultMaxInventoryRows);
     }
 
     [Fact]

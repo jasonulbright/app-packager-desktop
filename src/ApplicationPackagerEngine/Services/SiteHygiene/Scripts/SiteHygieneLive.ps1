@@ -114,7 +114,7 @@ function Read-Inventory {
     $script:Queries++
     $contentInfo = @(Invoke-CMWmiQuery -Option Fast -Query 'SELECT ObjectID, ObjectType, SourceSize FROM SMS_ObjectContentInfo WHERE ObjectType = 0 OR ObjectType = 4 OR ObjectType = 512' -ErrorAction Stop)
     $script:Queries++
-    $assignments = @(Invoke-CMWmiQuery -Option Fast -Query 'SELECT AssignedCI_UniqueID, CollectionName, TargetCollectionID FROM SMS_ApplicationAssignment' -ErrorAction Stop)
+    $assignments = @(Invoke-CMWmiQuery -Option Fast -Query 'SELECT AppModelID, CollectionName, TargetCollectionID FROM SMS_ApplicationAssignment' -ErrorAction Stop)
     $script:Queries++
     $advertisements = @(Invoke-CMWmiQuery -Option Fast -Query 'SELECT PackageID, CollectionID FROM SMS_Advertisement' -ErrorAction Stop)
     $script:Queries++
@@ -148,13 +148,14 @@ function Read-Inventory {
     }
     $appReferences = @{}
     foreach ($assignment in $assignments) {
-        $model = [string](Get-Prop $assignment 'AssignedCI_UniqueID')
-        if (-not $model) { continue }
+        $modelId = Get-Prop $assignment 'AppModelID'
+        if ($null -eq $modelId) { continue }
+        $modelId = [string]$modelId
         $id = [string](Get-Prop $assignment 'TargetCollectionID')
         $name = [string](Get-Prop $assignment 'CollectionName')
         if (-not $name -and $id) { $name = [string]$collectionNames[$id] }
         $suffix = if ($id) { ' [' + $id + ']' } else { '' }
-        $appReferences[$model] = @($appReferences[$model]) + ('Application deployment: {0}{1}' -f $name, $suffix)
+        $appReferences[$modelId] = @($appReferences[$modelId]) + ('Application deployment: {0}{1}' -f $name, $suffix)
     }
     $packageReferences = @{}
     foreach ($advertisement in $advertisements) {
@@ -169,8 +170,9 @@ function Read-Inventory {
     $rows = New-Object System.Collections.Generic.List[object]
     foreach ($app in $applications) {
         $model = [string](Get-Prop $app 'ModelName')
+        $modelId = [string](Get-Prop $app 'ModelID')
         $locations = @($appLocations[$model] | Where-Object { $_ } | Sort-Object -Unique) -join '; '
-        $references = @($appReferences[$model] | Where-Object { $_ } | Sort-Object -Unique) -join '; '
+        $references = @($appReferences[$modelId] | Where-Object { $_ } | Sort-Object -Unique) -join '; '
         $size = [string]$sizes[('512|{0}' -f $model)]
         $rows.Add([string[]]@('Application', [string](Get-Prop $app 'LocalizedDisplayName'), $model, $size,
             'SMS_ObjectContentInfo.SourceSize', $locations, $references))

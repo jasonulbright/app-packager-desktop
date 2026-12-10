@@ -286,8 +286,13 @@ internal sealed class FakeLiveReports : ILiveReportWriter
 {
     public List<(string Format, LiveReport Report)> Written { get; } = [];
     public string Folder => @"C:\Data\SiteHygiene\Reports";
+    public Action? BeforeCsvWrite { get; set; }
 
-    public string WriteCsv(LiveReport report) => Write("csv", report);
+    public string WriteCsv(LiveReport report)
+    {
+        BeforeCsvWrite?.Invoke();
+        return Write("csv", report);
+    }
     public string WriteHtml(LiveReport report) => Write("html", report);
 
     private string Write(string format, LiveReport report)

@@ -258,6 +258,8 @@ public sealed partial class SiteHygieneViewModel
         }
 
         var site = SiteKey();
+        var reportSiteFolder = SiteContext.ActiveFolderName;
+        var reportDataRoot = SiteContext.DataRoot;
         IsExportingInventory = true;
         InventoryExportProgress = "Starting the inventory read.";
         var progress = new Progress<string>(text =>
@@ -281,7 +283,14 @@ public sealed partial class SiteHygieneViewModel
             var report = new LiveReport("Inventory", result.Columns, result.Rows, Truncated: false,
                 Note: "This list reads metadata from the SMS Provider. It copies no Configuration Manager object or content.");
             string path;
-            try { path = await Task.Run(() => live.Reports.WriteCsv(report)); }
+            try
+            {
+                path = await Task.Run(() =>
+                {
+                    using var siteScope = SiteContext.Scope(reportSiteFolder, reportDataRoot);
+                    return live.Reports.WriteCsv(report);
+                });
+            }
             catch (Exception ex)
             {
                 StatusMessage = ReportFailed("CSV");
