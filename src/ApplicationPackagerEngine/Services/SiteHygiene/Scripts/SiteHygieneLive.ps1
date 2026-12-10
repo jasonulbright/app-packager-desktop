@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('Deployments', 'Content', 'DistributionPoints', 'SiteHealth')][string]$Operation,
+    [ValidateSet('Deployments', 'Content', 'DistributionPoints', 'SiteHealth', 'Inventory')][string]$Operation,
     [ValidateRange(1, 10000000)][int]$MaxRows = 100000,
     [string]$ExpectSite = '',
     [string]$ExpectProvider = ''
@@ -105,6 +105,133 @@ function Test-SessionConnection {
     return (Test-SameProviderHost -Left $root -Right $want)
 }
 
+function Read-Inventory {
+    $applications = @(Get-CMApplication -ErrorAction Stop)
+    $script:Queries++
+    $packages = @(Get-CMPackage -PackageType RegularPackage -Fast -ErrorAction Stop)
+    $script:Queries++
+    $taskSequences = @(Get-CMTaskSequence -Fast -ErrorAction Stop)
+    $script:Queries++
+    $contentInfo = @(Invoke-CMWmiQuery -Option Fast -Query 'SELECT ObjectID, ObjectType, SourceSize FROM SMS_ObjectContentInfo WHERE ObjectType = 0 OR ObjectType = 4 OR ObjectType = 512' -ErrorAction Stop)
+    $script:Queries++
+    $assignments = @(Invoke-CMWmiQuery -Option Fast -Query 'SELECT AppModelID, CollectionName, TargetCollectionID FROM SMS_ApplicationAssignment' -ErrorAction Stop)
+    $script:Queries++
+    $advertisements = @(Invoke-CMWmiQuery -Option Fast -Query 'SELECT PackageID, CollectionID FROM SMS_Advertisement' -ErrorAction Stop)
+    $script:Queries++
+    $collections = @(Invoke-CMWmiQuery -Option Fast -Query 'SELECT CollectionID, Name FROM SMS_Collection' -ErrorAction Stop)
+    $script:Queries++
+    $dependencies = @(Invoke-CMWmiQuery -Option Fast -Query 'SELECT DependentCollectionID, RelationshipType, SourceCollectionID FROM SMS_CollectionDependencies' -ErrorAction Stop)
+    $script:Queries++
+
+    $collectionNames = @{}
+    foreach ($collection in $collections) {
+        $id = [string](Get-Prop $collection 'CollectionID')
+        if ($id) { $collectionNames[$id] = [string](Get-Prop $collection 'Name') }
+    }
+    $sizes = @{}
+    foreach ($content in $contentInfo) {
+        $id = [string](Get-Prop $content 'ObjectID')
+        if (-not $id) { continue }
+        $sizes[(('{0}|{1}' -f [int](Get-Prop $content 'ObjectType'), $id))] = [string](Get-Prop $content 'SourceSize')
+    }
+    $appLocations = @{}
+    foreach ($app in $applications) {
+        $model = [string](Get-Prop $app 'ModelName')
+        $xmlText = [string](Get-Prop $app 'SDMPackageXML')
+        if (-not $model -or -not $xmlText) { continue }
+        $xml = [xml]$xmlText
+        foreach ($node in $xml.SelectNodes('//*[local-name()="Content"]/*[local-name()="Location"]')) {
+            $location = [string]$node.InnerText
+            if (-not $location) { continue }
+            $appLocations[$model] = @($appLocations[$model]) + $location
+        }
+    }
+    $appReferences = @{}
+    foreach ($assignment in $assignments) {
+        $modelId = Get-Prop $assignment 'AppModelID'
+        if ($null -eq $modelId) { continue }
+        $modelId = [string]$modelId
+        $id = [string](Get-Prop $assignment 'TargetCollectionID')
+        $name = [string](Get-Prop $assignment 'CollectionName')
+        if (-not $name -and $id) { $name = [string]$collectionNames[$id] }
+        $suffix = if ($id) { ' [' + $id + ']' } else { '' }
+        $appReferences[$modelId] = @($appReferences[$modelId]) + ('Application deployment: {0}{1}' -f $name, $suffix)
+    }
+    $packageReferences = @{}
+    foreach ($advertisement in $advertisements) {
+        $packageId = [string](Get-Prop $advertisement 'PackageID')
+        if (-not $packageId) { continue }
+        $id = [string](Get-Prop $advertisement 'CollectionID')
+        $name = [string]$collectionNames[$id]
+        $suffix = if ($id) { ' [' + $id + ']' } else { '' }
+        $packageReferences[$packageId] = @($packageReferences[$packageId]) + ('Package deployment: {0}{1}' -f $name, $suffix)
+    }
+
+    $rows = New-Object System.Collections.Generic.List[object]
+    foreach ($app in $applications) {
+        $model = [string](Get-Prop $app 'ModelName')
+        $modelId = [string](Get-Prop $app 'ModelID')
+        $locations = @($appLocations[$model] | Where-Object { $_ } | Sort-Object -Unique) -join '; '
+        $references = @($appReferences[$modelId] | Where-Object { $_ } | Sort-Object -Unique) -join '; '
+        $size = [string]$sizes[('512|{0}' -f $model)]
+        $rows.Add([string[]]@('Application', [string](Get-Prop $app 'LocalizedDisplayName'), $model, $size,
+            'SMS_ObjectContentInfo.SourceSize', $locations, $references))
+    }
+    foreach ($package in $packages) {
+        $packageId = [string](Get-Prop $package 'PackageID')
+        $type = 0
+        $itemType = 'Package'
+        $sizeField = ''
+        $size = [string]$sizes[('0|{0}' -f $packageId)]
+        if ($size) { $sizeField = 'SMS_ObjectContentInfo.SourceSize' }
+        elseif ($null -ne (Get-Prop $package 'PackageSize')) {
+            $size = [string](Get-Prop $package 'PackageSize')
+            $sizeField = 'SMS_Package.PackageSize'
+        }
+        $references = @($packageReferences[$packageId] | Where-Object { $_ } | Sort-Object -Unique) -join '; '
+        $rows.Add([string[]]@($itemType, [string](Get-Prop $package 'Name'), $packageId, $size, $sizeField,
+            [string](Get-Prop $package 'PkgSourcePath'), $references))
+    }
+    foreach ($package in $taskSequences) {
+        $packageId = [string](Get-Prop $package 'PackageID')
+        $type = 4
+        $itemType = 'Task Sequence'
+        $sizeField = ''
+        $size = [string]$sizes[(('{0}|{1}' -f $type, $packageId))]
+        if ($size) { $sizeField = 'SMS_ObjectContentInfo.SourceSize' }
+        elseif ($null -ne (Get-Prop $package 'PackageSize')) {
+            $size = [string](Get-Prop $package 'PackageSize')
+            $sizeField = 'SMS_TaskSequencePackage.PackageSize'
+        }
+        $references = @($packageReferences[$packageId] | Where-Object { $_ } | Sort-Object -Unique) -join '; '
+        $rows.Add([string[]]@($itemType, [string](Get-Prop $package 'Name'), $packageId, $size, $sizeField,
+            [string](Get-Prop $package 'PkgSourcePath'), $references))
+    }
+    foreach ($dependency in $dependencies) {
+        $dependentId = [string](Get-Prop $dependency 'DependentCollectionID')
+        $sourceId = [string](Get-Prop $dependency 'SourceCollectionID')
+        $relationship = switch ([int](Get-Prop $dependency 'RelationshipType')) {
+            1 { 'Limiting' }
+            2 { 'Include' }
+            3 { 'Exclude' }
+            default { 'Type {0}' -f [int](Get-Prop $dependency 'RelationshipType') }
+        }
+        $dependentName = [string]$collectionNames[$dependentId]
+        $sourceName = [string]$collectionNames[$sourceId]
+        $rows.Add([string[]]@('Collection Reference', ('{0} -> {1}' -f $dependentName, $sourceName), $dependentId, '', '', '',
+            ('{0}: {1} [{2}]' -f $relationship, $sourceName, $sourceId)))
+    }
+    $total = $rows.Count
+    if ($total -gt $MaxRows) {
+        # The caller rejects a cut set and writes no CSV. Keep the session output within the row cap.
+        $ordered = @($rows.GetRange(0, $MaxRows).ToArray())
+    }
+    else {
+        $ordered = @($rows | Sort-Object { $_[0] }, { $_[1] }, { $_[2] })
+    }
+    Write-Set 'Inventory' @('ItemType', 'Name', 'ObjectID', 'Size', 'SizeField', 'SourcePath', 'CollectionReferences') $ordered $total
+}
+
 if (-not (Test-SessionConnection)) {
     [pscustomobject]@{ Kind = 'Connection'; Same = $false }
     return
@@ -129,6 +256,7 @@ try {
             Read-Set 'Components' 'SMS_ComponentSummarizer' @('ComponentName', 'MachineName', 'SiteCode', 'Status', 'State', 'LastStarted') "TallyInterval = '0001128000100008'"
             Read-Set 'SiteSystems' 'SMS_SiteSystemSummarizer' @('SiteSystem', 'SiteCode', 'Role', 'Status', 'ObjectType')
         }
+        'Inventory' { Read-Inventory }
     }
 }
 catch {

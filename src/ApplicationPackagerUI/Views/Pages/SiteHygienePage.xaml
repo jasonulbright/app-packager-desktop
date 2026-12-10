@@ -412,11 +412,17 @@
                                        ToolTip="Copies the counts of the last refresh as plain text." AutomationProperties.AutomationId="btnLiveCopySummary" />
                             <ui:Button Content="Alerts log" Icon="{ui:SymbolIcon DocumentText24}" Command="{Binding OpenAlertsLogCommand}" Style="{StaticResource ToolButton}"
                                        ToolTip="Opens the alerts log file." AutomationProperties.Name="Open the alerts log" AutomationProperties.AutomationId="btnLiveAlertsLog" />
+                            <ui:Button Content="Export inventory" Icon="{ui:SymbolIcon DocumentTable24}" Command="{Binding ExportInventoryCommand}" Style="{StaticResource ToolButton}"
+                                       ToolTip="Saves applications, packages, task sequences and collection references as a list-only CSV. Reads metadata from the SMS Provider and copies no objects or content."
+                                       AutomationProperties.Name="Export site inventory to CSV" AutomationProperties.AutomationId="btnLiveExportInventory" />
                             <ui:ProgressRing IsIndeterminate="True" Width="16" Height="16" Margin="0,0,8,8" VerticalAlignment="Center"
                                              Visibility="{Binding IsRefreshing, Converter={StaticResource BoolToVisibility}}" />
                             <TextBlock Text="{Binding RefreshProgress}" Style="{StaticResource Note}" VerticalAlignment="Center" Margin="0,0,12,8" MaxWidth="420"
                                        Visibility="{Binding IsRefreshing, Converter={StaticResource BoolToVisibility}}"
                                        AutomationProperties.AutomationId="txtLiveProgress" AutomationProperties.LiveSetting="Polite" />
+                            <TextBlock Text="{Binding InventoryExportProgress}" Style="{StaticResource Note}" VerticalAlignment="Center" Margin="0,0,12,8" MaxWidth="420"
+                                       Visibility="{Binding IsExportingInventory, Converter={StaticResource BoolToVisibility}}"
+                                       AutomationProperties.AutomationId="txtInventoryExportProgress" AutomationProperties.LiveSetting="Polite" />
                             <TextBlock Text="{Binding AutoRefreshText}" Style="{StaticResource Note}" VerticalAlignment="Center" Margin="0,0,0,8" MaxWidth="560"
                                        AutomationProperties.AutomationId="txtAutoRefresh" AutomationProperties.LiveSetting="Polite" />
                         </WrapPanel>

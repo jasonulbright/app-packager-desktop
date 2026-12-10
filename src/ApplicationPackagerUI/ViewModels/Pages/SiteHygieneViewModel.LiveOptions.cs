@@ -322,7 +322,8 @@ public sealed partial class SiteHygieneViewModel
         SqlTestResult = SqlTesting;
         try
         {
-            await SaveLiveAsync();
+            // SaveAsync serializes this save with the fire-and-forget saves started by the SQL fields.
+            await SaveAsync();
             var settings = CurrentLiveSettings();
             var result = await Task.Run(() => live.Live.TestSqlAsync(settings, CancellationToken.None));
             SqlTestResult = SecretMask.Apply(result);

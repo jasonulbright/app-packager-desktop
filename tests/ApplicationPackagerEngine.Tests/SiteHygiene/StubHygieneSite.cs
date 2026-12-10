@@ -225,9 +225,14 @@ internal sealed class StubHygieneSite : IConfigMgrSession
             $sched = if ($null -ne $s) { [pscustomobject]@{ DaySpan = [int](V $s 'DaySpan' 0); HourSpan = [int](V $s 'HourSpan' 0); MinuteSpan = [int](V $s 'MinuteSpan' 0); StartTime = (Dt (V $s 'StartTime' '')) } } else { $null }
             [pscustomobject]@{ CollectionID = $Id; LimitToCollectionID = [string]$row.LimitToCollectionID; CollectionRules = $rules; RefreshSchedule = @($sched) }
         }
-        function global:Get-CMApplication { [CmdletBinding()] param([string]$ModelName)
+        function global:Get-CMApplication { [CmdletBinding()] param([string]$ModelName, [switch]$Fast)
             $global:Log.Add('Get-CMApplication:' + $ModelName)
             Test-Fail ('cmd:Get-CMApplication')
+            if (-not $ModelName) {
+                return @(Rows 'SMS_Application' | Where-Object { $_.IsLatest } | ForEach-Object {
+                    [pscustomobject]@{ ModelName = [string]$_.ModelName; ModelID = [int]$_.ModelID; LocalizedDisplayName = [string]$_.LocalizedDisplayName; SDMPackageXML = [string]$_.SDMPackageXML }
+                })
+            }
             $row = Rows 'SMS_Application' | Where-Object { $_.ModelName -eq $ModelName -and $_.IsLatest } | Select-Object -First 1
             if ($null -eq $row) { return $null }
             $auto = if ($global:Auto.ContainsKey($ModelName) -and $global:Auto[$ModelName]) { 'true' } else { 'false' }
@@ -287,6 +292,16 @@ internal sealed class StubHygieneSite : IConfigMgrSession
             Remove-Rows 'SMS_DeploymentSummary' { [string]$_.DeploymentID -eq $DeploymentId }
             $removedModel = [string](V $d 'AppModelID' '')
             if ($removedModel -and @(Rows 'SMS_ApplicationAssignment' | Where-Object { [string](V $_ 'AppModelID' '') -eq $removedModel }).Count -eq 0) { foreach ($a in @(Rows 'SMS_Application' | Where-Object { [string](V $_ 'ModelID' '') -eq $removedModel -and $null -ne $_.PSObject.Properties['IsDeployed'] })) { $a.IsDeployed = $false } }
+        }
+        function global:Get-CMPackage { [CmdletBinding()] param([string]$PackageType, [switch]$Fast)
+            $global:Log.Add('Get-CMPackage:' + $PackageType)
+            Test-Fail 'cmd:Get-CMPackage'
+            foreach ($row in (Rows 'SMS_Package')) { [pscustomobject]@{ PackageID = [string]$row.PackageID; Name = [string]$row.Name; PackageSize = $row.PackageSize; PkgSourcePath = [string]$row.PkgSourcePath } }
+        }
+        function global:Get-CMTaskSequence { [CmdletBinding()] param([switch]$Fast)
+            $global:Log.Add('Get-CMTaskSequence')
+            Test-Fail 'cmd:Get-CMTaskSequence'
+            foreach ($row in (Rows 'SMS_TaskSequencePackage')) { [pscustomobject]@{ PackageID = [string]$row.PackageID; Name = [string]$row.Name; PackageSize = $row.PackageSize; PkgSourcePath = [string]$row.PkgSourcePath } }
         }
         function global:Get-CMApplicationRevisionHistory { [CmdletBinding()] param([int]$Id)
             $app = Rows 'SMS_Application' | Where-Object { [int]$_.CI_ID -eq $Id } | Select-Object -First 1

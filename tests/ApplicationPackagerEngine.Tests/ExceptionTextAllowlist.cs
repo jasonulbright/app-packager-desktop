@@ -769,6 +769,7 @@ internal static class ExceptionTextAllowlist
         SiteHygieneLiveService.cs | ErrorMessage | 1 | ApplicationPackagerEngine/Services/SiteHygiene | DiscoveryService.SqlMessage(error, target, SqlCommandTimeoutSeconds, SiteDatabaseSignIn.MaskOf(password))
         SiteHygieneLiveService.cs | ParseSql | 1 | ApplicationPackagerEngine/Services/SiteHygiene | return new SqlOutput(rows, error, ended, test, unreadableLines) { Login = login };
         SiteHygieneLiveService.cs | ReadProviderViewAsync | 1 | ApplicationPackagerEngine/Services/SiteHygiene | _log?.Warning(LogArea, $"ConfigMgr returned {view} data that could not be read ({ex.GetType().Name}).", ex);
+        SiteHygieneLiveService.cs | ReadInventoryAsync | 1 | ApplicationPackagerEngine/Services/SiteHygiene | _log?.Warning(LogArea, $"The SMS Provider returned inventory data that could not be read ({ex.GetType().Name}).", ex);
         SiteHygieneLiveService.cs | ReadSqlViewsAsync | 1 | ApplicationPackagerEngine/Services/SiteHygiene | _log?.Warning(LogArea, "The SQL views were not read: " + ex.Message);
         SiteHygieneLiveService.cs | ReadSqlViewsAsync | 1 | ApplicationPackagerEngine/Services/SiteHygiene | _log?.Warning(LogArea, $"Windows PowerShell did not start for the SQL views ({ex.GetType().Name}).", ex);
         SiteHygieneLiveService.cs | ReadSqlViewsAsync | 1 | ApplicationPackagerEngine/Services/SiteHygiene | return All(v => Failed(v, ex.Message));
@@ -793,6 +794,8 @@ internal static class ExceptionTextAllowlist
         SiteHygieneViewModel.Fixes.cs | ChangeSuppressionsAsync | 1 | ApplicationPackagerUI/ViewModels/Pages | Services.Log.Warning(LogArea, $"{action} stopped ({failure.GetType().Name}).", failure);
         SiteHygieneViewModel.Fixes.cs | ChangeSuppressionsAsync | 1 | ApplicationPackagerUI/ViewModels/Pages | StatusMessage = PlainMessage(failure, SuppressFailed) + " No suppression was changed.";
         SiteHygieneViewModel.Fixes.cs | ExportAsync | 1 | ApplicationPackagerUI/ViewModels/Pages | Services.Log.Warning(LogArea, $"The {format} report could not be written ({ex.GetType().Name}).", ex);
+        SiteHygieneViewModel.Live.cs | ExportInventory | 1 | ApplicationPackagerUI/ViewModels/Pages | Services.Log.Warning(LogArea, $"The inventory CSV could not be written ({ex.GetType().Name}).", ex);
+        SiteHygieneViewModel.Live.cs | ExportInventory | 1 | ApplicationPackagerUI/ViewModels/Pages | Services.Log.Warning(LogArea, $"The inventory read failed ({FailureName(ex)}).", ex);
         SiteHygieneViewModel.Fixes.cs | ExportAsync | 1 | ApplicationPackagerUI/ViewModels/Pages | StatusMessage = ex is HygieneServiceException ? PlainMessage(ex, ReportFailed(format)) : ReportFailed(format);
         SiteHygieneViewModel.Fixes.cs | PlanAndRunAsync | 1 | ApplicationPackagerUI/ViewModels/Pages | Services.Log.Warning(LogArea, $"The check before a fix failed ({FailureName(ex)}).", ex);
         SiteHygieneViewModel.Fixes.cs | PlanAndRunAsync | 1 | ApplicationPackagerUI/ViewModels/Pages | StatusMessage = PlainMessage(ex, PrepareFailed);

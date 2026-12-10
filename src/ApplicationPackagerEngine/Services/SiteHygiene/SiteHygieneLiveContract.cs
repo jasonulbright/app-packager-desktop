@@ -174,6 +174,9 @@ public sealed record LiveReport(string View, IReadOnlyList<string> Columns, IRea
     public DateTime? ReadUtc { get; init; }
 }
 
+/// <summary>A complete list of site inventory objects and collection references for CSV export.</summary>
+public sealed record LiveInventoryResult(IReadOnlyList<string> Columns, IReadOnlyList<IReadOnlyList<string>> Rows, bool Failed, string? Message, int QueryCount);
+
 public interface ISiteHygieneLiveService
 {
     /// <summary>
@@ -181,6 +184,9 @@ public interface ISiteHygieneLiveService
     /// or SQL failure; throws <see cref="OperationCanceledException"/> on <paramref name="ct"/>.
     /// </summary>
     Task<LiveSnapshot> RefreshAsync(LiveSettings settings, IReadOnlySet<LiveView> views, IProgress<string> progress, CancellationToken ct);
+
+    /// <summary>Reads the complete, list-only site inventory through the SMS Provider. A failed or cut read returns no rows.</summary>
+    Task<LiveInventoryResult> ReadInventoryAsync(IProgress<string> progress, CancellationToken ct);
 
     /// <summary>Connects to the site database and runs one SELECT. Returns a plain result message; never throws for a SQL failure.</summary>
     Task<string> TestSqlAsync(LiveSettings settings, CancellationToken ct);

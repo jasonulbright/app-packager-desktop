@@ -4,11 +4,13 @@ using ApplicationPackagerUI.Models;
 using ApplicationPackagerUI.Services;
 using ApplicationPackagerEngine.Services.ConfigMgrSession;
 using ApplicationPackagerUI.ViewModels.Pages;
+using Xunit;
 using VM = ApplicationPackagerUI.ViewModels.Pages.SiteHygieneViewModel;
 
 namespace ApplicationPackagerEngine.Tests.SiteHygiene;
 
 /// <summary>The Live tab without a window, over fake Live services: refresh, cancel, timer, filters, alerts, Trends, import and choices.</summary>
+[Collection(ProcessEnvironmentCollection.Name)]
 public sealed class SiteHygieneLiveTests
 {
     private static async Task WaitUntil(Func<bool> condition, string? what = null)
@@ -578,6 +580,109 @@ public sealed class SiteHygieneLiveTests
     }
 
     [Fact]
+    public async Task InventoryExportWritesTheCompleteProviderListAsCsv()
+    {
+        var h = new SiteHygienePageHarness();
+        var vm = await h.OpenAsync();
+        vm.SelectedTabIndex = VM.LiveTab;
+        Live(h).Service.Inventory = new LiveInventoryResult(
+            ["ItemType", "Name", "ObjectID", "Size", "SizeField", "SourcePath", "CollectionReferences"],
+            [
+                new[] { "Application", "App A", "ScopeId_A/Application_A", "640", "SMS_ObjectContentInfo.SourceSize", "\\\\source\\app", "Application deployment: Apps [COL001]" },
+                new[] { "Package", "Package A", "PKG00001", "123", "SMS_ObjectContentInfo.SourceSize", "\\\\source\\package", "Package deployment: Packages [COL002]" },
+                new[] { "Task Sequence", "Build", "TS000001", "456", "SMS_TaskSequencePackage.PackageSize", "\\\\source\\ts", "" },
+                new[] { "Collection Reference", "All -> Apps", "COL003", "", "", "", "Include: Apps [COL001]" }
+            ], Failed: false, Message: null, QueryCount: 8);
+
+        await vm.ExportInventoryCommand.ExecuteAsync(null);
+
+        var (format, report) = Assert.Single(Live(h).Reports.Written);
+        Assert.Equal("csv", format);
+        Assert.Equal("Inventory", report.View);
+        Assert.Equal(["ItemType", "Name", "ObjectID", "Size", "SizeField", "SourcePath", "CollectionReferences"], report.Columns);
+        Assert.Equal(4, report.Rows.Count);
+        Assert.Contains("copies no Configuration Manager object or content", report.Note);
+        Assert.Equal(1, Live(h).Service.InventoryCalls);
+        Assert.Contains("Saved the site inventory CSV to", vm.StatusMessage);
+        Assert.False(vm.IsExportingInventory);
+    }
+
+    [Fact]
+    public async Task InventoryCsvStaysInTheSiteThatWasActiveWhenTheReadStarted()
+    {
+        var h = new SiteHygienePageHarness();
+        var vm = await h.OpenAsync();
+        vm.SelectedTabIndex = VM.LiveTab;
+        Live(h).Service.Inventory = new LiveInventoryResult(
+            ["ItemType", "Name", "ObjectID", "Size", "SizeField", "SourcePath", "CollectionReferences"],
+            [new[] { "Package", "Package A", "PKG00001", "123", "Size", "\\\\source\\package", "" }],
+            Failed: false, Message: null, QueryCount: 8);
+
+        var root = Path.Combine(Path.GetTempPath(), "apd-inventory-site-" + Guid.NewGuid().ToString("N"));
+        var previousSite = SiteContext.ActiveFolderName;
+        var previousRoot = SiteContext.DataRoot;
+        string? writerSite = null;
+        using var entered = new ManualResetEventSlim();
+        using var release = new ManualResetEventSlim();
+        Live(h).Reports.BeforeCsvWrite = () =>
+        {
+            entered.Set();
+            if (!release.Wait(TimeSpan.FromSeconds(30))) throw new TimeoutException("The inventory export test did not release the CSV writer.");
+            writerSite = SiteContext.ActiveFolderName;
+        };
+
+        try
+        {
+            SiteContext.Activate("AB1", root);
+            var export = vm.ExportInventoryCommand.ExecuteAsync(null);
+            Assert.True(await Task.Run(() => entered.Wait(TimeSpan.FromSeconds(10))), "The CSV writer did not start.");
+            SiteContext.Activate("CD2", root);
+            release.Set();
+            await export;
+
+            Assert.Equal("AB1", writerSite);
+            Assert.Single(Live(h).Reports.Written);
+        }
+        finally
+        {
+            release.Set();
+            SiteContext.Deactivate();
+            SiteContext.UseDataRoot(previousRoot);
+            if (previousSite is not null) SiteContext.Activate(previousSite, previousRoot);
+        }
+    }
+
+    [Fact]
+    public async Task FailedInventoryReadDoesNotWriteAPartialCsv()
+    {
+        var h = new SiteHygienePageHarness();
+        var vm = await h.OpenAsync();
+        vm.SelectedTabIndex = VM.LiveTab;
+        Live(h).Service.Inventory = new LiveInventoryResult([], [], Failed: true,
+            Message: "The SMS Provider did not return a complete site inventory. The CSV was not written.", QueryCount: 8);
+
+        await vm.ExportInventoryCommand.ExecuteAsync(null);
+
+        Assert.Empty(Live(h).Reports.Written);
+        Assert.Contains("CSV was not written", vm.StatusMessage);
+    }
+
+    [Fact]
+    public async Task CutInventoryReadDoesNotWriteAPartialCsv()
+    {
+        var h = new SiteHygienePageHarness();
+        var vm = await h.OpenAsync();
+        vm.SelectedTabIndex = VM.LiveTab;
+        Live(h).Service.Inventory = new LiveInventoryResult([], [], Failed: true,
+            Message: "The site inventory exceeds the read limit. The CSV was not written.", QueryCount: 8);
+
+        await vm.ExportInventoryCommand.ExecuteAsync(null);
+
+        Assert.Empty(Live(h).Reports.Written);
+        Assert.Contains("exceeds the read limit", vm.StatusMessage);
+    }
+
+    [Fact]
     public async Task TheFirstVisitWithoutHistoryOffersTheImportAndCopiesNothingByItself()
     {
         var h = new SiteHygienePageHarness();
@@ -1068,6 +1173,8 @@ public sealed class SiteHygieneLiveTests
         }
 
         public Task<string> TestSqlAsync(LiveSettings settings, CancellationToken ct) => sql.TestSqlAsync(settings, ct);
+
+        public Task<LiveInventoryResult> ReadInventoryAsync(IProgress<string> progress, CancellationToken ct) => sql.ReadInventoryAsync(progress, ct);
     }
 
     private static async Task TickAsync(SiteHygienePageHarness h, VM vm)

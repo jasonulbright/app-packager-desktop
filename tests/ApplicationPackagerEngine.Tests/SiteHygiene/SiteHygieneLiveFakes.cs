@@ -101,6 +101,9 @@ internal sealed class FakeLiveService : ISiteHygieneLiveService
     public Exception? Failure;
     public string TestResult = "Connected to CM01.contoso.com, database CM_MCM. The read returned 1 row.";
     public int TestCalls;
+    public LiveInventoryResult Inventory = new(
+        ["ItemType", "Name", "ObjectID", "Size", "SizeField", "SourcePath", "CollectionReferences"], [], false, null, 8);
+    public int InventoryCalls;
 
     public async Task<LiveSnapshot> RefreshAsync(LiveSettings settings, IReadOnlySet<LiveView> views, IProgress<string> progress, CancellationToken ct)
     {
@@ -118,6 +121,14 @@ internal sealed class FakeLiveService : ISiteHygieneLiveService
         Interlocked.Increment(ref TestCalls);
         lock (Settings) Settings.Add(settings);
         return Task.FromResult(TestResult);
+    }
+
+    public Task<LiveInventoryResult> ReadInventoryAsync(IProgress<string> progress, CancellationToken ct)
+    {
+        Interlocked.Increment(ref InventoryCalls);
+        progress.Report("Reading the site inventory.");
+        ct.ThrowIfCancellationRequested();
+        return Task.FromResult(Inventory);
     }
 }
 
@@ -275,8 +286,13 @@ internal sealed class FakeLiveReports : ILiveReportWriter
 {
     public List<(string Format, LiveReport Report)> Written { get; } = [];
     public string Folder => @"C:\Data\SiteHygiene\Reports";
+    public Action? BeforeCsvWrite { get; set; }
 
-    public string WriteCsv(LiveReport report) => Write("csv", report);
+    public string WriteCsv(LiveReport report)
+    {
+        BeforeCsvWrite?.Invoke();
+        return Write("csv", report);
+    }
     public string WriteHtml(LiveReport report) => Write("html", report);
 
     private string Write(string format, LiveReport report)
