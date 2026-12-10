@@ -6,6 +6,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using ApplicationPackagerEngine.Services;
 using ApplicationPackagerUI.ViewModels.Pages;
+using ApplicationPackagerUI.Views.Windows;
 using Wpf.Ui.Abstractions.Controls;
 using DataGrid = System.Windows.Controls.DataGrid;
 
@@ -75,6 +76,19 @@ public partial class DeploymentHelperPage : INavigationAware
     public Task OnNavigatedToAsync() => _viewModel.OnNavigatedToAsync();
 
     public Task OnNavigatedFromAsync() => _viewModel.OnNavigatedFromAsync();
+
+    private void FailedDevices_Click(object sender, RoutedEventArgs e)
+    {
+        if (!_viewModel.Deploy.IsApplication) return;
+        var window = new FailedApplicationDeploymentsWindow(_viewModel.Shared.Services.FailedApplications, _viewModel.Shared.Services.Log);
+        var owner = Window.GetWindow(this);
+        if (owner is not null)
+        {
+            window.Owner = owner;
+            window.WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        }
+        window.ShowDialog();
+    }
 
     /// <summary>True when the object and collection lists stand side by side.</summary>
     public bool PickersSideBySide => Grid.GetColumn(pnlCollections) == 2;

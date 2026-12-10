@@ -143,6 +143,9 @@
                                 <Button Style="{StaticResource Mk.Button}" mk:Mk.Icon="arrow_sync" Content="Refresh" Command="{Binding RefreshCommand}" Margin="0,2,8,2"
                                         ToolTip="Reads the objects, the collections and the templates again."
                                         AutomationProperties.Name="Refresh objects and collections" AutomationProperties.AutomationId="btnDeployRefresh" />
+                                <Button Style="{StaticResource Mk.Button}" Content="Failed Devices" IsEnabled="{Binding IsApplication}" Click="FailedDevices_Click" Margin="0,2,8,2"
+                                        ToolTip="Lists failed devices for application deployments and lets you export the selected deployment to CSV."
+                                        AutomationProperties.Name="List failed application devices" AutomationProperties.AutomationId="btnFailedDevices" />
                                 <Button Style="{StaticResource Mk.Button}" mk:Mk.Icon="dismiss" Content="Cancel load" Command="{Binding CancelLoadCommand}" Margin="0,2,0,2"
                                         ToolTip="Stops the read of the objects and collections."
                                         AutomationProperties.Name="Cancel the read" AutomationProperties.AutomationId="btnDeployCancel" />

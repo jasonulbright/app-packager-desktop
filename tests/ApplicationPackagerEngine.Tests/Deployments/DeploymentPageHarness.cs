@@ -393,11 +393,45 @@ internal sealed class FakeDeploymentDialogs : IDeploymentHelperDialogs
     public void OpenFolder(string folder) => OpenedFolders.Add(folder);
 }
 
+internal sealed class FakeFailedApplicationDeploymentService : IFailedApplicationDeploymentService
+{
+    public IReadOnlyList<FailedApplicationDeployment> Deployments { get; set; } = [];
+    public Dictionary<string, IReadOnlyList<FailedApplicationDevice>> Devices { get; } = new(StringComparer.OrdinalIgnoreCase);
+    public List<string> RequestedAssignments { get; } = [];
+    public IReadOnlyList<FailedApplicationDevice> LastExportRows { get; private set; } = [];
+    public string? LastExportPath { get; private set; }
+    public Exception? ListFailure { get; set; }
+    public Func<CancellationToken, Task<IReadOnlyList<FailedApplicationDeployment>>>? ListHandler { get; set; }
+    public Func<string, CancellationToken, Task<IReadOnlyList<FailedApplicationDevice>>>? DeviceHandler { get; set; }
+    public Func<IReadOnlyList<FailedApplicationDevice>, string, string>? ExportHandler { get; set; }
+
+    public Task<IReadOnlyList<FailedApplicationDeployment>> ListAsync(CancellationToken ct)
+    {
+        if (ListFailure is { } failure) return Task.FromException<IReadOnlyList<FailedApplicationDeployment>>(failure);
+        return ListHandler?.Invoke(ct) ?? Task.FromResult(Deployments);
+    }
+
+    public Task<IReadOnlyList<FailedApplicationDevice>> ListDevicesAsync(string assignmentUniqueId, CancellationToken ct)
+    {
+        RequestedAssignments.Add(assignmentUniqueId);
+        if (DeviceHandler is not null) return DeviceHandler(assignmentUniqueId, ct);
+        return Task.FromResult(Devices.GetValueOrDefault(assignmentUniqueId, (IReadOnlyList<FailedApplicationDevice>)[]));
+    }
+
+    public string ExportCsv(IReadOnlyList<FailedApplicationDevice> rows, string path)
+    {
+        LastExportRows = rows;
+        LastExportPath = path;
+        return ExportHandler?.Invoke(rows, path) ?? path;
+    }
+}
+
 internal sealed class DeploymentPageHarness
 {
     public static readonly DateTimeOffset Now = new(2026, 10, 20, 9, 0, 0, TimeSpan.Zero);
 
     public FakeDeploymentService Service { get; } = new();
+    public FakeFailedApplicationDeploymentService FailedApplications { get; } = new();
     public FakeCollectionService Collections { get; } = new();
     public FakeAuditLog Audit { get; } = new();
     public FakeDeploymentTemplates Templates { get; } = new();
@@ -476,7 +510,7 @@ internal sealed class DeploymentPageHarness
 
     public RingWriter RingWriter() => new(Rings, History, Log, () => "LAB", Dialogs.ConfirmRemoveDeploymentAsync);
 
-    public DeploymentPageServices Services() => new(Service, Collections, Audit, Templates, Reports, Dialogs, Plans, Writer(), () => Settings,
+    public DeploymentPageServices Services() => new(Service, FailedApplications, Collections, Audit, Templates, Reports, Dialogs, Plans, Writer(), () => Settings,
         () =>
         {
             Interlocked.Increment(ref PreferenceLoads);

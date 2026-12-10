@@ -39,6 +39,12 @@ The page has four tabs: **Deploy**, **Rings**, **History** and **Options**. This
 
 ![The Deploy tab after Validate, with the checks and the result of an Undo](../images/tools-deployment-helper-deploy.png)
 
+## List failed application devices
+
+When **Applications** is selected, select **Failed Devices** to open the read-only list of failed application deployments. Select a deployment to read its failed device records. Select **Refresh Deployments** to read the list again. Select **Export Failed Devices to CSV** to save the selected deployment's records.
+
+The CSV has one row per failure record. A device can have more than one record when more than one deployment type failed. The export protects formula-prefixed text fields when a spreadsheet opens the file.
+
 ## The page layout
 
 The **Deploy** tab shows the object types as a row of tabs, with the template controls, **Refresh** and **Cancel** beside it. Below are the object grid and the **Device collection** grid, side by side when the tab is wide enough. The cards **Schedule and options** and **Content** follow, also side by side in a wide tab, and then the **Checks** card.

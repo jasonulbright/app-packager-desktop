@@ -1,0 +1,115 @@
+<ui:FluentWindow
+    x:Class="ApplicationPackagerUI.Views.Windows.FailedApplicationDeploymentsWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    Title="Failed Devices"
+    Width="1360"
+    Height="720"
+    MinWidth="1000"
+    MinHeight="520"
+    WindowStartupLocation="CenterOwner"
+    ExtendsContentIntoTitleBar="True"
+    WindowBackdropType="None">
+
+    <ui:FluentWindow.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/ApplicationPackagerUI;component/Views/Styles/Typography.xaml" />
+                <ResourceDictionary Source="/ApplicationPackagerUI;component/Views/Styles/Mock.WebDeploy.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </ui:FluentWindow.Resources>
+
+    <Grid Margin="16,8,16,16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <ui:TitleBar Grid.Row="0" Title="Failed Devices" ShowMinimize="False" />
+
+        <DockPanel Grid.Row="1" Margin="0,8,0,12" LastChildFill="True">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Style="{StaticResource Mk.Button}" Content="Refresh Deployments" Command="{Binding RefreshCommand}" Margin="0,0,8,0"
+                        ToolTip="Reads the failed application deployments again." AutomationProperties.AutomationId="btnRefreshFailedDeployments" />
+                <Button Style="{StaticResource Mk.Button}" Content="Export Failed Devices to CSV" Command="{Binding ExportCsvCommand}"
+                        ToolTip="Saves the selected deployment's failed device records to a CSV file." AutomationProperties.AutomationId="btnExportFailedDevices" />
+            </StackPanel>
+            <TextBlock Text="Select an application deployment to view its failed device records." VerticalAlignment="Center" TextWrapping="Wrap"
+                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" AutomationProperties.AutomationId="txtFailedDevicesDescription" />
+        </DockPanel>
+
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="500" />
+                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <TextBlock x:Name="txtFailedDeploymentsTitle" Grid.Row="0" Grid.Column="0" Text="Failed Deployments" Style="{StaticResource Mk.H3}" Margin="0,0,0,8" />
+            <DataGrid Grid.Row="1" Grid.Column="0" ItemsSource="{Binding Deployments}" SelectedItem="{Binding SelectedDeployment, Mode=TwoWay}"
+                      AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" IsReadOnly="True"
+                      SelectionMode="Single" RowHeaderWidth="0" HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+                      AutomationProperties.LabeledBy="{Binding ElementName=txtFailedDeploymentsTitle}"
+                      AutomationProperties.AutomationId="gridFailedDeployments">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Application" Binding="{Binding Application}" Width="*" MinWidth="120">
+                        <DataGridTextColumn.HeaderStyle><Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}"><Setter Property="ToolTip" Value="The application with failed deployment devices." /></Style></DataGridTextColumn.HeaderStyle>
+                    </DataGridTextColumn>
+                    <DataGridTextColumn Header="Collection" Binding="{Binding Collection}" Width="*" MinWidth="110">
+                        <DataGridTextColumn.HeaderStyle><Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}"><Setter Property="ToolTip" Value="The device collection targeted by this deployment." /></Style></DataGridTextColumn.HeaderStyle>
+                    </DataGridTextColumn>
+                    <DataGridTextColumn Header="Purpose" Binding="{Binding Purpose}" Width="90" MinWidth="75">
+                        <DataGridTextColumn.HeaderStyle><Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}"><Setter Property="ToolTip" Value="The purpose of the application deployment." /></Style></DataGridTextColumn.HeaderStyle>
+                    </DataGridTextColumn>
+                    <DataGridTextColumn Header="Failed Devices" Binding="{Binding FailedDevices}" Width="120" MinWidth="120">
+                        <DataGridTextColumn.HeaderStyle><Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}"><Setter Property="ToolTip" Value="The number of unique devices with an error in this application deployment." /></Style></DataGridTextColumn.HeaderStyle>
+                    </DataGridTextColumn>
+                </DataGrid.Columns>
+            </DataGrid>
+
+            <TextBlock x:Name="txtFailedDeviceRecordsTitle" Grid.Row="0" Grid.Column="2" Text="Failed Device Records" Style="{StaticResource Mk.H3}" Margin="0,0,0,8" />
+            <DataGrid Grid.Row="1" Grid.Column="2" ItemsSource="{Binding Devices}"
+                      AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False" IsReadOnly="True"
+                      SelectionMode="Single" RowHeaderWidth="0" HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+                      AutomationProperties.LabeledBy="{Binding ElementName=txtFailedDeviceRecordsTitle}"
+                      AutomationProperties.AutomationId="gridFailedDeviceRecords">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Device" Binding="{Binding MachineName}" Width="140" MinWidth="110">
+                        <DataGridTextColumn.HeaderStyle><Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}"><Setter Property="ToolTip" Value="The device that reported a failure." /></Style></DataGridTextColumn.HeaderStyle>
+                    </DataGridTextColumn>
+                    <DataGridTextColumn Header="Device ID" Binding="{Binding MachineId}" Width="110" MinWidth="90">
+                        <DataGridTextColumn.HeaderStyle><Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}"><Setter Property="ToolTip" Value="ConfigMgr's numeric ID for this device resource." /></Style></DataGridTextColumn.HeaderStyle>
+                    </DataGridTextColumn>
+                    <DataGridTextColumn Header="User" Binding="{Binding UserName}" Width="170" MinWidth="120">
+                        <DataGridTextColumn.HeaderStyle><Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}"><Setter Property="ToolTip" Value="The user associated with this device record." /></Style></DataGridTextColumn.HeaderStyle>
+                    </DataGridTextColumn>
+                    <DataGridTextColumn Header="Deployment Type" Binding="{Binding DeploymentType}" Width="160" MinWidth="120">
+                        <DataGridTextColumn.HeaderStyle><Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}"><Setter Property="ToolTip" Value="The application deployment type that reported the failure." /></Style></DataGridTextColumn.HeaderStyle>
+                    </DataGridTextColumn>
+                    <DataGridTextColumn Header="Failure" Binding="{Binding Failure}" Width="150" MinWidth="120">
+                        <DataGridTextColumn.HeaderStyle><Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}"><Setter Property="ToolTip" Value="The ConfigMgr enforcement state for this failure." /></Style></DataGridTextColumn.HeaderStyle>
+                    </DataGridTextColumn>
+                    <DataGridTextColumn Header="Error Code" Binding="{Binding ErrorCodeHex}" Width="110" MinWidth="100">
+                        <DataGridTextColumn.HeaderStyle><Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}"><Setter Property="ToolTip" Value="The error code in hexadecimal form." /></Style></DataGridTextColumn.HeaderStyle>
+                    </DataGridTextColumn>
+                    <DataGridTextColumn Header="Started" Binding="{Binding StartTime}" Width="170" MinWidth="140">
+                        <DataGridTextColumn.HeaderStyle><Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}"><Setter Property="ToolTip" Value="The deployment time ConfigMgr recorded." /></Style></DataGridTextColumn.HeaderStyle>
+                    </DataGridTextColumn>
+                </DataGrid.Columns>
+            </DataGrid>
+        </Grid>
+
+        <StackPanel Grid.Row="3" Margin="0,8,0,0">
+            <TextBlock Text="{Binding StatusMessage}" TextWrapping="Wrap" AutomationProperties.AutomationId="txtFailedDeploymentsStatus" />
+            <TextBlock Text="{Binding DeviceStatusMessage}" TextWrapping="Wrap" AutomationProperties.AutomationId="txtFailedDevicesStatus" />
+        </StackPanel>
+    </Grid>
+</ui:FluentWindow>

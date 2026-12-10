@@ -9,6 +9,7 @@ namespace ApplicationPackagerUI.ViewModels.Pages;
 /// <summary>What the Deployment Helper page reads and writes; its logic depends on nothing else.</summary>
 public sealed record DeploymentPageServices(
     IDeploymentService Deployments,
+    IFailedApplicationDeploymentService FailedApplications,
     ICollectionService Collections,
     IDeploymentAuditLog AuditLog,
     IDeploymentTemplateStore Templates,

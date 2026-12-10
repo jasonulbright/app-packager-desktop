@@ -181,6 +181,7 @@ public static partial class DeploymentHelperRegistration
         AddServiceFallbacks(services);
         services.Replace(ServiceDescriptor.Singleton<IDeploymentAuditPathProvider>(sp => new SettingsDeploymentAuditPath(sp.GetRequiredService<SettingsService>().Load)));
         services.AddSingleton<IDeploymentHelperDialogs, DeploymentHelperDialogs>();
+        services.AddSingleton<IFailedApplicationDeploymentService, FailedApplicationDeploymentService>();
         services.AddSingleton(sp =>
         {
             var settings = sp.GetRequiredService<SettingsService>();
@@ -208,6 +209,7 @@ public static partial class DeploymentHelperRegistration
             var lifetime = sp.GetService<SitePageLifetime>();
             return new DeploymentPageServices(
                 sp.GetRequiredService<IDeploymentService>(),
+                sp.GetRequiredService<IFailedApplicationDeploymentService>(),
                 sp.GetRequiredService<ICollectionService>(),
                 sp.GetRequiredService<IDeploymentAuditLog>(),
                 sp.GetRequiredService<IDeploymentTemplateStore>(),

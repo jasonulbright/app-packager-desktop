@@ -40,6 +40,7 @@ public sealed class DeploymentHelperRegistrationTests : IDisposable
         Assert.Same(provider.GetRequiredService<DeploymentWriter>(), services.Writer);
         Assert.Same(provider.GetRequiredService<ICollectionService>(), services.Collections);
         Assert.NotNull(provider.GetRequiredService<IDeploymentService>());
+        Assert.NotNull(provider.GetRequiredService<IFailedApplicationDeploymentService>());
         Assert.NotNull(provider.GetRequiredService<IDeploymentAuditLog>());
         Assert.NotNull(provider.GetRequiredService<IDeploymentTemplateStore>());
         Assert.NotNull(provider.GetRequiredService<IDeploymentReportWriter>());
