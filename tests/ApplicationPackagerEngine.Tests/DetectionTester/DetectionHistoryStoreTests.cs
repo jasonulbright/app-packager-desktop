@@ -174,14 +174,17 @@ public sealed class DetectionHistoryStoreTests : IDisposable
     {
         new DetectionHistoryStore(_folder).Add(Entry(1));
         var held = LockHistory();
-        var release = Task.Run(async () =>
+        // A thread of its own releases the lock: a thread pool task can start later than the read retries end when the pool is busy with other test classes.
+        var release = new Thread(() =>
         {
-            await Task.Delay(150);
+            Thread.Sleep(150);
             held.Dispose();
-        });
+        }) { IsBackground = true };
+        release.Start();
 
         var entries = new DetectionHistoryStore(_folder).All();
-        await release;
+        release.Join();
+        await Task.CompletedTask;
 
         Assert.Equal(["Clause 1"], entries.Select(e => e.Description));
     }

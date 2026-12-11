@@ -48,6 +48,23 @@ public sealed class FailedApplicationDeploymentServiceTests
     }
 
     [Fact]
+    public async Task NamesTheApplicationEnforcementErrorStatesAndNotTheUpdateStates()
+    {
+        var session = new RecordingSession(Result());
+        var service = new FailedApplicationDeploymentService(session);
+
+        await service.ListDevicesAsync("ScopeId_A/Assignment_22", CancellationToken.None);
+
+        // A failed application on CLIENT01 reported state 5002 (the application states of the ConfigMgr state messages, 5000 to 5014).
+        Assert.Contains("5002 { 'Install failed' }", session.Script!.Text);
+        Assert.Contains("5001 { 'Evaluation failed' }", session.Script.Text);
+        Assert.Contains("5014 { 'OS not supported' }", session.Script.Text);
+        Assert.Contains("default { 'Error (state ' + [int]$row.EnforcementState + ')' }", session.Script.Text);
+        Assert.DoesNotContain("Failed to install update", session.Script.Text);
+        Assert.DoesNotContain("General failure", session.Script.Text);
+    }
+
+    [Fact]
     public async Task KeepsDifferentResourcesWithTheSameMachineNameDistinct()
     {
         var session = new RecordingSession(Result(
