@@ -91,7 +91,7 @@ internal sealed class ServicePageHarness : IDisposable
     public string FirstPath => Path.Combine(Folder, "first", "deployment-audit.jsonl");
 
     public DeploymentPageServices Services() => new(
-        Deployments: Service, Collections: Engine.Collections, AuditLog: Engine.Audit, Templates: Templates, Reports: new FakeDeploymentReports(),
+        Deployments: Service, FailedApplications: new FakeFailedApplicationDeploymentService(), Collections: Engine.Collections, AuditLog: Engine.Audit, Templates: Templates, Reports: new FakeDeploymentReports(),
         Dialogs: new FakeDeploymentDialogs(), Plans: Plans, Writer: Writer, LoadSettings: () => Settings, LoadPreferences: () => Settings.DeploymentHelper,
         SavePreferences: s => { Settings.DeploymentHelper = s; return true; }, Rings: new UnavailableRingService(),
         RingWriter: new RingWriter(new UnavailableRingService(), History, Log, () => "LAB", _ => Task.FromResult(true)), Log: Log, Clock: Clock);
