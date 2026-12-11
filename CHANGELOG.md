@@ -1,5 +1,20 @@
 # Changelog
 
+## [2026.1211.76] - 2026-12-11
+
+## 3 features added: Intune cloud choice, inventory CSV and failed devices
+
+### Added
+
+- Choose the Commercial, GCC High or DoD cloud for Intune sign-in and Graph.
+- Export the Site Hygiene SMS Provider inventory to one CSV.
+- List the failed devices of an application deployment, and export them to CSV.
+
+### Fixed
+
+- Keep files for Intune only off the ConfigMgr content share.
+- Copy again safely after a failed copy to both ConfigMgr and Intune.
+
 ## [2026.1208.75] - 2026-12-08
 
 ## 2 definitions added: Inkscape and Bambu Studio
