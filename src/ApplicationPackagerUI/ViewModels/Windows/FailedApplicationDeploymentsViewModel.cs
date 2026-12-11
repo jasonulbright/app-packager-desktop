@@ -64,9 +64,10 @@ public sealed partial class FailedApplicationDeploymentsViewModel(
         catch (OperationCanceledException) when (cts.IsCancellationRequested) { }
         catch (Exception)
         {
+            // The log gets every failure; only the status of a request that is still current changes.
+            _log.Warning(DeploymentShared.LogArea, "Failed application deployments: a read failed.");
             if (generation != _generation) return;
             StatusMessage = ReadFailed;
-            _log.Warning(DeploymentShared.LogArea, "Failed application deployments: a read failed.");
             await LoadDevicesAsync(SelectedDeployment);
         }
         finally
@@ -104,9 +105,9 @@ public sealed partial class FailedApplicationDeploymentsViewModel(
         catch (OperationCanceledException) when (cts.IsCancellationRequested) { }
         catch (Exception)
         {
+            _log.Warning(DeploymentShared.LogArea, "Failed application devices: a read failed.");
             if (!IsCurrentDeviceRequest(requestId, generation, deployment, cts)) return;
             DeviceStatusMessage = DevicesFailed;
-            _log.Warning(DeploymentShared.LogArea, "Failed application devices: a read failed.");
         }
         finally
         {
@@ -152,9 +153,10 @@ public sealed partial class FailedApplicationDeploymentsViewModel(
         }
         catch (Exception)
         {
+            // A failed export is logged also when the selection changed while it ran: the file was not saved.
+            _log.Warning(DeploymentShared.LogArea, "Failed application devices: CSV export failed.");
             if (!IsCurrentDeviceRequest(requestId, generation, selectedDeployment)) return;
             DeviceStatusMessage = "The failed devices could not be exported.";
-            _log.Warning(DeploymentShared.LogArea, "Failed application devices: CSV export failed.");
         }
     }
 

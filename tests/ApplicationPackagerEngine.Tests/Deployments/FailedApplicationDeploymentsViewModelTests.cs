@@ -134,6 +134,37 @@ public sealed class FailedApplicationDeploymentsViewModelTests
         Assert.Equal("Second", Assert.Single(viewModel.Devices).DeploymentType);
     }
 
+    [Fact]
+    public async Task AnExportThatFailsAfterTheSelectionChangesIsLoggedAndKeepsTheNewStatus()
+    {
+        var service = new FakeFailedApplicationDeploymentService();
+        var first = Deployment(22, "ScopeId_A/Assignment_22", "Tool A");
+        var second = Deployment(23, "ScopeId_A/Assignment_23", "Tool B");
+        service.Deployments = [first, second];
+        var exportStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var finishExport = new ManualResetEventSlim();
+        service.Devices[first.AssignmentUniqueId] = [Device(first, 101, "First", "PC01")];
+        service.Devices[second.AssignmentUniqueId] = [Device(second, 202, "Second", "PC02")];
+        service.ExportHandler = (_, _) =>
+        {
+            exportStarted.SetResult();
+            finishExport.Wait();
+            throw new IOException("disk full");
+        };
+        var log = new RecordingMaintenanceLog();
+        var viewModel = new FailedApplicationDeploymentsViewModel(service, log, () => Path.Combine(Path.GetTempPath(), "failed-devices.csv"));
+        await viewModel.RefreshCommand.ExecuteAsync(null);
+
+        var export = viewModel.ExportCsvCommand.ExecuteAsync(null);
+        await exportStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        viewModel.SelectedDeployment = second;
+        finishExport.Set();
+        await export;
+
+        Assert.Contains(log.Entries, entry => entry.Message == "Failed application devices: CSV export failed.");
+        Assert.NotEqual("The failed devices could not be exported.", viewModel.DeviceStatusMessage);
+    }
+
     private static FailedApplicationDeploymentsViewModel CreateViewModel(FakeFailedApplicationDeploymentService service) =>
         new(service, new RecordingMaintenanceLog(), () => Path.Combine(Path.GetTempPath(), "failed-devices.csv"));
 
