@@ -83,7 +83,8 @@ foreach ($row in @(Invoke-CMWmiQuery -Option Fast -Query $query -ErrorAction Sto
         Failure = $failure
         EnforcementState = [int]$row.EnforcementState
         ErrorCode = [uint32]$row.ErrorCode
-        StartTime = $row.StartTime
+        # A DateTime would reach the app as JSON date text; the provider gives local time, written here as UTC text.
+        StartTime = if ($row.StartTime -is [datetime]) { $row.StartTime.ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ', [System.Globalization.CultureInfo]::InvariantCulture) } else { '' }
         AssignmentId = [int]$row.AssignmentID
         AssignmentUniqueId = [string]$row.AssignmentUniqueID
     }

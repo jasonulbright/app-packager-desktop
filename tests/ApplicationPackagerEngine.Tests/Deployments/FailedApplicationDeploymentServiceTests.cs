@@ -62,6 +62,9 @@ public sealed class FailedApplicationDeploymentServiceTests
         Assert.Contains("default { 'Error (state ' + [int]$row.EnforcementState + ')' }", session.Script.Text);
         Assert.DoesNotContain("Failed to install update", session.Script.Text);
         Assert.DoesNotContain("General failure", session.Script.Text);
+        // The start time leaves the script as text: a DateTime reached the CSV as /Date(...)/ on the lab.
+        Assert.Contains("StartTime = if ($row.StartTime -is [datetime]) { $row.StartTime.ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ'", session.Script.Text);
+        Assert.DoesNotContain("StartTime = $row.StartTime\n", session.Script.Text.Replace("\r\n", "\n"));
     }
 
     [Fact]
