@@ -544,7 +544,7 @@ public sealed class SiteHygienePackageChecksTests
     [Fact]
     public async Task AnObjectTypeThatTheSiteDoesNotNameRefusesBothDeletes()
     {
-        using var h = new SiteHygieneHarness(State(s => { AddUnusedPackage(s); Class(s, "SMS_RbacSecuredObject").Add(new JsonObject { ["ObjectTypeID"] = 31, ["ObjectTypeName"] = "Application" }); }));
+        using var h = new SiteHygieneHarness(State(s => { AddUnusedPackage(s); Class(s, "SMS_RbacSecuredObject").Add(new JsonObject { ["ObjectTypeID"] = 31, ["ObjectTypeName"] = "SMS_Application" }); }));
         var finding = Assert.Single((await h.ScanAsync("Packages")).Findings, f => f.CheckId == "PKG-02");
         var change = await PrepareAsync(h, HygieneFixKind.RemovePackage, finding);
         Assert.Equal("Skipped: the finding no longer holds: the account does not read every package, so the delete is refused.", Assert.Single(change.Dropped).Message);

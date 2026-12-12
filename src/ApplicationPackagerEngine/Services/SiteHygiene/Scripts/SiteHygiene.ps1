@@ -420,9 +420,10 @@ function Test-RoleReadsApplication {
 # cannot read applications, for example Asset Manager, does not count. A lookup that fails gives a reason too, never an empty text.
 # The provider's error text stays out of the reason: it names the kind of failure only.
 #
-# The Type parameter picks the object type whose Read right counts: Application (the default), Package or TaskSequencePackage. The ids of the
-# last two are not fixed in the documentation: the site names them in SMS_RbacSecuredObject (ObjectTypeID and ObjectTypeName), so the id
-# is read by name here. A name that the site does not return gives a reason, so the delete is refused.
+# The Type parameter picks the object type whose Read right counts: Application (the default), Package or TaskSequencePackage. The
+# documentation does not list the ids of the last two. The site lists them in SMS_RbacSecuredObject (ObjectTypeID and ObjectTypeName). The
+# names are the class names SMS_Package and SMS_TaskSequencePackage (checked on CM01 on 2026-12-12). The ids are read at run time, never fixed
+# in the script. A name that the site does not return gives a reason, so the delete is refused.
 function Get-RbacTypeId {
     param([string]$TypeName)
     $found = @(Invoke-Query 'SELECT ObjectTypeID, ObjectTypeName FROM SMS_RbacSecuredObject' | Where-Object { [string](Get-Prop $_ 'ObjectTypeName') -eq $TypeName }) | Select-Object -First 1
@@ -435,7 +436,7 @@ function Get-ScopeLimit {
     $typeId = 31
     $noun = 'applications'
     if ($Type -ne 'Application') {
-        $typeName = if ($Type -eq 'Package') { 'Package' } else { 'Task Sequence Package' }
+        $typeName = if ($Type -eq 'Package') { 'SMS_Package' } else { 'SMS_TaskSequencePackage' }
         $noun = if ($Type -eq 'Package') { 'packages' } else { 'task sequence packages' }
         try { $typeId = Get-RbacTypeId $typeName }
         catch { return ('The object type of {0} could not be read from the site ({1}).' -f $noun, (Get-FailureKind $_)) }
