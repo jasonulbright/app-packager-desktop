@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- Add Site Hygiene check PKG-02: a package with programs that nothing uses.
+- Add check PKG-03: a program with a broken run-another-program-first chain.
+- Add check TSQ-07: a task sequence that nothing deploys or runs.
+- Delete a PKG-02 package or a TSQ-07 task sequence with the fix.
+- Skip a package or task sequence that changed in the last 30 days.
+
 ## [2026.1211.76] - 2026-12-11
 
 ## 3 features added: Intune cloud choice, inventory CSV and failed devices

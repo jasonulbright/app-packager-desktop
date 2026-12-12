@@ -1,6 +1,6 @@
 # Site Hygiene checks and scan areas
 
-The Site Hygiene page runs 62 checks in 18 scan areas. This page lists every check and every area, as the code defines them. For the steps of a scan and a fix, see [Site Hygiene](../tools/site-hygiene.md).
+The Site Hygiene page runs 65 checks in 18 scan areas. This page lists every check and every area, as the code defines them. For the steps of a scan and a fix, see [Site Hygiene](../tools/site-hygiene.md).
 
 ## When to use this page
 
@@ -18,6 +18,7 @@ The Site Hygiene page runs 62 checks in 18 scan areas. This page lists every che
 | Threshold | Value | Used by |
 |---|---|---|
 | Unused application age | 30 days | APP-01 |
+| Unused package or task sequence age | 30 days | PKG-02, TSQ-07 |
 | Incremental evaluation ceiling | 200 collections | COL-03 |
 | Slow collection evaluation | 5000 ms | COL-04 |
 | Include/exclude chain depth | more than 3 levels | COL-07 |
@@ -32,7 +33,7 @@ The Site Hygiene page runs 62 checks in 18 scan areas. This page lists every che
 | Stale deployment rule | 45 days | UPD-03 |
 | Content source probe | 3 seconds for each path, at most 200 paths | APP-04 |
 
-## The 62 checks
+## The 65 checks
 
 | ID | Category | Severity | Title | Finds | Fix | Fix kind |
 |---|---|---|---|---|---|---|
@@ -44,6 +45,8 @@ The Site Hygiene page runs 62 checks in 18 scan areas. This page lists every che
 | APP-07 | Applications | Warning | Retired application that still supersedes or depends on an application | A retired application that holds a supersedence rule or a dependency toward an application that exists and is not retired. A rule toward a retired application is SUP-04 or DEP-04, toward a deleted one SUP-01 or DEP-01. | Yes | Remove retired application rules |
 | APP-08 | Applications | Info | Superseded application that qualifies for deletion | A superseded application, not retired, with no deployment, no dependency on it, no task sequence that names it and no stale reference row. The text says `Blocked by: nothing`. A retired superseded application is left to SUP-04. | Yes | Delete superseded application |
 | PKG-01 | Packages | Warning | Package with no programs and no references | A standard package with no program, no deployment and no task sequence reference. Packages named Configuration Manager Client are skipped. | Yes | Delete package |
+| PKG-02 | Packages | Warning | Package with programs that nothing deploys or references | A standard package with at least one program that no deployment, no task sequence reference and no program of another package uses. Another program uses it when its setting Run another program first names a program of the package; a program of the same package does not count. A task sequence reference counts also when the task sequence is not in the list (outside your security scope, or deleted). The check skips Configuration Manager Client packages, a package that changed in the last 30 days, and a package with no change date. A program that the account cannot read is not seen, so scan with an account that can read every package before you delete. | Yes | Delete package |
+| PKG-03 | Packages | Error | Program with a broken run-another-program-first chain | A program whose setting Run another program first leads to a program that does not exist (the package or the program), that the site deletes, that is disabled, or back to a program of the chain (a loop). One finding for each program, with the chain as evidence. A program that the account cannot read shows as missing. | No | Report only |
 | CNT-01 | Content | Warning | Content failed on one or more distribution points | Content with an error on at least one targeted distribution point. | No | Report only |
 | CNT-02 | Content | Info | Content distribution in progress beyond threshold | Content with distribution in progress and no error, last updated more than 2 days ago. | No | Report only |
 | CNT-03 | Content | Error | Deployed content on no distribution point | Content with source files, an active deployment, and no targeted distribution point. | No | Report only |
@@ -69,6 +72,7 @@ The Site Hygiene page runs 62 checks in 18 scan areas. This page lists every che
 | TSQ-05 | Task Sequences | Warning | Task sequence installs a retired or superseded application | A task sequence with a step that installs a retired or superseded application: the task sequence name and package ID, the application. The page finds it through the reference rows and the steps of the task sequence, because the reference rows leave out a retired application. | No | Report only |
 | TSQ-06 | Task Sequences | Warning | Stale reference rows of a task sequence that the site does not return | Reference rows of a task sequence that the site returns in the reference class but not in the list of task sequences (deleted, or outside your security scope). The rows still block the delete of the applications they name. Labelled `Stale reference`. | No | Report only |
 | TSQ-04 | Task Sequences | Error | Application in a task sequence with content on no distribution point | An application that a task sequence installs, with source files and no targeted distribution point. | No | Report only |
+| TSQ-07 | Task Sequences | Warning | Task sequence that nothing deploys or references | A task sequence with no deployment that no other task sequence runs (a Run Task Sequence step). The check reads the reference rows of every task sequence, also of one outside your security scope. It skips a task sequence that changed in the last 30 days and one with no change date. The check cannot see stand-alone media or prestaged media. Make sure that no media uses the task sequence before you delete it. | Yes | Delete task sequence |
 | UPD-01 | Updates | Warning | Update group with high expired-update ratio | A software update group in which 30 percent or more of the updates are expired. | No | Report only |
 | UPD-03 | Updates | Warning | Automatic deployment rule disabled, stale, or erroring | Error: the last run ended with an error code. Info: the rule is disabled. Warning: the rule is enabled and last ran more than 45 days ago. | Yes, for Info and Warning | Delete deployment rule (disabled); Run deployment rule (stale) |
 | UPD-04 | Updates | Warning | Update group over the per-deployment update limit | A software update group with more than 1000 updates. | No | Report only |
@@ -99,7 +103,7 @@ The Site Hygiene page runs 62 checks in 18 scan areas. This page lists every che
 | DRV-01 | Drivers | Info | Driver in no driver package or boot image | A driver in the catalog that is in no driver package and no boot image. | No | Report only |
 | SEC-01 | Security | Warning | Administrative user with a deleted directory account | An administrative user whose Active Directory account the site reports as deleted. | No | Report only |
 
-The catalog holds 16 checks with a fix on this page and 41 report-only checks. The catalog has no check UPD-02. The order of the rows follows the catalog, except that UPD-04 and UPD-05 follow UPD-03.
+The catalog holds 23 checks with a fix on this page and 42 report-only checks. The catalog has no check UPD-02. The order of the rows follows the catalog, except that UPD-04 and UPD-05 follow UPD-03.
 
 ## Conditions of a fix
 
@@ -116,7 +120,8 @@ Each fix kind is a typed operation with exact object identifiers. The page reads
 | Delete application | `Remove-CMApplication` | APP-01 | The application has a deployment now; the site reports it as deployed; it is in a supersedence; another application depends on it; a task sequence uses it; it is younger than the age threshold; the task sequence steps could not be read. |
 | Delete deployment | `Remove-CMApplicationDeployment` | APP-02, APP-03, DPL-01 | The application is not retired (APP-02); it is not superseded or it is retired (APP-03); the deployment has no past expiration time (DPL-01). |
 | Delete old revisions | `Remove-CMApplicationRevisionHistory` | APP-05 | None of the listed old revisions exists now. |
-| Delete package | `Remove-CMPackage` | PKG-01 | The package is a Configuration Manager client package; has a program or a deployment; a task sequence uses it. |
+| Delete package | `Remove-CMPackage` | PKG-01, PKG-02 | The package is a Configuration Manager client package; a task sequence uses it; it has a deployment. PKG-01 also skips a package that has a program. PKG-02 skips a package that has no program, a package that a program of another package runs first, and a package whose content changed inside the grace window or has no change date. The delete also removes the programs of a PKG-02 package. |
+| Delete task sequence | `Remove-CMTaskSequence` | TSQ-07 | The task sequence has a deployment; another task sequence runs it; it changed inside the grace window or has no change date; the task sequence steps could not be read. |
 | Delete collection | `Remove-CMCollection` | COL-01 | The collection is built in; has members; has a deployment; is included, excluded or used as a limit; has variables or maintenance windows; or an administrative user, rule or client settings deployment uses it. |
 | Delete device | `Remove-CMDevice` | DEV-01 | The record has no client; the client was active, or sent a heartbeat, inside the inactivity window. |
 | Delete boot image | `Remove-CMBootImage` | TSQ-02 | The boot image is a default boot image; a task sequence references it. |
@@ -149,13 +154,13 @@ The **Options** tab lists the areas. Each area is selected by default. A check r
 | Applications | Applications | APP-01, APP-02, APP-03, APP-05 |
 | AppRelationships | Application relationships and content paths | SUP-01 to SUP-04, DEP-01 to DEP-05, REL-01, APP-04, APP-07, APP-08, TSQ-05, TSQ-06 |
 | Content | Content distribution | CNT-01, CNT-02, CNT-03 |
-| Packages | Packages | PKG-01 |
+| Packages | Packages | PKG-01, PKG-02, PKG-03 |
 | Collections | Collections | COL-01, COL-02, COL-03, COL-04, COL-07, COL-08 |
 | CollectionSchedules | Collection evaluation schedules | COL-05, COL-06, COL-09, COL-07, COL-08 |
 | Deployments | Deployments | DPL-01 to DPL-06 |
 | Devices | Devices | DEV-01, DEV-02, DEV-03 |
 | Boundaries | Boundaries | BND-01, BND-02, BND-03 |
-| TaskSequences | Task sequences | TSQ-01 to TSQ-04 |
+| TaskSequences | Task sequences | TSQ-01 to TSQ-04, TSQ-07 |
 | Updates | Software updates | UPD-01, UPD-03, UPD-04 |
 | UpdateContent | Software update package content | UPD-05 |
 | DistributionPoints | Distribution points | DPT-01, DPT-02 |
@@ -179,13 +184,13 @@ The **Summary** tab shows one state for each check.
 | **Failed** | The check stopped with an error. Its findings are missing. |
 | **Needs the site database** | The page can show this state. No check of the catalog uses it. |
 
-A read is cut at 200,000 rows. A read that costs one provider call for each object stops at 2000 objects. The reads of this kind are the collection details (COL-05, COL-06, COL-09), the maintenance windows (COL-10), the application definitions that a task sequence installs (TSQ-03) and the task sequence steps (APP-01, PKG-01, TSQ-01 to TSQ-04, and the driver package fix). A check whose read was cut does not run. A scan that you limit to some areas does not become the stored last scan for the **New** column.
+A read is cut at 200,000 rows. A read that costs one provider call for each object stops at 2000 objects. The reads of this kind are the collection details (COL-05, COL-06, COL-09), the maintenance windows (COL-10), the application definitions that a task sequence installs (TSQ-03) and the task sequence steps (APP-01, PKG-01, PKG-02, TSQ-01 to TSQ-04, TSQ-07, and the driver package fix). A check whose read was cut does not run. A scan that you limit to some areas does not become the stored last scan for the **New** column.
 
 ## Limits
 
 - Dates and times are compared with the clock of this computer. The provider returns its times without conversion.
 - A fix deletes or changes objects on the site. Most deletes cannot be undone.
-- The lab ran the page on one site. No lab record states which of the 62 checks found an object on that site.
+- The lab ran the page on one site. No lab record states which of the 65 checks found an object on that site.
 
 ## Troubleshooting
 

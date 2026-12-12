@@ -68,7 +68,8 @@ internal static class HygieneFixRules
         [HygieneFixKind.RemoveApplication] = ["APP-01"],
         [HygieneFixKind.RemoveApplicationDeployment] = ["APP-02", "APP-03", "DPL-01"],
         [HygieneFixKind.RemoveApplicationRevisionHistory] = ["APP-05"],
-        [HygieneFixKind.RemovePackage] = ["PKG-01"],
+        [HygieneFixKind.RemovePackage] = ["PKG-01", "PKG-02"],
+        [HygieneFixKind.RemoveTaskSequence] = ["TSQ-07"],
         [HygieneFixKind.RemoveCollection] = ["COL-01"],
         [HygieneFixKind.RemoveDevice] = ["DEV-01"],
         [HygieneFixKind.RemoveBootImage] = ["TSQ-02"],
@@ -136,7 +137,8 @@ internal static class HygieneFixRules
         _ when Gate(kind, f) is { } refusal => HygieneEvaluation.No(refusal),
         HygieneFixKind.RemoveApplicationDeployment => string.Equals(f.CheckId, "DPL-01", StringComparison.OrdinalIgnoreCase) ? RemoveExpiredDeployment(f, s, now) : RemoveAppDeployments(f, s),
         HygieneFixKind.RemoveApplicationRevisionHistory => RemoveRevisions(f, s),
-        HygieneFixKind.RemovePackage => RemovePackage(f, s),
+        HygieneFixKind.RemovePackage => string.Equals(f.CheckId, "PKG-02", StringComparison.OrdinalIgnoreCase) ? RemoveUnusedPackageWithPrograms(f, s, now, t) : RemovePackage(f, s),
+        HygieneFixKind.RemoveTaskSequence => RemoveTaskSequence(f, s, now, t),
         HygieneFixKind.RemoveBootImage or HygieneFixKind.RemoveDriverPackage => RemoveOsdObject(kind, f, s),
         HygieneFixKind.RemoveCollection => RemoveCollection(f, s),
         HygieneFixKind.RemoveDevice => RemoveDevice(f, s, now, t),
@@ -253,6 +255,51 @@ internal static class HygieneFixRules
         var refs = ReferencesTo(s, id);
         if (refs > 0) return HygieneEvaluation.No($"{Count(refs, "task sequence")} {Verb(refs, "uses", "use")} the package now.");
         return new(true, "", [Write(f, "Package", id, pkg.S("Name"), $"Package {id}", HygieneFixKind.RemovePackage, T((HygieneFixParameters.Id, id)), T(("Id", id)))]);
+    }
+
+    /// <summary>
+    /// PKG-02: the package has programs, so the rule of PKG-01 does not apply. The package may go when no deployment, no task sequence and no
+    /// program of another package uses it, and its content did not change inside the grace window. Its own programs go with it.
+    /// </summary>
+    private static HygieneEvaluation RemoveUnusedPackageWithPrograms(HygieneFinding f, HygieneSiteRead s, DateTime now, HygieneThresholds t)
+    {
+        var id = P(f, HygieneFixParameters.Id);
+        var row = s.Table("Objects").Records.Where(r => string.Equals(r.S("PackageID"), id, StringComparison.OrdinalIgnoreCase)).Select(r => (HygieneRow?)r).FirstOrDefault();
+        if (row is not { } pkg || pkg.I("PackageType", 0) != 0) return HygieneEvaluation.No("the package no longer exists.");
+        if (HygieneChecks.ClientPackageName.IsMatch(pkg.S("Name"))) return HygieneEvaluation.No("the package is a Configuration Manager client package.");
+        if (!s.Table(Programs).Records.Any(r => string.Equals(r.S("PackageID"), id, StringComparison.OrdinalIgnoreCase) && r.S("ProgramName").Length > 0))
+            return HygieneEvaluation.No("the package has no program now; check PKG-01 covers it.");
+        var deployments = s.Table(Deployments).Records.Count(r => string.Equals(r.S("PackageID"), id, StringComparison.OrdinalIgnoreCase));
+        if (deployments > 0) return HygieneEvaluation.No($"the package has {Count(deployments, "deployment")} now.");
+        if (!s.IsRead(TsSteps)) return HygieneEvaluation.No("the steps of the task sequences could not be read, so the page does not delete the package.");
+        var refs = ReferencesTo(s, id);
+        if (refs > 0) return HygieneEvaluation.No($"{Count(refs, "task sequence")} {Verb(refs, "uses", "use")} the package now.");
+        var runFirst = s.Table(RunFirstPrograms).Records.Count(r => !string.Equals(r.S("PackageID"), id, StringComparison.OrdinalIgnoreCase)
+            && HygieneChecks.RunFirstTarget(r.S("DependentProgram"), r.S("PackageID")) is { } target && string.Equals(target.PackageId, id, StringComparison.OrdinalIgnoreCase));
+        if (runFirst > 0) return HygieneEvaluation.No($"{Count(runFirst, "program")} of other packages {Verb(runFirst, "runs", "run")} a program of the package first now.");
+        var minAge = Days(f, t.PackageUnusedMinAgeDays);
+        if (pkg.T("SourceDate") is not { } changed) return HygieneEvaluation.No("the package has no change date, so the grace window cannot be checked.");
+        if (changed > now.AddDays(-minAge)) return HygieneEvaluation.No($"the content of the package changed less than {minAge.ToString(CultureInfo.InvariantCulture)} days ago.");
+        return new(true, "", [Write(f, "Package", id, pkg.S("Name"), $"Package {id}", HygieneFixKind.RemovePackage, T((HygieneFixParameters.Id, id)), T(("Id", id)))]);
+    }
+
+    /// <summary>TSQ-07: the task sequence may go when no deployment and no other task sequence uses it, and it did not change inside the grace window.</summary>
+    private static HygieneEvaluation RemoveTaskSequence(HygieneFinding f, HygieneSiteRead s, DateTime now, HygieneThresholds t)
+    {
+        var id = P(f, HygieneFixParameters.Id);
+        var row = s.Table("Objects").Records.Where(r => string.Equals(r.S("PackageID"), id, StringComparison.OrdinalIgnoreCase)).Select(r => (HygieneRow?)r).FirstOrDefault();
+        if (row is not { } ts) return HygieneEvaluation.No("the task sequence no longer exists.");
+        var deployments = s.Table(Deployments).Records.Count(r => string.Equals(r.S("PackageID"), id, StringComparison.OrdinalIgnoreCase));
+        if (deployments > 0) return HygieneEvaluation.No($"the task sequence has {Count(deployments, "deployment")} now.");
+        if (!s.IsRead(TsSteps)) return HygieneEvaluation.No("the steps of the task sequences could not be read, so the page does not delete the task sequence.");
+        var others = s.Table(TsReferences).Records.Concat(s.Table(TsSteps).Records)
+            .Where(r => string.Equals(r.S("ObjectID"), id, StringComparison.OrdinalIgnoreCase) && !string.Equals(r.S("PackageID"), id, StringComparison.OrdinalIgnoreCase))
+            .Select(r => r.S("PackageID")).Distinct(StringComparer.OrdinalIgnoreCase).Count();
+        if (others > 0) return HygieneEvaluation.No($"{Count(others, "other task sequence")} {Verb(others, "runs", "run")} the task sequence now.");
+        var minAge = Days(f, t.PackageUnusedMinAgeDays);
+        if (ts.T("SourceDate") is not { } changed) return HygieneEvaluation.No("the task sequence has no change date, so the grace window cannot be checked.");
+        if (changed > now.AddDays(-minAge)) return HygieneEvaluation.No($"the task sequence changed less than {minAge.ToString(CultureInfo.InvariantCulture)} days ago.");
+        return new(true, "", [Write(f, "TaskSequence", id, ts.S("Name"), $"Task sequence {id}", HygieneFixKind.RemoveTaskSequence, T((HygieneFixParameters.Id, id)), T(("Id", id)))]);
     }
 
     private static HygieneEvaluation RemoveOsdObject(HygieneFixKind kind, HygieneFinding f, HygieneSiteRead s)
@@ -540,7 +587,7 @@ internal static class HygieneFixRules
             HygieneFixKind.RemoveApplication => !s.Table(AppRevisions).Records.Any(r => r.S("CI_ID") == id) && !s.Table(Applications).Records.Any(r => r.S("CI_ID") == id),
             HygieneFixKind.RemoveApplicationDeployment => !s.Table(AppDeployments).Records.Concat(s.Table("AppDeploymentsById").Records).Any(r => Eq(r.S("AssignmentUniqueID"), id)),
             HygieneFixKind.RemoveApplicationRevisionHistory => !s.Table(AppRevisions).Records.Any(r => r.S("CIVersion") == w.Target["Revision"]),
-            HygieneFixKind.RemovePackage or HygieneFixKind.RemoveBootImage or HygieneFixKind.RemoveDriverPackage => !s.Table("Objects").Records.Any(r => Eq(r.S("PackageID"), id)),
+            HygieneFixKind.RemovePackage or HygieneFixKind.RemoveBootImage or HygieneFixKind.RemoveDriverPackage or HygieneFixKind.RemoveTaskSequence => !s.Table("Objects").Records.Any(r => Eq(r.S("PackageID"), id)),
             HygieneFixKind.RemoveCollection => !s.Table(Collections).Records.Any(r => Eq(r.S("CollectionID"), id)),
             HygieneFixKind.RemoveDevice => !s.Table(Devices).Records.Any(r => r.S("ResourceID") == id) && !s.Table(DeviceAgents).Records.Any(r => r.S("ResourceId") == id),
             HygieneFixKind.RemoveAutoDeploymentRule => !s.Table(AutoDeploymentRules).Records.Any(r => r.S("AutoDeploymentID") == id),

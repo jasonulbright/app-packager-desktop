@@ -17,6 +17,7 @@ internal static partial class HygieneChecks
         // TsSteps comes before TsAppDefinitions: the scan names the applications of the steps to the definition read.
         list.Add(new(["TSQ-03"], ["TaskSequences"], [TaskSequences, TsReferences, TsSteps, Applications, TsAppDefinitions], TaskSequenceInstallSetting));
         list.Add(new(["TSQ-04"], ["TaskSequences"], [TaskSequences, TsReferences, TsSteps, Applications, ContentStatus], TaskSequenceContent));
+        list.Add(new(["TSQ-07"], ["TaskSequences"], [TaskSequences, Deployments, TsReferences, TsSteps], TaskSequenceUnused));
         list.Add(new(["UPD-01", "UPD-04"], ["Updates"], [UpdateGroups], UpdateGroupChecks));
         list.Add(new(["UPD-03"], ["Updates"], [AutoDeploymentRules], AdrChecks));
         list.Add(new(["UPD-05"], ["UpdateContent"], [ExpiredUpdates, UpdateContentMap, UpdatePackageContent, UpdatePackages], UpdatePackageExpiredContent));
@@ -227,6 +228,31 @@ internal static partial class HygieneChecks
                 "Delete it if the hardware model is retired; driver packages are among the largest content on DPs.",
                 refusal is null ? HygieneFixKind.RemoveDriverPackage : HygieneFixKind.None, refusal is null ? Params((HygieneFixParameters.Id, dp.S("PackageID"))) : null);
             yield return refusal is null ? finding : finding with { FixRefusal = refusal };
+        }
+    }
+
+    /// <summary>
+    /// TSQ-07: a task sequence with no deployment that no other task sequence runs (a child of a Run Task Sequence step, read from the reference
+    /// rows of every task sequence, also one that the account cannot read). A task sequence that changed inside the grace window, or has no change
+    /// date, is left out. Stand-alone media and prestaged media can use a task sequence that has no deployment; the site does not record that use.
+    /// </summary>
+    private static IEnumerable<HygieneFinding> TaskSequenceUnused(HygieneContext c)
+    {
+        var deployed = Set(c.Rows(Deployments).Select(r => r.S("PackageID")));
+        var runBy = Set(c.Rows(TsReferences).Concat(c.Rows(TsSteps))
+            .Where(r => !string.Equals(r.S("ObjectID"), r.S("PackageID"), StringComparison.OrdinalIgnoreCase)).Select(r => r.S("ObjectID")));
+        var minAge = c.T.PackageUnusedMinAgeDays;
+        var cutoff = c.Now.AddDays(-minAge);
+        foreach (var ts in c.Rows(TaskSequences))
+        {
+            var id = ts.S("PackageID");
+            if (id.Length == 0 || deployed.Contains(id) || runBy.Contains(id)) continue;
+            // A task sequence with no change date, or a value that is not a date, is not reported: the grace window cannot be checked.
+            if (ts.T("SourceDate") is not { } changed || changed > cutoff) continue;
+            yield return F("TSQ-07", "TaskSequence", id, ts.S("Name"),
+                $"The task sequence has no deployment, and no other task sequence runs it. It changed last on {Day(changed)}, before the {N(minAge)}-day grace window.",
+                "Candidate for deletion. Make sure that no stand-alone media or prestaged media uses it, and export it first if you want a copy.",
+                HygieneFixKind.RemoveTaskSequence, Params((HygieneFixParameters.Id, id), (HygieneFixParameters.Days, N(minAge))));
         }
     }
 

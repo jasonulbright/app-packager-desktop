@@ -462,9 +462,9 @@ function Read-AccountScope {
 $Simple = [ordered]@{
     Applications = @('SMS_Application', @('CI_ID', 'ModelID', 'ModelName', 'LocalizedDisplayName', 'IsDeployed', 'IsExpired', 'IsSuperseded', 'IsSuperseding', 'IsEnabled', 'HasContent', 'Manufacturer', 'SoftwareVersion', 'DateCreated', 'NumberOfDeploymentTypes', 'CIVersion', 'NumberOfDependentTS'), 'IsLatest = 1')
     AppRevisions = @('SMS_Application', @('CI_ID', 'ModelName', 'CIVersion'), 'IsLatest = 0')
-    Packages = @('SMS_Package', @('PackageID', 'Name', 'PackageType'), '')
-    Programs = @('SMS_Program', @('PackageID', 'ProgramName', 'ProgramFlags'), '')
-    TaskSequences = @('SMS_TaskSequencePackage', @('PackageID', 'Name', 'BootImageID', 'ProgramFlags'), '')
+    Packages = @('SMS_Package', @('PackageID', 'Name', 'PackageType', 'SourceDate'), '')
+    Programs = @('SMS_Program', @('PackageID', 'ProgramName', 'ProgramFlags', 'DependentProgram', 'ActionInProgress'), '')
+    TaskSequences = @('SMS_TaskSequencePackage', @('PackageID', 'Name', 'BootImageID', 'ProgramFlags', 'SourceDate'), '')
     TsReferences = @('SMS_TaskSequencePackageReference_All', @('PackageID', 'ObjectID'), '')
     Devices = @('SMS_CM_RES_COLL_SMS00001', @('ResourceID', 'Name', 'IsClient', 'ClientVersion', 'LastActiveTime', 'SMBIOSGUID'), '')
     DeviceAgents = @('SMS_R_System', @('ResourceId', 'AgentName', 'AgentTime'), '')
@@ -624,14 +624,26 @@ function Invoke-State {
                 if ($ids.Count -gt 0) {
                     $where = Get-OrList 'PackageID' $ids
                     $class = switch ($Kind) { 'RemovePackage' { 'SMS_Package' } 'RemoveBootImage' { 'SMS_BootImagePackage' } default { 'SMS_DriverPackage' } }
-                    $columns = if ($Kind -eq 'RemovePackage') { @('PackageID', 'Name', 'PackageType') } else { @('PackageID', 'Name') }
+                    $columns = if ($Kind -eq 'RemovePackage') { @('PackageID', 'Name', 'PackageType', 'SourceDate') } else { @('PackageID', 'Name') }
                     Write-Facts 'Objects' $class $columns $where
                     if ($Kind -eq 'RemovePackage') {
                         Write-Facts 'Programs' 'SMS_Program' $Simple.Programs[1] $where
                         Write-Facts 'Deployments' 'SMS_DeploymentSummary' $Simple.Deployments[1] $where
+                        # A program of another package that runs a program of the package first: the setting holds "<PackageID>;;<ProgramName>".
+                        $runFirst = (@($ids | ForEach-Object { "DependentProgram LIKE '$_;;%'" })) -join ' OR '
+                        Write-Facts 'RunFirstPrograms' 'SMS_Program' $Simple.Programs[1] $runFirst
                     }
                     Write-Facts 'TsReferences' 'SMS_TaskSequencePackageReference_All' $Simple.TsReferences[1] (Get-OrList 'ObjectID' $ids)
                     Write-Facts 'TaskSequences' 'SMS_TaskSequencePackage' $Simple.TaskSequences[1] (Get-OrList 'BootImageID' $ids)
+                    Read-TsSteps -Complete
+                }
+            }
+            'RemoveTaskSequence' {
+                if ($ids.Count -gt 0) {
+                    $where = Get-OrList 'PackageID' $ids
+                    Write-Facts 'Objects' 'SMS_TaskSequencePackage' @('PackageID', 'Name', 'SourceDate') $where
+                    Write-Facts 'Deployments' 'SMS_DeploymentSummary' $Simple.Deployments[1] $where
+                    Write-Facts 'TsReferences' 'SMS_TaskSequencePackageReference_All' $Simple.TsReferences[1] (Get-OrList 'ObjectID' $ids)
                     Read-TsSteps -Complete
                 }
             }
@@ -777,6 +789,14 @@ function Get-InUse {
             if (Test-Any 'SMS_TaskSequencePackage' 'PackageID' "BootImageID = '$Id'") { return 'task-sequences' }
             if (Test-TsStepReference $Id) { return 'task-sequences' }
             if ($Kind -eq 'RemoveDriverPackage' -and @(Get-AutoApplySequenceIds).Count -gt 0) { return 'auto-apply-drivers' }
+            # A program of another package that runs a program of the package first (the setting holds "<PackageID>;;<ProgramName>").
+            if ($Kind -eq 'RemovePackage' -and @(Invoke-Query "SELECT PackageID FROM SMS_Program WHERE DependentProgram LIKE '$Id;;%'" | Where-Object { [string](Get-Prop $_ 'PackageID') -ne $Id }).Count -gt 0) { return 'run-first' }
+        }
+        'RemoveTaskSequence' {
+            if (Test-Any 'SMS_DeploymentSummary' 'DeploymentID' "PackageID = '$Id'") { return 'deployments' }
+            # Another task sequence that runs this one (a Run Task Sequence step); the task sequence itself does not count.
+            if (@(Invoke-Query "SELECT PackageID FROM SMS_TaskSequencePackageReference_All WHERE ObjectID = '$Id'" | Where-Object { [string](Get-Prop $_ 'PackageID') -ne $Id }).Count -gt 0) { return 'task-sequences' }
+            if (Test-TsStepReference $Id) { return 'task-sequences' }
         }
         'RemoveAutoDeploymentRule' {
             $rule = @(Invoke-Query "SELECT AutoDeploymentID, AutoDeploymentEnabled FROM SMS_AutoDeployment WHERE AutoDeploymentID = $Id") | Select-Object -First 1
@@ -1124,7 +1144,7 @@ function Invoke-Apply {
         $id = [string]$t.Id
         $pattern = switch ($Kind) {
             { $_ -in 'RemoveApplication', 'RemoveAutoDeploymentRule', 'RemoveSupersededApplication' } { $NumberPattern }
-            { $_ -in 'RemovePackage', 'RemoveCollection', 'RemoveBootImage', 'RemoveDriverPackage' } { $IdPattern }
+            { $_ -in 'RemovePackage', 'RemoveCollection', 'RemoveBootImage', 'RemoveDriverPackage', 'RemoveTaskSequence' } { $IdPattern }
             default { '' }
         }
         if ($Kind -eq 'RemoveSupersededApplication') { $script:Replacements = @(([string]$t.Replacements) -split ',' | Where-Object { $_ -match $ModelPattern }) }
@@ -1182,6 +1202,7 @@ function Invoke-Apply {
                 'RemoveDevice' { if ($id -notmatch $NumberPattern) { throw 'invalid' }; Remove-CMDevice -ResourceId ([int]$id) -Force }
                 'RemoveBootImage' { Remove-CMBootImage -Id $id -Force }
                 'RemoveDriverPackage' { Remove-CMDriverPackage -Id $id -Force }
+                'RemoveTaskSequence' { Remove-CMTaskSequence -TaskSequencePackageId $id -Force }
                 'RemoveAutoDeploymentRule' { Remove-CMSoftwareUpdateAutoDeploymentRule -Id ([int]$id) -Force }
                 'RemoveMaintenanceWindow' {
                     $window = [string]$t.WindowId

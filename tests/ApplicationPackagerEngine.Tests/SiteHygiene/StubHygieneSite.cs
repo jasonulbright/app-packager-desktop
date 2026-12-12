@@ -101,7 +101,7 @@ internal sealed class StubHygieneSite : IConfigMgrSession
         $global:Deps = @{}; foreach ($p in (V $state 'Dependencies' ([pscustomobject]@{})).PSObject.Properties) { $global:Deps[$p.Name] = L $p.Value }
         $global:Now = [string](V $state 'Now' '2026-10-24T18:00:00')
         $global:Fmt = 'yyyy-MM-ddTHH:mm:ss'
-        $global:DateColumns = @('DateCreated', 'LastActiveTime', 'LastRunTime', 'EnforcementDeadline', 'CreationTime', 'LastUpdateDate', 'ExpirationTime', 'StartTime', 'AgentTime')
+        $global:DateColumns = @('DateCreated', 'LastActiveTime', 'LastRunTime', 'EnforcementDeadline', 'CreationTime', 'LastUpdateDate', 'ExpirationTime', 'StartTime', 'AgentTime', 'SourceDate')
         function global:Dt([string]$Text) { if (-not $Text) { return $null }; [datetime]::ParseExact($Text, $global:Fmt, [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]'AssumeUniversal,AdjustToUniversal') }
         function global:RowList([string]$Class) { if (-not $global:C.ContainsKey($Class)) { $global:C[$Class] = L @() }; return ,$global:C[$Class] }
         function global:Rows([string]$Class) { $list = RowList $Class; foreach ($r in $list) { $r } }
@@ -327,6 +327,7 @@ internal sealed class StubHygieneSite : IConfigMgrSession
         function global:Remove-CMPackage { [CmdletBinding()] param([string]$Id, [switch]$Force) Remove-ById 'Remove-CMPackage' 'SMS_Package' 'PackageID' 'Id' $Id }
         function global:Remove-CMBootImage { [CmdletBinding()] param([string]$Id, [switch]$Force) Remove-ById 'Remove-CMBootImage' 'SMS_BootImagePackage' 'PackageID' 'Id' $Id }
         function global:Remove-CMDriverPackage { [CmdletBinding()] param([string]$Id, [switch]$Force) Remove-ById 'Remove-CMDriverPackage' 'SMS_DriverPackage' 'PackageID' 'Id' $Id }
+        function global:Remove-CMTaskSequence { [CmdletBinding()] param([string]$TaskSequencePackageId, [switch]$Force) Remove-ById 'Remove-CMTaskSequence' 'SMS_TaskSequencePackage' 'PackageID' 'TaskSequencePackageId' $TaskSequencePackageId }
         function global:Remove-CMSoftwareUpdateAutoDeploymentRule { [CmdletBinding()] param([int]$Id, [switch]$Force) Remove-ById 'Remove-CMSoftwareUpdateAutoDeploymentRule' 'SMS_AutoDeployment' 'AutoDeploymentID' 'Id' ([string]$Id) }
         function global:Remove-CMDevice { [CmdletBinding()] param([int]$ResourceId, [switch]$Force)
             Remove-ById 'Remove-CMDevice' 'SMS_CM_RES_COLL_SMS00001' 'ResourceID' 'ResourceId' ([string]$ResourceId)

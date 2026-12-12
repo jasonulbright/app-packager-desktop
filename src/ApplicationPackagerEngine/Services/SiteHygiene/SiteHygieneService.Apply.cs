@@ -418,6 +418,7 @@ public sealed partial class SiteHygieneService
         "retired-state" => ": it is retired now",
         "replacement-retired" => ": a replacement is retired, and a retired application is not changed here. Remove its rule with the fix of check APP-07 first",
         "task-sequences" => ": a task sequence references it",
+        "run-first" => ": a program of another package runs one of its programs first",
         "auto-apply-drivers" => ": a task sequence has an Auto Apply Drivers step",
         "enabled" => ": the rule is enabled",
         _ => ""
