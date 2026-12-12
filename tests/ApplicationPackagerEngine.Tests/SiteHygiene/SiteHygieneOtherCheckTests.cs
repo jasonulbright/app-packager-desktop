@@ -196,6 +196,21 @@ public sealed class SiteHygieneOtherCheckTests
         Assert.Equal("Invoke-CMSoftwareUpdateAutoDeploymentRule -Id 2", rules["2"].FixText);
     }
 
+    [Theory]
+    [InlineData("Not detected.", "0x87D00324 (Not detected.)")]
+    [InlineData(null, "0x87D00324")]
+    public void AnErroringRuleShowsItsCodeInHexadecimalWithTheTextWhenOneIsKnown(string? text, string expected)
+    {
+        var read = SiteHygieneParity.EmptySite().Put("AutoDeploymentRules", ["AutoDeploymentID", "Name", "AutoDeploymentEnabled", "LastRunTime", "LastErrorCode"],
+            ["1", "Erroring", "True", "2026-10-20T00:00:00", "-2016410844"]);
+        var context = new HygieneContext(read, new HygieneThresholds(), SiteHygieneFixtures.CaptureLocal, "MCM") { ErrorText = new ErrorTextService(_ => text) };
+
+        var (findings, _) = HygieneEngine.Run(context, SiteHygieneService.ResolveAreas(new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Updates" }), probeOn: false);
+
+        Assert.Equal($"Automatic deployment rule's last run ended with error code {expected}; new updates are not being deployed by it.",
+            Assert.Single(findings, f => f.CheckId == "UPD-03").Evidence);
+    }
+
     [Fact]
     public void OverlappingRangesArePairedOnceInSourceOrder()
     {

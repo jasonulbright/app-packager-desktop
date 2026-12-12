@@ -30,6 +30,9 @@ public sealed record FailedApplicationDevice(
     string AssignmentUniqueId)
 {
     public string ErrorCodeHex => $"0x{ErrorCode:X8}";
+
+    /// <summary>The text of the error code, or empty when it has no known text.</summary>
+    public string ErrorText { get; init; } = "";
 }
 
 public interface IFailedApplicationDeploymentService
@@ -40,8 +43,10 @@ public interface IFailedApplicationDeploymentService
 }
 
 /// <summary>Reads failed application deployments and their error assets without changing ConfigMgr.</summary>
-public sealed class FailedApplicationDeploymentService(IConfigMgrSession session, IAppLog? log = null) : IFailedApplicationDeploymentService
+public sealed class FailedApplicationDeploymentService(IConfigMgrSession session, IAppLog? log = null, ErrorTextService? errorText = null)
+    : IFailedApplicationDeploymentService
 {
+    private readonly ErrorTextService _errorText = errorText ?? ErrorTextService.Default;
     private const string LogArea = DeploymentService.LogArea;
     private static readonly ConfigMgrScript Script = ConfigMgrScript.FromResource(
         "ApplicationPackagerEngine.Services.Deployments.Scripts.FailedApplicationDeployments.ps1");
@@ -78,7 +83,8 @@ public sealed class FailedApplicationDeploymentService(IConfigMgrSession session
             .Where(row => !string.IsNullOrWhiteSpace(row.MachineName))
             .Select(row => new FailedApplicationDevice(row.Application ?? "", row.Collection ?? "", row.CollectionId ?? "",
                 row.MachineId, row.MachineName!, row.UserName ?? "", row.DeploymentType ?? "", row.Failure ?? "Error", row.EnforcementState,
-                row.ErrorCode, row.StartTime ?? "", row.AssignmentId, row.AssignmentUniqueId ?? assignmentUniqueId))
+                row.ErrorCode, row.StartTime ?? "", row.AssignmentId, row.AssignmentUniqueId ?? assignmentUniqueId)
+            { ErrorText = _errorText.Text(row.ErrorCode) })
             .OrderBy(row => row.MachineName, StringComparer.CurrentCultureIgnoreCase)
             .ThenBy(row => row.DeploymentType, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
@@ -122,6 +128,7 @@ public sealed class FailedApplicationDeploymentService(IConfigMgrSession session
             ("EnforcementState", row => row.EnforcementState.ToString(CultureInfo.InvariantCulture)),
             ("ErrorCode", row => row.ErrorCode.ToString(CultureInfo.InvariantCulture)),
             ("ErrorCodeHex", row => row.ErrorCodeHex),
+            ("ErrorText", row => row.ErrorText),
             ("StartTime", row => row.StartTime),
             ("AssignmentID", row => row.AssignmentId.ToString(CultureInfo.InvariantCulture)),
             ("AssignmentUniqueID", row => row.AssignmentUniqueId)

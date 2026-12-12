@@ -350,7 +350,7 @@ internal static partial class HygieneChecks
             var enabled = a.S("AutoDeploymentEnabled").Length == 0 || a.B("AutoDeploymentEnabled");
             if (a.I("LastErrorCode") != 0)
                 yield return F("UPD-03", "ADR", id, name,
-                    $"Automatic deployment rule's last run ended with error code {a.S("LastErrorCode")}; new updates are not being deployed by it.",
+                    $"Automatic deployment rule's last run ended with error code {ErrorCodeWithText(c, a.I("LastErrorCode"))}; new updates are not being deployed by it.",
                     "Open the ADR run history (the ruleengine.log file on the site server) and fix the failure.",
                     guidance: $"Run it again after the fix: Invoke-CMSoftwareUpdateAutoDeploymentRule -Id {id}", severity: HygieneSeverity.Error);
             else if (!enabled)
@@ -364,6 +364,14 @@ internal static partial class HygieneChecks
                     "Check the ADR schedule and the last evaluation in ruleengine.log.",
                     HygieneFixKind.RunAutoDeploymentRule, Params((HygieneFixParameters.Id, id), (HygieneFixParameters.Days, N(staleDays))), severity: HygieneSeverity.Warning);
         }
+    }
+
+    /// <summary>The signed 32-bit code as 8 hexadecimal digits, with its text when one is known.</summary>
+    private static string ErrorCodeWithText(HygieneContext c, int code)
+    {
+        var hex = $"0x{unchecked((uint)code):X8}";
+        var text = c.ErrorText.Text(code);
+        return text.Length == 0 ? hex : $"{hex} ({text})";
     }
 
     private static IEnumerable<HygieneFinding> UpdatePackageExpiredContent(HygieneContext c)
