@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.ComponentModel;
 using System.Globalization;
 using System.Reflection;
@@ -20,13 +21,21 @@ public sealed class ErrorTextService(Func<string, string?>? libraryText = null)
 
     public static ErrorTextService Default { get; } = new();
 
+    // One lookup per code. The console library keeps unguarded static state and writes a log line per call, so its calls run one at a time.
+    private static readonly object ConsoleGate = new();
+    private readonly ConcurrentDictionary<int, string> _known = new();
+
     /// <summary>The text of a signed or unsigned 32-bit code. Empty for 0 and for a code that has no known text.</summary>
     public string Text(long code)
     {
         if (code == 0 || code < int.MinValue || code > uint.MaxValue) return "";
         // The library and Windows take the signed form of a 32-bit code.
         var number = unchecked((int)code);
+        return _known.GetOrAdd(number, Look);
+    }
 
+    private string Look(int number)
+    {
         var message = LibraryText(number);
         if (message.Length > 0) return message;
 
@@ -55,7 +64,11 @@ public sealed class ErrorTextService(Func<string, string?>? libraryText = null)
         }
     }
 
-    private static string? ConsoleText(string code) => ConsoleMethod.Value?.Invoke(null, [code, "en-US"]) as string;
+    private static string? ConsoleText(string code)
+    {
+        if (ConsoleMethod.Value is not { } method) return null;
+        lock (ConsoleGate) return method.Invoke(null, [code, "en-US"]) as string;
+    }
 
     private static MethodInfo? FindConsoleMethod(string? adminUiPath)
     {
