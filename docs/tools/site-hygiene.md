@@ -78,7 +78,7 @@ The result of an object is **Done**, **Unchanged**, **Failed** or **Skipped**. *
 | Delete application | Removes the application. |
 | Delete deployment | Removes application deployments by their unique ID. |
 | Delete old revisions | Removes old revisions of an application. It never removes the latest revision. |
-| Delete package, Delete boot image, Delete driver package, Delete task sequence | Removes the object. A package of check PKG-02 has programs. The delete removes them with the package. |
+| Delete package, Delete boot image, Delete driver package, Delete task sequence | Removes the object. A package of check PKG-02 has programs. The delete removes them with the package. The page refuses it when the account is not confirmed to have the All security scope, because a program that the account cannot read could run a program of the package first. |
 | Delete collection | Removes the collection. |
 | Delete device | Removes the device record. |
 | Delete deployment rule | Removes an auto deployment rule. |

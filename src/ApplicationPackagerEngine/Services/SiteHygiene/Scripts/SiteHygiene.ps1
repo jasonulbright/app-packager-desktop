@@ -292,8 +292,8 @@ function Read-TsSteps {
 # True when a step of any task sequence uses the object. Above MaxObjects task sequences it throws, so
 # the delete is refused.
 function Test-TsStepReference {
-    param([string]$ObjectId)
-    $sequences = @(Get-SequenceIds)
+    param([string]$ObjectId, [string]$ExceptSequence = '')
+    $sequences = @(Get-SequenceIds | Where-Object { -not $ExceptSequence -or $_ -ne $ExceptSequence })
     if ($sequences.Count -gt $MaxObjects) { throw 'The site has more task sequences than one read takes.' }
     foreach ($id in $sequences) {
         $step = Get-TsStep $id
@@ -632,6 +632,8 @@ function Invoke-State {
                         # A program of another package that runs a program of the package first: the setting holds "<PackageID>;;<ProgramName>".
                         $runFirst = (@($ids | ForEach-Object { "DependentProgram LIKE '$_;;%'" })) -join ' OR '
                         Write-Facts 'RunFirstPrograms' 'SMS_Program' $Simple.Programs[1] $runFirst
+                        # PKG-02 sees only the programs that the account reads: the scope of the account is part of the facts.
+                        Read-AccountScope
                     }
                     Write-Facts 'TsReferences' 'SMS_TaskSequencePackageReference_All' $Simple.TsReferences[1] (Get-OrList 'ObjectID' $ids)
                     Write-Facts 'TaskSequences' 'SMS_TaskSequencePackage' $Simple.TaskSequences[1] (Get-OrList 'BootImageID' $ids)
@@ -796,7 +798,7 @@ function Get-InUse {
             if (Test-Any 'SMS_DeploymentSummary' 'DeploymentID' "PackageID = '$Id'") { return 'deployments' }
             # Another task sequence that runs this one (a Run Task Sequence step); the task sequence itself does not count.
             if (@(Invoke-Query "SELECT PackageID FROM SMS_TaskSequencePackageReference_All WHERE ObjectID = '$Id'" | Where-Object { [string](Get-Prop $_ 'PackageID') -ne $Id }).Count -gt 0) { return 'task-sequences' }
-            if (Test-TsStepReference $Id) { return 'task-sequences' }
+            if (Test-TsStepReference $Id -ExceptSequence $Id) { return 'task-sequences' }
         }
         'RemoveAutoDeploymentRule' {
             $rule = @(Invoke-Query "SELECT AutoDeploymentID, AutoDeploymentEnabled FROM SMS_AutoDeployment WHERE AutoDeploymentID = $Id") | Select-Object -First 1
@@ -1189,6 +1191,11 @@ function Invoke-Apply {
             # The relation counts as one to a retired application only while the target is retired.
             $now = @(Get-CMApplication -ModelName $reference -ErrorAction Stop) | Select-Object -First 1
             if ($null -ne $now -and -not [bool]$now.IsExpired) { $use = 'retired-target' }
+        }
+        if ($Kind -eq 'RemovePackage' -and -not $use -and [string]$t.Scope -eq 'Required') {
+            # PKG-02 needs every program of every package: an account with a limited scope does not see a program that runs a program of this package first.
+            $limit = [string](Get-ScopeLimit)
+            if ($limit) { $use = 'scope-limited'; $out.Detail = $limit }
         }
         if ($use) { $out.Status = 'in-use'; $out.Failure = $use; if ($Kind -in 'RemoveApplication', 'RemoveSupersededApplication') { $out.Detail = Get-UseDetail $use $id } }
         else {

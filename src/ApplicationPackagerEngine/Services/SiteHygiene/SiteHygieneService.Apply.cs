@@ -324,6 +324,11 @@ public sealed partial class SiteHygieneService
             return (new HygieneTargetOutcome(t, HygieneResults.Skipped, SkippedPrefix + ConnectionChanged), ConnectionChanged);
         }
         var (status, failure) = applied.Applied.FirstOrDefault();
+        if (status == "in-use" && kind == HygieneFixKind.RemovePackage && failure == "scope-limited")
+        {
+            _log?.Warning(LogArea, $"{kind} was not run. {ObjectText(t)}. Blocked by: the account is not confirmed to read every package. {applied.AppliedDetails.FirstOrDefault() ?? ""}");
+            return (new HygieneTargetOutcome(t, HygieneResults.Skipped, SkippedPrefix + "the account does not read every package, so the delete is refused. Nothing was changed."), "");
+        }
         if (status == "in-use" && kind == HygieneFixKind.ClearBrokenSupersedence && failure == "scope-limited")
         {
             var limit = applied.AppliedDetails.FirstOrDefault() ?? "";

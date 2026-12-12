@@ -267,6 +267,7 @@ internal static class HygieneFixRules
         var row = s.Table("Objects").Records.Where(r => string.Equals(r.S("PackageID"), id, StringComparison.OrdinalIgnoreCase)).Select(r => (HygieneRow?)r).FirstOrDefault();
         if (row is not { } pkg || pkg.I("PackageType", 0) != 0) return HygieneEvaluation.No("the package no longer exists.");
         if (HygieneChecks.ClientPackageName.IsMatch(pkg.S("Name"))) return HygieneEvaluation.No("the package is a Configuration Manager client package.");
+        if (HygieneChecks.ScopeLimit(s) is not null) return HygieneEvaluation.No("the account does not read every package, so the delete is refused.");
         if (!s.Table(Programs).Records.Any(r => string.Equals(r.S("PackageID"), id, StringComparison.OrdinalIgnoreCase) && r.S("ProgramName").Length > 0))
             return HygieneEvaluation.No("the package has no program now; check PKG-01 covers it.");
         var deployments = s.Table(Deployments).Records.Count(r => string.Equals(r.S("PackageID"), id, StringComparison.OrdinalIgnoreCase));
@@ -280,7 +281,7 @@ internal static class HygieneFixRules
         var minAge = Days(f, t.PackageUnusedMinAgeDays);
         if (pkg.T("SourceDate") is not { } changed) return HygieneEvaluation.No("the package has no change date, so the grace window cannot be checked.");
         if (changed > now.AddDays(-minAge)) return HygieneEvaluation.No($"the content of the package changed less than {minAge.ToString(CultureInfo.InvariantCulture)} days ago.");
-        return new(true, "", [Write(f, "Package", id, pkg.S("Name"), $"Package {id}", HygieneFixKind.RemovePackage, T((HygieneFixParameters.Id, id)), T(("Id", id)))]);
+        return new(true, "", [Write(f, "Package", id, pkg.S("Name"), $"Package {id}", HygieneFixKind.RemovePackage, T((HygieneFixParameters.Id, id)), T(("Id", id), ("Scope", "Required")))]);
     }
 
     /// <summary>TSQ-07: the task sequence may go when no deployment and no other task sequence uses it, and it did not change inside the grace window.</summary>

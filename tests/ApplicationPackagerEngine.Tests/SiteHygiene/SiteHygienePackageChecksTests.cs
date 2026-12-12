@@ -438,6 +438,101 @@ public sealed class SiteHygienePackageChecksTests
         var change = await PrepareAsync(h, HygieneFixKind.RemovePackage, finding);
         Assert.Equal("Skipped: the finding no longer holds: the package has 1 deployment now.", Assert.Single(change.Dropped).Message);
         Assert.Empty(h.Site.Commands);
+
+        using var referenced = new SiteHygieneHarness(State(s => AddUnusedPackage(s)));
+        var again = Assert.Single((await referenced.ScanAsync("Packages")).Findings, f => f.CheckId == "PKG-02");
+        Class(referenced.Site.State, "SMS_TaskSequencePackageReference_All").Add(new JsonObject { ["PackageID"] = "MCM00008", ["ObjectID"] = "MCM00301" });
+        var second = await PrepareAsync(referenced, HygieneFixKind.RemovePackage, again);
+        Assert.Equal("Skipped: the finding no longer holds: 1 task sequence uses the package now.", Assert.Single(second.Dropped).Message);
+        Assert.Empty(referenced.Site.Commands);
+    }
+
+    private static readonly System.Text.Json.Nodes.JsonObject[] LimitedUsers =
+    [
+        new() { ["LogonName"] = "$me", ["Permissions"] = new JsonArray(new JsonObject { ["CategoryID"] = "SCOPE1", ["CategoryName"] = "Sales", ["CategoryTypeID"] = 29, ["RoleID"] = "SMS0004R", ["RoleName"] = "Asset Manager" }) }
+    ];
+
+    private static void Limit(JsonObject state) => state["Options"]!["ScopeUsers"] = new JsonArray(LimitedUsers.Select(u => (JsonNode)u.DeepClone()).ToArray());
+
+    [Fact]
+    public async Task AnAccountWithALimitedScopeDoesNotDeleteAPkg02PackageAtThePlanOrAtTheWrite()
+    {
+        using var planned = new SiteHygieneHarness(State(s => { AddUnusedPackage(s); Limit(s); }));
+        var finding = Assert.Single((await planned.ScanAsync("Packages")).Findings, f => f.CheckId == "PKG-02");
+        var change = await PrepareAsync(planned, HygieneFixKind.RemovePackage, finding);
+        Assert.Equal("Skipped: the finding no longer holds: the account does not read every package, so the delete is refused.", Assert.Single(change.Dropped).Message);
+        Assert.Empty(planned.Site.Commands);
+
+        // The scope changes after the plan: the write refuses in the same command.
+        using var written = new SiteHygieneHarness(State(s => AddUnusedPackage(s)));
+        var clean = Assert.Single((await written.ScanAsync("Packages")).Findings, f => f.CheckId == "PKG-02");
+        var plan = await PrepareAsync(written, HygieneFixKind.RemovePackage, clean);
+        Assert.False(plan.Blocked);
+        written.Site.BeforeRun = (p, site) => { if ((string?)p["Operation"] == "Apply") Limit(site.State); };
+        var outcome = await ApplyAsync(written, plan);
+        var result = Assert.Single(outcome.Objects);
+        Assert.Equal(HygieneResults.Skipped, result.Result);
+        Assert.Equal("Skipped: the account does not read every package, so the delete is refused. Nothing was changed.", result.Message);
+        Assert.Empty(written.Site.Commands);
+    }
+
+    [Fact]
+    public async Task AProgramOfAnotherPackageThatRunsAProgramFirstAfterThePlanStopsTheDeleteInTheSameCommand()
+    {
+        using var h = new SiteHygieneHarness(State(s => AddUnusedPackage(s)));
+        var finding = Assert.Single((await h.ScanAsync("Packages")).Findings, f => f.CheckId == "PKG-02");
+        var plan = await PrepareAsync(h, HygieneFixKind.RemovePackage, finding);
+        Assert.False(plan.Blocked);
+        h.Site.BeforeRun = (p, site) =>
+        {
+            if ((string?)p["Operation"] == "Apply")
+                site.Class("SMS_Program").Add(new JsonObject { ["PackageID"] = "MCM00001", ["ProgramName"] = "Later", ["ProgramFlags"] = "0", ["DependentProgram"] = "MCM00301;;Install", ["ActionInProgress"] = "0" });
+        };
+        var result = Assert.Single((await ApplyAsync(h, plan)).Objects);
+        Assert.Equal(HygieneResults.Skipped, result.Result);
+        Assert.Contains("a program of another package runs one of its programs first", result.Message);
+        Assert.Empty(h.Site.Commands);
+    }
+
+    [Theory]
+    [InlineData("reference", "a task sequence references it")]
+    [InlineData("step", "a task sequence references it")]
+    [InlineData("deployment", "a deployment targets it or uses it")]
+    public async Task ATaskSequenceThatIsUsedAfterThePlanIsNotDeletedByTheCommand(string use, string text)
+    {
+        using var h = new SiteHygieneHarness(State(s => AddUnusedSequence(s)));
+        var finding = Assert.Single((await h.ScanAsync("TaskSequences")).Findings, f => f.CheckId == "TSQ-07");
+        var plan = await PrepareAsync(h, HygieneFixKind.RemoveTaskSequence, finding);
+        Assert.False(plan.Blocked);
+        h.Site.BeforeRun = (p, site) =>
+        {
+            if ((string?)p["Operation"] != "Apply") return;
+            switch (use)
+            {
+                case "reference": site.Class("SMS_TaskSequencePackageReference_All").Add(new JsonObject { ["PackageID"] = "MCM00008", ["ObjectID"] = "MCM00302" }); break;
+                case "step": site.Class("SMS_TaskSequencePackage").OfType<JsonObject>().Single(t => (string?)t["PackageID"] == "MCM00008")["References"] = new JsonArray(new JsonObject { ["Package"] = "MCM00302", ["Type"] = 0 }); break;
+                default: site.Class("SMS_DeploymentSummary").Add(new JsonObject { ["DeploymentID"] = "{DEF}", ["PackageID"] = "MCM00302", ["FeatureType"] = "7" }); break;
+            }
+        };
+        var result = Assert.Single((await ApplyAsync(h, plan)).Objects);
+        Assert.Equal(HygieneResults.Skipped, result.Result);
+        Assert.Contains(text, result.Message);
+        Assert.Empty(h.Site.Commands);
+    }
+
+    [Fact]
+    public async Task AStepOfTheTaskSequenceThatNamesItselfIsNotAUseInTheScanTheGateOrTheCommand()
+    {
+        using var h = new SiteHygieneHarness(State(s =>
+        {
+            AddUnusedSequence(s);
+            Class(s, "SMS_TaskSequencePackage").OfType<JsonObject>().Single(t => (string?)t["PackageID"] == "MCM00302")["References"] = new JsonArray(new JsonObject { ["Package"] = "MCM00302", ["Type"] = 0 });
+        }));
+        var finding = Assert.Single((await h.ScanAsync("TaskSequences")).Findings, f => f.CheckId == "TSQ-07");
+        var plan = await PrepareAsync(h, HygieneFixKind.RemoveTaskSequence, finding);
+        Assert.False(plan.Blocked);
+        Assert.Equal(HygieneResults.Done, Assert.Single((await ApplyAsync(h, plan)).Objects).Result);
+        Assert.Equal("Remove-CMTaskSequence -TaskSequencePackageId 'MCM00302' -Force", Assert.Single(h.Site.Commands));
     }
 
     [Fact]
