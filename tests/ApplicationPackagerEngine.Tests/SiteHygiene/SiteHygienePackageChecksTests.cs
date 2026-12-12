@@ -476,6 +476,81 @@ public sealed class SiteHygienePackageChecksTests
         Assert.Empty(written.Site.Commands);
     }
 
+    private static void AllScopeWithRole(JsonObject state, string roleId, string roleName) => state["Options"]!["ScopeUsers"] = new JsonArray(new JsonObject
+    {
+        ["LogonName"] = "$me",
+        ["Permissions"] = new JsonArray(new JsonObject { ["CategoryID"] = "SMS00ALL", ["CategoryName"] = "All", ["CategoryTypeID"] = 29, ["RoleID"] = roleId, ["RoleName"] = roleName })
+    });
+
+    [Fact]
+    public async Task AnAccountWithTheAllScopeAndARoleThatReadsPackagesDeletesAPkg02PackageButNotATaskSequence()
+    {
+        // The role SMS0012R reads the package object type only: the same account must not delete a task sequence.
+        using var package = new SiteHygieneHarness(State(s => { AddUnusedPackage(s); AllScopeWithRole(s, "SMS0012R", "Package Manager"); }));
+        var finding = Assert.Single((await package.ScanAsync("Packages")).Findings, f => f.CheckId == "PKG-02");
+        var plan = await PrepareAsync(package, HygieneFixKind.RemovePackage, finding);
+        Assert.False(plan.Blocked);
+        Assert.Equal(HygieneResults.Done, Assert.Single((await ApplyAsync(package, plan)).Objects).Result);
+
+        using var sequence = new SiteHygieneHarness(State(s => { AddUnusedSequence(s); AllScopeWithRole(s, "SMS0012R", "Package Manager"); }));
+        var tsFinding = Assert.Single((await sequence.ScanAsync("TaskSequences")).Findings, f => f.CheckId == "TSQ-07");
+        var change = await PrepareAsync(sequence, HygieneFixKind.RemoveTaskSequence, tsFinding);
+        Assert.Equal("Skipped: the finding no longer holds: the account does not read every task sequence, so the delete is refused.", Assert.Single(change.Dropped).Message);
+        Assert.Empty(sequence.Site.Commands);
+    }
+
+    [Fact]
+    public async Task AnAccountThatReadsApplicationsOnlyDoesNotDeleteAPkg02Package()
+    {
+        using var h = new SiteHygieneHarness(State(s => { AddUnusedPackage(s); AllScopeWithRole(s, "SMS0002R", "Application Reader"); }));
+        var finding = Assert.Single((await h.ScanAsync("Packages")).Findings, f => f.CheckId == "PKG-02");
+        var change = await PrepareAsync(h, HygieneFixKind.RemovePackage, finding);
+        Assert.Equal("Skipped: the finding no longer holds: the account does not read every package, so the delete is refused.", Assert.Single(change.Dropped).Message);
+        Assert.Empty(h.Site.Commands);
+    }
+
+    [Fact]
+    public async Task AnAccountWithTheAllScopeAndATaskSequenceRoleDeletesATsq07TaskSequence()
+    {
+        using var h = new SiteHygieneHarness(State(s => { AddUnusedSequence(s); AllScopeWithRole(s, "SMS0013R", "Task Sequence Manager"); }));
+        var finding = Assert.Single((await h.ScanAsync("TaskSequences")).Findings, f => f.CheckId == "TSQ-07");
+        var plan = await PrepareAsync(h, HygieneFixKind.RemoveTaskSequence, finding);
+        Assert.False(plan.Blocked);
+        Assert.Equal(HygieneResults.Done, Assert.Single((await ApplyAsync(h, plan)).Objects).Result);
+        Assert.Equal("Remove-CMTaskSequence -TaskSequencePackageId 'MCM00302' -Force", Assert.Single(h.Site.Commands));
+    }
+
+    [Fact]
+    public async Task AnAccountWithALimitedScopeDoesNotDeleteATsq07TaskSequenceAtThePlanOrAtTheWrite()
+    {
+        using var planned = new SiteHygieneHarness(State(s => { AddUnusedSequence(s); Limit(s); }));
+        var finding = Assert.Single((await planned.ScanAsync("TaskSequences")).Findings, f => f.CheckId == "TSQ-07");
+        var change = await PrepareAsync(planned, HygieneFixKind.RemoveTaskSequence, finding);
+        Assert.Equal("Skipped: the finding no longer holds: the account does not read every task sequence, so the delete is refused.", Assert.Single(change.Dropped).Message);
+        Assert.Empty(planned.Site.Commands);
+
+        // The scope changes after the plan: the write refuses in the same command.
+        using var written = new SiteHygieneHarness(State(s => AddUnusedSequence(s)));
+        var clean = Assert.Single((await written.ScanAsync("TaskSequences")).Findings, f => f.CheckId == "TSQ-07");
+        var plan = await PrepareAsync(written, HygieneFixKind.RemoveTaskSequence, clean);
+        Assert.False(plan.Blocked);
+        written.Site.BeforeRun = (p, site) => { if ((string?)p["Operation"] == "Apply") Limit(site.State); };
+        var result = Assert.Single((await ApplyAsync(written, plan)).Objects);
+        Assert.Equal(HygieneResults.Skipped, result.Result);
+        Assert.Equal("Skipped: the account does not read every task sequence, so the delete is refused. Nothing was changed.", result.Message);
+        Assert.Empty(written.Site.Commands);
+    }
+
+    [Fact]
+    public async Task AnObjectTypeThatTheSiteDoesNotNameRefusesBothDeletes()
+    {
+        using var h = new SiteHygieneHarness(State(s => { AddUnusedPackage(s); Class(s, "SMS_RbacSecuredObject").Add(new JsonObject { ["ObjectTypeID"] = 31, ["ObjectTypeName"] = "Application" }); }));
+        var finding = Assert.Single((await h.ScanAsync("Packages")).Findings, f => f.CheckId == "PKG-02");
+        var change = await PrepareAsync(h, HygieneFixKind.RemovePackage, finding);
+        Assert.Equal("Skipped: the finding no longer holds: the account does not read every package, so the delete is refused.", Assert.Single(change.Dropped).Message);
+        Assert.Empty(h.Site.Commands);
+    }
+
     [Fact]
     public async Task AProgramOfAnotherPackageThatRunsAProgramFirstAfterThePlanStopsTheDeleteInTheSameCommand()
     {

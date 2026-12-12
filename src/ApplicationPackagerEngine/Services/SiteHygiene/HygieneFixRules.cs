@@ -281,7 +281,7 @@ internal static class HygieneFixRules
         var minAge = Days(f, t.PackageUnusedMinAgeDays);
         if (pkg.T("SourceDate") is not { } changed) return HygieneEvaluation.No("the package has no change date, so the grace window cannot be checked.");
         if (changed > now.AddDays(-minAge)) return HygieneEvaluation.No($"the content of the package changed less than {minAge.ToString(CultureInfo.InvariantCulture)} days ago.");
-        return new(true, "", [Write(f, "Package", id, pkg.S("Name"), $"Package {id}", HygieneFixKind.RemovePackage, T((HygieneFixParameters.Id, id)), T(("Id", id), ("Scope", "Required")))]);
+        return new(true, "", [Write(f, "Package", id, pkg.S("Name"), $"Package {id}", HygieneFixKind.RemovePackage, T((HygieneFixParameters.Id, id)), T(("Id", id), ("Scope", "Package")))]);
     }
 
     /// <summary>TSQ-07: the task sequence may go when no deployment and no other task sequence uses it, and it did not change inside the grace window.</summary>
@@ -290,6 +290,7 @@ internal static class HygieneFixRules
         var id = P(f, HygieneFixParameters.Id);
         var row = s.Table("Objects").Records.Where(r => string.Equals(r.S("PackageID"), id, StringComparison.OrdinalIgnoreCase)).Select(r => (HygieneRow?)r).FirstOrDefault();
         if (row is not { } ts) return HygieneEvaluation.No("the task sequence no longer exists.");
+        if (HygieneChecks.ScopeLimit(s) is not null) return HygieneEvaluation.No("the account does not read every task sequence, so the delete is refused.");
         var deployments = s.Table(Deployments).Records.Count(r => string.Equals(r.S("PackageID"), id, StringComparison.OrdinalIgnoreCase));
         if (deployments > 0) return HygieneEvaluation.No($"the task sequence has {Count(deployments, "deployment")} now.");
         if (!s.IsRead(TsSteps)) return HygieneEvaluation.No("the steps of the task sequences could not be read, so the page does not delete the task sequence.");
@@ -300,7 +301,7 @@ internal static class HygieneFixRules
         var minAge = Days(f, t.PackageUnusedMinAgeDays);
         if (ts.T("SourceDate") is not { } changed) return HygieneEvaluation.No("the task sequence has no change date, so the grace window cannot be checked.");
         if (changed > now.AddDays(-minAge)) return HygieneEvaluation.No($"the task sequence changed less than {minAge.ToString(CultureInfo.InvariantCulture)} days ago.");
-        return new(true, "", [Write(f, "TaskSequence", id, ts.S("Name"), $"Task sequence {id}", HygieneFixKind.RemoveTaskSequence, T((HygieneFixParameters.Id, id)), T(("Id", id)))]);
+        return new(true, "", [Write(f, "TaskSequence", id, ts.S("Name"), $"Task sequence {id}", HygieneFixKind.RemoveTaskSequence, T((HygieneFixParameters.Id, id)), T(("Id", id), ("Scope", "TaskSequencePackage")))]);
     }
 
     private static HygieneEvaluation RemoveOsdObject(HygieneFixKind kind, HygieneFinding f, HygieneSiteRead s)

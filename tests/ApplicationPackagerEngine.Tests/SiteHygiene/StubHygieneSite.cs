@@ -142,7 +142,8 @@ internal sealed class StubHygieneSite : IConfigMgrSession
         # administrative user with the All scope and the role Full Administrator. The option holds users as { LogonName, Permissions }, where
         # the LogonName "$me" is the account of the test process. The roles list the operations as the lab site returns them: the
         # application object type is 31 and bit 0 is Read.
-        $global:Roles = @{ SMS0001R = @(@{ T = 31; G = 0x30022C17 }); SMS0002R = @(@{ T = 31; G = 0x10000001 }); SMS0004R = @(@{ T = 6; G = 0x307D4417 }); SMS0009R = @(@{ T = 31; G = 0x30022C17 }); SMS0010R = @(@{ T = 31; G = -1 }); SMS0011R = @(@{ T = 31; G = -2 }) }
+        # The ids 2 (Package) and 20 (Task Sequence Package) are values of this stub only: the script reads the ids by name from SMS_RbacSecuredObject.
+        $global:Roles = @{ SMS0001R = @(@{ T = 31; G = 0x30022C17 }, @{ T = 2; G = 0x30022C17 }, @{ T = 20; G = 0x30022C17 }); SMS0012R = @(@{ T = 2; G = 0x30022C17 }); SMS0013R = @(@{ T = 20; G = 0x30022C17 }); SMS0002R = @(@{ T = 31; G = 0x10000001 }); SMS0004R = @(@{ T = 6; G = 0x307D4417 }); SMS0009R = @(@{ T = 31; G = 0x30022C17 }); SMS0010R = @(@{ T = 31; G = -1 }); SMS0011R = @(@{ T = 31; G = -2 }) }
         function global:Get-CMAdministrativeUser { [CmdletBinding()] param()
             $global:Log.Add('Get-CMAdministrativeUser')
             Test-Fail 'cmd:Get-CMAdministrativeUser'
@@ -163,6 +164,9 @@ internal sealed class StubHygieneSite : IConfigMgrSession
             $columns = $Matches[1]; $class = $Matches[2]; $where = $Matches[3]
             $global:Log.Add('Query:' + $class)
             Test-Fail ('query:' + $class)
+            if ($class -eq 'SMS_RbacSecuredObject' -and -not $global:C.ContainsKey($class)) {
+                return @([pscustomobject]@{ ObjectTypeID = 31; ObjectTypeName = 'Application' }, [pscustomobject]@{ ObjectTypeID = 2; ObjectTypeName = 'Package' }, [pscustomobject]@{ ObjectTypeID = 20; ObjectTypeName = 'Task Sequence Package' })
+            }
             $f = Get-RowFilter $where
             $hits = @(Rows $class | Where-Object $f)
             if ($class -eq 'SMS_CollectionSettings' -and $columns -eq '*') {

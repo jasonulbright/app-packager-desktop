@@ -400,7 +400,7 @@ function Read-DependencyRules {
 # True when a security role grants the Read operation on applications. A role lists its operations as pairs of an object type and
 # a bit mask: the application object type is 31 and bit 0 is Read. A role that cannot be read throws, so the caller does not guess.
 function Test-RoleReadsApplication {
-    param([string]$RoleId)
+    param([string]$RoleId, [int]$TypeId = 31)
     Wait-Pace
     $script:Queries++
     $role = @(Get-CMSecurityRole -Id $RoleId -ErrorAction Stop) | Select-Object -First 1
@@ -409,7 +409,7 @@ function Test-RoleReadsApplication {
         if ($null -eq $op) { continue }
         # Int64 holds every value of a 32-bit mask, whatever its sign, so the cast cannot throw.
         $granted = [int64](Get-Prop $op 'GrantedOperations')
-        if ([int](Get-Prop $op 'ObjectTypeID') -eq 31 -and (($granted -band 1) -eq 1)) { return $true }
+        if ([int](Get-Prop $op 'ObjectTypeID') -eq $TypeId -and (($granted -band 1) -eq 1)) { return $true }
     }
     return $false
 }
@@ -419,7 +419,27 @@ function Test-RoleReadsApplication {
 # to, holds the All scope with a role that can read applications; else the reason that it may not. The All scope with a role that
 # cannot read applications, for example Asset Manager, does not count. A lookup that fails gives a reason too, never an empty text.
 # The provider's error text stays out of the reason: it names the kind of failure only.
+#
+# The Type parameter picks the object type whose Read right counts: Application (the default), Package or TaskSequencePackage. The ids of the
+# last two are not fixed in the documentation: the site names them in SMS_RbacSecuredObject (ObjectTypeID and ObjectTypeName), so the id
+# is read by name here. A name that the site does not return gives a reason, so the delete is refused.
+function Get-RbacTypeId {
+    param([string]$TypeName)
+    $found = @(Invoke-Query 'SELECT ObjectTypeID, ObjectTypeName FROM SMS_RbacSecuredObject' | Where-Object { [string](Get-Prop $_ 'ObjectTypeName') -eq $TypeName }) | Select-Object -First 1
+    if ($null -eq $found) { throw 'not-found' }
+    return [int](Get-Prop $found 'ObjectTypeID')
+}
+
 function Get-ScopeLimit {
+    param([ValidateSet('Application', 'Package', 'TaskSequencePackage')][string]$Type = 'Application')
+    $typeId = 31
+    $noun = 'applications'
+    if ($Type -ne 'Application') {
+        $typeName = if ($Type -eq 'Package') { 'Package' } else { 'Task Sequence Package' }
+        $noun = if ($Type -eq 'Package') { 'packages' } else { 'task sequence packages' }
+        try { $typeId = Get-RbacTypeId $typeName }
+        catch { return ('The object type of {0} could not be read from the site ({1}).' -f $noun, (Get-FailureKind $_)) }
+    }
     $names = New-Object 'System.Collections.Generic.HashSet[string]' ([System.StringComparer]::OrdinalIgnoreCase)
     $users = @()
     try {
@@ -442,17 +462,18 @@ function Get-ScopeLimit {
         if ([string](Get-Prop $pair 'CategoryID') -ne 'SMS00ALL') { continue }
         $roleId = [string](Get-Prop $pair 'RoleID')
         if (-not $roleReads.ContainsKey($roleId)) {
-            try { $roleReads[$roleId] = Test-RoleReadsApplication $roleId }
+            try { $roleReads[$roleId] = Test-RoleReadsApplication $roleId $typeId }
             catch { return ('The roles of the account could not be read ({0}).' -f (Get-FailureKind $_)) }
         }
         if ($roleReads[$roleId]) { return '' }
     }
     $scopes = @($pairs | ForEach-Object { '{0} with {1}' -f [string](Get-Prop $_ 'CategoryName'), [string](Get-Prop $_ 'RoleName') } | Sort-Object -Unique)
-    return ('The account has a limited security scope, or the All scope only with roles that cannot read applications ({0}).' -f ($scopes -join ', '))
+    return ('The account has a limited security scope, or the All scope only with roles that cannot read {0} ({1}).' -f $noun, ($scopes -join ', '))
 }
 
 function Read-AccountScope {
-    $limit = [string](Get-ScopeLimit)
+    param([string]$Type = 'Application')
+    $limit = [string](Get-ScopeLimit -Type $Type)
     $rows = New-Object System.Collections.Generic.List[object]
     $rows.Add([string[]]@($limit, [string][System.Security.Principal.WindowsIdentity]::GetCurrent().Name))
     Write-Set 'AccountScope' @('Limit', 'Account') $rows.ToArray() 1
@@ -632,10 +653,10 @@ function Invoke-State {
                         Write-Facts 'Deployments' 'SMS_DeploymentSummary' $Simple.Deployments[1] $where
                         # A program of another package that runs a program of the package first: the setting holds "<PackageID>;;<ProgramName>".
                         # Only a plan with a PKG-02 finding asks for the next two reads. PKG-02 sees only the programs that the account reads, so the scope of the account is part of the facts.
-                        if ($ReadScope -eq '1') {
+                        if ($ReadScope -eq 'Package') {
                             $runFirst = (@($ids | ForEach-Object { "DependentProgram LIKE '$_;;%'" })) -join ' OR '
                             Write-Facts 'RunFirstPrograms' 'SMS_Program' $Simple.Programs[1] $runFirst
-                            Read-AccountScope
+                            Read-AccountScope -Type Package
                         }
                     }
                     Write-Facts 'TsReferences' 'SMS_TaskSequencePackageReference_All' $Simple.TsReferences[1] (Get-OrList 'ObjectID' $ids)
@@ -650,6 +671,8 @@ function Invoke-State {
                     Write-Facts 'Deployments' 'SMS_DeploymentSummary' $Simple.Deployments[1] $where
                     Write-Facts 'TsReferences' 'SMS_TaskSequencePackageReference_All' $Simple.TsReferences[1] (Get-OrList 'ObjectID' $ids)
                     Read-TsSteps -Complete
+                    # The delete needs every task sequence that uses this one: the scope of the account is part of the facts.
+                    if ($ReadScope -eq 'TaskSequence') { Read-AccountScope -Type TaskSequencePackage }
                 }
             }
             { $_ -in 'RemoveCollection', 'SetCollectionRefreshType' } {
@@ -1195,9 +1218,10 @@ function Invoke-Apply {
             $now = @(Get-CMApplication -ModelName $reference -ErrorAction Stop) | Select-Object -First 1
             if ($null -ne $now -and -not [bool]$now.IsExpired) { $use = 'retired-target' }
         }
-        if ($Kind -eq 'RemovePackage' -and -not $use -and $null -ne $t.PSObject.Properties['Scope'] -and [string]$t.Scope -eq 'Required') {
-            # PKG-02 needs every program of every package: an account with a limited scope does not see a program that runs a program of this package first.
-            $limit = [string](Get-ScopeLimit)
+        if ($Kind -in 'RemovePackage', 'RemoveTaskSequence' -and -not $use -and $null -ne $t.PSObject.Properties['Scope'] -and [string]$t.Scope -in 'Package', 'TaskSequencePackage') {
+            # PKG-02 needs every program of every package, and TSQ-07 every task sequence: an account with a limited scope does not see a program
+            # or a task sequence that uses the object. Only a write that carries the Scope key asks; the other deletes run as before.
+            $limit = [string](Get-ScopeLimit -Type ([string]$t.Scope))
             if ($limit) { $use = 'scope-limited'; $out.Detail = $limit }
         }
         if ($use) { $out.Status = 'in-use'; $out.Failure = $use; if ($Kind -in 'RemoveApplication', 'RemoveSupersededApplication') { $out.Detail = Get-UseDetail $use $id } }
