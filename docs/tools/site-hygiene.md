@@ -78,7 +78,7 @@ The result of an object is **Done**, **Unchanged**, **Failed** or **Skipped**. *
 | Delete application | Removes the application. |
 | Delete deployment | Removes application deployments by their unique ID. |
 | Delete old revisions | Removes old revisions of an application. It never removes the latest revision. |
-| Delete package, Delete boot image, Delete driver package | Removes the object. |
+| Delete package, Delete boot image, Delete driver package, Delete task sequence | Removes the object. A package of check PKG-02 has programs. The delete removes them with the package. The page refuses it when the account is not confirmed to have the All security scope with a role that reads packages, because a program that the account cannot read could run a program of the package first. The page refuses a task sequence delete (TSQ-07) when the account does not have the All security scope with a role that reads task sequence packages. |
 | Delete collection | Removes the collection. |
 | Delete device | Removes the device record. |
 | Delete deployment rule | Removes an auto deployment rule. |
@@ -97,7 +97,7 @@ The checks that assign each fix are in [Site Hygiene checks](../reference/site-h
 ## Safety rules of a fix
 
 - The service reads the state of the finding on fresh data when it prepares the plan, and once before it processes each finding. If the finding no longer holds at that read, the service skips the objects and gives the reason. Delete commands check the current references immediately before the delete, and the service reads back each write.
-- Before a delete, the same site command reads what uses the object. The service refuses a collection when a deployment, an auto deployment rule, a client settings deployment, a collection rule or an administrative scope uses it. It refuses an application when a task sequence uses it. It refuses a driver package while a task sequence has an Auto Apply Drivers step. It never deletes a device with a client heartbeat inside the inactivity window.
+- Before a delete, the same site command reads what uses the object. The service refuses a collection when a deployment, an auto deployment rule, a client settings deployment, a collection rule or an administrative scope uses it. It refuses an application when a task sequence uses it. It refuses a driver package while a task sequence has an Auto Apply Drivers step. It refuses a package when a program of another package runs one of its programs first, and a task sequence when another task sequence runs it or a deployment targets it. It never deletes a device with a client heartbeat inside the inactivity window.
 - A run takes at most 100 deletes or 200 changes. A plan is valid for 15 minutes and runs once. The plan is tied to the site and the provider. If the connection changes before you confirm, the service refuses the run.
 - The page writes a **Started** audit record before the first change. If the log cannot be written, the page changes nothing. Each run ends with one **Finished** record. If that record cannot be written, the result says so and names the log.
 - The page never runs script text. It runs the typed operation. A test checks that the PowerShell text of the plan is what the service runs.
@@ -146,6 +146,7 @@ The page saves its choices in `settings.json` under the key `SiteHygiene`. It wr
 - A scan is a snapshot. The fix reads the object again, but the site can change between that read and the write. ConfigMgr has no conditional write.
 - The site updates some flags late. An application can read as deployed, and can count a dependent task sequence, for some minutes after the last deployment or the task sequence is removed. The page then skips or refuses the delete and says why.
 - The site does not list the task sequence steps of a boot image that is used only for media or PXE. A boot image plan says so.
+- The site does not record stand-alone media or prestaged media that were made from a task sequence. Check TSQ-07 cannot see such use. A task sequence plan says so.
 - The page caps the task sequences that it reads. When the read is cut, the checks that need it do not run.
 - The scan makes at most 2,000 reads for single objects. The page caps a read of one object type at 200,000 rows by default.
 - The audit record lists at most 100 objects. A suppression comment has at most 500 characters. A report has at most 500,000 rows. **History** shows the newest 2,000 records. Older records stay in the file.

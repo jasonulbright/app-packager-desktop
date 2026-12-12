@@ -15,6 +15,9 @@ internal static class HygieneSets
 
     /// <summary>The dependencies of an application, from its deployment types: ApplicationModelName, DeploymentTypeLogicalName, DeploymentTypeName, ReferencedModelName. Read by the State operation of a fix only.</summary>
     public const string DependencyRules = "DependencyRules";
+
+    /// <summary>The programs of any package whose run-another-program-first setting names a package of the fix: the columns of <see cref="Programs"/>. Read by the State operation of a package delete only.</summary>
+    public const string RunFirstPrograms = "RunFirstPrograms";
     public const string Devices = "Devices";
     public const string DeviceAgents = "DeviceAgents";
     public const string Boundaries = "Boundaries";

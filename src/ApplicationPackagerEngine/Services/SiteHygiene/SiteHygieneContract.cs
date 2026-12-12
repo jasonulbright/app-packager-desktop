@@ -34,7 +34,10 @@ public enum HygieneFixKind
     ClearRetiredApplicationRules,
 
     /// <summary>APP-08: removes the supersedence rule of the replacement, then deletes the superseded application when nothing else refers to it. A delete, so the name starts with Remove.</summary>
-    RemoveSupersededApplication
+    RemoveSupersededApplication,
+
+    /// <summary>TSQ-07: deletes a task sequence that no deployment and no other task sequence uses.</summary>
+    RemoveTaskSequence
 }
 
 public static class HygieneFixKinds
@@ -47,7 +50,7 @@ public static class HygieneFixKinds
     public static bool IsDelete(HygieneFixKind kind) => kind is HygieneFixKind.RemoveApplication or HygieneFixKind.RemoveApplicationDeployment
         or HygieneFixKind.RemoveApplicationRevisionHistory or HygieneFixKind.RemovePackage or HygieneFixKind.RemoveCollection or HygieneFixKind.RemoveDevice
         or HygieneFixKind.RemoveBootImage or HygieneFixKind.RemoveDriverPackage or HygieneFixKind.RemoveAutoDeploymentRule or HygieneFixKind.RemoveMaintenanceWindow
-        or HygieneFixKind.RemoveSupersededApplication;
+        or HygieneFixKind.RemoveSupersededApplication or HygieneFixKind.RemoveTaskSequence;
 }
 
 /// <summary>
@@ -209,6 +212,9 @@ public sealed record HygieneThresholds
     public int DeadlineGraceDays { get; init; } = 7;
     public int FailurePctThreshold { get; init; } = 20;
     public int AvailableUnusedMinAgeDays { get; init; } = 30;
+
+    /// <summary>The days after the last content change in which PKG-02 and TSQ-07 do not report an object.</summary>
+    public int PackageUnusedMinAgeDays { get; init; } = 30;
 
     /// <summary>The age in days from which DPL-06 reports a deployment.</summary>
     public int DeploymentOldDays { get; init; } = 365;
@@ -576,7 +582,7 @@ public static class HygieneAreas
     ];
 }
 
-/// <summary>The 62 checks with their ID, category, severity and title.</summary>
+/// <summary>The 65 checks with their ID, category, severity and title.</summary>
 public static class HygieneCatalog
 {
     public sealed record Check(string Id, string Category, HygieneSeverity Severity, string Title);
@@ -593,6 +599,8 @@ public static class HygieneCatalog
         new("APP-07", "Applications", W, "Retired application that still supersedes or depends on an application"),
         new("APP-08", "Applications", I, "Superseded application that qualifies for deletion"),
         new("PKG-01", "Packages", W, "Package with no programs and no references"),
+        new("PKG-02", "Packages", W, "Package with programs that nothing deploys or references"),
+        new("PKG-03", "Packages", E, "Program with a broken run-another-program-first chain"),
         new("CNT-01", "Content", W, "Content failed on one or more distribution points"),
         new("CNT-02", "Content", I, "Content distribution in progress beyond threshold"),
         new("CNT-03", "Content", E, "Deployed content on no distribution point"),
@@ -618,6 +626,7 @@ public static class HygieneCatalog
         new("TSQ-04", "Task Sequences", E, "Application in a task sequence with content on no distribution point"),
         new("TSQ-05", "Task Sequences", W, "Task sequence installs a retired or superseded application"),
         new("TSQ-06", "Task Sequences", W, "Stale reference rows of a task sequence that the site does not return"),
+        new("TSQ-07", "Task Sequences", W, "Task sequence that nothing deploys or references"),
         new("UPD-01", "Updates", W, "Update group with high expired-update ratio"),
         new("UPD-03", "Updates", W, "Automatic deployment rule disabled, stale, or erroring"),
         new("MNT-01", "Site", I, "Recommended maintenance tasks disabled"),

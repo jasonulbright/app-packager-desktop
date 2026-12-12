@@ -101,7 +101,7 @@ internal sealed class StubHygieneSite : IConfigMgrSession
         $global:Deps = @{}; foreach ($p in (V $state 'Dependencies' ([pscustomobject]@{})).PSObject.Properties) { $global:Deps[$p.Name] = L $p.Value }
         $global:Now = [string](V $state 'Now' '2026-10-24T18:00:00')
         $global:Fmt = 'yyyy-MM-ddTHH:mm:ss'
-        $global:DateColumns = @('DateCreated', 'LastActiveTime', 'LastRunTime', 'EnforcementDeadline', 'CreationTime', 'LastUpdateDate', 'ExpirationTime', 'StartTime', 'AgentTime')
+        $global:DateColumns = @('DateCreated', 'LastActiveTime', 'LastRunTime', 'EnforcementDeadline', 'CreationTime', 'LastUpdateDate', 'ExpirationTime', 'StartTime', 'AgentTime', 'SourceDate')
         function global:Dt([string]$Text) { if (-not $Text) { return $null }; [datetime]::ParseExact($Text, $global:Fmt, [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]'AssumeUniversal,AdjustToUniversal') }
         function global:RowList([string]$Class) { if (-not $global:C.ContainsKey($Class)) { $global:C[$Class] = L @() }; return ,$global:C[$Class] }
         function global:Rows([string]$Class) { $list = RowList $Class; foreach ($r in $list) { $r } }
@@ -142,7 +142,8 @@ internal sealed class StubHygieneSite : IConfigMgrSession
         # administrative user with the All scope and the role Full Administrator. The option holds users as { LogonName, Permissions }, where
         # the LogonName "$me" is the account of the test process. The roles list the operations as the lab site returns them: the
         # application object type is 31 and bit 0 is Read.
-        $global:Roles = @{ SMS0001R = @(@{ T = 31; G = 0x30022C17 }); SMS0002R = @(@{ T = 31; G = 0x10000001 }); SMS0004R = @(@{ T = 6; G = 0x307D4417 }); SMS0009R = @(@{ T = 31; G = 0x30022C17 }); SMS0010R = @(@{ T = 31; G = -1 }); SMS0011R = @(@{ T = 31; G = -2 }) }
+        # The names are those of CM01 (SMS_Application 31, SMS_Package 2, SMS_TaskSequencePackage 20). The script reads the ids by name from SMS_RbacSecuredObject.
+        $global:Roles = @{ SMS0001R = @(@{ T = 31; G = 0x30022C17 }, @{ T = 2; G = 0x30022C17 }, @{ T = 20; G = 0x30022C17 }); SMS0012R = @(@{ T = 2; G = 0x30022C17 }); SMS0013R = @(@{ T = 20; G = 0x30022C17 }); SMS0002R = @(@{ T = 31; G = 0x10000001 }); SMS0004R = @(@{ T = 6; G = 0x307D4417 }); SMS0009R = @(@{ T = 31; G = 0x30022C17 }); SMS0010R = @(@{ T = 31; G = -1 }); SMS0011R = @(@{ T = 31; G = -2 }) }
         function global:Get-CMAdministrativeUser { [CmdletBinding()] param()
             $global:Log.Add('Get-CMAdministrativeUser')
             Test-Fail 'cmd:Get-CMAdministrativeUser'
@@ -163,6 +164,9 @@ internal sealed class StubHygieneSite : IConfigMgrSession
             $columns = $Matches[1]; $class = $Matches[2]; $where = $Matches[3]
             $global:Log.Add('Query:' + $class)
             Test-Fail ('query:' + $class)
+            if ($class -eq 'SMS_RbacSecuredObject' -and -not $global:C.ContainsKey($class)) {
+                return @([pscustomobject]@{ ObjectTypeID = 31; ObjectTypeName = 'SMS_Application' }, [pscustomobject]@{ ObjectTypeID = 2; ObjectTypeName = 'SMS_Package' }, [pscustomobject]@{ ObjectTypeID = 20; ObjectTypeName = 'SMS_TaskSequencePackage' })
+            }
             $f = Get-RowFilter $where
             $hits = @(Rows $class | Where-Object $f)
             if ($class -eq 'SMS_CollectionSettings' -and $columns -eq '*') {
@@ -327,6 +331,7 @@ internal sealed class StubHygieneSite : IConfigMgrSession
         function global:Remove-CMPackage { [CmdletBinding()] param([string]$Id, [switch]$Force) Remove-ById 'Remove-CMPackage' 'SMS_Package' 'PackageID' 'Id' $Id }
         function global:Remove-CMBootImage { [CmdletBinding()] param([string]$Id, [switch]$Force) Remove-ById 'Remove-CMBootImage' 'SMS_BootImagePackage' 'PackageID' 'Id' $Id }
         function global:Remove-CMDriverPackage { [CmdletBinding()] param([string]$Id, [switch]$Force) Remove-ById 'Remove-CMDriverPackage' 'SMS_DriverPackage' 'PackageID' 'Id' $Id }
+        function global:Remove-CMTaskSequence { [CmdletBinding()] param([string]$TaskSequencePackageId, [switch]$Force) Remove-ById 'Remove-CMTaskSequence' 'SMS_TaskSequencePackage' 'PackageID' 'TaskSequencePackageId' $TaskSequencePackageId }
         function global:Remove-CMSoftwareUpdateAutoDeploymentRule { [CmdletBinding()] param([int]$Id, [switch]$Force) Remove-ById 'Remove-CMSoftwareUpdateAutoDeploymentRule' 'SMS_AutoDeployment' 'AutoDeploymentID' 'Id' ([string]$Id) }
         function global:Remove-CMDevice { [CmdletBinding()] param([int]$ResourceId, [switch]$Force)
             Remove-ById 'Remove-CMDevice' 'SMS_CM_RES_COLL_SMS00001' 'ResourceID' 'ResourceId' ([string]$ResourceId)

@@ -324,6 +324,16 @@ public sealed partial class SiteHygieneService
             return (new HygieneTargetOutcome(t, HygieneResults.Skipped, SkippedPrefix + ConnectionChanged), ConnectionChanged);
         }
         var (status, failure) = applied.Applied.FirstOrDefault();
+        if (status == "in-use" && kind == HygieneFixKind.RemovePackage && failure == "scope-limited")
+        {
+            _log?.Warning(LogArea, $"{kind} was not run. {ObjectText(t)}. Blocked by: the account is not confirmed to read every package. {applied.AppliedDetails.FirstOrDefault() ?? ""}");
+            return (new HygieneTargetOutcome(t, HygieneResults.Skipped, SkippedPrefix + "the account does not read every package, so the delete is refused. Nothing was changed."), "");
+        }
+        if (status == "in-use" && kind == HygieneFixKind.RemoveTaskSequence && failure == "scope-limited")
+        {
+            _log?.Warning(LogArea, $"{kind} was not run. {ObjectText(t)}. Blocked by: the account is not confirmed to read every task sequence. {applied.AppliedDetails.FirstOrDefault() ?? ""}");
+            return (new HygieneTargetOutcome(t, HygieneResults.Skipped, SkippedPrefix + "the account does not read every task sequence, so the delete is refused. Nothing was changed."), "");
+        }
         if (status == "in-use" && kind == HygieneFixKind.ClearBrokenSupersedence && failure == "scope-limited")
         {
             var limit = applied.AppliedDetails.FirstOrDefault() ?? "";
@@ -418,6 +428,7 @@ public sealed partial class SiteHygieneService
         "retired-state" => ": it is retired now",
         "replacement-retired" => ": a replacement is retired, and a retired application is not changed here. Remove its rule with the fix of check APP-07 first",
         "task-sequences" => ": a task sequence references it",
+        "run-first" => ": a program of another package runs one of its programs first",
         "auto-apply-drivers" => ": a task sequence has an Auto Apply Drivers step",
         "enabled" => ": the rule is enabled",
         _ => ""

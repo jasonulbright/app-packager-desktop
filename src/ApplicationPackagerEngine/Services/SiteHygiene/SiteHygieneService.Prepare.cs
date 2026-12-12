@@ -28,7 +28,8 @@ public sealed partial class SiteHygieneService
         HygieneFixKind.RemoveApplication, HygieneFixKind.RemoveApplicationDeployment, HygieneFixKind.RemoveApplicationRevisionHistory, HygieneFixKind.RemovePackage,
         HygieneFixKind.RemoveCollection, HygieneFixKind.RemoveDevice, HygieneFixKind.RemoveBootImage, HygieneFixKind.RemoveDriverPackage, HygieneFixKind.RemoveAutoDeploymentRule,
         HygieneFixKind.RemoveMaintenanceWindow, HygieneFixKind.SetCollectionRefreshType, HygieneFixKind.SetApplication, HygieneFixKind.SetSiteMaintenanceTask, HygieneFixKind.RunAutoDeploymentRule,
-        HygieneFixKind.ClearBrokenSupersedence, HygieneFixKind.ClearRetiredRelation, HygieneFixKind.ClearRetiredApplicationRules, HygieneFixKind.RemoveSupersededApplication
+        HygieneFixKind.ClearBrokenSupersedence, HygieneFixKind.ClearRetiredRelation, HygieneFixKind.ClearRetiredApplicationRules, HygieneFixKind.RemoveSupersededApplication,
+        HygieneFixKind.RemoveTaskSequence
     };
 
     private const int MaxPrepared = 32;
@@ -64,7 +65,11 @@ public sealed partial class SiteHygieneService
     private async Task<HygieneSiteRead> ReadStateAsync(HygieneFixKind kind, IEnumerable<HygieneFinding> findings, ConfigMgrConnection? connection, CancellationToken ct)
     {
         var keys = findings.SelectMany(f => HygieneFixRules.StateKeys(kind, f)).Where(k => k.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-        var read = await RunAsync(new ConfigMgrParameters { { "Operation", "State" }, { "Kind", kind.ToString() }, { "Keys", keys }, { "MaxObjects", MaxObjects } }, connection, ct).ConfigureAwait(false);
+        var parameters = new ConfigMgrParameters { { "Operation", "State" }, { "Kind", kind.ToString() }, { "Keys", keys }, { "MaxObjects", MaxObjects } };
+        // PKG-02 needs the scope of the account: the read adds it for such a finding only, so every other package delete reads what it read before.
+        if (kind == HygieneFixKind.RemovePackage && findings.Any(f => string.Equals(f.CheckId, "PKG-02", StringComparison.OrdinalIgnoreCase))) parameters.Add("ReadScope", "Package");
+        if (kind == HygieneFixKind.RemoveTaskSequence) parameters.Add("ReadScope", "TaskSequence");
+        var read = await RunAsync(parameters, connection, ct).ConfigureAwait(false);
         if (read.StateRead != true) throw new HygieneServiceException("ConfigMgr did not return the current state of the objects. Try again; the log has the details.");
         return read;
     }
@@ -184,7 +189,7 @@ public sealed partial class SiteHygieneService
             lines.Add(kind == HygieneFixKind.RemoveCollection
                 ? "Before each delete the page reads the collection again and skips it when the finding no longer holds or when one of these uses the collection now: a deployment, a collection rule or setting, an automatic deployment rule, a client settings deployment or an administrative user."
                 : "Before each delete the page reads the object again and skips it when the finding no longer holds or something references it now.");
-            if (kind is HygieneFixKind.RemoveApplication or HygieneFixKind.RemovePackage or HygieneFixKind.RemoveCollection or HygieneFixKind.RemoveBootImage or HygieneFixKind.RemoveDriverPackage or HygieneFixKind.RemoveAutoDeploymentRule)
+            if (kind is HygieneFixKind.RemoveApplication or HygieneFixKind.RemovePackage or HygieneFixKind.RemoveCollection or HygieneFixKind.RemoveBootImage or HygieneFixKind.RemoveDriverPackage or HygieneFixKind.RemoveAutoDeploymentRule or HygieneFixKind.RemoveTaskSequence)
                 lines.Add("The delete command reads the references again in the same call, immediately before the delete, and does not delete an object that is in use.");
         }
         else
@@ -221,6 +226,10 @@ public sealed partial class SiteHygieneService
             lines.Add("With the check box on, the fix deletes the older revisions of exactly the replacements that it changed. A revision that another object still uses stays, and the result says so.");
         }
         if (kind == HygieneFixKind.RunAutoDeploymentRule) lines.Add("The rule runs now: it can create or change a software update group and its deployment, and download update content.");
+        if (kind == HygieneFixKind.RemoveTaskSequence)
+            lines.Add("Stand-alone media and prestaged media that were made from the task sequence are not recorded on the site. Check that no media in use needs the task sequence before you delete it. Export it first if you want a copy.");
+        if (kind == HygieneFixKind.RemovePackage && kept.Any(k => string.Equals(k.CheckId, "PKG-02", StringComparison.OrdinalIgnoreCase)))
+            lines.Add("A package of check PKG-02 has programs. The delete removes the programs with the package. The page does not delete a package that a deployment, a task sequence or a program of another package uses, or whose content changed in the grace window.");
         if (kind == HygieneFixKind.RemoveBootImage)
             lines.Add("Boot media, prestaged media and PXE images that were made from the boot image are not recorded on the site. Check that no media in use needs the boot image before you delete it.");
         if (kind == HygieneFixKind.RemoveDriverPackage)
@@ -251,6 +260,7 @@ public sealed partial class SiteHygieneService
         HygieneFixKind.ClearRetiredRelation => "remove the supersedence rules and dependencies toward retired applications",
         HygieneFixKind.ClearRetiredApplicationRules => "remove the supersedence rules and dependencies of retired applications",
         HygieneFixKind.RemoveSupersededApplication => "remove the supersedence rule of the replacement and delete the superseded applications",
+        HygieneFixKind.RemoveTaskSequence => "remove the task sequences",
         _ => "nothing"
     };
 

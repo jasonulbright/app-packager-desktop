@@ -110,6 +110,7 @@ public static class SiteHygieneLabels
         HygieneFixKind.RemoveDevice => "Delete device",
         HygieneFixKind.RemoveBootImage => "Delete boot image",
         HygieneFixKind.RemoveDriverPackage => "Delete driver package",
+        HygieneFixKind.RemoveTaskSequence => "Delete task sequence",
         HygieneFixKind.RemoveAutoDeploymentRule => "Delete deployment rule",
         HygieneFixKind.RemoveMaintenanceWindow => "Delete maintenance window",
         HygieneFixKind.SetCollectionSchedule => "Change schedule",

@@ -105,6 +105,7 @@ public static class HygieneFixText
             HygieneFixKind.RemoveCollection => [new("Remove-CMCollection", [P("Id", id), P("Force", "")])],
             HygieneFixKind.RemoveDevice => [new("Remove-CMDevice", [P("ResourceId", id), P("Force", "")])],
             HygieneFixKind.RemoveBootImage => [new("Remove-CMBootImage", [P("Id", id), P("Force", "")])],
+            HygieneFixKind.RemoveTaskSequence => [new("Remove-CMTaskSequence", [P("TaskSequencePackageId", id), P("Force", "")])],
             HygieneFixKind.RemoveDriverPackage => [new("Remove-CMDriverPackage", [P("Id", id), P("Force", "")])],
             HygieneFixKind.RemoveAutoDeploymentRule => [new("Remove-CMSoftwareUpdateAutoDeploymentRule", [P("Id", id), P("Force", "")])],
             HygieneFixKind.RemoveMaintenanceWindow => [new(WindowRemoval, [P("CollectionId", Get(p, HygieneFixParameters.CollectionId)), P("ServiceWindowID", Get(p, HygieneFixParameters.WindowId))])],
