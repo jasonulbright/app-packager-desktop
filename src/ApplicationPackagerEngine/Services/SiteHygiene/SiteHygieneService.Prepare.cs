@@ -65,7 +65,10 @@ public sealed partial class SiteHygieneService
     private async Task<HygieneSiteRead> ReadStateAsync(HygieneFixKind kind, IEnumerable<HygieneFinding> findings, ConfigMgrConnection? connection, CancellationToken ct)
     {
         var keys = findings.SelectMany(f => HygieneFixRules.StateKeys(kind, f)).Where(k => k.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-        var read = await RunAsync(new ConfigMgrParameters { { "Operation", "State" }, { "Kind", kind.ToString() }, { "Keys", keys }, { "MaxObjects", MaxObjects } }, connection, ct).ConfigureAwait(false);
+        var parameters = new ConfigMgrParameters { { "Operation", "State" }, { "Kind", kind.ToString() }, { "Keys", keys }, { "MaxObjects", MaxObjects } };
+        // PKG-02 needs the scope of the account: the read adds it for such a finding only, so every other package delete reads what it read before.
+        if (kind == HygieneFixKind.RemovePackage && findings.Any(f => string.Equals(f.CheckId, "PKG-02", StringComparison.OrdinalIgnoreCase))) parameters.Add("ReadScope", "1");
+        var read = await RunAsync(parameters, connection, ct).ConfigureAwait(false);
         if (read.StateRead != true) throw new HygieneServiceException("ConfigMgr did not return the current state of the objects. Try again; the log has the details.");
         return read;
     }

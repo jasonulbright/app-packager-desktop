@@ -6,6 +6,7 @@ param(
     [string[]]$Keys = @(),
     [ValidateRange(1, 100000)][int]$MaxObjects = 2000,
     [string]$Kind = '',
+    [string]$ReadScope = '',
     [string]$Target = '',
     [string]$DeleteRevisions = '',
     [string]$ExpectSite = '',
@@ -630,10 +631,12 @@ function Invoke-State {
                         Write-Facts 'Programs' 'SMS_Program' $Simple.Programs[1] $where
                         Write-Facts 'Deployments' 'SMS_DeploymentSummary' $Simple.Deployments[1] $where
                         # A program of another package that runs a program of the package first: the setting holds "<PackageID>;;<ProgramName>".
-                        $runFirst = (@($ids | ForEach-Object { "DependentProgram LIKE '$_;;%'" })) -join ' OR '
-                        Write-Facts 'RunFirstPrograms' 'SMS_Program' $Simple.Programs[1] $runFirst
-                        # PKG-02 sees only the programs that the account reads: the scope of the account is part of the facts.
-                        Read-AccountScope
+                        # Only a plan with a PKG-02 finding asks for the next two reads. PKG-02 sees only the programs that the account reads, so the scope of the account is part of the facts.
+                        if ($ReadScope -eq '1') {
+                            $runFirst = (@($ids | ForEach-Object { "DependentProgram LIKE '$_;;%'" })) -join ' OR '
+                            Write-Facts 'RunFirstPrograms' 'SMS_Program' $Simple.Programs[1] $runFirst
+                            Read-AccountScope
+                        }
                     }
                     Write-Facts 'TsReferences' 'SMS_TaskSequencePackageReference_All' $Simple.TsReferences[1] (Get-OrList 'ObjectID' $ids)
                     Write-Facts 'TaskSequences' 'SMS_TaskSequencePackage' $Simple.TaskSequences[1] (Get-OrList 'BootImageID' $ids)
@@ -792,7 +795,7 @@ function Get-InUse {
             if (Test-TsStepReference $Id) { return 'task-sequences' }
             if ($Kind -eq 'RemoveDriverPackage' -and @(Get-AutoApplySequenceIds).Count -gt 0) { return 'auto-apply-drivers' }
             # A program of another package that runs a program of the package first (the setting holds "<PackageID>;;<ProgramName>").
-            if ($Kind -eq 'RemovePackage' -and @(Invoke-Query "SELECT PackageID FROM SMS_Program WHERE DependentProgram LIKE '$Id;;%'" | Where-Object { [string](Get-Prop $_ 'PackageID') -ne $Id }).Count -gt 0) { return 'run-first' }
+            if ($Kind -eq 'RemovePackage' -and $null -ne $t.PSObject.Properties['Scope'] -and @(Invoke-Query "SELECT PackageID FROM SMS_Program WHERE DependentProgram LIKE '$Id;;%'" | Where-Object { [string](Get-Prop $_ 'PackageID') -ne $Id }).Count -gt 0) { return 'run-first' }
         }
         'RemoveTaskSequence' {
             if (Test-Any 'SMS_DeploymentSummary' 'DeploymentID' "PackageID = '$Id'") { return 'deployments' }
@@ -1192,7 +1195,7 @@ function Invoke-Apply {
             $now = @(Get-CMApplication -ModelName $reference -ErrorAction Stop) | Select-Object -First 1
             if ($null -ne $now -and -not [bool]$now.IsExpired) { $use = 'retired-target' }
         }
-        if ($Kind -eq 'RemovePackage' -and -not $use -and [string]$t.Scope -eq 'Required') {
+        if ($Kind -eq 'RemovePackage' -and -not $use -and $null -ne $t.PSObject.Properties['Scope'] -and [string]$t.Scope -eq 'Required') {
             # PKG-02 needs every program of every package: an account with a limited scope does not see a program that runs a program of this package first.
             $limit = [string](Get-ScopeLimit)
             if ($limit) { $use = 'scope-limited'; $out.Detail = $limit }
