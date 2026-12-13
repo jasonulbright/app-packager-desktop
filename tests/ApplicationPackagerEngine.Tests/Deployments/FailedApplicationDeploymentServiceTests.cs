@@ -88,6 +88,8 @@ public sealed class FailedApplicationDeploymentServiceTests
         var window = XDocument.Load(Path.Combine(Compliance.CatalogServiceTests.RepositoryRoot(), "src", "ApplicationPackagerUI", "Views", "Windows", "FailedApplicationDeploymentsWindow.xaml"));
         var headers = window.Descendants().Where(e => e.Name.LocalName == "DataGridTextColumn").Select(e => (string?)e.Attribute("Header")).ToList();
         Assert.Equal(headers.IndexOf("Error Code") + 1, headers.IndexOf("Error Text"));
+        // The four leading columns fit the grid at the default window width, so the text shows without scrolling.
+        Assert.Equal(["Device", "Failure", "Error Code", "Error Text"], headers.SkipWhile(h => h != "Device").Take(4));
 
         var column = window.Descendants().Single(e => e.Name.LocalName == "DataGridTextColumn" && (string?)e.Attribute("Header") == "Error Text");
         Assert.Equal("{Binding ErrorText}", (string?)column.Attribute("Binding"));
