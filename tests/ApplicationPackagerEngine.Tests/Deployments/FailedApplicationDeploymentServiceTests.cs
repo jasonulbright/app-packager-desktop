@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Xml.Linq;
 using ApplicationPackagerEngine.Services.ConfigMgrSession;
 using ApplicationPackagerEngine.Services;
 
@@ -45,6 +46,54 @@ public sealed class FailedApplicationDeploymentServiceTests
         Assert.Contains("$AssignmentUniqueID.Replace('\\', '\\\\').Replace(\"'\", \"\\'\")", session.Script!.Text);
         Assert.DoesNotContain("ScopeId_A/Assignment_'22", session.Script.Text);
         Assert.Equal(71u, row.MachineId);
+    }
+
+    [Fact]
+    public async Task GivesEachDeviceRowTheTextOfItsErrorCodeAndExportsItAsText()
+    {
+        var session = new RecordingSession(Result(new
+        {
+            Application = "Tool", Collection = "Pilot", CollectionId = "ABC00022", MachineId = 71u, MachineName = "PC01", UserName = "",
+            DeploymentType = "Install", Failure = "Install failed", EnforcementState = 5002, ErrorCode = 2278556452u,
+            StartTime = "", AssignmentId = 22, AssignmentUniqueId = "ScopeId_A/Assignment_22"
+        }));
+        var asked = new List<string>();
+        var service = new FailedApplicationDeploymentService(session, errorText: new ErrorTextService(code =>
+        {
+            asked.Add(code);
+            return "=Not detected, \"after\" installation.";
+        }));
+        var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".csv");
+
+        try
+        {
+            var row = Assert.Single(await service.ListDevicesAsync("ScopeId_A/Assignment_22", CancellationToken.None));
+            Assert.Equal("=Not detected, \"after\" installation.", row.ErrorText);
+            Assert.Equal(["-2016410844"], asked);
+
+            service.ExportCsv([row], path);
+            var csv = File.ReadAllText(path);
+            Assert.Contains("\"ErrorCodeHex\",\"ErrorText\",\"StartTime\"", csv);
+            Assert.Contains("\"0x87D00324\",\"'=Not detected, \"\"after\"\" installation.\"", csv);
+        }
+        finally
+        {
+            if (File.Exists(path)) File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void TheFailedDevicesGridShowsTheErrorTextBesideTheCodeTrimmedWithATooltip()
+    {
+        var window = XDocument.Load(Path.Combine(Compliance.CatalogServiceTests.RepositoryRoot(), "src", "ApplicationPackagerUI", "Views", "Windows", "FailedApplicationDeploymentsWindow.xaml"));
+        var headers = window.Descendants().Where(e => e.Name.LocalName == "DataGridTextColumn").Select(e => (string?)e.Attribute("Header")).ToList();
+        Assert.Equal(headers.IndexOf("Error Code") + 1, headers.IndexOf("Error Text"));
+
+        var column = window.Descendants().Single(e => e.Name.LocalName == "DataGridTextColumn" && (string?)e.Attribute("Header") == "Error Text");
+        Assert.Equal("{Binding ErrorText}", (string?)column.Attribute("Binding"));
+        var setters = column.Descendants().Where(e => e.Name.LocalName == "Setter").ToList();
+        Assert.Contains(setters, s => (string?)s.Attribute("Property") == "TextTrimming" && (string?)s.Attribute("Value") == "CharacterEllipsis");
+        Assert.Contains(setters, s => (string?)s.Attribute("Property") == "ToolTip" && (string?)s.Attribute("Value") == "{Binding Text, RelativeSource={RelativeSource Self}}");
     }
 
     [Fact]

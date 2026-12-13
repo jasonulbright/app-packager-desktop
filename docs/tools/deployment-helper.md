@@ -43,7 +43,9 @@ The page has four tabs: **Deploy**, **Rings**, **History** and **Options**. This
 
 When **Applications** is selected, select **Failed Devices** to open the read-only list of failed application deployments. Select a deployment to read its failed device records. Select **Refresh Deployments** to read the list again. Select **Export Failed Devices to CSV** to save the selected deployment's records.
 
-The CSV has one row per failure record. A device can have more than one record when more than one deployment type failed. The export protects formula-prefixed text fields when a spreadsheet opens the file.
+**Error Code** shows the code in hexadecimal form. **Error Text** shows what the code means. The text comes from the console; for a Windows error code it can also come from Windows. The column is empty when no text is known. Point to a shortened text to read all of it.
+
+The CSV has the column `ErrorText` with the same text. The CSV has one row per failure record. A device can have more than one record when more than one deployment type failed. The export protects formula-prefixed text fields when a spreadsheet opens the file.
 
 ## The page layout
 

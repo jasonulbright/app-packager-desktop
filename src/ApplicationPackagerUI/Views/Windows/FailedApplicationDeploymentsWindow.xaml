@@ -100,6 +100,20 @@
                     <DataGridTextColumn Header="Error Code" Binding="{Binding ErrorCodeHex}" Width="110" MinWidth="100">
                         <DataGridTextColumn.HeaderStyle><Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}"><Setter Property="ToolTip" Value="The error code in hexadecimal form." /></Style></DataGridTextColumn.HeaderStyle>
                     </DataGridTextColumn>
+                    <DataGridTextColumn Header="Error Text" Binding="{Binding ErrorText}" Width="260" MinWidth="160">
+                        <DataGridTextColumn.HeaderStyle><Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}"><Setter Property="ToolTip" Value="What the error code means. Empty when no text is known." /></Style></DataGridTextColumn.HeaderStyle>
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock" BasedOn="{x:Static DataGridTextColumn.DefaultElementStyle}">
+                                <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                <Setter Property="ToolTip" Value="{Binding Text, RelativeSource={RelativeSource Self}}" />
+                                <Style.Triggers>
+                                    <Trigger Property="Text" Value="">
+                                        <Setter Property="ToolTip" Value="{x:Null}" />
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
                     <DataGridTextColumn Header="Started" Binding="{Binding StartTime}" Width="170" MinWidth="140">
                         <DataGridTextColumn.HeaderStyle><Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}"><Setter Property="ToolTip" Value="The deployment time ConfigMgr recorded." /></Style></DataGridTextColumn.HeaderStyle>
                     </DataGridTextColumn>

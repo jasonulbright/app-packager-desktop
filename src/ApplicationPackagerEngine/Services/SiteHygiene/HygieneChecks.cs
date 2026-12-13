@@ -112,6 +112,9 @@ internal sealed class HygieneContext(HygieneSiteRead data, HygieneThresholds thr
 
     public int ProbeTimeoutSeconds { get; init; } = 3;
 
+    /// <summary>UPD-03: the text of an error code.</summary>
+    public ErrorTextService ErrorText { get; init; } = ErrorTextService.Default;
+
     /// <summary>The rows the checks enumerated, counted for the linear-work test.</summary>
     public long RowReads { get; private set; }
 
