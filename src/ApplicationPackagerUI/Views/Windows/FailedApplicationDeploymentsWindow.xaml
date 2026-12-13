@@ -85,15 +85,6 @@
                     <DataGridTextColumn Header="Device" Binding="{Binding MachineName}" Width="140" MinWidth="110">
                         <DataGridTextColumn.HeaderStyle><Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}"><Setter Property="ToolTip" Value="The device that reported a failure." /></Style></DataGridTextColumn.HeaderStyle>
                     </DataGridTextColumn>
-                    <DataGridTextColumn Header="Device ID" Binding="{Binding MachineId}" Width="110" MinWidth="90">
-                        <DataGridTextColumn.HeaderStyle><Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}"><Setter Property="ToolTip" Value="ConfigMgr's numeric ID for this device resource." /></Style></DataGridTextColumn.HeaderStyle>
-                    </DataGridTextColumn>
-                    <DataGridTextColumn Header="User" Binding="{Binding UserName}" Width="170" MinWidth="120">
-                        <DataGridTextColumn.HeaderStyle><Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}"><Setter Property="ToolTip" Value="The user associated with this device record." /></Style></DataGridTextColumn.HeaderStyle>
-                    </DataGridTextColumn>
-                    <DataGridTextColumn Header="Deployment Type" Binding="{Binding DeploymentType}" Width="160" MinWidth="120">
-                        <DataGridTextColumn.HeaderStyle><Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}"><Setter Property="ToolTip" Value="The application deployment type that reported the failure." /></Style></DataGridTextColumn.HeaderStyle>
-                    </DataGridTextColumn>
                     <DataGridTextColumn Header="Failure" Binding="{Binding Failure}" Width="150" MinWidth="120">
                         <DataGridTextColumn.HeaderStyle><Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}"><Setter Property="ToolTip" Value="The ConfigMgr enforcement state for this failure." /></Style></DataGridTextColumn.HeaderStyle>
                     </DataGridTextColumn>
@@ -113,6 +104,15 @@
                                 </Style.Triggers>
                             </Style>
                         </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+                    <DataGridTextColumn Header="Device ID" Binding="{Binding MachineId}" Width="110" MinWidth="90">
+                        <DataGridTextColumn.HeaderStyle><Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}"><Setter Property="ToolTip" Value="ConfigMgr's numeric ID for this device resource." /></Style></DataGridTextColumn.HeaderStyle>
+                    </DataGridTextColumn>
+                    <DataGridTextColumn Header="User" Binding="{Binding UserName}" Width="170" MinWidth="120">
+                        <DataGridTextColumn.HeaderStyle><Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}"><Setter Property="ToolTip" Value="The user associated with this device record." /></Style></DataGridTextColumn.HeaderStyle>
+                    </DataGridTextColumn>
+                    <DataGridTextColumn Header="Deployment Type" Binding="{Binding DeploymentType}" Width="160" MinWidth="120">
+                        <DataGridTextColumn.HeaderStyle><Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}"><Setter Property="ToolTip" Value="The application deployment type that reported the failure." /></Style></DataGridTextColumn.HeaderStyle>
                     </DataGridTextColumn>
                     <DataGridTextColumn Header="Started" Binding="{Binding StartTime}" Width="170" MinWidth="140">
                         <DataGridTextColumn.HeaderStyle><Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}"><Setter Property="ToolTip" Value="The deployment time ConfigMgr recorded." /></Style></DataGridTextColumn.HeaderStyle>
