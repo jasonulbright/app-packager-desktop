@@ -78,6 +78,10 @@ Every grid also has a **Status** column.
 
 ![Site Health Live view](../images/tools-site-hygiene-live-site-health.png)
 
+## Export the inventory
+
+On the **Live** tab, select **Export inventory**. The page reads applications, packages, task sequences and collection references from the SMS Provider and writes one CSV file. The columns are `ItemType`, `Name`, `ObjectID`, `Size`, `SizeField`, `SourcePath` and `CollectionReferences`. If the list is over the read limit, the page writes no file.
+
 ## Trends
 
 1. In the **Live view** list, select **Trends**.

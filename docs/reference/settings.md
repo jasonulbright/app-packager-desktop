@@ -33,7 +33,7 @@ Secrets (the Intune client secret, the NVD API key and the site database passwor
 | Check box per entry, `Up`, `Down` | `Sidebar.Order`, `Sidebar.Hidden` | null (the default sidebar) | Sets the order and the hidden entries. The change applies at once. `App Packager` is the start page and stays first. An entry moves only inside its group. |
 | `Reset sidebar` | `Sidebar` | null | Returns to the default sidebar. |
 
-The default order is, in the first group: App Packager, Add from web, Add from file, Workbench. The group TOOLS follows: Installer Analysis, Detection Tester, Deployment Helper, Pivots and Scripts, Collection and Compliance, Maintenance Windows, DP Content Manager, Site Hygiene. `Settings` is always the last (footer) entry. A saved layout that names an entry which the sidebar no longer has loads without that entry.
+The default order is, in the first group: App Packager, Add from web, Add from file, WSUS Updates, Workbench. The group TOOLS follows: Installer Analysis, Detection Tester, Deployment Helper, Pivots and Scripts, Collection and Compliance, Maintenance Windows, DP Content Manager, Site Hygiene. `Settings` is always the last (footer) entry. A saved layout that names an entry which the sidebar no longer has loads without that entry.
 
 ## Updates
 
@@ -149,6 +149,7 @@ See [Stage and publish](../core/stage-and-publish.md).
 
 | UI label | Property | Default | Effect |
 |---|---|---|---|
+| `Microsoft cloud` | `Intune.Cloud` | `Commercial` | **Commercial**, **GCC High** or **DoD** (stored as `Commercial`, `USGov`, `USGovDoD`). Sets the Entra sign-in host and the Microsoft Graph host. |
 | `Tenant ID` | `Intune.TenantId` | empty | The Entra tenant. |
 | `Client ID` | `Intune.ClientId` | empty | The app registration (client) ID. |
 | `Client Secret` | `Intune.ClientSecretProtected` | empty | The app registration secret. Stored protected for the current Windows user. An empty box keeps the saved secret. |
