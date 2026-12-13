@@ -24,7 +24,7 @@ Every call starts from a user action, except where the table says "background".
 | `officecdn.microsoft.com` (`/pr/wsus/setup.exe`, `/pr/{channel guid}/Office/Data/v64.cab`) | The Office Deployment Tool and the version descriptor of Microsoft 365 | User | `M365Channel` |
 | `downloads.dell.com/catalog/CatalogPC.cab` | The Dell catalog scraper | User | The definition |
 | `login.microsoftonline.com` (Commercial) or `login.microsoftonline.us` (GCC High, DoD) | Entra sign-in (token) for Intune publishing | User: a publish to Intune | `Intune.TenantId`, `Intune.ClientId`, `Intune.ClientSecretProtected` |
-| `graph.microsoft.com/v1.0` (Commercial), `graph.microsoft.us/v1.0` (GCC High) or `dod-graph.microsoft.us/v1.0` (DoD) | Intune application and content upload calls | User: a publish to Intune | The same |
+| `graph.microsoft.com/v1.0` (Commercial), `graph.microsoft.us/v1.0` (GCC High) or `dod-graph.microsoft.us/v1.0` (DoD). Supersedence also uses `/beta` on the same host. | Intune application and content upload calls | User: a publish to Intune | The same |
 | The Azure storage address that Graph returns at run time | The Intune content upload. The code has no fixed storage host. | User: a publish to Intune | The same |
 | `services.nvd.nist.gov/rest/json/cves/2.0` | CVE query | User: Check CVEs, lookup after Check ConfigMgr, `--cve-report` | `Vulnerability.NvdApiKeyProtected`, `NVD_API_KEY`, `Vulnerability.LookupAfterCheckCm`, `Vulnerability.CacheTtlMinutes` |
 | `cvedb.shodan.io/cves` | CVE query when the NVD query failed | User | The same |

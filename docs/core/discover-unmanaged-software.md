@@ -146,7 +146,7 @@ The step **Discover unmanaged software** of the [setup checklist](../getting-sta
 
 1. Select **Settings** in the sidebar.
 2. Select the page **ConfigMgr**.
-3. Read the line `<N> applications hidden from Discover`.
+3. Read the line `<N> applications hidden from Discover`. For one application it reads `1 application hidden from Discover`.
 4. Select **Clear list**. The line changes to `0 applications hidden from Discover after Save settings`.
 5. Select **Save settings**.
 
