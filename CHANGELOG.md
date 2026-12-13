@@ -1,5 +1,13 @@
 # Changelog
 
+## [2026.1212.78] - 2026-12-12
+
+### Added
+
+- Show the error text of a failed device in Deployment Helper.
+- Export the error text with the failed devices CSV.
+- Show the text of the last rule error in check UPD-03.
+
 ## [2026.1212.77] - 2026-12-12
 
 ### Added
