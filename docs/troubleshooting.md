@@ -23,7 +23,7 @@ None. Some fixes need rights on the ConfigMgr site or on the SQL Server of the s
 
 ## Review publish and settings
 
-A disabled **Review publish** button shows a tooltip. It starts with `Needs setup before it publishes.` and names each system in use that is not ready. A line under the buttons holds the full reason of each system, the messages under [Messages when a run starts](#messages-when-a-run-starts). A disabled **Check ConfigMgr** button and the **WSUS Updates** entry also name the missing setting. While an operation runs, the button is also disabled.
+A disabled **Review publish** button shows a tooltip. It starts with `Needs setup before it publishes.` and names each system in use that is not ready. A line under the buttons holds the full reason of each system, the messages under [Messages when a run starts](#messages-when-a-run-starts). A disabled **Check ConfigMgr** button also names the missing setting. The **WSUS Updates** entry shows a message when no WSUS server is set. While an operation runs, the button is also disabled.
 
 | Message | Cause | Fix |
 |---|---|---|

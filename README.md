@@ -59,7 +59,7 @@ The .NET Windows Desktop Runtime 10.0.14 or newer (x64) must be on the computer.
 
 ## Features
 
-The sidebar lists the pages. The first group holds **App Packager**, **Add from web**, **Add from file** and **Workbench**. The **TOOLS** group holds eight tools.
+The sidebar lists the pages. The first group holds **App Packager**, **Add from web**, **Add from file**, **WSUS Updates** and **Workbench**. The **TOOLS** group holds eight tools.
 
 Packaging:
 

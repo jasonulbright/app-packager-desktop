@@ -25,9 +25,9 @@ This page is the second part of [WSUS publishing](wsus-publishing.md). That page
 ### Open the window
 
 1. Select **WSUS Updates** in the sidebar. It is under **Add from file**.
-3. View the summary line. It shows `<N> update(s) on <server>.`
+2. View the summary line. It shows `<N> update(s) on <server>.`
 
-The button is disabled when **Systems in Use** does not include WSUS or when no server is set. The tooltip names the missing setting.
+If no WSUS server is set, the entry shows the message `WSUS Server Required` and the window does not open.
 
 ![The WSUS Updates window with the locally published updates of the server](../images/core-wsus-updates-window.png)
 

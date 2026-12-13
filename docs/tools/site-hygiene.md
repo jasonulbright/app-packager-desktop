@@ -4,7 +4,7 @@
 
 The **Site Hygiene** page scans a ConfigMgr site for unused, broken and misconfigured objects. It shows each finding with its evidence and a recommendation. It can fix a finding with a typed change. The scan changes nothing. **A fix deletes or changes objects on the site. Most deletes cannot be undone.**
 
-This page describes the scan, the **Findings**, **Relationships**, **Summary** and **History** tabs, the fixes, and the scan settings on the **Options** tab. The **Live** tab, trends, alerts and the Live settings are in [Site Hygiene: live views, trends and alerts](site-hygiene-live.md). The list of the 57 checks is in [Site Hygiene checks](../reference/site-hygiene-checks.md).
+This page describes the scan, the **Findings**, **Relationships**, **Summary** and **History** tabs, the fixes, and the scan settings on the **Options** tab. The **Live** tab, trends, alerts and the Live settings are in [Site Hygiene: live views, trends and alerts](site-hygiene-live.md). The list of the 65 checks is in [Site Hygiene checks](../reference/site-hygiene-checks.md).
 
 ## When to use it
 
@@ -90,7 +90,7 @@ The result of an object is **Done**, **Unchanged**, **Failed** or **Skipped**. *
 | Run deployment rule | Runs an auto deployment rule. |
 | Remove supersedence | Removes the supersedence rules of an application that point at an application that was deleted. It edits the application definition with the serializer of the console and refuses to write when anything but those rules would change. The change makes one new revision of the application. The plan has the check box **Also delete the old revisions this fix creates**, on at the start. The plan lists each application with its deployment types and the reference that goes. No file of the removed data is written. A retired application is reinstated for a moment, changed and retired again, because the site ignores a change of a retired application; this does not run for a retired application that has a deployment, and the result says so. |
 | Remove retired relation | Removes the supersedence rule or the dependency of an application on a retired application (SUP-04, DEP-04) with the supported cmdlets. The change makes a new revision; the plan has the same check box. |
-| Remove retired application rules | Removes the supersedence rules and dependencies of a retired application toward active applications (APP-07). The site ignores a change of a retired application, so the fix reinstates the application, removes the rule and retires it again, and it does not run for a retired application that has a deployment. The plan has the same check box. |
+| Remove retired app rules | Removes the supersedence rules and dependencies of a retired application toward active applications (APP-07). The site ignores a change of a retired application, so the fix reinstates the application, removes the rule and retires it again, and it does not run for a retired application that has a deployment. The plan has the same check box. |
 
 The checks that assign each fix are in [Site Hygiene checks](../reference/site-hygiene-checks.md).
 

@@ -16,7 +16,7 @@ A publish to Intune builds an `.intunewin` file from the staged content of each 
 - A client secret for the app registration.
 - **Intune** selected under **Systems in Use** in Settings.
 - **Tenant ID**, **Client ID** and **Client Secret** set in Settings, Intune.
-- Access to `login.microsoftonline.com` and `graph.microsoft.com`. Graph returns the address of the Azure storage upload. The app uses that address at run time.
+- Access to the sign-in host and the Microsoft Graph host of the selected **Microsoft cloud**. Commercial uses `login.microsoftonline.com` and `graph.microsoft.com`. GCC High uses `login.microsoftonline.us` and `graph.microsoft.us`. DoD uses `login.microsoftonline.us` and `dod-graph.microsoft.us`. Graph returns the address of the Azure storage upload. The app uses that address at run time.
 - The Win32 Content Prep Tool (`IntuneWinAppUtil.exe`). The first Intune build downloads it. You can also select **Download** in Settings, Tools. The app checks the SHA-256 of the pinned release (1.8.7) and the publisher signature of a file that it downloads, before it installs that file. A copy of the tool that is already in the Tools folder or on the PATH is used as it is and is not checked again.
 - Staged content for the application. See [Stage and publish](stage-and-publish.md).
 - No ConfigMgr settings. You can leave **ConfigMgr** cleared under **Systems in Use**.
@@ -44,7 +44,7 @@ If **Review publish** is disabled, point at it. The tooltip names each system th
 
 1. It builds the `.intunewin` file from the staged folder. If a current file exists, the app reuses it (`Intunewin reused`).
 2. It builds the compatibility findings for the staged manifest. A Blocking finding refuses the publish before any Graph call.
-3. It gets a token from `login.microsoftonline.com`.
+3. It gets a token from the sign-in host of the selected **Microsoft cloud**.
 4. It looks for an existing Win32 app. See "Replacement rules".
 5. It creates or updates the app, creates a content version, and waits for the storage address.
 6. It uploads the encrypted content in blocks and commits it.
@@ -138,6 +138,7 @@ A requirement that has no such form blocks the Intune publish before the first G
 | Setting (Settings page) | Default | Effect |
 |---|---|---|
 | Intune (Systems in Use) | off | Enables the button. |
+| Microsoft cloud | Commercial | **Commercial**, **GCC High** or **DoD**. Sets the Entra sign-in host and the Microsoft Graph host. |
 | Tenant ID | empty | Entra tenant. |
 | Client ID | empty | App registration. |
 | Client Secret | empty | Stored with DPAPI for the current Windows user. |

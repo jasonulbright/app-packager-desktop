@@ -146,8 +146,8 @@ The step **Discover unmanaged software** of the [setup checklist](../getting-sta
 
 1. Select **Settings** in the sidebar.
 2. Select the page **ConfigMgr**.
-3. Read **Not offered by Discover**. It shows `<N> app(s)`.
-4. Select **Clear list**. The text changes to `0 app(s) after Save`.
+3. Read the line `<N> applications hidden from Discover`.
+4. Select **Clear list**. The line changes to `0 applications hidden from Discover after Save settings`.
 5. Select **Save settings**.
 
 ## How the match works

@@ -23,8 +23,8 @@ Every call starts from a user action, except where the table says "background".
 | `github.com/microsoft/Microsoft-Win32-Content-Prep-Tool/raw/v1.8.7/IntuneWinAppUtil.exe` | Download of the Win32 Content Prep Tool from the tagged release 1.8.7. The app checks the pinned SHA-256 and the publisher signature. | User: `Download` in Settings, or the first Intune build | None |
 | `officecdn.microsoft.com` (`/pr/wsus/setup.exe`, `/pr/{channel guid}/Office/Data/v64.cab`) | The Office Deployment Tool and the version descriptor of Microsoft 365 | User | `M365Channel` |
 | `downloads.dell.com/catalog/CatalogPC.cab` | The Dell catalog scraper | User | The definition |
-| `login.microsoftonline.com` | Entra sign-in (token) for Intune publishing | User: a publish to Intune | `Intune.TenantId`, `Intune.ClientId`, `Intune.ClientSecretProtected` |
-| `graph.microsoft.com/v1.0` | Intune application and content upload calls | User: a publish to Intune | The same |
+| `login.microsoftonline.com` (Commercial) or `login.microsoftonline.us` (GCC High, DoD) | Entra sign-in (token) for Intune publishing | User: a publish to Intune | `Intune.TenantId`, `Intune.ClientId`, `Intune.ClientSecretProtected` |
+| `graph.microsoft.com/v1.0` (Commercial), `graph.microsoft.us/v1.0` (GCC High) or `dod-graph.microsoft.us/v1.0` (DoD) | Intune application and content upload calls | User: a publish to Intune | The same |
 | The Azure storage address that Graph returns at run time | The Intune content upload. The code has no fixed storage host. | User: a publish to Intune | The same |
 | `services.nvd.nist.gov/rest/json/cves/2.0` | CVE query | User: Check CVEs, lookup after Check ConfigMgr, `--cve-report` | `Vulnerability.NvdApiKeyProtected`, `NVD_API_KEY`, `Vulnerability.LookupAfterCheckCm`, `Vulnerability.CacheTtlMinutes` |
 | `cvedb.shodan.io/cves` | CVE query when the NVD query failed | User | The same |

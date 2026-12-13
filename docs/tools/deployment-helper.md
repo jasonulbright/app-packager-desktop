@@ -25,7 +25,7 @@ The page has four tabs: **Deploy**, **Rings**, **History** and **Options**. This
 3. Select the object in the object grid. Use the filter box **Filter by name, version or ID** to find it. For a package, select the program in the **Program** list.
 4. Select a device collection in the **Device collection** grid. Use the filter box **Filter by name, ID or folder** to find it. The grid also lists built-in collections. The page refuses to choose one.
 5. Select the **Purpose**: **Available** or **Required**.
-6. Select the **Time basis**: **Local time** or **UTC**.
+6. Select the **Time basis**: **Client local time** or **UTC**.
 7. Enter the **Available** date and time. Enter the time as hours and minutes, for example `08:30`.
 8. For a Required deployment, enter the **Deadline** date and time in the same way.
 9. Select the **User notification**. The list is shown for the types that have this setting.
@@ -49,7 +49,7 @@ The CSV has the column `ErrorText` with the same text. The CSV has one row per f
 
 ## The page layout
 
-The **Deploy** tab shows the object types as a row of tabs, with the template controls, **Refresh** and **Cancel** beside it. Below are the object grid and the **Device collection** grid, side by side when the tab is wide enough. The cards **Schedule and options** and **Content** follow, also side by side in a wide tab, and then the **Checks** card.
+The **Deploy** tab shows the object types as a row of tabs, with the template controls, **Refresh**, **Failed Devices** and **Cancel load** beside it. Below are the object grid and the **Device collection** grid, side by side when the tab is wide enough. The cards **Schedule and options** and **Content** follow, also side by side in a wide tab, and then the **Checks** card.
 
 A line under the tab content stays in view at every scroll position. Its label is **Deployment to review**. It shows the object, the collection, the purpose and the member count of the collection, for example `<object> → <collection> · Required · 12 members at the last read`. After a check, the count reads `at the last check`. When the form changed after the check, the line reads `changed, select Validate again` in place of the count. While a choice is missing or refused, the line says which one. **View validation checks**, **Validate** and **Deploy** are beside and below this line.
 
@@ -84,7 +84,7 @@ To remove an older deployment, use **Remove deployment** on the **History** tab.
 | **Template** list, **Apply template** | The templates of the page | Fills the purpose, notification, time basis and options. Four templates ship: Workstation Pilot, Workstation Production, Server Pilot and Server Production. |
 | **Save as template** | A template name | Keeps the purpose, notification, time basis, options and deadline offset. A template holds no object or collection. |
 | **Purpose** | **Available**, **Required** | A new visit starts with **Available**. |
-| **Time basis** | **Local time**, **UTC** | A new visit starts with **Local time**. |
+| **Time basis** | **Client local time**, **UTC** | A new visit starts with **Client local time**. |
 | **User notification** | Display in Software Center and show all notifications; Display in Software Center only; Hide in Software Center and all notifications | Hide in Software Center and all notifications with **Available** is blocked. |
 | **Fast network** (package) | Download content from the distribution point and run locally; Run the program from the distribution point | |
 | **Slow network** (package) | Do not run the program; Download content from the distribution point and run locally | ConfigMgr refuses to run the program from the distribution point on a slow network. The list does not offer it. |
