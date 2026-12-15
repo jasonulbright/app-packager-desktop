@@ -116,6 +116,20 @@ public sealed class WinGetReleasePageTests : IDisposable
     }
 
     [Fact]
+    public async Task ARateLimitOfBothHostsKeepsTheMessageOfTheApi()
+    {
+        const string limit = "HTTP/1.1 429 Too Many Requests\r\nretry-after: 60\r\nx-github-request-id: 1";
+        var responses = new Dictionary<string, (string, byte[])> { [Api + "/latest"] = (limit, []), [Web + "/latest"] = (limit, []) };
+        using var server = new LoopbackFileServer(new Dictionary<string, byte[]>(), responses);
+        WinGetReleasePage.WebBase = server.BaseUrl;
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() => Get(server, Api + "/latest"));
+
+        Assert.Contains(Api, error.Message);
+        Assert.EndsWith(WinGetReleasePage.NoPathText, error.Message);
+    }
+
+    [Fact]
     public void OnlyTheWinGetReleasesHaveASecondSource()
     {
         GitHubReleases.IsApiHost = _isApiHost;

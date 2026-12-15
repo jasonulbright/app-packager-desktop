@@ -38,6 +38,13 @@ public static partial class WinGetReleasePage
     /// <summary>The release as the API gives it (a list for the list address), or null when github.com gives none.</summary>
     public static async Task<string?> ReadAsync(string url, CancellationToken ct)
     {
+        // A rate limit answer of github.com is no release; the failure of the API stays the message.
+        try { return await ReadPagesAsync(url, ct); }
+        catch (InvalidOperationException) { return null; }
+    }
+
+    private static async Task<string?> ReadPagesAsync(string url, CancellationToken ct)
+    {
         var redirect = await CurlFetch.SendAsync(
             ["--silent", "--show-error", "--max-time", "30", "-o", "NUL", "-w", "%{redirect_url}"],
             WebBase + Releases + "/latest", TimeSpan.FromSeconds(35), ct);
