@@ -20,6 +20,29 @@ public static class CurlFetch
     /// </summary>
     public static async Task<Result> GetAsync(IEnumerable<string> options, string url, TimeSpan bound, CancellationToken ct)
     {
+        if (!WinGetReleasePage.AppliesTo(url)) return await SendAsync(options, url, bound, ct);
+
+        // The winget-cli release is also readable from github.com, so a refused or blocked api.github.com does not end the run.
+        var (answer, refusal) = await RunAsync(options, url, bound, ct);
+        // A proxy can answer a blocked address with a page and status 200.
+        if (refusal is null && answer is { Failure: null, Content: { } body } && body.TrimStart() is ['[' or '{', ..]) return answer;
+
+        if (await WinGetReleasePage.ReadAsync(url, ct) is { } release) return new Result(release, null, 0, 200);
+        if (refusal is not null) throw new InvalidOperationException($"{refusal} {WinGetReleasePage.NoPathText}");
+        var first = answer.Failure ?? "api.github.com gave no release.";
+        return new Result(null, $"{first} {WinGetReleasePage.NoPathText}", answer.ExitCode, answer.Status);
+    }
+
+    /// <summary>One GET, with no other source for the address.</summary>
+    internal static async Task<Result> SendAsync(IEnumerable<string> options, string url, TimeSpan bound, CancellationToken ct)
+    {
+        var (result, refusal) = await RunAsync(options, url, bound, ct);
+        return refusal is null ? result : throw new InvalidOperationException(refusal);
+    }
+
+    /// <summary>One curl run, and the text of a GitHub rate-limit refusal when the answer is one.</summary>
+    private static async Task<(Result Answer, string? Refusal)> RunAsync(IEnumerable<string> options, string url, TimeSpan bound, CancellationToken ct)
+    {
         var headerFile = GitHubRateLimit.NewHeaderFile();
         using var process = CurlProcess.Start([.. options, .. GitHubRateLimit.HeaderArguments(headerFile)], url);
         var proxy = FetchFailure.ProxyUsed(process.StartInfo.ArgumentList.ToList(), url);
@@ -30,15 +53,15 @@ public static class CurlFetch
         {
             var partial = GitHubRateLimit.ReadHeaders(headerFile);
             var timeout = new FetchFailure.Response(url, 28, $"no answer within {(int)bound.TotalSeconds} seconds", partial, null, proxy);
-            return new Result(null, FetchFailure.Describe(timeout), 28, FetchFailure.StatusOf(partial));
+            return (new Result(null, FetchFailure.Describe(timeout), 28, FetchFailure.StatusOf(partial)), null);
         }
 
         var stdout = await stdoutTask;
         var stderr = await stderrTask;
         var headerText = GitHubRateLimit.ReadHeaders(headerFile);
-        GitHubRateLimit.ThrowIfRefusedText(url, headerText, stdout);
+        var refused = GitHubRateLimit.Refusal(url, headerText, stdout);
         var response = new FetchFailure.Response(url, process.ExitCode, stderr, headerText, stdout, proxy);
         var content = process.ExitCode == 0 && !string.IsNullOrWhiteSpace(stdout) ? stdout : null;
-        return new Result(content, FetchFailure.FailureOf(response), process.ExitCode, FetchFailure.StatusOf(headerText));
+        return (new Result(content, FetchFailure.FailureOf(response), process.ExitCode, FetchFailure.StatusOf(headerText)), refused);
     }
 }
