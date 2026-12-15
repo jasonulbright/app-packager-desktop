@@ -20,6 +20,25 @@ public static class CurlFetch
     /// </summary>
     public static async Task<Result> GetAsync(IEnumerable<string> options, string url, TimeSpan bound, CancellationToken ct)
     {
+        if (!WinGetReleasePage.AppliesTo(url)) return await SendAsync(options, url, bound, ct);
+
+        // The winget-cli release is also readable from github.com, so a refused or blocked api.github.com does not end the run.
+        Result? answer = null;
+        InvalidOperationException? refused = null;
+        try { answer = await SendAsync(options, url, bound, ct); }
+        catch (InvalidOperationException ex) { refused = ex; }
+        // A proxy can answer a blocked address with a page and status 200.
+        if (answer is { Failure: null, Content: { } body } && body.TrimStart() is ['[' or '{', ..]) return answer;
+
+        if (await WinGetReleasePage.ReadAsync(url, ct) is { } release) return new Result(release, null, 0, 200);
+        if (refused is not null) throw new InvalidOperationException($"{refused.Message} {WinGetReleasePage.NoPathText}", refused);
+        var first = answer!.Failure ?? "api.github.com gave no release.";
+        return new Result(null, $"{first} {WinGetReleasePage.NoPathText}", answer.ExitCode, answer.Status);
+    }
+
+    /// <summary>One GET, with no other source for the address.</summary>
+    internal static async Task<Result> SendAsync(IEnumerable<string> options, string url, TimeSpan bound, CancellationToken ct)
+    {
         var headerFile = GitHubRateLimit.NewHeaderFile();
         using var process = CurlProcess.Start([.. options, .. GitHubRateLimit.HeaderArguments(headerFile)], url);
         var proxy = FetchFailure.ProxyUsed(process.StartInfo.ArgumentList.ToList(), url);

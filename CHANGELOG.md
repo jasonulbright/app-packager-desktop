@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- Stage App Installer (WinGet) when api.github.com is blocked or rate limited.
+
 ## [2026.1212.78] - 2026-12-12
 
 ### Added
