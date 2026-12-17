@@ -67,7 +67,7 @@ public sealed class PublishDialogs(IWsusAdminClient wsusClient, IChangePlanDialo
 
     public string? PickPfxFile()
     {
-        var dialog = new Microsoft.Win32.OpenFileDialog { Title = "Select the signing certificate PFX", Filter = "PFX files (*.pfx;*.p12)|*.pfx;*.p12" };
+        var dialog = new Microsoft.Win32.OpenFileDialog { Title = "Select the Signing Certificate PFX", Filter = "PFX Files (*.pfx;*.p12)|*.pfx;*.p12" };
         return dialog.ShowDialog(Owner()) == true ? dialog.FileName : null;
     }
 
@@ -79,13 +79,13 @@ public sealed class PublishDialogs(IWsusAdminClient wsusClient, IChangePlanDialo
 
     public string? PickCertificateSavePath(string defaultFileName)
     {
-        var dialog = new Microsoft.Win32.SaveFileDialog { Title = "Save the public signing certificate", Filter = "Certificate (*.cer)|*.cer", FileName = defaultFileName };
+        var dialog = new Microsoft.Win32.SaveFileDialog { Title = "Save the Public Signing Certificate", Filter = "Certificate (*.cer)|*.cer", FileName = defaultFileName };
         return dialog.ShowDialog(Owner()) == true ? dialog.FileName : null;
     }
 
     public string? PickIdFile()
     {
-        var dialog = new Microsoft.Win32.OpenFileDialog { Title = "Select a text file of update IDs", Filter = "Text files (*.txt)|*.txt|All files (*.*)|*.*" };
+        var dialog = new Microsoft.Win32.OpenFileDialog { Title = "Select a Text File of Update IDs", Filter = "Text files (*.txt)|*.txt|All files (*.*)|*.*" };
         return dialog.ShowDialog(Owner()) == true ? dialog.FileName : null;
     }
 

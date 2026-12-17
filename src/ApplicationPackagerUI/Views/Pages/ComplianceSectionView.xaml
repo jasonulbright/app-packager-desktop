@@ -208,7 +208,7 @@
                                    AutomationProperties.AutomationId="btnLiveRefresh" />
                         <ui:Button ToolTip="Stops the live read of configuration items and baselines." Content="Cancel" Icon="{ui:SymbolIcon Dismiss24}" Command="{Binding CancelLoadCommand}" Style="{StaticResource ToolButton}"
                                    Visibility="{Binding IsLoading, Converter={StaticResource BoolToVisibility}}" AutomationProperties.AutomationId="btnLiveCancel" />
-                        <ui:Button Content="Edit settings" Icon="{ui:SymbolIcon Edit24}" Command="{Binding EditSettingsCommand}" Style="{StaticResource ToolButton}"
+                        <ui:Button Content="Edit Settings" Icon="{ui:SymbolIcon Edit24}" Command="{Binding EditSettingsCommand}" Style="{StaticResource ToolButton}"
                                    ToolTip="Opens the selected configuration item in the Editor tab." AutomationProperties.AutomationId="btnLiveEditSettings" />
                         <CheckBox Content="Deployments" IsChecked="{Binding ShowDeployments}" Margin="4,0,12,8" VerticalAlignment="Center"
                                   ToolTip="Shows or hides the deployments under the lists." AutomationProperties.AutomationId="chkLiveDeployments" />
@@ -221,9 +221,9 @@
                             <ColumnDefinition Width="*" MinWidth="240" />
                         </Grid.ColumnDefinitions>
                         <DockPanel Grid.Column="0">
-                            <TextBlock DockPanel.Dock="Top" Text="Configuration items" Style="{StaticResource FieldLabel}" />
+                            <TextBlock DockPanel.Dock="Top" Text="Configuration Items" Style="{StaticResource FieldLabel}" />
                             <DataGrid x:Name="dgItems" Style="{StaticResource GridBase}" ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}" SelectionMode="Single"
-                                      AutomationProperties.AutomationId="dgLiveItems" AutomationProperties.Name="Configuration items">
+                                      AutomationProperties.AutomationId="dgLiveItems" AutomationProperties.Name="Configuration Items">
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="2*" MinWidth="140" ElementStyle="{StaticResource TrimmedCell}" />
                                     <DataGridTextColumn Header="ID" Binding="{Binding CiId}" Width="*" MinWidth="80" ElementStyle="{StaticResource TrimmedCell}">
@@ -275,10 +275,10 @@
                         <DockPanel Grid.Row="0">
                             <TextBlock DockPanel.Dock="Top" Text="{Binding DeploymentsTitle}" Style="{StaticResource FieldLabel}" AutomationProperties.AutomationId="txtDeploymentsTitle" />
                             <WrapPanel>
-                                <ui:Button Content="Enable remediation" Icon="{ui:SymbolIcon ShieldCheckmark24}" Command="{Binding EnableRemediationCommand}" Style="{StaticResource ToolButton}"
+                                <ui:Button Content="Enable Remediation" Icon="{ui:SymbolIcon ShieldCheckmark24}" Command="{Binding EnableRemediationCommand}" Style="{StaticResource ToolButton}"
                                            ToolTip="Turns on remediation for the selected deployments. The app shows a plan first."
                                            AutomationProperties.AutomationId="btnEnableRemediation" />
-                                <ui:Button Content="Disable remediation" Icon="{ui:SymbolIcon Shield24}" Command="{Binding DisableRemediationCommand}" Style="{StaticResource ToolButton}"
+                                <ui:Button Content="Disable Remediation" Icon="{ui:SymbolIcon Shield24}" Command="{Binding DisableRemediationCommand}" Style="{StaticResource ToolButton}"
                                            ToolTip="Turns off remediation for the selected deployments. The app shows a plan first."
                                            AutomationProperties.AutomationId="btnDisableRemediation" />
                                 <ui:Button Content="Redeploy" Icon="{ui:SymbolIcon ArrowRepeatAll24}" Command="{Binding RedeployCommand}" Style="{StaticResource ToolButton}"
@@ -302,7 +302,7 @@
                                 <DataGridTextColumn Header="Non-compliant" Binding="{Binding NonCompliant}" Width="128" MinWidth="128" ElementStyle="{StaticResource TrimmedCell}" />
                                 <DataGridTextColumn Header="Error" Binding="{Binding Error}" Width="92" MinWidth="92" ElementStyle="{StaticResource TrimmedCell}" />
                                 <DataGridTextColumn Header="Unknown" Binding="{Binding Unknown}" Width="92" MinWidth="92" ElementStyle="{StaticResource TrimmedCell}" />
-                                <DataGridTextColumn Header="Last evaluated" Binding="{Binding LastEvaluated}" Width="140" MinWidth="140" ElementStyle="{StaticResource TrimmedCell}" />
+                                <DataGridTextColumn Header="Last Evaluated" Binding="{Binding LastEvaluated}" Width="140" MinWidth="140" ElementStyle="{StaticResource TrimmedCell}" />
                             </DataGrid.Columns>
                         </DataGrid>
                     </Grid>
@@ -324,7 +324,7 @@
                                     ToolTip="Shows only the configuration items whose name or ID contains this text."
                                     Icon="{ui:SymbolIcon Search24}" Margin="0,0,0,8" AutomationProperties.Name="Configuration item filter" AutomationProperties.AutomationId="txtEditorFilter" />
                         <ListBox ToolTip="Lists the configuration items. Select one to see and edit its settings." x:Name="lstEditorItems" ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}" ItemContainerStyle="{StaticResource SelectableListItem}"
-                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Configuration items" AutomationProperties.AutomationId="lstEditorItems">
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Configuration Items" AutomationProperties.AutomationId="lstEditorItems">
                             <ListBox.ItemTemplate>
                                 <DataTemplate>
                                     <StackPanel Margin="0,2">
@@ -346,7 +346,7 @@
                             <RowDefinition Height="*" />
                         </Grid.RowDefinitions>
                         <StackPanel Grid.Row="0" Margin="0,0,0,8">
-                            <TextBlock Text="Configuration item" Style="{StaticResource FieldLabel}" />
+                            <TextBlock Text="Configuration Item" Style="{StaticResource FieldLabel}" />
                             <TextBlock Text="{Binding SelectedItemText}" TextTrimming="CharacterEllipsis" ToolTip="{Binding SelectedItemText}"
                                        Foreground="{DynamicResource TextFillColorPrimaryBrush}" AutomationProperties.AutomationId="txtEditorItem" />
                             <TextBlock Text="{Binding SettingsMessage}" Style="{StaticResource Note}" AutomationProperties.AutomationId="txtEditorMessage" AutomationProperties.LiveSetting="Polite" />
@@ -372,7 +372,7 @@
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="2*" MinWidth="140" ElementStyle="{StaticResource TrimmedCell}" />
                                 <DataGridTextColumn Header="Kind" Binding="{Binding Kind}" Width="*" MinWidth="84" ElementStyle="{StaticResource TrimmedCell}" />
-                                <DataGridTextColumn Header="Data type" Binding="{Binding DataType}" Width="104" MinWidth="104" ElementStyle="{StaticResource TrimmedCell}" />
+                                <DataGridTextColumn Header="Data Type" Binding="{Binding DataType}" Width="104" MinWidth="104" ElementStyle="{StaticResource TrimmedCell}" />
                                 <DataGridTextColumn Header="Detail" Binding="{Binding Detail}" Width="2*" MinWidth="140" ElementStyle="{StaticResource TrimmedCell}" />
                                 <DataGridTextColumn Header="Rule" Binding="{Binding Rule}" Width="*" MinWidth="110" ElementStyle="{StaticResource TrimmedCell}" />
                                 <DataGridTextColumn Header="Severity" Binding="{Binding Severity}" Width="92" MinWidth="92" ElementStyle="{StaticResource TrimmedCell}" />
@@ -398,7 +398,7 @@
                         <ComboBox ItemsSource="{Binding DriftStates}" SelectedValue="{Binding DriftState}" SelectedValuePath="Value" DisplayMemberPath="Text" MinWidth="140" Margin="0,0,8,8"
                                   ToolTip="Filters the list to the Drift rows with this state."
                                   AutomationProperties.Name="Drift state" AutomationProperties.AutomationId="cboDriftState" />
-                        <CheckBox Content="Only stale" IsChecked="{Binding OnlyStale}" Margin="0,0,12,8" VerticalAlignment="Center"
+                        <CheckBox Content="Only Stale" IsChecked="{Binding OnlyStale}" Margin="0,0,12,8" VerticalAlignment="Center"
                                   ToolTip="Shows only the Compliance rows that are stale." AutomationProperties.AutomationId="chkOnlyStale" />
                         <ui:Button Content="Refresh" Icon="{ui:SymbolIcon ArrowSync24}" Command="{Binding RefreshCommand}" Style="{StaticResource ToolButton}"
                                    ToolTip="Queries the site again for the drift and compliance data."
@@ -409,7 +409,7 @@
                         <ui:Button Content="Export HTML" Icon="{ui:SymbolIcon Globe24}" Command="{Binding ExportHtmlCommand}" Style="{StaticResource ToolButton}"
                                    ToolTip="Writes every drift row and every compliance row of the last read to an HTML file. The filters do not apply."
                                    AutomationProperties.AutomationId="btnAuditingHtml" />
-                        <ui:Button Content="Open folder" Icon="{ui:SymbolIcon FolderOpen24}" Command="{Binding OpenReportsFolderCommand}" Style="{StaticResource ToolButton}"
+                        <ui:Button Content="Open Folder" Icon="{ui:SymbolIcon FolderOpen24}" Command="{Binding OpenReportsFolderCommand}" Style="{StaticResource ToolButton}"
                                    ToolTip="Opens the folder of the last report." AutomationProperties.AutomationId="btnAuditingOpenFolder" />
                     </WrapPanel>
                     <TabControl Grid.Row="1" SelectedIndex="{Binding SelectedTabIndex}" AutomationProperties.AutomationId="tabAuditingViews">
@@ -434,8 +434,8 @@
                                                 </Style>
                                             </DataGridTextColumn.HeaderStyle>
                                         </DataGridTextColumn>
-                                        <DataGridTextColumn Header="Deployed version" Binding="{Binding DeployedVersion}" Width="140" MinWidth="140" ElementStyle="{StaticResource TrimmedCell}" />
-                                        <DataGridTextColumn Header="Catalog version" Binding="{Binding CatalogVersion}" Width="136" MinWidth="136" ElementStyle="{StaticResource TrimmedCell}" />
+                                        <DataGridTextColumn Header="Deployed Version" Binding="{Binding DeployedVersion}" Width="140" MinWidth="140" ElementStyle="{StaticResource TrimmedCell}" />
+                                        <DataGridTextColumn Header="Catalog Version" Binding="{Binding CatalogVersion}" Width="136" MinWidth="136" ElementStyle="{StaticResource TrimmedCell}" />
                                         <DataGridTextColumn Header="State" Binding="{Binding State}" Width="100" MinWidth="100" ElementStyle="{StaticResource StatusCell}" />
                                     </DataGrid.Columns>
                                 </DataGrid>
@@ -453,7 +453,7 @@
                                         <DataGridTextColumn Header="Non-compliant" Binding="{Binding NonCompliant}" Width="128" MinWidth="128" ElementStyle="{StaticResource TrimmedCell}" />
                                         <DataGridTextColumn Header="Error" Binding="{Binding Error}" Width="92" MinWidth="92" ElementStyle="{StaticResource TrimmedCell}" />
                                         <DataGridTextColumn Header="Unknown" Binding="{Binding Unknown}" Width="92" MinWidth="92" ElementStyle="{StaticResource TrimmedCell}" />
-                                        <DataGridTextColumn Header="Last evaluated" Binding="{Binding LastEvaluated}" Width="140" MinWidth="140" ElementStyle="{StaticResource TrimmedCell}" />
+                                        <DataGridTextColumn Header="Last Evaluated" Binding="{Binding LastEvaluated}" Width="140" MinWidth="140" ElementStyle="{StaticResource TrimmedCell}" />
                                         <DataGridTextColumn Header="Freshness" Binding="{Binding Freshness}" Width="100" MinWidth="100" ElementStyle="{StaticResource TrimmedCell}" />
                                     </DataGrid.Columns>
                                 </DataGrid>
@@ -473,7 +473,7 @@
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
                 <DockPanel Grid.Row="0" Margin="0,0,0,8">
-                    <ui:Button DockPanel.Dock="Right" Content="Undo last change" Icon="{ui:SymbolIcon ArrowUndo24}" Command="{Binding Shared.UndoLastCommand}"
+                    <ui:Button DockPanel.Dock="Right" Content="Undo Last Change" Icon="{ui:SymbolIcon ArrowUndo24}" Command="{Binding Shared.UndoLastCommand}"
                                AutomationProperties.AutomationId="btnComplianceUndo" ToolTip="Shows a plan that undoes the last change set."
                                Visibility="{Binding Shared.HasUndo, Converter={StaticResource BoolToVisibility}}" />
                     <CheckBox DockPanel.Dock="Right" Content="Rows" IsChecked="{Binding Shared.ShowResultRows}" Margin="12,0,12,0" VerticalAlignment="Center"

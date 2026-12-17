@@ -159,7 +159,7 @@
                            ToolTip="Saves the rows the filters of the active tab show as a CSV file." AutomationProperties.AutomationId="btnDpContentCsv" />
                 <ui:Button Content="Export HTML" Icon="{ui:SymbolIcon Globe24}" Command="{Binding ExportHtmlCommand}" Style="{StaticResource ToolButton}"
                            ToolTip="Saves the rows the filters of the active tab show as an HTML file." AutomationProperties.AutomationId="btnDpContentHtml" />
-                <ui:Button Content="Open folder" Icon="{ui:SymbolIcon FolderOpen24}" Command="{Binding OpenReportsFolderCommand}" Style="{StaticResource ToolButton}"
+                <ui:Button Content="Open Folder" Icon="{ui:SymbolIcon FolderOpen24}" Command="{Binding OpenReportsFolderCommand}" Style="{StaticResource ToolButton}"
                            ToolTip="Opens the folder of the last report." AutomationProperties.AutomationId="btnDpContentFolder" />
             </WrapPanel>
             <DockPanel>
@@ -206,7 +206,7 @@
                                 <DataGridTextColumn Header="Site" Binding="{Binding SiteCode}" SortMemberPath="SiteCode" Width="64" MinWidth="64" ElementStyle="{StaticResource TrimmedCell}" />
                                 <DataGridTextColumn Header="Total" Binding="{Binding Total}" SortMemberPath="Total" Width="72" MinWidth="64" ElementStyle="{StaticResource TrimmedCell}" />
                                 <DataGridTextColumn Header="Installed" Binding="{Binding Installed}" SortMemberPath="Installed" Width="88" MinWidth="84" ElementStyle="{StaticResource TrimmedCell}" />
-                                <DataGridTextColumn Header="In progress" Binding="{Binding InProgress}" SortMemberPath="InProgress" Width="100" MinWidth="96" ElementStyle="{StaticResource TrimmedCell}" />
+                                <DataGridTextColumn Header="In Progress" Binding="{Binding InProgress}" SortMemberPath="InProgress" Width="100" MinWidth="96" ElementStyle="{StaticResource TrimmedCell}" />
                                 <DataGridTextColumn Header="Failed" Binding="{Binding Failed}" SortMemberPath="Failed" Width="72" MinWidth="64" ElementStyle="{StaticResource TrimmedCell}" />
                                 <DataGridTextColumn Header="Percent OK" Binding="{Binding PercentOk}" SortMemberPath="PercentOk" Width="100" MinWidth="96" ElementStyle="{StaticResource TrimmedCell}">
                                     <DataGridTextColumn.HeaderStyle>
@@ -241,7 +241,7 @@
                                 <DataGridTextColumn Header="Type" Binding="{Binding Type}" SortMemberPath="Type" Width="*" MinWidth="180" ElementStyle="{StaticResource TrimmedCell}" />
                                 <DataGridTextColumn Header="State" Binding="{Binding StateName}" SortMemberPath="StateName" Width="*" MinWidth="180" ElementStyle="{StaticResource StatusCell}" />
                                 <DataGridTextColumn Header="PackageID" Binding="{Binding PackageId}" SortMemberPath="PackageId" Width="104" MinWidth="100" ElementStyle="{StaticResource TrimmedCell}" />
-                                <DataGridTextColumn Header="Last status" Binding="{Binding LastStatus}" SortMemberPath="LastStatus" Width="160" MinWidth="156" ElementStyle="{StaticResource TrimmedCell}" />
+                                <DataGridTextColumn Header="Last Status" Binding="{Binding LastStatus}" SortMemberPath="LastStatus" Width="160" MinWidth="156" ElementStyle="{StaticResource TrimmedCell}" />
                             </DataGrid.Columns>
                         </DataGrid>
                     </Grid>
@@ -270,12 +270,12 @@
                         </WrapPanel>
                         <!-- The actions come after both grids in Tab order, so they are next to the DP rows the operator picked. -->
                         <WrapPanel Grid.Row="1" Margin="0,0,0,4" KeyboardNavigation.TabNavigation="Local" KeyboardNavigation.TabIndex="3">
-                            <ui:Button Content="Redistribute failed" Icon="{ui:SymbolIcon ArrowSync24}" Command="{Binding RedistributeFailedCommand}" Style="{StaticResource ToolButton}"
+                            <ui:Button Content="Redistribute Failed" Icon="{ui:SymbolIcon ArrowSync24}" Command="{Binding RedistributeFailedCommand}" Style="{StaticResource ToolButton}"
                                        ToolTip="Shows the DPs where the install of the selected content failed, then a plan that redistributes it to them."
                                        AutomationProperties.AutomationId="btnRedistributeFailed" />
-                            <ui:Button Content="Redistribute selected DPs" Icon="{ui:SymbolIcon ArrowRepeatAll24}" Command="{Binding RedistributeSelectedDpsCommand}" Style="{StaticResource ToolButton}"
+                            <ui:Button Content="Redistribute Selected DPs" Icon="{ui:SymbolIcon ArrowRepeatAll24}" Command="{Binding RedistributeSelectedDpsCommand}" Style="{StaticResource ToolButton}"
                                        ToolTip="Redistributes the selected content to the DPs selected in its status list." AutomationProperties.AutomationId="btnRedistributeSelectedDps" />
-                            <ui:Button Content="Remove from DP" Icon="{ui:SymbolIcon Delete24}" Appearance="Danger" Command="{Binding RemoveFromDpCommand}" Style="{StaticResource ToolButton}"
+                            <ui:Button Content="Remove From DP" Icon="{ui:SymbolIcon Delete24}" Appearance="Danger" Command="{Binding RemoveFromDpCommand}" Style="{StaticResource ToolButton}"
                                        ToolTip="Shows the DPs of the selected content to remove it from, then a plan with the remaining DPs." AutomationProperties.AutomationId="btnRemoveFromDp" />
                             <ui:Button Content="Validate" Icon="{ui:SymbolIcon CheckmarkCircle24}" Command="{Binding ValidateCommand}" Style="{StaticResource ToolButton}"
                                        ToolTip="Shows the DPs of the selected content, then a plan that validates the content on them." AutomationProperties.AutomationId="btnValidate" />
@@ -290,7 +290,7 @@
                                 <DataGridTextColumn Header="Size" Binding="{Binding Size}" SortMemberPath="Size" Width="90" MinWidth="64" ElementStyle="{StaticResource TrimmedCell}" />
                                 <DataGridTextColumn Header="DPs" Binding="{Binding Dps}" SortMemberPath="Dps" Width="64" MinWidth="60" ElementStyle="{StaticResource TrimmedCell}" />
                                 <DataGridTextColumn Header="Installed" Binding="{Binding Installed}" SortMemberPath="Installed" Width="88" MinWidth="84" ElementStyle="{StaticResource TrimmedCell}" />
-                                <DataGridTextColumn Header="In progress" Binding="{Binding InProgress}" SortMemberPath="InProgress" Width="100" MinWidth="96" ElementStyle="{StaticResource TrimmedCell}" />
+                                <DataGridTextColumn Header="In Progress" Binding="{Binding InProgress}" SortMemberPath="InProgress" Width="100" MinWidth="96" ElementStyle="{StaticResource TrimmedCell}" />
                                 <DataGridTextColumn Header="Failed" Binding="{Binding Failed}" SortMemberPath="Failed" Width="72" MinWidth="64" ElementStyle="{StaticResource TrimmedCell}" />
                                 <DataGridTextColumn Header="Percent OK" Binding="{Binding PercentOk}" SortMemberPath="PercentOk" Width="100" MinWidth="96" ElementStyle="{StaticResource TrimmedCell}">
                                     <DataGridTextColumn.HeaderStyle>
@@ -316,8 +316,8 @@
                                     </DataGridTextColumn.HeaderStyle>
                                 </DataGridTextColumn>
                                 <DataGridTextColumn Header="State" Binding="{Binding StateName}" SortMemberPath="StateName" Width="*" MinWidth="180" ElementStyle="{StaticResource StatusCell}" />
-                                <DataGridTextColumn Header="State number" Binding="{Binding State}" SortMemberPath="State" Width="116" MinWidth="112" ElementStyle="{StaticResource TrimmedCell}" />
-                                <DataGridTextColumn Header="Last status" Binding="{Binding LastStatus}" SortMemberPath="LastStatus" Width="160" MinWidth="156" ElementStyle="{StaticResource TrimmedCell}" />
+                                <DataGridTextColumn Header="State Number" Binding="{Binding State}" SortMemberPath="State" Width="116" MinWidth="112" ElementStyle="{StaticResource TrimmedCell}" />
+                                <DataGridTextColumn Header="Last Status" Binding="{Binding LastStatus}" SortMemberPath="LastStatus" Width="160" MinWidth="156" ElementStyle="{StaticResource TrimmedCell}" />
                             </DataGrid.Columns>
                         </DataGrid>
                     </Grid>
@@ -343,9 +343,9 @@
                             <TextBlock Text="{Binding IssueCount}" Style="{StaticResource Note}" VerticalAlignment="Center" Margin="0,0,0,8" AutomationProperties.AutomationId="txtIssueCount" />
                         </WrapPanel>
                         <WrapPanel Grid.Row="1" Margin="0,0,0,4" KeyboardNavigation.TabNavigation="Local" KeyboardNavigation.TabIndex="2">
-                            <ui:Button Content="Redistribute selected" Icon="{ui:SymbolIcon ArrowSync24}" Command="{Binding RedistributeIssuesCommand}" Style="{StaticResource ToolButton}"
+                            <ui:Button Content="Redistribute Selected" Icon="{ui:SymbolIcon ArrowSync24}" Command="{Binding RedistributeIssuesCommand}" Style="{StaticResource ToolButton}"
                                        ToolTip="Shows a plan that redistributes the content of the selected rows to their DPs." AutomationProperties.AutomationId="btnRedistributeIssues" />
-                            <ui:Button Content="Remove failures" Icon="{ui:SymbolIcon Delete24}" Appearance="Danger" Command="{Binding RemoveFailuresCommand}" Style="{StaticResource ToolButton}"
+                            <ui:Button Content="Remove Failures" Icon="{ui:SymbolIcon Delete24}" Appearance="Danger" Command="{Binding RemoveFailuresCommand}" Style="{StaticResource ToolButton}"
                                        ToolTip="Shows a plan that removes the content of the selected failed rows from their DPs." AutomationProperties.AutomationId="btnRemoveFailures" />
                             <TextBlock Text="Select several rows with Shift or Ctrl." Style="{StaticResource Note}" VerticalAlignment="Center" Margin="0,0,0,8" />
                         </WrapPanel>
@@ -363,9 +363,9 @@
                                 <DataGridTextColumn Header="Content" Binding="{Binding ContentName}" SortMemberPath="ContentName" Width="3*" MinWidth="140" ElementStyle="{StaticResource TrimmedCell}" />
                                 <DataGridTextColumn Header="Type" Binding="{Binding Type}" SortMemberPath="Type" Width="*" MinWidth="180" ElementStyle="{StaticResource TrimmedCell}" />
                                 <DataGridTextColumn Header="State" Binding="{Binding StateName}" SortMemberPath="StateName" Width="*" MinWidth="180" ElementStyle="{StaticResource StatusCell}" />
-                                <DataGridTextColumn Header="State number" Binding="{Binding State}" SortMemberPath="State" Width="116" MinWidth="112" ElementStyle="{StaticResource TrimmedCell}" />
+                                <DataGridTextColumn Header="State Number" Binding="{Binding State}" SortMemberPath="State" Width="116" MinWidth="112" ElementStyle="{StaticResource TrimmedCell}" />
                                 <DataGridTextColumn Header="PackageID" Binding="{Binding PackageId}" SortMemberPath="PackageId" Width="104" MinWidth="100" ElementStyle="{StaticResource TrimmedCell}" />
-                                <DataGridTextColumn Header="Last status" Binding="{Binding LastStatus}" SortMemberPath="LastStatus" Width="160" MinWidth="156" ElementStyle="{StaticResource TrimmedCell}" />
+                                <DataGridTextColumn Header="Last Status" Binding="{Binding LastStatus}" SortMemberPath="LastStatus" Width="160" MinWidth="156" ElementStyle="{StaticResource TrimmedCell}" />
                             </DataGrid.Columns>
                         </DataGrid>
                     </Grid>
@@ -389,13 +389,13 @@
                             <ComboBox ItemsSource="{Binding HistoryActions}" SelectedItem="{Binding HistoryAction}" MinWidth="160" Margin="0,0,8,8"
                                       ToolTip="Filters the list to the history entries of this action."
                                       AutomationProperties.Name="Action" AutomationProperties.AutomationId="cboDpHistoryAction" />
-                            <ui:Button Content="Refresh history" Icon="{ui:SymbolIcon ArrowSync24}" Command="{Binding RefreshHistoryCommand}" Style="{StaticResource ToolButton}"
+                            <ui:Button Content="Refresh History" Icon="{ui:SymbolIcon ArrowSync24}" Command="{Binding RefreshHistoryCommand}" Style="{StaticResource ToolButton}"
                                        ToolTip="Reads the audit log again." AutomationProperties.AutomationId="btnDpHistoryRefresh" />
                             <TextBlock Text="{Binding HistoryCount}" Style="{StaticResource Note}" VerticalAlignment="Center" Margin="0,0,0,8" AutomationProperties.AutomationId="txtDpHistoryCount" />
                         </WrapPanel>
                         <StackPanel Grid.Row="1" Margin="0,0,0,8">
                             <TextBlock Style="{StaticResource Note}" AutomationProperties.AutomationId="txtDpHistoryPath">
-                                <Run Text="Audit log:" />
+                                <Run Text="Audit Log:" />
                                 <Run Text="{Binding HistoryPath, Mode=OneWay}" />
                             </TextBlock>
                             <TextBlock Text="{Binding HistoryCapText}" Style="{StaticResource Warning}" Margin="0,4,0,0"
@@ -431,7 +431,7 @@
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
                 <DockPanel Grid.Row="0" Margin="0,0,0,8">
-                    <ui:Button DockPanel.Dock="Right" Content="Undo last change" Icon="{ui:SymbolIcon ArrowUndo24}" Command="{Binding UndoLastCommand}"
+                    <ui:Button DockPanel.Dock="Right" Content="Undo Last Change" Icon="{ui:SymbolIcon ArrowUndo24}" Command="{Binding UndoLastCommand}"
                                AutomationProperties.AutomationId="btnDpContentUndo" ToolTip="Shows a plan that distributes the removed content again to the DPs where it was Installed."
                                Visibility="{Binding HasUndo, Converter={StaticResource BoolToVisibility}}" />
                     <CheckBox DockPanel.Dock="Right" Content="Rows" IsChecked="{Binding ShowResultRows}" Margin="12,0,12,0" VerticalAlignment="Center"

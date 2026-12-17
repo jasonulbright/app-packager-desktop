@@ -42,11 +42,11 @@ The grid has the columns `Name`, `Subcategory`, `Severity`, `Status` and `Versio
 2. Select `Deploy`. The page reads the device collections first. Its status text reads "Reading the device collections."
 3. In the dialog `Deploy <entry name>`, read the summary line: "<name> <version>. Creates <n> configuration items and <m> baselines." Fields with `*` are required.
 4. Fill the fields:
-   - `SiteCode` and `SiteServer` come from Settings (`Site code` and `SMS Provider host`). A field that Settings fills is read-only.
+   - `SiteCode` and `SiteServer` come from Settings (`Site Code` and `SMS Provider Host`). A field that Settings fills is read-only.
    - A collection field (for example `CollectionName`) takes the name of a device collection. Select `Pick` to choose one. The picker offers custom collections only.
    - The switch `DetectOnly` is on by default. With `DetectOnly` on, clients report compliance and change nothing. The mode text in the dialog reads "Detect only: clients report compliance and change nothing." With `DetectOnly` off, it reads "Remediation is on: clients change the registry values of this entry on every device of the target collections."
    - An entry with a `Needs` list shows each needed collection. If a needed collection does not exist, the dialog shows `Create` for a collection that a shipped builder can create. Otherwise it shows "A required collection is missing. Create it or pick another collection, then deploy."
-5. Select `Show plan`.
+5. Select `Show Plan`.
 6. Review the plan. See "The plan of a deploy" below.
 7. Select the confirmation box if the plan shows one.
 8. Select the action button `Deploy detect only` or `Deploy with remediation`.
@@ -92,24 +92,24 @@ After a cancel, a baseline can appear a few seconds late. The result then says s
 
 | Button | Effect |
 |---|---|
-| `Enable remediation` | Sets remediation on for the selected deployments. The plan has the remediation confirmation box. |
-| `Disable remediation` | Sets remediation off. The page reads the stored mode back after the write. |
+| `Enable Remediation` | Sets remediation on for the selected deployments. The plan has the remediation confirmation box. |
+| `Disable Remediation` | Sets remediation off. The page reads the stored mode back after the write. |
 | `Redeploy` | Creates the deployment again, then removes the old deployment only after the new one passes the read back. If the new deployment differs or the write fails, both deployments stay and the message says so. The plan has a confirmation box. The new deployment has a new ID. |
 | `Reassign` | Creates the deployment on another collection first, then removes the old one after the read back. It works on one deployment. A picker (`Reassign <baseline>`) offers custom collections. |
 | `Delete` | Removes the selected deployments. The plan shows their compliance counts and has a confirmation box. This also works for a deployment on a built-in collection. |
-| `Edit settings` | Opens the selected configuration item in the `Editor` tab. |
+| `Edit Settings` | Opens the selected configuration item in the `Editor` tab. |
 
 The page shows "The selected deployments already have this mode." when a remediation change would change nothing.
 
-`_Undo` of `Enable remediation` and `Disable remediation` sets the old mode back. `_Undo` of `Delete` creates the deployments again with new IDs. `_Undo` of `Reassign` moves the deployment back. Undo is not offered after a full `Redeploy`, because the deployment holds the same values. When both deployments stay, Undo removes the new one.
+`_Undo` of `Enable Remediation` and `Disable Remediation` sets the old mode back. `_Undo` of `Delete` creates the deployments again with new IDs. `_Undo` of `Reassign` moves the deployment back. Undo is not offered after a full `Redeploy`, because the deployment holds the same values. When both deployments stay, Undo removes the new one.
 
-Grids of the tab: configuration items (`Name`, `ID`, `Revision`, `Settings`, `Baselines`), baselines (`Name`, `ID`, `Catalog`, `Compliance`, `Items`, `Deployments`), deployments (`Baseline`, `Collection`, `Mode`, `Compliant`, `Non-compliant`, `Error`, `Unknown`, `Last evaluated`). A count that ConfigMgr did not report shows `unknown`, not 0.
+Grids of the tab: configuration items (`Name`, `ID`, `Revision`, `Settings`, `Baselines`), baselines (`Name`, `ID`, `Catalog`, `Compliance`, `Items`, `Deployments`), deployments (`Baseline`, `Collection`, `Mode`, `Compliant`, `Non-compliant`, `Error`, `Unknown`, `Last Evaluated`). A count that ConfigMgr did not report shows `unknown`, not 0.
 
 ## Options and settings
 
 The section saves the selected tab, the filters of each tab, and the state of `Details` and `Deployments` for the current Windows user (`settings.json`, key `CollectionCompliance`, section `Compliance`). See [settings](../reference/settings.md).
 
-The result area under the tabs shows the summary of the last change set. `Rows` shows or hides the result of each change. `Undo last change` shows a plan that reverses the last change set.
+The result area under the tabs shows the summary of the last change set. `Rows` shows or hides the result of each change. `Undo Last Change` shows a plan that reverses the last change set.
 
 ## Limits
 

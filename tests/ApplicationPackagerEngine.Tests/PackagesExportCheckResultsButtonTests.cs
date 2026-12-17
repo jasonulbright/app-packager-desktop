@@ -64,7 +64,7 @@ public sealed class PackagesExportCheckResultsButtonTests
             var viewModel = (PackagesViewModel)RuntimeHelpers.GetUninitializedObject(typeof(PackagesViewModel));
             void Field(string name, object value) => typeof(PackagesViewModel).GetField(name, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.SetValue(viewModel, value);
             Field("_isOperationRunning", true);
-            Field("_publishBlockedText", "Review publish is not ready. ConfigMgr: SiteCode is required. Open Settings to configure.");
+            Field("_publishBlockedText", "Review Publish is not ready. ConfigMgr: SiteCode is required. Open Settings to configure.");
             var page = new PackagesPage(viewModel);
             page.DataContext = viewModel;
 
@@ -76,7 +76,7 @@ public sealed class PackagesExportCheckResultsButtonTests
 
             // The line under the buttons shows the reasons. It has no tip: a tip that repeats the text adds nothing.
             var line = (TextBlock)page.FindName("txtPublishBlocked");
-            Assert.Equal("Review publish is not ready. ConfigMgr: SiteCode is required. Open Settings to configure.", line.Text);
+            Assert.Equal("Review Publish is not ready. ConfigMgr: SiteCode is required. Open Settings to configure.", line.Text);
             Assert.Equal(System.Windows.Visibility.Visible, line.Visibility);
             Assert.Null(line.ToolTip);
         });

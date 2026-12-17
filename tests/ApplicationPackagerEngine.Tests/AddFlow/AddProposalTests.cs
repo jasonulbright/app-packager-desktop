@@ -21,7 +21,7 @@ public sealed class AddProposalTests
     [Fact]
     public void APredictedMarkerNamesItsSource()
     {
-        var row = new ProposalRow(label: "Install arguments", value: "/S", evidence: Evidence.Predicted, source: "https://learn.microsoft.com/x");
+        var row = new ProposalRow(label: "Install Arguments", value: "/S", evidence: Evidence.Predicted, source: "https://learn.microsoft.com/x");
         Assert.Contains("https://learn.microsoft.com/x", row.MarkerToolTip);
         Assert.True(row.IsPredicted);
     }

@@ -440,7 +440,7 @@ public sealed class RestageKeepsGoodStageTests : IDisposable
         var error = Assert.Throws<InvalidOperationException>(() =>
             StagingService.CopySavedInstaller(saved, Path.Combine(folder, "setup.exe"), null));
 
-        Assert.Contains("changed after Add from file saved it", error.Message);
+        Assert.Contains("changed after Add From File saved it", error.Message);
         Assert.Empty(Directory.GetFiles(folder));
     }
 

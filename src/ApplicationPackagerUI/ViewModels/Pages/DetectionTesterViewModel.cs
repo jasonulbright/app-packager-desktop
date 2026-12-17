@@ -284,7 +284,7 @@ public partial class DetectionTesterViewModel : ObservableObject
         var (detection, error) = BuildDetection();
         if (detection is null)
         {
-            ShowOutcome(DetectionTesterResultState.Invalid, "Invalid clause", error ?? "");
+            ShowOutcome(DetectionTesterResultState.Invalid, "Invalid Clause", error ?? "");
             return;
         }
 
@@ -498,13 +498,13 @@ public partial class DetectionTesterViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            ShowOutcome(DetectionTesterResultState.Invalid, "Import failed", "The file could not be read as a stage manifest.");
+            ShowOutcome(DetectionTesterResultState.Invalid, "Import Failed", "The file could not be read as a stage manifest.");
             _services.Log.Warning(LogArea, $"Import failed ({ex.GetType().Name}).", ex);
             return;
         }
         if (manifest is null)
         {
-            ShowOutcome(DetectionTesterResultState.Invalid, "Import failed", "The file is too large for a stage manifest.");
+            ShowOutcome(DetectionTesterResultState.Invalid, "Import Failed", "The file is too large for a stage manifest.");
             _services.Log.Warning(LogArea, "Import refused: the file is over the size limit.");
             return;
         }

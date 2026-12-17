@@ -13,7 +13,7 @@ The page has four tabs: **Deploy**, **Rings**, **History** and **Options**. This
 ## Requirements
 
 - The Configuration Manager console is on this computer. The page runs the console PowerShell module in Windows PowerShell 5.1.
-- **Systems in Use** in Settings includes ConfigMgr. The **Site code** and the **SMS Provider host** are set in Settings, **ConfigMgr**. See [Settings page](../core/settings-page.md).
+- **Systems in Use** in Settings includes ConfigMgr. The **Site Code** and the **SMS Provider Host** are set in Settings, **ConfigMgr**. See [Settings page](../core/settings-page.md).
 - The ConfigMgr account has deployment rights for the object type, distribute content rights and read rights on collections. See [Permissions](../reference/permissions.md). The rights were not tested with a custom security role; the lab used a full administrator.
 - The audit log can be written. The **Options** tab shows this. A deployment is created only when the audit log can be written.
 - The page makes no network request other than the calls to the SMS Provider through the ConfigMgr session.
@@ -23,15 +23,15 @@ The page has four tabs: **Deploy**, **Rings**, **History** and **Options**. This
 1. Select **Deployment Helper** in the sidebar. Select the **Deploy** tab.
 2. Select the object type: **Applications**, **Packages**, **Task Sequences** or **Software Update Groups**.
 3. Select the object in the object grid. Use the filter box **Filter by name, version or ID** to find it. For a package, select the program in the **Program** list.
-4. Select a device collection in the **Device collection** grid. Use the filter box **Filter by name, ID or folder** to find it. The grid also lists built-in collections. The page refuses to choose one.
+4. Select a device collection in the **Device Collection** grid. Use the filter box **Filter by name, ID or folder** to find it. The grid also lists built-in collections. The page refuses to choose one.
 5. Select the **Purpose**: **Available** or **Required**.
-6. Select the **Time basis**: **Client local time** or **UTC**.
+6. Select the **Time Basis**: **Client Local Time** or **UTC**.
 7. Enter the **Available** date and time. Enter the time as hours and minutes, for example `08:30`.
 8. For a Required deployment, enter the **Deadline** date and time in the same way.
-9. Select the **User notification**. The list is shown for the types that have this setting.
+9. Select the **User Notification**. The list is shown for the types that have this setting.
 10. Set the options of the object type. See the table in [Options and settings](#options-and-settings).
-11. For an application, a package or a task sequence, select the check box of each distribution point group to use in the **Content** card. Select **Refresh status** to read the content status again. For a software update group the page shows no **Content** card, because the console distributes update content.
-12. Select **Validate**. Select **View validation checks** to scroll to the **Checks** list. A check with the result Fail or Unknown blocks the deployment.
+11. For an application, a package or a task sequence, select the check box of each distribution point group to use in the **Content** card. Select **Refresh Status** to read the content status again. For a software update group the page shows no **Content** card, because the console distributes update content.
+12. Select **Validate**. Select **View Validation Checks** to scroll to the **Checks** list. A check with the result Fail or Unknown blocks the deployment.
 13. Select **Deploy**. The plan window opens. Review the plan.
 14. Select the extra confirmation box if the plan shows one. Select the action button of the plan.
 15. Review the result under the tabs. The result lists each change with **Result**, **Action**, **Object** and **Message**.
@@ -49,13 +49,13 @@ The CSV has the column `ErrorText` with the same text. The CSV has one row per f
 
 ## The page layout
 
-The **Deploy** tab shows the object types as a row of tabs, with the template controls, **Refresh**, **Failed Devices** and **Cancel load** beside it. Below are the object grid and the **Device collection** grid, side by side when the tab is wide enough. The cards **Schedule and options** and **Content** follow, also side by side in a wide tab, and then the **Checks** card.
+The **Deploy** tab shows the object types as a row of tabs, with the template controls, **Refresh**, **Failed Devices** and **Cancel Load** beside it. Below are the object grid and the **Device Collection** grid, side by side when the tab is wide enough. The cards **Schedule and Options** and **Content** follow, also side by side in a wide tab, and then the **Checks** card.
 
-A line under the tab content stays in view at every scroll position. Its label is **Deployment to review**. It shows the object, the collection, the purpose and the member count of the collection, for example `<object> → <collection> · Required · 12 members at the last read`. After a check, the count reads `at the last check`. When the form changed after the check, the line reads `changed, select Validate again` in place of the count. While a choice is missing or refused, the line says which one. **View validation checks**, **Validate** and **Deploy** are beside and below this line.
+A line under the tab content stays in view at every scroll position. Its label is **Deployment to Review**. It shows the object, the collection, the purpose and the member count of the collection, for example `<object> → <collection> · Required · 12 members at the last read`. After a check, the count reads `at the last check`. When the form changed after the check, the line reads `changed, select Validate again` in place of the count. While a choice is missing or refused, the line says which one. **View Validation Checks**, **Validate** and **Deploy** are beside and below this line.
 
 ## The plan
 
-The plan window lists the object, the collection with its member count now, the purpose, the times, the user notification, the options and the result of every check. The action button of the plan is named for the action. The names are **Create deployment**, **Create Required deployment**, **Distribute and deploy** and **Distribute content**.
+The plan window lists the object, the collection with its member count now, the purpose, the times, the user notification, the options and the result of every check. The action button of the plan is named for the action. The names are **Create deployment**, **Create Required deployment**, **Distribute and deploy** and **Distribute Content**.
 
 A Required deployment installs the software on every device of the collection at the deadline. The plan shows an extra confirmation box. The box names the object, the collection, the number of devices now and the deadline. The action button stays off until you select the box. The service also refuses a Required deployment without this confirmation.
 
@@ -65,41 +65,41 @@ An Available time in the past also needs an extra confirmation. The box says tha
 
 ## Distribute content
 
-Select **Distribute content** to send the content of the selected object to the selected groups. The page shows a plan first. The distribution has no Undo. The content stays on the distribution points. The page writes an audit record for each request.
+Select **Distribute Content** to send the content of the selected object to the selected groups. The page shows a plan first. The distribution has no Undo. The content stays on the distribution points. The page writes an audit record for each request.
 
-To distribute and deploy in one run, select the groups and select the box **Distribute to selected groups when deploying**. The plan then distributes the content and creates the deployment. The page requests the distribution first. It creates the deployment when the content check passes. The plan has an optional box, **Create the deployment now, while the content is still distributing.** With the box selected, the page creates the deployment at once. Without the box, the page skips the create when the content check does not pass. You can run the create again later.
+To distribute and deploy in one run, select the groups and select the box **Distribute to Selected Groups When Deploying**. The plan then distributes the content and creates the deployment. The page requests the distribution first. It creates the deployment when the content check passes. The plan has an optional box, **Create the deployment now, while the content is still distributing.** With the box selected, the page creates the deployment at once. Without the box, the page skips the create when the content check does not pass. You can run the create again later.
 
 ![A plan that distributes the content and creates the deployment](../images/tools-deployment-helper-distribute-create.png)
 
 ## Undo the last change
 
-After a change, the result panel shows **Undo last change**. The button opens a plan that removes the deployments of the last change. Undo removes the deployment that this run created, found by its deployment ID. It asks one more question first. Software that clients already installed stays installed. A change that the page did not try starts with "Skipped" in the **Message** column.
+After a change, the result panel shows **Undo Last Change**. The button opens a plan that removes the deployments of the last change. Undo removes the deployment that this run created, found by its deployment ID. It asks one more question first. Software that clients already installed stays installed. A change that the page did not try starts with "Skipped" in the **Message** column.
 
-To remove an older deployment, use **Remove deployment** on the **History** tab.
+To remove an older deployment, use **Remove Deployment** on the **History** tab.
 
 ## Options and settings
 
 | Control | Choices | Note |
 |---|---|---|
-| **Template** list, **Apply template** | The templates of the page | Fills the purpose, notification, time basis and options. Four templates ship: Workstation Pilot, Workstation Production, Server Pilot and Server Production. |
-| **Save as template** | A template name | Keeps the purpose, notification, time basis, options and deadline offset. A template holds no object or collection. |
+| **Template** list, **Apply Template** | The templates of the page | Fills the purpose, notification, time basis and options. Four templates ship: Workstation Pilot, Workstation Production, Server Pilot and Server Production. |
+| **Save As Template** | A template name | Keeps the purpose, notification, time basis, options and deadline offset. A template holds no object or collection. |
 | **Purpose** | **Available**, **Required** | A new visit starts with **Available**. |
-| **Time basis** | **Client local time**, **UTC** | A new visit starts with **Client local time**. |
-| **User notification** | Display in Software Center and show all notifications; Display in Software Center only; Hide in Software Center and all notifications | Hide in Software Center and all notifications with **Available** is blocked. |
-| **Fast network** (package) | Download content from the distribution point and run locally; Run the program from the distribution point | |
-| **Slow network** (package) | Do not run the program; Download content from the distribution point and run locally | ConfigMgr refuses to run the program from the distribution point on a slow network. The list does not offer it. |
-| **Available to** (task sequence) | Configuration Manager clients only; Clients, media and PXE; Media and PXE only; Media and PXE only (hidden) | |
+| **Time Basis** | **Client Local Time**, **UTC** | A new visit starts with **Client Local Time**. |
+| **User Notification** | Display in Software Center and show all notifications; Display in Software Center only; Hide in Software Center and all notifications | Hide in Software Center and all notifications with **Available** is blocked. |
+| **Fast Network** (package) | Download content from the distribution point and run locally; Run the program from the distribution point | |
+| **Slow Network** (package) | Do not run the program; Download content from the distribution point and run locally | ConfigMgr refuses to run the program from the distribution point on a slow network. The list does not offer it. |
+| **Available To** (task sequence) | Configuration Manager clients only; Clients, media and PXE; Media and PXE only; Media and PXE only (hidden) | |
 | **Content** (task sequence) | Download content locally when the task sequence needs it; Download all content locally before the task sequence starts | |
-| **Show task sequence progress** | Check box | Task sequence only. |
-| **Allow fallback to the default site boundary group** | Check box | Package and task sequence. |
-| **Require a full scan after the restart** | Check box | Software update group only. |
-| **Install outside maintenance windows at the deadline** | Check box | Under **Required only**. |
-| **Allow restart outside maintenance windows** | Check box | Under **Required only**. |
-| **Allow download on a metered connection** | Check box | Under **Required only**. Shown for every object type. |
-| **Rerun behavior** | Never rerun the deployed program; Always rerun the program; Rerun if the previous attempt failed; Rerun if the previous attempt succeeded | Package and task sequence. Under **Required only**. |
-| Software update group options | **Allow fallback to the default site boundary group**, **Download from Microsoft Update when no distribution point has the content**, **Suppress restarts on servers and workstations (devices do not restart after the installation)** | Under **Required only**. |
+| **Show Task Sequence Progress** | Check box | Task sequence only. |
+| **Allow Fallback to the Default Site Boundary Group** | Check box | Package and task sequence. |
+| **Require a Full Scan After the Restart** | Check box | Software update group only. |
+| **Install Outside Maintenance Windows at the Deadline** | Check box | Under **Required Only**. |
+| **Allow Restart Outside Maintenance Windows** | Check box | Under **Required Only**. |
+| **Allow Download on a Metered Connection** | Check box | Under **Required Only**. Shown for every object type. |
+| **Rerun Behavior** | Never rerun the deployed program; Always rerun the program; Rerun if the previous attempt failed; Rerun if the previous attempt succeeded | Package and task sequence. Under **Required Only**. |
+| Software update group options | **Allow Fallback to the Default Site Boundary Group**, **Download From Microsoft Update When No Distribution Point Has the Content**, **Suppress restarts on servers and workstations (devices do not restart after the installation)** | Under **Required Only**. |
 
-For an Available deployment, ConfigMgr ignores the settings under **Required only**. The page turns these inputs off and shows a note.
+For an Available deployment, ConfigMgr ignores the settings under **Required Only**. The page turns these inputs off and shows a note.
 
 The **Packaged** column shows **Yes** for an object that this product created.
 
@@ -116,8 +116,8 @@ The page saves the selected tab, object type and template for the current Window
 | **Collection is a device collection** | The collection is a device collection. |
 | **Collection is not built in** | The collection ID does not start with `SMS`. |
 | **No duplicate deployment** | No deployment of this object to this collection exists. |
-| **Schedule and options** | The schedule and the options are valid. |
-| **Audit log** | The audit log can be written. |
+| **Schedule and Options** | The schedule and the options are valid. |
+| **Audit Log** | The audit log can be written. |
 | **Script signing** | The script-signing rule of the product. |
 
 ConfigMgr refuses a second application deployment to the same collection. It allows a second package, task sequence or software update group deployment. The page blocks it in the **No duplicate deployment** check.
@@ -145,7 +145,7 @@ For a package or task sequence, the page sends the UTC flag with the available t
 | Message | Cause | Fix |
 |---|---|---|
 | ConfigMgr is not in use. Select it under Systems in Use in Settings. | ConfigMgr is off in **Systems in Use**. | Select ConfigMgr in Settings. |
-| Set the site code in Settings, ConfigMgr. | The site code is empty. | Enter the **Site code**. |
+| Set the site code in Settings, ConfigMgr. | The site code is empty. | Enter the **Site Code**. |
 | Built-in collections cannot be chosen. Pick a device collection that was made at the site. | The collection ID starts with `SMS`. | Select another collection. |
 | A Required deployment installs on every device of the collection and needs its own confirmation, so nothing was created. | The plan was confirmed without the extra box. | Select the box in the plan. |
 | ... is now deployed to collection ... (deployment ID ...), so no duplicate was created. | The object is already deployed to the collection. | None. The page created nothing. |

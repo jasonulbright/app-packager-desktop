@@ -41,15 +41,15 @@ public sealed record SiteHygieneLiveServices(
 /// </summary>
 public sealed partial class SiteHygieneViewModel
 {
-    public const string RefreshRunning = "A refresh is running. Wait until it ends, or select Cancel refresh.";
+    public const string RefreshRunning = "A refresh is running. Wait until it ends, or select Cancel Refresh.";
     public const string RefreshCancelling = "Cancelling the refresh.";
     public const string RefreshCancelled = "The refresh was cancelled. The earlier result stays.";
-    public const string RefreshStillEnding = "The previous refresh is still ending. Select Refresh all again when it ends.";
+    public const string RefreshStillEnding = "The previous refresh is still ending. Select Refresh All again when it ends.";
     public const string RefreshFailed = "The refresh could not read the site. The earlier result stays. The log has the details.";
-    public const string LiveSiteChanged = "The settings changed during the refresh, so its result was discarded. Select Refresh all again.";
+    public const string LiveSiteChanged = "The settings changed during the refresh, so its result was discarded. Select Refresh All again.";
     public const string LiveNotSetUp = "The Live views are not available in this build.";
-    public const string LiveNotRefreshed = "No Live refresh yet. Select Refresh all to read the site.";
-    public const string LiveViewNotRead = "This view was not read yet. Select Refresh all.";
+    public const string LiveNotRefreshed = "No Live refresh yet. Select Refresh All to read the site.";
+    public const string LiveViewNotRead = "This view was not read yet. Select Refresh All.";
     public const string AutoRefreshWaiting = "Auto-refresh starts after the first successful refresh.";
     public const string AutoRefreshPausedText = "Auto-refresh is paused.";
     public const string AutoRefreshStopped = "Auto-refresh stops while the page is not shown.";
@@ -156,7 +156,7 @@ public sealed partial class SiteHygieneViewModel
     [NotifyPropertyChangedFor(nameof(PauseText))]
     private bool _autoRefreshPaused;
 
-    public string PauseText => AutoRefreshPaused ? "Resume auto-refresh" : "Pause auto-refresh";
+    public string PauseText => AutoRefreshPaused ? "Resume Auto-Refresh" : "Pause Auto-Refresh";
 
     [ObservableProperty] private string _autoRefreshText = AutoRefreshWaiting;
 

@@ -36,7 +36,7 @@ public partial class SettingsPage
         }
     }
 
-    private static string ColumnKey(DataGridColumn column) => column.Header as string ?? "";
+    private static string ColumnKey(DataGridColumn column) => Services.ApplicationColumns.LayoutName(column.Header as string ?? "");
 
     private bool _tracksApplicationLayout;
 

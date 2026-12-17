@@ -21,7 +21,7 @@ public static class MaintenanceWindowsText
 
     public static IReadOnlyList<Choice<string>> WindowTypes { get; } =
     [
-        new(Any, "All deployments"),
+        new(Any, "All Deployments"),
         new(SoftwareUpdates, "Software updates"),
         new(TaskSequences, "Task sequences")
     ];

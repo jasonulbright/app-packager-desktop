@@ -246,14 +246,14 @@ public partial class PublishReviewViewModel : ObservableObject
         get
         {
             var configMgr = Plan.Systems.Contains(OneClickDestinations.ConfigMgr);
-            var lines = new List<PublishCardLine> { new("Stage and package", "Prepare installer content and build the package") };
+            var lines = new List<PublishCardLine> { new("Stage and Package", "Prepare installer content and build the package") };
             if (configMgr)
             {
-                lines.Add(new("Detection method", PerApplication(a => a.Detection.Length > 0 ? a.Detection : "Set by the packager")));
-                var root = CardLine("Content source");
-                lines.Add(new("Content source", PerApplication(a => a.ContentSource.Length > 0 ? a.ContentSource : root)));
+                lines.Add(new("Detection Method", PerApplication(a => a.Detection.Length > 0 ? a.Detection : "Set by the packager")));
+                var root = CardLine("Content Source");
+                lines.Add(new("Content Source", PerApplication(a => a.ContentSource.Length > 0 ? a.ContentSource : root)));
             }
-            else foreach (var line in Plan.Cards.SelectMany(c => c.Lines).Where(l => l.Label is "Detection method" or "Applies to")) lines.Add(line);
+            else foreach (var line in Plan.Cards.SelectMany(c => c.Lines).Where(l => l.Label is "Detection Method" or "Applies To")) lines.Add(line);
             return lines;
         }
     }
@@ -267,7 +267,7 @@ public partial class PublishReviewViewModel : ObservableObject
                 return Plan.Cards.SelectMany(c => c.Lines).Where(l => l.Label is "Scope" or "Assignments").ToList();
             return
             [
-                new("Existing application", PerApplication(ExistingText)),
+                new("Existing Application", PerApplication(ExistingText)),
                 new("Supersedence", SameOrPerApplication(a => a.ScriptDecides ? "The PS1 packager script decides"
                     : a.Supersedes ? "On. The run asks before it applies it." : "Off")),
                 new("Distribution", PerApplication(a => a.ScriptDecides ? "The PS1 packager script decides"
@@ -344,7 +344,7 @@ public partial class PublishReviewViewModel : ObservableObject
 
     public string ScopeText => Plan.RetryDestination.Length > 0
         ? $"Retry of a failed destination: {Plan.RetryDestination} only."
-        : "Review publish: " + ApplicationPackagerEngine.Models.ScopeText.For(
+        : "Review Publish: " + ApplicationPackagerEngine.Models.ScopeText.For(
             new DestinationSet(Plan.Systems.Contains(OneClickDestinations.ConfigMgr), Plan.Systems.Contains(OneClickDestinations.Wsus),
                 Plan.Systems.Contains(OneClickDestinations.Intune)), ScopeSource.SystemsInUse, Plan.SiteCode);
 

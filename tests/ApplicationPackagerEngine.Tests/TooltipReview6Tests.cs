@@ -238,7 +238,7 @@ public class TooltipReview6Tests
     [Theory]
     [InlineData("Not checked")]
     [InlineData("A required signature is checked again at publish.")]
-    [InlineData("CVEs checked (UTC)")]
+    [InlineData("CVEs Checked (UTC)")]
     [InlineData("One Click checks the applications that you track.")]
     [InlineData("The row is selected. Select the check box.")]
     [InlineData("Check latest looks up the version.")]
@@ -307,7 +307,7 @@ public class TooltipReview6Tests
     {
         var line = PublishAllState.BlockedLine(Readiness(true, true, true, consoleFound: false, "", @"\\cm01\share", intuneSet: false, ""));
         Assert.NotNull(line);
-        Assert.StartsWith("Review publish is not ready. ConfigMgr: The Configuration Manager console is required.", line);
+        Assert.StartsWith("Review Publish is not ready. ConfigMgr: The Configuration Manager console is required.", line);
         Assert.Contains("Intune: Publish requires Intune credentials.", line);
         Assert.Contains("WSUS: Publish requires a WSUS server.", line);
         Assert.DoesNotContain("Publish all", line);
@@ -337,7 +337,7 @@ public class TooltipReview6Tests
             Assert.DoesNotContain("Publish all is not ready", text);
             Assert.DoesNotContain("Status line: `Review publish", text);
             Assert.DoesNotContain("the status line of the page shows", text);
-            Assert.Contains("Review publish is not ready", text);
+            Assert.Contains("Review Publish is not ready", text);
         }
         var troubleshooting = Read("docs/troubleshooting.md");
         Assert.DoesNotContain("starts with `Review publish:`", troubleshooting);

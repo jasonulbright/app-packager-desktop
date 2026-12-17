@@ -202,9 +202,9 @@
             <Border x:Name="pnlHygieneAlertBanner" Style="{StaticResource Caution}" Padding="12,4" Visibility="{Binding HasAlertBanner, Converter={StaticResource BoolToVisibility}}"
                     AutomationProperties.AutomationId="pnlHygieneAlertBanner">
                 <DockPanel>
-                    <ui:Button DockPanel.Dock="Right" Content="Mark as seen" Icon="{ui:SymbolIcon CheckmarkCircle24}" Command="{Binding MarkAlertsSeenCommand}" Margin="8,0,0,0"
+                    <ui:Button DockPanel.Dock="Right" Content="Mark As Seen" Icon="{ui:SymbolIcon CheckmarkCircle24}" Command="{Binding MarkAlertsSeenCommand}" Margin="8,0,0,0"
                                ToolTip="Marks every alert as seen. The alerts stay in the list and in the alerts log." AutomationProperties.AutomationId="btnAlertBannerSeen" />
-                    <ui:Button DockPanel.Dock="Right" Content="Show alerts" Icon="{ui:SymbolIcon Alert24}" Command="{Binding ShowAlertsCommand}" Margin="8,0,0,0"
+                    <ui:Button DockPanel.Dock="Right" Content="Show Alerts" Icon="{ui:SymbolIcon Alert24}" Command="{Binding ShowAlertsCommand}" Margin="8,0,0,0"
                                ToolTip="Opens the alert list on the Live tab." AutomationProperties.AutomationId="btnAlertBannerShow" />
                     <TextBlock x:Name="txtAlertBanner" Text="{Binding AlertBannerText}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
                                Foreground="{DynamicResource TextFillColorPrimaryBrush}" ToolTip="{Binding AlertBannerText}" AutomationProperties.Name="{Binding AlertBannerText}"
@@ -224,7 +224,7 @@
                            ToolTip="Saves the rows the filters of the active tab show as a CSV file." AutomationProperties.AutomationId="btnHygieneCsv" />
                 <ui:Button Content="Export HTML" Icon="{ui:SymbolIcon Globe24}" Command="{Binding ExportHtmlCommand}" Style="{StaticResource ToolButton}"
                            ToolTip="Saves the rows the filters of the active tab show as an HTML file." AutomationProperties.AutomationId="btnHygieneHtml" />
-                <ui:Button Content="Open folder" Icon="{ui:SymbolIcon FolderOpen24}" Command="{Binding OpenReportsFolderCommand}" Style="{StaticResource ToolButton}"
+                <ui:Button Content="Open Folder" Icon="{ui:SymbolIcon FolderOpen24}" Command="{Binding OpenReportsFolderCommand}" Style="{StaticResource ToolButton}"
                            ToolTip="Opens the folder that holds the Site Hygiene reports in File Explorer." AutomationProperties.AutomationId="btnHygieneFolder" />
             </WrapPanel>
             <DockPanel>
@@ -264,15 +264,15 @@
                                       AutomationProperties.Name="Category" AutomationProperties.AutomationId="cboFindingCategory" />
                             <ComboBox ToolTip="Filters the list to the findings of one severity, or all severities." ItemsSource="{Binding Severities}" SelectedItem="{Binding SeverityFilter}" MinWidth="130" Margin="0,0,8,8"
                                       AutomationProperties.Name="Severity" AutomationProperties.AutomationId="cboFindingSeverity" />
-                            <CheckBox Content="Show suppressed" IsChecked="{Binding ShowSuppressed}" Margin="0,0,12,8" VerticalAlignment="Center"
+                            <CheckBox Content="Show Suppressed" IsChecked="{Binding ShowSuppressed}" Margin="0,0,12,8" VerticalAlignment="Center"
                                       ToolTip="Shows the suppressed findings in the list as well." AutomationProperties.AutomationId="chkShowSuppressed" />
                             <TextBlock Text="{Binding FindingCount}" Style="{StaticResource Note}" VerticalAlignment="Center" Margin="0,0,0,8" AutomationProperties.AutomationId="txtFindingCount" />
                         </WrapPanel>
                         <!-- The actions come after the grid in Tab order, so they are next to the findings the operator picked. -->
                         <WrapPanel Grid.Row="1" x:Name="pnlFindingActions" KeyboardNavigation.TabNavigation="Local" KeyboardNavigation.TabIndex="2">
-                            <ui:Button x:Name="btnHygieneRunFix" Content="Run fix" Icon="{ui:SymbolIcon Wrench24}" Command="{Binding RunFixCommand}" Style="{StaticResource ToolButton}"
+                            <ui:Button x:Name="btnHygieneRunFix" Content="Run Fix" Icon="{ui:SymbolIcon Wrench24}" Command="{Binding RunFixCommand}" Style="{StaticResource ToolButton}"
                                        ToolTip="Checks the selected findings again on the site, then shows the plan of their fix." AutomationProperties.AutomationId="btnHygieneRunFix" />
-                            <ui:Button x:Name="btnHygieneShowBlockers" Content="Show blockers" Icon="{ui:SymbolIcon ShieldError24}" Command="{Binding ShowBlockersCommand}" Style="{StaticResource ToolButton}"
+                            <ui:Button x:Name="btnHygieneShowBlockers" Content="Show Blockers" Icon="{ui:SymbolIcon ShieldError24}" Command="{Binding ShowBlockersCommand}" Style="{StaticResource ToolButton}"
                                        ToolTip="Lists the deployments, task sequences, dependencies and supersedence rules that block the delete of the selected application. It reads nothing from the site."
                                        AutomationProperties.AutomationId="btnHygieneShowBlockers" />
                             <ui:Button Content="Suppress" Icon="{ui:SymbolIcon EyeOff24}" Command="{Binding SuppressCommand}" Style="{StaticResource ToolButton}"
@@ -336,7 +336,7 @@
                             <RowDefinition Height="*" MinHeight="{x:Static local:SiteHygienePage.RelationsGridMinHeight}" />
                         </Grid.RowDefinitions>
                         <WrapPanel Grid.Row="0" x:Name="pnlRelationsActions" Margin="0,0,0,4">
-                            <ui:Button Content="Read relationships" Icon="{ui:SymbolIcon BranchFork24}" Command="{Binding LoadRelationsCommand}" Style="{StaticResource ToolButton}"
+                            <ui:Button Content="Read Relationships" Icon="{ui:SymbolIcon BranchFork24}" Command="{Binding LoadRelationsCommand}" Style="{StaticResource ToolButton}"
                                        ToolTip="Reads every supersedence and dependency relationship of the applications." AutomationProperties.AutomationId="btnReadRelations" />
                             <ui:Button ToolTip="Stops the read of the relationships that is running now." Content="Cancel" Icon="{ui:SymbolIcon Dismiss24}" Command="{Binding CancelRelationsCommand}" Style="{StaticResource ToolButton}"
                                        AutomationProperties.Name="Cancel the read of the relationships" AutomationProperties.AutomationId="btnCancelRelations" />
@@ -401,18 +401,18 @@
                             <RowDefinition x:Name="rowLiveView" Height="*" MinHeight="{x:Static local:SiteHygienePage.LiveViewMinHeight}" />
                         </Grid.RowDefinitions>
                         <WrapPanel Grid.Row="0" x:Name="pnlLiveActions" KeyboardNavigation.TabNavigation="Local" KeyboardNavigation.TabIndex="0">
-                            <ui:Button x:Name="btnLiveRefresh" Content="Refresh all" Icon="{ui:SymbolIcon ArrowSync24}" Appearance="Primary" Command="{Binding RefreshAllCommand}" Style="{StaticResource ToolButton}"
+                            <ui:Button x:Name="btnLiveRefresh" Content="Refresh All" Icon="{ui:SymbolIcon ArrowSync24}" Appearance="Primary" Command="{Binding RefreshAllCommand}" Style="{StaticResource ToolButton}"
                                        ToolTip="Reads every Live view from the site and the site database. The Live views change nothing on the site."
                                        AutomationProperties.Name="Refresh every Live view" AutomationProperties.AutomationId="btnLiveRefresh" />
-                            <ui:Button Content="Cancel refresh" Icon="{ui:SymbolIcon Dismiss24}" Command="{Binding CancelRefreshCommand}" Style="{StaticResource ToolButton}"
+                            <ui:Button Content="Cancel Refresh" Icon="{ui:SymbolIcon Dismiss24}" Command="{Binding CancelRefreshCommand}" Style="{StaticResource ToolButton}"
                                        ToolTip="Stops the refresh. The earlier result stays." AutomationProperties.AutomationId="btnLiveCancel" />
                             <ui:Button Content="{Binding PauseText}" Icon="{ui:SymbolIcon Pause24}" Command="{Binding PauseAutoRefreshCommand}" Style="{StaticResource ToolButton}"
                                        ToolTip="Pauses or resumes the auto-refresh. The interval is on the Options tab." AutomationProperties.AutomationId="btnLivePause" />
-                            <ui:Button Content="Copy summary" Icon="{ui:SymbolIcon Copy24}" Command="{Binding CopyLiveSummaryCommand}" Style="{StaticResource ToolButton}"
+                            <ui:Button Content="Copy Summary" Icon="{ui:SymbolIcon Copy24}" Command="{Binding CopyLiveSummaryCommand}" Style="{StaticResource ToolButton}"
                                        ToolTip="Copies the counts of the last refresh as plain text." AutomationProperties.AutomationId="btnLiveCopySummary" />
-                            <ui:Button Content="Alerts log" Icon="{ui:SymbolIcon DocumentText24}" Command="{Binding OpenAlertsLogCommand}" Style="{StaticResource ToolButton}"
-                                       ToolTip="Opens the alerts log file." AutomationProperties.Name="Open the alerts log" AutomationProperties.AutomationId="btnLiveAlertsLog" />
-                            <ui:Button Content="Export inventory" Icon="{ui:SymbolIcon DocumentTable24}" Command="{Binding ExportInventoryCommand}" Style="{StaticResource ToolButton}"
+                            <ui:Button Content="Alerts Log" Icon="{ui:SymbolIcon DocumentText24}" Command="{Binding OpenAlertsLogCommand}" Style="{StaticResource ToolButton}"
+                                       ToolTip="Opens the alerts log file." AutomationProperties.Name="Open the Alerts Log" AutomationProperties.AutomationId="btnLiveAlertsLog" />
+                            <ui:Button Content="Export Inventory" Icon="{ui:SymbolIcon DocumentTable24}" Command="{Binding ExportInventoryCommand}" Style="{StaticResource ToolButton}"
                                        ToolTip="Saves applications, packages, task sequences and collection references as a list-only CSV. Reads metadata from the SMS Provider and copies no objects or content."
                                        AutomationProperties.Name="Export site inventory to CSV" AutomationProperties.AutomationId="btnLiveExportInventory" />
                             <ui:ProgressRing IsIndeterminate="True" Width="16" Height="16" Margin="0,0,8,8" VerticalAlignment="Center"
@@ -441,7 +441,7 @@
                             <ComboBox ToolTip="Select how many days the trend chart covers." ItemsSource="{Binding TrendDayChoices}" SelectedItem="{Binding TrendDays}" ItemStringFormat="Last {0} days" MinWidth="150" Margin="0,0,8,8"
                                       Visibility="{Binding IsTrendsPane, Converter={StaticResource BoolToVisibility}}"
                                       AutomationProperties.Name="Period" AutomationProperties.AutomationId="cboTrendDays" />
-                            <ui:Button ToolTip="Marks every alert as seen and clears the alert banner. The alerts stay in the list." Content="Mark as seen" Icon="{ui:SymbolIcon CheckmarkCircle24}" Command="{Binding MarkAlertsSeenCommand}" Style="{StaticResource ToolButton}"
+                            <ui:Button ToolTip="Marks every alert as seen and clears the alert banner. The alerts stay in the list." Content="Mark As Seen" Icon="{ui:SymbolIcon CheckmarkCircle24}" Command="{Binding MarkAlertsSeenCommand}" Style="{StaticResource ToolButton}"
                                        Visibility="{Binding IsAlertsPane, Converter={StaticResource BoolToVisibility}}" AutomationProperties.Name="Mark every alert as seen"
                                        AutomationProperties.AutomationId="btnAlertsSeen" />
                             <TextBlock Text="{Binding LiveRowCount}" Style="{StaticResource Note}" VerticalAlignment="Center" Margin="0,0,0,8"
@@ -451,10 +451,10 @@
                             <Border Style="{StaticResource Caution}" Padding="12,4" Visibility="{Binding HasImportOffer, Converter={StaticResource BoolToVisibility}}"
                                     AutomationProperties.AutomationId="pnlImportOffer">
                                 <DockPanel>
-                                    <ui:Button DockPanel.Dock="Right" Content="Not now" Command="{Binding DismissImportOfferCommand}" Margin="8,0,0,0"
+                                    <ui:Button DockPanel.Dock="Right" Content="Not Now" Command="{Binding DismissImportOfferCommand}" Margin="8,0,0,0"
                                                ToolTip="Hides the offer. The import stays on the Options tab." AutomationProperties.AutomationId="btnImportNotNow" />
                                     <ui:Button DockPanel.Dock="Right" Content="Import" Command="{Binding ImportDashboardCommand}" Margin="8,0,0,0"
-                                               ToolTip="Shows what the import copies; nothing is copied before you confirm." AutomationProperties.Name="Import from the Health Dashboard"
+                                               ToolTip="Shows what the import copies; nothing is copied before you confirm." AutomationProperties.Name="Import From the Health Dashboard"
                                                AutomationProperties.AutomationId="btnImportOffer" />
                                     <TextBlock Text="{Binding ImportOffer}" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                                                AutomationProperties.AutomationId="txtImportOffer" />
@@ -516,16 +516,16 @@
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="*" MinHeight="160" />
                         </Grid.RowDefinitions>
-                        <TextBlock Grid.Row="0" Text="Findings by category and severity" Style="{StaticResource CardTitle}" />
+                        <TextBlock Grid.Row="0" Text="Findings by Category and Severity" Style="{StaticResource CardTitle}" />
                         <DataGrid Grid.Row="1" x:Name="dgCategories" Style="{StaticResource GridBase}" CanUserSortColumns="False" ItemsSource="{Binding CategoryRows}"
-                                  AutomationProperties.AutomationId="dgCategories" AutomationProperties.Name="Findings by category and severity">
+                                  AutomationProperties.AutomationId="dgCategories" AutomationProperties.Name="Findings by Category and Severity">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="Category" Binding="{Binding Category}" Width="*" MinWidth="160" ElementStyle="{StaticResource TrimmedCell}" />
                                 <DataGridTextColumn Header="Error" Binding="{Binding Error}" Width="132" MinWidth="128" ElementStyle="{StaticResource TrimmedCell}" />
                                 <DataGridTextColumn Header="Warning" Binding="{Binding Warning}" Width="132" MinWidth="128" ElementStyle="{StaticResource TrimmedCell}" />
                                 <DataGridTextColumn Header="Info" Binding="{Binding Info}" Width="132" MinWidth="128" ElementStyle="{StaticResource TrimmedCell}" />
                                 <DataGridTextColumn Header="Total" Binding="{Binding Total}" Width="132" MinWidth="128" ElementStyle="{StaticResource TrimmedCell}" />
-                                <DataGridTextColumn Header="Checks not run" Binding="{Binding NotRun}" Width="140" MinWidth="136" ElementStyle="{StaticResource TrimmedCell}" />
+                                <DataGridTextColumn Header="Checks Not Run" Binding="{Binding NotRun}" Width="140" MinWidth="136" ElementStyle="{StaticResource TrimmedCell}" />
                             </DataGrid.Columns>
                         </DataGrid>
                         <TextBlock Grid.Row="2" Text="Checks" Style="{StaticResource CardTitle}" Margin="0,12,0,8" />
@@ -593,11 +593,11 @@
                 <ScrollViewer x:Name="scrollOptionsTab" Margin="0,12,0,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                               AutomationProperties.AutomationId="scrollOptionsTab">
                     <StackPanel>
-                        <TextBlock Text="Scan areas" Style="{StaticResource CardTitle}" />
+                        <TextBlock Text="Scan Areas" Style="{StaticResource CardTitle}" />
                         <TextBlock Text="The scan reads the objects of the selected areas and runs the checks of those areas. Only a scan of every area becomes the last scan that the New column compares with."
                                    Style="{StaticResource Note}" Margin="0,0,0,8" />
                         <WrapPanel Margin="0,0,0,4">
-                            <ui:Button ToolTip="Selects every area for the next scan." Content="Select all" Command="{Binding SelectAllAreasCommand}" Style="{StaticResource ToolButton}" AutomationProperties.Name="Select every scan area"
+                            <ui:Button ToolTip="Selects every area for the next scan." Content="Select All" Command="{Binding SelectAllAreasCommand}" Style="{StaticResource ToolButton}" AutomationProperties.Name="Select every scan area"
                                        AutomationProperties.AutomationId="btnAreasAll" />
                             <ui:Button ToolTip="Clears every area, so the next scan has none selected." Content="Clear" Command="{Binding ClearAreasCommand}" Style="{StaticResource ToolButton}" AutomationProperties.Name="Clear every scan area"
                                        AutomationProperties.AutomationId="btnAreasClear" />
@@ -618,7 +618,7 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
 
-                        <TextBlock Text="Pause between provider calls" Style="{StaticResource CardTitle}" Margin="0,16,0,8" />
+                        <TextBlock Text="Pause Between Provider Calls" Style="{StaticResource CardTitle}" Margin="0,16,0,8" />
                         <WrapPanel>
                             <ComboBox ToolTip="Select how long the scan waits between calls to the SMS Provider. A longer pause lowers the load but lengthens the scan." ItemsSource="{Binding Pauses}" SelectedItem="{Binding PauseMilliseconds}" ItemStringFormat="{}{0} ms" MinWidth="130" Margin="0,0,8,8"
                                       AutomationProperties.Name="Pause between provider calls in milliseconds" AutomationProperties.AutomationId="cboPause" />
@@ -626,14 +626,14 @@
                                        VerticalAlignment="Center" Margin="0,0,0,8" MaxWidth="560" />
                         </WrapPanel>
 
-                        <TextBlock Text="Content source probe" Style="{StaticResource CardTitle}" Margin="0,16,0,8" />
+                        <TextBlock Text="Content Source Probe" Style="{StaticResource CardTitle}" Margin="0,16,0,8" />
                         <CheckBox ToolTip="Connects to the file servers of the content source paths, for a limited number of paths and time. Off by default." IsChecked="{Binding ProbeContentSources}" Margin="0,0,0,8" AutomationProperties.Name="Probe the content source paths of the deployment types"
                                   AutomationProperties.AutomationId="chkProbeSources">
                             <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                                        Text="Probe the content source paths of the deployment types. The scan then connects to the file servers of the paths, for a limited number of paths and with a time limit. Off by default." />
                         </CheckBox>
 
-                        <TextBlock Text="Live views" Style="{StaticResource CardTitle}" Margin="0,16,0,8" />
+                        <TextBlock Text="Live Views" Style="{StaticResource CardTitle}" Margin="0,16,0,8" />
                         <TextBlock Style="{StaticResource Note}" Margin="0,0,0,8" AutomationProperties.AutomationId="txtLiveOptionsIntro"
                                    Text="The Live views read the SMS Provider and the site database and change nothing. Client Health and Inactive Devices read the site database with the account of Settings, ConfigMgr, Site database account. They need SQL access also when Discover uses the administration service. The SQL server and database are the ones Discover uses; empty values are found from the site." />
                         <WrapPanel x:Name="pnlLiveSql">
@@ -650,10 +650,10 @@
                                        Text="Trust the SQL server certificate without a check. Use this only for a server with a self-signed certificate. Off by default." />
                         </CheckBox>
                         <WrapPanel>
-                            <TextBlock Text="Auto-refresh every" Style="{StaticResource Note}" VerticalAlignment="Center" Margin="0,0,8,8" />
+                            <TextBlock Text="Auto-Refresh Every" Style="{StaticResource Note}" VerticalAlignment="Center" Margin="0,0,8,8" />
                             <ComboBox ToolTip="Select how often the live views refresh while this page shows." ItemsSource="{Binding RefreshIntervals}" SelectedItem="{Binding RefreshMinutes}" ItemStringFormat="{}{0} minutes" MinWidth="150" Margin="0,0,16,8"
                                       AutomationProperties.Name="Auto-refresh interval in minutes" AutomationProperties.AutomationId="cboRefreshMinutes" />
-                            <TextBlock Text="A device is inactive after" Style="{StaticResource Note}" VerticalAlignment="Center" Margin="0,0,8,8" />
+                            <TextBlock Text="A Device Is Inactive After" Style="{StaticResource Note}" VerticalAlignment="Center" Margin="0,0,8,8" />
                             <ComboBox ToolTip="Select the number of days without contact after which a device counts as inactive." ItemsSource="{Binding InactiveDayChoices}" SelectedItem="{Binding InactiveDays}" ItemStringFormat="{}{0} days" MinWidth="130" Margin="0,0,8,8"
                                       AutomationProperties.Name="Days without contact after which a device is inactive" AutomationProperties.AutomationId="cboInactiveDays" />
                         </WrapPanel>
@@ -663,38 +663,38 @@
                         <TextBlock Text="Alerts" Style="{StaticResource CardTitle}" Margin="0,16,0,8" />
                         <TextBlock Style="{StaticResource Note}" Margin="0,0,0,8" AutomationProperties.AutomationId="txtAlertsIntro"
                                    Text="An alert fires when a completed refresh finds a threshold crossed, and again only after the value recovered. A view that failed neither raises nor clears an alert. The first complete read of a value after the app starts sets its starting state and raises no alert, also when the threshold is crossed already. When you turn alerts or a threshold off and on again, an alert that fired does not fire again until a complete read shows the recovery. Alerts show on this page and go to the alerts log, only while the app runs." />
-                        <CheckBox ToolTip="When selected, a completed refresh raises an alert when a threshold below is crossed." IsChecked="{Binding AlertsEnabled}" Margin="0,0,0,4" AutomationProperties.Name="Raise alerts" AutomationProperties.AutomationId="chkAlertsEnabled">
-                            <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Text="Raise alerts" />
+                        <CheckBox ToolTip="When selected, a completed refresh raises an alert when a threshold below is crossed." IsChecked="{Binding AlertsEnabled}" Margin="0,0,0,4" AutomationProperties.Name="Raise Alerts" AutomationProperties.AutomationId="chkAlertsEnabled">
+                            <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Text="Raise Alerts" />
                         </CheckBox>
                         <StackPanel Margin="28,0,0,0" IsEnabled="{Binding AlertsEnabled}">
-                            <CheckBox ToolTip="Raises an alert when a site component or site system has the status Critical." IsChecked="{Binding AlertSiteCritical}" Margin="0,0,0,4" AutomationProperties.Name="A site component or site system is critical" AutomationProperties.AutomationId="chkAlertSiteCritical">
-                                <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Text="A site component or site system is critical" />
+                            <CheckBox ToolTip="Raises an alert when a site component or site system has the status Critical." IsChecked="{Binding AlertSiteCritical}" Margin="0,0,0,4" AutomationProperties.Name="A Site Component or Site System Is Critical" AutomationProperties.AutomationId="chkAlertSiteCritical">
+                                <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Text="A Site Component or Site System Is Critical" />
                             </CheckBox>
-                            <CheckBox ToolTip="Raises an alert when a distribution point has the status Critical." IsChecked="{Binding AlertDpCritical}" Margin="0,0,0,4" AutomationProperties.Name="A distribution point is critical" AutomationProperties.AutomationId="chkAlertDpCritical">
-                                <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Text="A distribution point is critical" />
+                            <CheckBox ToolTip="Raises an alert when a distribution point has the status Critical." IsChecked="{Binding AlertDpCritical}" Margin="0,0,0,4" AutomationProperties.Name="A Distribution Point Is Critical" AutomationProperties.AutomationId="chkAlertDpCritical">
+                                <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Text="A Distribution Point Is Critical" />
                             </CheckBox>
-                            <CheckBox ToolTip="Raises an alert when the content of a package or application failed on a distribution point." IsChecked="{Binding AlertContentFailed}" Margin="0,0,0,4" AutomationProperties.Name="A DP-content pair failed" AutomationProperties.AutomationId="chkAlertContentFailed">
-                                <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Text="A DP-content pair failed" />
+                            <CheckBox ToolTip="Raises an alert when the content of a package or application failed on a distribution point." IsChecked="{Binding AlertContentFailed}" Margin="0,0,0,4" AutomationProperties.Name="A DP-Content Pair Failed" AutomationProperties.AutomationId="chkAlertContentFailed">
+                                <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Text="A DP-Content Pair Failed" />
                             </CheckBox>
                             <WrapPanel>
                                 <CheckBox ToolTip="Raises an alert when the overall deployment compliance is below the percentage you select." IsChecked="{Binding AlertCompliance}" Margin="0,0,8,8" VerticalAlignment="Center" AutomationProperties.Name="Overall deployment compliance is below the floor"
                                           AutomationProperties.AutomationId="chkAlertCompliance">
-                                    <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Text="Overall deployment compliance is below" />
+                                    <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Text="Overall Deployment Compliance Is Below" />
                                 </CheckBox>
                                 <ComboBox ToolTip="Select the compliance percentage below which an alert is raised." ItemsSource="{Binding ComplianceFloors}" SelectedItem="{Binding CompliancePctFloor}" ItemStringFormat="{}{0} %" MinWidth="110" Margin="0,0,8,8"
                                           IsEnabled="{Binding AlertCompliance}" AutomationProperties.Name="Compliance floor in percent" AutomationProperties.AutomationId="cboComplianceFloor" />
                             </WrapPanel>
                         </StackPanel>
                         <WrapPanel>
-                            <ui:Button ToolTip="Opens the alerts log file." Content="Open the alerts log" Icon="{ui:SymbolIcon DocumentText24}" Command="{Binding OpenAlertsLogCommand}" Style="{StaticResource ToolButton}"
+                            <ui:Button ToolTip="Opens the alerts log file." Content="Open the Alerts Log" Icon="{ui:SymbolIcon DocumentText24}" Command="{Binding OpenAlertsLogCommand}" Style="{StaticResource ToolButton}"
                                        AutomationProperties.AutomationId="btnOptionsAlertsLog" />
                         </WrapPanel>
 
-                        <TextBlock Text="Health Dashboard import" Style="{StaticResource CardTitle}" Margin="0,16,0,8" />
+                        <TextBlock Text="Health Dashboard Import" Style="{StaticResource CardTitle}" Margin="0,16,0,8" />
                         <TextBlock Style="{StaticResource Note}" Margin="0,0,0,8" AutomationProperties.AutomationId="txtImportIntro"
                                    Text="Copies the metrics history and the settings of the retired Health Dashboard of the suite. The import shows what it copies and asks once. It does not change the old files, and a second import changes nothing." />
                         <WrapPanel>
-                            <ui:Button ToolTip="Shows what the import copies from the retired Health Dashboard, then asks once before it copies the metrics history and the settings." Content="Import from the Health Dashboard" Icon="{ui:SymbolIcon ArrowImport24}" Command="{Binding ImportDashboardCommand}" Style="{StaticResource ToolButton}"
+                            <ui:Button ToolTip="Shows what the import copies from the retired Health Dashboard, then asks once before it copies the metrics history and the settings." Content="Import From the Health Dashboard" Icon="{ui:SymbolIcon ArrowImport24}" Command="{Binding ImportDashboardCommand}" Style="{StaticResource ToolButton}"
                                        AutomationProperties.AutomationId="btnImportDashboard" />
                         </WrapPanel>
                         <TextBlock Text="{Binding ImportNote}" Style="{StaticResource Note}" TextWrapping="Wrap" Margin="0,0,0,8"
@@ -704,10 +704,10 @@
                         <TextBlock Text="Reports" Style="{StaticResource CardTitle}" Margin="0,16,0,8" />
                         <WrapPanel>
                             <TextBlock Style="{StaticResource Note}" VerticalAlignment="Center" Margin="0,0,8,8" AutomationProperties.AutomationId="txtReportFolder">
-                                <Run Text="Report folder:" />
+                                <Run Text="Report Folder:" />
                                 <Run Text="{Binding ReportFolder, Mode=OneWay}" />
                             </TextBlock>
-                            <ui:Button ToolTip="Opens the folder that holds the Site Hygiene reports." Content="Open folder" Icon="{ui:SymbolIcon FolderOpen24}" Command="{Binding OpenReportsFolderCommand}" Style="{StaticResource ToolButton}"
+                            <ui:Button ToolTip="Opens the folder that holds the Site Hygiene reports." Content="Open Folder" Icon="{ui:SymbolIcon FolderOpen24}" Command="{Binding OpenReportsFolderCommand}" Style="{StaticResource ToolButton}"
                                        AutomationProperties.Name="Open the report folder" AutomationProperties.AutomationId="btnOptionsFolder" />
                         </WrapPanel>
                     </StackPanel>

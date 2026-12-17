@@ -25,7 +25,7 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
         <TextBlock Grid.Row="0" Style="{StaticResource AddNote}" Margin="0,0,0,8"
-                   Text="Local file: made by Add from file. Shipped: included with the App Packager. From web: made by Add from web." />
+                   Text="Local file: made by Add From File. Shipped: included with the App Packager. From web: made by Add From Web." />
         <Grid Grid.Row="1" Margin="0,0,0,8">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />

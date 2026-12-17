@@ -54,7 +54,7 @@ foreach ($theme in $Themes) {
             $grid = Find-El $w 'dgSupersedenceApps' -Timeout 10
             Check "$theme-01a the grid of Application Settings shows" ($null -ne $grid) 'no grid'
             Check "$theme-01b the column Architecture shows" ($null -ne (Find-El $grid -Name 'Architecture' -Timeout 5)) 'no Architecture header'
-            Check "$theme-01c the column Install scope shows" ($null -ne (Find-El $grid -Name 'Install scope' -Timeout 5)) 'no Install scope header'
+            Check "$theme-01c the column Install scope shows" ($null -ne (Find-El $grid -Name 'Install Scope' -Timeout 5)) 'no Install scope header'
             Check "$theme-01d the column Package source is gone" ($null -eq (Find-El $grid -Name 'Package source' -Timeout 2)) 'Package source still shows'
             Check-Shot $theme 'architecture-column'
             $null = Click-Nav 'App Packager'; Start-Sleep 3

@@ -23,7 +23,7 @@ public sealed class MaintenanceReportWriter(string? folder = null, Func<DateTime
         "The Maintenance Windows reports folder is a junction or symbolic link. The report was not written.";
 
     private static readonly string[] Columns =
-        ["Status", "Collection", "Collection ID", "Window", "Type", "Recurrence", "Schedule", "Duration", "UTC", "Next occurrence"];
+        ["Status", "Collection", "Collection ID", "Window", "Type", "Recurrence", "Schedule", "Duration", "UTC", "Next Occurrence"];
 
     private readonly Func<DateTimeOffset> _clock = clock ?? (() => DateTimeOffset.Now);
 
@@ -46,13 +46,13 @@ public sealed class MaintenanceReportWriter(string? folder = null, Func<DateTime
         var html = new StringBuilder();
         html.Append("<!DOCTYPE html>\r\n<html lang=\"en\"><head><meta charset=\"utf-8\">")
             .Append("<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'\">")
-            .Append("<title>Maintenance windows</title><style>")
+            .Append("<title>Maintenance Windows</title><style>")
             .Append("body{font-family:\"Segoe UI\",Arial,sans-serif;margin:20px}")
             .Append("table{border-collapse:collapse;width:100%}")
             .Append("th,td{text-align:left;padding:6px 10px;border-bottom:1px solid #ccc;vertical-align:top}")
             .Append("th{border-bottom:2px solid #333}")
             .Append(".disabled{color:#777}")
-            .Append("</style></head><body>\r\n<h1>Maintenance windows</h1>\r\n")
+            .Append("</style></head><body>\r\n<h1>Maintenance Windows</h1>\r\n")
             .Append("<p>Generated ").Append(Encode(generated)).Append(". Windows: ")
             .Append(rows.Count.ToString(CultureInfo.InvariantCulture)).Append(".</p>\r\n<table><thead><tr>");
         foreach (var column in Columns) html.Append("<th>").Append(Encode(column)).Append("</th>");

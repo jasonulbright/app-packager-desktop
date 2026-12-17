@@ -40,13 +40,13 @@
             </Border>
             <TextBlock Text="{Binding WarningsText}" Style="{StaticResource AddNote}" Margin="0,0,0,8"
                        Visibility="{Binding HasWarnings, Converter={StaticResource AddBoolToVisibility}}" AutomationProperties.AutomationId="txtAddResultWarnings" />
-            <TextBlock Text="The new row is selected in the App Packager. Nothing is staged until you select Stage now."
+            <TextBlock Text="The new row is selected in the App Packager. Nothing is staged until you select Stage Now."
                        Style="{StaticResource AddNote}" Margin="0,0,0,12" />
             <WrapPanel>
                 <ui:Button Content="Open in Workbench" Icon="{ui:SymbolIcon Wrench24}" Style="{StaticResource WorkbenchButton}"
                            Command="{Binding OpenInWorkbenchCommand}" IsDefault="{Binding IsWorkbenchDefault}" Margin="0,0,8,8"
                            ToolTip="Opens the Workbench with the new definition loaded." AutomationProperties.AutomationId="btnAddResultWorkbench" />
-                <ui:Button Content="Stage now" Icon="{ui:SymbolIcon ArrowDownload24}" Style="{StaticResource AddButton}"
+                <ui:Button Content="Stage Now" Icon="{ui:SymbolIcon ArrowDownload24}" Style="{StaticResource AddButton}"
                            Command="{Binding StageNowCommand}" Margin="0,0,8,8"
                            ToolTip="Runs Stage on the new row of the App Packager." AutomationProperties.AutomationId="btnAddResultStage" />
                 <ui:Button Content="Done" Icon="{ui:SymbolIcon Checkmark24}" Style="{StaticResource DoneButton}"

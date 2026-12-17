@@ -17,7 +17,7 @@ public static class PublishReportWriter
         Directory.CreateDirectory(folder);
         var stem = Path.Combine(folder, "publish-" + ended.ToString("yyyyMMdd-HHmmss-fff", CultureInfo.InvariantCulture));
         var text = new StringBuilder();
-        text.AppendLine("# Publish report").AppendLine();
+        text.AppendLine("# Publish Report").AppendLine();
         text.AppendLine("- Ended: " + ended.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture));
         if (siteLine.Length > 0) text.AppendLine("- " + siteLine);
         text.AppendLine("- Result: " + headline);

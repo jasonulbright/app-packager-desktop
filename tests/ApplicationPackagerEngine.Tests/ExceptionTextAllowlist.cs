@@ -10,9 +10,9 @@ internal static class ExceptionTextAllowlist
         AddAppViewModel.cs | AddAppViewModel | 1 | ApplicationPackagerUI/ViewModels/Pages | private static string Marker(Evidence? evidence) => evidence is { } e ? EvidenceMarkers.Text(e) : "";
         AddAppViewModel.cs | AnalyzeAsync | 1 | ApplicationPackagerUI/ViewModels/Pages | catch (AddFromInstallerRefusedException ex) { failure = ex.Message; }
         AddAppViewModel.cs | AnalyzeAsync | 1 | ApplicationPackagerUI/ViewModels/Pages | catch (Exception ex) { failure = "The analysis failed: " + ex.Message; }
-        AddAppViewModel.cs | SaveAnalyzedAsync | 1 | ApplicationPackagerUI/ViewModels/Pages | Warn("Save failed", ex.Message);
-        AddAppViewModel.cs | SaveAnalyzedAsync | 1 | ApplicationPackagerUI/ViewModels/Pages | Warn("Save refused", ex.Message);
-        AddAppViewModel.cs | SaveManual | 2 | ApplicationPackagerUI/ViewModels/Pages | Warn("Save failed", ex.Message);
+        AddAppViewModel.cs | SaveAnalyzedAsync | 1 | ApplicationPackagerUI/ViewModels/Pages | Warn("Save Failed", ex.Message);
+        AddAppViewModel.cs | SaveAnalyzedAsync | 1 | ApplicationPackagerUI/ViewModels/Pages | Warn("Save Refused", ex.Message);
+        AddAppViewModel.cs | SaveManual | 2 | ApplicationPackagerUI/ViewModels/Pages | Warn("Save Failed", ex.Message);
         AddAppViewModel.cs | TestScrapeAsync | 1 | ApplicationPackagerUI/ViewModels/Pages | TestVersionResult = $"Error: {ex.Message}";
         AddFilePage.xaml.cs | OnPreviewDragOver | 1 | ApplicationPackagerUI/Views/Pages | e.Effects = e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None;
         AddFilePage.xaml.cs | OnPreviewDrop | 1 | ApplicationPackagerUI/Views/Pages | if (e.Data.GetData(DataFormats.FileDrop) is not string[] paths) return;
@@ -567,7 +567,7 @@ internal static class ExceptionTextAllowlist
         PackagesPage.xaml.cs | Page_Drop | 1 | ApplicationPackagerUI/Views/Pages | if (!e.Data.GetDataPresent(DataFormats.FileDrop)) return;
         PackagesPage.xaml.cs | Page_Drop | 1 | ApplicationPackagerUI/Views/Pages | var paths = e.Data.GetData(DataFormats.FileDrop) as string[];
         PackagesViewModel.Byo.cs | SaveDroppedInstallerAsApplicationAsync | 1 | ApplicationPackagerUI/ViewModels/Pages | AddLogLine($"Save as Application failed: {ex.Message}");
-        PackagesViewModel.Byo.cs | SaveDroppedInstallerAsApplicationAsync | 1 | ApplicationPackagerUI/ViewModels/Pages | _snackbarService.Show("Save as Application", ex.Message,
+        PackagesViewModel.Byo.cs | SaveDroppedInstallerAsApplicationAsync | 1 | ApplicationPackagerUI/ViewModels/Pages | _snackbarService.Show("Save As Application", ex.Message,
         PackagesViewModel.Cve.cs | WriteCveReportAsync | 1 | ApplicationPackagerUI/ViewModels/Pages | AddLogLine($"CVE report failed: {ex.Message}");
         PackagesViewModel.Cve.cs | WriteCveReportAsync | 1 | ApplicationPackagerUI/ViewModels/Pages | AddLogLine($"CVE report not opened: {ex.Message}");
         PackagingOutcomeComposer.cs | ConfigMgrDetail | 1 | ApplicationPackagerEngine/Services | if (!string.IsNullOrWhiteSpace(error)) return error;
@@ -738,8 +738,8 @@ internal static class ExceptionTextAllowlist
         SettingsService.cs | ReadSettingsText | 1 | ApplicationPackagerUI/Services | catch (IOException ex) when (FileRetry.IsSharingViolation(ex))
         SettingsService.cs | ReadSettingsText | 1 | ApplicationPackagerUI/Services | if (DateTime.UtcNow >= deadline) return (null, ex.Message);
         SettingsService.cs | ReadSettingsText | 1 | ApplicationPackagerUI/Services | return (null, ex.Message);
-        SettingsViewModel.Staging.cs | AllowStagingFolder | 1 | ApplicationPackagerUI/ViewModels/Pages | _snackbarService.Show("Staging folder", "The allowance was not stored. " + ex.Message, Wpf.Ui.Controls.ControlAppearance.Danger,
-        SettingsViewModel.Staging.cs | CreateSafeStagingFolder | 1 | ApplicationPackagerUI/ViewModels/Pages | _snackbarService.Show("Staging folder", "The safe folder could not be made. " + ex.Message, Wpf.Ui.Controls.ControlAppearance.Danger,
+        SettingsViewModel.Staging.cs | AllowStagingFolder | 1 | ApplicationPackagerUI/ViewModels/Pages | _snackbarService.Show("Staging Folder", "The allowance was not stored. " + ex.Message, Wpf.Ui.Controls.ControlAppearance.Danger,
+        SettingsViewModel.Staging.cs | CreateSafeStagingFolder | 1 | ApplicationPackagerUI/ViewModels/Pages | _snackbarService.Show("Staging Folder", "The safe folder could not be made. " + ex.Message, Wpf.Ui.Controls.ControlAppearance.Danger,
         SettingsViewModel.Unsaved.cs | OnPropertyChanged | 1 | ApplicationPackagerUI/ViewModels/Pages | base.OnPropertyChanged(e);
         SetupWindowViewModel.cs | Write | 1 | ApplicationPackagerUI/ViewModels/Windows | throw new System.IO.IOException($"The settings were not saved. {ex.Message} Settings file: {SettingsService.SettingsPath}", ex);
         SharedDownloadCache.cs | AcquireEntryLockAsync | 1 | ApplicationPackagerEngine/Services | $"The shared download cache entry {cached} stayed locked by another stage with no download progress for {Describe(limit)}; this stage stopped waiting.", ex);

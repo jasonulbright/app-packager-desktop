@@ -10,19 +10,19 @@ namespace ApplicationPackagerEngine.Services;
 internal static class LiveAggregator
 {
     public static readonly IReadOnlyList<string> DeploymentColumns =
-        ["Name", "Type", "Collection", "Purpose", "Targeted", "Success", "Errors", "In progress", "Compliance (%)"];
+        ["Name", "Type", "Collection", "Purpose", "Targeted", "Success", "Errors", "In Progress", "Compliance (%)"];
 
     public static readonly IReadOnlyList<string> ContentColumns =
-        ["Name", "Content type", "Package ID", "Distribution points", "Installed", "In progress", "Failed", "Installed (%)"];
+        ["Name", "Content Type", "Package ID", "Distribution Points", "Installed", "In Progress", "Failed", "Installed (%)"];
 
     public static readonly IReadOnlyList<string> DpColumns = ["Name", "Site", "Pull DP", "PXE", "Kind"];
 
-    public static readonly IReadOnlyList<string> SiteColumns = ["Name", "Item", "Server", "State", "Last started"];
+    public static readonly IReadOnlyList<string> SiteColumns = ["Name", "Item", "Server", "State", "Last Started"];
 
     public static readonly IReadOnlyList<string> ClientColumns =
-        ["Device", "Health", "Active", "Last active", "Last DDR", "Last policy", "Last inventory", "Client version"];
+        ["Device", "Health", "Active", "Last Active", "Last DDR", "Last Policy", "Last Inventory", "Client Version"];
 
-    public static readonly IReadOnlyList<string> InactiveColumns = ["Device", "Last active", "Last DDR", "Days since contact", "Operating system", "Client version"];
+    public static readonly IReadOnlyList<string> InactiveColumns = ["Device", "Last Active", "Last DDR", "Days Since Contact", "Operating System", "Client Version"];
 
     /// <summary>Above this compliance a deployment with nothing in progress and no errors shows OK.</summary>
     public const double DeploymentOkPercent = 95;

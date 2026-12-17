@@ -40,7 +40,7 @@ public sealed partial class CollectionComplianceViewModel : ObservableObject
 
     public const string BuiltInFilter = "BuiltIn";
     public const string CustomFilter = "Custom";
-    public const string AllCategories = "All categories";
+    public const string AllCategories = "All Categories";
 
     public const string NotInUseMessage = "ConfigMgr is not in use. Select it under Systems in Use in Settings.";
     public const string SiteCodeMessage = "Set the site code in Settings, ConfigMgr.";
@@ -137,8 +137,8 @@ public sealed partial class CollectionComplianceViewModel : ObservableObject
     }
 
     public ObservableCollection<CollectionGridRow> Rows { get; } = [];
-    public ObservableCollection<Choice<string>> Folders { get; } = [new("", "All folders")];
-    public IReadOnlyList<Choice<string>> TypeFilters { get; } = [new("", "All collections"), new(BuiltInFilter, "Built-in"), new(CustomFilter, "Custom")];
+    public ObservableCollection<Choice<string>> Folders { get; } = [new("", "All Folders")];
+    public IReadOnlyList<Choice<string>> TypeFilters { get; } = [new("", "All Collections"), new(BuiltInFilter, "Built-in"), new(CustomFilter, "Custom")];
     public ObservableCollection<ChangePlanItemResult> LastResults { get; } = [];
 
     [ObservableProperty]

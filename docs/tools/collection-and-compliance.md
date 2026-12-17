@@ -14,7 +14,7 @@ Use the Collections tab to create, copy, edit, evaluate or remove device collect
 ## Requirements
 
 - ConfigMgr must be selected under Systems in Use in [Settings](../core/settings-page.md). If it is not, the page shows: "ConfigMgr is not in use. Select it under Systems in Use in Settings."
-- The `Site code` and the `SMS Provider host` must be set in Settings, ConfigMgr. If the site code is empty, the page shows: "Set the site code in Settings, ConfigMgr."
+- The `Site Code` and the `SMS Provider Host` must be set in Settings, ConfigMgr. If the site code is empty, the page shows: "Set the site code in Settings, ConfigMgr."
 - The Configuration Manager console must be installed on this computer. The page uses its PowerShell module through Windows PowerShell 5.1.
 - The account that runs the application needs a ConfigMgr security role with "Read, Modify, Create and Delete on Collection and Query".
 - The code does not require an elevated application.
@@ -38,11 +38,11 @@ To open one collection without reading the list, enter the ID in the `Collection
 
 1. Select `New` to create a collection. Select a row and select `Copy` to copy it. Select a row and select `Edit` to change it.
 2. In the dialog, enter the `Name`. A copy starts with the name "Copy of <source name>". The dialog shows `Source` for a copy.
-3. For `New` and `Edit`, set `Comment`, `Refresh type` and `Limiting collection`. The `Refresh type` choices are Manual, Periodic, Continuous and Both.
-4. For `Periodic` and `Both`, set `Refresh every` with a count and a unit (Minutes, Hours or Days). Leave the count empty to use the default.
-5. Select the `Limiting collection` in the list. Use the filter box above the list to find it. A new collection starts with the collection with the ID `SMS00001` selected, when the list holds it.
-6. Select `Show plan`.
-7. Review the plan. Select the action button (`Create collection`, `Copy collection` or `Save changes`).
+3. For `New` and `Edit`, set `Comment`, `Refresh Type` and `Limiting Collection`. The `Refresh Type` choices are Manual, Periodic, Continuous and Both.
+4. For `Periodic` and `Both`, set `Refresh Every` with a count and a unit (Minutes, Hours or Days). Leave the count empty to use the default.
+5. Select the `Limiting Collection` in the list. Use the filter box above the list to find it. A new collection starts with the collection with the ID `SMS00001` selected, when the list holds it.
+6. Select `Show Plan`.
+7. Review the plan. Select the action button (`Create collection`, `Copy Collection` or `Save changes`).
 
 ![The Edit dialog with the refresh interval and the limiting collection](../images/tools-collections-editor.png)
 
@@ -66,7 +66,7 @@ Rules for the dialog:
 1. Select a custom collection. Open the `Direct Members` tab in the details.
 2. Select `Add`.
 3. Enter one device name or resource ID on each line. The dialog accepts at most 200 lines.
-4. Select `Look up and show plan`.
+4. Select `Look Up and Show Plan`.
 5. Review the plan. A line that matches no device, or more than one device, shows as Skip with the reason.
 6. Select the action button.
 
@@ -76,7 +76,7 @@ To remove direct members, select one or more rows in the `Direct Members` tab an
 
 1. Select a custom collection. Open the `Include Rules` tab or the `Exclude Rules` tab.
 2. Select `Add`.
-3. In the picker, select the collections. Use `Select shown` and `Clear` to change all shown rows. Select `Show plan`.
+3. In the picker, select the collections. Use `Select Shown` and `Clear` to change all shown rows. Select `Show Plan`.
 4. Review the plan. The plan states that an include or exclude rule changes the membership evaluation of the collection.
 5. Select the action button.
 
@@ -105,9 +105,9 @@ All writes of the page use the same plan window.
 2. During the run, the window shows "Running: N of M changes done." and the step. `_Cancel` stops the run between changes.
 3. After the run, the window shows the grid `Result`, `Action`, `Object` and `Message`.
 4. `_Undo` reverses the run when the plan has an Undo. `C_lose` closes the window.
-5. If a run does not stop after `_Cancel`, the window offers `Close _without waiting`. The run can then still change ConfigMgr.
+5. If a run does not stop after `_Cancel`, the window offers `Close _Without Waiting`. The run can then still change ConfigMgr.
 
-The page also has `Undo last change`. It shows a plan that reverses the last change set. The button shows only when an Undo exists.
+The page also has `Undo Last Change`. It shows a plan that reverses the last change set. The button shows only when an Undo exists.
 
 ## Options and settings
 
@@ -116,14 +116,14 @@ Filters of the Collections tab:
 | Control | Effect |
 |---|---|
 | Filter box ("Filter by name, ID, comment or limiting collection") | Shows the rows that contain the text. |
-| Type list | `All collections`, `Built-in` or `Custom`. |
-| Folder list | `All folders` or a console folder. A folder with sub-folders shows as `<Folder> (and sub-folders)` and covers everything below it. |
+| Type list | `All Collections`, `Built-in` or `Custom`. |
+| Folder list | `All Folders` or a console folder. A folder with sub-folders shows as `<Folder> (and sub-folders)` and covers everything below it. |
 | `Empty` | Shows collections with no members. |
-| `With direct members` | Shows collections that have direct member rules. |
-| `With query rules` | Shows collections that have query rules. |
+| `With Direct Members` | Shows collections that have direct member rules. |
+| `With Query Rules` | Shows collections that have query rules. |
 | `Details` | Shows or hides the detail panel under the list. Drag the splitter to change its height. |
 
-Columns of the list: `Name`, `ID`, `Members`, `Limiting collection`, `Refresh`, `Type`, `Rules`, `Folder`. The `Rules` column shows the counts in the form "2 query, 1 direct", or "None".
+Columns of the list: `Name`, `ID`, `Members`, `Limiting Collection`, `Refresh`, `Type`, `Rules`, `Folder`. The `Rules` column shows the counts in the form "2 query, 1 direct", or "None".
 
 Detail tabs: `Properties`, `Direct Members` (columns `Name`, `Resource ID`, `Membership`; the membership is "Direct" or "From a rule"), `Query Rules`, `Include Rules` and `Exclude Rules`.
 
@@ -154,7 +154,7 @@ Each completed run adds one line to the operation history. The line holds counts
 | Message | Cause | Fix |
 |---|---|---|
 | ConfigMgr is not in use. Select it under Systems in Use in Settings. | ConfigMgr is off in Settings. | Select ConfigMgr under Systems in Use. |
-| Set the site code in Settings, ConfigMgr. | The site code is empty. | Enter the `Site code`. |
+| Set the site code in Settings, ConfigMgr. | The site code is empty. | Enter the `Site Code`. |
 | The ConfigurationManager PowerShell module was not found. Install the Configuration Manager console on this computer. | The console module is missing. | Install the Configuration Manager console. |
 | The SMS Provider <name> denied access. The account needs a ConfigMgr security role for site <code>. | The account has no role on the site. | Give the account a role with rights on collections and queries. The page adds: "The Configuration Manager console role needs collection and query rights." |
 | The CMSite drive for site <code> on <provider> could not connect. Check the site code and the SMS Provider in Settings, ConfigMgr. | Wrong site code or provider name. | Correct the two settings. |

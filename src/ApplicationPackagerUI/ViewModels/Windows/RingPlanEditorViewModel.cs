@@ -181,7 +181,7 @@ public sealed partial class RingPlanEditorViewModel : ObservableObject
     public const string NameRequired = "Enter a plan name.";
     public const string NameInvalid = "Use letters, digits, spaces, dots, hyphens and underscores in the plan name. It starts with a letter or a digit and has no '..'.";
     public const string NameReserved = "This name is reserved by Windows for a device. Choose another name.";
-    public const string NoRings = "The plan has no rings. Select Add ring or Add rings from collections.";
+    public const string NoRings = "The plan has no rings. Select Add Ring or Add rings from collections.";
 
     private static readonly Regex NamePattern = new(@"^[A-Za-z0-9][A-Za-z0-9 ._-]*$", RegexOptions.CultureInvariant);
 
@@ -221,7 +221,7 @@ public sealed partial class RingPlanEditorViewModel : ObservableObject
         _confirmDiscard = confirmDiscard ?? (() => true);
         Rings.CollectionChanged += (_, _) => OnPropertyChanged(nameof(RingPosition));
         Collections = collections;
-        Title = original is null ? "New ring plan" : IsCopy ? $"Copy ring plan {original.Name}" : $"Edit ring plan {original.Name}";
+        Title = original is null ? "New Ring Plan" : IsCopy ? $"Copy Ring Plan {original.Name}" : $"Edit Ring Plan {original.Name}";
         _name = original is null ? "" : IsCopy ? CopyName(original.Name, existing) : original.Name;
         _description = original?.Description ?? "";
         _holdLaterRings = original?.HoldLaterRings ?? false;

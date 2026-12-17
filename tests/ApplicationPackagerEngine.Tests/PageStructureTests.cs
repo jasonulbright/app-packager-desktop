@@ -174,8 +174,8 @@ public sealed class PageStructureTests
         var doc = Xaml("Views", "Pages", "PackagesPage.xaml");
         XElement Named(string name) => doc.Descendants().Single(e => Attr(e, "{http://schemas.microsoft.com/winfx/2006/xaml}Name") == name);
         string[] Buttons(string name) => Named(name).Descendants().Where(e => e.Name.LocalName == "Button").Select(b => Attr(b, "Content")).ToArray();
-        Assert.Equal(new[] { "Check latest", "Check ConfigMgr", "Check CVEs", "Stage", "Review publish", "One Click" }, Buttons("AppPackagerToolbar"));
-        Assert.Equal(new[] { "Logs", "Operation history", "Cancel" }, Buttons("LogBar"));
+        Assert.Equal(new[] { "Check Latest", "Check ConfigMgr", "Check CVEs", "Stage", "Review Publish", "One Click" }, Buttons("AppPackagerToolbar"));
+        Assert.Equal(new[] { "Logs", "Operation History", "Cancel" }, Buttons("LogBar"));
         var commands = Named("AppPackagerToolbar").Descendants().Where(e => e.Name.LocalName == "Button").Select(b => Attr(b, "Command")).ToArray();
         Assert.Equal(new[] { "{Binding CheckLatestCommand}", "{Binding CheckMecmCommand}", "{Binding CheckCvesCommand}", "{Binding StageCommand}",
             "{Binding PublishAllCommand}", "{Binding OneClickCommand}" }, commands);
@@ -183,8 +183,8 @@ public sealed class PageStructureTests
         foreach (var menu in new[] { "btnMore", "btnColumns" }) Assert.NotEmpty(Attr(Named(menu), "Click"));
         // The per-system publish buttons are gone (D-47), and so are the buttons that moved into a menu.
         var all = doc.Descendants().Where(e => e.Name.LocalName == "Button").Select(b => Attr(b, "Content")).ToList();
-        foreach (var gone in new[] { "CVE Report", "Ops History", "Export Check Results", "Import From URL", "Import from URL",
-                     "Convert from ConfigMgr", "Discover unmanaged software", "Supersedence", "WSUS Updates", "Publish to ConfigMgr", "Publish to Intune", "Publish to WSUS" })
+        foreach (var gone in new[] { "CVE Report", "Ops History", "Export Check Results", "Import From URL", "Import From URL",
+                     "Convert From ConfigMgr", "Discover Unmanaged Software", "Supersedence", "WSUS Updates", "Publish to ConfigMgr", "Publish to Intune", "Publish to WSUS" })
             Assert.DoesNotContain(gone, all);
     }
 
@@ -209,8 +209,8 @@ public sealed class PageStructureTests
     public void ThePivotsLibrariesHaveHeadings()
     {
         var texts = Xaml("Views", "Pages", "PivotsScriptsPage.xaml").Descendants().Where(e => e.Name.LocalName == "TextBlock").Select(e => Attr(e, "Text")).ToList();
-        Assert.Contains("Query library", texts);
-        Assert.Contains("Script library", texts);
+        Assert.Contains("Query Library", texts);
+        Assert.Contains("Script Library", texts);
     }
 
     // Keyboard focus stays visible. A style of the mock may drop the focus rectangle only when its own template draws the focus, or when

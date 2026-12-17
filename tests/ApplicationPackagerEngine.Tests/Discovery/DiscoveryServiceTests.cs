@@ -281,7 +281,7 @@ public class DiscoveryServiceTests
         var ex = Assert.Throws<DiscoveryException>(() =>
             DiscoveryService.ParseInventory(line + "\n{\"t\":\"end\"}", new DiscoveryDatabaseTarget("sql01", "CM_ABC"), 45));
         Assert.Contains("certificate of the SQL Server is not trusted", ex.Message);
-        Assert.Contains("Trust server certificate", ex.Message);
+        Assert.Contains("Trust Server Certificate", ex.Message);
         Assert.Contains("Server sql01, database CM_ABC", ex.Message);
         Assert.DoesNotContain("The certificate chain was issued by an authority that is not trusted", ex.Message);
     }

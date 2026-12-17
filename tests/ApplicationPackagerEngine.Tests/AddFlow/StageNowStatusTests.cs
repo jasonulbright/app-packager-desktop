@@ -9,9 +9,9 @@ public sealed class StageNowStatusTests
     public void AFailedStage_ShowsTheFirstLineOfTheReason()
     {
         var line = PackagesViewModel.StageNowStatus("Stage complete. 0 of 1 staged, 1 failed.",
-            "The installer C:\\a.msi changed after Add from file saved it.\r\nsecond line");
+            "The installer C:\\a.msi changed after Add From File saved it.\r\nsecond line");
 
-        Assert.Equal("Stage complete. 0 of 1 staged, 1 failed. Reason: The installer C:\\a.msi changed after Add from file saved it.", line);
+        Assert.Equal("Stage complete. 0 of 1 staged, 1 failed. Reason: The installer C:\\a.msi changed after Add From File saved it.", line);
     }
 
     [Theory]

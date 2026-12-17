@@ -9,7 +9,7 @@ namespace ApplicationPackagerUI.Services;
 /// <summary>The question that a reused site code asks: same site with another provider, or a different environment (B9 question 1).</summary>
 public static class SiteReusePrompt
 {
-    public const string Title = "Site code already in use";
+    public const string Title = "Site Code Already in Use";
 
     public static string Text(SiteInfo existing) =>
         $"Site code {existing.SiteCode} is already used by a site{(existing.DefaultProvider.Length > 0 ? " with the SMS Provider " + existing.DefaultProvider : "")}.\n\n"

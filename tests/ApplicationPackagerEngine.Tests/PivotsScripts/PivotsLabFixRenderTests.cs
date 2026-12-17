@@ -326,11 +326,11 @@ public sealed class PivotsLabFixRenderTests
     {
         WithApplication(theme, () =>
         {
-            var plan = new ChangePlan("Run a script on devices", "Run on 1 device", [new ChangePlanItem("Run script", "CLIENT01 (ResourceID 16777221)", "Online state: Online.")], isDestructive: true, hasUndo: false)
+            var plan = new ChangePlan("Run a Script on Devices", "Run on 1 device", [new ChangePlanItem("Run Script", "CLIENT01 (ResourceID 16777221)", "Online state: Online.")], isDestructive: true, hasUndo: false)
             {
                 DestructiveConfirmation = PivotsScriptsText.ScriptRunBox,
                 Body = LabScript,
-                BodyName = "Script text"
+                BodyName = "Script Text"
             };
             var dialog = new ChangePlanViewModel(plan, (_, _, _) => Task.FromResult(new ChangePlanResult([])));
             var window = new ChangePlanWindow(dialog) { Width = width };

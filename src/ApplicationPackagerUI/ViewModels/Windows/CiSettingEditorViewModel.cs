@@ -91,7 +91,7 @@ public sealed partial class CiSettingEditorViewModel : ObservableObject
     public bool CanChooseKind => !IsEdit;
     public bool CanChooseDataType => true;
     public bool IsReadOnly => Original is { IsEditable: false };
-    public string Title => IsEdit ? $"Edit setting {Original!.Name}" : "Add setting";
+    public string Title => IsEdit ? $"Edit Setting {Original!.Name}" : "Add Setting";
 
     public bool Accepted { get; private set; }
     public event EventHandler? CloseRequested;

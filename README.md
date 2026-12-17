@@ -22,7 +22,7 @@ For each application, App Packager Desktop does these steps:
 4. It builds a detection rule from the installer.
 5. It publishes to the destinations you select: an application in ConfigMgr, a Win32 app in Intune, or a locally published update in WSUS. The three destinations are independent and each is optional. ConfigMgr is not required for Intune or WSUS.
 
-The catalog has 327 application definitions ([supported applications](docs/supported-applications.md)). A definition is one JSON file. You can add your own definitions from the web (**Add from web**) or from an installer file on this computer (**Add from file**).
+The catalog has 327 application definitions ([supported applications](docs/supported-applications.md)). A definition is one JSON file. You can add your own definitions from the web (**Add From Web**) or from an installer file on this computer (**Add From File**).
 
 ## Documentation
 
@@ -46,24 +46,24 @@ The .NET Windows Desktop Runtime 10.0.14 or newer (x64) must be on the computer.
    - The installer `AppPackagerDesktop-Setup-<version>.exe` installs for the current user without elevation and adds a Start Menu shortcut. `/S` installs silently. When the .NET Desktop Runtime is missing, the installer downloads and installs it first, and Windows asks for consent.
    - The zip `AppPackagerDesktop-<version>.zip` is the same build without an installer. Install the .NET Desktop Runtime first, then extract the zip and run `ApplicationPackagerUI.exe`.
 2. Close the application before you install an update by hand. The installer does not replace an executable that is in use.
-3. The app checks GitHub for a newer release at start and in **Settings**, **Check for updates**. It downloads the installer, checks the checksum and the signature, and starts it only after you select **Install and close**. See [Updates](docs/core/updates.md).
+3. The app checks GitHub for a newer release at start and in **Settings**, **Check for Updates**. It downloads the installer, checks the checksum and the signature, and starts it only after you select **Install and Close**. See [Updates](docs/core/updates.md).
 
 ## First run
 
 1. The app starts on the **App Packager** page. On a new installation, a setup checklist opens beside the grid. Its steps are: choose the systems (ConfigMgr, Intune, WSUS), connect to your site, set the content folders and discover unmanaged software. Each step that is not done has a button that opens its page of Settings, or starts the scan. The Setup window asks only for the settings that your systems need. It does not open by itself. Open it with **More**, **Setup...**, or with **Open Setup** in the menu of a checklist step. All settings are also on the **Settings** page.
-2. On the **App Packager** page, select one or more applications. Select **Check latest** to read the current vendor version.
+2. On the **App Packager** page, select one or more applications. Select **Check Latest** to read the current vendor version.
 3. Optional: select **Stage** to download and prepare the content. A publish stages an application first when it has no stage that the publish can use.
-4. Select **Review publish**. It publishes to the systems in Settings, Systems in Use. A review opens before the publish, and a results window after it, also for a publish to WSUS only. The button is disabled while a system in use is not set up. Its tooltip names the reason.
+4. Select **Review Publish**. It publishes to the systems in Settings, Systems in Use. A review opens before the publish, and a results window after it, also for a publish to WSUS only. The button is disabled while a system in use is not set up. Its tooltip names the reason.
 
 [Getting started](docs/getting-started.md) shows these steps in detail.
 
 ## Features
 
-The sidebar lists the pages. The first group holds **App Packager**, **Add from web**, **Add from file**, **WSUS Updates** and **Workbench**. The **TOOLS** group holds eight tools.
+The sidebar lists the pages. The first group holds **App Packager**, **Add From Web**, **Add From File**, **WSUS Updates** and **Workbench**. The **TOOLS** group holds eight tools.
 
 Packaging:
 
-- [App Packager page](docs/core/packages.md): the grid, the status list, the version checks, Stage and Review publish. The [grid reference](docs/core/packages-grid.md) lists the columns, the status values and the context menu.
+- [App Packager page](docs/core/packages.md): the grid, the status list, the version checks, Stage and Review Publish. The [grid reference](docs/core/packages-grid.md) lists the columns, the status values and the context menu.
 - [Catalog](docs/core/applications.md): show or hide applications in the grid.
 - [Add from web](docs/core/add-app.md): a seven-step wizard that writes a definition with a version source, an installer analysis and a detection rule.
 - [Add from file](docs/core/add-from-file.md): analyzes an installer file (`.msi`, `.exe`, `.msp`, `.msix`, `.appx`, `.msixbundle`, `.appxbundle`) and saves it as a definition. Each proposed value shows its evidence level.

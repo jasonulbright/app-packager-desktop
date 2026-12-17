@@ -238,7 +238,7 @@ public sealed class SetupChecklistTests : IDisposable
         Assert.True(vm.IsOpen);
         Assert.Equal("3 of 4 complete", vm.ProgressText);
         Assert.Equal(SetupStepKey.Discovery, vm.ShownSteps[^1].Key);
-        Assert.Equal("Finish the setup checklist", vm.StripTitle);
+        Assert.Equal("Finish the Setup Checklist", vm.StripTitle);
 
         Scanned("P01", "cm01.contoso.com", 5);
         vm.Refresh();
@@ -875,7 +875,7 @@ public sealed class SetupChecklistTests : IDisposable
                 var titles = new[] { "Systems", "Site", "Folders" }
                     .Select(key => UIElementAutomationPeer.CreatePeerForElement(RenderKit.ById<TextBlock>(panel, "txtSetupStep" + key)).GetName()).ToList();
                 Assert.Equal(
-                    ["Step 1 of 3, Choose systems: Complete", "Step 2 of 3, Connect to your site: To do", "Step 3 of 3, Set content folders: To do"], titles);
+                    ["Step 1 of 3, Choose Systems: Complete", "Step 2 of 3, Connect to Your Site: To do", "Step 3 of 3, Set Content Folders: To do"], titles);
 
                 // More, Setup needs no stored setting.
                 var setup = page.BuildMoreMenu().Items.OfType<MenuItem>().Single(i => AutomationProperties.GetAutomationId(i) == "miSetup");

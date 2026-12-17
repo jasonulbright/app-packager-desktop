@@ -573,7 +573,7 @@ public class TooltipReview10Tests
         (CheckBoxForms, "selected, select, clear"),
         (new Regex(@"\bMECM\b|\bMEMCM\b|\bSCCM\b(?! \|)(?! Infrastructure)"), "ConfigMgr"),
         (new Regex(@"\\sccm\$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant), "ContentShare$ (the share example)"),
-        (new Regex(@"(?<!Microsoft )\bConfiguration Manager Console\b|\bConfigMgr\s+[Cc]onsole\b", RegexOptions.CultureInvariant), "Configuration Manager console"),
+        (new Regex(@"(?<!Microsoft )\bConfiguration Manager Console\b|\bConfigMgr\s+[Cc]onsole\b", RegexOptions.CultureInvariant), "Configuration Manager Console"),
     ];
 
     [Fact]
@@ -622,10 +622,10 @@ public class TooltipReview10Tests
         foreach (var text in new[] { "Not ticked", "no box checked", "each checked app", "Show checked applications", "Open the ConfigMgr console", "Click Save", "MECM names", "the SCCM site",
                      "Enabled apps are checked in the App Packager grid for the next action.", "Check the box", "Uncheck all", "Open the Configuration Manager Console", "Show checked rows", "Tick each row", "Check the check box", "The \\fileserver\\sccm$ share" })
             Assert.Contains(ImageBanned, b => b.Pattern.IsMatch(text));
-        foreach (var text in new[] { "Not selected", "no box selected", "Show selected applications", "Open the Configuration Manager console", "Right-click the row", "SCCM | Site Servers", "Site code MCM",
+        foreach (var text in new[] { "Not selected", "no box selected", "Show Selected Applications", "Open the Configuration Manager console", "Right-click the row", "SCCM | Site Servers", "Site code MCM",
                      "Not checked", "CVE check complete. 2 of 2 checked.", "ConfigMgr query complete. 5 of 5 checked.", "I checked the list of objects above and the impact lines.",
                      "Only the selected objects are checked again on the site and planned.", "Source NVD, checked 2026-12-07T04:54:12Z", "Microsoft Configuration Manager Console", "Systems by Last Logged On User", "Logged on users",
-                     "Check latest", "Check ConfigMgr", "Check CVEs", "Clear the check box for a 32-bit application.", "Shows a check box in each row. Select it to publish.", "$CallStart.Ticks - 1" })
+                     "Check Latest", "Check ConfigMgr", "Check CVEs", "Clear the check box for a 32-bit application.", "Shows a check box in each row. Select it to publish.", "$CallStart.Ticks - 1" })
             Assert.DoesNotContain(ImageBanned, b => b.Pattern.IsMatch(text));
     }
 

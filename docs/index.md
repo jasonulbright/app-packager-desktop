@@ -12,7 +12,7 @@ The core is the packaging function of the application.
 
 - [App Packager page](core/packages.md): the context strip, the action row, the filter row, the grid, the menus, the detail pane and the keyboard.
 - [App Packager grid](core/packages-grid.md): the columns, the status values, the context menu and the keyboard in detail.
-- [Stage and publish](core/stage-and-publish.md): Stage, Review publish with its review and results, and the targets.
+- [Stage and publish](core/stage-and-publish.md): Stage, Review Publish with its review and results, and the targets.
 - [Publish to ConfigMgr](core/publish-to-configmgr.md): the steps, the content layout and the refusals.
 - [Publish to Intune](core/publish-to-intune.md): the steps, the targets and the outcomes.
 - [Catalog](core/applications.md): the window that shows or hides applications in the App Packager grid.

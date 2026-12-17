@@ -85,7 +85,7 @@ foreach ($theme in $Themes) {
         }
         Run-Check "$theme-02" {
             # The action row over the filter bar holds the six buttons; a narrow window wraps it.
-            $order = 'Check latest', 'Check ConfigMgr', 'Check CVEs', 'Stage', 'Review publish', 'One Click'
+            $order = 'Check Latest', 'Check ConfigMgr', 'Check CVEs', 'Stage', 'Review Publish', 'One Click'
             $rects = foreach ($n in $order) { $b = Find-El $w -Name $n -ControlType 'Button' -Timeout 5; if ($b) { $b.Current.BoundingRectangle } else { $null } }
             $missing = @($order | Where-Object { $true }) | Where-Object { $i = [array]::IndexOf($order, $_); -not $rects[$i] }
             Check "$theme-02a every toolbar button shows" (-not $missing) ("missing: " + ($missing -join ', '))

@@ -30,7 +30,7 @@ public sealed partial class ChangePlanViewModel : ObservableObject
     public static readonly TimeSpan DefaultForceCloseDelay = TimeSpan.FromSeconds(10);
 
     /// <summary>The longest Action text of the plans of every page; the Action column wraps it into whole words.</summary>
-    public const string LongestAction = "Distribute and create Required deployment";
+    public const string LongestAction = "Distribute and Create Required Deployment";
 
     /// <summary>The width of the Action column at which the longest word of every plan action fits on one line.</summary>
     public const double ActionColumnMinWidth = 120;
@@ -61,7 +61,7 @@ public sealed partial class ChangePlanViewModel : ObservableObject
     private bool _cancelRequested;
 
     public const string FailedText = "The run failed. The log has the details.";
-    public const string LogArea = "Change plan";
+    public const string LogArea = "Change Plan";
 
     public ChangePlanViewModel(ChangePlan plan, ChangePlanRun run, ChangePlanRun? undo = null, TimeSpan? forceCloseDelay = null, IAppLog? log = null)
     {

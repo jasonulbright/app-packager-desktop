@@ -166,5 +166,5 @@ public sealed class SigningCertificateFixture : IDisposable
 [CollectionDefinition(Name)]
 public sealed class SigningCollection : ICollectionFixture<SigningCertificateFixture>
 {
-    public const string Name = "Signing certificate";
+    public const string Name = "Signing Certificate";
 }

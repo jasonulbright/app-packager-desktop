@@ -45,7 +45,7 @@ public sealed partial class RingCollectionPickerViewModel : ObservableObject
 
     public string Title { get; }
     public bool MultiSelect { get; }
-    public string PickText => MultiSelect ? "Add rings" : "Pick";
+    public string PickText => MultiSelect ? "Add Rings" : "Pick";
     public ObservableCollection<RingCollectionChoice> Collections { get; } = [];
 
     /// <summary>The collection the single picker picked; null until Pick succeeded.</summary>

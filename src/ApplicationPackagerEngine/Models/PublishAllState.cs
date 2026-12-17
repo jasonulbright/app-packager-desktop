@@ -40,7 +40,7 @@ public static class PublishAllState
         var state = For(readiness.Systems);
         if (!state.Enabled) return null;
         var blocked = PublishActionState.BlockedDestinations(state.Target, readiness);
-        return blocked.Count == 0 ? null : "Review publish is not ready. " + string.Join(" ", blocked.Select(b => b.Destination + ": " + b.Reason));
+        return blocked.Count == 0 ? null : "Review Publish is not ready. " + string.Join(" ", blocked.Select(b => b.Destination + ": " + b.Reason));
     }
 
 }

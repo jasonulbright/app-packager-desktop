@@ -24,7 +24,7 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <controls:PageHeader Grid.Row="0" Title="Add from file" Icon="DocumentAdd24" TitleAutomationId="txtAddFileHeader" DescriptionAutomationId="txtAddFileIntro"
+        <controls:PageHeader Grid.Row="0" Title="Add From File" Icon="DocumentAdd24" TitleAutomationId="txtAddFileHeader" DescriptionAutomationId="txtAddFileIntro"
                              Description="Analyzes an installer on this computer and adds it to the App Packager as a definition. Nothing in the installer is started." />
 
         <!-- Pick: the drop zone; the button in it is the keyboard path to the same flow. -->
@@ -37,7 +37,7 @@
                 <TextBlock Text="Drop an installer here" Style="{StaticResource AddHeading}" HorizontalAlignment="Center" Margin="0,0,0,4" />
                 <TextBlock Text="{Binding FormatsText}" Style="{StaticResource AddNote}" AutomationProperties.AutomationId="txtAddFileFormats"
                            HorizontalAlignment="Center" TextAlignment="Center" Margin="0,0,0,12" />
-                <ui:Button Content="Open installer file..." Icon="{ui:SymbolIcon FolderOpen24}" Appearance="Primary" HorizontalAlignment="Center"
+                <ui:Button Content="Open Installer File..." Icon="{ui:SymbolIcon FolderOpen24}" Appearance="Primary" HorizontalAlignment="Center"
                            Command="{Binding OpenInstallerCommand}" IsDefault="{Binding IsPickStage}"
                            ToolTip="Chooses an installer and analyzes it."
                            AutomationProperties.AutomationId="btnAddFileOpen" />
@@ -108,7 +108,7 @@
                     </StackPanel>
 
                     <StackPanel Visibility="{Binding HasPatch, Converter={StaticResource AddBoolToVisibility}}" AutomationProperties.AutomationId="pnlAddFilePatch">
-                        <TextBlock Text="Windows Installer patch" Style="{StaticResource AddHeading}" Margin="0,4,0,4" />
+                        <TextBlock Text="Windows Installer Patch" Style="{StaticResource AddHeading}" Margin="0,4,0,4" />
                         <Border Style="{StaticResource AddCaution}" AutomationProperties.AutomationId="pnlAddFilePatchWarning">
                             <TextBlock Text="{Binding PatchWarning}" Style="{StaticResource AddWarningText}" AutomationProperties.AutomationId="txtAddFilePatchWarning" />
                         </Border>
@@ -116,9 +116,9 @@
                                       AutomationProperties.Name="Patch file properties" AutomationProperties.AutomationId="lstAddFilePatch" />
                     </StackPanel>
 
-                    <TextBlock Text="Proposed values" Style="{StaticResource AddHeading}" Margin="0,4,0,4" />
+                    <TextBlock Text="Proposed Values" Style="{StaticResource AddHeading}" Margin="0,4,0,4" />
                     <ItemsControl ItemsSource="{Binding Rows}" ItemTemplate="{StaticResource ProposalRowTemplate}" Grid.IsSharedSizeScope="True"
-                                  Focusable="False" AutomationProperties.Name="Proposed values" AutomationProperties.AutomationId="lstAddFileValues" />
+                                  Focusable="False" AutomationProperties.Name="Proposed Values" AutomationProperties.AutomationId="lstAddFileValues" />
 
                     <TextBlock Text="Detection" Style="{StaticResource AddHeading}" />
                     <controls:DetectionEditorPanel DataContext="{Binding Detection}" AutomationProperties.AutomationId="pnlAddFileDetection" />
@@ -142,7 +142,7 @@
                     <ui:Button Content="Save" Icon="{ui:SymbolIcon Save24}" Appearance="Primary" Style="{StaticResource AddButton}" Margin="0,0,8,8"
                                Command="{Binding SaveCommand}" IsDefault="{Binding IsReviewStage}"
                                ToolTip="Saves the definition and adds it to the App Packager." AutomationProperties.AutomationId="btnAddFileSave" />
-                    <ui:Button Content="Choose another file" Icon="{ui:SymbolIcon ArrowLeft24}" Style="{StaticResource AddButton}" Margin="0,0,8,8"
+                    <ui:Button Content="Choose Another File" Icon="{ui:SymbolIcon ArrowLeft24}" Style="{StaticResource AddButton}" Margin="0,0,8,8"
                                Command="{Binding DiscardCommand}"
                                ToolTip="Leaves this review without saving." AutomationProperties.AutomationId="btnAddFileDiscard" />
                 </WrapPanel>

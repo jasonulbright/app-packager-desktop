@@ -35,7 +35,7 @@ public sealed class PackagesBatchBarTests
     public void NoSavedChoiceShowsTheColumnsFromBeforeAndAnUnknownColumnIsDropped()
     {
         Assert.Equal(PackagesColumns.Legacy, PackagesColumns.Shown(null));
-        Assert.Equal(["ConfigMgr version", "KEV"], PackagesColumns.Shown(["KEV", "Application", "Gone", "Current (ConfigMgr)"]));
+        Assert.Equal(["ConfigMgr Version", "KEV"], PackagesColumns.Shown(["KEV", "Application", "Gone", "Current (ConfigMgr)"]));
     }
 
     [Fact]
@@ -43,11 +43,11 @@ public sealed class PackagesBatchBarTests
     {
         var shown = PackagesColumns.With(PackagesColumns.Compact, "KEV", visible: true);
         shown = PackagesColumns.With(shown, "Vendor", visible: true);
-        Assert.Equal(["Vendor", "ConfigMgr version", "Latest version", "Status", "CVE check", "KEV"], shown);
-        Assert.Equal(["Vendor", "ConfigMgr version", "Latest version", "CVE check", "KEV"], PackagesColumns.With(shown, "Status", visible: false));
+        Assert.Equal(["Vendor", "ConfigMgr Version", "Latest Version", "Status", "CVE Check", "KEV"], shown);
+        Assert.Equal(["Vendor", "ConfigMgr Version", "Latest Version", "CVE Check", "KEV"], PackagesColumns.With(shown, "Status", visible: false));
         Assert.Equal(shown, PackagesColumns.With(shown, "Application", visible: false));
         Assert.DoesNotContain("Application", PackagesColumns.Toggleable);
-        foreach (var column in new[] { "Source", "Intune", "CMName", "Script", "Max EPSS", "NVD updated", "CVEs checked (UTC)" })
+        foreach (var column in new[] { "Source", "Intune", "CMName", "Script", "Max EPSS", "NVD Updated", "CVEs Checked (UTC)" })
             Assert.Contains(column, PackagesColumns.Toggleable);
     }
 
@@ -81,7 +81,7 @@ public sealed class PackagesBatchBarTests
     {
         var settings = System.Text.Json.JsonSerializer.Deserialize<ApplicationPackagerUI.Models.AppSettings>(json)!;
         Assert.True(PackagesColumns.Migrate(settings, newInstall: false));
-        Assert.Equal(PackagesColumns.Compact, settings.PackagesShownColumns);
+        Assert.Equal(PackagesColumns.Compact, PackagesColumns.Shown(settings.PackagesShownColumns));
     }
 
     [Fact]
@@ -92,14 +92,14 @@ public sealed class PackagesBatchBarTests
             PackagesGridLayout = new() { Columns = [new() { Id = "Current (ConfigMgr)", Width = 200 }, new() { Id = "Latest", Width = 130 }], SortId = "Current (ConfigMgr)" }
         };
         Assert.True(PackagesColumns.Migrate(chosen, newInstall: false));
-        Assert.Equal(PackagesColumns.Compact, chosen.PackagesShownColumns);
+        Assert.Equal(PackagesColumns.Compact, PackagesColumns.Shown(chosen.PackagesShownColumns));
         // An earlier build that reads the file finds the hidden columns under the names it knows.
         Assert.Equal(["CVEs", "Max CVSS", "KEV", "In latest", "Newest CVE"], chosen.PackagesHiddenColumns);
         // The order, the widths and the sort of the operator stay, and the names of an earlier build are read as the names of this one.
         Assert.Equal("Current (ConfigMgr)", chosen.PackagesGridLayout!.Columns[0].Id);
         var read = PackagesColumns.ReadLayout(chosen.PackagesGridLayout)!;
-        Assert.Equal(("ConfigMgr version", 200d, "ConfigMgr version"), (read.Columns[0].Id, read.Columns[0].Width, read.SortId));
-        Assert.Equal("Latest version", read.Columns[1].Id);
+        Assert.Equal(("ConfigMgr Version", 200d, "ConfigMgr Version"), (read.Columns[0].Id, read.Columns[0].Width, read.SortId));
+        Assert.Equal("Latest Version", read.Columns[1].Id);
         var stored = PackagesColumns.StoredLayout(read)!;
         Assert.Equal(("Current (ConfigMgr)", "Latest"), (stored.SortId, stored.Columns[1].Id));
         // A stored choice is not replaced at a later start.

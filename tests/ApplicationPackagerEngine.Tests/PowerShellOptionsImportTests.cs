@@ -648,7 +648,7 @@ public sealed class PowerShellOptionsImportTests
         var general = xaml[xaml.IndexOf("x:Name=\"page_general\"", StringComparison.Ordinal)..xaml.IndexOf("x:Name=\"page_sidebar\"", StringComparison.Ordinal)];
 
         Assert.Contains("ImportFromPowerShellCommand", general);
-        Assert.Contains("Import from App Packager (PowerShell)", general);
+        Assert.Contains("Import From App Packager (PowerShell)", general);
     }
 
     public static TheoryData<ApplicationTheme> Themes() => new() { ApplicationTheme.Light, ApplicationTheme.Dark };

@@ -123,7 +123,7 @@ public sealed partial class SiteHygieneLiveTextTests
         h.Live!.Import.Next = FakeLegacyImport.Found(rows: 1, values: LiveSettingValues.Empty with { SqlServer = "CM01.contoso.com" });
         var vm = await h.OpenAsync();
         await vm.ImportDashboardCommand.ExecuteAsync(null);
-        Assert.Equal("Filled 1 setting: SQL server. Copied 1 history row.", vm.StatusMessage);
+        Assert.Equal("Filled 1 setting: SQL Server. Copied 1 history row.", vm.StatusMessage);
         foreach (var key in new[] { LiveSettingKeys.SqlServer, LiveSettingKeys.TrustSqlCertificate, LiveSettingKeys.RefreshMinutes, LiveSettingKeys.InactiveDays, LiveSettingKeys.AlertsEnabled, LiveSettingKeys.CompliancePctFloor })
             Assert.DoesNotContain(key, vm.StatusMessage, StringComparison.Ordinal);
     }
@@ -144,7 +144,7 @@ public sealed partial class SiteHygieneLiveTextTests
             var import = new LegacyDashboardImport(store, () => values, v => { values = v; return true; }, () => [Path.Combine(dir, "site-hygiene")],
                 utcNow: () => new DateTime(2026, 10, 25, 14, 0, 0, DateTimeKind.Utc));
             var result = import.Apply(import.Plan());
-            Assert.Equal("Filled 1 setting: SQL server. Copied 1 history row.", result.Message);
+            Assert.Equal("Filled 1 setting: SQL Server. Copied 1 history row.", result.Message);
         }
         finally
         {
@@ -164,7 +164,7 @@ public sealed partial class SiteHygieneLiveTextTests
         Assert.Equal($"Folder: {Folder}", lines[0]);
         Assert.Equal(@"Files: History\metrics-history.csv, SiteHygiene.prefs.json", lines[1]);
         Assert.Equal("Metrics history: 42 rows.", lines[2]);
-        Assert.Contains("Setting SQL server: CM01.contoso.com.", lines);
+        Assert.Contains("Setting SQL Server: CM01.contoso.com.", lines);
         Assert.Single(lines, l => l.Contains(Folder, StringComparison.OrdinalIgnoreCase));
         Assert.All(lines.Skip(1), l => Assert.True(l.Length <= 80, $"The plan line is {l.Length} characters: {l}"));
     }

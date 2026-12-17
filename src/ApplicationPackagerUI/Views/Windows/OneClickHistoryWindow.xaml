@@ -3,7 +3,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
-    Title="One Click run history"
+    Title="One Click Run History"
     Width="900" Height="480"
     MinWidth="640" MinHeight="320"
     WindowStartupLocation="CenterOwner"
@@ -18,7 +18,7 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <ui:TitleBar Grid.Row="0" Title="One Click run history" ShowMinimize="False" />
+        <ui:TitleBar Grid.Row="0" Title="One Click Run History" ShowMinimize="False" />
 
         <TextBlock x:Name="txtHistorySummary" Grid.Row="1" Margin="16,4,16,8" FontSize="14" TextWrapping="Wrap"
                    Foreground="{DynamicResource TextFillColorPrimaryBrush}" AutomationProperties.AutomationId="txtHistorySummary" />
@@ -40,10 +40,10 @@
             <DockPanel LastChildFill="False">
                 <ui:Button ToolTip="Closes the One Click history and returns to the page." x:Name="btnHistoryClose" DockPanel.Dock="Right" Content="Close" MinWidth="90" IsCancel="True" Click="Close_Click"
                            AutomationProperties.AutomationId="btnHistoryClose" />
-                <ui:Button x:Name="btnHistoryOpen" DockPanel.Dock="Right" Content="Open report" Icon="{ui:SymbolIcon Open24}" MinWidth="110" Margin="0,0,8,0"
+                <ui:Button x:Name="btnHistoryOpen" DockPanel.Dock="Right" Content="Open Report" Icon="{ui:SymbolIcon Open24}" MinWidth="110" Margin="0,0,8,0"
                            IsDefault="True" IsEnabled="False" Click="Open_Click" AutomationProperties.AutomationId="btnHistoryOpen"
                            ToolTip="Opens the report of the selected run." />
-                <ui:Button x:Name="btnHistoryFolder" DockPanel.Dock="Left" Content="Open report folder" Click="Folder_Click"
+                <ui:Button x:Name="btnHistoryFolder" DockPanel.Dock="Left" Content="Open Report Folder" Click="Folder_Click"
                            AutomationProperties.AutomationId="btnHistoryFolder" ToolTip="Opens the folder with the report files." />
             </DockPanel>
         </Border>

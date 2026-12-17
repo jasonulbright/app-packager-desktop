@@ -10,7 +10,7 @@ namespace ApplicationPackagerUI.Helpers;
 /// </summary>
 public static class PackagesColumns
 {
-    public const string ConfigMgrVersion = "ConfigMgr version";
+    public const string ConfigMgrVersion = "ConfigMgr Version";
 
     /// <summary>
     /// The header that "ConfigMgr version" had before. The hidden list and the saved layout keep this name, so an earlier build that
@@ -18,39 +18,54 @@ public static class PackagesColumns
     /// </summary>
     private const string FormerConfigMgrVersion = "Current (ConfigMgr)";
 
-    public const string LatestVersion = "Latest version";
-    public const string CvesChecked = "CVEs checked (UTC)";
+    public const string LatestVersion = "Latest Version";
+    public const string CvesChecked = "CVEs Checked (UTC)";
+    public const string CveCheck = "CVE Check";
+    public const string InLatest = "In Latest";
+    public const string NvdUpdated = "NVD Updated";
+
+    // The names that release 2026.1215.79 saved. The settings file keeps them.
+    private const string StoredConfigMgrVersion = "ConfigMgr version";
+    private const string StoredLatestVersion = "Latest version";
+    private const string StoredCvesChecked = "CVEs checked (UTC)";
+    private const string StoredCveCheck = "CVE check";
+    private const string StoredInLatest = "In latest";
+    private const string StoredNvdUpdated = "NVD updated";
 
     // The headers that two more columns had before the labels of the mock. The saved lists and layouts keep the former names.
     private const string FormerLatestVersion = "Latest";
-    private const string FormerCvesChecked = "CVEs Checked (UTC)";
 
     /// <summary>The columns that an earlier build can hide, by the names it knows.</summary>
     private static readonly IReadOnlyList<string> FormerToggleable =
-        ["Vendor", FormerConfigMgrVersion, "Latest", "CVEs", "Max CVSS", "KEV", "In latest", "Newest CVE"];
+        ["Vendor", FormerConfigMgrVersion, "Latest", "CVEs", "Max CVSS", "KEV", StoredInLatest, "Newest CVE"];
 
-    public static readonly IReadOnlyList<string> Debug = ["CMName", "Script", "Max EPSS", "NVD updated", CvesChecked];
+    public static readonly IReadOnlyList<string> Debug = ["CMName", "Script", "Max EPSS", NvdUpdated, CvesChecked];
 
     /// <summary>The entries of the Columns menu, in menu order.</summary>
     public static readonly IReadOnlyList<string> Toggleable =
     [
-        "Vendor", "Source", ConfigMgrVersion, LatestVersion, "Status", "CVE check",
-        "CVEs", "Max CVSS", "KEV", "In latest", "Newest CVE", "Max EPSS", "NVD updated", CvesChecked,
+        "Vendor", "Source", ConfigMgrVersion, LatestVersion, "Status", CveCheck,
+        "CVEs", "Max CVSS", "KEV", InLatest, "Newest CVE", "Max EPSS", NvdUpdated, CvesChecked,
         "Intune", "CMName", "Script"
     ];
 
     /// <summary>The columns of the mock: of a new install, and of the Compact view entry.</summary>
-    public static readonly IReadOnlyList<string> Compact = ["Vendor", ConfigMgrVersion, LatestVersion, "Status", "CVE check"];
+    public static readonly IReadOnlyList<string> Compact = ["Vendor", ConfigMgrVersion, LatestVersion, "Status", CveCheck];
 
     /// <summary>The columns that the grid showed before the compact set existed.</summary>
     public static readonly IReadOnlyList<string> Legacy =
-        ["Vendor", "Source", ConfigMgrVersion, LatestVersion, "Status", "CVEs", "Max CVSS", "KEV", "In latest", "Newest CVE", "Intune"];
+        ["Vendor", "Source", ConfigMgrVersion, LatestVersion, "Status", "CVEs", "Max CVSS", "KEV", InLatest, "Newest CVE", "Intune"];
 
     public static string Rename(string header) => header switch
     {
         FormerConfigMgrVersion => ConfigMgrVersion,
         FormerLatestVersion => LatestVersion,
-        FormerCvesChecked => CvesChecked,
+        StoredConfigMgrVersion => ConfigMgrVersion,
+        StoredLatestVersion => LatestVersion,
+        StoredCvesChecked => CvesChecked,
+        StoredCveCheck => CveCheck,
+        StoredInLatest => InLatest,
+        StoredNvdUpdated => NvdUpdated,
         _ => header
     };
 
@@ -58,7 +73,17 @@ public static class PackagesColumns
     {
         ConfigMgrVersion => FormerConfigMgrVersion,
         LatestVersion => FormerLatestVersion,
-        CvesChecked => FormerCvesChecked,
+        _ => StoredName(header)
+    };
+
+    private static string StoredName(string header) => header switch
+    {
+        ConfigMgrVersion => StoredConfigMgrVersion,
+        LatestVersion => StoredLatestVersion,
+        CvesChecked => StoredCvesChecked,
+        CveCheck => StoredCveCheck,
+        InLatest => StoredInLatest,
+        NvdUpdated => StoredNvdUpdated,
         _ => header
     };
 
@@ -85,7 +110,7 @@ public static class PackagesColumns
     /// <summary>Saves the chosen columns, and the hidden list that an earlier build reads.</summary>
     public static void Store(AppSettings settings, IReadOnlyList<string> shown)
     {
-        settings.PackagesShownColumns = shown.ToArray();
+        settings.PackagesShownColumns = shown.Select(StoredName).ToArray();
         settings.PackagesHiddenColumns = FormerToggleable.Where(h => !shown.Contains(Rename(h))).ToArray();
     }
 

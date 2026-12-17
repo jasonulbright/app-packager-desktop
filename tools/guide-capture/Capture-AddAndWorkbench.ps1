@@ -37,7 +37,7 @@ foreach ($theme in $Themes) {
     try {
         # ---- Add from web: the steps 2 to 7 with PuTTY
         Step 'core-add-app-step2-test' {
-            $null = Click-Nav 'Add from web'; Start-Sleep 3
+            $null = Click-Nav 'Add From Web'; Start-Sleep 3
             Set-ElText (Need-El 'txtAddWebVendor') 'Simon Tatham'
             Set-ElText (Need-El 'txtAddWebName') 'PuTTY (x64)'
             Set-ElText (Need-El 'txtAddWebVendorUrl') 'https://www.chiark.greenend.org.uk/~sgtatham/putty/'
@@ -83,7 +83,7 @@ foreach ($theme in $Themes) {
 
         # ---- Add from file: the review and the result panel
         Step 'core-add-file-review' {
-            $null = Click-Nav 'Add from file'; Start-Sleep 3
+            $null = Click-Nav 'Add From File'; Start-Sleep 3
             Invoke-El (Need-El 'btnAddFileOpen')
             Send-DialogPath $sample
             if (-not (Wait-El 'btnAddFileSave' 120)) { throw 'no review' }
@@ -120,15 +120,15 @@ foreach ($theme in $Themes) {
                 throw "the Workbench opened on '$shown', not on '7-Zip'"
             }
             Shot 'core-workbench-application'
-            foreach ($pair in @(@('Install and uninstall', 'core-workbench-install'), @('Detection', 'core-workbench-detection'), @('Requirements and variants', 'core-workbench-requirements'),
-                                @('Timing and execution', 'core-workbench-timing'), @('Source files', 'core-workbench-source-files'))) {
+            foreach ($pair in @(@('Install and Uninstall', 'core-workbench-install'), @('Detection', 'core-workbench-detection'), @('Requirements and Variants', 'core-workbench-requirements'),
+                                @('Timing and Execution', 'core-workbench-timing'), @('Source Files', 'core-workbench-source-files'))) {
                 Step $pair[1] {
                     Click-El (Need-Name $pair[0] 'ListItem'); Start-Sleep 2
                     Shot $pair[1]
                 }
             }
             Step 'core-workbench-review' {
-                Click-El (Need-Name 'Review and build' 'ListItem'); Start-Sleep 1
+                Click-El (Need-Name 'Review and Build' 'ListItem'); Start-Sleep 1
                 Invoke-El (Need-El 'btnValidate'); Start-Sleep 5
                 Shot 'core-workbench-review'
             }

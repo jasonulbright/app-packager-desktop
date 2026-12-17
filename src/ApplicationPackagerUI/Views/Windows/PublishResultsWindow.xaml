@@ -4,7 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     xmlns:mk="clr-namespace:ApplicationPackagerUI.Controls.Mock"
-    Title="Publish results"
+    Title="Publish Results"
     Width="1190" Height="440"
     MinWidth="900" MinHeight="400"
     ResizeMode="NoResize"
@@ -88,7 +88,7 @@
         </ResourceDictionary>
     </Window.Resources>
 
-    <mk:DialogFrame Title="Publish results">
+    <mk:DialogFrame Title="Publish Results">
         <mk:DialogFrame.Body>
             <ScrollViewer x:Name="BodyScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
                 <StackPanel>
@@ -179,12 +179,12 @@
         </mk:DialogFrame.Body>
         <mk:DialogFrame.FootLeft>
             <StackPanel Orientation="Horizontal" UseLayoutRounding="False">
-                <Button x:Name="btnResultsRunHistory" Style="{StaticResource Mk.Button}" mk:Mk.Icon="history" Content="Run history" Click="RunHistory_Click" Margin="0,0,8,0"
+                <Button x:Name="btnResultsRunHistory" Style="{StaticResource Mk.Button}" mk:Mk.Icon="history" Content="Run History" Click="RunHistory_Click" Margin="0,0,8,0"
                         Visibility="{Binding HasRunHistory, Converter={StaticResource Visible}, Mode=OneWay}" AutomationProperties.AutomationId="btnResultsRunHistory"
                         ToolTip="Lists the reports of earlier One Click runs." />
-                <Button x:Name="btnResultsHistory" Style="{StaticResource Mk.Button}" mk:Mk.Icon="history" Content="Operation history" Click="History_Click" Margin="0,0,8,0"
+                <Button x:Name="btnResultsHistory" Style="{StaticResource Mk.Button}" mk:Mk.Icon="history" Content="Operation History" Click="History_Click" Margin="0,0,8,0"
                         AutomationProperties.AutomationId="btnResultsHistory" ToolTip="Views the recorded operations of the application that is selected in the list. With no selection, the first failed one." />
-                <Button x:Name="btnResultsReport" Style="{StaticResource Mk.Button}" mk:Mk.Icon="open" Content="Open report" Click="Report_Click" Margin="0,0,8,0"
+                <Button x:Name="btnResultsReport" Style="{StaticResource Mk.Button}" mk:Mk.Icon="open" Content="Open Report" Click="Report_Click" Margin="0,0,8,0"
                         Visibility="{Binding ShowReportButton, Converter={StaticResource Visible}, Mode=OneWay}" AutomationProperties.AutomationId="btnResultsReport"
                         ToolTip="Opens the report of this run." />
                 <Button x:Name="btnResultsLogs" Style="{StaticResource Mk.Button}" mk:Mk.Icon="document" Content="Logs" Click="Logs_Click"
@@ -194,7 +194,7 @@
         </mk:DialogFrame.FootLeft>
         <mk:DialogFrame.FootRight>
             <StackPanel Orientation="Horizontal" UseLayoutRounding="False">
-                <Button x:Name="btnResultsReview" Style="{StaticResource Mk.Button}" mk:Mk.Icon="arrow_right" Content="Review failed application" Click="Review_Click" Margin="0,0,8,0"
+                <Button x:Name="btnResultsReview" Style="{StaticResource Mk.Button}" mk:Mk.Icon="arrow_right" Content="Review Failed Application" Click="Review_Click" Margin="0,0,8,0"
                         AutomationProperties.AutomationId="btnResultsReview" ToolTip="Closes the results and selects the first failed application in the grid." />
                 <Button x:Name="btnResultsDone" Style="{StaticResource Mk.Button.Primary}" mk:Mk.Icon="checkmark" Content="Done" IsDefault="True" IsCancel="True" Click="Done_Click"
                         AutomationProperties.AutomationId="btnResultsDone" ToolTip="Closes the results. The grid keeps its filter, its sort and its place." />

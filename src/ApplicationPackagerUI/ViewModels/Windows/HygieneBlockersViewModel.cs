@@ -27,7 +27,7 @@ public sealed partial class HygieneBlockersViewModel : ObservableObject
     {
         ApplicationName = applicationName;
         ModelName = modelName;
-        Title = $"What blocks the delete of {applicationName}";
+        Title = $"What Blocks the Delete of {applicationName}";
         Rows = (blockers ?? []).Select(b => new HygieneBlockerRow(b)).ToList();
         IsRead = blockers is not null;
         Summary = blockers is null ? NotRead

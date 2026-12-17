@@ -1,11 +1,11 @@
 # Updates
 
-BLUF: App Packager Desktop checks GitHub for a newer release. It downloads the signed installer and checks it. It starts the installer only after you select **Install and close**.
+BLUF: App Packager Desktop checks GitHub for a newer release. It downloads the signed installer and checks it. It starts the installer only after you select **Install and Close**.
 
 ## What it does
 
 - The app asks GitHub for the latest release of `jasonulbright/app-packager-desktop`. It sends no sign-in, no token and no data from this computer.
-- The check compares the installed version with the tag of the release. The tag has the form `v2026.1103.3`. A tag that is not a version, such as `v2026.1103.3-beta`, gives the status "The latest release has no version tag that this app understands." The start check stays silent for this status. **Check for updates** shows it.
+- The check compares the installed version with the tag of the release. The tag has the form `v2026.1103.3`. A tag that is not a version, such as `v2026.1103.3-beta`, gives the status "The latest release has no version tag that this app understands." The start check stays silent for this status. **Check for Updates** shows it.
 - The update window shows the installed version, the latest version and a link to the release notes.
 
 ## When to use it
@@ -15,21 +15,21 @@ BLUF: App Packager Desktop checks GitHub for a newer release. It downloads the s
 
 ## Steps
 
-1. Open **Settings**. In the **Updates** section, select **Check for updates**. The update window opens and checks at once.
-2. View the latest version and the release notes. Select **Open the release page** to see the full notes.
+1. Open **Settings**. In the **Updates** section, select **Check for Updates**. The update window opens and checks at once.
+2. View the latest version and the release notes. Select **Open the Release Page** to see the full notes.
 
    ![The update window with a newer version available](../images/core-update-available.png)
 3. Select **Download**. The app downloads `AppPackagerDesktop-Setup-<version>.exe` and `checksums.txt` into a new empty folder in the temporary folder of your account.
 4. The app checks the file. The status line says that the checksum matches and that `Jason Ulbright` signed the file with a valid, timestamped signature.
 
    ![The update window after the download and the checks](../images/core-update-ready.png)
-5. Select **Install and close**. The app closes and starts the installer. The installer asks for the usual confirmations. The installer is small because it does not carry the .NET Desktop Runtime. It checks for the runtime first and installs it when it is missing: see [Getting started](../getting-started.md).
+5. Select **Install and Close**. The app closes and starts the installer. The installer asks for the usual confirmations. The installer is small because it does not carry the .NET Desktop Runtime. It checks for the runtime first and installs it when it is missing: see [Getting started](../getting-started.md).
 
 ## The startup check
 
 - At start, the app checks once in the background. The check never blocks the app.
 - When a newer release exists, the update window opens once. When no newer release exists, nothing shows. When the computer is offline or GitHub limits the check, nothing shows.
-- Clear **Check for a new version when the app starts** in **Settings**, **Updates**, and select **Save settings**, to turn the startup check off. **Check for updates** always works.
+- Clear **Check for a New Version When the App Starts** in **Settings**, **Updates**, and select **Save Settings**, to turn the startup check off. **Check for Updates** always works.
 
 ## What the app checks before it offers the installer
 

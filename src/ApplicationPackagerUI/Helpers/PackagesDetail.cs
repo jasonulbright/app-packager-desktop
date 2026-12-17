@@ -37,8 +37,8 @@ public static class PackagesDetail
         {
             new("Vendor", Or(row.Vendor, "Not known")),
             new("Status", Or(row.Status, "Not known"), new StatusCategoryConverter().Convert(row.Status, typeof(string), null, CultureInfo.InvariantCulture)?.ToString() ?? "Neutral"),
-            new("ConfigMgr version", Or(row.CurrentVersion, "Not known")),
-            new("Latest version", Or(row.LatestVersion, "Not known")),
+            new("ConfigMgr Version", Or(row.CurrentVersion, "Not known")),
+            new("Latest Version", Or(row.LatestVersion, "Not known")),
             new("CVEs", Or(row.CveCount, "Not checked")),
             new("Stage", Or(stageText, NotStaged))
         };

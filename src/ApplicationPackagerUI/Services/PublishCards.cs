@@ -31,25 +31,25 @@ public static class PublishCards
         switch (system)
         {
             case OneClickDestinations.ConfigMgr:
-                lines.Add(new("Content source", string.IsNullOrWhiteSpace(settings.FileShareRoot) ? "Content share root (UNC) is not set." : settings.FileShareRoot.Trim()));
-                lines.Add(new("Detection method", PerApplication(a => a.Detection.Length > 0 ? a.Detection : "set by the packager")));
-                lines.Add(new("Existing application", PerApplication(a => a.Site.Kind switch
+                lines.Add(new("Content Source", string.IsNullOrWhiteSpace(settings.FileShareRoot) ? "Content share root (UNC) is not set." : settings.FileShareRoot.Trim()));
+                lines.Add(new("Detection Method", PerApplication(a => a.Detection.Length > 0 ? a.Detection : "set by the packager")));
+                lines.Add(new("Existing Application", PerApplication(a => a.Site.Kind switch
                 {
                     ConfigMgrFactKind.Found => a.Site.Version.Length > 0 ? "version " + a.Site.Version : "an application with no version",
                     ConfigMgrFactKind.Unreadable => "ConfigMgr was not read",
                     _ => "none found by the last check"
                 })));
-                lines.Add(new("Distribution and deployment", PerApplication(a => a.ScriptDecides ? "the PS1 packager script decides"
+                lines.Add(new("Distribution and Deployment", PerApplication(a => a.ScriptDecides ? "the PS1 packager script decides"
                     : a.ConfigMgrSteps.Length > 0 ? a.ConfigMgrSteps : "none")));
                 lines.Add(new("Supersedence", PerApplication(a => a.ScriptDecides ? "set by the PS1 packager script"
                     : a.Supersedes ? "on, the run asks before it applies it" : "off")));
                 break;
             case OneClickDestinations.Intune:
-                lines.Add(new("Detection method", "From the detection method of the stage."));
+                lines.Add(new("Detection Method", "From the detection method of the stage."));
                 lines.Add(new("Assignments", "App Packager does not create or change assignments."));
                 break;
             default:
-                lines.Add(new("Applies to", "Computers that have an older version. WSUS cannot give a first install."));
+                lines.Add(new("Applies To", "Computers that have an older version. WSUS cannot give a first install."));
                 break;
         }
         return lines;

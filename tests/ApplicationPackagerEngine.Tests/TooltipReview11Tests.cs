@@ -509,8 +509,8 @@ public class TooltipReview11Tests
     }
 
     [Theory]
-    [InlineData("Check for updates")]
-    [InlineData("Check latest")]
+    [InlineData("Check for Updates")]
+    [InlineData("Check Latest")]
     [InlineData("Checks the site on every start.")]
     [InlineData("Checks the share before it publishes.")]
     [InlineData("Checks the connection.")]
@@ -538,7 +538,7 @@ public class TooltipReview11Tests
 
     public static TheoryData<string> NotCheckBoxTexts => new()
     {
-        "Check the site", "Check the share", "Check for updates", "Check latest", "The signature could not be checked.", "Not checked", "2 of 2 checked.", "Check that application control allows Windows PowerShell",
+        "Check the site", "Check the share", "Check for Updates", "Check Latest", "The signature could not be checked.", "Not checked", "2 of 2 checked.", "Check that application control allows Windows PowerShell",
         "Check the app in Intune.", "Only the selected objects are checked again on the site and planned.", "The block is checked after the settings are resolved", "Every destination of the target is checked before anything stages",
         "Source NVD, checked 2026-12-07T04:54:12Z", "I checked the list of objects above and the impact lines.", "Select the check box of the application.", "Clear the check box of each row.", "Check CVEs", "Check ConfigMgr",
         "Systems by Last Logged On User", "$CallStart.Ticks - 1", "Checks the WQL query on the site without changing anything.",

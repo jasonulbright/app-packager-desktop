@@ -45,7 +45,7 @@ public sealed class InstallerReportWriter(string? folder = null, Func<DateTimeOf
         if (r.RequestedExecutionLevel.Length > 0) Line("Elevation:    " + r.RequestedExecutionLevel + " (manifest requestedExecutionLevel)");
 
         Line("");
-        Line("Deployment fields:");
+        Line("Deployment Fields:");
         foreach (var f in r.Deployment.Where(f => f.Value.Length > 0 && f.Name != "Notes"))
             Field(f.Name, f.Value + (f.Confidence == "Predicted" ? "  (predicted)" : ""));
         if (r.DetectionHint.Length > 0) Field("Detection", r.DetectionHint);
@@ -53,7 +53,7 @@ public sealed class InstallerReportWriter(string? folder = null, Func<DateTimeOf
         if (r.Modes.Count > 0)
         {
             Line("");
-            Line("Install modes:");
+            Line("Install Modes:");
             foreach (var m in r.Modes)
             {
                 Line("  " + m.Name + (m.IsDefault ? " (default)" : "") + ":");
@@ -68,7 +68,7 @@ public sealed class InstallerReportWriter(string? folder = null, Func<DateTimeOf
         {
             Line("");
             Line("Effective detection target after the patch file:");
-            Field("Patched product", p.DisplayName);
+            Field("Patched Product", p.DisplayName);
             Field("ProductCode", p.ProductCode);
             Field("DisplayVersion", p.DisplayVersion);
             if (p.BaseVersion.Length > 0) Field("BaseDisplayVersion", p.BaseVersion);
@@ -79,7 +79,7 @@ public sealed class InstallerReportWriter(string? folder = null, Func<DateTimeOf
         if (r.MsiProperties.Count > 0)
         {
             Line("");
-            Line("MSI properties:");
+            Line("MSI Properties:");
             foreach (var name in new[] { "ProductCode", "UpgradeCode", "ProductVersion", "Manufacturer", "ALLUSERS", "MSIINSTALLPERUSER" })
                 if (r.MsiProperties.FirstOrDefault(f => f.Name == name) is { } f) Field(name, f.Value);
             Field("Rows", r.MsiProperties.Count.ToString(CultureInfo.InvariantCulture));
@@ -198,7 +198,7 @@ public sealed class InstallerReportWriter(string? folder = null, Func<DateTimeOf
         }
         foreach (var block in r.Metadata)
             foreach (var f in Visible(block.Facts)) yield return [block.Title, f.Name, f.Value, f.Confidence, f.Source];
-        foreach (var f in r.MsiProperties) yield return ["MSI property", f.Name, f.Value, f.Confidence, f.Source];
+        foreach (var f in r.MsiProperties) yield return ["MSI Property", f.Name, f.Value, f.Confidence, f.Source];
         foreach (var n in r.Notes) yield return ["Note", "", n, "", ""];
     }
 
@@ -231,10 +231,10 @@ public sealed class InstallerReportWriter(string? folder = null, Func<DateTimeOf
         var html = new StringBuilder();
         html.Append("<!DOCTYPE html>\r\n<html lang=\"en\"><head><meta charset=\"utf-8\">")
             .Append("<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'\">")
-            .Append("<title>Installer analysis</title><style>")
+            .Append("<title>Installer Analysis</title><style>")
             .Append("body{font-family:\"Segoe UI\",Arial,sans-serif;margin:20px}table{border-collapse:collapse;width:100%;margin-bottom:24px}")
             .Append("table{table-layout:fixed;min-width:900px}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #ccc;vertical-align:top;overflow-wrap:break-word}th{border-bottom:2px solid #333}")
-            .Append("</style></head><body>\r\n<h1>Installer analysis: ").Append(E(r.FileName)).Append("</h1>\r\n<p>Generated ")
+            .Append("</style></head><body>\r\n<h1>Installer Analysis: ").Append(E(r.FileName)).Append("</h1>\r\n<p>Generated ")
             .Append(E(_clock().ToString("yyyy-MM-dd HH:mm:ss zzz", CultureInfo.InvariantCulture))).Append(".</p>\r\n");
 
         // Fixed column shares: with automatic layout one long value shrinks every other column to a letter or two.
@@ -261,7 +261,7 @@ public sealed class InstallerReportWriter(string? folder = null, Func<DateTimeOf
             Table("Payload", [48, 10, 10, 10, 22], new[] { new[] { "Path", "Size", "Kind", "Type", "Description" } }
                 .Concat(payload.Select(p => new[] { p.Path, p.Size.ToString(CultureInfo.InvariantCulture), p.Kind, p.InnerType, p.Description })));
         if (reg.Count > 0)
-            Table("Registry settings", [7, 6, 22, 11, 20, 7, 7, 5, 7, 8], new[] { RegistryColumns }.Concat(reg.Select(RegistryRow)));
+            Table("Registry Settings", [7, 6, 22, 11, 20, 7, 7, 5, 7, 8], new[] { RegistryColumns }.Concat(reg.Select(RegistryRow)));
         html.Append("</body></html>\r\n");
         return Write("html", html.ToString());
     }

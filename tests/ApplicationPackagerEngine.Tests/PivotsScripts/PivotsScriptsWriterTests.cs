@@ -119,7 +119,7 @@ public sealed class PivotsScriptsWriterTests
     [Fact]
     public void TheRowOfADeviceStateKeepsFailuresAndSkipsApart()
     {
-        var item = new ChangePlanItem("Run query", "x", null);
+        var item = new ChangePlanItem("Run Query", "x", null);
         Assert.True(PivotsScriptsWriter.DeviceRow(item, new DeviceResult(1, "a", PivotsDeviceStates.Sent, "", "")).Succeeded);
         Assert.False(PivotsScriptsWriter.DeviceRow(item, new DeviceResult(1, "a", PivotsDeviceStates.NoResponse, "", "No answer.")).Succeeded);
         Assert.Equal("No response", PivotsScriptsWriter.DeviceRow(item, new DeviceResult(1, "a", PivotsDeviceStates.NoResponse, "", "")).OutcomeText);

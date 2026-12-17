@@ -156,13 +156,13 @@
                     </DataTemplate>
                 </ComboBox.ItemTemplate>
             </ComboBox>
-            <ui:Button Content="Open recent" Icon="{ui:SymbolIcon History24}" Command="{Binding OpenRecentCommand}" Style="{StaticResource ToolButton}"
+            <ui:Button Content="Open Recent" Icon="{ui:SymbolIcon History24}" Command="{Binding OpenRecentCommand}" Style="{StaticResource ToolButton}"
                        ToolTip="Opens and analyzes the installer selected in the recent files list." AutomationProperties.AutomationId="btnOpenRecent" />
-            <ui:Button Content="Clear recent" Icon="{ui:SymbolIcon Delete24}" Command="{Binding ClearRecentCommand}" Style="{StaticResource ToolButton}"
+            <ui:Button Content="Clear Recent" Icon="{ui:SymbolIcon Delete24}" Command="{Binding ClearRecentCommand}" Style="{StaticResource ToolButton}"
                        ToolTip="Removes every path from the recent files." AutomationProperties.AutomationId="btnClearRecent" />
             </WrapPanel>
             <WrapPanel Orientation="Horizontal" Margin="0,0,16,0">
-            <ui:Button Content="Copy summary" Icon="{ui:SymbolIcon Copy24}" Command="{Binding CopySummaryCommand}" Style="{StaticResource ToolButton}"
+            <ui:Button Content="Copy Summary" Icon="{ui:SymbolIcon Copy24}" Command="{Binding CopySummaryCommand}" Style="{StaticResource ToolButton}"
                        ToolTip="Copies a text summary of the analysis to the clipboard." AutomationProperties.AutomationId="btnCopySummary" />
             <ui:Button Content="Copy JSON" Icon="{ui:SymbolIcon Code24}" Command="{Binding CopyJsonCommand}" Style="{StaticResource ToolButton}"
                        ToolTip="Copies the ConfigMgr digest. Key material of a .intunewin package is never included." AutomationProperties.AutomationId="btnCopyJson" />
@@ -172,7 +172,7 @@
                        ToolTip="Writes the analysis report with the registry settings as a CSV file in the reports folder." AutomationProperties.AutomationId="btnExportCsv" />
             <ui:Button Content="Export HTML" Icon="{ui:SymbolIcon Globe24}" Command="{Binding ExportHtmlCommand}" Style="{StaticResource ToolButton}"
                        ToolTip="Writes the analysis report with the payload and the registry settings as an HTML file in the reports folder." AutomationProperties.AutomationId="btnExportHtml" />
-            <ui:Button Content="Open folder" Icon="{ui:SymbolIcon FolderOpen24}" Command="{Binding OpenReportsFolderCommand}" Style="{StaticResource ToolButton}"
+            <ui:Button Content="Open Folder" Icon="{ui:SymbolIcon FolderOpen24}" Command="{Binding OpenReportsFolderCommand}" Style="{StaticResource ToolButton}"
                        ToolTip="Opens the folder of the last report." AutomationProperties.AutomationId="btnOpenReportsFolder" />
             </WrapPanel>
         </WrapPanel>
@@ -242,17 +242,17 @@
                                 </DataGrid.Columns>
                             </DataGrid>
 
-                            <TextBlock Text="Install modes" Style="{StaticResource SectionLabel}" />
+                            <TextBlock Text="Install Modes" Style="{StaticResource SectionLabel}" />
                             <DataGrid x:Name="dgModes" Style="{StaticResource SectionGrid}" ItemsSource="{Binding ModeRows}"
-                                      AutomationProperties.AutomationId="dgModes" AutomationProperties.Name="Install modes">
+                                      AutomationProperties.AutomationId="dgModes" AutomationProperties.Name="Install Modes">
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="Mode" Binding="{Binding Mode}" Width="100" MinWidth="100" ElementStyle="{StaticResource TrimmedCell}" />
                                     <DataGridTextColumn Header="Default" Binding="{Binding Default}" Width="70" MinWidth="70" ElementStyle="{StaticResource TrimmedCell}" />
                                     <DataGridTextColumn Header="Switch" Binding="{Binding Switch}" Width="*" MinWidth="80" ElementStyle="{StaticResource TrimmedCell}" />
-                                    <DataGridTextColumn Header="Install command" Binding="{Binding InstallCommand}" Width="1.5*" MinWidth="130" ElementStyle="{StaticResource TrimmedCell}" />
-                                    <DataGridTextColumn Header="Install folder" Binding="{Binding InstallFolder}" Width="*" MinWidth="110" ElementStyle="{StaticResource TrimmedCell}" />
-                                    <DataGridTextColumn Header="Uninstall command" Binding="{Binding UninstallCommand}" Width="1.5*" MinWidth="150" ElementStyle="{StaticResource TrimmedCell}" />
-                                    <DataGridTextColumn Header="ARP key" Binding="{Binding ArpKey}" Width="1.5*" MinWidth="90" ElementStyle="{StaticResource TrimmedCell}">
+                                    <DataGridTextColumn Header="Install Command" Binding="{Binding InstallCommand}" Width="1.5*" MinWidth="130" ElementStyle="{StaticResource TrimmedCell}" />
+                                    <DataGridTextColumn Header="Install Folder" Binding="{Binding InstallFolder}" Width="*" MinWidth="110" ElementStyle="{StaticResource TrimmedCell}" />
+                                    <DataGridTextColumn Header="Uninstall Command" Binding="{Binding UninstallCommand}" Width="1.5*" MinWidth="150" ElementStyle="{StaticResource TrimmedCell}" />
+                                    <DataGridTextColumn Header="ARP Key" Binding="{Binding ArpKey}" Width="1.5*" MinWidth="90" ElementStyle="{StaticResource TrimmedCell}">
                                         <DataGridTextColumn.HeaderStyle>
                                             <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
                                                 <Setter Property="ToolTip" Value="Name of the Add or Remove Programs (ARP) registry key that the installer creates under Uninstall." />
@@ -267,9 +267,9 @@
                             <TextBlock Text="{Binding MsiSummary}" Style="{StaticResource Note}" Margin="0,8,0,0" AutomationProperties.AutomationId="txtMsiSummary" />
 
                             <StackPanel Visibility="{Binding HasPostPatch, Converter={StaticResource BoolToVisibility}}" AutomationProperties.AutomationId="pnlPostPatch">
-                                <TextBlock Text="Detection after the patch file" Style="{StaticResource SectionLabel}" />
+                                <TextBlock Text="Detection After the Patch File" Style="{StaticResource SectionLabel}" />
                                 <DataGrid x:Name="dgPostPatch" Style="{StaticResource SectionGrid}" ItemsSource="{Binding PostPatchRows}"
-                                          AutomationProperties.AutomationId="dgPostPatch" AutomationProperties.Name="Detection after the patch file">
+                                          AutomationProperties.AutomationId="dgPostPatch" AutomationProperties.Name="Detection After the Patch File">
                                     <DataGrid.Columns>
                                         <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="180" MinWidth="120" ElementStyle="{StaticResource TrimmedCell}" />
                                         <DataGridTextColumn Header="Value" Binding="{Binding Value}" Width="*" MinWidth="240" ElementStyle="{StaticResource TrimmedCell}" />
@@ -278,9 +278,9 @@
                                 <TextBlock Text="{Binding PostPatchExplanation}" Style="{StaticResource Note}" AutomationProperties.AutomationId="txtPostPatchExplanation" />
                             </StackPanel>
 
-                            <TextBlock Text="Package metadata" Style="{StaticResource SectionLabel}" />
+                            <TextBlock Text="Package Metadata" Style="{StaticResource SectionLabel}" />
                             <DataGrid x:Name="dgMetadata" Style="{StaticResource SectionGrid}" ItemsSource="{Binding MetadataRows}"
-                                      AutomationProperties.AutomationId="dgMetadata" AutomationProperties.Name="Package metadata">
+                                      AutomationProperties.AutomationId="dgMetadata" AutomationProperties.Name="Package Metadata">
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="Section" Binding="{Binding Section}" Width="160" MinWidth="110" ElementStyle="{StaticResource TrimmedCell}" />
                                     <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="180" MinWidth="120" ElementStyle="{StaticResource TrimmedCell}" />
@@ -328,20 +328,20 @@
                         <WrapPanel Grid.Row="0">
                             <ui:TextBox Text="{Binding PayloadFilter, UpdateSourceTrigger=PropertyChanged, Delay=250}" PlaceholderText="Filter by path or type" Icon="{ui:SymbolIcon Search24}"
                                         MinWidth="240" Margin="0,0,8,8" AutomationProperties.Name="Payload filter" ToolTip="Enter text to show only the payload entries whose path or type contains it." AutomationProperties.AutomationId="txtPayloadFilter" />
-                            <ui:Button Content="Analyze selected" Appearance="Primary" Icon="{ui:SymbolIcon BoxSearch24}" Command="{Binding AnalyzeSelectedCommand}"
+                            <ui:Button Content="Analyze Selected" Appearance="Primary" Icon="{ui:SymbolIcon BoxSearch24}" Command="{Binding AnalyzeSelectedCommand}"
                                        Style="{StaticResource ToolButton}" ToolTip="Extracts the selected entry to the temporary analysis folder and analyzes it."
                                        AutomationProperties.AutomationId="btnPayloadAnalyze" />
-                            <ui:Button Content="Extract to temp" Icon="{ui:SymbolIcon ArrowDownload24}" Command="{Binding ExtractToTempCommand}" Style="{StaticResource ToolButton}"
+                            <ui:Button Content="Extract to Temp" Icon="{ui:SymbolIcon ArrowDownload24}" Command="{Binding ExtractToTempCommand}" Style="{StaticResource ToolButton}"
                                        ToolTip="Extracts the selected entry to the temporary analysis folder. The folder is removed when you leave the page." AutomationProperties.AutomationId="btnPayloadExtractTemp" />
-                            <ui:Button Content="Copy name" Icon="{ui:SymbolIcon Copy24}" Command="{Binding CopyNameCommand}" Style="{StaticResource ToolButton}"
+                            <ui:Button Content="Copy Name" Icon="{ui:SymbolIcon Copy24}" Command="{Binding CopyNameCommand}" Style="{StaticResource ToolButton}"
                                        ToolTip="Copies the name of the selected entry to the clipboard." AutomationProperties.AutomationId="btnPayloadCopyName" />
-                            <ui:Button Content="Copy full path" Icon="{ui:SymbolIcon Copy24}" Command="{Binding CopyPathCommand}" Style="{StaticResource ToolButton}"
+                            <ui:Button Content="Copy Full Path" Icon="{ui:SymbolIcon Copy24}" Command="{Binding CopyPathCommand}" Style="{StaticResource ToolButton}"
                                        ToolTip="Copies the full path of the selected entry to the clipboard." AutomationProperties.AutomationId="btnPayloadCopyPath" />
                             <ui:Button Content="SHA-256" Icon="{ui:SymbolIcon Fingerprint24}" Command="{Binding HashCommand}" Style="{StaticResource ToolButton}"
                                        ToolTip="Computes the SHA-256 of the selected entry." AutomationProperties.AutomationId="btnPayloadHash" />
-                            <ui:Button Content="Extract payload" Icon="{ui:SymbolIcon FolderArrowRight24}" Command="{Binding ExtractPayloadCommand}" Style="{StaticResource ToolButton}"
+                            <ui:Button Content="Extract Payload" Icon="{ui:SymbolIcon FolderArrowRight24}" Command="{Binding ExtractPayloadCommand}" Style="{StaticResource ToolButton}"
                                        ToolTip="Extracts every file of the payload into a new payload folder inside the folder you choose. Nothing is started." AutomationProperties.AutomationId="btnExtractPayload" />
-                            <ui:Button Content="Open extracted folder" Icon="{ui:SymbolIcon FolderOpen24}" Command="{Binding OpenExtractFolderCommand}" Style="{StaticResource ToolButton}"
+                            <ui:Button Content="Open Extracted Folder" Icon="{ui:SymbolIcon FolderOpen24}" Command="{Binding OpenExtractFolderCommand}" Style="{StaticResource ToolButton}"
                                        ToolTip="Opens the temporary folder of the last extraction." AutomationProperties.AutomationId="btnPayloadOpenFolder" />
                         </WrapPanel>
                         <StackPanel Grid.Row="1">
@@ -352,11 +352,11 @@
                                   AutomationProperties.AutomationId="dgPayload" AutomationProperties.Name="Payload entries">
                             <DataGrid.ContextMenu>
                                 <ContextMenu>
-                                    <MenuItem ToolTip="Analyzes the selected entry as an installer of its own and shows the result." Header="Analyze selected" Command="{Binding AnalyzeSelectedCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
-                                    <MenuItem ToolTip="Extracts the selected entry to a temporary folder so you can open it." Header="Extract to temp" Command="{Binding ExtractToTempCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                    <MenuItem ToolTip="Analyzes the selected entry as an installer of its own and shows the result." Header="Analyze Selected" Command="{Binding AnalyzeSelectedCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                    <MenuItem ToolTip="Extracts the selected entry to a temporary folder so you can open it." Header="Extract to Temp" Command="{Binding ExtractToTempCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
                                     <Separator />
-                                    <MenuItem ToolTip="Copies the name of the selected entry to the clipboard." Header="Copy name" Command="{Binding CopyNameCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
-                                    <MenuItem ToolTip="Copies the full path of the selected entry to the clipboard." Header="Copy full path" Command="{Binding CopyPathCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                    <MenuItem ToolTip="Copies the name of the selected entry to the clipboard." Header="Copy Name" Command="{Binding CopyNameCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                    <MenuItem ToolTip="Copies the full path of the selected entry to the clipboard." Header="Copy Full Path" Command="{Binding CopyPathCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
                                     <Separator />
                                     <MenuItem ToolTip="Calculates the SHA-256 hash of the selected entry and shows it above." Header="SHA-256" Command="{Binding HashCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
                                 </ContextMenu>
@@ -383,18 +383,18 @@
                             <RowDefinition Height="*" MinHeight="250" />
                         </Grid.RowDefinitions>
                         <WrapPanel Grid.Row="0">
-                            <ui:Button Content="Analyze selected" Appearance="Primary" Icon="{ui:SymbolIcon BoxSearch24}" Command="{Binding AnalyzeSelectedCommand}"
+                            <ui:Button Content="Analyze Selected" Appearance="Primary" Icon="{ui:SymbolIcon BoxSearch24}" Command="{Binding AnalyzeSelectedCommand}"
                                        Style="{StaticResource ToolButton}" ToolTip="Extracts the selected inner installer to the temporary analysis folder and analyzes it."
                                        AutomationProperties.AutomationId="btnInnerAnalyze" />
                             <ui:Button Content="Extract" Icon="{ui:SymbolIcon FolderArrowRight24}" Command="{Binding ExtractInnerCommand}" Style="{StaticResource ToolButton}"
                                        ToolTip="Copies the selected inner installer into a new payload folder inside the folder you choose. Nothing is started." AutomationProperties.AutomationId="btnInnerExtract" />
-                            <ui:Button Content="Extract to temp" Icon="{ui:SymbolIcon ArrowDownload24}" Command="{Binding ExtractToTempCommand}" Style="{StaticResource ToolButton}"
+                            <ui:Button Content="Extract to Temp" Icon="{ui:SymbolIcon ArrowDownload24}" Command="{Binding ExtractToTempCommand}" Style="{StaticResource ToolButton}"
                                        ToolTip="Extracts the selected inner installer to the temporary analysis folder. The folder is removed when you leave the page." AutomationProperties.AutomationId="btnInnerExtractTemp" />
-                            <ui:Button Content="Copy name" Icon="{ui:SymbolIcon Copy24}" Command="{Binding CopyNameCommand}" Style="{StaticResource ToolButton}"
+                            <ui:Button Content="Copy Name" Icon="{ui:SymbolIcon Copy24}" Command="{Binding CopyNameCommand}" Style="{StaticResource ToolButton}"
                                        ToolTip="Copies the name of the selected inner installer to the clipboard." AutomationProperties.AutomationId="btnInnerCopyName" />
                             <ui:Button Content="SHA-256" Icon="{ui:SymbolIcon Fingerprint24}" Command="{Binding HashCommand}" Style="{StaticResource ToolButton}"
                                        ToolTip="Computes the SHA-256 of the selected inner installer." AutomationProperties.AutomationId="btnInnerHash" />
-                            <ui:Button Content="Open extracted folder" Icon="{ui:SymbolIcon FolderOpen24}" Command="{Binding OpenExtractFolderCommand}" Style="{StaticResource ToolButton}"
+                            <ui:Button Content="Open Extracted Folder" Icon="{ui:SymbolIcon FolderOpen24}" Command="{Binding OpenExtractFolderCommand}" Style="{StaticResource ToolButton}"
                                        ToolTip="Opens the temporary folder of the last extraction." AutomationProperties.AutomationId="btnInnerOpenFolder" />
                         </WrapPanel>
                         <StackPanel Grid.Row="1">
@@ -405,11 +405,11 @@
                                   AutomationProperties.AutomationId="dgInner" AutomationProperties.Name="Inner installers">
                             <DataGrid.ContextMenu>
                                 <ContextMenu>
-                                    <MenuItem ToolTip="Analyzes the selected entry as an installer of its own and shows the result." Header="Analyze selected" Command="{Binding AnalyzeSelectedCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
-                                    <MenuItem ToolTip="Extracts the selected entry to a temporary folder so you can open it." Header="Extract to temp" Command="{Binding ExtractToTempCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                    <MenuItem ToolTip="Analyzes the selected entry as an installer of its own and shows the result." Header="Analyze Selected" Command="{Binding AnalyzeSelectedCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                    <MenuItem ToolTip="Extracts the selected entry to a temporary folder so you can open it." Header="Extract to Temp" Command="{Binding ExtractToTempCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
                                     <Separator />
-                                    <MenuItem ToolTip="Copies the name of the selected entry to the clipboard." Header="Copy name" Command="{Binding CopyNameCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
-                                    <MenuItem ToolTip="Copies the full path of the selected entry to the clipboard." Header="Copy full path" Command="{Binding CopyPathCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                    <MenuItem ToolTip="Copies the name of the selected entry to the clipboard." Header="Copy Name" Command="{Binding CopyNameCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                    <MenuItem ToolTip="Copies the full path of the selected entry to the clipboard." Header="Copy Full Path" Command="{Binding CopyPathCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
                                     <Separator />
                                     <MenuItem ToolTip="Calculates the SHA-256 hash of the selected entry and shows it above." Header="SHA-256" Command="{Binding HashCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
                                 </ContextMenu>
@@ -445,11 +445,11 @@
                             </ComboBox>
                             <ui:TextBox Text="{Binding FileFilter, UpdateSourceTrigger=PropertyChanged, Delay=250}" PlaceholderText="Filter by file name" Icon="{ui:SymbolIcon Search24}"
                                         MinWidth="220" Margin="0,0,8,8" AutomationProperties.Name="File filter" ToolTip="Enter text to show only the files whose name contains it." AutomationProperties.AutomationId="txtFileFilter" />
-                            <ui:Button Content="Extract to temp" Icon="{ui:SymbolIcon ArrowDownload24}" Command="{Binding ExtractToTempCommand}" Style="{StaticResource ToolButton}"
+                            <ui:Button Content="Extract to Temp" Icon="{ui:SymbolIcon ArrowDownload24}" Command="{Binding ExtractToTempCommand}" Style="{StaticResource ToolButton}"
                                        ToolTip="Extracts the selected file to the temporary analysis folder. The folder is removed when you leave the page." AutomationProperties.AutomationId="btnFilesExtractTemp" />
-                            <ui:Button Content="Copy name" Icon="{ui:SymbolIcon Copy24}" Command="{Binding CopyNameCommand}" Style="{StaticResource ToolButton}"
+                            <ui:Button Content="Copy Name" Icon="{ui:SymbolIcon Copy24}" Command="{Binding CopyNameCommand}" Style="{StaticResource ToolButton}"
                                        ToolTip="Copies the name of the selected file to the clipboard." AutomationProperties.AutomationId="btnFilesCopyName" />
-                            <ui:Button Content="Copy full path" Icon="{ui:SymbolIcon Copy24}" Command="{Binding CopyPathCommand}" Style="{StaticResource ToolButton}"
+                            <ui:Button Content="Copy Full Path" Icon="{ui:SymbolIcon Copy24}" Command="{Binding CopyPathCommand}" Style="{StaticResource ToolButton}"
                                        ToolTip="Copies the full path of the selected file to the clipboard." AutomationProperties.AutomationId="btnFilesCopyPath" />
                             <ui:Button Content="SHA-256" Icon="{ui:SymbolIcon Fingerprint24}" Command="{Binding HashCommand}" Style="{StaticResource ToolButton}"
                                        ToolTip="Computes the SHA-256 of the selected file." AutomationProperties.AutomationId="btnFilesHash" />
@@ -462,11 +462,11 @@
                                   AutomationProperties.AutomationId="dgFiles" AutomationProperties.Name="Files">
                             <DataGrid.ContextMenu>
                                 <ContextMenu>
-                                    <MenuItem ToolTip="Analyzes the selected entry as an installer of its own and shows the result." Header="Analyze selected" Command="{Binding AnalyzeSelectedCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
-                                    <MenuItem ToolTip="Extracts the selected entry to a temporary folder so you can open it." Header="Extract to temp" Command="{Binding ExtractToTempCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                    <MenuItem ToolTip="Analyzes the selected entry as an installer of its own and shows the result." Header="Analyze Selected" Command="{Binding AnalyzeSelectedCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                    <MenuItem ToolTip="Extracts the selected entry to a temporary folder so you can open it." Header="Extract to Temp" Command="{Binding ExtractToTempCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
                                     <Separator />
-                                    <MenuItem ToolTip="Copies the name of the selected entry to the clipboard." Header="Copy name" Command="{Binding CopyNameCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
-                                    <MenuItem ToolTip="Copies the full path of the selected entry to the clipboard." Header="Copy full path" Command="{Binding CopyPathCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                    <MenuItem ToolTip="Copies the name of the selected entry to the clipboard." Header="Copy Name" Command="{Binding CopyNameCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                    <MenuItem ToolTip="Copies the full path of the selected entry to the clipboard." Header="Copy Full Path" Command="{Binding CopyPathCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
                                     <Separator />
                                     <MenuItem ToolTip="Calculates the SHA-256 hash of the selected entry and shows it above." Header="SHA-256" Command="{Binding HashCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
                                 </ContextMenu>
@@ -497,11 +497,11 @@
                             <ui:TextBox Text="{Binding RegistryFilter, UpdateSourceTrigger=PropertyChanged, Delay=250}" PlaceholderText="Filter by key, name, value, origin or condition"
                                         Icon="{ui:SymbolIcon Search24}" MinWidth="300" Margin="0,0,8,8" AutomationProperties.Name="Registry filter"
                                         ToolTip="Enter text to show only the registry rows whose key, name, value, origin or condition contains it." AutomationProperties.AutomationId="txtRegistryFilter" />
-                            <ui:Button Content="Copy key" Icon="{ui:SymbolIcon Copy24}" Command="{Binding CopyRegistryKeyCommand}" Style="{StaticResource ToolButton}"
+                            <ui:Button Content="Copy Key" Icon="{ui:SymbolIcon Copy24}" Command="{Binding CopyRegistryKeyCommand}" Style="{StaticResource ToolButton}"
                                        ToolTip="Copies the key path of the selected registry row to the clipboard." AutomationProperties.AutomationId="btnRegistryCopyKey" />
-                            <ui:Button Content="Copy value" Icon="{ui:SymbolIcon Copy24}" Command="{Binding CopyRegistryValueCommand}" Style="{StaticResource ToolButton}"
+                            <ui:Button Content="Copy Value" Icon="{ui:SymbolIcon Copy24}" Command="{Binding CopyRegistryValueCommand}" Style="{StaticResource ToolButton}"
                                        ToolTip="Copies the value of the selected registry row to the clipboard." AutomationProperties.AutomationId="btnRegistryCopyValue" />
-                            <ui:Button Content="Copy shown rows" Icon="{ui:SymbolIcon DocumentCopy24}" Command="{Binding CopyRegistryRowsCommand}" Style="{StaticResource ToolButton}"
+                            <ui:Button Content="Copy Shown Rows" Icon="{ui:SymbolIcon DocumentCopy24}" Command="{Binding CopyRegistryRowsCommand}" Style="{StaticResource ToolButton}"
                                        ToolTip="Copies every row the filter shows, one tab-separated line per row." AutomationProperties.AutomationId="btnRegistryCopyRows" />
                         </WrapPanel>
                         <TextBlock Grid.Row="1" Text="{Binding RegistryStatus}" Style="{StaticResource Note}" Margin="0,0,0,8" AutomationProperties.AutomationId="txtRegistryStatus" />
@@ -522,8 +522,8 @@
                                   AutomationProperties.AutomationId="dgRegistry" AutomationProperties.Name="Registry writes">
                             <DataGrid.ContextMenu>
                                 <ContextMenu>
-                                    <MenuItem ToolTip="Copies the registry key of the selected row to the clipboard." Header="Copy key" Command="{Binding CopyRegistryKeyCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
-                                    <MenuItem ToolTip="Copies the registry value of the selected row to the clipboard." Header="Copy value" Command="{Binding CopyRegistryValueCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                    <MenuItem ToolTip="Copies the registry key of the selected row to the clipboard." Header="Copy Key" Command="{Binding CopyRegistryKeyCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                    <MenuItem ToolTip="Copies the registry value of the selected row to the clipboard." Header="Copy Value" Command="{Binding CopyRegistryValueCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
                                 </ContextMenu>
                             </DataGrid.ContextMenu>
                             <DataGrid.Columns>
@@ -557,9 +557,9 @@
                                         MinWidth="260" Margin="0,0,8,8" AutomationProperties.Name="String filter" ToolTip="Enter text to show only the strings that contain it." AutomationProperties.AutomationId="txtStringsFilter" />
                             <ComboBox ItemsSource="{Binding StringCategories}" SelectedItem="{Binding StringsCategory}" MinWidth="160" Margin="0,0,8,8"
                                       AutomationProperties.Name="Category" ToolTip="Select a category to show only the strings of that category, or select all categories." AutomationProperties.AutomationId="cboStringsCategory" />
-                            <ui:Button Content="Copy string" Icon="{ui:SymbolIcon Copy24}" Command="{Binding CopyStringCommand}" Style="{StaticResource ToolButton}"
+                            <ui:Button Content="Copy String" Icon="{ui:SymbolIcon Copy24}" Command="{Binding CopyStringCommand}" Style="{StaticResource ToolButton}"
                                        ToolTip="Copies the selected string to the clipboard." AutomationProperties.AutomationId="btnCopyString" />
-                            <ui:Button Content="Copy shown strings" Icon="{ui:SymbolIcon DocumentCopy24}" Command="{Binding CopyStringsCommand}" Style="{StaticResource ToolButton}"
+                            <ui:Button Content="Copy Shown Strings" Icon="{ui:SymbolIcon DocumentCopy24}" Command="{Binding CopyStringsCommand}" Style="{StaticResource ToolButton}"
                                        ToolTip="Copies every string the filter and the category show, one per line." AutomationProperties.AutomationId="btnCopyStrings" />
                         </WrapPanel>
                         <TextBlock Grid.Row="1" Text="{Binding StringsStatus}" Style="{StaticResource Note}" Margin="0,0,0,8" AutomationProperties.AutomationId="txtStringsStatus" />
@@ -567,7 +567,7 @@
                                   AutomationProperties.AutomationId="dgStrings" AutomationProperties.Name="Strings">
                             <DataGrid.ContextMenu>
                                 <ContextMenu>
-                                    <MenuItem ToolTip="Copies the selected string to the clipboard." Header="Copy string" Command="{Binding CopyStringCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
+                                    <MenuItem ToolTip="Copies the selected string to the clipboard." Header="Copy String" Command="{Binding CopyStringCommand}" CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
                                 </ContextMenu>
                             </DataGrid.ContextMenu>
                             <DataGrid.Columns>

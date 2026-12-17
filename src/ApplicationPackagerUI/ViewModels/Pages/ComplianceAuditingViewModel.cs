@@ -30,7 +30,7 @@ public sealed partial class ComplianceAuditingViewModel(ComplianceShared shared)
     public ObservableCollection<ComplianceGridRow> ComplianceRows { get; } = [];
 
     public IReadOnlyList<Choice<string>> DriftStates { get; } =
-        [new(AllStates, "All states"), new("Current", "Current"), new("Behind", "Behind"), new("Untagged", "Untagged"), new("Unknown", "Unknown")];
+        [new(AllStates, "All States"), new("Current", "Current"), new("Behind", "Behind"), new("Untagged", "Untagged"), new("Unknown", "Unknown")];
 
     [ObservableProperty] private int _selectedTabIndex;
     [ObservableProperty] private string _textFilter = "";

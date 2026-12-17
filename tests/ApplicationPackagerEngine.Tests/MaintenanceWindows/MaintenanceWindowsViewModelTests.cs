@@ -318,8 +318,8 @@ public sealed class MaintenanceWindowsViewModelTests
 
         var item = Assert.Single(Assert.Single(harness.Plans.Shown).Items);
         Assert.Equal("Update", item.Action);
-        Assert.Contains("Old: All deployments, Weekly at 02:00, duration 4h 0m.", item.Detail);
-        Assert.Contains("New: All deployments, Weekly at 02:00 for 120 minutes, duration 2h 0m.", item.Detail);
+        Assert.Contains("Old: All Deployments, Weekly at 02:00, duration 4h 0m.", item.Detail);
+        Assert.Contains("New: All Deployments, Weekly at 02:00 for 120 minutes, duration 2h 0m.", item.Detail);
         var change = Assert.Single(Assert.Single(harness.Service.Applied));
         Assert.Equal(ChangeKind.Update, change.Kind);
         Assert.Equal(TimeSpan.FromHours(4), change.Before!.Schedule.Duration);
@@ -470,7 +470,7 @@ public sealed class MaintenanceWindowsViewModelTests
 
         var plan = Assert.Single(harness.Plans.Shown);
         Assert.Equal(["Disable", "Enable"], plan.Items.Select(i => i.Action));
-        Assert.Equal("Change 2 windows", plan.ActionName);
+        Assert.Equal("Change 2 Windows", plan.ActionName);
         var changes = Assert.Single(harness.Service.Applied);
         Assert.Equal([false, true], changes.Select(c => c.After!.Enabled));
         Assert.Equal(["Disabled", "Enabled"], vm.Rows.Where(r => r.CollectionName == "Servers").Select(r => r.Status));
@@ -487,7 +487,7 @@ public sealed class MaintenanceWindowsViewModelTests
 
         var plan = Assert.Single(harness.Plans.Shown);
         Assert.True(plan.IsDestructive);
-        Assert.Equal("Remove 1 window", plan.ActionName);
+        Assert.Equal("Remove 1 Window", plan.ActionName);
         var item = Assert.Single(plan.Items);
         Assert.Contains("Weekly at 02:00, 4h 0m.", item.Detail);
         Assert.Contains(MaintenanceWindowWriter.RecreatedNote, item.Detail);
@@ -496,7 +496,7 @@ public sealed class MaintenanceWindowsViewModelTests
 
         await vm.UndoLastCommand.ExecuteAsync(null);
         var undoPlan = harness.Plans.Shown[1];
-        Assert.Equal("Undo: Remove maintenance windows", undoPlan.Title);
+        Assert.Equal("Undo: Remove Maintenance Windows", undoPlan.Title);
         Assert.Equal("Undo Remove", Assert.Single(undoPlan.Items).Action);
         Assert.Contains(MaintenanceWindowWriter.RecreatedNote, undoPlan.Items[0].Detail);
         var recreate = Assert.Single(harness.Service.Applied[1]);
@@ -580,7 +580,7 @@ public sealed class MaintenanceWindowsViewModelTests
         await vm.ApplyTemplateToSelectedCommand.ExecuteAsync(null);
 
         var plan = Assert.Single(harness.Plans.Shown);
-        Assert.Equal("Create 2 windows", plan.ActionName);
+        Assert.Equal("Create 2 Windows", plan.ActionName);
         Assert.Equal(["Skip", "Create", "Create"], plan.Items.Select(i => i.Action));
         Assert.Equal("Workstations: Nightly", plan.Items[0].Target);
         Assert.Contains("already has a window named Nightly", plan.Items[0].Detail);
@@ -901,7 +901,7 @@ public sealed class MaintenanceWindowsViewModelTests
         Assert.Equal(["Servers: Weekend", "Workstations: Nightly"], plan.Items.Take(2).Select(i => i.Target));
         Assert.Equal(gone, plan.Items[0].Detail);
         Assert.Equal(MaintenanceWindowsViewModel.PrepareFailed, plan.Items[1].Detail);
-        Assert.Equal("Disable 1 window", plan.ActionName);
+        Assert.Equal("Disable 1 Window", plan.ActionName);
         Assert.Equal(["Patch Tuesday"], Assert.Single(harness.Service.Applied).Select(c => c.WindowName));
         Assert.Equal(["Skipped", "Skipped", "Changed"], vm.LastResults.Select(r => r.OutcomeText));
         Assert.Contains(harness.Log.Entries, e => e.Message.Contains("raw provider text"));

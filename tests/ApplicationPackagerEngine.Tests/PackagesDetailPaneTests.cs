@@ -30,16 +30,16 @@ public sealed class PackagesDetailPaneTests
         var lines = PackagesDetail.Lines(row, "").ToDictionary(l => l.Label, l => l.Text);
         Assert.Equal("Contoso", lines["Vendor"]);
         Assert.Equal("Ready", lines["Status"]);
-        Assert.Equal("Not known", lines["ConfigMgr version"]);
-        Assert.Equal("Not known", lines["Latest version"]);
+        Assert.Equal("Not known", lines["ConfigMgr Version"]);
+        Assert.Equal("Not known", lines["Latest Version"]);
         Assert.Equal("Not checked", lines["CVEs"]);
         Assert.Equal("Not staged", lines["Stage"]);
 
         row.CurrentVersion = "1.0";
         row.LatestVersion = "2.0";
         var full = PackagesDetail.Lines(row, "Staged 2.0").ToDictionary(l => l.Label, l => l.Text);
-        Assert.Equal("1.0", full["ConfigMgr version"]);
-        Assert.Equal("2.0", full["Latest version"]);
+        Assert.Equal("1.0", full["ConfigMgr Version"]);
+        Assert.Equal("2.0", full["Latest Version"]);
         Assert.Equal("Staged 2.0", full["Stage"]);
     }
 

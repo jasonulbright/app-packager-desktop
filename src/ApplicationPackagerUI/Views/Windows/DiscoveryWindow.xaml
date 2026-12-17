@@ -3,7 +3,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
-    Title="Discover unmanaged software"
+    Title="Discover Unmanaged Software"
     Width="860" Height="520"
     MinWidth="700" MinHeight="360"
     WindowStartupLocation="CenterOwner"
@@ -26,7 +26,7 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <ui:TitleBar Grid.Row="0" Title="Discover unmanaged software" ShowMinimize="False" />
+        <ui:TitleBar Grid.Row="0" Title="Discover Unmanaged Software" ShowMinimize="False" />
 
         <StackPanel Grid.Row="1" Margin="16,4,16,8">
             <TextBlock x:Name="txtPrompt" Text="{Binding PromptText}" FontSize="14" TextWrapping="Wrap"
@@ -72,7 +72,7 @@
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
                             <CheckBox IsChecked="{Binding Selected, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Center"
-                                      AutomationProperties.Name="{Binding Name}" ToolTip="Includes this application when you select Enable selected or Don't ask again for selected." />
+                                      AutomationProperties.Name="{Binding Name}" ToolTip="Includes this application when you select Enable Selected or Don't ask again for selected." />
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
@@ -92,7 +92,7 @@
                         </Style>
                     </DataGridTextColumn.ElementStyle>
                 </DataGridTextColumn>
-                <DataGridTextColumn x:Name="colInGrid" Header="In grid" Binding="{Binding InGrid}" Width="80" MinWidth="70" IsReadOnly="True"
+                <DataGridTextColumn x:Name="colInGrid" Header="In Grid" Binding="{Binding InGrid}" Width="80" MinWidth="70" IsReadOnly="True"
                                     Visibility="Collapsed" ElementStyle="{StaticResource DensityTextCell}" />
                 <DataGridTextColumn x:Name="colInConfigMgr" Header="In ConfigMgr" Binding="{Binding InConfigMgr}" Width="120" MinWidth="110" IsReadOnly="True"
                                     Visibility="Collapsed" ElementStyle="{StaticResource DensityTextCell}" />
@@ -101,16 +101,16 @@
 
         <Border Grid.Row="3" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" Padding="16,8">
             <WrapPanel HorizontalAlignment="Right">
-                <ui:Button x:Name="btnEnableSelected" Content="_Enable selected" Icon="{ui:SymbolIcon Checkmark24}" Appearance="Primary" MinWidth="130" Margin="0,0,8,0" IsDefault="True"
+                <ui:Button x:Name="btnEnableSelected" Content="_Enable Selected" Icon="{ui:SymbolIcon Checkmark24}" Appearance="Primary" MinWidth="130" Margin="0,0,8,0" IsDefault="True"
                            Command="{Binding EnableSelectedCommand}" AutomationProperties.AutomationId="btnEnableSelected"
                            ToolTip="Shows the selected apps in the App Packager grid." />
-                <ui:Button x:Name="btnEnableAll" Content="Enable _all" Icon="{ui:SymbolIcon CheckmarkCircle24}" MinWidth="110" Margin="0,0,8,0"
+                <ui:Button x:Name="btnEnableAll" Content="Enable _All" Icon="{ui:SymbolIcon CheckmarkCircle24}" MinWidth="110" Margin="0,0,8,0"
                            Command="{Binding EnableAllCommand}" AutomationProperties.AutomationId="btnEnableAll"
                            ToolTip="Shows every app in this list in the App Packager grid." />
-                <ui:Button x:Name="btnNotNow" Content="_Not now" Icon="{ui:SymbolIcon Dismiss24}" MinWidth="100" Margin="0,0,8,0" IsCancel="True"
+                <ui:Button x:Name="btnNotNow" Content="_Not Now" Icon="{ui:SymbolIcon Dismiss24}" MinWidth="100" Margin="0,0,8,0" IsCancel="True"
                            Command="{Binding NotNowCommand}" AutomationProperties.AutomationId="btnNotNow"
                            ToolTip="Closes without a change. The next discovery offers these apps again." />
-                <ui:Button x:Name="btnDismiss" Content="_Don't ask again for selected" MinWidth="200"
+                <ui:Button x:Name="btnDismiss" Content="_Don't Ask Again for Selected" MinWidth="200"
                            Visibility="{Binding OffersDismiss, Converter={StaticResource BooleanToVisibilityConverter}}"
                            Command="{Binding DismissSelectedCommand}" AutomationProperties.AutomationId="btnDismiss"
                            ToolTip="Keeps the selected apps hidden and leaves them out of later discoveries. You clear the list in Settings, ConfigMgr." />

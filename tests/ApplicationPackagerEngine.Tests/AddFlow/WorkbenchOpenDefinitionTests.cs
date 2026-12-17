@@ -31,22 +31,22 @@ public sealed class WorkbenchOpenDefinitionTests
         Assert.Equal(4, picker.Rows.Count);
         var sources = picker.Rows.ToDictionary(r => r.ApplicationId, r => r.SourceText);
         Assert.Equal("Shipped", sources["catalog:putty"]);
-        Assert.Equal("Local file", sources["custom:a1"]);
-        Assert.Equal("From web", sources["custom:b2"]);
-        Assert.Equal("Local file", sources["byo:0123"]);
-        Assert.Equal(["All sources", "Local file", "Shipped", "From web", "Imported"], picker.SourceOptions);
+        Assert.Equal("Local File", sources["custom:a1"]);
+        Assert.Equal("From Web", sources["custom:b2"]);
+        Assert.Equal("Local File", sources["byo:0123"]);
+        Assert.Equal(["All Sources", "Local File", "Shipped", "From Web", "Imported"], picker.SourceOptions);
     }
 
     [Fact]
     public void TheSourceFilterAndTheTextFilterNarrowTheList()
     {
-        var picker = new OpenDefinitionViewModel(Items) { SelectedSource = "Local file" };
+        var picker = new OpenDefinitionViewModel(Items) { SelectedSource = "Local File" };
         Assert.Equal(["custom:a1", "byo:0123"], picker.Rows.Select(r => r.ApplicationId));
 
         picker.FilterText = "saved";
         Assert.Equal(["byo:0123"], picker.Rows.Select(r => r.ApplicationId));
 
-        picker.SelectedSource = "All sources";
+        picker.SelectedSource = "All Sources";
         picker.FilterText = "contoso";
         Assert.Equal(4, picker.Rows.Count);
     }

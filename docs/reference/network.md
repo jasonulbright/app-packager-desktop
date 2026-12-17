@@ -18,8 +18,8 @@ Every call starts from a user action, except where the table says "background".
 | Vendor version and download hosts. The addresses are in each definition (`VersionScraper.Url`, `DownloadUrl`). The app calls them with `curl.exe`. | Version check and installer download | User: Check Latest, Stage, Publish, One Click, command line | The definition. `FetchRetries` and `FetchMaxTimeSeconds` in a definition. `UseWindowsProxy`. |
 | `api.github.com` | Version check for the definitions that read GitHub releases (104 of 327 definitions). A `releases/latest` address is read as the list `releases?per_page=30`: one request for each application. The request names the program in `User-Agent` and sends `Accept`, `X-GitHub-Api-Version`, `Cache-Control: no-cache` and `Pragma: no-cache`. | User | the token saved in Settings, `APP_PACKAGER_GITHUB_TOKEN`, `GITHUB_TOKEN`, `GH_TOKEN`, or `gh auth login` raise the rate limit. `UseWindowsProxy`. |
 | `api.github.com/rate_limit`, `api.github.com/user` | The `Refresh` button of the GitHub API section in Settings | User | The same token sources |
-| `api.github.com/repos/jasonulbright/app-packager-desktop/releases/latest`, and `github.com/jasonulbright/app-packager-desktop/releases/download/` for the Setup exe and `checksums.txt` | Update check and update download. The app checks the SHA-256 value and the signature. No token is sent. | Background at start, once; User: `Check for updates`, `Download` | `CheckForUpdatesAtStartup` |
-| `api.github.com/repos/jasonulbright/app-packager-icons/releases/latest` and its assets | Icon pack download. The app checks the SHA-256 value. | User: `Download icon pack` | None |
+| `api.github.com/repos/jasonulbright/app-packager-desktop/releases/latest`, and `github.com/jasonulbright/app-packager-desktop/releases/download/` for the Setup exe and `checksums.txt` | Update check and update download. The app checks the SHA-256 value and the signature. No token is sent. | Background at start, once; User: `Check for Updates`, `Download` | `CheckForUpdatesAtStartup` |
+| `api.github.com/repos/jasonulbright/app-packager-icons/releases/latest` and its assets | Icon pack download. The app checks the SHA-256 value. | User: `Download Icon Pack` | None |
 | `github.com/microsoft/Microsoft-Win32-Content-Prep-Tool/raw/v1.8.7/IntuneWinAppUtil.exe` | Download of the Win32 Content Prep Tool from the tagged release 1.8.7. The app checks the pinned SHA-256 and the publisher signature. | User: `Download` in Settings, or the first Intune build | None |
 | `officecdn.microsoft.com` (`/pr/wsus/setup.exe`, `/pr/{channel guid}/Office/Data/v64.cab`) | The Office Deployment Tool and the version descriptor of Microsoft 365 | User | `M365Channel` |
 | `downloads.dell.com/catalog/CatalogPC.cab` | The Dell catalog scraper | User | The definition |
@@ -62,7 +62,7 @@ The app opens these links in your browser. The app sends no request to the linke
 
 - NVD, CVE.org, EUVD, OpenCVE, cvedetails, OSV, Shodan CVEDB, CISA KEV and the vendor advisory, from the CVE window.
 - `https://github.com/jasonulbright/app-packager-desktop/releases`, from `Releases` in Settings.
-- `catalog.update.microsoft.com`, from `Open the catalog` in the WSUS catalog import window. The WSUS server downloads the metadata itself.
+- `catalog.update.microsoft.com`, from `Open the Catalog` in the WSUS catalog import window. The WSUS server downloads the metadata itself.
 
 ## Local processes that are not network calls
 

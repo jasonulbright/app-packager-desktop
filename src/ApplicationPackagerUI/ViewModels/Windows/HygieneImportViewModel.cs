@@ -3,7 +3,7 @@ namespace ApplicationPackagerUI.ViewModels.Windows;
 /// <summary>The plan of a dashboard import: what will be copied, then one confirmation.</summary>
 public sealed partial class HygieneImportViewModel(string intro, string plan) : ObservableObject
 {
-    public const string WindowTitle = "Import from the Health Dashboard";
+    public const string WindowTitle = "Import From the Health Dashboard";
 
     public string Title => WindowTitle;
     public string Intro { get; } = intro;

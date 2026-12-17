@@ -709,7 +709,7 @@ function Get-ApdReviewProblems([string[]]$Applications, [string[]]$Systems, [has
     # The Checked column shows only while a row has a mark. A system header of the matrix can name the target after a middle dot.
     $checked = [Array]::IndexOf($headers, 'Checked')
     $columns = @($headers | Where-Object { $_ -cne 'Checked' } | ForEach-Object { ($_ -split " $dot ")[0] })
-    $wantHeaders = if ($n -eq 1) { @('Application', "Current $arrow planned", 'System', 'Application change', 'Deployment') } else { @('Application', 'Latest version') + $ordered }
+    $wantHeaders = if ($n -eq 1) { @('Application', "Current $arrow Planned", 'System', 'Application Change', 'Deployment') } else { @('Application', 'Latest Version') + $ordered }
     if (($columns -join '|') -cne ($wantHeaders -join '|')) { "the columns are '$($headers -join ' | ')', not '$($wantHeaders -join ' | ')'" }
 
     $risk = & $read 'txtReviewRisk'

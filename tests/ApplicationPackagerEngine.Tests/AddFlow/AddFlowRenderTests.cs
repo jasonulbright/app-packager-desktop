@@ -159,7 +159,7 @@ public sealed class AddFlowRenderTests : IDisposable
             var (viewModel, service, _) = AddFile();
             var page = new AddFilePage(viewModel);
             var window = Host(page, width, height);
-            var where = $"Add from file {theme} {width}x{height}";
+            var where = $"Add From File {theme} {width}x{height}";
             try
             {
                 AssertTitleUsesThePrimaryTextBrush(window, Id<TextBlock>(page, "txtAddFileHeader"), where);
@@ -178,7 +178,7 @@ public sealed class AddFlowRenderTests : IDisposable
                 Assert.True(Id<Border>(page, "pnlAddFileReviewWarning").IsVisible);
                 AssertNothingClipped(page, where + " review");
                 AssertAutomationNames(page, where + " review");
-                Assert.Contains(Descendants(page).OfType<Border>(), b => b.IsVisible && AutomationProperties.GetName(b) == "Uninstall arguments: Predicted, not verified");
+                Assert.Contains(Descendants(page).OfType<Border>(), b => b.IsVisible && AutomationProperties.GetName(b) == "Uninstall Arguments: Predicted, not verified");
 
                 viewModel.PredictedAccepted = true;
                 var run = viewModel.SaveCommand.ExecuteAsync(null);
@@ -205,7 +205,7 @@ public sealed class AddFlowRenderTests : IDisposable
             var (viewModel, service, _) = AddFile();
             var page = new AddFilePage(viewModel);
             var window = Host(page, width, height);
-            var where = $"Add from file package {theme} {width}x{height}";
+            var where = $"Add From File package {theme} {width}x{height}";
             try
             {
                 var package = new PackageFacts(IdentityName: "Contoso.App", Publisher: "CN=Contoso Ltd, O=Contoso Ltd, L=Redmond, S=Washington, C=US", Version: "1.2.3.0",
@@ -315,7 +315,7 @@ public sealed class AddFlowRenderTests : IDisposable
             var viewModel = AddWeb(service);
             var page = new AddAppPage(viewModel);
             var window = Host(page, width, height);
-            var where = $"Add from web {theme} {width}x{height}";
+            var where = $"Add From Web {theme} {width}x{height}";
             try
             {
                 for (var step = 1; step <= AddAppViewModel.StepCount; step++)
@@ -349,7 +349,7 @@ public sealed class AddFlowRenderTests : IDisposable
                             var field = Id<Control>(page, id);
                             Assert.False(string.IsNullOrWhiteSpace(AutomationProperties.GetHelpText(field)), $"{stepWhere}: {id} has no help text.");
                         }
-                        Assert.Equal("Next · Version source", Id<Button>(page, "btnAddWebNext").Content);
+                        Assert.Equal("Next · Version Source", Id<Button>(page, "btnAddWebNext").Content);
                     }
                     if (step < AddAppViewModel.StepCount) viewModel.NextStepCommand.Execute(null);
                 }
@@ -359,7 +359,7 @@ public sealed class AddFlowRenderTests : IDisposable
                 WholeLineKit.AssertWholeLines(review, where);
                 var split = Assert.IsType<Wpf.Ui.Controls.SplitButton>(Id<Button>(page, "btnAddWebSave"));
                 var menu = Assert.IsType<ContextMenu>(split.Flyout);
-                Assert.Equal(["Save and open in Workbench"], menu.Items.OfType<MenuItem>().Select(m => (string)m.Header));
+                Assert.Equal(["Save and Open in Workbench"], menu.Items.OfType<MenuItem>().Select(m => (string)m.Header));
             }
             finally { window.Close(); }
         });
@@ -377,7 +377,7 @@ public sealed class AddFlowRenderTests : IDisposable
             try
             {
                 var title = Id<ApplicationPackagerUI.Controls.Mock.TrackedText>(page, "txtAddWebHeader");
-                Assert.Equal("Add from web", title.Text);
+                Assert.Equal("Add From Web", title.Text);
                 Assert.Equal(ColorOf(System.Windows.Application.Current.FindResource("MkTextBrush")), ColorOf(title.Foreground));
             }
             finally { window.Close(); }
@@ -432,7 +432,7 @@ public sealed class AddFlowRenderTests : IDisposable
                 WholeLineKit.AssertWholeRows(grid, $"Open definition {theme}");
                 AssertReadableRowsAndVisibleSelection(window, grid, $"Open definition {theme}");
                 AssertAutomationNames(panel, $"Open definition {theme}");
-                Assert.Equal(["Shipped", "Local file", "From web", "Local file"], grid.Items.Cast<OpenDefinitionRow>().Select(r => r.SourceText));
+                Assert.Equal(["Shipped", "Local File", "From Web", "Local File"], grid.Items.Cast<OpenDefinitionRow>().Select(r => r.SourceText));
             }
             finally { window.Close(); }
         });
@@ -464,7 +464,7 @@ public sealed class AddFlowRenderTests : IDisposable
             try
             {
                 var open = Id<System.Windows.Controls.Button>(content, "btnOpenDefinition");
-                Assert.Equal("Open definition", open.Content);
+                Assert.Equal("Open Definition", open.Content);
                 var rename = (FrameworkElement)window.FindName("btnProfileRename");
                 var build = (FrameworkElement)window.FindName("cboBuild");
                 Rect Bounds(FrameworkElement e) => e.TransformToAncestor(host).TransformBounds(new Rect(e.RenderSize));

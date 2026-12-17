@@ -125,8 +125,8 @@ public sealed partial class PublishResultsViewModel
         {
             var names = new List<string>();
             if (Retries.Any(o => o.CanRetry)) names.Add("Retry");
-            if (HasFailure) names.Add("Review failed application");
-            if (IsMatrix && FailureLines.Count > 0) names.Add("Show failure messages");
+            if (HasFailure) names.Add("Review Failed Application");
+            if (IsMatrix && FailureLines.Count > 0) names.Add("Show Failure Messages");
             return names.Count == 0 ? ""
                 : $"{Join(names)} {(names.Count == 1 ? "is" : "are")} in the menu of the result row. Select the row, then right-click it or press the Apps key or Shift+F10.";
         }

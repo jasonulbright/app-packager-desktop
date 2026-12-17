@@ -173,14 +173,14 @@ public sealed class SidebarWindowTests
         WithSidebar(h =>
         {
             var menu = h.Presenter.ItemFor("a").ContextMenu!;
-            Assert.Equal(["Hide Alpha", "Reset sidebar"], Headers(menu));
+            Assert.Equal(["Hide Alpha", "Reset Sidebar"], Headers(menu));
             Click(Entry(menu, "Hide Alpha"));
             Assert.True(h.Service.IsHidden("a"));
             Assert.DoesNotContain("a", h.Shown());
 
             var other = h.Presenter.ItemFor("b").ContextMenu!;
-            Assert.Equal(["Hide Bravo", "Show tool", "Reset sidebar"], Headers(other));
-            var show = Entry(other, "Show tool");
+            Assert.Equal(["Hide Bravo", "Show Tool", "Reset Sidebar"], Headers(other));
+            var show = Entry(other, "Show Tool");
             Assert.Equal(["Alpha"], show.Items.OfType<MenuItem>().Select(m => (string)m.Header));
             Click(show.Items.OfType<MenuItem>().Single());
             Assert.False(h.Service.IsHidden("a"));
@@ -193,9 +193,9 @@ public sealed class SidebarWindowTests
     {
         WithSidebar(h =>
         {
-            Assert.Equal(["Reset sidebar"], Headers(h.Presenter.ItemFor("home").ContextMenu!));
+            Assert.Equal(["Reset Sidebar"], Headers(h.Presenter.ItemFor("home").ContextMenu!));
             h.Service.Hide("t");
-            Assert.Equal(["Show tool", "Reset sidebar"], Headers(h.Presenter.ItemFor("home").ContextMenu!));
+            Assert.Equal(["Show Tool", "Reset Sidebar"], Headers(h.Presenter.ItemFor("home").ContextMenu!));
         });
     }
 
@@ -205,11 +205,11 @@ public sealed class SidebarWindowTests
         WithSidebar(h =>
         {
             var pane = h.Presenter.PaneMenu!;
-            Assert.Equal(["Show tool", "Reset sidebar"], Headers(pane));
-            Assert.Equal(["Window", "Tool"], Entry(pane, "Show tool").Items.OfType<MenuItem>().Select(m => (string)m.Header));
-            Click(Entry(pane, "Reset sidebar"));
+            Assert.Equal(["Show Tool", "Reset Sidebar"], Headers(pane));
+            Assert.Equal(["Window", "Tool"], Entry(pane, "Show Tool").Items.OfType<MenuItem>().Select(m => (string)m.Header));
+            Click(Entry(pane, "Reset Sidebar"));
             Assert.Empty(h.Service.Hidden);
-            Assert.Equal(["Reset sidebar"], Headers(h.Presenter.PaneMenu!));
+            Assert.Equal(["Reset Sidebar"], Headers(h.Presenter.PaneMenu!));
             Assert.Equal(["home", "a", "b", "w", "t"], h.Shown());
         }, layout: new SidebarLayout { Order = [], Hidden = ["w", "t"] });
     }

@@ -350,7 +350,7 @@ function Invoke-GuardedPublish([scriptblock]$Start, [string]$FullName, [string[]
             if ($details) { foreach ($t in (Get-Items $details ([System.Windows.Automation.ControlType]::Text))) { Say "  results detail: $($t.Current.Name)" } }
             Snap 'results'
             $published = $Cell -ceq '^Published$'
-            $want = if ($published) { '1 application published' } else { 'Publish completed with issues' }
+            $want = if ($published) { '1 application published' } else { 'Publish Completed with Issues' }
             $cells = if ($rows.Count -eq 1) { @($rows[0].Cells) } else { @() }
             # A header of a system column starts with the name of the system: "ConfigMgr <dot> Site MCM", "WSUS <dot> enabled".
             $columns = @($Systems | ForEach-Object { $system = $_; 0..($headers.Count - 1) | Where-Object { ($headers[$_] -split ' ')[0] -ceq $system } | Select-Object -First 1 })
@@ -412,7 +412,7 @@ $steps['first-start'] = {
     Check 'no window and no dialog opens by itself' ($windows.Count -eq 1 -and $windows[0] -ceq 'App Packager Desktop' -and -not $dialog) "windows 25 s after the load: $($windows -join ' | '); dialog: $dialog"
     Snap 'start'
     $headers = @(Get-HeaderNames)
-    $compact = @('Vendor', 'ConfigMgr version', 'Latest version', 'Status', 'CVE check')
+    $compact = @('Vendor', 'ConfigMgr Version', 'Latest Version', 'Status', 'CVE Check')
     Check 'a new install shows the compact columns' (@($compact | Where-Object { $headers -cnotcontains $_ }).Count -eq 0 -and $headers -cnotcontains 'KEV') ($headers -join ', ')
 
     $progress = Get-Text 'txtSetupProgress' 15
@@ -506,7 +506,7 @@ $steps['setup'] = {
     function Typed { [string](Need-El 'txtSetupDownloadRoot').GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).Current.Value }
 
     Open-SetupDetails
-    Check 'Setup names the content share setting as Settings does' ([bool](Find-El $null -Name 'Content share root (UNC)' -Timeout 5)) 'Content share root (UNC)'
+    Check 'Setup names the content share setting as Settings does' ([bool](Find-El $null -Name 'Content Share Root (UNC)' -Timeout 5)) 'Content Share Root (UNC)'
     Set-ElText (Need-El 'txtSetupDownloadRoot') $other
     Start-Sleep -Seconds 1
     Click-Id 'btnSetupSkip' 5
@@ -687,7 +687,7 @@ $steps['columns'] = {
     $data = New-StepData 'columns'
     Start-StepApp $data (New-Settings $data $false)
     $before = Get-HeaderNames
-    Require 'the grid shows the compact columns at the start' ($before -ccontains 'CVE check' -and $before -ccontains 'Vendor' -and $before -cnotcontains 'KEV') ($before -join ', ')
+    Require 'the grid shows the compact columns at the start' ($before -ccontains 'CVE Check' -and $before -ccontains 'Vendor' -and $before -cnotcontains 'KEV') ($before -join ', ')
     foreach ($id in 'miColumnKEV', 'miColumnCVEcheck') {
         Click-Id 'btnColumns'
         Start-Sleep -Seconds 1
@@ -696,7 +696,7 @@ $steps['columns'] = {
         Start-Sleep -Seconds 2
     }
     $changed = Get-HeaderNames
-    Check 'Columns shows KEV and hides CVE check' ($changed -ccontains 'KEV' -and $changed -cnotcontains 'CVE check') ($changed -join ', ')
+    Check 'Columns shows KEV and hides CVE check' ($changed -ccontains 'KEV' -and $changed -cnotcontains 'CVE Check') ($changed -join ', ')
     $widthBefore = Get-HeaderWidth 'Vendor'
     Resize-Column (Get-Headers 'PackagerGrid' | Where-Object { $_.Current.Name -ceq 'Vendor' } | Select-Object -First 1) 60
     $widthSet = Get-HeaderWidth 'Vendor'
@@ -713,7 +713,7 @@ $steps['columns'] = {
     if (-not (Wait-El 'btnMore' 90 -Enabled)) { throw 'the App Packager page did not load after the restart' }
     Start-Sleep -Seconds 5
     $after = Get-HeaderNames
-    Check 'after the restart the choice of columns stays' ($after -ccontains 'KEV' -and $after -cnotcontains 'CVE check') ($after -join ', ')
+    Check 'after the restart the choice of columns stays' ($after -ccontains 'KEV' -and $after -cnotcontains 'CVE Check') ($after -join ', ')
     $widthAfter = Get-HeaderWidth 'Vendor'
     Check 'after the restart Vendor keeps its width' ([math]::Abs($widthAfter - $widthSet) -le 3) "width set $widthSet px, after restart $widthAfter px"
     Snap 'after-restart'
@@ -737,9 +737,9 @@ $steps['settings-search'] = {
     Open-Page 'Settings'
     # Settings opens on General. No other page of the tree is opened by hand in this step, so each result opens a page that was never shown.
     $cases = @(
-        @{ Query = 'file share root'; Result = 'Content share root (UNC)'; Page = 'nav_configmgr'; Field = 'txtFileShareRoot'; Way = 'Enter' },
-        @{ Query = 'wsus server'; Result = 'WSUS server'; Page = 'nav_wsus'; Field = 'txtWsusServer'; Way = 'Arrow' },
-        @{ Query = 'action on update'; Result = 'Action on update'; Page = 'nav_oneclick'; Field = 'cboOneClickAction'; Way = 'Mouse' }
+        @{ Query = 'file share root'; Result = 'Content Share Root (UNC)'; Page = 'nav_configmgr'; Field = 'txtFileShareRoot'; Way = 'Enter' },
+        @{ Query = 'wsus server'; Result = 'WSUS Server'; Page = 'nav_wsus'; Field = 'txtWsusServer'; Way = 'Arrow' },
+        @{ Query = 'action on update'; Result = 'Action on Update'; Page = 'nav_oneclick'; Field = 'cboOneClickAction'; Way = 'Mouse' }
     )
     foreach ($c in $cases) {
         $case = "'$($c.Query)' ($($c.Way))"
@@ -1027,7 +1027,7 @@ $steps['one-click'] = {
             foreach ($r in $matrix) { Say "  results row: $($r.Cells -join ' | ')" }
             Snap 'results'
             # The columns of a One Click run: Application, Version, ConfigMgr, Intune, WSUS, Details.
-            Check 'the results say Published for ConfigMgr' ($headline -ceq 'One Click completed' -and $matrix.Count -eq 1 -and $matrix[0].Cells[0] -ceq $full -and $matrix[0].Cells[2] -ceq 'Published') "headline='$headline'"
+            Check 'the results say Published for ConfigMgr' ($headline -ceq 'One Click Completed' -and $matrix.Count -eq 1 -and $matrix[0].Cells[0] -ceq $full -and $matrix[0].Cells[2] -ceq 'Published') "headline='$headline'"
             Click-Id 'btnResultsDone' 5
         }
         else { Check 'a results window shows after the run' $false 'no btnResultsDone' }

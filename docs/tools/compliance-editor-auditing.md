@@ -18,30 +18,30 @@ Every change shows a plan first. Nothing changes until you read the plan, select
 
 ## Steps: read the settings of a configuration item
 
-1. Open the `Compliance` section, then the `Editor` tab. You can also select a configuration item in the `Live CI/CB` tab and select `Edit settings`.
+1. Open the `Compliance` section, then the `Editor` tab. You can also select a configuration item in the `Live CI/CB` tab and select `Edit Settings`.
 2. Use the filter ("Filter by name or ID") to find the configuration item. The list shows the name, the ID and the revision.
-3. Select the item. The text `Configuration item` shows "<name> (<ID>) revision <n>". The grid lists the settings with the columns `Name`, `Kind`, `Data type`, `Detail`, `Rule` and `Severity`.
+3. Select the item. The text `Configuration Item` shows "<name> (<ID>) revision <n>". The grid lists the settings with the columns `Name`, `Kind`, `Data Type`, `Detail`, `Rule` and `Severity`.
 4. Select `Refresh` to read the list again.
 
 ## Steps: add a setting
 
 1. Select a configuration item.
 2. Select `Add`.
-3. In the dialog `Add setting`, select the `Kind`: `Registry` or `Script`.
+3. In the dialog `Add Setting`, select the `Kind`: `Registry` or `Script`.
 4. Enter the `Name` and, if you want, the `Description (optional)`.
-5. For a registry setting, set `Hive`, `Key path` and `Value name (empty for the default value)`. Select `Use the 64-bit registry view` for the 64-bit view.
-6. For a script setting, set `Discovery script language` and `Discovery script`. Optionally set `Remediation script language` and `Remediation script (optional)`. Select `Run the scripts as a 64-bit process` for a 64-bit process. The languages are PowerShell, VBScript and JScript.
-7. Set the rule: `Data type`, `Rule name (empty: the setting name and rule)`, `Operator`, `Expected value` and `Noncompliance severity`. For a list operator or a string array, enter one value on each line.
-8. Select the boxes you need: `Remediate noncompliant values`, `Remediate the value as a DWORD` (registry settings), `Report noncompliance when the value is not found`.
-9. Select `Show plan`.
-10. Review the plan. It shows the new values, the revision note and the Undo note. Select the confirmation box if the plan shows one. Select the action button `Add setting`.
+5. For a registry setting, set `Hive`, `Key Path` and `Value Name (empty for the default value)`. Select `Use the 64-bit Registry View` for the 64-bit view.
+6. For a script setting, set `Discovery Script Language` and `Discovery Script`. Optionally set `Remediation Script Language` and `Remediation Script (optional)`. Select `Run the Scripts As a 64-bit Process` for a 64-bit process. The languages are PowerShell, VBScript and JScript.
+7. Set the rule: `Data Type`, `Rule Name (empty: the setting name and rule)`, `Operator`, `Expected Value` and `Noncompliance Severity`. For a list operator or a string array, enter one value on each line.
+8. Select the boxes you need: `Remediate Noncompliant Values`, `Remediate the Value As a DWORD` (registry settings), `Report Noncompliance When the Value Is Not Found`.
+9. Select `Show Plan`.
+10. Review the plan. It shows the new values, the revision note and the Undo note. Select the confirmation box if the plan shows one. Select the action button `Add Setting`.
 
 ![The Edit setting dialog for a registry setting](../images/tools-compliance-editor.png)
 
 ## Steps: edit or remove a setting
 
 1. Select the configuration item and the setting in the grid.
-2. Select `Edit`. Change the values. Select `Show plan`. Review the plan, which shows the old and the new values. Select the action button `Edit setting`.
+2. Select `Edit`. Change the values. Select `Show Plan`. Review the plan, which shows the old and the new values. Select the action button `Edit setting`.
 3. Or select `Remove`. Review the plan. Select the confirmation box. Select the action button `Remove setting`.
 
 What the plan tells you:
@@ -68,11 +68,11 @@ Rules of the dialog (messages from the code):
 ## Steps: audit drift and compliance
 
 1. Open the `Auditing` tab. The page reads the drift rows and the compliance rows in one pass.
-2. Use the filter ("Filter by baseline, collection or catalog ID"). On the `Drift` sub-tab, use the list of drift states. On the `Compliance` sub-tab, select `Only stale`.
+2. Use the filter ("Filter by baseline, collection or catalog ID"). On the `Drift` sub-tab, use the list of drift states. On the `Compliance` sub-tab, select `Only Stale`.
 3. Select `Refresh` to read again.
-4. View the sub-tab `Drift`. Its columns are `Baseline`, `ID`, `Catalog ID`, `Deployed version`, `Catalog version` and `State`.
-5. View the sub-tab `Compliance`. Its columns are `Baseline`, `Collection`, `Compliant`, `Non-compliant`, `Error`, `Unknown`, `Last evaluated` and `Freshness`.
-6. Select `Export CSV` or `Export HTML` to write a report. Select `Open folder` to open the folder of the last report.
+4. View the sub-tab `Drift`. Its columns are `Baseline`, `ID`, `Catalog ID`, `Deployed Version`, `Catalog Version` and `State`.
+5. View the sub-tab `Compliance`. Its columns are `Baseline`, `Collection`, `Compliant`, `Non-compliant`, `Error`, `Unknown`, `Last Evaluated` and `Freshness`.
+6. Select `Export CSV` or `Export HTML` to write a report. Select `Open Folder` to open the folder of the last report.
 
 ![The Drift list with the states Current, Behind and Untagged](../images/tools-compliance-drift.png)
 
@@ -90,7 +90,7 @@ States of the `Drift` list:
 Rules of the `Compliance` list:
 
 - A count that ConfigMgr did not report shows `unknown`, not 0.
-- A deployment that no client reported on shows `never` in `Last evaluated`.
+- A deployment that no client reported on shows `never` in `Last Evaluated`.
 - `Freshness` shows `Stale` or `Current`. A deployment is stale when its compliance summary is more than 7 days old, or when it has no summary (`ComplianceRules.StaleDays`).
 - The summary line shows the number of rows and the number of stale rows.
 
@@ -102,9 +102,9 @@ Export:
 
 ## Options and settings
 
-The section saves the selected tab, the sub-tab of `Auditing`, the filters, the drift state and `Only stale` for the current Windows user (`settings.json`, key `CollectionCompliance`, section `Compliance`). See [settings](../reference/settings.md).
+The section saves the selected tab, the sub-tab of `Auditing`, the filters, the drift state and `Only Stale` for the current Windows user (`settings.json`, key `CollectionCompliance`, section `Compliance`). See [settings](../reference/settings.md).
 
-The result area under the tabs has `Undo last change` and the check box `Rows`. Each completed run adds one line to the operation history. The line holds counts and no names or script text. Script text never reaches the log.
+The result area under the tabs has `Undo Last Change` and the check box `Rows`. Each completed run adds one line to the operation history. The line holds counts and no names or script text. Script text never reaches the log.
 
 ## Limits
 
@@ -121,8 +121,8 @@ The result area under the tabs has `Undo last change` and the check box `Rows`. 
 | Select a configuration item first. | `Add` without an item. | Select an item. |
 | Select a setting first. | `Edit` or `Remove` without a setting. | Select a setting. |
 | Enter a name for the setting. | `Name` is empty. | Enter a name. |
-| Enter the registry key path. | `Key path` is empty. | Enter the path. |
-| Enter the expected value. | `Expected value` is empty. | Enter a value. |
+| Enter the registry key path. | `Key Path` is empty. | Enter the path. |
+| Enter the expected value. | `Expected Value` is empty. | Enter a value. |
 | Enter the discovery script. | A script setting has no discovery script. | Enter the script. |
 | A script is longer than 256 KB. | A script is too long. | Shorten the script. |
 | Nothing was changed in the setting. | The dialog values equal the stored values. | Change a value. |

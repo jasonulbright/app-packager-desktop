@@ -129,7 +129,7 @@ foreach ($theme in $Themes) {
 
         # ---- 2. Add site CD2
         Open-SiteMenu
-        $add = Need-Name 'Add site...' 'MenuItem' 8
+        $add = Need-Name 'Add Site...' 'MenuItem' 8
         Real-Click $add
         $null = Wait-El 'txtAddSiteCode' 15
         Set-ElText (Need-El 'txtAddSiteCode') 'CD2'

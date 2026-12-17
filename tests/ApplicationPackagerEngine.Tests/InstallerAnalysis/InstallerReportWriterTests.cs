@@ -26,7 +26,7 @@ public sealed class InstallerReportWriterTests : IDisposable
             new("UninstallRegistryKey", @"HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\Tool", "Confirmed", "nsis-compiled-script")
         ],
         [new InstallMode("PerMachine", "", @"%ProgramFiles%\Tool", "\"%ProgramFiles%\\Tool\\uninst.exe\" /S", @"HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\Tool", "HKLM", "PerMachine") { IsDefault = true, View = "32" }],
-        [new MetadataBlock("Intune package (Detection.xml)", [new("SetupFile", "setup.exe", "Confirmed", "x"), .. extraMetadata])],
+        [new MetadataBlock("Intune Package (Detection.xml)", [new("SetupFile", "setup.exe", "Confirmed", "x"), .. extraMetadata])],
         [new("ProductCode", "{X}", "Confirmed", "msi-property-table"), new("+SUM(A1)", "@x", "Confirmed", "msi-property-table")],
         new EffectiveDetection("{PC}", "Tool", "2.0", @"HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{PC}", "From the patch.") { BaseVersion = "1.0" },
         ["The installer type was not recognized."])
@@ -72,7 +72,7 @@ public sealed class InstallerReportWriterTests : IDisposable
         Assert.Equal("\"tool.exe\" /S", root.GetProperty("Deployment").GetProperty("InstallCommand").GetString());
         Assert.Equal(@"HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\Tool", root.GetProperty("Detection").GetProperty("UninstallRegistryKey").GetString());
         Assert.Equal("{X}", root.GetProperty("Raw").GetProperty("MsiProperties").GetProperty("ProductCode").GetString());
-        Assert.Equal("setup.exe", root.GetProperty("Raw").GetProperty("PackageMetadata").GetProperty("Intune package (Detection.xml)").GetProperty("SetupFile").GetString());
+        Assert.Equal("setup.exe", root.GetProperty("Raw").GetProperty("PackageMetadata").GetProperty("Intune Package (Detection.xml)").GetProperty("SetupFile").GetString());
         Assert.Equal("PerMachine", root.GetProperty("InstallModes")[0].GetProperty("Name").GetString());
         Assert.Equal("2.0", root.GetProperty("PostPatch").GetProperty("DisplayVersion").GetString());
     }
@@ -132,7 +132,7 @@ public sealed class InstallerReportWriterTests : IDisposable
     public void EveryHtmlTableFixesItsColumnWidthsSoALongValueCannotSqueezeTheOtherColumns()
     {
         var longValue = string.Join(", ", Enumerable.Range(1, 60).Select(i => "VeryLongArpValueName" + i)) + new string('x', 400);
-        var report = Report(new AnalysisFact("ARP values", longValue, "Confirmed", "nsis-compiled-script"));
+        var report = Report(new AnalysisFact("ARP Values", longValue, "Confirmed", "nsis-compiled-script"));
         RegistryWrite[] registry = [new("NsisScript", "HKLM", @"Software\" + new string('k', 300), "Name", longValue, "REG_SZ", "") { View = "64", Section = "Main" }];
         PayloadEntry[] payload = [new(@"dir\" + new string('p', 300) + ".dll", 1, false, "File", "")];
 
@@ -161,7 +161,7 @@ public sealed class InstallerReportWriterTests : IDisposable
         var listed = File.ReadAllText(writer.WriteHtml(Report(), [new PayloadEntry("a.msi", 1, false, "InnerInstaller", "MSI")], Registry, ""));
 
         Assert.Contains("<h2>Payload</h2>\r\n<p>The payload was not listed: 7-Zip was not available.</p>", html);
-        Assert.Contains("Registry settings", html);
+        Assert.Contains("Registry Settings", html);
         Assert.DoesNotContain("was not listed", listed);
         Assert.Contains("a.msi", listed);
     }

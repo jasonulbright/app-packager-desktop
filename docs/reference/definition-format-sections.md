@@ -36,7 +36,7 @@ A text editor. Read [Definition format](definition-format.md) first.
 
 The token `{setting:Key}` reads the value of the parameter `Key`. `{setting:Key:MapName}` reads it through the table `MapName` of `ValueMaps`. The tokens work in `PostInstallScript.Script` and in these fields of `Detection`: `RegistryKeyTemplate`, `FilePath`, `FileName`, `ExpectedValue`, `ScriptText`, the clauses and the `ArpEntry` texts.
 
-Settings, Install Parameters stores your values for each application. The check box **Skip the review dialog before staging and use the saved values** controls the **Configure** dialog. `ReviewBeforeStage` overrides the check box.
+Settings, Install Parameters stores your values for each application. The check box **Skip the Review Dialog Before Staging and Use the Saved Values** controls the **Configure** dialog. `ReviewBeforeStage` overrides the check box.
 
 Example (`mariadb-server.json`):
 
@@ -152,7 +152,7 @@ A definition that [Add from file](../core/add-from-file.md) saves has this secti
 |---|---|---|---|
 | `Path` | string | The full path of the installer file that the analysis read. | `""` |
 | `Sha256` | string | The SHA-256 of the file in hexadecimal. The stage refuses a file with another hash. | `""` |
-| `Version` | string | The version that you reviewed. It names the staged folder and fills the version tokens. **Check latest** shows it. | `""` |
+| `Version` | string | The version that you reviewed. It names the staged folder and fills the version tokens. **Check Latest** shows it. | `""` |
 
 A definition stages from this section only when it has no `DownloadUrl`, no `VersionScraper.Url` and no `VersionScraper.DownloadUrlQuery`, and no `LocalSource`.
 

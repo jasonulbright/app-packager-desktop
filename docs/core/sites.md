@@ -10,9 +10,9 @@ The footer at the lower right of the main window shows the active site: "Site AB
 
 1. Select the footer. The list shows each known site with its label and its SMS Provider. A check mark shows the active site.
 2. Select a site to make it active. The Settings page, the App Packager grid and every tool then show the settings and the data of that site.
-3. To add a site, select **Add site...**.
-4. To copy the settings of another site into the active site, select **Import settings from another site...**. See [Import settings from another site](#import-settings-from-another-site).
-5. To move the settings of the active site to another computer, select **Export site file...**. To read such a file, select **Import site file...**. The two entries are at the end of the list, and each has an icon. See [Export a site file and import it on another computer](#export-a-site-file-and-import-it-on-another-computer).
+3. To add a site, select **Add Site...**.
+4. To copy the settings of another site into the active site, select **Import Settings From Another Site...**. See [Import settings from another site](#import-settings-from-another-site).
+5. To move the settings of the active site to another computer, select **Export Site File...**. To read such a file, select **Import Site File...**. The two entries are at the end of the list, and each has an icon. See [Export a site file and import it on another computer](#export-a-site-file-and-import-it-on-another-computer).
 
 The tooltip of the footer says what it does. The footer is the only control that changes the site, and **Settings** shows the site code of the active site.
 
@@ -22,17 +22,17 @@ The site cannot change while a check, Stage, publish, ConfigMgr conversion or to
 
 ### What a switch closes and clears
 
-A switch clears the selected rows and the line under the grid of the App Packager page. It reads the publish buttons and the **Publishing** line of the detail pane again. It closes the **One Click**, **CVE**, **Catalog** and ConfigMgr conversion windows. **Export Check ConfigMgr Results** has nothing to export until the next check. Every tool page of the old site goes, with its lists, selections, plans, results and **Undo last change**. The page that shows opens again and reads the new site. An import into the active site does the same.
+A switch clears the selected rows and the line under the grid of the App Packager page. It reads the publish buttons and the **Publishing** line of the detail pane again. It closes the **One Click**, **CVE**, **Catalog** and ConfigMgr conversion windows. **Export Check ConfigMgr Results** has nothing to export until the next check. Every tool page of the old site goes, with its lists, selections, plans, results and **Undo Last Change**. The page that shows opens again and reads the new site. An import into the active site does the same.
 
 ## Add a site
 
 ![The Add site window](../images/core-site-add.png)
 
-1. Select the footer, then **Add site...**.
-2. Enter the **Site code**: exactly three letters or digits, for example `AB1`. The code `SMS` and the names that Windows reserves are refused.
+1. Select the footer, then **Add Site...**.
+2. Enter the **Site Code**: exactly three letters or digits, for example `AB1`. The code `SMS` and the names that Windows reserves are refused.
 3. Enter the **SMS Provider**, for example `provider.example.com`. You can enter it later in **Settings**.
 4. Optional: enter a **Label**, for example `Production`. The list shows it next to the code.
-5. Select **Add site**. The new site becomes the active site. It starts with the default values of every site setting.
+5. Select **Add Site**. The new site becomes the active site. It starts with the default values of every site setting.
 
 ### The site code is already in use
 
@@ -48,9 +48,9 @@ When you manage more than one site, you can copy the site-scoped settings of one
 
 ![The Import settings window with the source CD2 and the active site AB1](../images/core-site-import.png)
 
-1. Make the target the active site. Select the footer, then the target site, or add it with **Add site...**.
-2. Select the footer, then **Import settings from another site...**. The entry is disabled while a run is active, and while the app knows only one site.
-3. In **Copy from (source site)**, choose the site to copy from. The target is always the active site.
+1. Make the target the active site. Select the footer, then the target site, or add it with **Add Site...**.
+2. Select the footer, then **Import Settings From Another Site...**. The entry is disabled while a run is active, and while the app knows only one site.
+3. In **Copy From (source site)**, choose the site to copy from. The target is always the active site.
 4. Select the settings to copy. The list shows each setting with its value in the source site and its value in the active site, and the **Result** column shows what the import will do. **Nothing is written until you select Import.**
 5. Select **Import**. A message tells how many settings were copied, replaced and kept.
 
@@ -72,11 +72,11 @@ The settings that are global (the packaging options, the per-application setting
 - The [site database account](discover-unmanaged-software.md#site-database-account), its user name and its password. Select the account again in the target site.
 - Every secret and token: the GitHub token, the Intune client secret, the NVD API key and the feed credentials. They are global and work in every site. A value whose name looks like a secret (token, password, secret, key, credential, webhook) is dropped from every copied setting.
 
-The **Never copied** note at the bottom of the window repeats this list.
+The **Never Copied** note at the bottom of the window repeats this list.
 
 ### A setting that the active site already has
 
-When the active site already holds another value for a setting, the row shows **Keeps the target value**, and the box **If both have a value** is enabled. The default is **Keep target value**: the value of the active site stays. Choose **Replace with source value** to overwrite it. The choice is per setting. A row with the same value in both sites shows **Already the same** and changes nothing.
+When the active site already holds another value for a setting, the row shows **Keeps the target value**, and the box **If Both Have a Value** is enabled. The default is **Keep target value**: the value of the active site stays. Choose **Replace with source value** to overwrite it. The choice is per setting. A row with the same value in both sites shows **Already the same** and changes nothing.
 
 Before a replace, the app keeps a copy of the settings file of the active site as `settings.json.before-import-<date>` in the site folder. The app checks the copy by its SHA-256.
 
@@ -88,7 +88,7 @@ The file `imported-from.json` in the site folder records the last import: the so
 
 ## Change the site code in Settings
 
-The **Site code** box of **Settings** is also a switch. When you enter another code and select **Save settings**, the app switches to that site (or adds it, with the same question), then shows the settings of that site. Review them and save again if you changed anything. The values that you typed for the old site are not copied into the new site.
+The **Site Code** box of **Settings** is also a switch. When you enter another code and select **Save Settings**, the app switches to that site (or adds it, with the same question), then shows the settings of that site. Review them and save again if you changed anything. The values that you typed for the old site are not copied into the new site.
 
 ## What is per site and what is global
 
@@ -112,7 +112,7 @@ The data of the sites is in `%LOCALAPPDATA%\AppPackagerData\sites\<site>\`, one 
 
 ## The first start of this version
 
-At the first start the app finds the site code that you saved in an earlier version. It copies the data of that site into `sites\<code>\`, checks the SHA-256 of each copy, and keeps the old files where they were. A copy that does not match stops the copy, and the old files stay in use. The footer then shows a message. The old files stay for at least one release. If you have not saved a site code yet, nothing is copied until you save one in the Setup window or in **Settings**. When a site is active, the **Site code** box of the Setup window is read only.
+At the first start the app finds the site code that you saved in an earlier version. It copies the data of that site into `sites\<code>\`, checks the SHA-256 of each copy, and keeps the old files where they were. A copy that does not match stops the copy, and the old files stay in use. The footer then shows a message. The old files stay for at least one release. If you have not saved a site code yet, nothing is copied until you save one in the Setup window or in **Settings**. When a site is active, the **Site Code** box of the Setup window is read only.
 
 ## The command line
 
@@ -131,10 +131,10 @@ A site file carries the settings of one site from one computer to another. It is
 ### Export
 
 1. Make the site the active site.
-2. Select the footer, then **Export site file...**.
+2. Select the footer, then **Export Site File...**.
 3. Choose where to save the file. The name proposes the site code and the date, for example `site-AB1-20261123.zip`.
 
-The file holds the same settings that **Import settings from another site** offers: the content distribution names, the distribution overrides, the One Click destination flags, the Site Hygiene options, the Discover inventory source, and the environment values (content share root, WSUS server, Discovery SQL Server and database, SMS Provider). The environment values are in the file and are not selected when you import. A file holds the Discover inventory source only when it is the administration service. A file without this value does not change the inventory source of the target. Versions of the app that do not have this setting refuse such a file.
+The file holds the same settings that **Import Settings From Another Site** offers: the content distribution names, the distribution overrides, the One Click destination flags, the Site Hygiene options, the Discover inventory source, and the environment values (content share root, WSUS server, Discovery SQL Server and database, SMS Provider). The environment values are in the file and are not selected when you import. A file holds the Discover inventory source only when it is the administration service. A file without this value does not change the inventory source of the target. Versions of the app that do not have this setting refuse such a file.
 
 The file never holds a secret. The export is a list of allowed settings, not a list of excluded ones: a setting that the list does not name cannot enter the file. This includes the GitHub token, the Intune client secret, the NVD API key, the feed credentials, the site database account and its password, and every result, version, history, ring plan and audit record of the site. A value whose name looks like a secret is dropped even inside an allowed setting.
 
@@ -142,9 +142,9 @@ The file never holds a secret. The export is a list of allowed settings, not a l
 
 ![The Import window opened from a site file, with the new site AB1~2 as the target](../images/core-site-file-import.png)
 
-1. Select the footer, then **Import site file...** and choose the file.
+1. Select the footer, then **Import Site File...** and choose the file.
 2. The app checks the file before it shows anything: the manifest, the SHA-256 and the size of each part, the site code, and that the file holds only the allowed settings. A file that fails a check is refused and nothing is written. The message names the check.
-3. In **Copy into (target site)**, choose **Merge into** a site that you have, or the new site that the import creates. When you already have a site with the code of the file, the new site is a different environment with the same code (for example `AB1~2`).
+3. In **Copy Into (target site)**, choose **Merge into** a site that you have, or the new site that the import creates. When you already have a site with the code of the file, the new site is a different environment with the same code (for example `AB1~2`).
 4. Select the settings, read the preview and select **Import**. A value that the target site already has is kept unless you choose **Replace with source value**. A replace keeps a verified backup of the settings file. Nothing is written until you select **Import**.
 
 A new site is not made active. Select the footer and choose the site to use it. The file is only read and is never changed.

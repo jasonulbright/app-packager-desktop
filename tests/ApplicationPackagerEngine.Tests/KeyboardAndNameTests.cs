@@ -138,7 +138,7 @@ public sealed class KeyboardAndNameTests
         {
             var date = new DatePicker();
             var combo = new ComboBox { IsEditable = true };
-            AutomationProperties.SetName(date, "Available date");
+            AutomationProperties.SetName(date, "Available Date");
             AutomationProperties.SetName(combo, "Application");
             TemplatePartNames.SetFromOwner(date, true);
             TemplatePartNames.SetFromOwner(combo, true);
@@ -154,7 +154,7 @@ public sealed class KeyboardAndNameTests
                 Assert.True(boxes.Count >= 2, "The date box and the editable list have no text box.");
                 Assert.All(boxes, b => Assert.False(string.IsNullOrWhiteSpace(UIElementAutomationPeer.CreatePeerForElement(b).GetName())));
                 var calendar = Descendants(date).OfType<System.Windows.Controls.Button>().First();
-                Assert.Equal("Available date, open the calendar", AutomationProperties.GetName(calendar));
+                Assert.Equal("Available Date, open the calendar", AutomationProperties.GetName(calendar));
             }
             finally { window.Close(); }
         });
@@ -213,7 +213,7 @@ public sealed class KeyboardAndNameTests
                 // A smaller window may scroll sideways: no column goes below its least width, and every column can be brought into view.
                 else if (scroller.ExtentWidth > scroller.ViewportWidth + 1)
                     Assert.Equal(Visibility.Visible, scroller.ComputedHorizontalScrollBarVisibility);
-                foreach (var header in new[] { "Application", "Vendor", "ConfigMgr version", "Latest version", "Status", "CVE check" })
+                foreach (var header in new[] { "Application", "Vendor", "ConfigMgr Version", "Latest Version", "Status", "CVE Check" })
                 {
                     var column = grid.Columns.Single(c => c.Header as string == header);
                     Assert.True(column.ActualWidth >= column.MinWidth - 0.5, $"{header} is {column.ActualWidth:0} px wide.");
@@ -270,10 +270,10 @@ public sealed class KeyboardAndNameTests
             "src", "ApplicationPackagerUI", "Views", "Pages", "PackagesPage.xaml"));
         foreach (var (label, property, glyph) in new[]
                  {
-                     ("Check latest", "Icon", "arrow_sync"), ("Check ConfigMgr", "Icon", "server"), ("Check CVEs", "Icon", "shield"), ("Stage", "Icon", "box"),
-                     ("Review publish", "Icon", "arrow_right"), ("One Click", "Icon", "play"), ("Catalog", "Icon", "list"), ("Add or import", "TrailingIcon", "chevron_down"),
-                     ("Columns", "TrailingIcon", "chevron_down"), ("More", "TrailingIcon", "chevron_down"), ("Select updates", "Icon", "checkmark"),
-                     ("Logs", "Icon", "document"), ("Operation history", "Icon", "history"), ("Cancel", "Icon", "dismiss")
+                     ("Check Latest", "Icon", "arrow_sync"), ("Check ConfigMgr", "Icon", "server"), ("Check CVEs", "Icon", "shield"), ("Stage", "Icon", "box"),
+                     ("Review Publish", "Icon", "arrow_right"), ("One Click", "Icon", "play"), ("Catalog", "Icon", "list"), ("Add or Import", "TrailingIcon", "chevron_down"),
+                     ("Columns", "TrailingIcon", "chevron_down"), ("More", "TrailingIcon", "chevron_down"), ("Select Updates", "Icon", "checkmark"),
+                     ("Logs", "Icon", "document"), ("Operation History", "Icon", "history"), ("Cancel", "Icon", "dismiss")
                  })
         {
             Assert.Matches($"mk:Mk\\.{property}=\"{glyph}\"[^>]*Content=\"{label}\"", xaml);

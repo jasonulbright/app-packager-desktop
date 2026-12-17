@@ -5,7 +5,7 @@
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     xmlns:mk="clr-namespace:ApplicationPackagerUI.Controls.Mock"
     xmlns:helpers="clr-namespace:ApplicationPackagerUI.Helpers"
-    Title="Review publish"
+    Title="Review Publish"
     Width="1190" Height="540"
     MinWidth="900" MinHeight="480"
     ResizeMode="NoResize"
@@ -34,7 +34,7 @@
         </ResourceDictionary>
     </Window.Resources>
 
-    <mk:DialogFrame Title="Review publish">
+    <mk:DialogFrame Title="Review Publish">
         <mk:DialogFrame.Body>
             <ScrollViewer x:Name="BodyScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
                 <StackPanel>
@@ -118,9 +118,9 @@
                     </Border>
                     <!-- The comment of the run, when it is not empty: it was typed on the page, so it shows here before it is published. -->
                     <StackPanel Margin="0,13,0,0" Visibility="{Binding ShowsComment, Converter={StaticResource Visible}, Mode=OneWay}">
-                        <TextBlock Text="Administrative comment" Style="{StaticResource Mk.Help}" Margin="0,0,0,4" />
+                        <TextBlock Text="Administrative Comment" Style="{StaticResource Mk.Help}" Margin="0,0,0,4" />
                         <TextBox x:Name="txtReviewComment" Style="{StaticResource Mk.TextBox}" Text="{Binding Comment, UpdateSourceTrigger=PropertyChanged}"
-                                 AutomationProperties.AutomationId="txtReviewComment" AutomationProperties.Name="Administrative comment"
+                                 AutomationProperties.AutomationId="txtReviewComment" AutomationProperties.Name="Administrative Comment"
                                  ToolTip="The comment that the run writes to each published application. It may stay empty." />
                     </StackPanel>
 
@@ -141,9 +141,9 @@
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
-                                <DataGridTextColumn Header="Current &#x2192; planned" Binding="{Binding Versions}" Width="202*" MinWidth="120" ElementStyle="{StaticResource Mk.CellText}" />
+                                <DataGridTextColumn Header="Current &#x2192; Planned" Binding="{Binding Versions}" Width="202*" MinWidth="120" ElementStyle="{StaticResource Mk.CellText}" />
                                 <DataGridTextColumn Header="System" Binding="{Binding System}" Width="141.3*" MinWidth="90" ElementStyle="{StaticResource Mk.CellText}" />
-                                <DataGridTextColumn Header="Application change" Binding="{Binding Change}" Width="424.8*" MinWidth="220" ElementStyle="{StaticResource Mk.CellText}" />
+                                <DataGridTextColumn Header="Application Change" Binding="{Binding Change}" Width="424.8*" MinWidth="220" ElementStyle="{StaticResource Mk.CellText}" />
                                 <DataGridTextColumn Header="Deployment" Binding="{Binding Deployment}" Width="145.8*" MinWidth="100" ElementStyle="{StaticResource Mk.CellText}" />
                             </DataGrid.Columns>
                         </DataGrid>
@@ -166,7 +166,7 @@
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
-                                <DataGridTextColumn Header="Latest version" Binding="{Binding Version}" Width="158.2*" MinWidth="100" ElementStyle="{StaticResource Mk.CellText}" />
+                                <DataGridTextColumn Header="Latest Version" Binding="{Binding Version}" Width="158.2*" MinWidth="100" ElementStyle="{StaticResource Mk.CellText}" />
                             </DataGrid.Columns>
                         </DataGrid>
                     </Border>
@@ -176,7 +176,7 @@
                                  AutomationProperties.AutomationId="pnlReviewCards">
                         <Border Style="{StaticResource Mk.Panel}" Margin="7,0" Padding="16" ToolTip="{Binding SystemDetail}" AutomationProperties.HelpText="{Binding SystemDetail, TargetNullValue=''}">
                             <StackPanel>
-                                <TextBlock Text="Content and detection" Style="{StaticResource Mk.H3}" AutomationProperties.HeadingLevel="Level2" />
+                                <TextBlock Text="Content and Detection" Style="{StaticResource Mk.H3}" AutomationProperties.HeadingLevel="Level2" />
                                 <ItemsControl ItemsSource="{Binding ContentLines}" Margin="0,14,0,-10" Focusable="False" IsTabStop="False">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
@@ -195,7 +195,7 @@
                         </Border>
                         <Border Style="{StaticResource Mk.Panel}" Margin="7,0" Padding="16" ToolTip="{Binding SystemDetail}" AutomationProperties.HelpText="{Binding SystemDetail, TargetNullValue=''}">
                             <StackPanel>
-                                <TextBlock Text="Other changes" Style="{StaticResource Mk.H3}" AutomationProperties.HeadingLevel="Level2" />
+                                <TextBlock Text="Other Changes" Style="{StaticResource Mk.H3}" AutomationProperties.HeadingLevel="Level2" />
                                 <ItemsControl ItemsSource="{Binding OtherLines}" Margin="0,14,0,-10" Focusable="False" IsTabStop="False">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>

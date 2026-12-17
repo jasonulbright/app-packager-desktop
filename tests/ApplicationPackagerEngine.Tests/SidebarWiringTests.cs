@@ -160,7 +160,7 @@ public sealed class SidebarWiringTests : IDisposable
             Assert.True(first.IsActive);
             Assert.Equal(typeof(ApplicationPackagerUI.Views.Pages.PackagesPage), ShownPage(navigation));
             Assert.DoesNotContain("Applications", Titles(window));
-            Assert.Contains("Add from web", Titles(window));
+            Assert.Contains("Add From Web", Titles(window));
             Assert.Equal("Workbench", Titles(window)[1]);
         });
     }
@@ -190,7 +190,7 @@ public sealed class SidebarWiringTests : IDisposable
             Assert.Same(packages, navigation.SelectedItem);
             Assert.False(tester.IsActive);
 
-            var show = packages.ContextMenu!.Items.OfType<System.Windows.Controls.MenuItem>().Single(m => (string)m.Header == "Show tool");
+            var show = packages.ContextMenu!.Items.OfType<System.Windows.Controls.MenuItem>().Single(m => (string)m.Header == "Show Tool");
             var entry = show.Items.OfType<System.Windows.Controls.MenuItem>().Single(m => (string)m.Header == "Detection Tester");
             entry.RaiseEvent(new System.Windows.RoutedEventArgs(System.Windows.Controls.MenuItem.ClickEvent, entry));
             Assert.Equal("Detection Tester", Titles(window)[6]);
@@ -218,7 +218,7 @@ public sealed class SidebarWiringTests : IDisposable
 
             var window = provider.GetRequiredService<ApplicationPackagerUI.Views.Windows.MainWindow>();
             var items = window.GetNavigation().MenuItems.OfType<Wpf.Ui.Controls.NavigationViewItem>().ToList();
-            Assert.Equal(["App Packager", "Add from web", "Add from file", "WSUS Updates", "Workbench", .. ToolTitles], items.Select(i => (string)i.Content));
+            Assert.Equal(["App Packager", "Add From Web", "Add From File", "WSUS Updates", "Workbench", .. ToolTitles], items.Select(i => (string)i.Content));
             Assert.Equal(typeof(ApplicationPackagerUI.Views.Pages.PackagesPage), items[0].TargetPageType);
             Assert.Null(items[3].TargetPageType);
 
@@ -258,17 +258,17 @@ public sealed class SidebarWiringTests : IDisposable
             Assert.Equal(12, Titles(window).Length);
 
             var first = window.GetNavigation().MenuItems.OfType<Wpf.Ui.Controls.NavigationViewItem>().First();
-            var show = first.ContextMenu!.Items.OfType<System.Windows.Controls.MenuItem>().Single(m => (string)m.Header == "Show tool");
+            var show = first.ContextMenu!.Items.OfType<System.Windows.Controls.MenuItem>().Single(m => (string)m.Header == "Show Tool");
             var entry = show.Items.OfType<System.Windows.Controls.MenuItem>().Single(m => (string)m.Header == "DP Content Manager");
             entry.RaiseEvent(new System.Windows.RoutedEventArgs(System.Windows.Controls.MenuItem.ClickEvent, entry));
-            Assert.Equal(["App Packager", "Add from web", "Add from file", "WSUS Updates", "Workbench", .. ToolTitles], Titles(window));
+            Assert.Equal(["App Packager", "Add From Web", "Add From File", "WSUS Updates", "Workbench", .. ToolTitles], Titles(window));
             window.Close();
         });
     }
 
     [Theory]
-    [InlineData("Add from web", typeof(ApplicationPackagerUI.Views.Pages.AddAppPage))]
-    [InlineData("Add from file", typeof(ApplicationPackagerUI.Views.Pages.AddFilePage))]
+    [InlineData("Add From Web", typeof(ApplicationPackagerUI.Views.Pages.AddAppPage))]
+    [InlineData("Add From File", typeof(ApplicationPackagerUI.Views.Pages.AddFilePage))]
     public void TheAddEntriesOpenTheirPages(string title, Type page)
     {
         StaTestHelper.Run(() =>
@@ -285,7 +285,7 @@ public sealed class SidebarWiringTests : IDisposable
 
             Assert.Equal(page, ShownPage(navigation));
             Assert.True(item.IsActive);
-            Assert.Equal(["Hide " + title, "Reset sidebar"], item.ContextMenu!.Items.OfType<System.Windows.Controls.MenuItem>().Select(m => (string)m.Header));
+            Assert.Equal(["Hide " + title, "Reset Sidebar"], item.ContextMenu!.Items.OfType<System.Windows.Controls.MenuItem>().Select(m => (string)m.Header));
         });
     }
 
@@ -301,7 +301,7 @@ public sealed class SidebarWiringTests : IDisposable
                 node is System.Windows.DependencyObject d ? System.Windows.LogicalTreeHelper.GetChildren(d).Cast<object>().SelectMany(c => All(c).Prepend(c)) : [];
             var header = Assert.Single(All(page).OfType<System.Windows.Controls.TextBlock>(),
                 t => System.Windows.Automation.AutomationProperties.GetAutomationId(t) == "txtAddFileHeader");
-            Assert.Equal("Add from file", header.Text);
+            Assert.Equal("Add From File", header.Text);
         });
     }
 

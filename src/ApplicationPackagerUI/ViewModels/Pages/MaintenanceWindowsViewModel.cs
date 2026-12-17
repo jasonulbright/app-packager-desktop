@@ -170,7 +170,7 @@ public sealed partial class MaintenanceWindowsViewModel : ObservableObject
     public ObservableCollection<ChangePlanItemResult> LastResults { get; } = [];
     public ObservableCollection<Choice<string>> Folders { get; } = [new("", "All folders")];
 
-    public IReadOnlyList<Choice<string>> TypeFilters { get; } = [new("", "All types"), .. MaintenanceWindowsText.WindowTypes];
+    public IReadOnlyList<Choice<string>> TypeFilters { get; } = [new("", "All Types"), .. MaintenanceWindowsText.WindowTypes];
     public IReadOnlyList<string> EnabledFilters { get; } = [All, Enabled, Disabled];
 
     [ObservableProperty] private int _selectedTabIndex;
@@ -901,18 +901,18 @@ public sealed partial class MaintenanceWindowsViewModel : ObservableObject
         {
             case ChangeKind.Create:
                 if (change.Before is not null) return (null, MaintenanceWindowEditorViewModel.NameTaken(change.CollectionName, change.WindowName));
-                return (new MaintenancePlan("Create", "New maintenance window", "Create window",
+                return (new MaintenancePlan("Create", "New Maintenance Window", "Create Window",
                     [MaintenancePlanEntry.Write(CreateItem(after), change)]), null);
             case ChangeKind.Update:
                 if (change.Before is not { } before) return (null, WindowGone(change.CollectionName, change.WindowName));
-                return (new MaintenancePlan("Update", "Edit maintenance window", "Save changes",
+                return (new MaintenancePlan("Update", "Edit Maintenance Window", "Save Changes",
                 [
                     MaintenancePlanEntry.Write(new ChangePlanItem("Update", MaintenanceWindowsText.Target(change.CollectionName, change.WindowName),
                         $"Old: {MaintenanceWindowsText.WindowType(before.WindowType)}, {before.ScheduleText}, {DurationText(before)}. New: {MaintenanceWindowsText.WindowType(after.WindowType)}, {after.ScheduleText}, {DurationText(after)}.{KeepsDescriptionText(before)}"), change)
                 ]), null);
             default:
                 if (change.Before is not { } old) return (null, WindowGone(change.CollectionName, change.WindowName));
-                return (new MaintenancePlan("Rename", "Rename maintenance window", "Rename window",
+                return (new MaintenancePlan("Rename", "Rename Maintenance Window", "Rename Window",
                 [
                     MaintenancePlanEntry.Write(new ChangePlanItem("Rename", MaintenanceWindowsText.Target(change.CollectionName, change.WindowName),
                         $"New name: {change.NewWindowName}. {change.NewWindowName} is created first; {change.WindowName} is removed only after that. Old: {old.ScheduleText}, {DurationText(old)}. New: {after.ScheduleText}, {DurationText(after)}.{KeepsDescriptionText(old)}"), change)
@@ -1017,10 +1017,10 @@ public sealed partial class MaintenanceWindowsViewModel : ObservableObject
                     MaintenanceWindowsText.Target(change.CollectionName, change.WindowName), before.ScheduleText), change with { After = after }));
             }
             var enables = entries.Count(e => e.Item.Action == "Enable");
-            var action = enables == entries.Count ? $"Enable {Count(entries.Count, "window")}"
-                : enables == 0 ? $"Disable {Count(entries.Count, "window")}"
-                : $"Change {Count(entries.Count, "window")}";
-            return (new MaintenancePlan("Toggle", "Enable or disable maintenance windows", action, entries), null);
+            var action = enables == entries.Count ? $"Enable {Count(entries.Count, "Window")}"
+                : enables == 0 ? $"Disable {Count(entries.Count, "Window")}"
+                : $"Change {Count(entries.Count, "Window")}";
+            return (new MaintenancePlan("Toggle", "Enable or Disable Maintenance Windows", action, entries), null);
         });
         if (run is { Outcome.Confirmed: true } done) await AfterWriteAsync(done.Plan);
     }
@@ -1041,7 +1041,7 @@ public sealed partial class MaintenanceWindowsViewModel : ObservableObject
                     $"{MaintenanceWindowsText.WindowType(before.WindowType)}, {before.ScheduleText}, {MaintenanceWindowsText.Duration(before.Schedule.Duration)}. "
                     + "Undo recreates it from these values. " + MaintenanceWindowWriter.RecreatedNote), change));
             }
-            return (new MaintenancePlan("Remove", "Remove maintenance windows", $"Remove {Count(entries.Count, "window")}", entries, isDestructive: true), null);
+            return (new MaintenancePlan("Remove", "Remove Maintenance Windows", $"Remove {Count(entries.Count, "Window")}", entries, isDestructive: true), null);
         });
         if (run is { Outcome.Confirmed: true } done) await AfterWriteAsync(done.Plan);
     }
@@ -1065,7 +1065,7 @@ public sealed partial class MaintenanceWindowsViewModel : ObservableObject
             var entries = prepared.Select((change, i) => MaintenancePlanEntry.Write(new ChangePlanItem("Undo " + undo[i].Entry.Item.Action,
                 undo[i].Entry.Item.Target, UndoDetail(change)), change)).ToList();
             var destructive = prepared.Any(c => c.Kind is ChangeKind.Remove or ChangeKind.Rename);
-            return (new MaintenancePlan("Undo " + last.Action, "Undo: " + last.Plan.Title, $"Undo {Count(entries.Count, "change")}", entries, destructive), null);
+            return (new MaintenancePlan("Undo " + last.Action, "Undo: " + last.Plan.Title, $"Undo {Count(entries.Count, "Change")}", entries, destructive), null);
         }, checkState: false);
         if (run is { Outcome.Confirmed: true } done) await AfterWriteAsync(done.Plan);
     }
@@ -1162,7 +1162,7 @@ public sealed partial class MaintenanceWindowsViewModel : ObservableObject
             }
             var writes = entries.Count(e => e.Change is not null);
             if (writes == 0) return (null, AllSkipped(template.Name));
-            return (new MaintenancePlan("Apply template", $"Apply template {template.Name}", $"Create {Count(writes, "window")}", entries), null);
+            return (new MaintenancePlan("Apply template", $"Apply Template {template.Name}", $"Create {Count(writes, "Window")}", entries), null);
         }, dialog.ShowMessage);
         if (run is not { } done) return false;
         if (done.Outcome.Result is null) dialog.ShowMessage(NotConfirmed);

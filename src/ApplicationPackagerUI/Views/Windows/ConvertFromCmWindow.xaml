@@ -3,7 +3,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
-    Title="Convert from ConfigMgr"
+    Title="Convert From ConfigMgr"
     Width="920" Height="680"
     MinWidth="720" MinHeight="520"
     WindowStartupLocation="CenterOwner"
@@ -18,7 +18,7 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <ui:TitleBar Grid.Row="0" Title="Convert from ConfigMgr" ShowMinimize="False" />
+        <ui:TitleBar Grid.Row="0" Title="Convert From ConfigMgr" ShowMinimize="False" />
 
         <StackPanel Grid.Row="1" Margin="16,4,16,8">
             <TextBlock x:Name="txtIntro" TextWrapping="Wrap" FontSize="12" Margin="0,0,0,8"
@@ -33,33 +33,33 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
-                <TextBlock Grid.Row="0" Text="Application name" VerticalAlignment="Center" />
+                <TextBlock Grid.Row="0" Text="Application Name" VerticalAlignment="Center" />
                 <ui:TextBox Grid.Row="0" Grid.Column="1" Margin="0,0,0,4"
                             Text="{Binding ApplicationName, UpdateSourceTrigger=PropertyChanged}"
                             IsEnabled="{Binding Idle}" PlaceholderText="Exact name in the console"
                             AutomationProperties.AutomationId="txtCmApplicationName"
-                            AutomationProperties.Name="Application name" ToolTip="Enter the exact name of the Application in the Configuration Manager console. This value is required." />
-                <TextBlock Grid.Row="1" Text="Output folder" VerticalAlignment="Center" />
+                            AutomationProperties.Name="Application Name" ToolTip="Enter the exact name of the Application in the Configuration Manager console. This value is required." />
+                <TextBlock Grid.Row="1" Text="Output Folder" VerticalAlignment="Center" />
                 <ui:TextBox Grid.Row="1" Grid.Column="1"
                             Text="{Binding OutputFolder, UpdateSourceTrigger=PropertyChanged}"
                             IsEnabled="{Binding Idle}"
                             AutomationProperties.AutomationId="txtCmOutputFolder"
-                            AutomationProperties.Name="Output folder" ToolTip="Enter the folder that receives the converted files and reports." />
+                            AutomationProperties.Name="Output Folder" ToolTip="Enter the folder that receives the converted files and reports." />
             </Grid>
             <WrapPanel>
-                <CheckBox Content="Assign by group" Margin="0,0,16,0" IsChecked="{Binding AssignByGroup}" IsEnabled="{Binding Idle}"
+                <CheckBox Content="Assign by Group" Margin="0,0,16,0" IsChecked="{Binding AssignByGroup}" IsEnabled="{Binding Idle}"
                           ToolTip="Makes one app per variant group of deployment types, instead of one per deployment type."
                           AutomationProperties.AutomationId="chkAssignByGroup" />
-                <CheckBox Content="Native detection only" Margin="0,0,16,0" IsChecked="{Binding NativeDetectionOnly}" IsEnabled="{Binding Idle}"
+                <CheckBox Content="Native Detection Only" Margin="0,0,16,0" IsChecked="{Binding NativeDetectionOnly}" IsEnabled="{Binding Idle}"
                           ToolTip="Refuses a deployment type whose detection needs a script."
                           AutomationProperties.AutomationId="chkNativeOnly" />
-                <CheckBox Content="Allow untranslated requirements" Margin="0,0,16,0" IsChecked="{Binding AllowUntranslated}" IsEnabled="{Binding Idle}"
+                <CheckBox Content="Allow Untranslated Requirements" Margin="0,0,16,0" IsChecked="{Binding AllowUntranslated}" IsEnabled="{Binding Idle}"
                           ToolTip="Converts even when a requirement has no Intune equivalent. The report lists each one."
                           AutomationProperties.AutomationId="chkAllowUntranslated" />
-                <CheckBox Content="Skip content" Margin="0,0,16,0" IsChecked="{Binding SkipContent}" IsEnabled="{Binding Idle}"
+                <CheckBox Content="Skip Content" Margin="0,0,16,0" IsChecked="{Binding SkipContent}" IsEnabled="{Binding Idle}"
                           ToolTip="Writes the plan and the reports without copying the content."
                           AutomationProperties.AutomationId="chkSkipContent" />
-                <CheckBox Content="Build the .intunewin files" Margin="0,0,16,0" IsChecked="{Binding BuildIntuneWin}" IsEnabled="{Binding Idle}"
+                <CheckBox Content="Build the .intunewin Files" Margin="0,0,16,0" IsChecked="{Binding BuildIntuneWin}" IsEnabled="{Binding Idle}"
                           AutomationProperties.AutomationId="chkBuildIntuneWin" ToolTip="Builds an .intunewin file for each converted app. Selecting Skip content clears this check box." />
                 <CheckBox Content="Publish to Intune" IsChecked="{Binding Publish}" IsEnabled="{Binding Idle}"
                           ToolTip="Publishes each app with the Intune values stored in Settings."

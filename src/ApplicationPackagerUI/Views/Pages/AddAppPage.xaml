@@ -81,7 +81,7 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <controls:PageHeader Grid.Row="0" Title="Add from web" Eyebrow="Applications" Compact="True" TitleAutomationId="txtAddWebHeader" />
+        <controls:PageHeader Grid.Row="0" Title="Add From Web" Eyebrow="Applications" Compact="True" TitleAutomationId="txtAddWebHeader" />
 
         <!-- .split { grid-template-columns: 245px 1fr; gap:16px }: the step list, then the form with a maximum width of 840. -->
         <Grid Grid.Row="1" x:Name="gridWizard" Visibility="{Binding IsWizardVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
@@ -111,7 +111,7 @@
                                             AutomationProperties.Name="Save Definition" AutomationProperties.AutomationId="btnAddWebSave">
                                 <ui:SplitButton.Flyout>
                                     <ContextMenu>
-                                        <MenuItem ToolTip="Saves the definition and opens it in the Workbench for further editing." Header="Save and open in Workbench" Click="SaveAndOpenWorkbench_Click"
+                                        <MenuItem ToolTip="Saves the definition and opens it in the Workbench for further editing." Header="Save and Open in Workbench" Click="SaveAndOpenWorkbench_Click"
                                                   AutomationProperties.AutomationId="mnuAddWebSaveAndOpen" />
                                     </ContextMenu>
                                 </ui:SplitButton.Flyout>
@@ -128,7 +128,7 @@
                     <ScrollViewer x:Name="scrollForm" VerticalScrollBarVisibility="Auto" Focusable="False" AutomationProperties.AutomationId="scrollAddWeb">
                         <Grid>
                             <StackPanel Visibility="{Binding CurrentStep, Converter={StaticResource StepVisibilityConverter}, ConverterParameter=1}">
-                                <mk:TrackedText Text="Basic information" FontSize="19" Tracking="-0.15" Height="26" Foreground="{DynamicResource MkTextBrush}"
+                                <mk:TrackedText Text="Basic Information" FontSize="19" Tracking="-0.15" Height="26" Foreground="{DynamicResource MkTextBrush}"
                                                 AutomationProperties.HeadingLevel="Level2" />
                                 <TextBlock Text="Enter the application details and the vendor page that provides the installer." Style="{StaticResource StepHelp}" />
                                 <Grid Margin="0,18,0,0">
@@ -145,15 +145,15 @@
                                                  AutomationProperties.Name="Vendor" AutomationProperties.AutomationId="txtAddWebVendor" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="2">
-                                        <TextBlock Text="Application name" Style="{StaticResource FieldLabel}" />
+                                        <TextBlock Text="Application Name" Style="{StaticResource FieldLabel}" />
                                         <TextBox Text="{Binding ApplicationName, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource WizardField}"
                                                  mk:Mk.Placeholder="For example, Mozilla Firefox (x64)"
                                                  ToolTip="The full application name with the bitness. The App Packager shows this name, and the file names use it."
-                                                 AutomationProperties.Name="Application name" AutomationProperties.AutomationId="txtAddWebName" />
+                                                 AutomationProperties.Name="Application Name" AutomationProperties.AutomationId="txtAddWebName" />
                                     </StackPanel>
                                 </Grid>
                                 <StackPanel Style="{StaticResource Field}">
-                                    <TextBlock Text="ConfigMgr display name (optional)" Style="{StaticResource FieldLabel}" />
+                                    <TextBlock Text="ConfigMgr Display Name (optional)" Style="{StaticResource FieldLabel}" />
                                     <TextBox Text="{Binding CmName, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource WizardField}"
                                              mk:Mk.Placeholder="Use the application name"
                                              ToolTip="The name in the Configuration Manager console and Software Center. Empty uses the application name."
@@ -183,14 +183,14 @@
                             </StackPanel>
 
                             <StackPanel Visibility="{Binding CurrentStep, Converter={StaticResource StepVisibilityConverter}, ConverterParameter=2}">
-                                <mk:TrackedText Text="Version source" FontSize="19" Tracking="-0.15" Height="26" Foreground="{DynamicResource MkTextBrush}"
+                                <mk:TrackedText Text="Version Source" FontSize="19" Tracking="-0.15" Height="26" Foreground="{DynamicResource MkTextBrush}"
                                                 AutomationProperties.HeadingLevel="Level2" />
                                 <TextBlock Text="Say where the application reads the latest version." Style="{StaticResource StepHelp}" />
                                 <StackPanel Style="{StaticResource Field}">
-                                    <TextBlock Text="Scraper type" Style="{StaticResource FieldLabel}" />
+                                    <TextBlock Text="Scraper Type" Style="{StaticResource FieldLabel}" />
                                     <ComboBox ItemsSource="{Binding ScraperTypeOptions}" SelectedItem="{Binding ScraperType}" Style="{StaticResource WizardCombo}"
                                               ToolTip="HttpRegex reads a web page with a regular expression. JsonQuery reads a JSON API. FileVersion downloads the installer and reads its version."
-                                              AutomationProperties.Name="Scraper type" AutomationProperties.AutomationId="cboAddWebScraperType" />
+                                              AutomationProperties.Name="Scraper Type" AutomationProperties.AutomationId="cboAddWebScraperType" />
                                 </StackPanel>
                                 <StackPanel Style="{StaticResource Field}">
                                     <TextBlock Text="Scraper URL" Style="{StaticResource FieldLabel}" />
@@ -207,7 +207,7 @@
                                              AutomationProperties.Name="Pattern" AutomationProperties.AutomationId="txtAddWebPattern" />
                                 </StackPanel>
                                 <StackPanel Style="{StaticResource Field}">
-                                    <TextBlock Text="Version transform (optional)" Style="{StaticResource FieldLabel}" />
+                                    <TextBlock Text="Version Transform (optional)" Style="{StaticResource FieldLabel}" />
                                     <TextBox Text="{Binding VersionTransform, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource WizardField}"
                                              mk:Mk.Placeholder="For example strip_prefix:v, insert_dot:2 or replace:+:-"
                                              ToolTip="A transform after the capture. Join transforms with |. Options: strip_prefix:X, insert_dot:N, replace:X:Y, regex_replace:pattern:replacement."
@@ -224,18 +224,18 @@
                             </StackPanel>
 
                             <StackPanel Visibility="{Binding CurrentStep, Converter={StaticResource StepVisibilityConverter}, ConverterParameter=3}">
-                                <mk:TrackedText Text="Download configuration" FontSize="19" Tracking="-0.15" Height="26" Foreground="{DynamicResource MkTextBrush}"
+                                <mk:TrackedText Text="Download Configuration" FontSize="19" Tracking="-0.15" Height="26" Foreground="{DynamicResource MkTextBrush}"
                                                 AutomationProperties.HeadingLevel="Level2" />
                                 <TextBlock Text="Say where the installer is downloaded from and what kind of installer it is." Style="{StaticResource StepHelp}" />
                                 <StackPanel Style="{StaticResource Field}">
-                                    <TextBlock Text="Download URL template" Style="{StaticResource FieldLabel}" />
+                                    <TextBlock Text="Download URL Template" Style="{StaticResource FieldLabel}" />
                                     <TextBox Text="{Binding DownloadUrl, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource WizardField}"
                                              mk:Mk.Placeholder="https://example.com/download/app-{version}-x64.msi"
                                              ToolTip="The URL template of the installer download. {version} is the raw version and {display_version} is the transformed version."
-                                             AutomationProperties.Name="Download URL template" AutomationProperties.AutomationId="txtAddWebDownloadUrl" />
+                                             AutomationProperties.Name="Download URL Template" AutomationProperties.AutomationId="txtAddWebDownloadUrl" />
                                 </StackPanel>
                                 <StackPanel Style="{StaticResource Field}">
-                                    <TextBlock Text="Installer file name (optional)" Style="{StaticResource FieldLabel}" />
+                                    <TextBlock Text="Installer File Name (optional)" Style="{StaticResource FieldLabel}" />
                                     <TextBox Text="{Binding InstallerFileName, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource WizardField}"
                                              mk:Mk.Placeholder="Empty: the file name in the URL"
                                              ToolTip="The file name to use when the download URL has none, for example a redirect link. {version} is allowed."
@@ -248,28 +248,28 @@
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0">
-                                        <TextBlock Text="Installer type" Style="{StaticResource FieldLabel}" />
+                                        <TextBlock Text="Installer Type" Style="{StaticResource FieldLabel}" />
                                         <ComboBox ItemsSource="{Binding InstallerTypeOptions}" SelectedItem="{Binding InstallerType}" Style="{StaticResource WizardCombo}"
                                                   ToolTip="MSI: Windows Installer. EXE: an installer program. ZIP: an archive to extract. MSIX: a Windows app package."
-                                                  AutomationProperties.Name="Installer type" AutomationProperties.AutomationId="cboAddWebInstallerType" />
+                                                  AutomationProperties.Name="Installer Type" AutomationProperties.AutomationId="cboAddWebInstallerType" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="2">
-                                        <TextBlock Text="Installer framework" Style="{StaticResource FieldLabel}" />
+                                        <TextBlock Text="Installer Framework" Style="{StaticResource FieldLabel}" />
                                         <TextBox Text="{Binding InstallerFramework, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource WizardField}"
                                                  mk:Mk.Placeholder="Empty: found by the analysis or at stage"
                                                  ToolTip="NativeMSI, NSIS, InnoSetup, WixBurn, InstallShield, Squirrel, Velopack, MSIX or ZIP. The analysis on step 4 proposes it."
-                                                 AutomationProperties.Name="Installer framework" AutomationProperties.AutomationId="txtAddWebFramework" />
+                                                 AutomationProperties.Name="Installer Framework" AutomationProperties.AutomationId="txtAddWebFramework" />
                                     </StackPanel>
                                 </Grid>
                             </StackPanel>
 
                             <StackPanel Visibility="{Binding CurrentStep, Converter={StaticResource StepVisibilityConverter}, ConverterParameter=4}">
-                                <mk:TrackedText Text="Installer analysis" FontSize="19" Tracking="-0.15" Height="26" Foreground="{DynamicResource MkTextBrush}"
+                                <mk:TrackedText Text="Installer Analysis" FontSize="19" Tracking="-0.15" Height="26" Foreground="{DynamicResource MkTextBrush}"
                                                 AutomationProperties.HeadingLevel="Level2" />
                                 <TextBlock Text="Downloads the installer one time to the download root and reads it. Nothing in the installer is started. This step is optional."
                                            Style="{StaticResource StepHelp}" />
                                 <WrapPanel Margin="0,18,0,0">
-                                    <Button Style="{StaticResource Mk.Button.Primary}" mk:Mk.Icon="arrow_download" Content="Download and analyze" Margin="0,0,8,8"
+                                    <Button Style="{StaticResource Mk.Button.Primary}" mk:Mk.Icon="arrow_download" Content="Download and Analyze" Margin="0,0,8,8"
                                             Command="{Binding AnalyzeCommand}" ToolTip="Downloads the installer from the URL of step 3 and analyzes it."
                                             AutomationProperties.AutomationId="btnAddWebAnalyze" />
                                     <Button Style="{StaticResource Mk.Button}" mk:Mk.Icon="dismiss" Content="Cancel" Margin="0,0,8,8" Command="{Binding CancelAnalysisCommand}"
@@ -301,43 +301,43 @@
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
-                                    <Button Style="{StaticResource Mk.Button}" mk:Mk.Icon="checkmark" Content="Use selected values" HorizontalAlignment="Left"
+                                    <Button Style="{StaticResource Mk.Button}" mk:Mk.Icon="checkmark" Content="Use Selected Values" HorizontalAlignment="Left"
                                             Command="{Binding AcceptProposalsCommand}" ToolTip="Copies the selected values into steps 5 and 6."
                                             AutomationProperties.AutomationId="btnAddWebAccept" />
                                 </StackPanel>
                             </StackPanel>
 
                             <StackPanel Visibility="{Binding CurrentStep, Converter={StaticResource StepVisibilityConverter}, ConverterParameter=5}">
-                                <mk:TrackedText Text="Install and uninstall" FontSize="19" Tracking="-0.15" Height="26" Foreground="{DynamicResource MkTextBrush}"
+                                <mk:TrackedText Text="Install and Uninstall" FontSize="19" Tracking="-0.15" Height="26" Foreground="{DynamicResource MkTextBrush}"
                                                 AutomationProperties.HeadingLevel="Level2" />
                                 <TextBlock Text="Set the silent arguments and the install context." Style="{StaticResource StepHelp}" />
                                 <DockPanel Margin="0,18,0,0">
                                     <TextBlock DockPanel.Dock="Right" Text="{Binding InstallArgsMarker}" Style="{StaticResource FieldMarker}" AutomationProperties.AutomationId="txtAddWebInstallArgsMarker" />
                                     <StackPanel>
-                                        <TextBlock Text="Install arguments" Style="{StaticResource FieldLabel}" />
+                                        <TextBlock Text="Install Arguments" Style="{StaticResource FieldLabel}" />
                                         <TextBox Text="{Binding InstallArgs, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource WizardField}"
                                                  mk:Mk.Placeholder="/qn /norestart or /S or /VERYSILENT /NORESTART"
                                                  ToolTip="The silent install arguments. MSI: /qn /norestart. NSIS: /S. Inno Setup: /VERYSILENT /NORESTART /SP-."
-                                                 AutomationProperties.Name="Install arguments" AutomationProperties.AutomationId="txtAddWebInstallArgs" />
+                                                 AutomationProperties.Name="Install Arguments" AutomationProperties.AutomationId="txtAddWebInstallArgs" />
                                     </StackPanel>
                                 </DockPanel>
                                 <DockPanel Margin="0,18,0,0">
                                     <TextBlock DockPanel.Dock="Right" Text="{Binding UninstallArgsMarker}" Style="{StaticResource FieldMarker}" AutomationProperties.AutomationId="txtAddWebUninstallArgsMarker" />
                                     <StackPanel>
-                                        <TextBlock Text="Uninstall arguments" Style="{StaticResource FieldLabel}" />
+                                        <TextBlock Text="Uninstall Arguments" Style="{StaticResource FieldLabel}" />
                                         <TextBox Text="{Binding UninstallArgs, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource WizardField}"
                                                  mk:Mk.Placeholder="/x {ProductCode} /qn /norestart or /S"
                                                  ToolTip="The silent uninstall arguments. Use {ProductCode} for an MSI application."
-                                                 AutomationProperties.Name="Uninstall arguments" AutomationProperties.AutomationId="txtAddWebUninstallArgs" />
+                                                 AutomationProperties.Name="Uninstall Arguments" AutomationProperties.AutomationId="txtAddWebUninstallArgs" />
                                     </StackPanel>
                                 </DockPanel>
                                 <DockPanel Margin="0,18,0,0">
                                     <TextBlock DockPanel.Dock="Right" Text="{Binding InstallContextMarker}" Style="{StaticResource FieldMarker}" AutomationProperties.AutomationId="txtAddWebInstallContextMarker" />
                                     <StackPanel>
-                                        <TextBlock Text="Install context" Style="{StaticResource FieldLabel}" />
+                                        <TextBlock Text="Install Context" Style="{StaticResource FieldLabel}" />
                                         <ComboBox ItemsSource="{Binding InstallContextOptions}" SelectedItem="{Binding InstallContext}" Style="{StaticResource WizardCombo}"
                                                   ToolTip="Machine installs for all users (Program Files, HKLM). User installs for one user (AppData, HKCU). It sets the deployment type behavior."
-                                                  AutomationProperties.Name="Install context" AutomationProperties.AutomationId="cboAddWebInstallContext" />
+                                                  AutomationProperties.Name="Install Context" AutomationProperties.AutomationId="cboAddWebInstallContext" />
                                     </StackPanel>
                                 </DockPanel>
                             </StackPanel>
@@ -351,7 +351,7 @@
                             </StackPanel>
 
                             <StackPanel Visibility="{Binding CurrentStep, Converter={StaticResource StepVisibilityConverter}, ConverterParameter=7}">
-                                <mk:TrackedText Text="Review and save" FontSize="19" Tracking="-0.15" Height="26" Foreground="{DynamicResource MkTextBrush}"
+                                <mk:TrackedText Text="Review and Save" FontSize="19" Tracking="-0.15" Height="26" Foreground="{DynamicResource MkTextBrush}"
                                                 AutomationProperties.HeadingLevel="Level2" />
                                 <TextBlock Text="Check the definition before you save it." Style="{StaticResource StepHelp}" />
                                 <Border Style="{StaticResource Mk.Notice.Warn}" Margin="0,18,0,0"

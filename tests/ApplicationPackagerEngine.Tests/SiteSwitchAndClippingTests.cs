@@ -132,7 +132,7 @@ public sealed class SiteSwitchAndClippingTests : IDisposable
             viewModel.RefreshPublishActionState();
             Assert.False(viewModel.IsPublishAllAvailable);
             Assert.True(viewModel.HasPublishBlockedText, "status line: " + line);
-            Assert.StartsWith("Review publish is not ready. ConfigMgr: ", viewModel.PublishBlockedText);
+            Assert.StartsWith("Review Publish is not ready. ConfigMgr: ", viewModel.PublishBlockedText);
             Assert.DoesNotContain("Publish all", viewModel.PublishBlockedText);
             // The line of an operation is never touched and never replaced.
             Assert.Equal(line, viewModel.StatusText);

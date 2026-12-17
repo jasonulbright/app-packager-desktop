@@ -68,7 +68,7 @@ function Open-SiteMenu { Real-Click (Need-El 'btnSiteSwitcher'); Start-Sleep 1 }
 
 function Open-ImportWindow {
     Open-SiteMenu
-    Real-Click (Need-Name 'Import settings from another site...' 'MenuItem' 8)
+    Real-Click (Need-Name 'Import Settings From Another Site...' 'MenuItem' 8)
     $null = Wait-El 'cmbImportSource' 15
     Start-Sleep 2
 }
@@ -111,14 +111,14 @@ foreach ($theme in $Themes) {
         if ($isE2e) {
             Check 'e2e-01 the first start opens CD2 and copies its data' (($footer -like 'Site CD2*') -and (Test-Path (Join-Path $cd2 'settings.json'))) "footer: '$footer'"
             Open-SiteMenu
-            $imp = Need-Name 'Import settings from another site...' 'MenuItem' 8
+            $imp = Need-Name 'Import Settings From Another Site...' 'MenuItem' 8
             Check 'e2e-02 with one site the Import entry is disabled' (-not $imp.Current.IsEnabled) 'the entry is enabled'
             Send-ApdKeys '{ESC}'; Start-Sleep 1
         }
 
         # ---- Add site AB1 (new, empty)
         Open-SiteMenu
-        Real-Click (Need-Name 'Add site...' 'MenuItem' 8)
+        Real-Click (Need-Name 'Add Site...' 'MenuItem' 8)
         $null = Wait-El 'txtAddSiteCode' 15
         Set-ElText (Need-El 'txtAddSiteCode') 'AB1'
         Set-ElText (Need-El 'txtAddSiteProvider') 'cm.ab1.example.com'
@@ -135,7 +135,7 @@ foreach ($theme in $Themes) {
 
         # ---- The window
         Open-SiteMenu
-        $imp2 = Need-Name 'Import settings from another site...' 'MenuItem' 8
+        $imp2 = Need-Name 'Import Settings From Another Site...' 'MenuItem' 8
         if ($isE2e) { Check 'e2e-04 with two sites the Import entry is enabled' ($imp2.Current.IsEnabled) 'the entry is disabled' }
         Real-Click $imp2
         $null = Wait-El 'cmbImportSource' 15

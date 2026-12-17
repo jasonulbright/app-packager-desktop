@@ -1121,7 +1121,7 @@ internal static class TooltipScanner
     internal static readonly string[] CheckValidationObjects = ["site", "share", "connection", "certificate", "version", "catalog", "query", "syntax", "definition", "profile", "settings", "server"];
 
     /// <summary>"Check", "Checks", "Mark" or "Marks" at the start, unless a validation word or "the" with a validation object follows ("Check for updates", "Checks the site").</summary>
-    internal static readonly Regex CheckBoxVerb = new(@"^(?:Checks?|Marks?)\b(?!\s+(?:" + string.Join("|", CheckValidationWords) + @")\b)(?!\s+the\s+(?:" + string.Join("|", CheckValidationObjects) + @")s?\b)", RegexOptions.CultureInvariant);
+    internal static readonly Regex CheckBoxVerb = new(@"^(?:Checks?|Marks?)\b(?!\s+(?i:" + string.Join("|", CheckValidationWords) + @")\b)(?!\s+the\s+(?:" + string.Join("|", CheckValidationObjects) + @")s?\b)", RegexOptions.CultureInvariant);
 
     /// <summary>The nouns that name a check box or the row that it stands in.</summary>
     internal const string CheckBoxNoun = @"(?:app|application|row|(?:check ?)?box|item|object|package)(?:s|es)?";

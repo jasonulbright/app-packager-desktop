@@ -99,7 +99,7 @@ public sealed record VendorFeedRow(string FeedId, string Vendor, int Count, stri
 /// </summary>
 public sealed partial class VendorImportViewModel : ObservableObject
 {
-    public const string WindowTitle = "Import Vendor Definitions from a URL";
+    public const string WindowTitle = "Import Vendor Definitions From a URL";
 
     private readonly IVendorImportService _service;
     private readonly Func<string, string, Task<bool>> _confirm;
@@ -319,7 +319,7 @@ public sealed partial class VendorImportViewModel : ObservableObject
         try
         {
             if (replace.Count > 0
-                && !await _confirm("Replace shipped definitions",
+                && !await _confirm("Replace Shipped Definitions",
                     $"Replace the shipped definition(s) {string.Join(", ", replace)} with the imported one(s)? The imported definition has its own profiles; the Workbench profiles of the shipped application stay with the shipped one."))
                 return;
             var source = _service.Import(preview, new ImportConfirmation(
@@ -449,9 +449,9 @@ public sealed partial class VendorImportViewModel : ObservableObject
             var removed = update.Removed.Select(d => d.Id).ToList();
             var confirmRemoval = false;
             if (removed.Count > 0)
-                confirmRemoval = await _confirm("Remove definitions",
+                confirmRemoval = await _confirm("Remove Definitions",
                     $"The new document no longer has {string.Join(", ", removed)}. Remove {(removed.Count == 1 ? "it" : "them")} from the feed? Choose No to keep {(removed.Count == 1 ? "it" : "them")} as stored.");
-            if (!await _confirm("Apply update",
+            if (!await _confirm("Apply Update",
                     $"Apply the update to the feed {update.Old.FeedId} in the state: {update.Preview.TrustLabel}? {update.Diffs.Count(d => d.Change != DefinitionChange.Unchanged)} definition(s) change."))
                 return;
             var source = _service.ApplyUpdate(update, new UpdateConfirmation(
@@ -640,7 +640,7 @@ public sealed partial class VendorImportViewModel : ObservableObject
         Busy = true;
         try
         {
-            if (!await _confirm("Remove access", $"Remove the entry {row.Id} for {row.Host} and its secret from the Windows Credential Manager? The imported definitions stay.")) return;
+            if (!await _confirm("Remove Access", $"Remove the entry {row.Id} for {row.Host} and its secret from the Windows Credential Manager? The imported definitions stay.")) return;
             _service.RemoveCredential(row.Id);
             AccessStatus = $"Removed the entry {row.Id}.";
         }
@@ -661,7 +661,7 @@ public sealed partial class VendorImportViewModel : ObservableObject
         Busy = true;
         try
         {
-            if (!await _confirm("Remove feed",
+            if (!await _confirm("Remove Feed",
                     $"Remove the feed {feed.FeedId} ({feed.Vendor}) and its {feed.Count} definition(s)? Stages that already exist stay. This cannot be undone.")) return;
             _service.RemoveFeed(feed.FeedId);
             ImportedAny = true;

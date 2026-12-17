@@ -248,7 +248,7 @@ public class TooltipReview12Tests
 
     public static TheoryData<string> TextsThatAreNoCheckBox => new()
     {
-        "Select the check box of the application.", "Check for a new version when the app starts", "Rows are checked against the catalog", "The application is checked on the site every start.",
+        "Select the check box of the application.", "Check for a New Version When the App Starts", "Rows are checked against the catalog", "The application is checked on the site every start.",
         "The package is checked for errors", "Check that the rows exist", "Check that application control allows Windows PowerShell", "Checks the site on every start.", "2 of 2 checked.", "Not checked",
         "Check the app in Intune.", "The rows are checked again after the refresh", "Publishes the selected rows.", "Applications are then checked against the site",
     };

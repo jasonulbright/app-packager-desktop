@@ -31,7 +31,7 @@ public class TooltipReview9Tests
         Assert.Equal("Selects this application. The buttons above then change it.", (string?)box.Attribute("ToolTip"));
         // The page of the docs names the column the same way.
         var doc = Read("docs/core/settings-page.md");
-        Assert.Contains("| **Select** | Selected or not | Selects the application for **Bulk edit**. |", doc, StringComparison.Ordinal);
+        Assert.Contains("| **Select** | Selected or not | Selects the application for **Bulk Edit**. |", doc, StringComparison.Ordinal);
         Assert.DoesNotContain("| **Check** | Selected or not", doc, StringComparison.Ordinal);
     }
 

@@ -24,9 +24,9 @@
 param(
     [Parameter(Mandatory)][string]$Run,
     [string]$AppFolder = (Join-Path $env:LOCALAPPDATA 'Programs\App Packager Desktop'),
-    [string[]]$Pages = @('App Packager', 'Add from web', 'Add from file', 'Installer Analysis', 'Detection Tester',
+    [string[]]$Pages = @('App Packager', 'Add From Web', 'Add From File', 'Installer Analysis', 'Detection Tester',
         'Deployment Helper', 'Pivots and Scripts', 'Collection and Compliance', 'Maintenance Windows', 'DP Content Manager', 'Site Hygiene', 'Settings'),
-    [string[]]$Windows = @('WSUS Updates', 'Workbench', 'One Click', 'Review publish', 'Setup', 'Log'),
+    [string[]]$Windows = @('WSUS Updates', 'Workbench', 'One Click', 'Review Publish', 'Setup', 'Log'),
     [int]$MaximumStops = 250,
     [string]$FileShareRoot = '\\cm01.contoso.com\ContentShare$',
     # The definition id of the one tracked application of the One Click plan (7-Zip: the plan only reads), and its name in the grid.

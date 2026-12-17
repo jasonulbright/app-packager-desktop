@@ -60,10 +60,10 @@ The check box of a vendor shows the mixed state when only some of its applicatio
 
 ### Show or hide all applications
 
-1. Select **Show all** or **Hide all**.
+1. Select **Show All** or **Hide All**.
 2. Select **Save**.
 
-**Show all** and **Hide all** change the applications that match the search, or every application when the search box is empty. They change only the check boxes in the window. Nothing is stored until you select **Save**.
+**Show All** and **Hide All** change the applications that match the search, or every application when the search box is empty. They change only the check boxes in the window. Nothing is stored until you select **Save**.
 
 ## Reading the window
 
@@ -79,8 +79,8 @@ The check box of a vendor shows the mixed state when only some of its applicatio
 
 | Item | Effect |
 |---|---|
-| **Show all** | Selects the check box of every application that matches the search. |
-| **Hide all** | Clears the check box of every application that matches the search. |
+| **Show All** | Selects the check box of every application that matches the search. |
+| **Hide All** | Clears the check box of every application that matches the search. |
 | **Save** | Stores the hidden applications, reloads the App Packager grid and shows `Saved. N of M visible.` |
 | **Close** | Closes the window. A change that you did not save stays in the Catalog until you save it. The next time you open the Catalog, it shows that change. The grid does not change. |
 
@@ -98,7 +98,7 @@ App Packager Desktop stores the hidden applications in the setting `HiddenApplic
 
 | Message | Cause | Fix |
 |---|---|---|
-| All applications are hidden. Select Catalog to show applications. (App Packager page) | Every application is hidden. | Select **Catalog**, then **Show all**, then **Save**. |
+| All applications are hidden. Select Catalog to show applications. (App Packager page) | Every application is hidden. | Select **Catalog**, then **Show All**, then **Save**. |
 | Catalog: the list could not be reloaded. Open Catalog again to retry. (log of the App Packager page) | The window could not read the definitions. | Do as the message says. |
 
 ## Links

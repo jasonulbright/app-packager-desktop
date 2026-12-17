@@ -112,6 +112,30 @@ public sealed class ApplicationColumn
 /// <summary>The registration of every per-application setting that the grid shows.</summary>
 public static class ApplicationColumns
 {
+    /// <summary>
+    /// The name of a column in the saved grid layout. The layout keeps the spelling of release 2026.1215.79, so a saved layout still
+    /// loads and an earlier build reads the same file.
+    /// </summary>
+    public static string LayoutName(string header) => header switch
+    {
+        "Install Scope" => "Install scope",
+        "Installer Type" => "Installer type",
+        "Version in Title" => "Version in title",
+        "Version Rule" => "Version rule",
+        "Network Split" => "Network split",
+        "Install Command" => "Install command",
+        "Uninstall Command" => "Uninstall command",
+        "Estimated Runtime (min)" => "Estimated runtime (min)",
+        "Maximum Runtime (min)" => "Maximum runtime (min)",
+        "Reboot After Install" => "Reboot after install",
+        "Distribution Point Group" => "Distribution point group",
+        "Test Collection" => "Test collection",
+        "Check Interval (days)" => "Check interval (days)",
+        "Free Disk Space (MB)" => "Free disk space (MB)",
+        "OS Build (minimum)" => "OS build (minimum)",
+        _ => header
+    };
+
     private const string YesNoDefault = "Follow the default";
     private static readonly IReadOnlyList<string> YesNo = [YesNoDefault, "Yes", "No"];
 
@@ -183,7 +207,7 @@ public static class ApplicationColumns
         },
         new ApplicationColumn
         {
-            Id = "scope", Header = "Install scope", AutomationName = "Install scope of the application", Width = 145, DefaultVisible = true,
+            Id = "scope", Header = "Install Scope", AutomationName = "Install scope of the application", Width = 145, DefaultVisible = true,
             Choices = ApplicationGridSettings.ScopeChoices,
             Tooltip = "Sets the install scope: System installs for all users, User installs for the signed-in user. Only an installer that supports both offers the choice.",
             Get = (w, r) => r.OffersInstallScope ? ApplicationGridSettings.ScopeOf(ApplicationGridSettings.Find(w.Conditions, r.DefinitionId)) : "Per installer",
@@ -192,7 +216,7 @@ public static class ApplicationColumns
         },
         new ApplicationColumn
         {
-            Id = "installertype", Header = "Installer type", AutomationName = "Installer type of the application", Width = 150,
+            Id = "installertype", Header = "Installer Type", AutomationName = "Installer type of the application", Width = 150,
             Choices = ApplicationGridSettings.InstallerTypeChoices,
             Tooltip = "Sets the installer type: EXE or MSI. The application stages and installs with that type. Packager default uses the type that the definition ships.",
             Get = (w, r) => r.InstallerTypes.Count >= 2 ? ApplicationGridSettings.InstallerTypeOf(ApplicationGridSettings.Find(w.Conditions, r.DefinitionId)) : ApplicationGridSettings.PackagerDefault,
@@ -210,7 +234,7 @@ public static class ApplicationColumns
         },
         new ApplicationColumn
         {
-            Id = "title", Header = "Version in title", AutomationName = "Version in the title of the application", Width = 188, DefaultVisible = true,
+            Id = "title", Header = "Version in Title", AutomationName = "Version in the title of the application", Width = 188, DefaultVisible = true,
             Choices = ApplicationGridSettings.TitleChoices,
             Tooltip = "Sets whether the Application name holds the version. No version lets one Application carry every release. Supersedence locks it to Include version.",
             Get = (w, r) => SupersedenceSettingsEditor.LocksVersionInTitle(w.Supersedence, r.ApplicationId)
@@ -223,7 +247,7 @@ public static class ApplicationColumns
         },
         new ApplicationColumn
         {
-            Id = "rule", Header = "Version rule", AutomationName = "Version rule of the application", Width = 188, DefaultVisible = true,
+            Id = "rule", Header = "Version Rule", AutomationName = "Version rule of the application", Width = 188, DefaultVisible = true,
             Choices = SupersedenceGrid.RuleChoices,
             Tooltip = "Minimum is this version or newer. Exact is this version only (the detection operator equals). Follow the default uses the version rule above.",
             Get = (w, r) => SupersedenceGrid.RuleChoiceOf(w.Supersedence, r.ApplicationId),
@@ -249,7 +273,7 @@ public static class ApplicationColumns
         },
         new ApplicationColumn
         {
-            Id = "split", Header = "Network split", AutomationName = "Variant split of the application", Width = 160,
+            Id = "split", Header = "Network Split", AutomationName = "Variant split of the application", Width = 160,
             Choices = ["No split", "VPN and managed"],
             Tooltip = "Makes one deployment type for computers on the VPN (online content) and one for the others. Offered only where the application supports it.",
             Get = (w, r) => string.Equals(ApplicationGridSettings.Find(w.Conditions, r.DefinitionId)?.Split, "Network", StringComparison.OrdinalIgnoreCase) ? "VPN and managed" : "No split",
@@ -264,21 +288,21 @@ public static class ApplicationColumns
         },
         new ApplicationColumn
         {
-            Id = "install", Header = "Install command", AutomationName = "Install command of the application", Width = 260,
+            Id = "install", Header = "Install Command", AutomationName = "Install command of the application", Width = 260,
             Tooltip = "Replaces the install command line of the deployment type. Leave it empty for the command of the definition.",
             Get = (w, r) => w.Commands.TryGetValue(r.DefinitionId, out var e) ? e.Install ?? "" : "",
             Set = (w, r, v) => { ApplicationGridSettings.SetCommand(w.Commands, r.DefinitionId, install: v.Trim(), uninstall: null); w.CommandsTouched.Add(r.DefinitionId); return true; }
         },
         new ApplicationColumn
         {
-            Id = "uninstall", Header = "Uninstall command", AutomationName = "Uninstall command of the application", Width = 260,
+            Id = "uninstall", Header = "Uninstall Command", AutomationName = "Uninstall command of the application", Width = 260,
             Tooltip = "Replaces the uninstall command line of the deployment type. Leave it empty for the command of the definition.",
             Get = (w, r) => w.Commands.TryGetValue(r.DefinitionId, out var e) ? e.Uninstall ?? "" : "",
             Set = (w, r, v) => { ApplicationGridSettings.SetCommand(w.Commands, r.DefinitionId, install: null, uninstall: v.Trim()); w.CommandsTouched.Add(r.DefinitionId); return true; }
         },
         new ApplicationColumn
         {
-            Id = "estimated", Header = "Estimated runtime (min)", AutomationName = "Estimated runtime of the application", Width = 190,
+            Id = "estimated", Header = "Estimated Runtime (min)", AutomationName = "Estimated runtime of the application", Width = 190,
             Tooltip = "Estimated installation time in minutes that the deployment type shows. Leave it empty to inherit the default. The Workbench profile stores it.",
             Get = (w, r) => w.ProfileValue(r, GridProfileFields.EstimatedMinutes),
             Set = (w, r, v) => w.SetProfileValue(r, GridProfileFields.EstimatedMinutes, v.Trim()),
@@ -286,7 +310,7 @@ public static class ApplicationColumns
         },
         new ApplicationColumn
         {
-            Id = "maximum", Header = "Maximum runtime (min)", AutomationName = "Maximum runtime of the application", Width = 190,
+            Id = "maximum", Header = "Maximum Runtime (min)", AutomationName = "Maximum runtime of the application", Width = 190,
             Tooltip = "Maximum run time in minutes that the deployment type allows. Leave it empty to inherit the default. The Workbench profile stores it.",
             Get = (w, r) => w.ProfileValue(r, GridProfileFields.MaximumMinutes),
             Set = (w, r, v) => w.SetProfileValue(r, GridProfileFields.MaximumMinutes, v.Trim()),
@@ -294,7 +318,7 @@ public static class ApplicationColumns
         },
         new ApplicationColumn
         {
-            Id = "reboot", Header = "Reboot after install", AutomationName = "Reboot behavior of the application", Width = 190,
+            Id = "reboot", Header = "Reboot After Install", AutomationName = "Reboot behavior of the application", Width = 190,
             Choices = GridProfileFields.RebootChoices,
             Tooltip = "Sets what the deployment type does after the install: no reboot, soft, hard or force restart. Inherit uses the definition. The Workbench profile stores it.",
             Get = (w, r) => w.ProfileValue(r, GridProfileFields.InstallReboot) is { Length: > 0 } v ? v : GridProfileFields.Inherit,
@@ -304,14 +328,14 @@ public static class ApplicationColumns
         .. RequirementColumns.Build(),
         new ApplicationColumn
         {
-            Id = "dpgroup", Header = "Distribution point group", AutomationName = "Distribution point group of the application", Width = 210,
+            Id = "dpgroup", Header = "Distribution Point Group", AutomationName = "Distribution point group of the application", Width = 210,
             Tooltip = "Names the distribution point group that receives the content after Package. Empty uses the Post Packaging page group. A group here turns distribution on.",
             Get = (w, r) => w.Distribution.TryGetValue(r.ApplicationId, out var d) ? d.DpGroupName : "",
             Set = (w, r, v) => SetDistribution(w, r, dp: v.Trim(), test: null)
         },
         new ApplicationColumn
         {
-            Id = "testcollection", Header = "Test collection", AutomationName = "Test collection of the application", Width = 210,
+            Id = "testcollection", Header = "Test Collection", AutomationName = "Test collection of the application", Width = 210,
             Tooltip = "Names the collection that receives the test deployment. Empty uses the collection of the Post Packaging page. A collection here turns the test deployment on.",
             Get = (w, r) => w.Distribution.TryGetValue(r.ApplicationId, out var d) ? d.TestCollectionName : "",
             Set = (w, r, v) => SetDistribution(w, r, dp: null, test: v.Trim())
@@ -338,7 +362,7 @@ public static class ApplicationColumns
         },
         new ApplicationColumn
         {
-            Id = "cadence", Header = "Check interval (days)", AutomationName = "Check interval of the application", Width = 170,
+            Id = "cadence", Header = "Check Interval (days)", AutomationName = "Check interval of the application", Width = 170,
             Tooltip = "The number of days that a fresh check stays valid in a One Click Report run. Leave it empty for the default interval.",
             Get = (w, r) => w.OneClickRowOf(r.Uid)?.CadenceDisplay ?? "",
             Set = (w, r, v) =>

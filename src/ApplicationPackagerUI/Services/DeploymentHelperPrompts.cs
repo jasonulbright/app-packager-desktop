@@ -65,9 +65,9 @@ public sealed class DeploymentHelperDialogs(IContentDialogService dialogs) : IDe
     {
         var dialog = new ContentDialog
         {
-            Title = "Delete template",
+            Title = "Delete Template",
             Content = $"Delete the template {name}? Deployments made with it stay in ConfigMgr.",
-            PrimaryButtonText = "Delete template",
+            PrimaryButtonText = "Delete Template",
             CloseButtonText = "Cancel",
             DefaultButton = ContentDialogButton.Close
         };
@@ -113,16 +113,16 @@ public sealed class DeploymentHelperDialogs(IContentDialogService dialogs) : IDe
     {
         var windows = Application.Current?.Windows.OfType<Window>().ToList() ?? [];
         var owner = DiscoveryPrompt.UsableOwner(windows.OfType<RingPlanEditorWindow>().LastOrDefault(w => w.IsVisible) ?? windows.FirstOrDefault(w => w.IsActive) ?? Application.Current?.MainWindow);
-        return RemovalConfirmWindow.Ask(owner, new RemovalConfirmWindow(DiscardQuestion, "Discard changes", "_Discard changes"));
+        return RemovalConfirmWindow.Ask(owner, new RemovalConfirmWindow(DiscardQuestion, "Discard Changes", "_Discard Changes"));
     }
 
     public async Task<bool> ConfirmDeleteRingPlanAsync(string name)
     {
         var dialog = new ContentDialog
         {
-            Title = "Delete ring plan",
+            Title = "Delete Ring Plan",
             Content = $"Delete the ring plan {name}? Runs made with it keep their run files and their deployments.",
-            PrimaryButtonText = "Delete plan",
+            PrimaryButtonText = "Delete Plan",
             CloseButtonText = "Cancel",
             DefaultButton = ContentDialogButton.Close
         };

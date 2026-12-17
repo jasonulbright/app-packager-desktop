@@ -198,12 +198,12 @@ public partial class InstallerSettingsPanel : UserControl
         var panel = new StackPanel();
         var all = new CheckBox
         {
-            Content = new System.Windows.Controls.TextBlock { Text = "All languages" },
+            Content = new System.Windows.Controls.TextBlock { Text = "All Languages" },
             ToolTip = "Selects every language of the installer. The single languages are then not used.",
             IsChecked = stored.Contains("All"),
             Margin = new Thickness(0, 0, 0, 4)
         };
-        System.Windows.Automation.AutomationProperties.SetName(all, "All languages");
+        System.Windows.Automation.AutomationProperties.SetName(all, "All Languages");
         var wrap = new WrapPanel { Margin = new Thickness(16, 2, 0, 4), MaxWidth = 560, HorizontalAlignment = HorizontalAlignment.Left };
         var boxes = new List<(string Code, CheckBox Box)>();
         foreach (var code in param.Options ?? [])

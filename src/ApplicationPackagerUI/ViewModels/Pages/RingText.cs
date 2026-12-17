@@ -76,7 +76,7 @@ public static class RingText
         var previous = rings[index - 1];
         if (!string.Equals(previous.Status, Created, StringComparison.OrdinalIgnoreCase))
             return new RingPromoteState(next, false,
-                $"Ring {previous.Name} is {previous.Status.ToLowerInvariant()}, not created, so ring {next.Name} cannot be promoted. Select Refresh and reconcile.");
+                $"Ring {previous.Name} is {previous.Status.ToLowerInvariant()}, not created, so ring {next.Name} cannot be promoted. Select Refresh and Reconcile.");
         if (previous.SuccessThresholdPercent is { } threshold)
         {
             counts.TryGetValue(previous.Index, out var live);
@@ -86,9 +86,9 @@ public static class RingText
                     ? new RingPromoteState(next, false,
                         $"Ring {previous.Name} has {Percent(rate)} success ({live!.Success.ToString(CultureInfo.CurrentCulture)} of {live.Targeted.ToString(CultureInfo.CurrentCulture)}); ring {next.Name} needs {Threshold(threshold)}.")
                     : live is { CountsKnown: true }
-                    ? new RingPromoteState(next, false, $"Ring {previous.Name} has no targeted clients yet; ring {next.Name} needs {Threshold(threshold)} success. Select Refresh and reconcile later.")
+                    ? new RingPromoteState(next, false, $"Ring {previous.Name} has no targeted clients yet; ring {next.Name} needs {Threshold(threshold)} success. Select Refresh and Reconcile later.")
                     : new RingPromoteState(next, false,
-                        $"Ring {previous.Name} needs {Threshold(threshold)} success before ring {next.Name}, and its live counts are not known yet. Select Refresh and reconcile, then try again.");
+                        $"Ring {previous.Name} needs {Threshold(threshold)} success before ring {next.Name}, and its live counts are not known yet. Select Refresh and Reconcile, then try again.");
         }
         return new RingPromoteState(next, true, $"Promote creates the deployment of ring {next.Name}. The live counts are read again before the plan.");
     }
@@ -263,8 +263,8 @@ public static class RingText
             : null;
         if (string.IsNullOrEmpty(extra)) extra = null;
         var distributes = Distributes(prepared, now, obj.Type);
-        var actionName = requiredRings > 0 ? $"Create run with {DeploymentText.Count(requiredRings, "Required ring")}" : "Create run";
-        return (new RingRunPlan("Create ring run", $"Ring run of {obj.Name} with {plan.Name}", actionName, prepared, entries,
+        var actionName = requiredRings > 0 ? $"Create Run With {DeploymentText.Count(requiredRings, "Required Ring")}" : "Create Run";
+        return (new RingRunPlan("Create ring run", $"Ring Run of {obj.Name} With {plan.Name}", actionName, prepared, entries,
             extraConfirmation: extra, optionalChoice: distributes ? DeploymentText.CreateNowChoice : null)
         {
             NeedsRequiredConfirmation = requiredRings > 0 || prepared.NeedsRequiredConfirmation,
@@ -277,7 +277,7 @@ public static class RingText
     /// <summary>The plan of a Promote: the ring, its collection with the member count now, the deadline shift and the checks.</summary>
     public static (RingRunPlan? Plan, string? Problem) BuildPromotePlan(RingChange prepared, TimeProvider clock, string timeBasedOn)
     {
-        if (prepared.Kind != RingChangeKind.Promote || prepared.Rows.Count != 1) return (null, "The ring could not be prepared. Select Refresh and reconcile, then Promote again.");
+        if (prepared.Kind != RingChangeKind.Promote || prepared.Rows.Count != 1) return (null, "The ring could not be prepared. Select Refresh and Reconcile, then Promote again.");
         var row = prepared.Rows[0];
         var blocking = Blocking(prepared, prepared.Rows);
         if (blocking.Count > 0 || prepared.Blocked) return (null, $"Ring {row.Name} cannot be promoted: " + BlockingText(blocking));
@@ -301,7 +301,7 @@ public static class RingText
             ? SecondConfirmation(required ? 1 : 0, devices, row, backdated, basis, prepared.NeedsBackdatedAcknowledgement)
             : null;
         if (string.IsNullOrEmpty(extra)) extra = null;
-        return (new RingRunPlan("Promote ring", $"Promote ring {row.Name}", required ? "Promote Required ring" : "Promote ring", prepared,
+        return (new RingRunPlan("Promote ring", $"Promote Ring {row.Name}", required ? "Promote Required Ring" : "Promote Ring", prepared,
             [new RingPlanEntry(item, RingEntryKind.Promote, row.CollectionId)], extraConfirmation: extra,
             optionalChoice: (change is not null ? change.DpGroups.Count > 0 : Distributes(prepared, [row], obj?.Type)) ? DeploymentText.CreateNowChoice : null)
         {
@@ -321,7 +321,7 @@ public static class RingText
 
     public static (RingRunPlan? Plan, string? Problem) BuildUndoRunPlan(RingChange prepared, string runName, RingRun run)
     {
-        if (prepared.Kind != RingChangeKind.UndoRun) return (null, "The run could not be prepared. Select Refresh and reconcile, then Undo run again.");
+        if (prepared.Kind != RingChangeKind.UndoRun) return (null, "The run could not be prepared. Select Refresh and Reconcile, then Undo Run again.");
         var blocking = Blocking(prepared, []);
         if (blocking.Count > 0 || prepared.Blocked) return (null, "The run cannot be undone: " + BlockingText(blocking));
         RingRunRing? RingOf(DeploymentChange c) =>
@@ -384,14 +384,14 @@ public static class RingText
         }
         var question = removals == 0 ? null
             : DeploymentWriter.RemovalQuestion(prepared.RingChanges.Where(c => DeploymentText.Blocking(c).Count == 0).ToList());
-        return (new RingRunPlan("Undo ring run", $"Undo the ring run {runName}", removals > 0 ? $"Remove {DeploymentText.Count(removals, "deployment")}" : "Undo run",
+        return (new RingRunPlan("Undo ring run", $"Undo the Ring Run {runName}", removals > 0 ? $"Remove {DeploymentText.Count(removals, "Deployment")}" : "Undo Run",
             prepared, entries, isDestructive: true, removalQuestion: question), null);
     }
 
     /// <summary>The plan of Close run: the run file moves to the closed folder; no ConfigMgr change.</summary>
     public static (RingRunPlan? Plan, string? Problem) BuildClosePlan(RingChange prepared, string runName)
     {
-        if (prepared.Kind != RingChangeKind.CloseRun) return (null, "The run could not be prepared. Select Refresh and reconcile, then Close run again.");
+        if (prepared.Kind != RingChangeKind.CloseRun) return (null, "The run could not be prepared. Select Refresh and Reconcile, then Close Run again.");
         var blocking = Blocking(prepared, []);
         if (blocking.Count > 0 || prepared.Blocked) return (null, "The run cannot be closed: " + BlockingText(blocking));
         var lines = prepared.Impact.Concat(
@@ -399,7 +399,7 @@ public static class RingText
             "The run file moves to the closed folder. No deployment is changed.",
             "Held rings are not created any more. Created deployments stay in ConfigMgr; Show closed runs lists the run."
         ]);
-        return (new RingRunPlan("Close ring run", $"Close the ring run {runName}", "Close run", prepared,
+        return (new RingRunPlan("Close ring run", $"Close the Ring Run {runName}", "Close Run", prepared,
             [new RingPlanEntry(new ChangePlanItem("Close run", runName, string.Join(Environment.NewLine, lines)), RingEntryKind.Close, prepared.RunId ?? "")]), null);
     }
 
@@ -412,7 +412,7 @@ public static class RingText
     public static (RingRunPlan? Plan, string? Problem) BuildAbandonPlan(RingChange prepared, string runName)
     {
         if (prepared.Kind != RingChangeKind.AbandonRing || prepared.Rows.Count != 1)
-            return (null, "The ring could not be prepared. Select Refresh and reconcile, then Abandon ring again.");
+            return (null, "The ring could not be prepared. Select Refresh and Reconcile, then Abandon Ring again.");
         var row = prepared.Rows[0];
         var blocking = Blocking(prepared, []);
         if (blocking.Count > 0 || prepared.Blocked) return (null, $"Ring {row.Name} cannot be abandoned: " + BlockingText(blocking));
@@ -423,7 +423,7 @@ public static class RingText
             "The run file marks the ring Held. Nothing is created or removed in ConfigMgr."
         ]);
         var extra = $"I understand that a deployment of ring {row.Name} may exist in {collection}, that the run does not remove it, and that I check the collection in the console.";
-        return (new RingRunPlan("Abandon ring", $"Abandon the create of ring {row.Name}", "Abandon ring", prepared,
+        return (new RingRunPlan("Abandon ring", $"Abandon the Create of Ring {row.Name}", "Abandon Ring", prepared,
             [new RingPlanEntry(new ChangePlanItem("Abandon ring", $"Ring {row.Name}: {collection}", string.Join(Environment.NewLine, lines)), RingEntryKind.Abandon, row.CollectionId)],
             extraConfirmation: extra)
         {

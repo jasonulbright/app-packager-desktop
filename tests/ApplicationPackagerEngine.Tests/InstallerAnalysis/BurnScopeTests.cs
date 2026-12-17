@@ -117,7 +117,7 @@ public sealed class BurnScopeTests : IDisposable
         Assert.Equal(expected, Key(report).Value);
         Assert.Equal("Confirmed", Key(report).Confidence);
         Assert.Equal(context, report.Deployment.Single(f => f.Name == "InstallContext").Value);
-        Assert.Contains(report.Metadata.Single(b => b.Title == "WiX Burn bundle").Facts, f => f.Name == "Bundle version" && f.Value == "2.3.4.0");
+        Assert.Contains(report.Metadata.Single(b => b.Title == "WiX Burn Bundle").Facts, f => f.Name == "Bundle Version" && f.Value == "2.3.4.0");
     }
 
     [Fact]

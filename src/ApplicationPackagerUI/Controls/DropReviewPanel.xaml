@@ -23,7 +23,7 @@
                         <ColumnDefinition Width="150" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <TextBlock Grid.Column="0" Text="Install for" VerticalAlignment="Center" Margin="0,0,12,0" />
+                    <TextBlock Grid.Column="0" Text="Install For" VerticalAlignment="Center" Margin="0,0,12,0" />
                     <StackPanel Grid.Column="1">
                         <ComboBox x:Name="InstallModeBox" Width="200" HorizontalAlignment="Left"
                                   AutomationProperties.AutomationId="DropReviewInstallMode"
@@ -125,7 +125,7 @@
                 <CheckBox x:Name="ConfirmCheckBox"
                           ToolTip="A wrong silent switch produces a package that fails on every target device."
                           AutomationProperties.AutomationId="DropReviewConfirm"
-                          Content="I confirmed the predicted values"
+                          Content="I Confirmed the Predicted Values"
                           Checked="ConfirmCheckBox_Changed"
                           Unchecked="ConfirmCheckBox_Changed" />
                 <TextBlock x:Name="ConfirmHintText"
@@ -135,7 +135,7 @@
                            Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
             </StackPanel>
             <Grid x:Name="SaveApplicationRow" Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Top">
-                <ui:Button x:Name="SaveApplicationButton" Content="Save as Application" MinWidth="150"
+                <ui:Button x:Name="SaveApplicationButton" Content="Save As Application" MinWidth="150"
                            AutomationProperties.AutomationId="DropReviewSaveApplication"
                            Click="SaveApplicationButton_Click"
                            ToolTip="Saves this installer as source revision 1 of a bring-your-own application and opens it in the Workbench. Nothing is staged or deployed." />

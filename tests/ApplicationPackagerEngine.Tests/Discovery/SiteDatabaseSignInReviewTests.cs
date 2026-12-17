@@ -70,7 +70,7 @@ public sealed class SiteDatabaseSignInReviewTests
 
         var message = await Service(sql).TestSqlAsync(settings, CancellationToken.None);
 
-        Assert.Contains("Select Trust server certificate", message);
+        Assert.Contains("Select Trust Server Certificate", message);
         Assert.DoesNotContain("TEXT-1234", message);
         Assert.DoesNotContain("TEXT-1234", Assert.Single(sql.Outputs));
     }

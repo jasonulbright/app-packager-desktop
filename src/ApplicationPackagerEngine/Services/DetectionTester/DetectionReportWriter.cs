@@ -35,12 +35,12 @@ public sealed class DetectionReportWriter(string? folder = null, Func<DateTimeOf
         var html = new StringBuilder();
         html.Append("<!DOCTYPE html>\r\n<html lang=\"en\"><head><meta charset=\"utf-8\">")
             .Append("<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'\">")
-            .Append("<title>Detection test history</title><style>")
+            .Append("<title>Detection Test History</title><style>")
             .Append("body{font-family:\"Segoe UI\",Arial,sans-serif;margin:20px}")
             .Append("table{border-collapse:collapse;width:100%}")
             .Append("th,td{text-align:left;padding:6px 10px;border-bottom:1px solid #ccc;vertical-align:top}")
             .Append("th{border-bottom:2px solid #333}")
-            .Append("</style></head><body>\r\n<h1>Detection test history</h1>\r\n")
+            .Append("</style></head><body>\r\n<h1>Detection Test History</h1>\r\n")
             .Append("<p>Generated ").Append(Encode(generated)).Append(". Tests: ")
             .Append(entries.Count.ToString(CultureInfo.InvariantCulture)).Append(".</p>\r\n<table><thead><tr>");
         foreach (var column in Columns) html.Append("<th>").Append(Encode(column)).Append("</th>");

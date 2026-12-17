@@ -124,53 +124,53 @@ public static class SiteSettingsImport
     /// <summary>The copyable site-scoped entries of the scope manifest, in the order of the dialog.</summary>
     public static readonly IReadOnlyList<SiteImportItem> Items =
     [
-        new("apd.content-distribution", "Content distribution (DP group, test collection)", GroupNames, true, false, ["ContentDistribution"],
+        new("apd.content-distribution", "Content Distribution (DP group, test collection)", GroupNames, true, false, ["ContentDistribution"],
             "Names only. The next connect shows each name that the target site does not have."),
-        new("apd.distribution-overrides", "Distribution overrides for single applications", GroupNames, true, false, ["DistributionOverrides"],
+        new("apd.distribution-overrides", "Distribution Overrides for Single Applications", GroupNames, true, false, ["DistributionOverrides"],
             "Names only."),
-        new("apd.destinations", "One Click destination flags", GroupNames, true, false, ["OneClick.Destinations", "OneClick.DefaultDestinations"],
+        new("apd.destinations", "One Click Destination Flags", GroupNames, true, false, ["OneClick.Destinations", "OneClick.DefaultDestinations"],
             "The ConfigMgr flag depends on the site."),
-        new("apd.hygiene-options", "Site Hygiene options", GroupNames, true, false, ["SiteHygiene", "SiteHygieneLive"],
+        new("apd.hygiene-options", "Site Hygiene Options", GroupNames, true, false, ["SiteHygiene", "SiteHygieneLive"],
             "Areas, pause, thresholds. Not the findings or suppressions of the source site."),
-        new(DiscoverySourceId, "Discover inventory source", GroupNames, true, false, ["DiscoverySource"],
+        new(DiscoverySourceId, "Discover Inventory Source", GroupNames, true, false, ["DiscoverySource"],
             "Site database or administration service. Discover only."),
-        new("apd.share-root", "Content share root (UNC)", GroupEnvironment, false, true, ["FileShareRoot"],
+        new("apd.share-root", "Content Share Root (UNC)", GroupEnvironment, false, true, ["FileShareRoot"],
             "Differs by environment."),
-        new("apd.wsus", "WSUS server settings", GroupEnvironment, false, true, ["Wsus"],
+        new("apd.wsus", "WSUS Server Settings", GroupEnvironment, false, true, ["Wsus"],
             "Differs by environment."),
         new("apd.sql-server", "Discovery SQL Server", GroupEnvironment, false, true, ["DiscoverySqlServer"],
             "A server of the source site. Use it only when both sites use the same server."),
-        new("apd.sql-database", "Discovery SQL database", GroupEnvironment, false, true, ["DiscoverySqlDatabase"],
+        new("apd.sql-database", "Discovery SQL Database", GroupEnvironment, false, true, ["DiscoverySqlDatabase"],
             "The database of the source site."),
         new("apd.provider", "SMS Provider (server FQDN)", GroupEnvironment, false, true, ["ProviderMachine"],
             "The server of the source site. The target site has its own."),
     ];
 
-    public const string GroupNames = "Names and options of the site";
+    public const string GroupNames = "Names and Options of the Site";
     internal const string DiscoverySourceId = "apd.discovery-source";
-    public const string GroupEnvironment = "Values of one environment (off by default)";
+    public const string GroupEnvironment = "Values of One Environment (off by default)";
 
     /// <summary>Scope manifest entries that describe the source site or are secrets. The import never copies them.</summary>
     public static readonly IReadOnlyList<SiteImportNever> NeverCopied =
     [
-        new("apd.site-code", "Site code", "The target keeps its own code. The code is the name of its folder."),
-        new("apd.app-state-current", "ConfigMgr version of each application", "It describes the source site."),
-        new("apd.app-state-published", "Published versions", "They describe the source site."),
-        new("apd.check-cm-result", "Check ConfigMgr result", "It describes the source site."),
-        new("apd.inventory", "Application inventory", "It describes the source site."),
-        new("apd.site-operations", "Operation history", "It describes the source site."),
-        new("apd.deployments", "Ring plans, ring runs and deployment audit", "They hold collection names and IDs of the source site."),
-        new("apd.hygiene-stores", "Site Hygiene findings, suppressions, metrics and audit", "They hold object IDs of the source site."),
-        new("apd.dpcontent", "DP Content reports and audit", "They describe the source site."),
-        new("apd.pivots", "Pivots and Scripts saved runs", "They describe the source site."),
-        new("apd.maintenance", "Maintenance Windows reports and audit", "They describe the source site."),
-        new("apd.collections", "Collections reports and audit", "They describe the source site."),
-        new("apd.github-token", "GitHub token", "A secret. It is global and works in every site."),
-        new("apd.intune-secret", "Intune client secret", "A secret. It is global."),
-        new("apd.feed-credentials", "Feed credentials", "A secret. They are global."),
-        new("apd.nvd-key", "NVD API key", "A secret. It is global."),
-        new("apd.sql-sign-in", "Site database account", "A password is stored for one account and one SQL Server. Choose the account again in the target site."),
-        new("apd.sql-password", "Site database password", "A secret. It is stored for the Windows user and one SQL Server."),
+        new("apd.site-code", "Site Code", "The target keeps its own code. The code is the name of its folder."),
+        new("apd.app-state-current", "ConfigMgr Version of Each Application", "It describes the source site."),
+        new("apd.app-state-published", "Published Versions", "They describe the source site."),
+        new("apd.check-cm-result", "Check ConfigMgr Result", "It describes the source site."),
+        new("apd.inventory", "Application Inventory", "It describes the source site."),
+        new("apd.site-operations", "Operation History", "It describes the source site."),
+        new("apd.deployments", "Ring Plans, Ring Runs and Deployment Audit", "They hold collection names and IDs of the source site."),
+        new("apd.hygiene-stores", "Site Hygiene Findings, Suppressions, Metrics and Audit", "They hold object IDs of the source site."),
+        new("apd.dpcontent", "DP Content Reports and Audit", "They describe the source site."),
+        new("apd.pivots", "Pivots and Scripts Saved Runs", "They describe the source site."),
+        new("apd.maintenance", "Maintenance Windows Reports and Audit", "They describe the source site."),
+        new("apd.collections", "Collections Reports and Audit", "They describe the source site."),
+        new("apd.github-token", "GitHub Token", "A secret. It is global and works in every site."),
+        new("apd.intune-secret", "Intune Client Secret", "A secret. It is global."),
+        new("apd.feed-credentials", "Feed Credentials", "A secret. They are global."),
+        new("apd.nvd-key", "NVD API Key", "A secret. It is global."),
+        new("apd.sql-sign-in", "Site Database Account", "A password is stored for one account and one SQL Server. Choose the account again in the target site."),
+        new("apd.sql-password", "Site Database Password", "A secret. It is stored for the Windows user and one SQL Server."),
     ];
 
     public static SiteImportReport Plan(SiteImportRequest request) => Execute(request, dryRun: true);

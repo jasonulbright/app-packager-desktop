@@ -15,7 +15,7 @@ namespace ApplicationPackagerEngine.Tests;
 [Collection(ProcessEnvironmentCollection.Name)]
 public sealed class VerifyShareContentTests : IDisposable
 {
-    private const string Label = "Verify the content on the file share with SHA-256 after the copy";
+    private const string Label = "Verify the Content on the File Share with SHA-256 After the Copy";
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "apkg-verify-share-" + Guid.NewGuid().ToString("N"));
     private readonly Dictionary<string, string?> _saved = [];
@@ -390,7 +390,7 @@ public sealed class VerifyShareContentTests : IDisposable
         var name = XNamespace.Get("http://schemas.microsoft.com/winfx/2006/xaml") + "Name";
         var page = Box().Ancestors().First(e => ((string?)e.Attribute(name) ?? "").StartsWith("page_", StringComparison.Ordinal));
 
-        Assert.Contains(page.Descendants(), e => e.Name.LocalName == "CheckBox" && (string?)e.Attribute("Content") == "Distribute content after Package");
+        Assert.Contains(page.Descendants(), e => e.Name.LocalName == "CheckBox" && (string?)e.Attribute("Content") == "Distribute Content After Package");
     }
 
     [Fact]

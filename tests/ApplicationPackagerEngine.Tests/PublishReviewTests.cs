@@ -133,7 +133,7 @@ public sealed class PublishReviewTests
             ("Audacity", Row("b"))
         };
         var model = new PublishResultsViewModel(rows, cancelled: false, ["ConfigMgr", "WSUS"]);
-        Assert.Equal("Publish completed with issues", model.Headline);
+        Assert.Equal("Publish Completed with Issues", model.Headline);
         Assert.Equal(["Published, supersedence not applied", "Not run"], model.Rows[0].Cells);
         Assert.Equal(["Not run", "Not run"], model.Rows[1].Cells);
         Assert.Contains("Notepad++, ConfigMgr: supersedence not applied: access denied", model.Details);
@@ -246,7 +246,7 @@ public sealed class PublishReviewTests
         Assert.Equal(4, model.Published);
         Assert.Equal(1, model.Failed);
         Assert.Equal(1, model.Skipped);
-        Assert.Equal("Publish completed with issues", model.Headline);
+        Assert.Equal("Publish Completed with Issues", model.Headline);
         Assert.Equal(["Published", "Failed at content upload"], model.Rows[0].Cells);
         Assert.Equal(
             "Notepad++ reached ConfigMgr. Its Intune content upload failed.",
@@ -259,8 +259,8 @@ public sealed class PublishReviewTests
     [Theory]
     [InlineData(1, false, "1 application published")]
     [InlineData(2, false, "2 applications published")]
-    [InlineData(0, false, "Nothing was published")]
-    [InlineData(2, true, "Publish was cancelled")]
+    [InlineData(0, false, "Nothing Was Published")]
+    [InlineData(2, true, "Publish Was Cancelled")]
     public void TheHeadlineIsGeneratedFromTheCounts(int published, bool cancelled, string expected)
     {
         var cells = Enumerable.Range(0, published).Select(i => Cell("ConfigMgr", PublishDestinationKind.Published)).ToArray();
@@ -294,7 +294,7 @@ public sealed class PublishReviewTests
                 window.UpdateLayout();
                 var grid = RenderKit.ById<DataGrid>(window, "gridReviewMatrix");
                 // One of the two applications is outside the view, so the review has the Checked column.
-                Assert.Equal(["Application", "Latest version", "Checked", "ConfigMgr", "Intune"], grid.Columns.Select(c => (string)c.Header));
+                Assert.Equal(["Application", "Latest Version", "Checked", "ConfigMgr", "Intune"], grid.Columns.Select(c => (string)c.Header));
                 Assert.Equal(["Outside the view", ""], model.Rows.Select(r => r.Checked));
                 var confirm = RenderKit.ById<ButtonBase>(window, "btnReviewConfirm");
                 Assert.Equal("Publish 2 applications", (string)confirm.Content);
@@ -350,13 +350,13 @@ public sealed class PublishReviewTests
             try
             {
                 window.UpdateLayout();
-                Assert.Equal("Publish completed with issues", RenderKit.ById<ApplicationPackagerUI.Controls.Mock.TrackedText>(window, "txtResultsHeadline").Text);
+                Assert.Equal("Publish Completed with Issues", RenderKit.ById<ApplicationPackagerUI.Controls.Mock.TrackedText>(window, "txtResultsHeadline").Text);
                 // The counts of a publish to several systems are in the line under the heading.
                 var counts = RenderKit.ById<TextBlock>(window, "txtResultsSite");
                 Assert.True(counts.IsVisible);
                 Assert.Equal("1 application \u00b7 1 destination publish succeeded \u00b7 1 failed \u00b7 0 skipped", counts.Text);
                 var grid = RenderKit.ById<DataGrid>(window, "gridResultsMatrix");
-                Assert.Equal(["Application", "Latest version", "ConfigMgr", "Intune"], grid.Columns.Select(c => (string)c.Header));
+                Assert.Equal(["Application", "Latest Version", "ConfigMgr", "Intune"], grid.Columns.Select(c => (string)c.Header));
                 var texts = RenderKit.Descendants(window).OfType<TextBlock>().Select(t => t.Text).ToList();
                 Assert.Contains("Failed at content upload", texts);
                 Assert.Contains(texts, t => t.StartsWith("Notepad++ reached ConfigMgr.", StringComparison.Ordinal));

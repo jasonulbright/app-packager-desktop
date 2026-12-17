@@ -23,7 +23,7 @@ public sealed partial class SiteHygieneViewModel
     public const string NothingToUnsuppress = "Select one or more suppressed findings. Show suppressed lists them.";
     public const string SuppressFailed = "The suppressions could not be saved. The log has the details.";
     public const string ExportNotScanned = "Nothing was scanned yet, so nothing can be exported. Select Scan first.";
-    public const string ExportNoRelations = "The relationships were not read. Select Read relationships, then export.";
+    public const string ExportNoRelations = "The relationships were not read. Select Read Relationships, then export.";
     /// <summary>Each tab that Export CSV and Export HTML write, by index and header, in tab order.</summary>
     public static readonly IReadOnlyList<(int Index, string Name)> ExportTabs =
         [(FindingsTab, "Findings"), (RelationsTab, "Relationships"), (LiveTab, "Live"), (SummaryTab, "Summary"), (HistoryTab, "History")];
@@ -36,7 +36,7 @@ public sealed partial class SiteHygieneViewModel
     public const string NothingToExport = "The list has no rows to export.";
 
     public static string MixedKinds(IEnumerable<HygieneFixKind> kinds) =>
-        "The selected findings need different fixes: " + string.Join(", ", kinds.Select(SiteHygieneLabels.FixLabel)) + ". Select the findings of one fix, for example with the filter, then select Run fix.";
+        "The selected findings need different fixes: " + string.Join(", ", kinds.Select(SiteHygieneLabels.FixLabel)) + ". Select the findings of one fix, for example with the filter, then select Run Fix.";
 
     public static string ReportFailed(string format) => $"The {format} report could not be written. The log has the details.";
 
@@ -159,7 +159,7 @@ public sealed partial class SiteHygieneViewModel
         bool StillSelected() => string.Equals(SelectionKey(), before, StringComparison.Ordinal);
         if (picked.Count > 1)
         {
-            var picker = new HygieneFindingsPickerViewModel(SiteHygieneLabels.FixLabel(kind), PickIntro(kind), picked);
+            var picker = new HygieneFindingsPickerViewModel(SiteHygieneLabels.FixTitle(kind), PickIntro(kind), picked);
             Services.Dialogs.ShowFindings(picker);
             FindingsFocusRequested?.Invoke(this, EventArgs.Empty);
             if (picker.Result is not { Count: > 0 } chosen)
@@ -306,7 +306,7 @@ public sealed partial class SiteHygieneViewModel
             StatusMessage = NothingToSuppress;
             return;
         }
-        var comment = Services.Dialogs.AskComment("Suppress findings",
+        var comment = Services.Dialogs.AskComment("Suppress Findings",
             $"Why {(rows.Count == 1 ? "is this finding" : $"are these {SiteHygieneLabels.Number(rows.Count)} findings")} suppressed? The comment is saved with each suppression. A suppressed finding is hidden until Show suppressed is on.");
         if (comment is not { Length: > 0 })
         {
@@ -430,18 +430,18 @@ public sealed partial class SiteHygieneViewModel
                 { Filter = FilterText((HistoryText, "Text")) }, null);
             case RelationsTab:
                 if (_relations is not { } relations) return (null, ExportNoRelations);
-                return (new HygieneReport("Relationships", ["Kind", "From key", "From", "To key", "To", "Health"],
+                return (new HygieneReport("Relationships", ["Kind", "From Key", "From", "To Key", "To", "Health"],
                     EdgeRows.Select(r => (IReadOnlyList<string>)[r.Kind, r.Edge.FromKey, r.Edge.FromName, r.Edge.ToKey, r.Edge.ToName, r.Edge.Health]).ToList(),
                     relations.Truncated, relations.Truncated ? "The read was truncated: the relationships are not complete." : null)
                 { Filter = FilterText((EdgeText, "Text"), (EdgeKind == AllText ? "" : EdgeKind, "Kind")) }, null);
             case SummaryTab:
                 if (_result is not { } summary) return (null, ExportNotScanned);
-                return (new HygieneReport("Check status", ["Check", "Name", "Category", "Severity", "State", "Findings", "Reason"],
+                return (new HygieneReport("Check Status", ["Check", "Name", "Category", "Severity", "State", "Findings", "Reason"],
                     CheckRows.Select(r => (IReadOnlyList<string>)[r.CheckId, r.Name, r.Category, SiteHygieneLabels.SeverityName(r.Check.Severity), r.State, r.Findings, r.Reason]).ToList(),
                     summary.Truncated, ScanNote()) { ChecksNotRun = ChecksNotRunLines(), ScannedUtc = summary.ScannedUtc }, null);
             default:
                 if (_result is not { } scan) return (null, ExportNotScanned);
-                return (new HygieneReport("Findings", ["Severity", "Check", "Category", "Object type", "Object key", "Object", "Evidence", "Recommended action", "New", "Fix", "Suppressed"],
+                return (new HygieneReport("Findings", ["Severity", "Check", "Category", "Object Type", "Object Key", "Object", "Evidence", "Recommended Action", "New", "Fix", "Suppressed"],
                     FindingRows.Select(r => (IReadOnlyList<string>)[SiteHygieneLabels.SeverityName(r.Finding.Severity), r.CheckId, r.Category, r.Finding.ObjectType, r.Finding.ObjectKey,
                         r.Finding.ObjectName, r.Finding.Evidence, r.Finding.Recommendation, r.Finding.IsNew ? "Yes" : "No", SiteHygieneLabels.FixColumn(r.Finding), r.IsSuppressed ? "Yes" : "No"]).ToList(),
                     scan.Truncated, ScanNote())

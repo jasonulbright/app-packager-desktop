@@ -58,7 +58,7 @@ foreach ($theme in $Themes) {
         $w = Main-Window
         $w.SetFocus()
         # The pages that the change touched, by their sidebar names.
-        foreach ($page in @(@('add-from-file', 'Add from file'), @('installer-analysis', 'Installer Analysis'), @('detection-tester', 'Detection Tester'), @('site-hygiene', 'Site Hygiene'))) {
+        foreach ($page in @(@('add-from-file', 'Add From File'), @('installer-analysis', 'Installer Analysis'), @('detection-tester', 'Detection Tester'), @('site-hygiene', 'Site Hygiene'))) {
             Step $theme $page[0] { Nav $page[1]; Show-Both $theme $page[0] $p }
         }
         Step $theme 'settings-pages' {
@@ -79,7 +79,7 @@ foreach ($theme in $Themes) {
             Move-MouseAway
             Shot $theme 'convert-window' '1920'
             Send-ApdKeys '{ESC}'; Start-Sleep -Seconds 2
-            $null = Close-ApdWindow 'Convert from ConfigMgr'
+            $null = Close-ApdWindow 'Convert From ConfigMgr'
         }
         Step $theme 'workbench-window' {
             # The Workbench entry of the sidebar opens the Workbench window over the page.

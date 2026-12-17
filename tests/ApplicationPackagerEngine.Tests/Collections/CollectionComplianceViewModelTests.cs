@@ -68,7 +68,7 @@ public sealed class CollectionComplianceViewModelTests
         var harness = new CollectionComplianceHarness();
         var viewModel = await SelectAsync(await harness.OpenAsync(), "LAB00010");
         Assert.Equal(1, harness.Service.DetailCalls);
-        Assert.Contains(viewModel.Properties, p => p.Name == "Limiting collection" && p.Value == "All Systems (SMS00001)");
+        Assert.Contains(viewModel.Properties, p => p.Name == "Limiting Collection" && p.Value == "All Systems (SMS00001)");
         Assert.Equal(["All servers"], viewModel.QueryRules.Select(r => r.RuleName));
         Assert.Equal(HarnessWql(), viewModel.QueryRules[0].Expression);
         Assert.Equal(2, viewModel.Members.Count);
@@ -327,10 +327,10 @@ public sealed class CollectionComplianceViewModelTests
         Assert.Contains(viewModel.Rows, r => r.Name == "CCM-Test-1");
         Assert.Equal(2, harness.Service.ListCalls);
         Assert.True(viewModel.HasUndo);
-        Assert.Equal("New collection: 1 changed, 0 failed.", viewModel.ResultSummary);
+        Assert.Equal("New Collection: 1 changed, 0 failed.", viewModel.ResultSummary);
 
         await viewModel.UndoLastCommand.ExecuteAsync(null);
-        Assert.Equal("Undo: New collection", harness.Plans.Shown[^1].Title);
+        Assert.Equal("Undo: New Collection", harness.Plans.Shown[^1].Title);
         Assert.Contains("Removes CCM-Test-1", harness.Plans.Shown[^1].Items[0].Detail);
         Assert.DoesNotContain(viewModel.Rows, r => r.Name == "CCM-Test-1");
         var entries = harness.History.Entries;
@@ -489,11 +489,11 @@ public sealed class CollectionComplianceViewModelTests
         await viewModel.EvaluateCommand.ExecuteAsync(null);
         var plan = Assert.Single(harness.Plans.Shown);
         Assert.False(plan.HasUndo);
-        Assert.Equal("Update membership of 2 collections", plan.ActionName);
+        Assert.Equal("Update Membership of 2 Collections", plan.ActionName);
         Assert.All(plan.Items, i => Assert.Contains(CollectionComplianceViewModel.EvaluateNote, i.Detail));
         Assert.All(plan.Items, i => Assert.Contains(CollectionComplianceViewModel.NoUndoNote, i.Detail));
         Assert.False(viewModel.HasUndo);
-        Assert.Equal("Update membership: 2 changed, 0 failed.", viewModel.ResultSummary);
+        Assert.Equal("Update Membership: 2 changed, 0 failed.", viewModel.ResultSummary);
     }
 
     [Fact]
@@ -836,10 +836,10 @@ public sealed class CollectionComplianceViewModelTests
         };
         await viewModel.ApplyTemplateCommand.ExecuteAsync(null);
         var plan = Assert.Single(harness.Plans.Shown);
-        Assert.Equal("Add 2 rules", plan.ActionName);
+        Assert.Equal("Add 2 Rules", plan.ActionName);
         Assert.Equal(["Skip|Pilot (LAB00012)", "Add|Servers (LAB00010)", "Add|Workstations (LAB00011)"], plan.Items.Select(i => $"{i.Action}|{i.Target}"));
         Assert.Contains(CollectionComplianceViewModel.RuleNameExists("All workstations"), plan.Items[0].Detail);
-        Assert.Equal("Apply template All workstations: 2 changed, 0 failed, 1 skipped.", viewModel.ResultSummary);
+        Assert.Equal("Apply Template All workstations: 2 changed, 0 failed, 1 skipped.", viewModel.ResultSummary);
 
         await viewModel.UndoLastCommand.ExecuteAsync(null);
         Assert.Equal(2, harness.Plans.Shown[^1].Items.Count);
@@ -1115,7 +1115,7 @@ public sealed class CollectionComplianceViewModelTests
             FakeCollectionPrompts.Accept(p);
         };
         await viewModel.ApplyTemplateCommand.ExecuteAsync(null);
-        Assert.Equal("Apply template All workstations: 2 changed, 1 failed.", viewModel.ResultSummary);
+        Assert.Equal("Apply Template All workstations: 2 changed, 1 failed.", viewModel.ResultSummary);
         Assert.Contains(viewModel.LastResults, r => r.Message == "Access is denied for Workstations.");
         Assert.True(viewModel.HasUndo);
         Assert.Equal(SiteOperationOutcome.PartlySucceeded, harness.History.Entries.Single().Outcome);

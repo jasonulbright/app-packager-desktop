@@ -29,12 +29,14 @@ public static class DpContentText
         _ => kind.ToString()
     };
 
+    private static string ButtonVerb(DpContentChangeKind kind) => System.Globalization.CultureInfo.InvariantCulture.TextInfo.ToTitleCase(ActionName(kind).ToLowerInvariant()).Replace(" From Dp", " From DP");
+
     public static string Title(DpContentChangeKind kind) => kind switch
     {
-        DpContentChangeKind.Redistribute => "Redistribute content to distribution points",
-        DpContentChangeKind.Remove => "Remove content from distribution points",
-        DpContentChangeKind.Validate => "Validate content on distribution points",
-        DpContentChangeKind.DistributeAgain => "Undo: distribute the removed content again",
+        DpContentChangeKind.Redistribute => "Redistribute Content to Distribution Points",
+        DpContentChangeKind.Remove => "Remove Content From Distribution Points",
+        DpContentChangeKind.Validate => "Validate Content on Distribution Points",
+        DpContentChangeKind.DistributeAgain => "Undo: Distribute the Removed Content Again",
         _ => kind.ToString()
     };
 
@@ -122,7 +124,7 @@ public static class DpContentText
                     : "A content of this plan becomes unavailable to every client: the site reports that no distribution point holds it after this removal.";
         }
 
-        var plan = new ChangePlan(Title(kind), $"{action} {Pairs(count)}", entries.Select(e => e.Item), isDestructive: removal, hasUndo: false)
+        var plan = new ChangePlan(Title(kind), $"{ButtonVerb(kind)} {DpContentLabels.Count(count, "Pair")}", entries.Select(e => e.Item), isDestructive: removal, hasUndo: false)
         {
             ExtraConfirmation = extra, SecondConfirmation = second, Notes = notes, LogName = action
         };

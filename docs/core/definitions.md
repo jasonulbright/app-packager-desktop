@@ -13,7 +13,7 @@ This page explains how definitions work. Every field is in [Definition format](.
 - To learn what a row on the App Packager page reads and uses.
 - To add an application: see [Add from web](add-app.md), [Add from file](add-from-file.md), or the steps below.
 - To change a shipped definition: see [Replace a shipped definition](#replace-a-shipped-definition).
-- To find out why **Check latest** returns an error for a row.
+- To find out why **Check Latest** returns an error for a row.
 
 ## Requirements
 
@@ -42,15 +42,15 @@ The `Id` identifies a definition. The comparison ignores case.
 - A user definition with a new `Id` is a custom application.
 - If two user files have the same `Id`, the file that sorts first by name is used.
 
-App Packager Desktop also finds PS1 packager scripts named `package-*.ps1`. It looks in the folder under Settings, Packagers Folder, and in the `Packagers` folder beside the executable. No PS1 packager ships. When **SMS Provider host** is set in Settings, the app passes it to a PS1 packager in the variable `APP_PACKAGER_CM_PROVIDER` for Stage and publish runs. When the setting is empty, the app does not set the variable, and a value that the app inherited stays. A JSON definition replaces a PS1 packager with the same application name. The [Catalog](applications.md) marks these rows with the badge `PS1`.
+App Packager Desktop also finds PS1 packager scripts named `package-*.ps1`. It looks in the folder under Settings, Packagers Folder, and in the `Packagers` folder beside the executable. No PS1 packager ships. When **SMS Provider Host** is set in Settings, the app passes it to a PS1 packager in the variable `APP_PACKAGER_CM_PROVIDER` for Stage and publish runs. When the setting is empty, the app does not set the variable, and a value that the app inherited stays. A JSON definition replaces a PS1 packager with the same application name. The [Catalog](applications.md) marks these rows with the badge `PS1`.
 
 ## What a definition controls
 
 | Action | Fields it reads |
 |---|---|
-| **Check latest** | `VersionScraper`, `DisplayVersionOverride` |
+| **Check Latest** | `VersionScraper`, `DisplayVersionOverride` |
 | **Check ConfigMgr** | `CMName` |
-| **Discover unmanaged software** | `ArpName`, `ArpVersion`, `ArpArch` |
+| **Discover Unmanaged Software** | `ArpName`, `ArpVersion`, `ArpArch` |
 | **Check CVEs** | `Cpe`, `SecurityAdvisoryUrl` |
 | **Stage** | `DownloadUrl`, `InstallerFileName`, `InstallerType`, `InstallArgs`, `UninstallArgs`, `UninstallCommand`, `Detection`, the hash and signature fields, and the other install fields |
 | The One Click plan and the WSUS publish | `WsusSupport` |
@@ -129,7 +129,7 @@ These counts come from the 327 files.
 3. Do not change the `Id`.
 4. Change the copy in a text editor.
 5. On the App Packager page, select the grid, then press F5.
-6. Select the row and select **Check latest** to test the version source.
+6. Select the row and select **Check Latest** to test the version source.
 
 ### Add a definition by hand
 
@@ -153,7 +153,7 @@ These counts come from the 327 files.
 | `ERROR: No scraper registered for type '<type>'` | `VersionScraper.Type` is not one of the seven types. | Use a type from the table. |
 | `Refused download URL '<url>': it is not an absolute http or https URL.` | A definition holds a download address that is not an absolute http or https address. | Correct the definition. |
 | `ERROR: Could not determine latest version for <application>` | The scraper found no version. | Check `Url` and `Pattern`. Use **Test Scrape** on [Add from web](add-app.md) to test the same values. |
-| `<sentence> host <host>; HTTP <status>; proxy <host:port> or no proxy; curl exit <n>; ...` | A version check failed. The line names the status, the host, the proxy, the curl exit code, the content type and, for an answer that is not JSON, its first 120 characters. A block page or a sign-in page of a proxy shows in that text. | Check the sentence. A proxy that answers 403 or 407 needs a rule for the host, or clear **Send downloads and version checks through the Windows proxy** in Settings. |
+| `<sentence> host <host>; HTTP <status>; proxy <host:port> or no proxy; curl exit <n>; ...` | A version check failed. The line names the status, the host, the proxy, the curl exit code, the content type and, for an answer that is not JSON, its first 120 characters. A block page or a sign-in page of a proxy shows in that text. | Check the sentence. A proxy that answers 403 or 407 needs a rule for the host, or clear **Send Downloads and Version Checks Through the Windows Proxy** in Settings. |
 | `GitHub API rate limit reached for <url> ...` | The scraper reads `api.github.com` without a token. | Save a token in Settings, set `GITHUB_TOKEN`, or sign in with the GitHub CLI. |
 | A definition is missing from the grid. | The file is not valid JSON, has an empty `Id`, or is hidden. | Check the file. Check the [Catalog](applications.md). |
 

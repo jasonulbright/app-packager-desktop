@@ -67,11 +67,11 @@
                 <controls:LeastFillPanel x:Name="pnlBody">
                     <!-- The title, the count line and the way to the saved settings. -->
                     <DockPanel Height="51">
-                        <Button x:Name="btnOneClickSettings" DockPanel.Dock="Right" Style="{StaticResource Mk.Button}" mk:Mk.Icon="settings" Content="One Click settings"
+                        <Button x:Name="btnOneClickSettings" DockPanel.Dock="Right" Style="{StaticResource Mk.Button}" mk:Mk.Icon="settings" Content="One Click Settings"
                                 VerticalAlignment="Center" Click="Settings_Click" IsEnabled="{Binding CanClose}" AutomationProperties.AutomationId="btnOneClickSettings"
                                 ToolTip="Closes this plan and opens Settings, One Click, to save the action and destinations. Off while a run is active." />
                         <StackPanel>
-                            <mk:TrackedText Style="{StaticResource Mk.H2}" Text="Review One Click plan" AutomationProperties.HeadingLevel="Level1" />
+                            <mk:TrackedText Style="{StaticResource Mk.H2}" Text="Review One Click Plan" AutomationProperties.HeadingLevel="Level1" />
                             <TextBlock Text="{Binding PlanLine}" Margin="0,5,0,-1" Height="21" Foreground="{DynamicResource MkMutedBrush}" ToolTip="{Binding PlanDetail}"
                                        AutomationProperties.AutomationId="txtPlanHeader" />
                         </StackPanel>
@@ -223,9 +223,9 @@
                         </TextBlock.Style>
                     </TextBlock>
                     <DockPanel Margin="0,13,0,0" Visibility="{Binding ShowsComment, Converter={StaticResource BoolToVisibility}}">
-                        <TextBlock Text="Administrative comment" VerticalAlignment="Center" Margin="0,0,8,0" Foreground="{DynamicResource MkTextBrush}" />
+                        <TextBlock Text="Administrative Comment" VerticalAlignment="Center" Margin="0,0,8,0" Foreground="{DynamicResource MkTextBrush}" />
                         <TextBox x:Name="txtPlanComment" Style="{StaticResource Mk.TextBox}" Text="{Binding Comment, UpdateSourceTrigger=PropertyChanged}"
-                                 IsEnabled="{Binding CanPlanOnly}" AutomationProperties.AutomationId="txtPlanComment" AutomationProperties.Name="Administrative comment"
+                                 IsEnabled="{Binding CanPlanOnly}" AutomationProperties.AutomationId="txtPlanComment" AutomationProperties.Name="Administrative Comment"
                                  ToolTip="The comment that the run writes to each published application. It may stay empty." />
                     </DockPanel>
 
@@ -305,17 +305,17 @@
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
-                                <DataGridTextColumn x:Name="colLast" Header="Last published" Binding="{Binding LastPublishedShown}" Width="187.4*" MinWidth="116" IsReadOnly="True"
+                                <DataGridTextColumn x:Name="colLast" Header="Last Published" Binding="{Binding LastPublishedShown}" Width="187.4*" MinWidth="116" IsReadOnly="True"
                                                     ElementStyle="{StaticResource WrapCell}" />
-                                <DataGridTextColumn x:Name="colPlanned" Header="Planned action / reason" Binding="{Binding PlannedLine}" Width="400*" MinWidth="200" IsReadOnly="True"
+                                <DataGridTextColumn x:Name="colPlanned" Header="Planned Action / Reason" Binding="{Binding PlannedLine}" Width="400*" MinWidth="200" IsReadOnly="True"
                                                     ElementStyle="{StaticResource WrapCell}" />
-                                <DataGridTextColumn x:Name="colWord" Header="Planned action" Binding="{Binding PlannedWord}" Width="157*" MinWidth="110" IsReadOnly="True"
+                                <DataGridTextColumn x:Name="colWord" Header="Planned Action" Binding="{Binding PlannedWord}" Width="157*" MinWidth="110" IsReadOnly="True"
                                                     ElementStyle="{StaticResource WrapCell}" Visibility="Collapsed" />
                 <DataGridTextColumn x:Name="colStep" Header="Step" Binding="{Binding Step}" Width="130" IsReadOnly="True" Visibility="Collapsed"
                                     ElementStyle="{StaticResource WrapCell}" />
-                <DataGridTextColumn x:Name="colResultMecm" Header="ConfigMgr result" Binding="{Binding ResultConfigMgr}" Width="1.2*" MinWidth="180"
+                <DataGridTextColumn x:Name="colResultMecm" Header="ConfigMgr Result" Binding="{Binding ResultConfigMgr}" Width="1.2*" MinWidth="180"
                                     IsReadOnly="True" Visibility="Collapsed" ElementStyle="{StaticResource WrapCell}" />
-                <DataGridTextColumn x:Name="colResultWsus" Header="WSUS result" Binding="{Binding ResultWsus}" Width="1.2*" MinWidth="180"
+                <DataGridTextColumn x:Name="colResultWsus" Header="WSUS Result" Binding="{Binding ResultWsus}" Width="1.2*" MinWidth="180"
                                     IsReadOnly="True" Visibility="Collapsed" ElementStyle="{StaticResource WrapCell}">
                     <DataGridTextColumn.HeaderStyle>
                         <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource Mk.GridHeader}">
@@ -323,7 +323,7 @@
                         </Style>
                     </DataGridTextColumn.HeaderStyle>
                 </DataGridTextColumn>
-                <DataGridTextColumn x:Name="colResultIntune" Header="Intune result" Binding="{Binding ResultIntune}" Width="1.2*" MinWidth="180"
+                <DataGridTextColumn x:Name="colResultIntune" Header="Intune Result" Binding="{Binding ResultIntune}" Width="1.2*" MinWidth="180"
                                     IsReadOnly="True" Visibility="Collapsed" ElementStyle="{StaticResource WrapCell}" />
                                 <DataGridTextColumn x:Name="colReason" Header="Reason" Binding="{Binding Reason}" Width="320*" MinWidth="170" IsReadOnly="True"
                                                     ElementStyle="{StaticResource WrapCell}" />
@@ -345,17 +345,17 @@
             <!-- The report commands stand apart at the left (R-14); the buttons that start or end the work stand at the right, Run last (R-13). -->
             <mk:DialogFrame.FootLeft>
                 <StackPanel Orientation="Horizontal" UseLayoutRounding="False">
-                    <Button x:Name="btnPlanOnly" Style="{StaticResource Mk.Button}" mk:Mk.Icon="document" Content="Plan only" Command="{Binding PlanOnlyCommand}"
+                    <Button x:Name="btnPlanOnly" Style="{StaticResource Mk.Button}" mk:Mk.Icon="document" Content="Plan Only" Command="{Binding PlanOnlyCommand}"
                             ToolTip="Writes the plan as a report without running anything." AutomationProperties.AutomationId="btnPlanOnly" />
-                    <Button x:Name="btnHistory" Style="{StaticResource Mk.Button}" mk:Mk.Icon="history" Content="Run history" Margin="8,0,0,0" Click="History_Click"
+                    <Button x:Name="btnHistory" Style="{StaticResource Mk.Button}" mk:Mk.Icon="history" Content="Run History" Margin="8,0,0,0" Click="History_Click"
                             ToolTip="Lists the reports of earlier runs." AutomationProperties.AutomationId="btnHistory" />
-                    <Button x:Name="btnOpenReport" Style="{StaticResource Mk.Button}" mk:Mk.Icon="open" Content="Open report" Margin="8,0,0,0" Click="OpenReport_Click"
+                    <Button x:Name="btnOpenReport" Style="{StaticResource Mk.Button}" mk:Mk.Icon="open" Content="Open Report" Margin="8,0,0,0" Click="OpenReport_Click"
                             IsEnabled="{Binding CanOpenReport}" ToolTipService.ShowOnDisabled="True" AutomationProperties.AutomationId="btnOpenReport"
                             ToolTip="Opens the latest report of this window. The button is available after a plan or a run wrote a report." />
                     <Button x:Name="btnResults" Style="{StaticResource Mk.Button}" mk:Mk.Icon="list" Content="Results" Margin="8,0,0,0" Click="Results_Click"
                             Visibility="{Binding HasResults, Converter={StaticResource BoolToVisibility}}" AutomationProperties.AutomationId="btnResults"
                             ToolTip="Shows the result of each application and system of the finished run." />
-                    <Button x:Name="btnReviewFailed" Style="{StaticResource Mk.Button}" mk:Mk.Icon="arrow_right" Content="Review failed application" Margin="8,0,0,0" Click="ReviewFailed_Click"
+                    <Button x:Name="btnReviewFailed" Style="{StaticResource Mk.Button}" mk:Mk.Icon="arrow_right" Content="Review Failed Application" Margin="8,0,0,0" Click="ReviewFailed_Click"
                             Visibility="{Binding HasFailure, Converter={StaticResource BoolToVisibility}}" AutomationProperties.AutomationId="btnReviewFailed"
                             ToolTip="Selects the first application that failed in this run." />
                 </StackPanel>

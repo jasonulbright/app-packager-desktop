@@ -79,10 +79,10 @@
                 </DataGridTemplateColumn>
                 <DataGridTextColumn Header="Setting" Binding="{Binding Label, Mode=OneWay}" Width="3*" MinWidth="280" IsReadOnly="True" ElementStyle="{StaticResource TrimmedCell}" />
                 <DataGridTextColumn Header="Kind" Binding="{Binding Kind, Mode=OneWay}" Width="140" MinWidth="130" IsReadOnly="True" ElementStyle="{StaticResource TrimmedCell}" />
-                <DataGridTextColumn Header="Source value" Binding="{Binding SourceText, Mode=OneWay}" Width="2*" MinWidth="140" IsReadOnly="True" ElementStyle="{StaticResource TrimmedCell}" />
-                <DataGridTextColumn Header="Target value" Binding="{Binding TargetText, Mode=OneWay}" Width="2*" MinWidth="140" IsReadOnly="True" ElementStyle="{StaticResource TrimmedCell}" />
+                <DataGridTextColumn Header="Source Value" Binding="{Binding SourceText, Mode=OneWay}" Width="2*" MinWidth="140" IsReadOnly="True" ElementStyle="{StaticResource TrimmedCell}" />
+                <DataGridTextColumn Header="Target Value" Binding="{Binding TargetText, Mode=OneWay}" Width="2*" MinWidth="140" IsReadOnly="True" ElementStyle="{StaticResource TrimmedCell}" />
                 <DataGridTextColumn Header="Result" Binding="{Binding PlanText, Mode=OneWay}" Width="*" MinWidth="170" IsReadOnly="True" ElementStyle="{StaticResource TrimmedCell}" />
-                <DataGridTemplateColumn Header="If both have a value" Width="190" MinWidth="170" CanUserSort="False">
+                <DataGridTemplateColumn Header="If Both Have a Value" Width="190" MinWidth="170" CanUserSort="False">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate>
                             <ComboBox ItemsSource="{Binding DataContext.Choices, RelativeSource={RelativeSource AncestorType=Window}}" SelectedIndex="{Binding ChoiceIndex, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
@@ -97,7 +97,7 @@
 
         <Border Grid.Row="3" Margin="16,0,16,8" Padding="12,8" BorderThickness="1" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" CornerRadius="4">
             <StackPanel>
-                <TextBlock Text="Never copied" FontSize="12" Margin="0,0,0,4" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                <TextBlock Text="Never Copied" FontSize="12" Margin="0,0,0,4" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
                 <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" AutomationProperties.AutomationId="txtImportNever"
                            Text="The site code (the active site keeps its own), every record that describes the source site (check results, versions, ring plans, audit, findings, saved runs), and every secret and token (GitHub token, Intune client secret, NVD API key, feed credentials). Secrets are global and work in every site." />
             </StackPanel>

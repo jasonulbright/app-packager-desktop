@@ -128,11 +128,11 @@ public sealed class PatchVersionTests : IDisposable
         var fake = new FakeInstallerAnalysisService();
         fake.Reports[path] = Report(path, "MSP", [], metadata:
         [
-            new MetadataBlock(Title: "MSI patch (contoso-update.msp)", Facts:
+            new MetadataBlock(Title: "MSI Patch (contoso-update.msp)", Facts:
             [
                 Fact("Primary PatchCode", "{AAAABBBB-0000-4000-8000-000000000002}", "Confirmed", "msi-summary-information"),
                 Fact("Target ProductCodes", ProductCode, "Confirmed", "msi-summary-information"),
-                Fact("Post-patch version", "1.0.1", "Confirmed", "msi-patch-xml")
+                Fact("Post-Patch Version", "1.0.1", "Confirmed", "msi-patch-xml")
             ])
         ]);
 

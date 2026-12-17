@@ -24,11 +24,11 @@ None.
 
 **Baseline.** A ConfigMgr configuration baseline. The Compliance section of **Collection and Compliance** creates and lists baselines.
 
-**Bring your own (BYO).** An application that has numbered installer revisions and no download script. **Save as Application** in the older **Installer drop** dialog creates it. [Add from file](../core/add-from-file.md) saves a definition instead.
+**Bring your own (BYO).** An application that has numbered installer revisions and no download script. **Save As Application** in the older **Installer Drop** dialog creates it. [Add from file](../core/add-from-file.md) saves a definition instead.
 
-**Build.** The record of one stage run of an application and profile. The **Review and build** section of the Workbench lists earlier builds as **Prior builds**.
+**Build.** The record of one stage run of an application and profile. The **Review and Build** section of the Workbench lists earlier builds as **Prior Builds**.
 
-**Cadence.** The number of days that a version check stays fresh in One Click. **Default cadence (days)** in **Settings** sets the default.
+**Cadence.** The number of days that a version check stays fresh in One Click. **Default Cadence (days)** in **Settings** sets the default.
 
 **Catalog.** The window that shows or hides applications in the **App Packager** grid. The **Catalog** button on the **App Packager** page opens it. See [Catalog](../core/applications.md).
 
@@ -52,11 +52,11 @@ None.
 
 **Deployment type.** A part of a ConfigMgr application. App Packager Desktop creates the deployment types when it publishes to ConfigMgr.
 
-**Destination.** A system that receives a published application: ConfigMgr, WSUS or Intune. **Default destinations** on the **One Click** page of Settings sets the destinations of a tracked application.
+**Destination.** A system that receives a published application: ConfigMgr, WSUS or Intune. **Default Destinations** on the **One Click** page of Settings sets the destinations of a tracked application.
 
 **Distribution point (DP).** A ConfigMgr server that holds content for clients. The DP Content Manager page lists distribution points and their content.
 
-**DP group.** A named set of distribution points. **Distribution point group** in **Settings** names the group that receives content after Package.
+**DP Group.** A named set of distribution points. **Distribution Point Group** in **Settings** names the group that receives content after Package.
 
 **Drift tag.** The text `[ccm:<ID>@<version>]` that App Packager Desktop adds to the description of a baseline. The **Drift** list compares it with the catalog version.
 
@@ -70,7 +70,7 @@ None.
 
 **Maintenance window.** A ConfigMgr schedule for a collection. The **Maintenance Windows** page creates and lists them.
 
-**NVD.** The NIST National Vulnerability Database. The CVE lookup asks the NVD API first. **NVD API key** in **Settings** is optional.
+**NVD.** The NIST National Vulnerability Database. The CVE lookup asks the NVD API first. **NVD API Key** in **Settings** is optional.
 
 **One Click.** A run that checks the applications that you track, then stages and publishes each application that has a new version. After you start the run, One Click asks no more questions. See [One Click](../core/one-click.md).
 
@@ -82,15 +82,15 @@ None.
 
 **Publish.** Send a staged application to a destination.
 
-**Result panel.** The panel that ends **Add from web** and **Add from file**. It has the buttons **Open in Workbench**, **Stage now** and **Done**. Nothing is staged until you select **Stage now**.
+**Result panel.** The panel that ends **Add From Web** and **Add From File**. It has the buttons **Open in Workbench**, **Stage Now** and **Done**. Nothing is staged until you select **Stage Now**.
 
 **Ring.** One step of a Rings plan. A ring names a device collection, a purpose, and the offsets for the available time and the deadline. A plan has 1 to 100 rings.
 
 **Run (rings).** A run turns one object and one ring plan into ordinary deployments, one for each ring. A run file keeps the sequence. It also records the site, and only that site can change the run.
 
-**Site code.** The three-character code of a ConfigMgr site. **Site code** in **Settings** sets it.
+**Site Code.** The three-character code of a ConfigMgr site. **Site Code** in **Settings** sets it.
 
-**SMS Provider.** The ConfigMgr server role that the application connects to. **SMS Provider host** in **Settings** names the host.
+**SMS Provider.** The ConfigMgr server role that the application connects to. **SMS Provider Host** in **Settings** names the host.
 
 **Stage.** Download the installer, check it, and write the content and the install scripts to the staging folder. The folder is `<Download Root>\<application name without spaces>-<architecture>\<version>`.
 

@@ -103,7 +103,7 @@ public partial class PublishResultsWindow
                 </DockPanel>
                 """)
         });
-        Matrix.Columns.Add(TextColumn(viewModel.IsMatrix ? "Latest version" : "Version", "Version", version, 80));
+        Matrix.Columns.Add(TextColumn(viewModel.IsMatrix ? "Latest Version" : "Version", "Version", version, 80));
         for (var i = 0; i < viewModel.Columns.Count; i++)
         {
             Matrix.Columns.Add(new DataGridTemplateColumn
@@ -202,11 +202,11 @@ public partial class PublishResultsWindow
             item.Click += (_, _) => Retry(offer);
             menu.Items.Add(item);
         }
-        if (Results.HasFailure) menu.Items.Add(Command("Review failed application", "miResultsReview", "Opens the application that failed so that you can review and fix it.", () => Review_Click(this, new RoutedEventArgs())));
+        if (Results.HasFailure) menu.Items.Add(Command("Review Failed Application", "miResultsReview", "Opens the application that failed so that you can review and fix it.", () => Review_Click(this, new RoutedEventArgs())));
         if (Results.IsMatrix && Results.FailureLines.Count > 0)
-            menu.Items.Add(Command("Show failure messages", "miResultsFailureMessages", "Shows the failure message of each failed application.", () => lstFailures.ClearValue(VisibilityProperty)));
-        if (Results.HasHistory) menu.Items.Add(Command("Operation history", "miResultsHistory", "Shows the operation history of this run.", () => History_Click(this, new RoutedEventArgs())));
-        if (Results.HasReport) menu.Items.Add(Command("Open report", "miResultsReport", "Opens the report file of this run.", () => Report_Click(this, new RoutedEventArgs())));
+            menu.Items.Add(Command("Show Failure Messages", "miResultsFailureMessages", "Shows the failure message of each failed application.", () => lstFailures.ClearValue(VisibilityProperty)));
+        if (Results.HasHistory) menu.Items.Add(Command("Operation History", "miResultsHistory", "Shows the operation history of this run.", () => History_Click(this, new RoutedEventArgs())));
+        if (Results.HasReport) menu.Items.Add(Command("Open Report", "miResultsReport", "Opens the report file of this run.", () => Report_Click(this, new RoutedEventArgs())));
     }
 
     private static MenuItem Command(string header, string id, string tip, Action action)

@@ -1,6 +1,6 @@
 # Convert from ConfigMgr
 
-BLUF: **Convert from ConfigMgr** reads one ConfigMgr application from the site and turns each deployment type into one Intune Win32 app. It can build the `.intunewin` files and publish the apps. **Preview** writes nothing.
+BLUF: **Convert From ConfigMgr** reads one ConfigMgr application from the site and turns each deployment type into one Intune Win32 app. It can build the `.intunewin` files and publish the apps. **Preview** writes nothing.
 
 ## What it does
 
@@ -13,8 +13,8 @@ BLUF: **Convert from ConfigMgr** reads one ConfigMgr application from the site a
 
 - **Technology.** A deployment type of the technology Windows Installer (MSI) or Script converts. Another technology is not converted. The report names it as `TechnologyNotConverted`.
 - **Detection.** A flat list of file, folder and registry rules, all joined with AND, becomes native Intune detection rules. Any other detection (OR, groups, a comparison that no native rule carries) becomes one PowerShell detection script. A stored detection script is kept when its language is PowerShell. A detection script in another language blocks the deployment type.
-- **Requirements.** Architecture, memory and processor rules go to the matching Intune properties. The Intune publish also sends the minimum free disk space and the minimum CPU speed when a plan carries them, but the importer does not derive them from ConfigMgr rules yet: the disk space rule of ConfigMgr names a drive (system drive, any drive or one drive letter), which the single Intune value cannot carry, and the condition name and the unit of the CPU speed rule are not verified. Such a rule is reported as not converted. A rule that a script can check becomes part of a requirement script. A rule with no Intune equivalent is reported as `RequirementsNotTranslated`. It blocks the deployment type unless you select **Allow untranslated requirements**.
-- **Variants.** An application with more than one deployment type becomes more than one Intune app. ConfigMgr installs the first deployment type whose requirements match. With the default strategy, a requirement script on each lower-priority app keeps that rule: the app does not apply where a higher-priority deployment type applies. When the conversion cannot prove that the variants exclude each other, it blocks the deployment type. Select **Assign by group** to convert it, and assign each app to its own device group.
+- **Requirements.** Architecture, memory and processor rules go to the matching Intune properties. The Intune publish also sends the minimum free disk space and the minimum CPU speed when a plan carries them, but the importer does not derive them from ConfigMgr rules yet: the disk space rule of ConfigMgr names a drive (system drive, any drive or one drive letter), which the single Intune value cannot carry, and the condition name and the unit of the CPU speed rule are not verified. Such a rule is reported as not converted. A rule that a script can check becomes part of a requirement script. A rule with no Intune equivalent is reported as `RequirementsNotTranslated`. It blocks the deployment type unless you select **Allow Untranslated Requirements**.
+- **Variants.** An application with more than one deployment type becomes more than one Intune app. ConfigMgr installs the first deployment type whose requirements match. With the default strategy, a requirement script on each lower-priority app keeps that rule: the app does not apply where a higher-priority deployment type applies. When the conversion cannot prove that the variants exclude each other, it blocks the deployment type. Select **Assign by Group** to convert it, and assign each app to its own device group.
 - **Relationships.** Dependencies and supersedence are listed in `relationships.json`. The conversion does not create them. App Packager calls Microsoft Graph v1.0 only, and v1.0 has no resource for them. Create them in the Intune admin center.
 
 ## When to use it
@@ -24,7 +24,7 @@ BLUF: **Convert from ConfigMgr** reads one ConfigMgr application from the site a
 
 ## Requirements
 
-- A working site connection: the **Site code** and the **SMS Provider host** in Settings, ConfigMgr. The window reads the application through the same ConfigMgr session as the other pages. See [Permissions](../reference/permissions.md).
+- A working site connection: the **Site Code** and the **SMS Provider Host** in Settings, ConfigMgr. The window reads the application through the same ConfigMgr session as the other pages. See [Permissions](../reference/permissions.md).
 - The exact name of the application, as the console shows it. A wildcard is not accepted. A name that matches no application, or more than one, is an error.
 - For the content copy: read access to the content source of each deployment type, and write access to the output folder.
 - To build the `.intunewin` files: the Win32 Content Prep Tool. The first build downloads it. See [Publish to Intune](publish-to-intune.md).
@@ -33,9 +33,9 @@ BLUF: **Convert from ConfigMgr** reads one ConfigMgr application from the site a
 ## Steps
 
 1. Select **App Packager** in the sidebar.
-2. Select **Add or import** in the page header, then **Convert from ConfigMgr**.
-3. Enter the application name in **Application name**.
-4. Check the **Output folder**. The default is the folder `CmImport` in your download folder. Each application gets its own folder inside it.
+2. Select **Add or Import** in the page header, then **Convert From ConfigMgr**.
+3. Enter the application name in **Application Name**.
+4. Check the **Output Folder**. The default is the folder `CmImport` in your download folder. Each application gets its own folder inside it.
 5. Set the options (table below).
 6. Select **Preview**. The report shows the plan. The status line shows how many deployment types convert, for example `Preview: 1 of 1 deployment type converts. Nothing was written.`
 7. Review the report. Fix what blocks a deployment type, or accept what is marked for review.
@@ -48,12 +48,12 @@ BLUF: **Convert from ConfigMgr** reads one ConfigMgr application from the site a
 
 | Option | Default | Effect |
 |---|---|---|
-| **Assign by group** | off | Still makes one app for each convertible deployment type. It does not add the requirement script that keeps a lower-priority app off devices where a higher-priority deployment type applies. Assign each app to its own device group. Overlapping assignments can install more than one variant. |
-| **Native detection only** | off | Refuses a deployment type whose detection needs a generated script. It keeps a stored PowerShell detection script. |
-| **Allow untranslated requirements** | off | Converts a deployment type although a requirement has no Intune equivalent. The report lists each one. |
-| **Skip content** | off | Writes the plan and the reports without copying the content. |
-| **Build the .intunewin files** | off | Builds one `.intunewin` file for each converted app. It needs the content, so it cannot be used with **Skip content**. |
-| **Publish to Intune** | off | Publishes each built app with the Intune values from Settings. It needs **Build the .intunewin files**. |
+| **Assign by Group** | off | Still makes one app for each convertible deployment type. It does not add the requirement script that keeps a lower-priority app off devices where a higher-priority deployment type applies. Assign each app to its own device group. Overlapping assignments can install more than one variant. |
+| **Native Detection Only** | off | Refuses a deployment type whose detection needs a generated script. It keeps a stored PowerShell detection script. |
+| **Allow Untranslated Requirements** | off | Converts a deployment type although a requirement has no Intune equivalent. The report lists each one. |
+| **Skip Content** | off | Writes the plan and the reports without copying the content. |
+| **Build the .intunewin Files** | off | Builds one `.intunewin` file for each converted app. It needs the content, so it cannot be used with **Skip Content**. |
+| **Publish to Intune** | off | Publishes each built app with the Intune values from Settings. It needs **Build the .intunewin Files**. |
 
 **Preview** and **Convert** are disabled while a run is active. The Enter key starts **Preview**, never **Convert**.
 
@@ -90,7 +90,7 @@ Examples: `DetectionMissing`, `InstallCommandMissing`, `SetupFileNotFound` and `
 | `More than one ConfigMgr application is named '<name>'.` | The name is not unique. | Rename one application in the console. |
 | `Publishing needs the .intunewin files. Turn on Build the .intunewin files.` | **Publish to Intune** without a build. | Turn on the build option. |
 | `Publishing needs the tenant ID, the client ID and the client secret. Enter them in Settings, Intune.` | An Intune value is missing. | Enter the values in Settings, Intune. Nothing was written. |
-| `Building the .intunewin files needs the content. Turn off Skip content.` | Both options are on. | Turn off **Skip content**. |
+| `Building the .intunewin files needs the content. Turn off Skip content.` | Both options are on. | Turn off **Skip Content**. |
 
 ## Limits
 

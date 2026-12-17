@@ -156,7 +156,7 @@ public partial class WorkbenchWindow : IWorkbenchPrompts
         var panel = new Controls.OpenDefinitionPanel { DataContext = picker, Width = 640, Height = 420 };
         var dialog = new ContentDialog
         {
-            Title = "Open definition",
+            Title = "Open Definition",
             Content = panel,
             PrimaryButtonText = "Open",
             CloseButtonText = "Cancel",
@@ -276,7 +276,7 @@ public partial class WorkbenchWindow : IWorkbenchPrompts
         {
             Title = "Replace Installer",
             Content = panel,
-            PrimaryButtonText = "Add revision",
+            PrimaryButtonText = "Add Revision",
             CloseButtonText = "Cancel",
             DefaultButton = ContentDialogButton.Close,
             IsPrimaryButtonEnabled = review.IsConfirmed,

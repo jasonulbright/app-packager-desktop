@@ -63,8 +63,8 @@ public partial class PackagesViewModel : ObservableObject
 
     public bool HasPublishBlockedText => !string.IsNullOrEmpty(PublishBlockedText);
 
-    /// <summary>The bold words before the line under the grid: "Running" during a run, "Run complete" after a publish, else "Last check".</summary>
-    [ObservableProperty] private string _runSummaryTitle = "Last check";
+    /// <summary>The bold words before the line under the grid: "Running" during a run, "Run complete" after a publish, else "Last Check".</summary>
+    [ObservableProperty] private string _runSummaryTitle = "Last Check";
 
     /// <summary>The line under the grid: the progress of the run, or how the last one ended.</summary>
     public string RunSummaryText => _statusIsGridCount && _keptRunLine is { } kept ? kept : StatusText == "Ready" ? "No check has run in this session." : StatusText;
@@ -228,7 +228,7 @@ public partial class PackagesViewModel : ObservableObject
         // The tip of a blocked Review publish names the systems only. The line under the buttons holds the full reasons: it has its own place, so a line of an operation never replaces it.
         PublishBlockedText = PublishAllState.BlockedLine(readiness) ?? "";
         DetailPublishingText = PackagesDetail.PublishingText(readiness.Systems, readiness.SiteCode);
-        PublishScopeText = "Review publish: " + ScopeText.For(ScopeText.SetOf(readiness.Systems), ScopeSource.SystemsInUse, readiness.SiteCode);
+        PublishScopeText = "Review Publish: " + ScopeText.For(ScopeText.SetOf(readiness.Systems), ScopeSource.SystemsInUse, readiness.SiteCode);
         IsWsusUpdatesAvailable = state.WsusUpdatesEnabled;
         _skipMecmPreflight = state.SkipMecmPreflight;
 
@@ -334,7 +334,7 @@ public partial class PackagesViewModel : ObservableObject
             _cancelRequested = false;
             RunSummaryTitle = "Running";
         }
-        else if (RunSummaryTitle == "Running") RunSummaryTitle = "Last check";
+        else if (RunSummaryTitle == "Running") RunSummaryTitle = "Last Check";
         if (!value) _runEnded = true;
         ApplyRunningTips();
         ApplicationPackagerEngine.Services.SiteRunGuard.Set(this, value ? "a check, Stage or publish run is active" : null);
@@ -515,12 +515,12 @@ public partial class PackagesViewModel : ObservableObject
 
     private static readonly IReadOnlyList<StatusFilter> AllStatusFilters =
     [
-        new("All applications", PackagesTabChoice.All),
-        new("Updates available", PackagesTabChoice.Update),
+        new("All Applications", PackagesTabChoice.All),
+        new("Updates Available", PackagesTabChoice.Update),
         new("Absent from ConfigMgr", PackagesTabChoice.NotFound),
         new("Up to date", PackagesTabChoice.UpToDate),
         new("Not checked", PackagesTabChoice.NotChecked),
-        new("Selected applications", PackagesTabChoice.Selected)
+        new("Selected Applications", PackagesTabChoice.Selected)
     ];
 
     /// <summary>The tooltip of the status list: what it does and the count of each status over every application.</summary>
@@ -680,8 +680,8 @@ public partial class PackagesViewModel : ObservableObject
     {
         var dialog = new Microsoft.Win32.SaveFileDialog
         {
-            Title = "Export the App Packager grid to CSV",
-            Filter = "CSV files (*.csv)|*.csv",
+            Title = "Export the App Packager Grid to CSV",
+            Filter = "CSV Files (*.csv)|*.csv",
             FileName = $"AppPackager-Export-{DateTime.Now:yyyyMMdd}.csv"
         };
         if (dialog.ShowDialog() != true) return;
@@ -1600,7 +1600,7 @@ public partial class PackagesViewModel : ObservableObject
             IsOperationRunning = false;
             var review = _reviewAfterPublish;
             _reviewAfterPublish = null;
-            RunSummaryTitle = "Run complete";
+            RunSummaryTitle = "Run Complete";
             PublishEnded?.Invoke(this, new PublishEndedEventArgs(review));
         }
     }
@@ -2279,7 +2279,7 @@ public partial class PackagesViewModel : ObservableObject
     {
         var applyToAll = new System.Windows.Controls.CheckBox
         {
-            Content = "Do this for all remaining conflicts in this run",
+            Content = "Do This for All Remaining Conflicts in This Run",
             ToolTip = "Applies your choice to every remaining conflict in this run without asking again.",
             Margin = new System.Windows.Thickness(0, 12, 0, 0)
         };
@@ -2301,7 +2301,7 @@ public partial class PackagesViewModel : ObservableObject
             Content = panel,
             PrimaryButtonText = "Overwrite",
             SecondaryButtonText = "Skip",
-            CloseButtonText = "Cancel remaining",
+            CloseButtonText = "Cancel Remaining",
             PrimaryButtonAppearance = Wpf.Ui.Controls.ControlAppearance.Secondary,
             SecondaryButtonAppearance = Wpf.Ui.Controls.ControlAppearance.Primary,
             DefaultButton = ContentDialogButton.Secondary
@@ -2434,7 +2434,7 @@ public partial class PackagesViewModel : ObservableObject
     {
         var row = Packagers.FirstOrDefault(p => string.Equals(p.Uid, definitionId, StringComparison.OrdinalIgnoreCase));
         if (row is null) return "The new row is not in the App Packager. Press F5 on the App Packager to load it.";
-        if (!StageCommand.CanExecute(null)) return "Another operation is running. Select Stage now again when it ends.";
+        if (!StageCommand.CanExecute(null)) return "Another operation is running. Select Stage Now again when it ends.";
         foreach (var p in Packagers) p.IsSelected = ReferenceEquals(p, row);
         FocusedPackager = row;
         _stageFailures.Remove(row);
@@ -2488,10 +2488,10 @@ public partial class PackagesViewModel : ObservableObject
 
         var dialog = new ContentDialog
         {
-            Title = "Installer drop",
+            Title = "Installer Drop",
             Content = panel,
             PrimaryButtonText = "Stage",
-            SecondaryButtonText = "Save as definition",
+            SecondaryButtonText = "Save As Definition",
             CloseButtonText = "Cancel",
             DefaultButton = ContentDialogButton.Primary,
             IsPrimaryButtonEnabled = panel.IsConfirmed,
@@ -2525,7 +2525,7 @@ public partial class PackagesViewModel : ObservableObject
         if (problem is not null)
         {
             AddLogLine($"Drop rejected: {problem}");
-            _snackbarService.Show("Installer drop", problem,
+            _snackbarService.Show("Installer Drop", problem,
                 Wpf.Ui.Controls.ControlAppearance.Caution, new SymbolIcon(SymbolRegular.Warning24), TimeSpan.FromSeconds(3));
             return;
         }
@@ -2592,7 +2592,7 @@ public partial class PackagesViewModel : ObservableObject
 
             AddLogLine($"Staged: {result.ContentPath}");
             AddDroppedPackagerRow(manifest, analysis, result.ManifestPath!);
-            StatusText = $"Staged {manifest.AppName}. Select the row, then select Review publish.";
+            StatusText = $"Staged {manifest.AppName}. Select the row, then select Review Publish.";
         }
         catch (Exception ex)
         {
@@ -2664,7 +2664,7 @@ public partial class PackagesViewModel : ObservableObject
         if (File.Exists(target))
         {
             AddLogLine($"Save as definition refused: {Path.GetFileName(target)} already exists. Existing definitions are never overwritten.");
-            _snackbarService.Show("Save as definition", $"{Path.GetFileName(target)} already exists.",
+            _snackbarService.Show("Save As Definition", $"{Path.GetFileName(target)} already exists.",
                 Wpf.Ui.Controls.ControlAppearance.Caution, new SymbolIcon(SymbolRegular.Warning24), TimeSpan.FromSeconds(4));
             return;
         }
@@ -2747,7 +2747,7 @@ public partial class PackagesViewModel : ObservableObject
 
         var dialog = new ContentDialog
         {
-            Title = "Intune review",
+            Title = "Intune Review",
             Content = new TextBlock
             {
                 Text = string.Join("\n\n", ApplicationPackagerEngine.Services.PublishPreflight.Lines(target).Concat(lines)),
@@ -2755,7 +2755,7 @@ public partial class PackagesViewModel : ObservableObject
             },
             PrimaryButtonText = "Continue",
             // A requirement that has no Intune rule blocks its publish. This button accepts the drop for those requirements.
-            SecondaryButtonText = acceptable.Count > 0 ? "Accept dropped requirements and continue" : "",
+            SecondaryButtonText = acceptable.Count > 0 ? "Accept Dropped Requirements and Continue" : "",
             CloseButtonText = "Cancel",
             DefaultButton = ContentDialogButton.Close
         };

@@ -60,8 +60,8 @@ public sealed partial class PackagesPageNameTests
     public void TheScanFindsTheUserStringsOfBothFileKinds()
     {
         var strings = UserStrings().ToList();
-        Assert.Contains(strings, s => s.File.EndsWith(".xaml", StringComparison.OrdinalIgnoreCase) && s.Text.Contains("Discover unmanaged software", StringComparison.Ordinal));
-        Assert.Contains(strings, s => s.File.EndsWith(".cs", StringComparison.OrdinalIgnoreCase) && s.Text.Contains("Discover unmanaged software", StringComparison.Ordinal));
+        Assert.Contains(strings, s => s.File.EndsWith(".xaml", StringComparison.OrdinalIgnoreCase) && s.Text.Contains("Discover Unmanaged Software", StringComparison.Ordinal));
+        Assert.Contains(strings, s => s.File.EndsWith(".cs", StringComparison.OrdinalIgnoreCase) && s.Text.Contains("Discover Unmanaged Software", StringComparison.Ordinal));
     }
 
     [Fact]

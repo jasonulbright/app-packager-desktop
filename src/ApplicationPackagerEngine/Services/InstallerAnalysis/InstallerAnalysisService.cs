@@ -525,8 +525,8 @@ public sealed partial class InstallerAnalysisService : IInstallerAnalysisService
             Add("LegalCopyright", info.LegalCopyright);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { }
-        facts.Add(new AnalysisFact("PE architecture", InstallerSignatureScanner.ReadPeArchitecture(path), "Confirmed", "pe-header"));
-        return new MetadataBlock("Version resource", facts);
+        facts.Add(new AnalysisFact("PE Architecture", InstallerSignatureScanner.ReadPeArchitecture(path), "Confirmed", "pe-header"));
+        return new MetadataBlock("Version Resource", facts);
     }
 
     private static T Safe<T>(Func<T> read, T fallback)

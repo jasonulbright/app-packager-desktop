@@ -172,14 +172,14 @@ public sealed partial class ComplianceCatalogViewModel(ComplianceShared shared) 
         Details.Clear();
         if (entry is null) return;
         Details.Add(new PropertyRow("Description", entry.Description));
-        Details.Add(new PropertyRow("ID and version", $"{entry.Id} {entry.Version}"));
-        Details.Add(new PropertyRow("Severity and status", $"{entry.Severity}, {entry.Status}"));
-        Details.Add(new PropertyRow("Operating systems", ComplianceText.Os(entry)));
+        Details.Add(new PropertyRow("ID and Version", $"{entry.Id} {entry.Version}"));
+        Details.Add(new PropertyRow("Severity and Status", $"{entry.Severity}, {entry.Status}"));
+        Details.Add(new PropertyRow("Operating Systems", ComplianceText.Os(entry)));
         Details.Add(new PropertyRow("Remediation", entry.RemediationSupported ? "Supported" : "Not supported; detection only"));
-        Details.Add(new PropertyRow("Restart needed for settings to take effect", entry.RebootRequired ? "Yes" : "No"));
-        Details.Add(new PropertyRow("Registry values", ComplianceText.Lines(entry.RegistrySurface.Select(ComplianceText.Registry))));
-        Details.Add(new PropertyRow("Creates configuration items", ComplianceText.Lines(entry.ProducesConfigurationItems)));
-        Details.Add(new PropertyRow("Creates baselines", ComplianceText.Lines(entry.ProducesBaselines)));
+        Details.Add(new PropertyRow("Restart Needed for Settings to Take Effect", entry.RebootRequired ? "Yes" : "No"));
+        Details.Add(new PropertyRow("Registry Values", ComplianceText.Lines(entry.RegistrySurface.Select(ComplianceText.Registry))));
+        Details.Add(new PropertyRow("Creates Configuration Items", ComplianceText.Lines(entry.ProducesConfigurationItems)));
+        Details.Add(new PropertyRow("Creates Baselines", ComplianceText.Lines(entry.ProducesBaselines)));
         Details.Add(new PropertyRow("Needs", entry.Dependencies.Count == 0 ? "(none)" : ComplianceText.Lines(entry.Dependencies.Select(d => $"{d.Type} {d.Name}"))));
         Details.Add(new PropertyRow("CVEs", ComplianceText.OrNone(entry.Cves)));
         Details.Add(new PropertyRow("Plugin IDs", ComplianceText.OrNone(entry.TenablePlugins.Select(p => p.ToString(System.Globalization.CultureInfo.InvariantCulture)).ToList())));
@@ -222,7 +222,7 @@ public sealed partial class ComplianceCatalogViewModel(ComplianceShared shared) 
             form.ShowMessage(Shared.StatusMessage);
             return;
         }
-        var picker = new CollectionPickerViewModel($"Pick the collection for {field.Name}", field.Description, "Use collection",
+        var picker = new CollectionPickerViewModel($"Pick the Collection for {field.Name}", field.Description, "Use Collection",
             collections.Where(c => !c.IsBuiltIn), p =>
             {
                 if (p.CheckedCount != 1)
@@ -295,7 +295,7 @@ public sealed partial class ComplianceCatalogViewModel(ComplianceShared shared) 
         var extra = !remediate ? null
             : distinct.Count > 0 ? RemediationCheck(distinct.Count, devices, entry.RebootRequired)
             : NoTargetRemediationCheck;
-        return (new CompliancePlan("Catalog deploy", $"Deploy {entry.DisplayName}", remediate ? "Deploy with remediation" : "Deploy detect only",
+        return (new CompliancePlan("Catalog deploy", $"Deploy {entry.DisplayName}", remediate ? "Deploy With Remediation" : "Deploy Detect Only",
             [CompliancePlanEntry.Write(item, change)], extraConfirmation: extra), null);
     }
 
@@ -306,7 +306,7 @@ public sealed partial class ComplianceCatalogViewModel(ComplianceShared shared) 
         {
             var detail = string.Join(Environment.NewLine, new[] { $"Creates the {dependency.Type.ToLowerInvariant()} {dependency.Name} that {form.Entry.DisplayName} needs." }
                 .Concat(prepared[0].Impact).Append("Undo removes it."));
-            return (new CompliancePlan("Create dependency", $"Create {dependency.Name}", $"Create {dependency.Type.ToLowerInvariant()}",
+            return (new CompliancePlan("Create dependency", $"Create {dependency.Name}", $"Create {dependency.Type}",
                 [CompliancePlanEntry.Write(new ChangePlanItem("Create", dependency.Name, detail), prepared[0])]), null);
         }, _ => dependency.Name, form.ShowMessage);
         if (run is not { Outcome.Confirmed: true }) return;

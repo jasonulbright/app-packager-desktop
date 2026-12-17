@@ -26,12 +26,12 @@ public static class PivotsScriptsText
 
     public static string Title(PivotsChangeKind kind) => kind switch
     {
-        PivotsChangeKind.RunPivot => "Run a CMPivot query on devices",
-        PivotsChangeKind.RunScript => "Run a script on devices",
-        PivotsChangeKind.SubmitScript => "Submit a script to the site",
-        PivotsChangeKind.ApproveScript => "Approve a site script",
-        PivotsChangeKind.DenyScript => "Deny a site script",
-        PivotsChangeKind.RemoveScript => "Remove a site script",
+        PivotsChangeKind.RunPivot => "Run a CMPivot Query on Devices",
+        PivotsChangeKind.RunScript => "Run a Script on Devices",
+        PivotsChangeKind.SubmitScript => "Submit a Script to the Site",
+        PivotsChangeKind.ApproveScript => "Approve a Site Script",
+        PivotsChangeKind.DenyScript => "Deny a Site Script",
+        PivotsChangeKind.RemoveScript => "Remove a Site Script",
         _ => kind.ToString()
     };
 
@@ -128,14 +128,14 @@ public static class PivotsScriptsText
         notes.Add(script ? NoUndo : PivotNote);
         notes.Add(StopWaitingNote);
         var devices = PivotsLabels.Count(count, "device");
-        var plan = new ChangePlan(Title(prepared.Kind), $"Run on {devices}", entries.Select(e => e.Item), isDestructive: script, hasUndo: false)
+        var plan = new ChangePlan(Title(prepared.Kind), $"Run on {PivotsLabels.Count(count, "Device")}", entries.Select(e => e.Item), isDestructive: script, hasUndo: false)
         {
             DestructiveConfirmation = script ? ScriptRunBox : null,
             ExtraConfirmation = script ? ScriptRunConfirmation(prepared.Script!, prepared.ScriptHash!, prepared.Parameters, devices) : null,
             SecondConfirmation = prepared.NeedsEveryDeviceAcknowledgement ? $"This runs on every device of the site: {targets.Description}." : null,
             Notes = notes,
             Body = script ? prepared.Script!.Text : prepared.QueryText ?? "",
-            BodyName = script ? "Script text" : "Query text",
+            BodyName = script ? "Script Text" : "Query Text",
             LogName = PivotsLabels.Kind(prepared.Kind)
         };
         return (new PivotsPlan(PivotsLabels.Kind(prepared.Kind), prepared, plan, entries), null);
@@ -174,7 +174,7 @@ public static class PivotsScriptsText
             ExtraConfirmation = remove ? $"Remove {name}. Its run history goes with it." : null,
             Notes = notes,
             Body = kind == PivotsChangeKind.SubmitScript ? prepared.SubmitText ?? "" : script?.Text,
-            BodyName = "Script text",
+            BodyName = "Script Text",
             LogName = PivotsLabels.Kind(kind)
         };
         return (new PivotsPlan(PivotsLabels.Kind(kind), prepared, plan, entries), null);

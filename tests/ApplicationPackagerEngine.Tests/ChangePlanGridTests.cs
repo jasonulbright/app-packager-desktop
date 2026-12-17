@@ -15,7 +15,7 @@ namespace ApplicationPackagerEngine.Tests;
 public sealed class ChangePlanGridTests
 {
     private static ChangePlanViewModel Eight() => new(
-        new ChangePlan("Remove maintenance windows", "Remove 8 windows", Enumerable.Range(1, 8).Select(i => new ChangePlanItem("Remove", "Window " + i, "Collection SMS0000" + i))),
+        new ChangePlan("Remove Maintenance Windows", "Remove 8 windows", Enumerable.Range(1, 8).Select(i => new ChangePlanItem("Remove", "Window " + i, "Collection SMS0000" + i))),
         (confirmed, _, _) => Task.FromResult(new ChangePlanResult(confirmed.Plan.Items.Select((item, i) => (i % 4) switch
         {
             1 => new ChangePlanItemResult(item, false, "Access was denied."),

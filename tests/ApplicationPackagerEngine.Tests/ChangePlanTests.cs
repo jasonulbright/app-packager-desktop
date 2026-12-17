@@ -22,14 +22,14 @@ namespace ApplicationPackagerEngine.Tests;
 public sealed class ChangePlanTests
 {
     private static ChangePlan Plan(bool destructive = false, bool undo = false) => new(
-        "Remove maintenance windows",
+        "Remove Maintenance Windows",
         "Remove 2 windows",
         [new ChangePlanItem("Remove", "Patch Tuesday", "Collection SMS00001"), new ChangePlanItem("Remove", "Weekend", null)],
         destructive,
         undo);
 
     private static ChangePlan FivePlan() => new(
-        "Remove maintenance windows", "Remove 5 windows",
+        "Remove Maintenance Windows", "Remove 5 windows",
         Enumerable.Range(1, 5).Select(i => new ChangePlanItem("Remove", "Window " + i, null)));
 
     private static ChangePlanResult AllSucceeded(ConfirmedChangePlan confirmed) =>
@@ -318,7 +318,7 @@ public sealed class ChangePlanTests
     [Fact]
     public async Task ARunThatChangesThreeOfFiveAndThenThrowsKeepsThePartialResult()
     {
-        var plan = new ChangePlan("Remove maintenance windows", "Remove 5 windows",
+        var plan = new ChangePlan("Remove Maintenance Windows", "Remove 5 windows",
             Enumerable.Range(1, 5).Select(i => new ChangePlanItem("Remove", "Window " + i, null)), hasUndo: true);
         ConfirmedChangePlan? undone = null;
         var vm = new ChangePlanViewModel(plan,

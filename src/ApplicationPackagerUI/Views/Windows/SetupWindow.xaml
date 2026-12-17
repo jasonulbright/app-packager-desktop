@@ -44,7 +44,7 @@
                 <StackPanel Visibility="{Binding CurrentStep, Converter={StaticResource StepVisibilityConverter}, ConverterParameter=1}">
                     <TextBlock Text="Welcome to App Packager Desktop" FontSize="20"
                                Foreground="{DynamicResource TextFillColorPrimaryBrush}" Margin="0,0,0,4" />
-                    <TextBlock Text="Select the systems you publish to, then fill in their settings. Review publish on the App Packager page publishes to the systems in use. Everything here can be changed later in Settings."
+                    <TextBlock Text="Select the systems you publish to, then fill in their settings. Review Publish on the App Packager page publishes to the systems in use. Everything here can be changed later in Settings."
                                Style="{StaticResource HintText}" />
 
                     <TextBlock Text="Systems in Use" Style="{StaticResource FieldLabel}" />
@@ -68,7 +68,7 @@
                 </StackPanel>
 
                 <StackPanel Visibility="{Binding CurrentStep, Converter={StaticResource StepVisibilityConverter}, ConverterParameter=2}">
-                    <TextBlock Text="Connection details" FontSize="20"
+                    <TextBlock Text="Connection Details" FontSize="20"
                                Foreground="{DynamicResource TextFillColorPrimaryBrush}" Margin="0,0,0,12" />
 
                     <StackPanel Visibility="{Binding ShowMecmFields, Converter={StaticResource BooleanToVisibilityConverter}}">
@@ -84,8 +84,8 @@
                                     PlaceholderText="Empty uses the local computer" Margin="0,0,0,12"
                                     ToolTip="Enter the name of the computer that hosts the SMS Provider. Leave it empty to use the local computer." />
 
-                        <TextBlock Text="Content share root (UNC)" Style="{StaticResource FieldLabel}" />
-                        <ui:TextBox AutomationProperties.Name="Content share root (UNC)" Text="{Binding FileShareRoot, UpdateSourceTrigger=PropertyChanged}"
+                        <TextBlock Text="Content Share Root (UNC)" Style="{StaticResource FieldLabel}" />
+                        <ui:TextBox AutomationProperties.Name="Content Share Root (UNC)" Text="{Binding FileShareRoot, UpdateSourceTrigger=PropertyChanged}"
                                     PlaceholderText="\\fileserver\ContentShare$" Margin="0,0,0,12"
                                     ToolTip="Enter the UNC path of the content share where the app stores application content for ConfigMgr." />
                     </StackPanel>
@@ -120,10 +120,10 @@
                     <StackPanel Visibility="{Binding ShowWsusFields, Converter={StaticResource BooleanToVisibilityConverter}}">
                         <TextBlock Text="WSUS" FontSize="14" Margin="0,0,0,8"
                                    Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                        <TextBlock Text="WSUS server" Style="{StaticResource FieldLabel}" />
+                        <TextBlock Text="WSUS Server" Style="{StaticResource FieldLabel}" />
                         <ui:TextBox Text="{Binding WsusServerName, UpdateSourceTrigger=PropertyChanged}"
                                     PlaceholderText="cm01.contoso.com" Margin="0,0,0,12"
-                                    AutomationProperties.Name="WSUS server" AutomationProperties.AutomationId="txtSetupWsusServer"
+                                    AutomationProperties.Name="WSUS Server" AutomationProperties.AutomationId="txtSetupWsusServer"
                                     ToolTip="WSUS server name. For ConfigMgr, the top-level software update point." />
                         <TextBlock Text="Port" Style="{StaticResource FieldLabel}" />
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
@@ -136,7 +136,7 @@
                         </StackPanel>
                     </StackPanel>
 
-                    <TextBlock Text="No system is selected. Save stores that, and Review publish stays disabled until a system is selected in Settings."
+                    <TextBlock Text="No system is selected. Save stores that, and Review Publish stays disabled until a system is selected in Settings."
                                Style="{StaticResource HintText}"
                                Visibility="{Binding ShowNoFields, Converter={StaticResource BooleanToVisibilityConverter}}" />
                 </StackPanel>
@@ -147,7 +147,7 @@
         <Border Grid.Row="2" BorderThickness="0,1,0,0"
                 BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" Padding="28,12">
             <DockPanel>
-                <CheckBox DockPanel.Dock="Left" Content="Don't show this again"
+                <CheckBox DockPanel.Dock="Left" Content="Don't Show This Again"
                           IsChecked="{Binding DontShowAgain}" VerticalAlignment="Center"
                           ToolTip="Stops the setup checklist from opening when you select Skip. Nothing is configured." />
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">

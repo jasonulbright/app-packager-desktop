@@ -106,7 +106,7 @@ public sealed class WsusOnlyPublishReviewTests : IDisposable
                     var grid = RenderKit.ById<DataGrid>(window, "gridReviewMatrix");
                     // One system: the window of the mock shows the line table, and the matrix is not drawn.
                     var lines = RenderKit.ById<DataGrid>(window, "gridReviewLines");
-                    Assert.Equal(["Application", "Current \u2192 planned", "System", "Application change", "Deployment"], lines.Columns.Select(c => (string)c.Header));
+                    Assert.Equal(["Application", "Current \u2192 Planned", "System", "Application Change", "Deployment"], lines.Columns.Select(c => (string)c.Header));
                     Assert.False(grid.IsVisible);
                     var line = Assert.Single(lines.Items.Cast<ApplicationPackagerUI.ViewModels.Windows.PublishReviewLine>());
                     Assert.Equal(wsusOnly ? "WSUS" : "ConfigMgr", line.System);

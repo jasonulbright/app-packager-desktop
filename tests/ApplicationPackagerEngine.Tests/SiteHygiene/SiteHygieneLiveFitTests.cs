@@ -49,8 +49,8 @@ public sealed class SiteHygieneLiveFitTests
         Row("d5", LiveStatus.Ok, "OK", "CMCO-CANARY-Package (CMCO-CANARY-Run)", "Program", "CMCO-CANARY-Devices", "Required", "1", "1", "0", "0", "100.0"),
         Row("d6", LiveStatus.Warning, "Below 95 %", "CMCO-CANARY-Package (CMCO-CANARY-RunAvailable)", "Program", "CMCO-CANARY-Devices", "Available", "1", "0", "0", "0", "0.0"),
         Row("d7", LiveStatus.Ok, "OK", "ConfigMgr Client Health (Deploy)", "Program", "CH Lab 1.0.4", "Required", "1", "1", "0", "0", "100.0"),
-        Row("d8", LiveStatus.Warning, "In progress", "CMCO-CANARY-SWU-Group", "Software update", "CMCO-CANARY-SWU-Devices", "Required", "1", "0", "0", "1", "0.0"),
-        Row("d9", LiveStatus.Warning, "In progress", "202609-W11-25H2", "Software update", "All Desktop and Server Clients", "Available", "4", "2", "0", "2", "50.0"),
+        Row("d8", LiveStatus.Warning, "In Progress", "CMCO-CANARY-SWU-Group", "Software update", "CMCO-CANARY-SWU-Devices", "Required", "1", "0", "0", "1", "0.0"),
+        Row("d9", LiveStatus.Warning, "In Progress", "202609-W11-25H2", "Software update", "All Desktop and Server Clients", "Available", "4", "2", "0", "2", "50.0"),
         Row("d10", LiveStatus.Ok, "OK", LongProgramName, "Program", "CMCO-CANARY-Devices", "Required", "1", "1", "0", "0", "100.0")
     ];
 
@@ -289,7 +289,7 @@ public sealed class SiteHygieneLiveFitTests
             var status = grid.Columns[0];
             var widest = LabDeployments.Select(r => SiteHygieneLiveLabels.StatusCell(r.Status, r.StatusText)).Max(fit.Width);
             Assert.Equal(Math.Max(fit.HeaderNeed("Status"), Math.Ceiling(widest * LiveColumnFit.ValueRoom + fit.CellPadding)), status.ActualWidth, 1);
-            foreach (var header in new[] { "Targeted", "Success", "Errors", "In progress", "Compliance (%)" })
+            foreach (var header in new[] { "Targeted", "Success", "Errors", "In Progress", "Compliance (%)" })
                 Assert.Equal(fit.HeaderNeed(header), grid.Columns.Single(c => (string)c.Header == header).ActualWidth, 1);
             var name = grid.Columns.Single(c => (string)c.Header == "Name");
             var collection = grid.Columns.Single(c => (string)c.Header == "Collection");

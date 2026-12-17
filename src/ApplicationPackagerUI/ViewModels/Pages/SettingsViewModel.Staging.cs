@@ -50,7 +50,7 @@ public partial class SettingsViewModel
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or InvalidOperationException or ArgumentException)
         {
-            _snackbarService.Show("Staging folder", "The safe folder could not be made. " + ex.Message, Wpf.Ui.Controls.ControlAppearance.Danger,
+            _snackbarService.Show("Staging Folder", "The safe folder could not be made. " + ex.Message, Wpf.Ui.Controls.ControlAppearance.Danger,
                 new SymbolIcon(SymbolRegular.ErrorCircle24), TimeSpan.FromSeconds(6));
         }
     }
@@ -68,7 +68,7 @@ public partial class SettingsViewModel
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or InvalidOperationException)
         {
-            _snackbarService.Show("Staging folder", "The allowance was not stored. " + ex.Message, Wpf.Ui.Controls.ControlAppearance.Danger,
+            _snackbarService.Show("Staging Folder", "The allowance was not stored. " + ex.Message, Wpf.Ui.Controls.ControlAppearance.Danger,
                 new SymbolIcon(SymbolRegular.ErrorCircle24), TimeSpan.FromSeconds(6));
         }
 

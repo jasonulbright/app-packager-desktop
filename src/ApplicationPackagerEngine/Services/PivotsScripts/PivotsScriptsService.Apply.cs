@@ -539,7 +539,7 @@ public sealed partial class PivotsScriptsService
     }
 
     public const string ExitDuringWaitMessage =
-        "The app closed while the page waited for the results. Clients that received the request still run it. To read the results, open History, select the run and select Wait again.";
+        "The app closed while the page waited for the results. Clients that received the request still run it. To read the results, open History, select the run and select Wait Again.";
 
     public const string AppClosedStatus = "App closed, results not read";
 

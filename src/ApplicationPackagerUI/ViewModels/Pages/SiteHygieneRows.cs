@@ -99,6 +99,9 @@ public static class SiteHygieneLabels
         : kind == HygieneFixKind.None ? "This finding has no typed fix. Use the recommended action in the Configuration Manager console."
         : $"This page does not run the fix \"{FixLabel(kind).ToLowerInvariant()}\": no check of this page proves it safe. Use the recommended action in the Configuration Manager console.";
 
+    /// <summary>The fix label in Title Case, for a window title or a button. <see cref="FixLabel"/> stays the value of a row.</summary>
+    public static string FixTitle(HygieneFixKind kind) => System.Globalization.CultureInfo.InvariantCulture.TextInfo.ToTitleCase(FixLabel(kind).ToLowerInvariant());
+
     public static string FixLabel(HygieneFixKind kind) => kind switch
     {
         HygieneFixKind.None => "Report only",

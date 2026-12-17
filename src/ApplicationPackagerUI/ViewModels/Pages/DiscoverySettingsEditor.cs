@@ -38,7 +38,7 @@ public sealed partial class DiscoverySettingsEditor : ObservableObject
 
     public bool UsesOtherAccount => AccountKind != SiteDatabaseAccountKind.SignedInAccount;
 
-    public string UserNamePlaceholder => AccountKind == SiteDatabaseAccountKind.SqlLogin ? "SQL Server login name" : @"DOMAIN\user or user@domain";
+    public string UserNamePlaceholder => AccountKind == SiteDatabaseAccountKind.SqlLogin ? "SQL Server Login Name" : @"DOMAIN\user or user@domain";
 
     private bool StoredPasswordFits => _storedFor is { } s && s.Account == Account
         && string.Equals(s.UserName, (UserName ?? "").Trim(), StringComparison.OrdinalIgnoreCase)

@@ -42,7 +42,7 @@ public sealed class AddFilePrompts : IAddFilePrompts
     {
         var dialog = new Microsoft.Win32.OpenFileDialog
         {
-            Title = "Open an installer file",
+            Title = "Open an Installer File",
             Filter = filter,
             CheckFileExists = true,
             DereferenceLinks = false

@@ -31,7 +31,7 @@ public sealed class MaintenanceReportWriterTests : IDisposable
         Assert.Equal(Path.Combine(_folder, "maintenance-windows-20261019-093005.csv"), path);
         var lines = File.ReadAllLines(path);
         Assert.Equal(3, lines.Length);
-        Assert.Equal("\"Status\",\"Collection\",\"Collection ID\",\"Window\",\"Type\",\"Recurrence\",\"Schedule\",\"Duration\",\"UTC\",\"Next occurrence\"", lines[0]);
+        Assert.Equal("\"Status\",\"Collection\",\"Collection ID\",\"Window\",\"Type\",\"Recurrence\",\"Schedule\",\"Duration\",\"UTC\",\"Next Occurrence\"", lines[0]);
         Assert.Equal("\"Enabled\",\"Servers\",\"MCM00042\",\"Patch night\",\"Software updates\",\"Patch Tuesday\","
             + "\"Occurs 3 day(s) after the Second Tuesday of every 1 months effective 11/3/2026 10:30 PM\",\"2h 30m\",\"No\",\"2026-11-13 22:30\"", lines[1]);
         Assert.StartsWith("\"Disabled\",\"Servers\",\"MCM00042\",\"Second\",\"Any\",", lines[2]);

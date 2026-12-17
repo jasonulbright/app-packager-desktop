@@ -78,7 +78,7 @@ public sealed class PowerShellImportPrompts : IPowerShellImportPrompts
     {
         var dialog = new Microsoft.Win32.OpenFileDialog
         {
-            Title = "Choose the preferences file of App Packager (PowerShell)",
+            Title = "Choose the Preferences File of App Packager (PowerShell)",
             Filter = "App Packager preferences (AppPackager.preferences.json)|AppPackager.preferences.json|JSON files (*.json)|*.json",
             CheckFileExists = true,
             InitialDirectory = currentPath is null ? "" : System.IO.Path.GetDirectoryName(currentPath) ?? ""

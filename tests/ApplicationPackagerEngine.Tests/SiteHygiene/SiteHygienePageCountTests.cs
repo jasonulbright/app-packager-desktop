@@ -58,7 +58,7 @@ public sealed class SiteHygienePageCountTests
     public async Task ACheckWhoseFindingsCanHaveAnotherSeverityMakesThatCellALowerBoundToo()
     {
         var h = new SiteHygienePageHarness();
-        h.Service.Checks.Add(new HygieneCheckStatus("UPD-03", "Automatic deployment rule disabled, stale, or erroring", "Updates", HygieneCheckStates.NotRun, 0, "The read of rules failed.")
+        h.Service.Checks.Add(new HygieneCheckStatus("UPD-03", "Automatic Deployment Rule Disabled, Stale, or Erroring", "Updates", HygieneCheckStates.NotRun, 0, "The read of rules failed.")
             { Severity = HygieneSeverity.Warning });
         var vm = await h.ScannedAsync();
         var updates = vm.CategoryRows.Single(r => r.Category == "Updates");

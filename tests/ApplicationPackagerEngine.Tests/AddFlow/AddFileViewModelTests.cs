@@ -134,10 +134,10 @@ public sealed class AddFileViewModelTests
         Analyze(h, FakeAddService.Result());
 
         var rows = h.ViewModel.Rows.ToDictionary(r => r.Label);
-        Assert.Equal(["Vendor", "Name", "Version", "Install arguments", "Uninstall arguments", "Install context"], h.ViewModel.Rows.Select(r => r.Label));
+        Assert.Equal(["Vendor", "Name", "Version", "Install Arguments", "Uninstall Arguments", "Install Context"], h.ViewModel.Rows.Select(r => r.Label));
         Assert.Equal(("Contoso", "Confirmed"), (rows["Vendor"].Value, rows["Vendor"].MarkerText));
-        Assert.Equal(("/x {ProductCode} /qn", "Predicted, not verified"), (rows["Uninstall arguments"].Value, rows["Uninstall arguments"].MarkerText));
-        Assert.True(rows["Install context"].IsChoice);
+        Assert.Equal(("/x {ProductCode} /qn", "Predicted, not verified"), (rows["Uninstall Arguments"].Value, rows["Uninstall Arguments"].MarkerText));
+        Assert.True(rows["Install Context"].IsChoice);
         Assert.Equal("NativeMSI", h.ViewModel.Framework.Value);
         Assert.Equal("MSI", h.ViewModel.InstallerType);
         Assert.Equal(DetectionKind.MsiProductCode, h.ViewModel.Detection.Kind);
@@ -162,7 +162,7 @@ public sealed class AddFileViewModelTests
         Analyze(h, FakeAddService.Result(path: @"C:\in\setup.exe", needsReview: true, reason: AddFromInstallerService.NoSilentSwitchReason,
             argumentsEvidence: Evidence.None) with { InstallerType = "EXE", InstallArguments = new ProposedValue<string>(Value: "", Evidence: Evidence.None, Source: null) });
 
-        var install = h.ViewModel.Rows.Single(r => r.Label == "Install arguments");
+        var install = h.ViewModel.Rows.Single(r => r.Label == "Install Arguments");
         Assert.True(h.ViewModel.ShowNoSilentSwitch);
         Assert.Equal("No value", install.MarkerText);
         Assert.False(install.IsReadOnly);
@@ -186,10 +186,10 @@ public sealed class AddFileViewModelTests
         Assert.False(h.ViewModel.HasPackage);
         Assert.Equal("Install Contoso App before this patch.", h.ViewModel.PatchWarning);
         var facts = h.ViewModel.PatchFacts.ToDictionary(f => f.Label, f => f.Value);
-        Assert.Equal("{AAAAAAAA-0000-0000-0000-000000000001}", facts["Patch code"]);
+        Assert.Equal("{AAAAAAAA-0000-0000-0000-000000000001}", facts["Patch Code"]);
         Assert.Equal("Contoso fix 1", facts["Title"]);
-        Assert.Equal("{BBBBBBBB-0000-0000-0000-000000000002}", facts["Target product codes"]);
-        Assert.Equal("1.2.4", facts["Version after the patch file"]);
+        Assert.Equal("{BBBBBBBB-0000-0000-0000-000000000002}", facts["Target Product Codes"]);
+        Assert.Equal("1.2.4", facts["Version After the Patch File"]);
     });
 
     [Theory]
@@ -207,7 +207,7 @@ public sealed class AddFileViewModelTests
         Assert.True(h.ViewModel.HasTrustWarning);
         Assert.Equal("The package is not trusted on the target.", h.ViewModel.TrustWarning);
         var facts = h.ViewModel.PackageFacts.ToDictionary(f => f.Label, f => f.Value);
-        Assert.Equal(("Contoso.App", "CN=Contoso", "1.2.3.0", "x64"), (facts["Identity name"], facts["Publisher"], facts["Version"], facts["Architecture"]));
+        Assert.Equal(("Contoso.App", "CN=Contoso", "1.2.3.0", "x64"), (facts["Identity Name"], facts["Publisher"], facts["Version"], facts["Architecture"]));
         Assert.Equal("Microsoft.VCLibs.140.00", facts["Dependencies"]);
         Assert.Equal(signature, facts["Signature"]);
     });
@@ -223,10 +223,10 @@ public sealed class AddFileViewModelTests
             InstallModes = ["AllUsers", "CurrentUser"],
             DefaultInstallMode = "AllUsers"
         });
-        Assert.Equal(["Vendor", "Name", "Version", "Install arguments", "Uninstall arguments", "Uninstall command", "Install context", "Install for", "Architecture"],
+        Assert.Equal(["Vendor", "Name", "Version", "Install Arguments", "Uninstall Arguments", "Uninstall Command", "Install Context", "Install For", "Architecture"],
             h.ViewModel.Rows.Select(r => r.Label));
         Assert.True(h.ViewModel.Rows.Single(r => r.Label == "Architecture").IsReadOnly);
-        h.ViewModel.Rows.Single(r => r.Label == "Install for").Value = "CurrentUser";
+        h.ViewModel.Rows.Single(r => r.Label == "Install For").Value = "CurrentUser";
         h.ViewModel.PredictedAccepted = true;
 
         var save = h.ViewModel.SaveCommand.ExecuteAsync(null);
@@ -240,9 +240,9 @@ public sealed class AddFileViewModelTests
     public void ARefusalOfTheServiceIsShownAsItIs() => OnSta(h =>
     {
         h.ViewModel.AnalyzeFileCommand.Execute(@"C:\in\contoso.msi");
-        h.Service.WaitForAnalysis(0).Result.SetException(new AddFromInstallerRefusedException("The path is a folder. Add from file takes one installer file."));
+        h.Service.WaitForAnalysis(0).Result.SetException(new AddFromInstallerRefusedException("The path is a folder. Add From File takes one installer file."));
         StaTestHelper.PumpUntil(() => !h.ViewModel.IsBusy);
-        Assert.Equal("The path is a folder. Add from file takes one installer file.", h.ViewModel.StatusText);
+        Assert.Equal("The path is a folder. Add From File takes one installer file.", h.ViewModel.StatusText);
     });
 
     [Fact]

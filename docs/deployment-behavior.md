@@ -2,7 +2,7 @@
 
 ## ConfigMgr test deployments
 
-In **Settings**, enable automatic distribution, select a distribution point group, and enable deployment to a test collection. Enter the exact collection name. **Use a user collection** selects user collections. When it is cleared, App Packager Desktop uses device collections. This choice does not change the install context of the application or the hive of its detection rule.
+In **Settings**, enable automatic distribution, select a distribution point group, and enable deployment to a test collection. Enter the exact collection name. **Use a User Collection** selects user collections. When it is cleared, App Packager Desktop uses device collections. This choice does not change the install context of the application or the hive of its detection rule.
 
 App Packager Desktop finds the collection by its literal name in the selected collection type. Wildcard matching is off. The deployment uses the ID of the collection that it finds.
 

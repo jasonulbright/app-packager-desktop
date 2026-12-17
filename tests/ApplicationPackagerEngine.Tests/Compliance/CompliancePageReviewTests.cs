@@ -67,7 +67,7 @@ public sealed class CompliancePageReviewTests
         Assert.True(form!.CanEditFields);
         var plan = Assert.Single(harness.Plans.Shown);
         Assert.Equal(ComplianceCatalogViewModel.RemediationCheck(1, 4, false), plan.ExtraConfirmation);
-        Assert.Equal("Deploy with remediation", plan.ActionName);
+        Assert.Equal("Deploy With Remediation", plan.ActionName);
         var change = Assert.Single(Assert.Single(harness.Service.Applied));
         Assert.True(change.RemediateAfter);
         Assert.True(change.RemediationConfirmed);
@@ -208,7 +208,7 @@ public sealed class CompliancePageReviewTests
         var harness = new ComplianceHarness();
         harness.Service.InConfirmedRun = null;
         var change = ComplianceRequests.SetRemediation(harness.SmbOnServers, true);
-        var plan = new CompliancePlan("Enable remediation", "Enable remediation", "Enable", [CompliancePlanEntry.Write(new ChangePlanItem("Enable", "Servers", null), change)]);
+        var plan = new CompliancePlan("Enable Remediation", "Enable Remediation", "Enable", [CompliancePlanEntry.Write(new ChangePlanItem("Enable", "Servers", null), change)]);
         var writer = harness.Writer();
         var dialog = new ChangePlanViewModel(plan.Plan, writer.RunFor(plan), writer.UndoFor(plan));
         await dialog.ConfirmCommand.ExecuteAsync(null);
@@ -339,8 +339,8 @@ public sealed class CompliancePageReviewTests
 
     public static TheoryData<string, string> PlanKinds() => new()
     {
-        { "Compliance", "Add setting" },
-        { "Collections", "Apply template" },
+        { "Compliance", "Add Setting" },
+        { "Collections", "Apply Template" },
         { "Maintenance", "Remove" }
     };
 

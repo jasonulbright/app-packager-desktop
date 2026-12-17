@@ -611,7 +611,7 @@ public partial class SettingsViewModel : ObservableObject, ISettingsReload
             if (result.Installed) Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetService<PackagesViewModel>(App.Services)?.RefreshIcons();
 
             _snackbarService.Show(
-                "Icon pack", result.Message,
+                "Icon Pack", result.Message,
                 result.Installed ? Wpf.Ui.Controls.ControlAppearance.Success : Wpf.Ui.Controls.ControlAppearance.Caution,
                 new SymbolIcon(result.Installed ? SymbolRegular.Checkmark24 : SymbolRegular.Warning24),
                 TimeSpan.FromSeconds(6));
@@ -631,8 +631,8 @@ public partial class SettingsViewModel : ObservableObject, ISettingsReload
     {
         var dialog = new Microsoft.Win32.OpenFileDialog
         {
-            Title = "Select icon pack zip",
-            Filter = "Icon pack (*.zip)|*.zip",
+            Title = "Select Icon Pack Zip",
+            Filter = "Icon Pack (*.zip)|*.zip",
             CheckFileExists = true
         };
         if (dialog.ShowDialog() != true) return;
@@ -653,7 +653,7 @@ public partial class SettingsViewModel : ObservableObject, ISettingsReload
             if (result.Installed) Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetService<PackagesViewModel>(App.Services)?.RefreshIcons();
 
             _snackbarService.Show(
-                "Icon pack", result.Message,
+                "Icon Pack", result.Message,
                 result.Installed ? Wpf.Ui.Controls.ControlAppearance.Success : Wpf.Ui.Controls.ControlAppearance.Caution,
                 new SymbolIcon(result.Installed ? SymbolRegular.Checkmark24 : SymbolRegular.Warning24),
                 TimeSpan.FromSeconds(6));

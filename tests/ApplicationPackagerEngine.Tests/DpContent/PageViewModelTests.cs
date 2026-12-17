@@ -208,7 +208,7 @@ public sealed class PageViewModelTests
         var picker = Assert.Single(h.Dialogs.Shown);
         Assert.Equal([h.SevenZipOnDp02.NalPath], picker.Rows.Select(r => r.Pair.NalPath));
         var plan = Assert.Single(h.Plans.Shown);
-        Assert.Equal("Redistribute 1 pair", plan.ActionName);
+        Assert.Equal("Redistribute 1 Pair", plan.ActionName);
         Assert.False(plan.IsDestructive);
         Assert.Null(plan.ExtraConfirmation);
         Assert.Contains(DpContentText.AsyncNote, plan.Notes);
@@ -217,7 +217,7 @@ public sealed class PageViewModelTests
         Assert.False(applied.Single().RemovalConfirmed);
         var row = Assert.Single(vm.LastResults);
         Assert.Equal("Requested", row.OutcomeText);
-        Assert.StartsWith("Redistribute content to distribution points: 1 requested.", vm.ResultSummary);
+        Assert.StartsWith("Redistribute Content to Distribution Points: 1 requested.", vm.ResultSummary);
         Assert.Equal(2, h.Service.LoadCalls);
         Assert.False(vm.HasUndo);
     }
@@ -344,7 +344,7 @@ public sealed class PageViewModelTests
         await vm.UndoLastCommand.ExecuteAsync(null);
         Assert.Equal(2, h.Plans.Shown.Count);
         var undo = h.Plans.Shown[1];
-        Assert.Equal("Distribute again 1 pair", undo.ActionName);
+        Assert.Equal("Distribute Again 1 Pair", undo.ActionName);
         Assert.Contains(DpContentText.DistributeAgainNote, undo.Notes);
         Assert.False(undo.IsDestructive);
         var sent = h.Service.Applied[1].Single();

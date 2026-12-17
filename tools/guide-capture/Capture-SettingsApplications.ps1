@@ -40,7 +40,7 @@ foreach ($theme in $Themes) {
 
         # Check one application with the mouse, then set two columns for the checked application with the bulk buttons.
         $null = Set-ApdGridRowCheck $grid 'Bitwarden'
-        Select-ApdItem (Find-El $w 'cboBulkColumn' -Timeout 5) 'Install scope'
+        Select-ApdItem (Find-El $w 'cboBulkColumn' -Timeout 5) 'Install Scope'
         Select-ApdItem (Find-El $w 'cboBulkValue' -Timeout 5) 'User'
         Click-El (Find-El $w 'btnBulkApply' -Timeout 5); Start-Sleep -Milliseconds 800
         Select-ApdItem (Find-El $w 'cboBulkColumn' -Timeout 5) 'Supersedence'
@@ -49,7 +49,7 @@ foreach ($theme in $Themes) {
 
         # The installer type of 7-Zip with the mouse: the column is not on at the start, so choose it in the column chooser first.
         Click-El (Find-El $w 'btnColumns' -Timeout 5); Start-Sleep -Milliseconds 800
-        $item = Find-El $null $null 'Installer type' 'MenuItem' -Timeout 5
+        $item = Find-El $null $null 'Installer Type' 'MenuItem' -Timeout 5
         Check ($null -ne $item) "$theme the column chooser lists Installer type"
         if ($item) { Click-El $item; Start-Sleep -Milliseconds 700 }
         Send-ApdKeys '{ESC}'; Start-Sleep -Milliseconds 700
@@ -79,7 +79,7 @@ foreach ($theme in $Themes) {
 
         # A Workbench profile field: show the reboot column with the chooser, set it for 7-Zip in its row.
         Click-El (Find-El $w 'btnColumns' -Timeout 5); Start-Sleep -Milliseconds 800
-        $item = Find-El $null $null 'Reboot after install' 'MenuItem' -Timeout 5
+        $item = Find-El $null $null 'Reboot After Install' 'MenuItem' -Timeout 5
         Check ($null -ne $item) "$theme the column chooser lists Reboot after install"
         if ($item) { Click-El $item; Start-Sleep -Milliseconds 700 }
         Send-ApdKeys '{ESC}'; Start-Sleep -Milliseconds 700
@@ -95,7 +95,7 @@ foreach ($theme in $Themes) {
         $gs.SetScrollPercent(0, [System.Windows.Automation.ScrollPattern]::NoScroll); Start-Sleep -Milliseconds 800
 
         # The distribution columns and the read-only detection column come from the chooser too.
-        foreach ($name in 'Distribution point group', 'Test collection', 'Detection') {
+        foreach ($name in 'Distribution Point Group', 'Test Collection', 'Detection') {
             Click-El (Find-El $w 'btnColumns' -Timeout 5); Start-Sleep -Milliseconds 800
             $mi = Find-El $null $null $name 'MenuItem' -Timeout 5
             Check ($null -ne $mi) "$theme the column chooser lists $name"

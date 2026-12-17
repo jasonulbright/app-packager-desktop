@@ -105,12 +105,12 @@ public sealed class ComplianceViewModelTests
         catalog.SelectedRow = catalog.Rows.Single(r => r.Entry.Id == "specexec-mitigations");
         var details = catalog.Details.ToDictionary(d => d.Name, d => d.Value);
         Assert.Equal("Supported", details["Remediation"]);
-        Assert.Equal("Yes", details["Restart needed for settings to take effect"]);
-        Assert.Contains(@"HKLM\SOFTWARE\Policies\Example (Value1)", details["Registry values"]);
-        Assert.Contains("CPU Speculative Execution Mitigations baseline 2", details["Creates baselines"]);
+        Assert.Equal("Yes", details["Restart Needed for Settings to Take Effect"]);
+        Assert.Contains(@"HKLM\SOFTWARE\Policies\Example (Value1)", details["Registry Values"]);
+        Assert.Contains("CPU Speculative Execution Mitigations baseline 2", details["Creates Baselines"]);
         Assert.Contains("Collection Devices: HT Disabled", details["Needs"]);
         Assert.Equal("CVE-2017-5715", details["CVEs"]);
-        Assert.Equal("Windows 10, Windows 11; Server 2022", details["Operating systems"]);
+        Assert.Equal("Windows 10, Windows 11; Server 2022", details["Operating Systems"]);
     }
 
     [Fact]
@@ -121,7 +121,7 @@ public sealed class ComplianceViewModelTests
         var details = viewModel.Catalog.Details.ToDictionary(detail => detail.Name, detail => detail.Value);
 
         Assert.Equal("Not supported; detection only", details["Remediation"]);
-        Assert.Equal("Yes", details["Restart needed for settings to take effect"]);
+        Assert.Equal("Yes", details["Restart Needed for Settings to Take Effect"]);
         Assert.DoesNotContain("DetectOnly", details["Parameters"]);
     }
 
@@ -156,7 +156,7 @@ public sealed class ComplianceViewModelTests
         Assert.True(form!.Accepted);
         var plan = Assert.Single(harness.Plans.Shown);
         Assert.Null(plan.ExtraConfirmation);
-        Assert.Equal("Deploy detect only", plan.ActionName);
+        Assert.Equal("Deploy Detect Only", plan.ActionName);
         var detail = Assert.Single(plan.Items).Detail!;
         Assert.Contains("Mode: Detect only.", detail);
         Assert.Contains("Deploys to Servers (LAB00010): 3 members now.", detail);

@@ -4,7 +4,7 @@
 
 The **Pivots and Scripts** page runs a CMPivot query or an approved ConfigMgr script on client devices. It shows what each device returns. Every run shows a plan first. A run cannot be undone, because the clients run the code.
 
-This page describes the **Pivot** tab, the **Script** tab, the targets and the results. The **Site scripts**, **History** and **Options** tabs are in [Pivots and Scripts: site scripts, history and options](pivots-site-scripts.md).
+This page describes the **Pivot** tab, the **Script** tab, the targets and the results. The **Site Scripts**, **History** and **Options** tabs are in [Pivots and Scripts: site scripts, history and options](pivots-site-scripts.md).
 
 ## When to use it
 
@@ -18,12 +18,12 @@ Do not use the page to run code on a device that has no ConfigMgr client. The ru
 
 | Item | Requirement |
 |---|---|
-| Settings | In Settings, under **Systems in Use**, select **ConfigMgr**. Set **Site code**. Set **SMS Provider host**. |
+| Settings | In Settings, under **Systems in Use**, select **ConfigMgr**. Set **Site Code**. Set **SMS Provider Host**. |
 | Provider name | Enter the full name of the SMS Provider, the name that its certificate carries. |
 | Certificate | The computer must trust the certificate of the SMS Provider. |
 | Console | The Configuration Manager console must be installed on the computer. |
 | ConfigMgr rights, query | Run CMPivot on the collection, and Read on Inventory Reports. |
-| ConfigMgr rights, script | Run Script on the collection. For the actions of the **Site scripts** tab: Create, Approve or Delete on SMS Scripts. |
+| ConfigMgr rights, script | Run Script on the collection. For the actions of the **Site Scripts** tab: Create, Approve or Delete on SMS Scripts. |
 | Client settings | CMPivot and Run Scripts must be enabled on the clients. |
 
 The rights are the texts that the page shows when the site refuses a call. The lab runs used a Full Administrator account. The page was not tested with a custom security role. The page makes no network call except to the SMS Provider.
@@ -36,21 +36,21 @@ The rights are the texts that the page shows when the site refuses a call. The l
 4. To load a list from a file, select **Import TXT or CSV**. Select the file. The page sets the kind to **List of names**.
 5. Select **Resolve**. The page reads the devices of the target with one bulk read.
 6. Review the result line under the box. It shows the number of devices, how many are online, the names that match no device, and the number of devices without a ConfigMgr client.
-7. Type the query in the query editor. To start from a sample, select a query in the **Query library** list and select **Use query**.
-8. Select **Run query**. The page reads the targets again and opens the plan window.
+7. Type the query in the query editor. To start from a sample, select a query in the **Query Library** list and select **Use Query**.
+8. Select **Run Query**. The page reads the targets again and opens the plan window.
 9. Review the plan. The plan lists each device, the query text, and the checks.
 10. Select the confirm button. Its text is **Run on** and the device count, for example **Run on 2 devices**. A query run has no confirmation box, unless the target reaches every device of the site (see [Confirmation boxes](#confirmation-boxes)).
-11. Wait for the results. The page shows how many devices answered. Select **Stop waiting** to end the wait on the page.
+11. Wait for the results. The page shows how many devices answered. Select **Stop Waiting** to end the wait on the page.
 
 ![The Pivot tab with a query, a target and the results of a run](../images/tools-pivots-pivot.png)
 
 ## Steps: run an approved script
 
 1. Select the **Script** tab. Resolve the targets as in steps 2 to 6 above.
-2. Select **Refresh scripts** if the list is old. The list shows the approved scripts of the site.
+2. Select **Refresh Scripts** if the list is old. The list shows the approved scripts of the site.
 3. Select a script in the list. The page reads the script text and its parameter definitions. The detail line shows the name, the version, the GUID, the two hashes and the number of parameters.
 4. If the script has parameters, select **Parameters**. Type a value for each parameter. Select **OK**.
-5. Select **Run script**. The page reads the script and the targets again and opens the plan window.
+5. Select **Run Script**. The page reads the script and the targets again and opens the plan window.
 6. Review the script text, the hashes and the parameter values in the plan.
 7. Select both confirmation boxes. Select the confirm button. Its text is **Run on** and the device count.
 8. Wait for the results, as for a query.
@@ -88,13 +88,13 @@ The device states are **Sent**, **Running**, **Completed**, **Failed**, **Timed 
 
 | Button | Effect |
 |---|---|
-| **Stop waiting** | Ends the wait on the page only. Clients that received the request still run it. |
+| **Stop Waiting** | Ends the wait on the page only. Clients that received the request still run it. |
 | **Export CSV** | Saves the rows that the filter of the active tab shows. The notes go to a separate `.about.txt` file. |
 | **Export JSON** | Saves the same rows as JSON. |
-| **Copy as PowerShell** | Copies the shown rows as a PowerShell expression that gives them back as objects. |
+| **Copy As PowerShell** | Copies the shown rows as a PowerShell expression that gives them back as objects. |
 | **Selection to Pivot** | Sets the devices of the selected rows as the targets of the **Pivot** tab. Resolve again before a run. |
 | **Selection to Script** | Sets the devices of the selected rows as the targets of the **Script** tab. Resolve again before a run. |
-| **Open folder** | Opens the folder of the last report. |
+| **Open Folder** | Opens the folder of the last report. |
 | **Filter the results** | A text box. It filters the rows of the active tab. |
 
 Export works on the **Results**, **Devices** and **Pipeline** tabs. The **Raw** tab has no export. If no device answered, **Export CSV** and **Export JSON** on **Results** write no file. The status line says so.
@@ -134,16 +134,16 @@ Keyboard rules in the editors:
 | Message | Cause | Fix |
 |---|---|---|
 | ConfigMgr is not in use. Select it under Systems in Use in Settings. | **ConfigMgr** is off in Settings. | Select **ConfigMgr** under **Systems in Use**. |
-| Set the site code in Settings, ConfigMgr. | **Site code** is empty. | Enter the site code. |
-| Set the SMS Provider in Settings, ConfigMgr. | **SMS Provider host** is empty. | Enter the provider name. |
+| Set the site code in Settings, ConfigMgr. | **Site Code** is empty. | Enter the site code. |
+| Set the SMS Provider in Settings, ConfigMgr. | **SMS Provider Host** is empty. | Enter the provider name. |
 | Select Resolve first. A run goes only to resolved targets. | The target text or kind changed after the last **Resolve**. | Select **Resolve**. |
 | Type a collection, a device, a pattern or a list of names first. | The target box is empty. | Type a target. |
 | The targets resolve to no device. Nothing can be sent. | No device matches, or no match has a ConfigMgr client. | Check the target. |
 | Type a CMPivot query first. | The query editor is empty. | Type a query. |
 | The script has a required parameter without a value. Select Parameters first. | A required parameter has no value. | Select **Parameters** and type the value. |
-| The site parameter definitions of the script could not be read, so the script cannot run from this page. | The read of the definitions failed. | Select **Refresh scripts**. Select the script again. |
+| The site parameter definitions of the script could not be read, so the script cannot run from this page. | The read of the definitions failed. | Select **Refresh Scripts**. Select the script again. |
 | The form changed while the script and the targets were read again. Nothing was sent. Start the action again. | You changed the form while the page prepared the plan. | Start the action again. |
-| The page still waits for the results of the last run. | A wait runs. | Select **Stop waiting**, or wait until the wait ends. |
+| The page still waits for the results of the last run. | A wait runs. | Select **Stop Waiting**, or wait until the wait ends. |
 | The SMS Provider certificate does not carry the name (name). | The provider name in Settings is not the name in the certificate. | Enter the full name of the provider. |
 | This computer does not trust the SMS Provider certificate. | The certificate chain is not trusted. | Trust the root of the certificate, or bind a PKI certificate to the administration service. |
 | The administration service returned more data than the page reads. Narrow the query. | The response is larger than 64 MB. | Narrow the query. |

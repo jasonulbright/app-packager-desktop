@@ -22,7 +22,7 @@
         <ui:TitleBar Grid.Row="0" Title="WSUS Updates" ShowMinimize="False" />
 
         <DockPanel Grid.Row="1" Margin="16,4,16,8">
-            <CheckBox x:Name="chkOtherPublishers" DockPanel.Dock="Right" Content="Show updates from other publishers" VerticalAlignment="Center"
+            <CheckBox x:Name="chkOtherPublishers" DockPanel.Dock="Right" Content="Show Updates From Other Publishers" VerticalAlignment="Center"
                       IsChecked="{Binding ShowOtherPublishers}" Margin="12,0,0,0" AutomationProperties.AutomationId="chkOtherPublishers"
                       ToolTip="Lists every locally published update on the server, not only the ones AppPackager published." />
             <TextBlock x:Name="txtSummary" Text="{Binding SummaryText}" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center"
@@ -37,7 +37,7 @@
                 <DataGridTextColumn Header="Title" Binding="{Binding Title}" Width="*" MinWidth="280" />
                 <DataGridTextColumn Header="Type" Binding="{Binding PackageType}" Width="80" />
                 <DataGridTextColumn Header="Created" Binding="{Binding CreatedText}" Width="SizeToCells" MinWidth="140" />
-                <DataGridTextColumn Header="Approved for" Binding="{Binding ApprovedGroups}" Width="150" />
+                <DataGridTextColumn Header="Approved For" Binding="{Binding ApprovedGroups}" Width="150" />
                 <DataGridTextColumn Header="Declined" Binding="{Binding Declined}" Width="95" />
                 <DataGridTextColumn Header="Superseded" Binding="{Binding Superseded}" Width="115" />
                 <DataGridTextColumn Header="Expired" Binding="{Binding Expired}" Width="85" />
@@ -63,7 +63,7 @@
                               ItemsSource="{Binding Groups}" Text="{Binding GroupText, UpdateSourceTrigger=PropertyChanged}"
                               AutomationProperties.Name="Computer group" AutomationProperties.AutomationId="cboGroup"
                               ToolTip="Computer group for Approve. The list loads from the server." />
-                    <ui:Button x:Name="btnApprove" Content="Approve for group" Icon="{ui:SymbolIcon CheckmarkCircle24}" Appearance="Primary" MinWidth="130" Margin="0,0,8,0"
+                    <ui:Button x:Name="btnApprove" Content="Approve for Group" Icon="{ui:SymbolIcon CheckmarkCircle24}" Appearance="Primary" MinWidth="130" Margin="0,0,8,0"
                                Command="{Binding ApproveCommand}" AutomationProperties.AutomationId="btnApprove"
                                ToolTip="Approves the selected updates for install on the computer group in the box." />
                     <ui:Button x:Name="btnDecline" Content="Decline" Icon="{ui:SymbolIcon DismissCircle24}" MinWidth="90" Margin="0,0,8,0" Command="{Binding DeclineCommand}"

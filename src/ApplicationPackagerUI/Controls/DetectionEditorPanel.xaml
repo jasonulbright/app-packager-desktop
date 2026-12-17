@@ -56,16 +56,16 @@
                         PlaceholderText="SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\..."
                         ToolTip="The registry key under the hive. A rule with an empty key is not saved."
                         AutomationProperties.Name="Registry key" AutomationProperties.AutomationId="txtDetectionKey" />
-            <TextBlock Grid.Row="2" Text="Value name" Style="{StaticResource AddLabel}" Visibility="{Binding ShowValueName, Converter={StaticResource AddBoolToVisibility}}" />
+            <TextBlock Grid.Row="2" Text="Value Name" Style="{StaticResource AddLabel}" Visibility="{Binding ShowValueName, Converter={StaticResource AddBoolToVisibility}}" />
             <ui:TextBox Grid.Row="2" Grid.Column="1" Text="{Binding ValueName, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource AddField}"
                         Visibility="{Binding ShowValueName, Converter={StaticResource AddBoolToVisibility}}"
                         AutomationProperties.Name="Registry value name" AutomationProperties.AutomationId="txtDetectionValueName" ToolTip="Enter the name of the registry value to check." />
-            <TextBlock Grid.Row="3" Text="Expected value" Style="{StaticResource AddLabel}" Visibility="{Binding ShowValueName, Converter={StaticResource AddBoolToVisibility}}" />
+            <TextBlock Grid.Row="3" Text="Expected Value" Style="{StaticResource AddLabel}" Visibility="{Binding ShowValueName, Converter={StaticResource AddBoolToVisibility}}" />
             <ui:TextBox Grid.Row="3" Grid.Column="1" Text="{Binding Expected, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource AddField}"
                         PlaceholderText="Empty: the staged version"
                         ToolTip="The value to compare. Empty compares the staged version. The tokens {version} and {ProductVersion} are allowed."
                         Visibility="{Binding ShowValueName, Converter={StaticResource AddBoolToVisibility}}"
-                        AutomationProperties.Name="Expected value" AutomationProperties.AutomationId="txtDetectionExpected" />
+                        AutomationProperties.Name="Expected Value" AutomationProperties.AutomationId="txtDetectionExpected" />
         </Grid>
 
         <Grid Visibility="{Binding ShowProductCode, Converter={StaticResource AddBoolToVisibility}}">
@@ -73,7 +73,7 @@
                 <ColumnDefinition Width="Auto" SharedSizeGroup="DetectionLabel" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
-            <TextBlock Text="Product code" Style="{StaticResource AddLabel}" />
+            <TextBlock Text="Product Code" Style="{StaticResource AddLabel}" />
             <ui:TextBox Grid.Column="1" Text="{Binding ProductCode, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource AddField}"
                         PlaceholderText="{}{00000000-0000-0000-0000-000000000000}"
                         AutomationProperties.Name="MSI product code" AutomationProperties.AutomationId="txtDetectionProductCode" ToolTip="Enter the MSI product code of the application, including the braces." />
@@ -92,7 +92,7 @@
             <ui:TextBox Grid.Row="0" Grid.Column="1" Text="{Binding FilePath, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource AddField}"
                         PlaceholderText="%ProgramFiles%\Vendor\Application"
                         AutomationProperties.Name="Detection folder" AutomationProperties.AutomationId="txtDetectionFolder" ToolTip="Enter the folder that contains the file. Environment variables such as %ProgramFiles% are allowed." />
-            <TextBlock Grid.Row="1" Text="File name" Style="{StaticResource AddLabel}" />
+            <TextBlock Grid.Row="1" Text="File Name" Style="{StaticResource AddLabel}" />
             <ui:TextBox Grid.Row="1" Grid.Column="1" Text="{Binding FileName, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource AddField}"
                         AutomationProperties.Name="Detection file name" AutomationProperties.AutomationId="txtDetectionFileName" ToolTip="Enter the name of the file to check in the folder." />
         </Grid>
@@ -113,7 +113,7 @@
             <TextBlock Text="{Binding FixedRuleText}" Style="{StaticResource AddWarningText}" AutomationProperties.AutomationId="txtDetectionFixed" />
         </Border>
 
-        <CheckBox Content="64-bit registry and file view" IsChecked="{Binding Is64Bit}" Margin="0,0,0,8"
+        <CheckBox Content="64-bit Registry and File View" IsChecked="{Binding Is64Bit}" Margin="0,0,0,8"
                   Visibility="{Binding Show64Bit, Converter={StaticResource AddBoolToVisibility}}"
                   ToolTip="Runs the check in the 64-bit registry and file view. Clear the check box for a 32-bit application on a 64-bit computer."
                   AutomationProperties.AutomationId="chkDetection64Bit" />

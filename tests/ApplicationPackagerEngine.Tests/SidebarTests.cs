@@ -54,7 +54,7 @@ public sealed class SidebarRegistryTests
     {
         var registry = SidebarRegistry.CreateDefault();
         Assert.Equal([SidebarIds.Packages, SidebarIds.AddApp, SidebarIds.AddFile, SidebarIds.WsusUpdates, SidebarIds.Workbench], SidebarFixtures.Ids(registry.Items.Take(5)));
-        Assert.Equal(["App Packager", "Add from web", "Add from file", "WSUS Updates", "Workbench"], registry.Items.Take(5).Select(i => i.Title));
+        Assert.Equal(["App Packager", "Add From Web", "Add From File", "WSUS Updates", "Workbench"], registry.Items.Take(5).Select(i => i.Title));
         Assert.True(registry.Items[0].IsPinned);
         Assert.Equal(typeof(PackagesPage), registry.Items[0].PageType);
         Assert.All(registry.Items.Skip(1), i => Assert.False(i.IsPinned));

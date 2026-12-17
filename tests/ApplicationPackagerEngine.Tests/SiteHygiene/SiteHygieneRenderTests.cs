@@ -192,7 +192,7 @@ public sealed class SiteHygieneRenderTests
             yield return ("dgCategories", header, "123,456");
             yield return ("dgCategories", header, "At least 123,456");
         }
-        yield return ("dgCategories", "Checks not run", "65");
+        yield return ("dgCategories", "Checks Not Run", "65");
         yield return ("dgChecks", "Check", "COL-10");
         foreach (var state in new[] { "Ran", "NotRun", "NotSelected", "NeedsSiteDatabase", "Failed" }) yield return ("dgChecks", "State", SiteHygieneLabels.StateText(state));
         yield return ("dgChecks", "Findings", "Not known");
@@ -1422,7 +1422,7 @@ public sealed class SiteHygieneRenderTests
     {
         WithApplication(theme, () =>
         {
-            var dialog = new PivotsCommentViewModel("Suppress findings", "Why are these 2 findings suppressed?");
+            var dialog = new PivotsCommentViewModel("Suppress Findings", "Why are these 2 findings suppressed?");
             var window = new PivotsCommentWindow(dialog);
             Show(window);
             try

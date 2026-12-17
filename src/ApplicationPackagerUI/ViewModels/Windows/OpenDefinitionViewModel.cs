@@ -26,7 +26,7 @@ public sealed record OpenDefinitionRow(string ApplicationId, string Name, string
 /// <summary>The Open definition list of the Workbench: every definition of the three sources, with a source filter and a text filter.</summary>
 public sealed partial class OpenDefinitionViewModel : ObservableObject
 {
-    public const string AllSources = "All sources";
+    public const string AllSources = "All Sources";
 
     private readonly IReadOnlyList<OpenDefinitionRow> _all;
 
@@ -38,10 +38,10 @@ public sealed partial class OpenDefinitionViewModel : ObservableObject
 
     public static string SourceText(DefinitionSource source) => source switch
     {
-        DefinitionSource.LocalFile => "Local file",
+        DefinitionSource.LocalFile => "Local File",
         DefinitionSource.Shipped => "Shipped",
         DefinitionSource.Imported => "Imported",
-        _ => "From web"
+        _ => "From Web"
     };
 
     public static DefinitionSource SourceOf(WorkbenchApplicationItem item) => item.Origin switch

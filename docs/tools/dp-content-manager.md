@@ -16,7 +16,7 @@ The DP Content Manager page shows which content is on which distribution point (
 
 - ConfigMgr rights: a ConfigMgr security role with read rights on distribution points and content, and rights to distribute and remove content. A least-privilege role is not tested: all lab runs used a Full Administrator account.
 - Local rights: the Windows account that started the app. The Configuration Manager console module must be on this computer. The page uses it through Windows PowerShell 5.1.
-- Settings: select **ConfigMgr** under **Systems in Use** in Settings. Enter **Site code** and **SMS Provider host** on the **ConfigMgr** page of Settings.
+- Settings: select **ConfigMgr** under **Systems in Use** in Settings. Enter **Site Code** and **SMS Provider Host** on the **ConfigMgr** page of Settings.
 - The audit log folder must be writable before a removal. A removal does not start when the log cannot be written.
 
 ## Steps
@@ -41,10 +41,10 @@ The DP Content Manager page shows which content is on which distribution point (
 ### Find and fix problems
 
 1. Open the **Status Issues** tab. It lists every pair that is not installed.
-2. Select a state in the state list to show **Failed only** or **In progress only**.
+2. Select a state in the state list to show **Failed Only** or **In Progress Only**.
 3. Select one or more rows. Use Shift or Ctrl to select several rows.
-4. Select **Redistribute selected** to copy the content to the DPs again.
-5. Select **Remove failures** to remove the failed pairs. The button works on failed pairs only.
+4. Select **Redistribute Selected** to copy the content to the DPs again.
+5. Select **Remove Failures** to remove the failed pairs. The button works on failed pairs only.
 6. Follow [Run an action](#run-an-action).
 
 ![The Status Issues tab with failed pairs](../images/tools-dp-content-issues.png)
@@ -52,14 +52,14 @@ The DP Content Manager page shows which content is on which distribution point (
 ### Run an action
 
 1. Start the action with one of these buttons.
-   - **Redistribute failed** on the **Content** tab: the failed pairs of the selected content.
-   - **Redistribute selected DPs** on the **Content** tab: the DPs that you selected in the status list of the content.
+   - **Redistribute Failed** on the **Content** tab: the failed pairs of the selected content.
+   - **Redistribute Selected DPs** on the **Content** tab: the DPs that you selected in the status list of the content.
    - **Validate** on the **Content** tab: the pairs of the selected content.
-   - **Remove from DP** on the **Content** tab: the pairs of the selected content.
-   - **Redistribute selected** and **Remove failures** on the **Status Issues** tab.
-2. A pair window opens. Each row has an **Include** check box. Clear each pair that must not change. For **Remove from DP**, select each pair to remove. A removal starts with the pairs that you selected in the status list, or with no pair selected.
-3. Use **Select shown** and **Clear** to set many check boxes. Press Space to select or clear the selected row.
-4. Select **Continue to the plan**.
+   - **Remove From DP** on the **Content** tab: the pairs of the selected content.
+   - **Redistribute Selected** and **Remove Failures** on the **Status Issues** tab.
+2. A pair window opens. Each row has an **Include** check box. Clear each pair that must not change. For **Remove From DP**, select each pair to remove. A removal starts with the pairs that you selected in the status list, or with no pair selected.
+3. Use **Select Shown** and **Clear** to set many check boxes. Press Space to select or clear the selected row.
+4. Select **Continue to the Plan**.
 5. The page reads the current state of the selected pairs. A pair that changed on the site since you looked is left out, and the plan says why.
 6. Review the plan. It lists every pair, the state now, the DPs that hold the content after the plan, and the deployments that use the content.
 7. For a removal, select the check boxes of the plan (see [Confirmation boxes of a removal](#confirmation-boxes-of-a-removal)).
@@ -72,7 +72,7 @@ The DP Content Manager page shows which content is on which distribution point (
 
 ### Undo the last removal
 
-1. Select **Undo last change** in the result panel.
+1. Select **Undo Last Change** in the result panel.
 2. Review the plan. It distributes the removed content again to the DPs where it was **Installed**.
 3. Select the action button.
 
@@ -81,7 +81,7 @@ The DP Content Manager page shows which content is on which distribution point (
 1. Open the **History** tab.
 2. Enter text to filter by PackageID, DP, user or result. Select an action in the **Action** list.
 3. Select a record to read its details.
-4. Select **Refresh history** to read the audit log again.
+4. Select **Refresh History** to read the audit log again.
 
 ![The History tab with the records of a removal](../images/tools-dp-content-history.png)
 
@@ -89,7 +89,7 @@ The DP Content Manager page shows which content is on which distribution point (
 
 1. Open the tab to export.
 2. Select **Export CSV** or **Export HTML**. The report holds the rows that the filters show.
-3. Select **Open folder** to open the folder of the last report.
+3. Select **Open Folder** to open the folder of the last report.
 
 ## Options and settings of this page
 
@@ -97,16 +97,16 @@ The DP Content Manager page shows which content is on which distribution point (
 
 | Tab | Columns |
 |---|---|
-| **DPs** | **Status**, **DP**, **Site**, **Total**, **Installed**, **In progress**, **Failed**, **Percent OK**, **Pull DP**, **Size (GB)**. The grid below: **Status**, **Content**, **Type**, **State**, **PackageID**, **Last status**. |
-| **Content** | **Status**, **Name**, **Type**, **PackageID**, **Size**, **DPs**, **Installed**, **In progress**, **Failed**, **Percent OK**, **Deployments**. The grid below: **Status**, **DP**, **State**, **State number**, **Last status**. |
-| **Status Issues** | **Status**, **DP**, **Content**, **Type**, **State**, **State number**, **PackageID**, **Last status**. |
+| **DPs** | **Status**, **DP**, **Site**, **Total**, **Installed**, **In Progress**, **Failed**, **Percent OK**, **Pull DP**, **Size (GB)**. The grid below: **Status**, **Content**, **Type**, **State**, **PackageID**, **Last Status**. |
+| **Content** | **Status**, **Name**, **Type**, **PackageID**, **Size**, **DPs**, **Installed**, **In Progress**, **Failed**, **Percent OK**, **Deployments**. The grid below: **Status**, **DP**, **State**, **State Number**, **Last Status**. |
+| **Status Issues** | **Status**, **DP**, **Content**, **Type**, **State**, **State Number**, **PackageID**, **Last Status**. |
 | **History** | **Time**, **Action**, **Result**, **Verified**, **DPs**, **User**, **Message**. |
 
 ### Filters
 
-- **DPs** tab: text (DP or site) and status: **All**, **Healthy only**, **Has failures**, **Has in-progress**.
+- **DPs** tab: text (DP or site) and status: **All**, **Healthy Only**, **Has Failures**, **Has In-Progress**.
 - **Content** tab: text (name or PackageID) and type: **All**, **Application**, **Package**, **Software update package**, **Boot image**, **OS image**, **Driver package**, **Task sequence**.
-- **Status Issues** tab: text and state: **All**, **Failed only**, **In progress only**.
+- **Status Issues** tab: text and state: **All**, **Failed Only**, **In Progress Only**.
 - Every grid sorts by any column.
 
 ### Confirmation boxes of a removal
@@ -152,7 +152,7 @@ Every write adds records to `dp-content-audit.jsonl` in the `DpContent` folder o
 - An audit record holds at most 100 pairs. A report holds at most 500,000 rows.
 - The read-back window is 60 seconds. A **Requested** result is not a **Confirmed** result.
 - Before each part of a removal, the service reads the copies on other DPs again. If another process removed the last other copy during the run, that part and the later parts are skipped.
-- **Undo last change** distributes the content again. It restores the pairs that were **Installed** before the removal. It does not restore task sequence pairs. Copying large content again can take a long time.
+- **Undo Last Change** distributes the content again. It restores the pairs that were **Installed** before the removal. It does not restore task sequence pairs. Copying large content again can take a long time.
 - The audit chain finds edits to single records. A process that runs under the same account can write a new chain that has no break. The chain does not stop that.
 - The deployment counts cover the kinds of deployment that the plan names.
 - The content type list offers seven types. The page also reads OS upgrade packages. It shows their type as `OsUpgradePackage`.
@@ -164,13 +164,13 @@ Every write adds records to `dp-content-audit.jsonl` in the `DpContent` folder o
 | Message | Cause | Fix |
 |---|---|---|
 | ConfigMgr is not in use. Select it under Systems in Use in Settings. | **ConfigMgr** is off in Settings. | Select **ConfigMgr** under **Systems in Use**. |
-| Set the site code in Settings, ConfigMgr. | **Site code** is empty. | Enter the site code. |
+| Set the site code in Settings, ConfigMgr. | **Site Code** is empty. | Enter the site code. |
 | The distribution point content could not be read. The log has the details. | The read failed. | Check the site settings, then select **Refresh**. |
 | The Configuration Manager console role needs read rights on distribution points and their content. | ConfigMgr denied the read. | Give the account a role with these rights. |
 | The distribution point content was not read. Select Refresh first. | The page has no data. | Select **Refresh**. |
 | A change is still running. Wait until it ends, then start the next one. | An earlier run has not ended. | Wait. |
 | Select a content first. | No content row is selected. | Select a content row. |
-| The selected content has no DP whose install failed. | **Redistribute failed** has no failed pair. | Select another content row. |
+| The selected content has no DP whose install failed. | **Redistribute Failed** has no failed pair. | Select another content row. |
 | Select one or more DPs in the status list of the content first. | No DP row is selected. | Select one or more DP rows. |
 | Select one or more failed status issues first. Remove failures removes only failed pairs. | The selected rows are not failed. | Select failed rows. |
 | The current state of the pairs could not be read. Nothing was changed. | The re-read failed. | Start the action again. |

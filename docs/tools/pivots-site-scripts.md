@@ -4,7 +4,7 @@
 
 This page describes three tabs of the **Pivots and Scripts** page.
 
-- **Site scripts** lists the scripts on the site. You can check, submit, approve, deny and remove scripts.
+- **Site Scripts** lists the scripts on the site. You can check, submit, approve, deny and remove scripts.
 - **History** lists the saved runs and the audit log. It opens a saved run again and reads its results again.
 - **Options** tests the connection, sets a library folder and sets the wait time for results.
 
@@ -19,27 +19,27 @@ The **Pivot** and **Script** tabs and the results are in [Pivots and Scripts: ru
 
 ## Requirements
 
-The requirements of the page are in [Pivots and Scripts: run a query or a script on devices](pivots-and-scripts.md#requirements). For the actions of the **Site scripts** tab, the account needs Create, Approve or Delete on SMS Scripts. The site refuses an action without the right, and the page shows the right that is missing.
+The requirements of the page are in [Pivots and Scripts: run a query or a script on devices](pivots-and-scripts.md#requirements). For the actions of the **Site Scripts** tab, the account needs Create, Approve or Delete on SMS Scripts. The site refuses an action without the right, and the page shows the right that is missing.
 
 The lab runs used a Full Administrator account. The page was not tested with a custom security role. **History** and the library need no connection to the site.
 
 ## Steps: submit a new script
 
-1. Select the **Site scripts** tab.
-2. In **New script**, type a name in the **Script name** box. The name has at most 200 characters.
-3. Type the script text in the editor. To start from a sample, select a script in the **Script library** list and select **Use script**. If the name box is empty, the page fills it with the name of the sample.
+1. Select the **Site Scripts** tab.
+2. In **New Script**, type a name in the **Script name** box. The name has at most 200 characters.
+3. Type the script text in the editor. To start from a sample, select a script in the **Script Library** list and select **Use Script**. If the name box is empty, the page fills it with the name of the sample.
 4. Select **Check**. The page checks the syntax of the text. It does not run the script. The result line shows the syntax errors, or the parameters that the site will store.
 5. Select **Submit**. The page opens the plan window.
 6. Review the plan. It shows the script text and the parameter definitions that the site will store.
 7. Select the confirm button. The site stores the script with the state **Waiting for approval**. The script cannot run until an administrator approves it.
 
-If the site creates the script and a later step fails, a message shows the GUID of the script and a banner appears. Select **Remove created script** to remove only that script.
+If the site creates the script and a later step fails, a message shows the GUID of the script and a banner appears. Select **Remove Created Script** to remove only that script.
 
 ![The Site scripts tab](../images/tools-pivots-site-scripts.png)
 
 ## Steps: approve, deny or remove a script
 
-1. Select the **Site scripts** tab. Select **Refresh** if the list is old.
+1. Select the **Site Scripts** tab. Select **Refresh** if the list is old.
 2. Select a script in the grid. The line under the grid shows its name, state, version, author, approver and GUID.
 3. Select **Approve**, **Deny** or **Remove**.
 4. For **Deny**, type the reason in the comment window and select **OK**. The site stores the comment with the script. Select **Cancel** to stop.
@@ -57,9 +57,9 @@ The **History** tab has two lists.
 
 1. Select the **History** tab. The page reads the saved runs and the audit log from this computer. It makes no call to the site.
 2. To filter the audit records, type text in the **Filter the audit records** box.
-3. To read the files again, select **Refresh history**.
-4. To open a saved run, select a row in the first list and select **Open session**. The page shows the run in the result tabs. The view is read only.
-5. To read the results of a saved run again, select the row and select **Wait again**. The page reads the results for the wait time. It sends nothing to the clients. This also works after you restart the app.
+3. To read the files again, select **Refresh History**.
+4. To open a saved run, select a row in the first list and select **Open Session**. The page shows the run in the result tabs. The view is read only.
+5. To read the results of a saved run again, select the row and select **Wait Again**. The page reads the results for the wait time. It sends nothing to the clients. This also works after you restart the app.
 6. To see the details of an audit record, select the record. The details show the verification, the target, the script GUID and hash, and the message.
 
 | List | Columns |
@@ -69,7 +69,7 @@ The **History** tab has two lists.
 
 The audit log is a hash chain. The **Verified** column shows **Verified** or **Not verified** for each record. **Not verified** means that someone changed or added the record outside the page, or that the record was written before the chain. The details text then names the line where the chain breaks.
 
-Each run has a **Started** record and one **Finished** record. If you close the app while the page waits for results, the page writes the **Finished** record with the result **Partial**. The clients still run the request. The session state reads **App closed, results not read**. Select **Wait again** to read the results.
+Each run has a **Started** record and one **Finished** record. If you close the app while the page waits for results, the page writes the **Finished** record with the result **Partial**. The clients still run the request. The session state reads **App closed, results not read**. Select **Wait Again** to read the results.
 
 ![The History tab with saved runs and the audit records](../images/tools-pivots-history.png)
 
@@ -79,13 +79,13 @@ Select the **Options** tab.
 
 | Section | Control | Effect |
 |---|---|---|
-| **Connection** | **Test connection** | Asks the SMS Provider for its administration service. The result line says whether the session connected and whether the service answers with your Windows identity. |
-| **Library folder** | Folder box, **Browse**, **Clear** | The query and script libraries show the built-in samples, then the files of this folder. Leave the box empty for the samples only. The default is no folder. |
-| **Result wait time** | List | The time in minutes that the page reads the results of a run. The list offers 1, 2, 5, 10, 15, 30 and 60. The default is 5. |
+| **Connection** | **Test Connection** | Asks the SMS Provider for its administration service. The result line says whether the session connected and whether the service answers with your Windows identity. |
+| **Library Folder** | Folder box, **Browse**, **Clear** | The query and script libraries show the built-in samples, then the files of this folder. Leave the box empty for the samples only. The default is no folder. |
+| **Result Wait Time** | List | The time in minutes that the page reads the results of a run. The list offers 1, 2, 5, 10, 15, 30 and 60. The default is 5. |
 
 The **Connection** section shows the site code and the provider. To change them, use Settings, **ConfigMgr**.
 
-**Stop waiting** ends the wait sooner. The clients still run the request.
+**Stop Waiting** ends the wait sooner. The clients still run the request.
 
 ![The Options tab with the connection test, the library folder and the wait time](../images/tools-pivots-options.png)
 
@@ -124,14 +124,14 @@ All files are in the data folder, `%LOCALAPPDATA%\AppPackager\PivotsScripts`.
 | The script is already approved. | You selected **Approve** for an approved script. | None. |
 | The script is already declined. | You selected **Deny** for a declined script. | None. |
 | Type a name for the new script first. | **Script name** is empty. | Type a name. |
-| Type or load the script text first. | The editor is empty. | Type a text, or select **Use script**. |
+| Type or load the script text first. | The editor is empty. | Type a text, or select **Use Script**. |
 | The script name has more than 200 characters. | The name is too long. | Shorten the name. |
 | The site refused to let the author approve the script. | The site setting "Script authors require additional script approver" is on. | Ask another administrator with Approve on SMS Scripts. |
-| The site created the script (name), but a later step failed | **Submit** created the script and the step that stores the parameter definitions failed. | Select **Remove created script**. |
+| The site created the script (name), but a later step failed | **Submit** created the script and the step that stores the parameter definitions failed. | Select **Remove Created Script**. |
 | The saved session holds no result. | The run was saved before it was sent and has no response. | None. |
 | The saved session could not be read. The file is gone or damaged. | The session file is missing or damaged. | None. |
 | The Pivots and Scripts audit log cannot be written | The audit file or its folder is read only or denies access. The page sends nothing. | Fix the permissions of the `PivotsScripts` folder. |
-| The audit log could not be read. The log has the details. | The page could not read the audit file. | Check the file and select **Refresh history**. |
+| The audit log could not be read. The log has the details. | The page could not read the audit file. | Check the file and select **Refresh History**. |
 | Not verified (chain broken at line N) | The record, or an earlier record, changed outside the page. | Compare the file with a backup. |
 
 ## Links
