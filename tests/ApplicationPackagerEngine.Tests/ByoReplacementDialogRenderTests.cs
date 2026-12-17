@@ -50,7 +50,7 @@ public sealed class ByoReplacementDialogRenderTests
                 2, 1, "Contoso Application", "Contoso");
             var dialog = new ContentDialog
             {
-                Title = "Replace Installer", Content = panel, PrimaryButtonText = "Add revision", CloseButtonText = "Cancel", DialogMaxWidth = 720
+                Title = "Replace Installer", Content = panel, PrimaryButtonText = "Add Revision", CloseButtonText = "Cancel", DialogMaxWidth = 720
             };
             var shown = service.ShowAsync(dialog, CancellationToken.None);
             try

@@ -123,7 +123,7 @@ public sealed class PivotsScriptsRenderTests
     {
         WithPage(theme, (window, page, viewModel, harness) =>
         {
-            Assert.Equal(["Pivot", "Script", "Site scripts", "History", "Options"], ById<TabControl>(page, "tabPivots").Items.OfType<TabItem>().Select(t => (string)t.Header));
+            Assert.Equal(["Pivot", "Script", "Site Scripts", "History", "Options"], ById<TabControl>(page, "tabPivots").Items.OfType<TabItem>().Select(t => (string)t.Header));
             Fill(window, viewModel);
             void Virtualized(string id, int rows)
             {
@@ -181,7 +181,7 @@ public sealed class PivotsScriptsRenderTests
         ("dgApproved", "Author", @"CONTOSO\labadmin"), ("dgApproved", "Approver", @"CONTOSO\labadmin"),
         ("dgSiteScripts", "State", "Waiting for approval"), ("dgSiteScripts", "Version", "123"), ("dgSiteScripts", "Approver", @"CONTOSO\labadmin"),
         ("dgSiteScripts", "GUID", "8F2E3D4C-5B6A-4789-8ABC-DEF012345678"), ("dgSiteScripts", "Author", @"CONTOSO\labadmin"),
-        ("dgSessions", "Started", "12/30/2026 11:59 PM"), ("dgSessions", "Action", "Run CMPivot"), ("dgSessions", "Action", "Run script"), ("dgSessions", "Devices", "25,000"),
+        ("dgSessions", "Started", "12/30/2026 11:59 PM"), ("dgSessions", "Action", "Run CMPivot"), ("dgSessions", "Action", "Run Script"), ("dgSessions", "Devices", "25,000"),
         ("dgSessions", "State", "Saved before send"), ("dgSessions", "State", PivotsScriptsService.AppClosedStatus), ("dgSessions", "State", "Completed with failures"),
         ("dgSessions", "State", "Stopped waiting"),
         ("dgPivotsHistory", "Time", "12/30/2026 11:59 PM"), ("dgPivotsHistory", "Action", "Approve script"), ("dgPivotsHistory", "Action", "Submit script"),
@@ -460,7 +460,7 @@ public sealed class PivotsScriptsRenderTests
                 var body = (TextBox)window.FindName("txtBody");
                 Assert.Equal(plan.Plan.Body, body.Text);
                 Assert.True(body.IsReadOnly);
-                Assert.Equal("Script text", AutomationProperties.GetName(body));
+                Assert.Equal("Script Text", AutomationProperties.GetName(body));
                 Assert.Contains("Cascadia Mono", body.FontFamily.Source, StringComparison.Ordinal);
                 Assert.Equal(PivotsScriptsText.ScriptRunBox, AutomationProperties.GetName((CheckBox)window.FindName("chkDestructive")));
                 var grid = (DataGrid)window.FindName("gridPlan");

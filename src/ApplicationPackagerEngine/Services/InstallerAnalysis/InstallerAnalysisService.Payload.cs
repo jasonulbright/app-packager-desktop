@@ -133,7 +133,7 @@ public sealed partial class InstallerAnalysisService
         ArgumentNullException.ThrowIfNull(entry);
         var full = CheckFile(path, limits);
         var session = CheckSessionFolder(sessionFolder);
-        if (entry.IsDirectory) throw new InstallerAnalysisException("A folder cannot be extracted as one entry; use Extract payload.");
+        if (entry.IsDirectory) throw new InstallerAnalysisException("A folder cannot be extracted as one entry; use Extract Payload.");
         return await Bounded(token => ExtractEntryCoreAsync(full, Identify(full, limits, "extracted"), entry, session, limits, token), limits, ct,
             "The extraction stopped at the time limit.", "The entry could not be extracted; the file may be damaged.").ConfigureAwait(false);
     }

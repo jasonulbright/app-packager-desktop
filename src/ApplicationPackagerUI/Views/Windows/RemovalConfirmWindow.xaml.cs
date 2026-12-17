@@ -10,7 +10,7 @@ namespace ApplicationPackagerUI.Views.Windows;
 /// </summary>
 public partial class RemovalConfirmWindow
 {
-    public RemovalConfirmWindow(string question) : this(question, "Remove deployment", "_Remove deployment")
+    public RemovalConfirmWindow(string question) : this(question, "Remove Deployment", "_Remove Deployment")
     {
     }
 

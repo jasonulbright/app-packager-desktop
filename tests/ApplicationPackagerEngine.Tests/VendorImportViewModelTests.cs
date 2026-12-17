@@ -240,8 +240,8 @@ public sealed class VendorImportViewModelTests : IDisposable
 
         Assert.True(File.Exists(Path.Combine(_root, "contoso-software", "new-1.json")));
         Assert.False(File.Exists(Path.Combine(_root, "contoso-software", "old-1.json")));
-        Assert.Contains("Remove definitions", asked);
-        Assert.Contains("Apply update", asked);
+        Assert.Contains("Remove Definitions", asked);
+        Assert.Contains("Apply Update", asked);
         Assert.False(vm.HasUpdate);
     }
 

@@ -21,7 +21,7 @@ public sealed class SettingsHeadingsAndGitHubTokenTests
     private static readonly XNamespace Mock = "clr-namespace:ApplicationPackagerUI.Controls.Mock";
 
     // The approved mock writes these headings in sentence case.
-    private static readonly string[] MockHeadings = ["ConfigMgr connection", "Application settings", "Systems in use"];
+    private static readonly string[] MockHeadings = ["ConfigMgr Connection", "Application Settings", "Systems in Use"];
 
     private static List<string> Headings() => Page().Descendants(Mock + "TrackedText").Concat(Page().Descendants(Presentation + "TextBlock"))
         .Where(t => (string?)t.Attribute("Style") is "{StaticResource SectionHeader}" or "{StaticResource SubHeader}")

@@ -21,7 +21,7 @@ internal sealed class FakeAddService : IAddFromInstallerService
     public IReadOnlyList<string> AcceptedExtensions { get; } = [".msi", ".exe", ".msp", ".msix", ".appx", ".msixbundle", ".appxbundle"];
 
     public string? RefusalReason(string installerPath) =>
-        AcceptedExtensions.Contains(Path.GetExtension(installerPath).ToLowerInvariant()) ? null : "Add from file does not take this file. Use an .msi, .exe, .msp, .msix, .appx, .msixbundle or .appxbundle file.";
+        AcceptedExtensions.Contains(Path.GetExtension(installerPath).ToLowerInvariant()) ? null : "Add From File does not take this file. Use an .msi, .exe, .msp, .msix, .appx, .msixbundle or .appxbundle file.";
 
     public Task<AddAnalysisResult> AnalyzeAsync(string installerPath, IProgress<string> progress, CancellationToken ct)
     {

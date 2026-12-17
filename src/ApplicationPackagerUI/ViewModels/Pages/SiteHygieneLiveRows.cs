@@ -85,9 +85,9 @@ public static class SiteHygieneLiveLabels
     /// <summary>The column headers of the Live service (LiveAggregator) that hold values of a bounded length; Name, Collection, Device, Server and Operating system are names.</summary>
     private static readonly HashSet<string> ValueHeaders = new(StringComparer.OrdinalIgnoreCase)
     {
-        "Type", "Content type", "Kind", "Purpose", "Site", "Pull DP", "PXE", "Targeted", "Success", "Errors", "In progress", "Compliance (%)",
-        "Distribution points", "Installed", "Failed", "Installed (%)", "Days since contact", "Package ID", "Item", "State", "Health", "Active",
-        "Client version", "Last started", "Last active", "Last DDR", "Last policy", "Last inventory"
+        "Type", "Content Type", "Kind", "Purpose", "Site", "Pull DP", "PXE", "Targeted", "Success", "Errors", "In Progress", "Compliance (%)",
+        "Distribution Points", "Installed", "Failed", "Installed (%)", "Days Since Contact", "Package ID", "Item", "State", "Health", "Active",
+        "Client Version", "Last Started", "Last Active", "Last DDR", "Last Policy", "Last Inventory"
     };
 
     /// <summary>
@@ -105,7 +105,7 @@ public static class SiteHygieneLiveLabels
         (LiveView.DistributionPoints, "Name"),
         (LiveView.SiteHealth, "Name"), (LiveView.SiteHealth, "Server"),
         (LiveView.ClientHealth, "Device"),
-        (LiveView.InactiveDevices, "Device"), (LiveView.InactiveDevices, "Operating system")
+        (LiveView.InactiveDevices, "Device"), (LiveView.InactiveDevices, "Operating System")
     ];
 
     /// <summary>The headers <see cref="KindOf"/> sizes as values.</summary>

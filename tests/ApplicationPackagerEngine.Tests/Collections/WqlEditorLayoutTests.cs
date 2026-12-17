@@ -58,9 +58,9 @@ public sealed class WqlEditorLayoutTests
                 Settle(window);
                 var name = $"WQL editor {theme} {width}x{height}";
 
-                var ruleLabel = Bounds(Label(page, "Query rule of the collection"), page);
+                var ruleLabel = Bounds(Label(page, "Query Rule of the Collection"), page);
                 var rules = Bounds(ById<ComboBox>(page, "cboWqlRule"), page);
-                var nameLabel = Bounds(Label(page, "Rule name"), page);
+                var nameLabel = Bounds(Label(page, "Rule Name"), page);
                 var ruleName = Bounds(ById<FrameworkElement>(page, "txtWqlRuleName"), page);
                 var query = ById<TextBox>(page, "txtWql");
                 var editor = Bounds(query, page);

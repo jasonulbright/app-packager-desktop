@@ -31,19 +31,19 @@ Two plans ship with the page. They are examples. They name no collection, so the
 
 ## Steps: create a plan
 
-1. Select the **Rings** tab. Find the **Ring plans** card.
+1. Select the **Rings** tab. Find the **Ring Plans** card.
 2. Select **New**. To start from an existing plan, select the plan and select **Copy**. To change your own plan, select it and select **Edit**.
-3. Enter the **Plan name** and the **Description**.
-4. Select the **Time basis**: **Local time** or **UTC**.
-5. Select **Hold later rings: a run creates the first ring, and Promote creates each later ring after the previous ring was checked** if a run of this plan creates only the first ring.
+3. Enter the **Plan Name** and the **Description**.
+4. Select the **Time Basis**: **Local Time** or **UTC**.
+5. Select **Hold Later Rings: A Run Creates the First Ring, and Promote Creates Each Later Ring After the Previous Ring Was Checked** if a run of this plan creates only the first ring.
 6. Add the rings. Use one of these methods:
-   - Select **Add ring**. Select the ring in the grid. Enter the **Ring name**. Select **Pick collection** to choose the **Device collection**.
-   - Select **Add rings from collections**. Select the collections in the picker. The page makes one ring for each collection. It names each ring after its collection. The check box **Sort the new rings by collection name (Zone 2 before Zone 10); clear it to keep the order the picker shows** sets the order.
-7. Set the offsets. Enter **First available, days**, **Days between rings** and **Days to the deadline**. Select **Fill offsets**. The page sets the offsets of every ring. You can still change each ring.
+   - Select **Add Ring**. Select the ring in the grid. Enter the **Ring Name**. Select **Pick Collection** to choose the **Device Collection**.
+   - Select **Add Rings From Collections**. Select the collections in the picker. The page makes one ring for each collection. It names each ring after its collection. The check box **Sort the New Rings by Collection Name (Zone 2 before Zone 10); clear it to keep the order the picker shows** sets the order.
+7. Set the offsets. Enter **First Available, Days**, **Days Between Rings** and **Days to the Deadline**. Select **Fill Offsets**. The page sets the offsets of every ring. You can still change each ring.
 8. Set the fields of each ring. See the table below.
-9. Select **Move up**, **Move down**, **Duplicate ring** or **Remove ring** to change the order or the count.
-10. To copy settings from the selected ring to all rings, select the boxes **Purpose**, **User notification** or **Maintenance window, metered, package, task sequence and software update group options**, then select **Apply to all rings**.
-11. Select **Save plan**. Select **Cancel** to close the editor without saving.
+9. Select **Move Up**, **Move Down**, **Duplicate Ring** or **Remove Ring** to change the order or the count.
+10. To copy settings from the selected ring to all rings, select the boxes **Purpose**, **User Notification** or **Maintenance Window, Metered, Package, Task Sequence and Software Update Group Options**, then select **Apply to All Rings**.
+11. Select **Save Plan**. Select **Cancel** to close the editor without saving.
 
 To delete a plan, select it and select **Delete**. A dialog asks for confirmation.
 
@@ -51,23 +51,23 @@ To delete a plan, select it and select **Delete**. A dialog asks for confirmatio
 
 ## Options and settings
 
-The plan list has the columns **Name**, **Rings**, **Rings created**, **Time basis**, **Source** and **Description**.
+The plan list has the columns **Name**, **Rings**, **Rings Created**, **Time Basis**, **Source** and **Description**.
 
 | Field of a ring | Choices and rule |
 |---|---|
-| **Ring name** | At most 64 characters, on one line. |
-| **Device collection** | An 8-character collection ID. Empty is allowed: the plan loads and cannot run. |
+| **Ring Name** | At most 64 characters, on one line. |
+| **Device Collection** | An 8-character collection ID. Empty is allowed: the plan loads and cannot run. |
 | **Purpose** | **Available** or **Required**. |
-| **Available, days after the plan start** | A whole number from 0 to 3650. |
-| **Deadline, days after the plan start** | A whole number from 0 to 3650. Required only. |
-| **Success threshold, % (empty for none)** | Empty, or a whole number from 0 to 100. **Promote** uses it as a gate. |
-| **User notification** | The same list as the **Deploy** tab. |
-| **Distribution point group (empty for none)** | A group name. A name with `*`, `?`, `[`, `]` or a control character is refused. |
-| **Install outside maintenance windows at the deadline** | Check box, under **Required only**. |
-| **Allow restart outside maintenance windows** | Check box, under **Required only**. |
-| **Allow download on a metered connection** | Check box, under **Required only**. |
-| **Fast network**, **Slow network**, **Rerun behavior** | Package options. A run of another type ignores them. |
-| **Advanced options: task sequence and software update group** | **Make available to**, **Content**, **Show task sequence progress**, **Allow fallback to the default site boundary group**, **Download from Microsoft Update when no distribution point has the content**, **Require a full scan after the restart**. A run of another type ignores them. |
+| **Available, Days After the Plan Start** | A whole number from 0 to 3650. |
+| **Deadline, Days After the Plan Start** | A whole number from 0 to 3650. Required only. |
+| **Success Threshold, % (empty for none)** | Empty, or a whole number from 0 to 100. **Promote** uses it as a gate. |
+| **User Notification** | The same list as the **Deploy** tab. |
+| **Distribution Point Group (empty for none)** | A group name. A name with `*`, `?`, `[`, `]` or a control character is refused. |
+| **Install Outside Maintenance Windows at the Deadline** | Check box, under **Required Only**. |
+| **Allow Restart Outside Maintenance Windows** | Check box, under **Required Only**. |
+| **Allow Download on a Metered Connection** | Check box, under **Required Only**. |
+| **Fast Network**, **Slow Network**, **Rerun Behavior** | Package options. A run of another type ignores them. |
+| **Advanced Options: Task Sequence and Software Update Group** | **Make Available To**, **Content**, **Show Task Sequence Progress**, **Allow Fallback to the Default Site Boundary Group**, **Download From Microsoft Update When No Distribution Point Has the Content**, **Require a Full Scan After the Restart**. A run of another type ignores them. |
 
 The editor keeps every option of a ring that you do not change.
 
@@ -85,7 +85,7 @@ The editor and the loader check these rules:
 
 A run adds one more rule: a deadline in the past is refused.
 
-For a **Local time** plan, a time that a daylight saving change skips moves later by the length of the gap. A time that occurs twice is kept. Both cases add a warning check.
+For a **Local Time** plan, a time that a daylight saving change skips moves later by the length of the gap. A time that occurs twice is kept. Both cases add a warning check.
 
 ## Limits
 

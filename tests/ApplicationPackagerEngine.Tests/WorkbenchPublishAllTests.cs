@@ -51,7 +51,7 @@ public sealed class WorkbenchPublishAllTests
 
         viewModel.ApplyPublishState(Readiness(configMgr: true, intune: true, wsus: false));
         Assert.True(viewModel.HasPublishBlockedText);
-        Assert.StartsWith("Review publish is not ready. Intune: Publish requires Intune credentials.", viewModel.PublishBlockedText);
+        Assert.StartsWith("Review Publish is not ready. Intune: Publish requires Intune credentials.", viewModel.PublishBlockedText);
         // The tip names the system; the footer line gives the reason.
         Assert.DoesNotContain("credentials", viewModel.PublishAllToolTip);
 
@@ -156,7 +156,7 @@ public sealed class WorkbenchPublishAllTests
 
                 foreach (var name in new[] { "btnUseDefaults", "btnSave", "btnSaveAs", "btnValidate", "btnStage", "btnPublishAll" })
                     AssertInside(host, Named<FrameworkElement>(name), host.ActualHeight, name);
-                Assert.Equal("Review publish", Named<System.Windows.Controls.Button>("btnPublishAll").Content);
+                Assert.Equal("Review Publish", Named<System.Windows.Controls.Button>("btnPublishAll").Content);
                 foreach (var gone in new[] { "btnPublishMecm", "btnPublishIntune", "btnPublishWsus" })
                     Assert.Null(window.FindName(gone));
 

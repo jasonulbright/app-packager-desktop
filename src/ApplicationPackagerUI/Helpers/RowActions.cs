@@ -42,8 +42,8 @@ public static class RowActions
 {
     public static IReadOnlyList<RowAction> All { get; } =
     [
-        new(RowActionKind.History, "View operation history...", SymbolRegular.TextBulletListSquare24),
-        new(RowActionKind.EditApplication, "Edit application...", SymbolRegular.Edit24, StartsGroup: true),
+        new(RowActionKind.History, "View Operation History...", SymbolRegular.TextBulletListSquare24),
+        new(RowActionKind.EditApplication, "Edit Application...", SymbolRegular.Edit24, StartsGroup: true),
         new(RowActionKind.OpenLogFolder, "Open Log Folder", SymbolRegular.DocumentText24, StartsGroup: true),
         new(RowActionKind.OpenStagedFolder, "Open Staged Folder", SymbolRegular.FolderOpen24),
         new(RowActionKind.OpenNetworkShare, "Open Network Share", SymbolRegular.FolderLink24),

@@ -94,10 +94,10 @@
 
             <Border Grid.Row="3" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" Padding="0,12,0,0" Margin="0,8,0,0">
                 <WrapPanel HorizontalAlignment="Right">
-                    <ui:Button x:Name="btnCatalogShowAll" Content="Show all" Command="{Binding ShowAllCommand}" MinWidth="96" Margin="0,0,8,0"
+                    <ui:Button x:Name="btnCatalogShowAll" Content="Show All" Command="{Binding ShowAllCommand}" MinWidth="96" Margin="0,0,8,0"
                                AutomationProperties.AutomationId="btnCatalogShowAll"
                                ToolTip="Shows the applications that match the search. Select Save to apply." />
-                    <ui:Button x:Name="btnCatalogHideAll" Content="Hide all" Command="{Binding HideAllCommand}" MinWidth="96" Margin="0,0,8,0"
+                    <ui:Button x:Name="btnCatalogHideAll" Content="Hide All" Command="{Binding HideAllCommand}" MinWidth="96" Margin="0,0,8,0"
                                AutomationProperties.AutomationId="btnCatalogHideAll"
                                ToolTip="Hides the applications that match the search. Select Save to apply." />
                     <ui:Button x:Name="btnCatalogSave" Content="Save" Appearance="Primary" Icon="{ui:SymbolIcon Save24}" Command="{Binding SaveCommand}" MinWidth="96" Margin="0,0,8,0"

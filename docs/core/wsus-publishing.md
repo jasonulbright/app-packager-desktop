@@ -23,7 +23,7 @@ The page [WSUS Updates](wsus-updates.md) describes the window that approves, dec
 - An account that is a member of the WSUS Administrators group on the server.
 - Access to the file shares of the server (`UpdateServicesPackages` and `WSUSContent`).
 - Windows PowerShell 5.1.
-- WSUS selected under **Systems in Use** in Settings, and a **WSUS server** name.
+- WSUS selected under **Systems in Use** in Settings, and a **WSUS Server** name.
 - When the computer is not the WSUS server, the computer must trust the signing certificate of the server.
 - With **Use SSL**, the computer must trust the HTTPS certificate of the server and use TLS 1.2. See `SchUseStrongCrypto` in the troubleshooting table.
 
@@ -40,12 +40,12 @@ The rights of each page are in [Permissions](../reference/permissions.md).
 
 1. Select **Settings** in the sidebar.
 2. Under **Systems in Use**, select **WSUS**.
-3. In Settings, on the page **WSUS**, enter the name of the server in **WSUS server**. Enter a host name. A name with a scheme or a path is refused.
+3. In Settings, on the page **WSUS**, enter the name of the server in **WSUS Server**. Enter a host name. A name with a scheme or a path is refused.
 4. Check **Port** and **Use SSL**. The port changes to 8531 when you select **Use SSL**, and to 8530 when you clear it. A port that you type yourself stays.
-5. Select **Test connection**.
+5. Select **Test Connection**.
 6. View the status line. A successful test shows `Connected`, the server name, the WSUS version, your role and `secure` or `unencrypted`.
 7. View the line under **Signing Certificate**. It shows the subject, the thumbprint, the end date, the key length and the flags `self-signed` and `EXPIRED`.
-8. Select **Save settings**.
+8. Select **Save Settings**.
 
 If the buttons of the section are disabled, the WSUS administration API is not on this computer. The status line then shows the text that names the fix. See [Troubleshooting](#troubleshooting).
 
@@ -55,25 +55,25 @@ If the buttons of the section are disabled, the WSUS administration API is not o
 
 The server signs each update with its signing certificate. Use one of these buttons when the server has none, or when you want another certificate.
 
-1. To let the server create a self-signed certificate, select **Create self-signed...**. Review the question in the **Create Signing Certificate** dialog. Confirm it.
+1. To let the server create a self-signed certificate, select **Create Self-Signed...**. Review the question in the **Create Signing Certificate** dialog. Confirm it.
 2. To use a certificate from your PKI, select **Import PFX...**. Select the PFX file. Enter its password in the **Certificate Password** window. Confirm the question in the **Import Signing Certificate** dialog.
-3. To give the public certificate to clients, select **Export certificate...**. Save the `.cer` file. The suggested file name is `WSUS-signing-<server>.cer`.
+3. To give the public certificate to clients, select **Export Certificate...**. Save the `.cer` file. The suggested file name is `WSUS-signing-<server>.cer`.
 4. Distribute the `.cer` file to the clients. Put it in the Trusted Publishers store, and in the Trusted Root Certification Authorities store when it is self-signed.
 
-**Create self-signed...** and **Import PFX...** replace the certificate that the server uses. Clients that trust only the old certificate reject updates that the new certificate signs.
+**Create Self-Signed...** and **Import PFX...** replace the certificate that the server uses. Clients that trust only the old certificate reject updates that the new certificate signs.
 
 ### Set what a publish does after it
 
 1. Select a **Classification**.
-2. Optional: enter or select a computer group in **Approve for group**. Select **Load groups** to fill the list from the server. When the box is empty, a publish does not approve the update.
-3. Optional: select **Decline earlier versions of the same application after publishing**.
-4. Select **Save settings**.
+2. Optional: enter or select a computer group in **Approve for Group**. Select **Load Groups** to fill the list from the server. When the box is empty, a publish does not approve the update.
+3. Optional: select **Decline Earlier Versions of the Same Application After Publishing**.
+4. Select **Save Settings**.
 
 ### Publish
 
 1. Select **App Packager** in the sidebar.
 2. Select the applications to publish.
-3. Select **Review publish**. It publishes to every system that is on in Settings, Systems in Use. The **Review publish** window opens first, also when WSUS is the only system in use. See [Review publish](stage-and-publish.md#review-publish).
+3. Select **Review Publish**. It publishes to every system that is on in Settings, Systems in Use. The **Review Publish** window opens first, also when WSUS is the only system in use. See [Review Publish](stage-and-publish.md#review-publish).
 4. View the **Status** column of each row and the log.
 
 The run stages an application first when it has no stage that the publish can use. See [Stage during a publish](stage-and-publish.md#stage-during-a-publish). The run then checks the staged build against the rules of WSUS and publishes it.
@@ -145,12 +145,12 @@ All settings are in **Settings**, **WSUS**. The settings are stored in `settings
 
 | Control | Default | Effect |
 |---|---|---|
-| **WSUS server** | empty | Empty means WSUS is not set up. The value must be a host name. |
+| **WSUS Server** | empty | Empty means WSUS is not set up. The value must be a host name. |
 | **Port** | 8530 | A value outside 1 to 65535 becomes 8531 with **Use SSL** and 8530 without. |
 | **Use SSL** | off | Connects to the administration API over HTTPS. |
 | **Classification** | `Updates` | One of `Updates`, `Security Updates`, `Critical Updates`, `Feature Packs`, `Service Packs`, `Tools`, `Update Rollups`. With ConfigMgr, the software update point must synchronize the classification. |
-| **Approve for group** | empty | Group for the approval right after a publish. |
-| **Decline earlier versions of the same application after publishing** | off | Declines the AppPackager updates of the same application with a lower version. Approving one again reverses it. |
+| **Approve for Group** | empty | Group for the approval right after a publish. |
+| **Decline Earlier Versions of the Same Application After Publishing** | off | Declines the AppPackager updates of the same application with a lower version. Approving one again reverses it. |
 
 The command line publishes to WSUS with `--target WSUSOnly`, `--target IntuneAndWSUS`, `--target ConfigMgrAndWSUS` or `--target ConfigMgrAndIntuneAndWSUS`. See [Command-line build](command-line-build.md#targets). The exit code is 1 when a publish succeeded and a follow-up step, such as the approval, failed. View the WSUS result and the package ID in the output before you try again.
 
@@ -166,16 +166,16 @@ The command line publishes to WSUS with `--target WSUSOnly`, `--target IntuneAnd
 | Message | Cause | Fix |
 |---|---|---|
 | `The WSUS administration API is not installed on this computer. Install the WSUS console...` (also the dialog **WSUS API Required** and the status `WSUS administration API not installed.`) | `Microsoft.UpdateServices.Administration.dll` is not on this computer. | Install the RSAT WSUS tools, or on Windows Server `UpdateServices-UI`. |
-| `WSUS server required.` and `Publish requires a WSUS server. Open Settings, WSUS, to configure it.` | **WSUS server** is empty. | Enter the server in **Settings**, **WSUS**. |
+| `WSUS server required.` and `Publish requires a WSUS server. Open Settings, WSUS, to configure it.` | **WSUS Server** is empty. | Enter the server in **Settings**, **WSUS**. |
 | `WSUS server name '<x>' is not a host name.` | The name has a scheme, a path or a character that a host name cannot have. | Enter the host name only. |
 | `Connecting to WSUS <server>:<port> failed: ...` | The server did not answer, or the console version does not match. | Install the WSUS console at the version of the server. For SSL, trust the server certificate and set `SchUseStrongCrypto` = 1 as the message shows. |
 | `Connecting to WSUS <server>:<port> failed: Request for principal permission failed.. The WSUS console on this computer must match the server version.` | The token of the account lacks the WSUS Administrators right. The lab saw this when the test ran without elevation, as a member of the local Administrators group. The hint about the console version is then not the cause, and the text has a double period. | Give the account the WSUS Administrators right, or start the app elevated for the test. Do not trust the hint about the console version in this case. |
 | `The account must be a member of the WSUS Administrators group on the server.` | The account has no administrator rights on WSUS. | Add the account to the WSUS Administrators group. |
-| `This computer must trust the WSUS signing certificate...` | The server text says `Verification of file signature failed`. | Export the certificate with **Export certificate...**. Import it into Trusted Publishers on this computer. Import it into Trusted Root Certification Authorities when it is self-signed. |
+| `This computer must trust the WSUS signing certificate...` | The server text says `Verification of file signature failed`. | Export the certificate with **Export Certificate...**. Import it into Trusted Publishers on this computer. Import it into Trusted Root Certification Authorities when it is self-signed. |
 | `The UpdateServicesPackages or WSUSContent share on the server is missing, not shared, or not writable.` | The server text says `CreateDirectory failed`. | Check the shares and their permissions. |
 | `The WSUS database did not answer in time...` | The server text says `timeout expired`. | Run WSUS database maintenance on the server: update statistics and rebuild the SUSDB indexes. Publish again. The lab saw this error after the indexes had become fragmented. |
 | `WSUS rejected the package: <server text>` | The server refused the package. The text can end with a hint. | Review the hint. A payload larger than the cab limit of the server needs a higher `LocalPublishingMaxCabSize` (at most 2047). |
-| `WSUS server <x> has no signing certificate. Create or import one...` | The server has no signing certificate. | Use **Create self-signed...** or **Import PFX...** on the **WSUS** page of **Settings**. |
+| `WSUS server <x> has no signing certificate. Create or import one...` | The server has no signing certificate. | Use **Create Self-Signed...** or **Import PFX...** on the **WSUS** page of **Settings**. |
 | `The WSUS signing certificate <thumbprint> expired on <date>.` | The certificate expired. | Import a new certificate. Clients must then trust it. |
 | `WSUS did not create a self-signed certificate: ...` | The server does not create one without the registry value `EnableSelfSignedCertificates` = 1. | Import a code-signing certificate from your PKI with **Import PFX...**. |
 | `The update is declined on the server, so its approval and the decline of earlier versions were skipped` | The update on the server is declined. | Approve the update in [WSUS Updates](wsus-updates.md). |

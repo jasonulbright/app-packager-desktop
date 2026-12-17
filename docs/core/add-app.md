@@ -2,11 +2,11 @@
 
 ## What it does
 
-The **Add from web** page is a wizard with seven steps. It writes a new application [definition](definitions.md) as a JSON file in your user definitions folder. The definition has a version source and a download address, so Check Latest and Stage work on it like on a shipped application.
+The **Add From Web** page is a wizard with seven steps. It writes a new application [definition](definitions.md) as a JSON file in your user definitions folder. The definition has a version source and a download address, so Check Latest and Stage work on it like on a shipped application.
 
 Step 4 is optional. It downloads the installer one time, analyzes it, and proposes the install arguments, the uninstall arguments, the install context and a detection rule. Each proposed value shows its evidence level: **Confirmed**, **Predicted, not verified**, **Manual** or **No value**. See [Evidence levels](#evidence-levels).
 
-After the save, the page shows the [result panel](#the-result-panel). The panel has the buttons **Open in Workbench**, **Stage now** and **Done**. Nothing is staged until you select **Stage now**.
+After the save, the page shows the [result panel](#the-result-panel). The panel has the buttons **Open in Workbench**, **Stage Now** and **Done**. Nothing is staged until you select **Stage Now**.
 
 ## When to use it
 
@@ -25,16 +25,16 @@ The page needs no ConfigMgr site, no Intune tenant and no WSUS server.
 
 ## Steps
 
-1. Select **Add from web** in the sidebar, or select **Add or import**, then **Add from web**, on the App Packager page. The page header shows the step, for example `Step 1 of 7: Basic information`. A list at the left shows `Step 1 of 7` and the seven step names, and it marks the current step. You cannot select a step in the list. Use **Back** and the forward button.
-2. Complete step 1, **Basic information**. Select the forward button. Its label names the next step, for example `Next · Version source`. The steps below call it **Next**.
-3. Complete step 2, **Version source**. Select **Test Scrape**. Select **Next**.
-4. Complete step 3, **Download configuration**. Select **Next**.
-5. Do step 4, **Installer analysis**, or skip it. Select **Next**.
-6. Check step 5, **Install and uninstall**. Select **Next**.
+1. Select **Add From Web** in the sidebar, or select **Add or Import**, then **Add From Web**, on the App Packager page. The page header shows the step, for example `Step 1 of 7: Basic information`. A list at the left shows `Step 1 of 7` and the seven step names, and it marks the current step. You cannot select a step in the list. Use **Back** and the forward button.
+2. Complete step 1, **Basic Information**. Select the forward button. Its label names the next step, for example `Next · Version source`. The steps below call it **Next**.
+3. Complete step 2, **Version Source**. Select **Test Scrape**. Select **Next**.
+4. Complete step 3, **Download Configuration**. Select **Next**.
+5. Do step 4, **Installer Analysis**, or skip it. Select **Next**.
+6. Check step 5, **Install and Uninstall**. Select **Next**.
 7. Check step 6, **Detection**. Select **Next**.
-8. Read step 7, **Review and save**. Select **Back** to change a value.
-9. Select **Save Definition**. The arrow on the button opens **Save and open in Workbench**.
-10. On the result panel, select **Open in Workbench**, **Stage now** or **Done**.
+8. Read step 7, **Review and Save**. Select **Back** to change a value.
+9. Select **Save Definition**. The arrow on the button opens **Save and Open in Workbench**.
+10. On the result panel, select **Open in Workbench**, **Stage Now** or **Done**.
 
 The wizard does not check a step when you select **Next**. It checks the required fields when you select **Save Definition**. **Back** is disabled on step 1. The forward button is hidden on step 7. **Save Definition** shows on step 7 only.
 
@@ -43,8 +43,8 @@ The wizard does not check a step when you select **Next**. It checks the require
 | Field | What to enter | Default |
 |---|---|---|
 | **Vendor** | The publisher name, for example `Mozilla`. The name is used for the folder structure of the content share and for the Publisher field of the ConfigMgr application. Required. | Empty |
-| **Application name** | The full name with the bitness, for example `Mozilla Firefox (x64)`. The name is the main identifier in the UI and in the file name. Required. | Empty |
-| **ConfigMgr display name (optional)** | The name in the Configuration Manager console and in Software Center. The text under the field says: `Leave this field empty to use the application name in ConfigMgr.` | Empty. An empty field uses the **Application name**. |
+| **Application Name** | The full name with the bitness, for example `Mozilla Firefox (x64)`. The name is the main identifier in the UI and in the file name. Required. | Empty |
+| **ConfigMgr Display Name (optional)** | The name in the Configuration Manager console and in Software Center. The text under the field says: `Leave this field empty to use the application name in ConfigMgr.` | Empty. An empty field uses the **Application Name**. |
 | **Architecture** | `x64` or `x86`. | `x64` |
 | **Vendor URL** | The web site of the vendor. For reference only. The scraper does not use it. The context menu entry **Open Vendor URL** on the [App Packager page](packages.md) opens it. | Empty |
 
@@ -56,10 +56,10 @@ A scraper reads the current version from the vendor.
 
 | Field | What to enter | Default |
 |---|---|---|
-| **Scraper type** | `HttpRegex`, `JsonQuery` or `FileVersion`. | `HttpRegex` |
+| **Scraper Type** | `HttpRegex`, `JsonQuery` or `FileVersion`. | `HttpRegex` |
 | **Scraper URL** | The address to read. Example: `https://api.github.com/repos/owner/repo/releases/latest`. | Empty |
 | **Pattern** | See the table below. | Empty |
-| **Version transform (optional)** | A change to the version after the scraper read it. Chain steps with `\|`. Steps: `strip_prefix:X`, `insert_dot:N`, `replace:X:Y`, `regex_replace:pattern:replacement`. | Empty |
+| **Version Transform (optional)** | A change to the version after the scraper read it. Chain steps with `\|`. Steps: `strip_prefix:X`, `insert_dot:N`, `replace:X:Y`, `regex_replace:pattern:replacement`. | Empty |
 
 | Scraper type | Pattern |
 |---|---|
@@ -82,10 +82,10 @@ The scrapers are explained in [Definitions](definitions.md#version-sources-scrap
 
 | Field | What to enter | Default |
 |---|---|---|
-| **Download URL template** | The address of the installer. `{version}` is the version as the scraper read it. `{display_version}` is the version after the transform. Example: `https://example.com/download/app-{version}-x64.msi`. | Empty |
-| **Installer file name (optional)** | A file name for the downloaded installer. Use it when the address has no usable file name, for example a redirect. The field accepts `{version}`. | Empty. An empty field uses the file name in the address. |
-| **Installer type** | `MSI`, `EXE`, `ZIP`, `MSIX`, `MSP` or `ODT`. | `EXE` |
-| **Installer framework** | The installer technology: `NativeMSI`, `NSIS`, `InnoSetup`, `WixBurn`, `InstallShield`, `Squirrel`, `Velopack`, `MSIX` or `ZIP`. Leave the field empty when you do not know it. The analysis on step 4 proposes it. | Empty |
+| **Download URL Template** | The address of the installer. `{version}` is the version as the scraper read it. `{display_version}` is the version after the transform. Example: `https://example.com/download/app-{version}-x64.msi`. | Empty |
+| **Installer File Name (optional)** | A file name for the downloaded installer. Use it when the address has no usable file name, for example a redirect. The field accepts `{version}`. | Empty. An empty field uses the file name in the address. |
+| **Installer Type** | `MSI`, `EXE`, `ZIP`, `MSIX`, `MSP` or `ODT`. | `EXE` |
+| **Installer Framework** | The installer technology: `NativeMSI`, `NSIS`, `InnoSetup`, `WixBurn`, `InstallShield`, `Squirrel`, `Velopack`, `MSIX` or `ZIP`. Leave the field empty when you do not know it. The analysis on step 4 proposes it. | Empty |
 
 ![Step 3 with the download fields](../images/core-add-app-step3.png)
 
@@ -93,13 +93,13 @@ The scrapers are explained in [Definitions](definitions.md#version-sources-scrap
 
 This step is optional. The text on the page reads: "Downloads the installer one time to the download root and reads it. Nothing in the installer is started."
 
-1. Select **Download and analyze**. **Cancel** shows while the step runs and stops the download or the analysis.
+1. Select **Download and Analyze**. **Cancel** shows while the step runs and stops the download or the analysis.
 2. View the proposed values. Each row has a check box, the value and an evidence marker. A row with a value and an evidence level other than **No value** is selected at first.
 3. Clear the check box of a value that you do not want. Edit a value if it is wrong. An edited value shows **Manual**.
 4. Review the **Use the proposed detection** check box and the notes below the list.
-5. Select **Use selected values**. The values go into step 3 (installer type and framework), step 5 (install arguments, uninstall arguments, install context) and step 6 (detection). The status line reads: "The selected values are in steps 5 and 6. Review them there."
+5. Select **Use Selected Values**. The values go into step 3 (installer type and framework), step 5 (install arguments, uninstall arguments, install context) and step 6 (detection). The status line reads: "The selected values are in steps 5 and 6. Review them there."
 
-The rows are **Installer type**, **Framework**, **Install arguments**, **Uninstall arguments** and **Install context**. If the analysis needs review, a caution box reads `This installer needs review.` and gives the reason.
+The rows are **Installer Type**, **Framework**, **Install Arguments**, **Uninstall Arguments** and **Install Context**. If the analysis needs review, a caution box reads `This installer needs review.` and gives the reason.
 
 The page downloads the installer to a folder `AddFromWeb\<8 characters>` under the download root. The folder is deleted when you save, when a new analysis starts, when an analysis fails and when you select **Done**. The analysis reads the file only. It never starts the installer or a file taken out of it. The limits are those of [Installer Analysis](../tools/installer-analysis.md#limits-of-one-analysis): a download over 8 GiB is refused.
 
@@ -108,7 +108,7 @@ The page downloads the installer to a folder `AddFromWeb\<8 characters>` under t
 | Message | Cause |
 |---|---|
 | Set the download root in Settings. The installer is downloaded to the download root. | **Download Root (local staging)** is empty. |
-| Type the download URL on step 3. | The **Download URL template** is empty. |
+| Type the download URL on step 3. | The **Download URL Template** is empty. |
 | Select Test Scrape on step 2 first. The download URL needs the version. | The address or the file name has `{version}` or `{display_version}` and no test ran. |
 | The analysis was cancelled. | You selected **Cancel**. |
 
@@ -116,9 +116,9 @@ The page downloads the installer to a folder `AddFromWeb\<8 characters>` under t
 
 | Field | What to enter | Default |
 |---|---|---|
-| **Install arguments** | The silent install arguments. The tooltip gives these examples: MSI `/qn /norestart`, NSIS `/S`, Inno Setup `/VERYSILENT /NORESTART /SP-`. | Empty |
-| **Uninstall arguments** | The silent uninstall arguments. Use `{ProductCode}` for an MSI, for example `/x {ProductCode} /qn /norestart`. | Empty |
-| **Install context** | `Machine` installs for all users: Program Files and HKLM. `User` installs for the current user: AppData and HKCU. | `Machine` |
+| **Install Arguments** | The silent install arguments. The tooltip gives these examples: MSI `/qn /norestart`, NSIS `/S`, Inno Setup `/VERYSILENT /NORESTART /SP-`. | Empty |
+| **Uninstall Arguments** | The silent uninstall arguments. Use `{ProductCode}` for an MSI, for example `/x {ProductCode} /qn /norestart`. | Empty |
+| **Install Context** | `Machine` installs for all users: Program Files and HKLM. `User` installs for the current user: AppData and HKCU. | `Machine` |
 
 A value from step 4 shows an evidence marker at the right of the field. Edit the value and the marker changes to **Manual**.
 
@@ -132,10 +132,10 @@ The detection rule tells ConfigMgr and Intune that the application is installed.
 |---|---|
 | **Rule** | `Registry value (version)`, `MSI product code`, `File version`, `File exists`, `Registry key exists` or `None`. A rule that step 4 proposes and that you cannot edit here appears as an extra entry: `Compound rule (edit in the Workbench)`, `MSI patch code` or `MSIX package identity`. |
 | Evidence chip | The evidence level of the rule. |
-| **Hive**, **Key**, **Value name**, **Expected value** | For a registry rule. Default hive `HKLM`. Default value name `DisplayVersion`. An empty expected value compares the staged version. |
-| **Product code** | For an MSI product code rule. |
-| **Folder**, **File name**, **Version** | For a file rule. An empty version compares the staged version. |
-| **64-bit registry and file view** | On by default. Clear it for a 32-bit application on a 64-bit computer. |
+| **Hive**, **Key**, **Value Name**, **Expected Value** | For a registry rule. Default hive `HKLM`. Default value name `DisplayVersion`. An empty expected value compares the staged version. |
+| **Product Code** | For an MSI product code rule. |
+| **Folder**, **File Name**, **Version** | For a file rule. An empty version compares the staged version. |
+| **64-bit Registry and File View** | On by default. Clear it for a 32-bit application on a 64-bit computer. |
 
 ![Step 6 with a detection rule and its evidence chip](../images/core-add-app-step6-detection.png)
 
@@ -162,9 +162,9 @@ The tooltip of a marker names the source of the value.
 
 ## What the wizard writes
 
-- A file in the user definitions folder. The file name is the **Application name** reduced to its letters and digits in lowercase, plus `.json`. For `Contoso Tool (x64)` the file name is `contosotoolx64.json`. A name that Windows reserves, such as `con`, `nul`, `com1` or `lpt1`, gets the prefix `app-`.
+- A file in the user definitions folder. The file name is the **Application Name** reduced to its letters and digits in lowercase, plus `.json`. For `Contoso Tool (x64)` the file name is `contosotoolx64.json`. A name that Windows reserves, such as `con`, `nul`, `com1` or `lpt1`, gets the prefix `app-`.
 - A new `Id` of 16 characters.
-- `Schema` 1, and the values of the steps. `CMName` takes the **ConfigMgr display name (optional)**, or the **Application name** when that field is empty.
+- `Schema` 1, and the values of the steps. `CMName` takes the **ConfigMgr Display Name (optional)**, or the **Application Name** when that field is empty.
 - The detection rule of step 6, or an empty default rule.
 - When you selected values on step 4: the analysis result is the base of the definition. A wizard value that you set wins over the same analysis value.
 
@@ -181,7 +181,7 @@ After a good save, the page shows the panel **Added**. The panel is the same on 
 | Caution box | Shows when the definition needs review, with the reasons. |
 | Warnings | Notes about values that are not verified. |
 | **Open in Workbench** | Opens the [Workbench](workbench.md) with the new definition loaded. |
-| **Stage now** | Runs Stage on the new row of the App Packager grid. The status shows the result. |
+| **Stage Now** | Runs Stage on the new row of the App Packager grid. The status shows the result. |
 | **Done** | Closes the panel and starts a new wizard. |
 
 The panel also reads: "The new row is selected in the App Packager. Nothing is staged until you select Stage now." The default button is **Open in Workbench** when the definition needs review. Otherwise it is **Done**.
@@ -191,7 +191,7 @@ The panel also reads: "The new row is selected in the App Packager. Nothing is s
 - The wizard offers three of the seven scraper types: `HttpRegex`, `JsonQuery` and `FileVersion`. It does not write hops, request headers, retry settings, hash checks or a download address query. To use these, edit the JSON file.
 - The wizard offers the architectures `x64` and `x86`.
 - The wizard writes no `Odt` section. The installer type `ODT` needs that section.
-- The wizard never overwrites a file. A second save with the same **Application name** is refused.
+- The wizard never overwrites a file. A second save with the same **Application Name** is refused.
 - The wizard does not check the URLs and the regular expression before it saves. Use **Test Scrape**.
 - A `FileVersion` scraper downloads the installer and keeps it in `Data\FileVersionCache` (see [Data folders](../reference/data-folders.md)). **Test Scrape** with this type leaves the file there. The file stays until a newer release replaces it or you delete the folder. The app deletes the oldest files when the folder passes 2 GiB.
 - A user definition that is not valid JSON, or that has no `Id`, does not appear in the App Packager grid.
@@ -200,14 +200,14 @@ The panel also reads: "The new row is selected in the App Packager. Nothing is s
 
 | Message | Cause | Fix |
 |---|---|---|
-| Type the vendor and the application name on step 1. | **Vendor** or **Application name** is empty when you select **Save Definition**. | Fill both fields. |
-| A user definition named `<file>` already exists. Existing definitions are never overwritten. | A file with that name exists in the user definitions folder. | Use another **Application name**. |
-| A definition file named `<file>` already exists. Change the application name and save again. | The same cause, when you saved with the values of step 4. | Use another **Application name**. |
+| Type the vendor and the application name on step 1. | **Vendor** or **Application Name** is empty when you select **Save Definition**. | Fill both fields. |
+| A user definition named `<file>` already exists. Existing definitions are never overwritten. | A file with that name exists in the user definitions folder. | Use another **Application Name**. |
+| A definition file named `<file>` already exists. Change the application name and save again. | The same cause, when you saved with the values of step 4. | Use another **Application Name**. |
 | Type the scraper URL and the pattern. | **Test Scrape** with an empty **Scraper URL** or **Pattern**. | Fill both fields. |
 | No version was found. Check the URL and the pattern. | The scraper returned no version. | Check the **Scraper URL** and the **Pattern**. |
 | Error: `<message>` | The scrape failed. | Review the message. |
-| The application name contains no letters or numbers for a definition filename. | The **Application name** has no letter and no digit. | Use a name with letters or digits. |
-| Enter the version. | You used **Use selected values**, the analysis found no version, and no test scrape ran. | Select **Test Scrape** on step 2, then save again. |
+| The application name contains no letters or numbers for a definition filename. | The **Application Name** has no letter and no digit. | Use a name with letters or digits. |
+| Enter the version. | You used **Use Selected Values**, the analysis found no version, and no test scrape ran. | Select **Test Scrape** on step 2, then save again. |
 | Enter the silent install arguments. No silent switch could be derived. | The installer is not an MSI, and the install arguments are empty. | Type the arguments on step 5. |
 | The analysis failed: `<message>` | The download or the analysis failed. | Review the message. |
 | The new application is not in the App Packager grid. | The grid reads the definitions at start and on reload. | Select **Done** or **Open in Workbench**, or select the grid and press F5 on the App Packager page. |

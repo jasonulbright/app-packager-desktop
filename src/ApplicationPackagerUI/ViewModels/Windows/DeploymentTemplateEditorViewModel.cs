@@ -22,7 +22,7 @@ public sealed partial class DeploymentTemplateEditorViewModel : ObservableObject
         Original = original;
         _existing = existing;
         _save = save;
-        Title = original is null ? "New template" : $"Edit template {original.Name}";
+        Title = original is null ? "New Template" : $"Edit Template {original.Name}";
         _name = original?.Name ?? "";
         _isRequired = string.Equals(original?.Purpose, DeploymentText.Required, StringComparison.OrdinalIgnoreCase);
         _notification = DeploymentText.Notifications.FirstOrDefault(n => string.Equals(n.Value, original?.UserNotification, StringComparison.OrdinalIgnoreCase))

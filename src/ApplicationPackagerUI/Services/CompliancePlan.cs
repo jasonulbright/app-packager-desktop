@@ -140,7 +140,7 @@ public sealed class ComplianceWriter(IComplianceService service, ISiteOperationH
     public const string NotAcknowledgedText =
         "Skipped: this change turns remediation on or keeps it on, and the plan did not ask the second confirmation for it. Nothing was changed. Show the plan again.";
     public const string UndoNeedsPageText =
-        "Skipped: this undo turns remediation on again, and the plan did not ask the second confirmation for it. Nothing was changed. Close this window and select Undo last change on the page; its plan asks for the check box.";
+        "Skipped: this undo turns remediation on again, and the plan did not ask the second confirmation for it. Nothing was changed. Close this window and select Undo Last Change on the page; its plan asks for the check box.";
 
     /// <summary>The run that a closed plan window left working; a completed task when none works.</summary>
     public Task Running

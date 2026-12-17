@@ -48,7 +48,7 @@ public static class DeploymentText
     public const string CreateNowHint =
         "Create the deployment now: with the box selected, the deployment is created at once, while the content distributes. "
         + "Without it, the deployment is created only when the content check passes; when the check does not pass, the create is skipped and can run again later.";
-    public const string SuppressRestartLabel = "Suppress restarts on servers and workstations (devices do not restart after the installation)";
+    public const string SuppressRestartLabel = "Suppress Restarts on Servers and Workstations (devices do not restart after the installation)";
 
     public static IReadOnlyList<DeploymentChoice> Notifications { get; } =
     [
@@ -115,18 +115,18 @@ public static class DeploymentText
 
     public static string CheckLabel(string name) => name switch
     {
-        TargetExists => "Object exists",
-        ContentDistributed => "Content distributed",
-        CollectionValid => "Collection is a device collection",
-        CollectionSafe => "Collection is not built in",
-        NoDuplicate => "No duplicate deployment",
-        Schedule => "Schedule and options",
-        AuditLog => "Audit log",
-        Signing => "Script signing",
-        DpGroup => "Distribution point group",
-        DeploymentUnchanged => "Deployment unchanged",
-        CreatedHere => "Created by this product",
-        RingPlanRules.CheckName => "Plan rules",
+        TargetExists => "Object Exists",
+        ContentDistributed => "Content Distributed",
+        CollectionValid => "Collection Is a Device Collection",
+        CollectionSafe => "Collection Is Not Built In",
+        NoDuplicate => "No Duplicate Deployment",
+        Schedule => "Schedule and Options",
+        AuditLog => "Audit Log",
+        Signing => "Script Signing",
+        DpGroup => "Distribution Point Group",
+        DeploymentUnchanged => "Deployment Unchanged",
+        CreatedHere => "Created by This Product",
+        RingPlanRules.CheckName => "Plan Rules",
         _ => name
     };
 
@@ -215,14 +215,14 @@ public static class DeploymentText
 
     private static string YesNo(bool value) => value ? "yes" : "no";
 
-    public const string ShowProgressLabel = "Show task sequence progress";
-    public const string FallbackLabel = "Allow fallback to the default site boundary group";
-    public const string FullScanLabel = "Require a full scan after the restart";
-    public const string OverrideWindowLabel = "Install outside maintenance windows at the deadline";
-    public const string RebootOutsideLabel = "Allow restart outside maintenance windows";
-    public const string MeteredLabel = "Allow download on a metered connection";
-    public const string MicrosoftUpdateLabel = "Download from Microsoft Update when no distribution point has the content";
-    public const string SuppressRestartShortLabel = "Suppress restarts on servers and workstations";
+    public const string ShowProgressLabel = "Show Task Sequence Progress";
+    public const string FallbackLabel = "Allow Fallback to the Default Site Boundary Group";
+    public const string FullScanLabel = "Require a Full Scan After the Restart";
+    public const string OverrideWindowLabel = "Install Outside Maintenance Windows at the Deadline";
+    public const string RebootOutsideLabel = "Allow Restart Outside Maintenance Windows";
+    public const string MeteredLabel = "Allow Download on a Metered Connection";
+    public const string MicrosoftUpdateLabel = "Download From Microsoft Update When No Distribution Point Has the Content";
+    public const string SuppressRestartShortLabel = "Suppress Restarts on Servers and Workstations";
 
     /// <summary>
     /// The options of the type with the labels of the form. The settings ConfigMgr ignores for
@@ -334,7 +334,7 @@ public static class DeploymentText
         {
             if (distribute is null) return (null, "There is nothing to change.");
             if (Blocking(distribute).Count > 0) return (null, "The content cannot be distributed: " + BlockingText(distribute));
-            return (new DeploymentPlan("Distribute content", $"Distribute {distribute.Object?.Name}", "Distribute content",
+            return (new DeploymentPlan("Distribute content", $"Distribute {distribute.Object?.Name}", "Distribute Content",
                 [DeploymentPlanEntry.Write(DistributeItem(distribute), distribute)], hasUndo: false), null);
         }
         if (create.Object is null || create.Options is null) return (null, "The deployment could not be prepared. Validate again.");
@@ -349,7 +349,7 @@ public static class DeploymentText
         var target = $"{Object(create.Object)} to {(create.Collection is { } c ? Collection(c) : "no collection")}";
         var item = new ChangePlanItem(char.ToUpperInvariant(itemAction[0]) + itemAction[1..], target, string.Join(Environment.NewLine, CreateLines(create, backdated)));
         var action = distributes ? "Distribute and deploy" : "Create deployment";
-        var actionName = required ? "Create Required deployment" : action;
+        var actionName = required ? "Create Required Deployment" : distributes ? "Distribute and Deploy" : "Create Deployment";
         return (new DeploymentPlan(action, $"Deploy {create.Object.Name}", actionName, [DeploymentPlanEntry.Write(item, create)],
             hasUndo: true, extraConfirmation: extra, optionalChoice: distributes ? CreateNowChoice : null) { AcknowledgesBackdated = backdated }, null);
     }
@@ -394,7 +394,7 @@ public static class DeploymentText
         lines.Add("Removes the deployment only when it still has these values and this product created it. Software that clients already installed stays installed.");
         lines.Add(HistoryUndoLimit);
         var item = new ChangePlanItem("Remove deployment", $"{existing.ObjectName} from {existing.CollectionName}", string.Join(Environment.NewLine, lines));
-        return (new DeploymentPlan("Remove deployment", $"Remove the deployment of {existing.ObjectName}", "Remove deployment",
+        return (new DeploymentPlan("Remove deployment", $"Remove the Deployment of {existing.ObjectName}", "Remove Deployment",
             [DeploymentPlanEntry.Write(item, remove)], isDestructive: true, hasUndo: false), null);
     }
 }

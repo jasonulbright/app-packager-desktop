@@ -459,7 +459,7 @@ public sealed class DetectionTesterViewModelTests
         Assert.Empty(_h.Tests.Requests);
         Assert.Empty(_h.History.Entries);
         Assert.Equal(DetectionTesterResultState.Invalid, viewModel.ResultState);
-        Assert.Equal("Invalid clause", viewModel.ResultHeadline);
+        Assert.Equal("Invalid Clause", viewModel.ResultHeadline);
         Assert.Equal(message, viewModel.ResultSummary);
     }
 
@@ -686,7 +686,7 @@ public sealed class DetectionTesterViewModelTests
             var viewModel = await _h.OpenAsync();
             await viewModel.ImportManifestCommand.ExecuteAsync(null);
             Assert.Equal(DetectionTesterResultState.Invalid, viewModel.ResultState);
-            Assert.Equal("Import failed", viewModel.ResultHeadline);
+            Assert.Equal("Import Failed", viewModel.ResultHeadline);
             Assert.Equal("The file could not be read as a stage manifest.", viewModel.ResultSummary);
             Assert.Empty(viewModel.ImportedTree);
         }

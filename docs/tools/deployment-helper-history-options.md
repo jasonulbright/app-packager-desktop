@@ -13,13 +13,13 @@ The **Deploy** tab is in [Deployment Helper: Deploy tab](deployment-helper.md). 
 ## Requirements
 
 - The same Settings and rights as the **Deploy** tab. See [Deployment Helper: Deploy tab](deployment-helper.md).
-- **History** reads the audit file. It needs no connection to the site to list the records. **Remove deployment** needs the connection.
+- **History** reads the audit file. It needs no connection to the site to list the records. **Remove Deployment** needs the connection.
 
 ## Steps: read the history
 
 1. Select **Deployment Helper** in the sidebar. Select the **History** tab.
 2. Select **Refresh** to read the audit log. Select **Cancel** to stop the read.
-3. Filter the rows. Enter text in **Filter by object, collection, deployment ID or user**. Select an event in the **Event** list, an object type in the **Object type** list, and a ring run in the **Ring run** list.
+3. Filter the rows. Enter text in **Filter by object, collection, deployment ID or user**. Select an event in the **Event** list, an object type in the **Object Type** list, and a ring run in the **Ring run** list.
 4. Select a row to read its details under the grid. The details show whether the record is verified, its message and the deployment IDs that need a check in the console.
 
 ![The History tab with the audit log](../images/tools-deployment-helper-history.png)
@@ -27,10 +27,10 @@ The **Deploy** tab is in [Deployment Helper: Deploy tab](deployment-helper.md). 
 ## Steps: remove a deployment from History
 
 1. Select a record of the event Create that has a deployment ID.
-2. Select **Remove deployment**. The page reads the deployment from the site and opens a plan.
+2. Select **Remove Deployment**. The page reads the deployment from the site and opens a plan.
 3. Review the plan. The plan shows the deployment ID, the object, the collection, the purpose, the times and the checks.
-4. Select the confirmation box of the plan. Select the action button **Remove deployment**.
-5. A question window titled **Remove deployment** opens. Select **Remove deployment** to remove the deployment. Select **Cancel** to keep it. **Cancel** is the default button.
+4. Select the confirmation box of the plan. Select the action button **Remove Deployment**.
+5. A question window titled **Remove Deployment** opens. Select **Remove Deployment** to remove the deployment. Select **Cancel** to keep it. **Cancel** is the default button.
 
 Software that clients already installed stays installed.
 
@@ -38,21 +38,21 @@ Software that clients already installed stays installed.
 
 1. Set the filters. The export writes the rows that the filters show.
 2. Select **Export CSV** or **Export HTML**.
-3. Select **Open folder** to open the folder of the last report.
+3. Select **Open Folder** to open the folder of the last report.
 
 ## Steps: set the audit log path
 
 1. Select the **Options** tab.
 2. Enter a path in the audit log box. Leave the box empty for the default under the data folder. A share path is allowed.
-3. Select **Save path**.
-4. Select **Check**. The page shows whether the log can be written. The text **In use:** shows the path that the page uses now.
+3. Select **Save Path**.
+4. Select **Check**. The page shows whether the log can be written. The text **In Use:** shows the path that the page uses now.
 
 ## Steps: set the ring folders
 
 1. Select the **Options** tab.
-2. Enter a path in **Rings folder** for the plan files. Leave it empty for the default under the data folder.
-3. Enter a path in **Runs folder** for the run files and the lock files. Leave it empty for the default under the rings folder.
-4. Select **Save paths**.
+2. Enter a path in **Rings Folder** for the plan files. Leave it empty for the default under the data folder.
+3. Enter a path in **Runs Folder** for the run files and the lock files. Leave it empty for the default under the rings folder.
+4. Select **Save Paths**.
 5. Select **Check**. The page shows whether both folders can be written and whether a lock file can be made in the runs folder.
 
 A share path lets sessions on several computers share runs and locks. See [Deployment rings](deployment-rings.md).
@@ -63,22 +63,22 @@ A share path lets sessions on several computers share runs and locks. See [Deplo
 
 1. Select the **Options** tab.
 2. Select **New**, or select a template and select **Edit** or **Delete**.
-3. In the template window, enter the **Name**. Check **Required (installs at the deadline)** for a Required template. Enter **Deadline, hours after the available time (0 for none)**. Select the **User notification**.
-4. Select the options: **Use UTC instead of local time**, **Override maintenance windows**, **Allow restart outside maintenance windows**, **Allow download on a metered connection**, **Allow fallback to neighbor boundary groups**, **Allow Microsoft Update when no distribution point has the content**, **Require a full scan after the restart**.
-5. Select **Save template**.
+3. In the template window, enter the **Name**. Check **Required (installs at the deadline)** for a Required template. Enter **Deadline, Hours After the Available Time (0 for none)**. Select the **User Notification**.
+4. Select the options: **Use UTC Instead of Local Time**, **Override Maintenance Windows**, **Allow Restart Outside Maintenance Windows**, **Allow Download on a Metered Connection**, **Allow Fallback to Neighbor Boundary Groups**, **Allow Microsoft Update When No Distribution Point Has the Content**, **Require a Full Scan After the Restart**.
+5. Select **Save Template**.
 
-Shipped templates cannot be changed. You can also create a template from the **Deploy** tab with **Save as template**. See [Deployment Helper: Deploy tab](deployment-helper.md).
+Shipped templates cannot be changed. You can also create a template from the **Deploy** tab with **Save As Template**. See [Deployment Helper: Deploy tab](deployment-helper.md).
 
 ## Options and settings
 
 | Control | Where | Effect |
 |---|---|---|
 | **Refresh**, **Cancel** | **History**, **Options** | Read again, or stop the read. |
-| **Remove deployment** | **History** | Opens the removal plan for the selected record. |
+| **Remove Deployment** | **History** | Opens the removal plan for the selected record. |
 | **Export CSV**, **Export HTML** | **History** | Write the rows that the filters show to the `Deployments` folder of the data folder. |
-| **Open folder** | **History** | Opens the folder of the last report. |
-| **Save path**, **Check** | **Options**, audit log | Save the path. Test that the log can be written. |
-| **Save paths**, **Check** | **Options**, ring folders | Save both paths. Test both folders and the lock file. |
+| **Open Folder** | **History** | Opens the folder of the last report. |
+| **Save Path**, **Check** | **Options**, audit log | Save the path. Test that the log can be written. |
+| **Save Paths**, **Check** | **Options**, ring folders | Save both paths. Test both folders and the lock file. |
 | **New**, **Edit**, **Delete** | **Options**, templates | Change your own templates. |
 
 The **History** grid has these columns: **Time**, **Event**, **Result**, **Verified**, **Object**, **Deployment ID**, **Collection**, **Type**, **Purpose** and **Deadline**. The columns **Plan**, **Ring #**, **Ring** and **Run** show only when a loaded record carries a run ID.

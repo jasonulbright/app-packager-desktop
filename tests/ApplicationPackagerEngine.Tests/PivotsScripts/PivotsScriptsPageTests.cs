@@ -123,7 +123,7 @@ public sealed class PivotsScriptsPageTests
         vm.QueryText = "OS | project Caption, Version";
         await vm.RunPivotCommand.ExecuteAsync(null);
         var plan = Assert.Single(h.Plans.Shown);
-        Assert.Equal("Run on 6 devices", plan.ActionName);
+        Assert.Equal("Run on 6 Devices", plan.ActionName);
         Assert.Equal(6, plan.Items.Count);
         Assert.Equal("WKS-001 (ResourceID 16777201)", plan.Items[0].Target);
         Assert.Equal("Online state: Offline.", plan.Items[5].Detail);
@@ -173,7 +173,7 @@ public sealed class PivotsScriptsPageTests
         await vm.RunScriptCommand.ExecuteAsync(null);
         var plan = Assert.Single(h.Plans.Shown);
         Assert.Equal("Get-PSDrive -PSProvider FileSystem", plan.Body);
-        Assert.Equal("Script text", plan.BodyName);
+        Assert.Equal("Script Text", plan.BodyName);
         Assert.True(plan.IsDestructive);
         Assert.Equal(PivotsScriptsText.ScriptRunBox, plan.DestructiveConfirmation);
         Assert.Equal($"Run Disk space version 2 on 6 devices. Text SHA-256 starts with {FakePivotsService.Hash("Get-PSDrive -PSProvider FileSystem")[..16]}. "
@@ -569,7 +569,7 @@ public sealed class PivotsScriptsPageTests
         Assert.True(vm.HasLeftover);
         var created = vm.LeftoverGuid!;
         Assert.Contains(created, vm.StatusMessage);
-        Assert.Contains("Remove created script", vm.StatusMessage);
+        Assert.Contains("Remove Created Script", vm.StatusMessage);
         Assert.Contains(vm.SiteScriptRows, r => r.Guid == created);
 
         await vm.RemoveLeftoverCommand.ExecuteAsync(null);
@@ -698,7 +698,7 @@ public sealed class PivotsScriptsPageTests
         vm.QueryText = "OS";
         await vm.RunPivotCommand.ExecuteAsync(null);
         var plan = h.Plans.Shown.Single();
-        Assert.Equal("Run on 6 devices", plan.ActionName);
+        Assert.Equal("Run on 6 Devices", plan.ActionName);
         Assert.Equal(7, plan.Items.Count);
         Assert.Equal(("Skip", "No ConfigMgr client: the run skips the device."), (plan.Items[6].Action, plan.Items[6].Detail));
         Assert.Equal("Skipped", h.Plans.LastOutcome!.Result!.Items[6].OutcomeText);

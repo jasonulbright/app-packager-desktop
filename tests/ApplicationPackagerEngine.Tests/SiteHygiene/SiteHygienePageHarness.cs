@@ -417,15 +417,15 @@ internal sealed class SiteHygienePageHarness
             "Set-CMSiteMaintenanceTask -SiteCode MCM -MaintenanceTaskName 'Backup SMS Site Server' -Enabled $true"));
         foreach (var (id, name, category, state, reason) in new[]
                  {
-                     ("APP-01", "Application with no deployments or references", "Applications", "Ran", (string?)null),
-                     ("APP-02", "Retired application still deployed", "Applications", "Ran", null),
-                     ("APP-04", "Deployment type content source missing or unreachable", "Applications", "NotRun", "The content source probe is off."),
-                     ("COL-01", "Empty collection nothing references", "Collections", "Ran", null),
-                     ("COL-05", "Sub-daily full evaluation on an incremental collection", "Collections", "Ran", null),
-                     ("DEV-02", "Duplicate device records", "Devices", "Ran", null),
-                     ("DEV-03", "Clients below the newest client version", "Devices", "NeedsSiteDatabase", "The check reads inventory that only the site database holds."),
-                     ("BND-01", "Boundary in no boundary group", "Boundaries", "Ran", null),
-                     ("MNT-02", "Site backup task disabled", "Site", "Ran", null)
+                     ("APP-01", "Application with No Deployments or References", "Applications", "Ran", (string?)null),
+                     ("APP-02", "Retired Application Still Deployed", "Applications", "Ran", null),
+                     ("APP-04", "Deployment Type Content Source Missing or Unreachable", "Applications", "NotRun", "The content source probe is off."),
+                     ("COL-01", "Empty Collection Nothing References", "Collections", "Ran", null),
+                     ("COL-05", "Sub-Daily Full Evaluation on an Incremental Collection", "Collections", "Ran", null),
+                     ("DEV-02", "Duplicate Device Records", "Devices", "Ran", null),
+                     ("DEV-03", "Clients Below the Newest Client Version", "Devices", "NeedsSiteDatabase", "The check reads inventory that only the site database holds."),
+                     ("BND-01", "Boundary in No Boundary Group", "Boundaries", "Ran", null),
+                     ("MNT-02", "Site Backup Task Disabled", "Site", "Ran", null)
                  })
             Service.Checks.Add(new HygieneCheckStatus(CheckId: id, Name: name, Category: category, State: state,
                 Findings: state == "Ran" ? Service.Findings.Count(f => f.CheckId == id) : 0, Reason: reason));

@@ -148,8 +148,8 @@ internal sealed class ServicePageHarness : IDisposable
 
 public sealed class DeploymentPageServiceTests
 {
-    private static readonly string[] Labels = ["Object exists", "Content distributed", "Collection is a device collection", "Collection is not built in",
-        "No duplicate deployment", "Schedule and options", "Audit log", "Script signing"];
+    private static readonly string[] Labels = ["Object Exists", "Content Distributed", "Collection Is a Device Collection", "Collection Is Not Built In",
+        "No Duplicate Deployment", "Schedule and Options", "Audit Log", "Script Signing"];
 
     // ---- Checks ---------------------------------------------------------------------------------
 
@@ -181,7 +181,7 @@ public sealed class DeploymentPageServiceTests
         await form.DeployCommand.ExecuteAsync(null);
 
         Assert.Empty(h.Plans.Shown);
-        Assert.Equal($"The deployment cannot be created: Script signing: {refusal}", form.FormMessage);
+        Assert.Equal($"The deployment cannot be created: Script Signing: {refusal}", form.FormMessage);
         Assert.Contains(form.Checks, c => c.Name == "Signing" && c.Result == "Fail" && c.Message == refusal);
         Assert.Equal(0, h.Engine.CreateCalls);
     }
@@ -198,7 +198,7 @@ public sealed class DeploymentPageServiceTests
         await form.DeployCommand.ExecuteAsync(null);
 
         Assert.Empty(h.Plans.Shown);
-        Assert.Contains("Collection is a device collection: Collection MCM00098 does not exist.", form.FormMessage);
+        Assert.Contains("Collection Is a Device Collection: Collection MCM00098 does not exist.", form.FormMessage);
     }
 
     [Fact]
@@ -232,7 +232,7 @@ public sealed class DeploymentPageServiceTests
 
         await page.Shared.UndoLastCommand.ExecuteAsync(null);
         Assert.Empty(h.Plans.Shown);
-        Assert.StartsWith("The deployment cannot be removed: Deployment unchanged: The deployment changed since it was captured (deadline)", page.Shared.StatusMessage);
+        Assert.StartsWith("The deployment cannot be removed: Deployment Unchanged: The deployment changed since it was captured (deadline)", page.Shared.StatusMessage);
 
         page.SelectedTabIndex = DeploymentHelperViewModel.HistoryTab;
         await page.CurrentTab.EnsureLoadedAsync();

@@ -78,13 +78,13 @@ public sealed partial class MaintenanceWindowEditorViewModel : ObservableObject
 
     public string Title => Mode switch
     {
-        MaintenanceEditorMode.NewWindow => "New maintenance window",
-        MaintenanceEditorMode.EditWindow => "Edit maintenance window",
-        MaintenanceEditorMode.NewTemplate => "New template",
-        _ => "Edit template"
+        MaintenanceEditorMode.NewWindow => "New Maintenance Window",
+        MaintenanceEditorMode.EditWindow => "Edit Maintenance Window",
+        MaintenanceEditorMode.NewTemplate => "New Template",
+        _ => "Edit Template"
     };
 
-    public string SaveText => IsTemplate ? "Save template" : "Save";
+    public string SaveText => IsTemplate ? "Save Template" : "Save";
 
     /// <summary>The window being edited, or null for a new window or a template.</summary>
     public MaintenanceWindowInfo? Original { get; private set; }
@@ -112,7 +112,7 @@ public sealed partial class MaintenanceWindowEditorViewModel : ObservableObject
     public IReadOnlyList<Choice<int>> WeekOrders { get; } =
         [new(1, "First"), new(2, "Second"), new(3, "Third"), new(4, "Fourth"), new(5, "Last")];
     public IReadOnlyList<Choice<int>> DaysOfMonth { get; } =
-        [new(0, "Last day"), .. Enumerable.Range(1, 31).Select(d => new Choice<int>(d, d.ToString(System.Globalization.CultureInfo.InvariantCulture)))];
+        [new(0, "Last Day"), .. Enumerable.Range(1, 31).Select(d => new Choice<int>(d, d.ToString(System.Globalization.CultureInfo.InvariantCulture)))];
     public IReadOnlyList<int> Hours { get; } = Enumerable.Range(0, 24).ToList();
     public IReadOnlyList<int> DurationHourChoices { get; } = Enumerable.Range(0, (int)ScheduleProjector.MaxDuration.TotalHours + 1).ToList();
     public IReadOnlyList<int> Minutes { get; } = Enumerable.Range(0, 60).ToList();

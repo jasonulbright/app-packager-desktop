@@ -63,13 +63,13 @@ public sealed class PageRound3Tests
         var report = vm.ActiveReport()!;
         Assert.Equal("Text: 7-Zip. Type: Application.", report.Filter);
         vm.SelectedTabIndex = VM.IssuesTab;
-        Assert.Equal("Status issues", vm.ActiveReport()!.View);
+        Assert.Equal("Status Issues", vm.ActiveReport()!.View);
         vm.SelectedTabIndex = VM.DpsTab;
         vm.DpStatus = VM.HasFailures;
-        Assert.Equal("Distribution points", vm.ActiveReport()!.View);
-        Assert.Equal("Status: Has failures.", vm.ActiveReport()!.Filter);
+        Assert.Equal("Distribution Points", vm.ActiveReport()!.View);
+        Assert.Equal("Status: Has Failures.", vm.ActiveReport()!.Filter);
         await vm.ExportCsvCommand.ExecuteAsync(null);
-        Assert.Contains("Filter: Status: Has failures.", vm.StatusMessage);
+        Assert.Contains("Filter: Status: Has Failures.", vm.StatusMessage);
     }
 
     [Fact]

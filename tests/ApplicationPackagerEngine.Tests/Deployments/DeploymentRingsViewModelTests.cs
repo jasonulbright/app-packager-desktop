@@ -210,7 +210,7 @@ public sealed class DeploymentRingsViewModelTests
         Assert.Equal(3, Dialog.ResultRows.Count(r => r.Succeeded));
         Assert.Single(rings.Runs);
         Assert.Equal("3 created", rings.Runs[0].Rings);
-        Assert.StartsWith("Ring run of 7-Zip with Pilot-Rings: 3 changed, 0 failed.", rings.Shared.ResultSummary);
+        Assert.StartsWith("Ring Run of 7-Zip With Pilot-Rings: 3 changed, 0 failed.", rings.Shared.ResultSummary);
     }
 
     [Fact]
@@ -396,7 +396,7 @@ public sealed class DeploymentRingsViewModelTests
         HeldRun(threshold: 90);
         var rings = await RunSelectedAsync();
         Assert.False(rings.PromoteRingCommand.CanExecute(null));
-        Assert.Equal("Ring Pilot needs 90 % success before ring Early, and its live counts are not known yet. Select Refresh and reconcile, then try again.", rings.PromoteReason);
+        Assert.Equal("Ring Pilot needs 90 % success before ring Early, and its live counts are not known yet. Select Refresh and Reconcile, then try again.", rings.PromoteReason);
 
         _h.Rings.Counts["RUN-100"] = [new RingLiveCounts(Index: 1, DeploymentId: "MCM20000", State: "Summarized", Targeted: 20, Success: 9, Error: 2, InProgress: 9, Unknown: 0, CountsKnown: true, Message: "")];
         await rings.LoadRunsAsync();
@@ -417,7 +417,7 @@ public sealed class DeploymentRingsViewModelTests
         _h.Rings.AddRun("RUN-100", _h.SevenZip, ("Pilot", "LAB00010", "Removed", null, "Available"), ("Early", "LAB00011", "Held", null, "Available"));
         var rings = await RunSelectedAsync();
         Assert.False(rings.PromoteRingCommand.CanExecute(null));
-        Assert.Equal("Ring Pilot is removed, not created, so ring Early cannot be promoted. Select Refresh and reconcile.", rings.PromoteReason);
+        Assert.Equal("Ring Pilot is removed, not created, so ring Early cannot be promoted. Select Refresh and Reconcile.", rings.PromoteReason);
     }
 
     [Fact]

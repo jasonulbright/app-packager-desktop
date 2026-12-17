@@ -46,7 +46,7 @@ function Check-Row($w, [string]$Name) {
 
 foreach ($theme in $Themes) {
     # The CVE images need the CVE columns, which a new install does not show.
-    $columns = @('Vendor', 'ConfigMgr version', 'Latest version', 'Status', 'CVE check', 'CVEs', 'Max CVSS', 'KEV', 'In latest', 'Newest CVE')
+    $columns = @('Vendor', 'ConfigMgr Version', 'Latest Version', 'Status', 'CVE Check', 'CVEs', 'Max CVSS', 'KEV', 'In Latest', 'Newest CVE')
     $data = Start-RunApp $exe $theme @{ PackagesShownColumns = $columns; PackagesHiddenColumns = @(); FileShareRoot = $FileShareRoot; Systems = @{ ConfigMgr = $true; Intune = $false; Wsus = $true }; Wsus = @{ ServerName = 'cm01.contoso.com'; PortNumber = 8530 } } @() @('zzapd-firefox')
     try {
         $w = Main-Window

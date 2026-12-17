@@ -88,7 +88,7 @@ foreach ($theme in $Themes) {
         $w.SetFocus()
         # Phase 1: every page opens in this theme.
         Step $theme 'pages' {
-            foreach ($page in 'App Packager', 'Add from web', 'Add from file', 'Installer Analysis', 'Detection Tester', 'Deployment Helper', 'Pivots and Scripts', 'Collection and Compliance', 'Maintenance Windows', 'DP Content Manager', 'Settings', 'Workbench') {
+            foreach ($page in 'App Packager', 'Add From Web', 'Add From File', 'Installer Analysis', 'Detection Tester', 'Deployment Helper', 'Pivots and Scripts', 'Collection and Compliance', 'Maintenance Windows', 'DP Content Manager', 'Settings', 'Workbench') {
                 if (-not (Click-Nav $page)) { "FAIL $theme ${page}: the sidebar has no entry with this name"; continue }
                 Start-Sleep -Seconds 3
                 Move-MouseAway

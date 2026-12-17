@@ -282,12 +282,12 @@ public sealed class InstallerAnalysisRenderTests
         {
             static List<string> Headers(DataGrid grid) => grid.Columns.Select(c => (string)c.Header).ToList();
             var modes = ShowGrid(window, page, viewModel, "dgModes");
-            Assert.Equal(["Mode", "Default", "Switch", "Install command", "Install folder", "Uninstall command", "ARP key", "Hive", "View", "Context"], Headers(modes));
+            Assert.Equal(["Mode", "Default", "Switch", "Install Command", "Install Folder", "Uninstall Command", "ARP Key", "Hive", "View", "Context"], Headers(modes));
             Assert.Equal(["Yes", "No"], viewModel.ModeRows.Select(r => r.Default));
             var source = ShowGrid(window, page, viewModel, "dgSource");
-            Assert.Contains(source.Items.OfType<NameValueRow>(), r => r.Name == "Detection hint");
-            Assert.Contains(source.Items.OfType<NameValueRow>(), r => r.Name == "Requested execution level" && r.Value == "requireAdministrator");
-            Assert.Contains(ShowGrid(window, page, viewModel, "dgPostPatch").Items.OfType<NameValueRow>(), r => r.Name == "Base version" && r.Value == "1.2.0.0");
+            Assert.Contains(source.Items.OfType<NameValueRow>(), r => r.Name == "Detection Hint");
+            Assert.Contains(source.Items.OfType<NameValueRow>(), r => r.Name == "Requested Execution Level" && r.Value == "requireAdministrator");
+            Assert.Contains(ShowGrid(window, page, viewModel, "dgPostPatch").Items.OfType<NameValueRow>(), r => r.Name == "Base Version" && r.Value == "1.2.0.0");
 
             var registry = ShowGrid(window, page, viewModel, "dgRegistry");
             Assert.Equal(["Origin", "Action", "Hive", "Key", "Name", "Value", "Type", "View", "Section", "Condition"], Headers(registry));
@@ -359,7 +359,7 @@ public sealed class InstallerAnalysisRenderTests
                 Assert.False(string.IsNullOrWhiteSpace(AutomationProperties.GetName(grid)), id);
             }
             Assert.Contains("vc_redist.x64.exe, Inner installer", Names(ShowGrid(window, page, viewModel, "dgPayload")));
-            Assert.Contains("Display name, " + "Contoso Tool " + LongText, Names(ShowGrid(window, page, viewModel, "dgPostPatch")));
+            Assert.Contains("Display Name, " + "Contoso Tool " + LongText, Names(ShowGrid(window, page, viewModel, "dgPostPatch")));
             Assert.Equal("Installer path", AutomationProperties.GetName(ById<FrameworkElement>(page, "txtInstallerPath")));
             Assert.Equal("Recent files", AutomationProperties.GetName(ById<FrameworkElement>(page, "cboRecentFiles")));
         });
@@ -527,7 +527,7 @@ public sealed class InstallerAnalysisRenderTests
                 RightClick(window, grid, rows[1]);
                 Assert.Same(rows[1], pick());
                 Assert.Same(rows[1], grid.SelectedItem);
-                var item = OpenMenuItem(window, grid, "Copy name");
+                var item = OpenMenuItem(window, grid, "Copy Name");
                 item.Command.Execute(item.CommandParameter);
                 grid.ContextMenu!.IsOpen = false;
                 Assert.Equal($"Copied the name {rows[1].Name}.", viewModel.StatusMessage);
@@ -543,7 +543,7 @@ public sealed class InstallerAnalysisRenderTests
             Settle(window);
             RightClick(window, strings, viewModel.StringRows[2]);
             Assert.Same(viewModel.StringRows[2], viewModel.SelectedString);
-            var copy = OpenMenuItem(window, strings, "Copy string");
+            var copy = OpenMenuItem(window, strings, "Copy String");
             copy.Command.Execute(copy.CommandParameter);
             strings.ContextMenu!.IsOpen = false;
             Assert.Equal("Copied the string.", viewModel.StatusMessage);

@@ -66,11 +66,11 @@ public sealed class PageHeaderRenderTests : IDisposable
     }
 
     /// <summary>The pages that the approved mock images draw: they have the plain title, with no card and no icon.</summary>
-    private static readonly string[] PlainTitlePages = ["App Packager", "Add from web", "Deployment Helper", "Settings"];
+    private static readonly string[] PlainTitlePages = ["App Packager", "Add From Web", "Deployment Helper", "Settings"];
 
     public static readonly string[] PageNames =
     [
-        "App Packager", "Add from web", "Add from file", "Settings", "Installer Analysis", "Detection Tester", "Deployment Helper",
+        "App Packager", "Add From Web", "Add From File", "Settings", "Installer Analysis", "Detection Tester", "Deployment Helper",
         "Pivots and Scripts", "Collection and Compliance", "Maintenance Windows", "DP Content Manager", "Site Hygiene"
     ];
 
@@ -98,7 +98,7 @@ public sealed class PageHeaderRenderTests : IDisposable
                 viewModel.FilteredPackagers = new(Enumerable.Range(0, 8).Select(i => new PackagerInfo { Uid = $"app{i}", Vendor = "Contoso", Application = $"Contoso Application {i}" }));
                 return (new PackagesPage(viewModel), null);
             }
-            case "Add from web":
+            case "Add From Web":
             {
                 var settings = new SettingsService();
                 settings.ApplyRunOverrides(s => s.DownloadRoot = Path.Combine(_root, "downloads"));
@@ -106,7 +106,7 @@ public sealed class PageHeaderRenderTests : IDisposable
                     results: new AddResultViewModel(new FakeResultActions())) { DefinitionsRoot = Path.Combine(_root, "definitions") };
                 return (new AddAppPage(viewModel), null);
             }
-            case "Add from file":
+            case "Add From File":
             {
                 var viewModel = new AddFileViewModel(service: new FakeAddService(), prompts: new FakeAddPrompts(), results: new AddResultViewModel(new FakeResultActions()))
                 { DefinitionsRoot = _root };
@@ -281,10 +281,10 @@ public sealed class PageHeaderRenderTests : IDisposable
 
         // The pages of the mock have the plain title: no card, so the title sits at the left edge of the header. They keep the place of
         // the header and the gap to the content, like every other page.
-        var reference = places["Add from file"];
+        var reference = places["Add From File"];
         var differing = places.Where(p => !PlainTitlePages.Contains(p.Key) && !p.Value.SameAs(reference)).Select(p => $"{p.Key}: {p.Value}").ToList();
-        Assert.True(differing.Count == 0, $"{theme}: Add from file has {reference}. Different: {string.Join("; ", differing)}.");
-        var plain = places["Add from web"];
+        Assert.True(differing.Count == 0, $"{theme}: Add From File has {reference}. Different: {string.Join("; ", differing)}.");
+        var plain = places["Add From Web"];
         Assert.All(PlainTitlePages, name => Assert.True(places[name].SameFrame(plain), $"{theme}: {name} has {places[name]}; the frame of the pages of the mock is {plain}."));
     }
 

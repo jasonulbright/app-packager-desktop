@@ -169,10 +169,10 @@
                                   AutomationProperties.Name="Folder" AutomationProperties.AutomationId="cboFolderFilter" />
                         <CheckBox Content="Empty" IsChecked="{Binding OnlyEmpty}" Margin="0,0,12,8" VerticalAlignment="Center"
                                   ToolTip="Shows only the collections that have no members." AutomationProperties.AutomationId="chkOnlyEmpty" />
-                        <CheckBox Content="With direct members" IsChecked="{Binding OnlyWithDirectMembers}" Margin="0,0,12,8" VerticalAlignment="Center"
+                        <CheckBox Content="With Direct Members" IsChecked="{Binding OnlyWithDirectMembers}" Margin="0,0,12,8" VerticalAlignment="Center"
                                   ToolTip="Shows only the collections that have direct membership rules."
                                   AutomationProperties.AutomationId="chkOnlyDirect" />
-                        <CheckBox Content="With query rules" IsChecked="{Binding OnlyWithQueryRules}" Margin="0,0,12,8" VerticalAlignment="Center"
+                        <CheckBox Content="With Query Rules" IsChecked="{Binding OnlyWithQueryRules}" Margin="0,0,12,8" VerticalAlignment="Center"
                                   ToolTip="Shows only the collections that have query membership rules."
                                   AutomationProperties.AutomationId="chkOnlyQuery" />
                         <TextBlock Text="{Binding RowCount}" Style="{StaticResource Note}" VerticalAlignment="Center" Margin="0,0,0,8"
@@ -246,7 +246,7 @@
                                     </DataGridTextColumn.HeaderStyle>
                                 </DataGridTextColumn>
                                 <DataGridTextColumn Header="Members" Binding="{Binding MemberCount}" Width="88" MinWidth="88" ElementStyle="{StaticResource TrimmedCell}" />
-                                <DataGridTextColumn Header="Limiting collection" Binding="{Binding LimitingText}" Width="*" MinWidth="140" ElementStyle="{StaticResource TrimmedCell}" />
+                                <DataGridTextColumn Header="Limiting Collection" Binding="{Binding LimitingText}" Width="*" MinWidth="142" ElementStyle="{StaticResource TrimmedCell}" />
                                 <DataGridTextColumn Header="Refresh" Binding="{Binding RefreshType}" Width="92" MinWidth="92" ElementStyle="{StaticResource TrimmedCell}" />
                                 <DataGridTextColumn Header="Type" Binding="{Binding TypeText}" Width="80" MinWidth="80" ElementStyle="{StaticResource TrimmedCell}" />
                                 <DataGridTextColumn Header="Rules" Binding="{Binding RulesText}" Width="*" MinWidth="110" ElementStyle="{StaticResource TrimmedCell}" />
@@ -429,15 +429,15 @@
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
-                                <TextBlock Text="Query rule of the collection" Style="{StaticResource FieldLabel}" />
+                                <TextBlock Text="Query Rule of the Collection" Style="{StaticResource FieldLabel}" />
                                 <ComboBox ItemsSource="{Binding WqlRules}" SelectedItem="{Binding SelectedWqlRule}" DisplayMemberPath="RuleName"
                                           MinHeight="40" ToolTip="Choose one of the query rules of the collection to load its name and query into the editor."
-                                          AutomationProperties.Name="Query rule of the collection" AutomationProperties.AutomationId="cboWqlRule" />
+                                          AutomationProperties.Name="Query Rule of the Collection" AutomationProperties.AutomationId="cboWqlRule" />
                             </StackPanel>
                             <StackPanel Grid.Column="2">
-                                <TextBlock Text="Rule name" Style="{StaticResource FieldLabel}" />
+                                <TextBlock Text="Rule Name" Style="{StaticResource FieldLabel}" />
                                 <ui:TextBox Text="{Binding WqlRuleName, UpdateSourceTrigger=PropertyChanged}" MinHeight="40" VerticalContentAlignment="Center"
-                                            ToolTip="Enter the name of the query rule. Add Rule creates a rule with this name; Update Rule renames the selected rule." AutomationProperties.Name="Rule name"
+                                            ToolTip="Enter the name of the query rule. Add Rule creates a rule with this name; Update Rule renames the selected rule." AutomationProperties.Name="Rule Name"
                                             AutomationProperties.AutomationId="txtWqlRuleName" />
                             </StackPanel>
                         </Grid>
@@ -451,7 +451,7 @@
                             <ui:Button Content="Preview" Icon="{ui:SymbolIcon Eye24}" Command="{Binding PreviewWqlCommand}" Style="{StaticResource ToolButton}"
                                        ToolTip="Runs the WQL query and shows the devices it matches. Nothing changes on the site."
                                        AutomationProperties.AutomationId="btnPreviewWql" />
-                            <ui:Button Content="Cancel preview" Icon="{ui:SymbolIcon Dismiss24}" Command="{Binding CancelPreviewCommand}" Style="{StaticResource ToolButton}"
+                            <ui:Button Content="Cancel Preview" Icon="{ui:SymbolIcon Dismiss24}" Command="{Binding CancelPreviewCommand}" Style="{StaticResource ToolButton}"
                                        ToolTip="Stops the preview that is running."
                                        Visibility="{Binding IsPreviewing, Converter={StaticResource BoolToVisibility}}" AutomationProperties.AutomationId="btnCancelPreview" />
                             <ui:Button Content="Add Rule" Appearance="Primary" Icon="{ui:SymbolIcon Add24}" Command="{Binding AddRuleCommand}" Style="{StaticResource ToolButton}"
@@ -530,9 +530,9 @@
                                             </ItemsControl.ItemTemplate>
                                         </ItemsControl>
                                     </StackPanel>
-                                    <TextBlock Text="Final query" Style="{StaticResource FieldLabel}" Margin="0,4,0,4" />
+                                    <TextBlock Text="Final Query" Style="{StaticResource FieldLabel}" Margin="0,4,0,4" />
                                     <TextBox ToolTip="Shows the final WQL query that the template builds. You cannot edit it here." Text="{Binding TemplateWql, Mode=OneWay}" IsReadOnly="True" Style="{StaticResource Monospace}" MinHeight="120"
-                                             AutomationProperties.Name="Final query" AutomationProperties.AutomationId="txtTemplateWql" />
+                                             AutomationProperties.Name="Final Query" AutomationProperties.AutomationId="txtTemplateWql" />
                                     <TextBlock Text="{Binding TemplateMessage}" TextWrapping="Wrap" Margin="0,4,0,0" Foreground="{DynamicResource SystemFillColorCautionBrush}"
                                                AutomationProperties.AutomationId="txtTemplateMessage" AutomationProperties.LiveSetting="Polite" />
                                     <WrapPanel Margin="0,8,0,0">
@@ -569,7 +569,7 @@
                         <ui:Button Content="Load to Editor" Icon="{ui:SymbolIcon Code24}" Command="{Binding LoadQueryToEditorCommand}" Style="{StaticResource ToolButton}"
                                    ToolTip="Copies the query of the selected saved query to the WQL Editor tab."
                                    AutomationProperties.AutomationId="btnLoadQuery" />
-                        <ui:Button Content="Save as New" Appearance="Primary" Icon="{ui:SymbolIcon Add24}" Command="{Binding SaveQueryAsNewCommand}" Style="{StaticResource ToolButton}"
+                        <ui:Button Content="Save As New" Appearance="Primary" Icon="{ui:SymbolIcon Add24}" Command="{Binding SaveQueryAsNewCommand}" Style="{StaticResource ToolButton}"
                                    ToolTip="Saves the WQL Editor's query as a new saved query." AutomationProperties.AutomationId="btnSaveQuery" />
                         <ui:Button Content="Update Saved" Icon="{ui:SymbolIcon Save24}" Command="{Binding UpdateSavedQueryCommand}" Style="{StaticResource ToolButton}"
                                    ToolTip="Sets the WQL Editor's query on the selected saved query." AutomationProperties.AutomationId="btnUpdateQuery" />
@@ -613,7 +613,7 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <DockPanel Grid.Row="0" Margin="0,0,0,8">
-                    <ui:Button DockPanel.Dock="Right" Content="Undo last change" Icon="{ui:SymbolIcon ArrowUndo24}" Command="{Binding UndoLastCommand}"
+                    <ui:Button DockPanel.Dock="Right" Content="Undo Last Change" Icon="{ui:SymbolIcon ArrowUndo24}" Command="{Binding UndoLastCommand}"
                                AutomationProperties.AutomationId="btnUndoLast" ToolTip="Shows a plan that undoes the last change set."
                                Visibility="{Binding HasUndo, Converter={StaticResource BoolToVisibility}}" />
                     <TextBlock Text="{Binding ResultSummary}" TextWrapping="Wrap" VerticalAlignment="Center"

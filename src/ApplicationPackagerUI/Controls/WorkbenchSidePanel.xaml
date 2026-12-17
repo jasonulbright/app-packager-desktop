@@ -30,10 +30,10 @@
     <Border Style="{StaticResource Mk.Panel}" Padding="16">
         <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
             <StackPanel>
-                <TextBlock Text="Identity and source" Style="{StaticResource Mk.H3}" />
-                <TextBlock Text="Stable identity" Style="{StaticResource Label}" />
+                <TextBlock Text="Identity and Source" Style="{StaticResource Mk.H3}" />
+                <TextBlock Text="Stable Identity" Style="{StaticResource Label}" />
                 <TextBlock x:Name="txtIdentity" Text="{Binding IdentityShort, Mode=OneWay}" ToolTip="{Binding IdentityText}" Style="{StaticResource Value}" />
-                <TextBlock Text="Source provenance" Style="{StaticResource Label}" />
+                <TextBlock Text="Source Provenance" Style="{StaticResource Label}" />
                 <TextBlock x:Name="txtProvenance" Text="{Binding ProvenanceShort, Mode=OneWay}" ToolTip="{Binding ProvenanceText}" Style="{StaticResource Value}" />
                 <TextBlock Text="Renaming a profile keeps the same catalog identity and output folder." Style="{StaticResource Label}" Margin="0,15,0,-1" />
                 <Rectangle Height="1" Fill="{DynamicResource MkLineBrush}" Margin="0,14,0,0" />

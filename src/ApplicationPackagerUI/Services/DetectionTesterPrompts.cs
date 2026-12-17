@@ -31,7 +31,7 @@ public sealed class DetectionTesterPrompts(IContentDialogService dialogs) : IDet
         var dialog = new Microsoft.Win32.OpenFileDialog
         {
             Title = "Import stage-manifest.json",
-            Filter = "Stage manifest (*.json)|*.json|All files (*.*)|*.*",
+            Filter = "Stage Manifest (*.json)|*.json|All Files (*.*)|*.*",
             CheckFileExists = true
         };
         return dialog.ShowDialog(DiscoveryPrompt.UsableOwner(Application.Current?.MainWindow)) == true ? dialog.FileName : null;
@@ -41,9 +41,9 @@ public sealed class DetectionTesterPrompts(IContentDialogService dialogs) : IDet
     {
         var dialog = new ContentDialog
         {
-            Title = "Clear history",
+            Title = "Clear History",
             Content = count == 1 ? "Delete the 1 test in the history?" : $"Delete the {count} tests in the history?",
-            PrimaryButtonText = "Clear history",
+            PrimaryButtonText = "Clear History",
             CloseButtonText = "Cancel",
             DefaultButton = ContentDialogButton.Close
         };

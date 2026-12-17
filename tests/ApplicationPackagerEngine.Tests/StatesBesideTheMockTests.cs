@@ -178,7 +178,7 @@ public sealed class StatesBesideTheMockTests : IDisposable
                 Assert.True(names.IsVisible);
                 Assert.Equal(string.Join(", ", Enumerable.Range(0, 8).Select(i => $"App {i:00}")), names.Text);
                 Assert.Null(System.Windows.Controls.Primitives.LayoutInformation.GetLayoutClip(names));
-                Assert.Equal("Hide the application names", button.Content);
+                Assert.Equal("Hide the Application Names", button.Content);
                 AssertInside(window, ById<ButtonBase>(window, "btnRun"), window.ActualHeight, "btnRun");
                 KeyPress.Press(System.Windows.Input.Key.Enter);
                 Settle(window);
@@ -548,11 +548,11 @@ public sealed class StatesBesideTheMockTests : IDisposable
 
     [Theory]
     // A failed destination that has no retry.
-    [InlineData(PublishDestinationKind.Failed, true, true, "Review failed application and Show failure messages are")]
+    [InlineData(PublishDestinationKind.Failed, true, true, "Review Failed Application and Show Failure Messages are")]
     // Nothing failed, and a destination is blocked.
-    [InlineData(PublishDestinationKind.Blocked, true, true, "Show failure messages is")]
+    [InlineData(PublishDestinationKind.Blocked, true, true, "Show Failure Messages is")]
     // One system, with no retry.
-    [InlineData(PublishDestinationKind.Failed, false, false, "Review failed application is")]
+    [InlineData(PublishDestinationKind.Failed, false, false, "Review Failed Application is")]
     public void TheResultsSayWhatTheRowMenuHas(PublishDestinationKind kind, bool offerRetry, bool several, string start)
     {
         var model = Results(kind, offerRetry, several);
@@ -570,7 +570,7 @@ public sealed class StatesBesideTheMockTests : IDisposable
                 Assert.Equal(model.RowMenuHelp, help.Text);
                 var ids = window.BuildRowMenu(model.Lines[0]).Items.OfType<MenuItem>().Select(AutomationProperties.GetAutomationId).ToList();
                 Assert.Equal(start.Contains("Review"), ids.Contains("miResultsReview"));
-                Assert.Equal(start.Contains("Show failure"), ids.Contains("miResultsFailureMessages"));
+                Assert.Equal(start.Contains("Show Failure"), ids.Contains("miResultsFailureMessages"));
             }
             finally { window.Close(); }
         });
@@ -581,7 +581,7 @@ public sealed class StatesBesideTheMockTests : IDisposable
     {
         var model = Results(PublishDestinationKind.Failed, offerRetry: false);
         Assert.Equal("", model.RowMenuHelp);
-        Assert.StartsWith("Review failed application and Show failure messages are", model.RowMenuTip);
+        Assert.StartsWith("Review Failed Application and Show Failure Messages are", model.RowMenuTip);
         var success = new PublishResultsViewModel([("App1", new PublishRowResult("u1", "1.1", [new("ConfigMgr", PublishDestinationKind.Published, "", "")]))], false);
         Assert.Equal("", success.RowMenuTip);
         WithApplication(ApplicationTheme.Light, () =>

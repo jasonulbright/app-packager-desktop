@@ -93,7 +93,7 @@ public sealed class InstallerAnalysisViewModelTests : IDisposable
         Assert.True(viewModel.HasNotes);
         Assert.Equal(["The NSIS header uses bzip2 and is not decoded."], viewModel.Notes);
         Assert.True(viewModel.HasPostPatch);
-        Assert.Contains(viewModel.PostPatchRows, r => r.Name == "Display version" && r.Value == "1.2.4");
+        Assert.Contains(viewModel.PostPatchRows, r => r.Name == "Display Version" && r.Value == "1.2.4");
         Assert.Equal("3 MSI properties. The MSI Properties tab lists them.", viewModel.MsiSummary);
         Assert.Equal(3, viewModel.MsiRows.Count);
         Assert.Equal([path], viewModel.RecentFiles);
@@ -669,20 +669,20 @@ public sealed class InstallerAnalysisViewModelTests : IDisposable
         await viewModel.OpenAsync(path);
 
         Assert.Equal("Nullsoft Scriptable Install System", viewModel.SourceRows.Single(r => r.Name == "Type").Value);
-        Assert.Equal("requireAdministrator", viewModel.SourceRows.Single(r => r.Name == "Requested execution level").Value);
-        Assert.StartsWith(@"Registry: HKLM\SOFTWARE", viewModel.SourceRows.Single(r => r.Name == "Detection hint").Value);
+        Assert.Equal("requireAdministrator", viewModel.SourceRows.Single(r => r.Name == "Requested Execution Level").Value);
+        Assert.StartsWith(@"Registry: HKLM\SOFTWARE", viewModel.SourceRows.Single(r => r.Name == "Detection Hint").Value);
         Assert.Equal(["Yes", "No"], viewModel.ModeRows.Select(m => m.Default));
         Assert.Equal(["64-bit", ""], viewModel.ModeRows.Select(m => m.View));
         Assert.Equal(["setup.exe /S /AllUsers", "setup.exe /S /CurrentUser"], viewModel.ModeRows.Select(m => m.InstallCommand));
-        Assert.Contains(viewModel.PostPatchRows, r => r.Name == "Base version" && r.Value == "1.2.0");
-        Assert.Contains(viewModel.PostPatchRows, r => r.Name == "Patch file" && r.Value == "update.msp");
+        Assert.Contains(viewModel.PostPatchRows, r => r.Name == "Base Version" && r.Value == "1.2.0");
+        Assert.Contains(viewModel.PostPatchRows, r => r.Name == "Patch File" && r.Value == "update.msp");
 
         var plain = _h.Installer("plain.exe");
         var report = FakeInstallerAnalysisService.Report(plain);
         _h.Service.Reports[plain] = report with { TypeName = "", DetectionHint = "", RequestedExecutionLevel = "" };
         await viewModel.OpenAsync(plain);
         Assert.Equal("NSIS", viewModel.SourceRows.Single(r => r.Name == "Type").Value);
-        Assert.DoesNotContain(viewModel.SourceRows, r => r.Name is "Requested execution level" or "Detection hint");
+        Assert.DoesNotContain(viewModel.SourceRows, r => r.Name is "Requested Execution Level" or "Detection Hint");
     }
 
     [Fact]

@@ -131,7 +131,7 @@ public sealed class MaintenanceWindowsPageTests
             Assert.Same(Application.Current.FindResource("TextFillColorPrimaryBrush"), title.Foreground);
 
             var grid = ById<DataGrid>(page, "dgWindows");
-            Assert.Equal(["Status", "Collection", "Window", "Type", "Recurrence", "Schedule", "Duration", "Next occurrence"], grid.Columns.Select(c => (string)c.Header));
+            Assert.Equal(["Status", "Collection", "Window", "Type", "Recurrence", "Schedule", "Duration", "Next Occurrence"], grid.Columns.Select(c => (string)c.Header));
             Assert.Equal(3, grid.Items.Count);
             Assert.False(ById<FrameworkElement>(page, "tabWindowDetails").IsVisible);
             grid.SelectedIndex = 0;
@@ -398,7 +398,7 @@ public sealed class MaintenanceWindowsPageTests
                 AssertTextFits(grid, "Type", MaintenanceWindowsText.WindowTypes.Select(t => t.Text));
                 AssertTextFits(grid, "Recurrence", MaintenanceWindowsText.Kinds.Select(k => k.Text).Append(MaintenanceWindowsText.OtherSchedule));
                 AssertTextFits(grid, "Duration", ["24h 0m"]);
-                AssertTextFits(grid, "Next occurrence", [MaintenanceWindowsText.Time(new DateTime(2026, 12, 28, 22, 0, 0))]);
+                AssertTextFits(grid, "Next Occurrence", [MaintenanceWindowsText.Time(new DateTime(2026, 12, 28, 22, 0, 0))]);
                 foreach (var name in new[] { "Collection", "Window", "Schedule" })
                     Assert.True(grid.Columns.Single(c => Equals(c.Header, name)).ActualWidth >= 90, $"{name} is narrower than 90 px.");
             }
@@ -683,7 +683,7 @@ public sealed class MaintenanceWindowsPageTests
             {
                 editor.Kind = kind;
                 StaTestHelper.Flush();
-                Assert.Equal("New maintenance window", window.Title);
+                Assert.Equal("New Maintenance Window", window.Title);
                 Assert.Equal(3, ById<System.Windows.Controls.ListBox>(window, "lstCollections").Items.Count);
                 Assert.Equal(editor.ShowInterval, ById<FrameworkElement>(window, "cboInterval").IsVisible);
                 Assert.Equal(editor.ShowDayOfWeek, ById<FrameworkElement>(window, "cboDayOfWeek").IsVisible);

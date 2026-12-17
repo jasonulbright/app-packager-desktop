@@ -48,9 +48,9 @@ public sealed class MaintenanceWindowsPrompts(IContentDialogService dialogs) : I
     {
         var dialog = new ContentDialog
         {
-            Title = "Delete template",
+            Title = "Delete Template",
             Content = $"Delete the template {name}? Windows made from it stay in ConfigMgr.",
-            PrimaryButtonText = "Delete template",
+            PrimaryButtonText = "Delete Template",
             CloseButtonText = "Cancel",
             DefaultButton = ContentDialogButton.Close
         };

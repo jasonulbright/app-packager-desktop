@@ -154,7 +154,7 @@ public sealed class FoundationsTests
         ["Publish All"] = "Glyph.PublishAll",
         ["Columns"] = "Glyph.Columns",
         ["More"] = "Glyph.More",
-        ["Add or import"] = "Glyph.AddOrImport",
+        ["Add or Import"] = "Glyph.AddOrImport",
         ["Open in Workbench"] = "Glyph.OpenInWorkbench"
     };
 
@@ -194,8 +194,8 @@ public sealed class FoundationsTests
         // The buttons of the mock name a glyph of the icon font of the mock.
         var mockTable = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
-            ["One Click"] = "play", ["Check"] = "checkmark_circle", ["Check latest"] = "arrow_sync", ["Check ConfigMgr"] = "server",
-            ["Check CVEs"] = "shield", ["Stage"] = "box", ["Review publish"] = "arrow_right"
+            ["One Click"] = "play", ["Check"] = "checkmark_circle", ["Check Latest"] = "arrow_sync", ["Check ConfigMgr"] = "server",
+            ["Check CVEs"] = "shield", ["Stage"] = "box", ["Review Publish"] = "arrow_right"
         };
         var mockButton = new Regex(@"<Button\b[^>]*>", RegexOptions.Singleline);
         var mockGlyph = new Regex(@"\bmk:Mk\.Icon=""([a-z_]+)""");

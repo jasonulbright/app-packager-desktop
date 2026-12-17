@@ -138,11 +138,11 @@ public partial class MainWindow : IDialogHostWindow
             menu.Items.Add(item);
         }
         if (menu.Items.Count > 0) menu.Items.Add(new Separator());
-        var add = new System.Windows.Controls.MenuItem { Header = "Add site...", ToolTip = "Adds a site by site code and SMS Provider. If the code is in use, choose another provider or a different environment." };
+        var add = new System.Windows.Controls.MenuItem { Header = "Add Site...", ToolTip = "Adds a site by site code and SMS Provider. If the code is in use, choose another provider or a different environment." };
         System.Windows.Automation.AutomationProperties.SetAutomationId(add, "miAddSite");
         add.Click += (_, _) => AddSiteFromWindow(manager);
         menu.Items.Add(add);
-        var import = new System.Windows.Controls.MenuItem { Header = "Import settings from another site..." };
+        var import = new System.Windows.Controls.MenuItem { Header = "Import Settings From Another Site..." };
         var importRefusal = manager.ImportRefusal();
         import.IsEnabled = importRefusal is null;
         import.ToolTip = importRefusal ?? "Copies the site settings of another site into the active site. You choose the settings and see a preview first. Secrets are not copied.";
@@ -151,14 +151,14 @@ public partial class MainWindow : IDialogHostWindow
         import.Icon = new SymbolIcon(SymbolRegular.DocumentArrowLeft24);
         menu.Items.Add(import);
         menu.Items.Add(new Separator());
-        var export = new System.Windows.Controls.MenuItem { Header = "Export site file...", Icon = new SymbolIcon(SymbolRegular.DocumentArrowRight24) };
+        var export = new System.Windows.Controls.MenuItem { Header = "Export Site File...", Icon = new SymbolIcon(SymbolRegular.DocumentArrowRight24) };
         var exportRefusal = manager.ExportRefusal();
         export.IsEnabled = exportRefusal is null;
         export.ToolTip = exportRefusal ?? "Saves the settings of the active site in one zip file for another computer. It holds no secrets, results or history.";
         System.Windows.Automation.AutomationProperties.SetAutomationId(export, "miExportSiteFile");
         export.Click += (_, _) => ExportSiteFileFromWindow(manager);
         menu.Items.Add(export);
-        var importFile = new System.Windows.Controls.MenuItem { Header = "Import site file...", Icon = new SymbolIcon(SymbolRegular.DocumentArrowLeft24) };
+        var importFile = new System.Windows.Controls.MenuItem { Header = "Import Site File...", Icon = new SymbolIcon(SymbolRegular.DocumentArrowLeft24) };
         var importFileRefusal = manager.Refusal();
         importFile.IsEnabled = importFileRefusal is null;
         importFile.ToolTip = importFileRefusal ?? "Opens a site file. You merge it into a site or create a site. Existing values stay unless you choose Replace.";
@@ -205,8 +205,8 @@ public partial class MainWindow : IDialogHostWindow
         var folder = manager.ActiveFolderName!;
         var dialog = new Microsoft.Win32.SaveFileDialog
         {
-            Title = "Export site file",
-            Filter = "Site file (*.zip)|*.zip",
+            Title = "Export Site File",
+            Filter = "Site File (*.zip)|*.zip",
             DefaultExt = ".zip",
             AddExtension = true,
             OverwritePrompt = true,
@@ -228,8 +228,8 @@ public partial class MainWindow : IDialogHostWindow
         }
         var dialog = new Microsoft.Win32.OpenFileDialog
         {
-            Title = "Import site file",
-            Filter = "Site file (*.zip)|*.zip",
+            Title = "Import Site File",
+            Filter = "Site File (*.zip)|*.zip",
             CheckFileExists = true,
         };
         if (dialog.ShowDialog(this) != true) return;
@@ -263,7 +263,7 @@ public partial class MainWindow : IDialogHostWindow
     {
         var dialog = new ContentDialog
         {
-            Title = "Site data",
+            Title = "Site Data",
             Content = new System.Windows.Controls.TextBlock { Text = message, TextWrapping = TextWrapping.Wrap, MaxWidth = 640 },
             CloseButtonText = "Close",
             DefaultButton = ContentDialogButton.Close,

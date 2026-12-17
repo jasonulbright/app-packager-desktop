@@ -12,7 +12,7 @@ public partial class PathSettingRow : ObservableObject
     public string Hint { get; init; } = "";
     public bool IsFolder { get; init; }
     /// <summary>OpenFileDialog filter for a file row.</summary>
-    public string FileFilter { get; init; } = "All files (*.*)|*.*";
+    public string FileFilter { get; init; } = "All Files (*.*)|*.*";
 
     [ObservableProperty] private string _path = "";
 

@@ -123,7 +123,7 @@ public sealed class WindowGridRowsMoreTests
         WithApplication(theme, () =>
         {
             var h = DpContentPageHarness.Large(4, 3);
-            var picker = new DpContentPairsViewModel("Remove from DP", DpContentManagerViewModel.PickIntro(DpContentChangeKind.Remove), h.Service.Pairs.ToList());
+            var picker = new DpContentPairsViewModel("Remove From DP", DpContentManagerViewModel.PickIntro(DpContentChangeKind.Remove), h.Service.Pairs.ToList());
             var window = new DpContentPairsWindow(picker);
             Open(window);
             try
@@ -143,7 +143,7 @@ public sealed class WindowGridRowsMoreTests
     {
         WithApplication(theme, () =>
         {
-            var picker = new CollectionPickerViewModel("Apply template All workstations", "Select the collections.", "Show plan", Collections(8), _ => Task.FromResult(true));
+            var picker = new CollectionPickerViewModel("Apply template All workstations", "Select the collections.", "Show Plan", Collections(8), _ => Task.FromResult(true));
             var window = new CollectionPickerWindow(picker);
             Open(window);
             try
@@ -368,7 +368,7 @@ public sealed class WindowStatusColumnTests
         WithApplication(theme, () =>
         {
             var h = ApplicationPackagerEngine.Tests.DpContent.DpContentPageHarness.Large(4, 3);
-            var picker = new DpContentPairsViewModel("Remove from DP", DpContentManagerViewModel.PickIntro(DpContentChangeKind.Remove), h.Service.Pairs.ToList());
+            var picker = new DpContentPairsViewModel("Remove From DP", DpContentManagerViewModel.PickIntro(DpContentChangeKind.Remove), h.Service.Pairs.ToList());
             var window = new DpContentPairsWindow(picker);
             window.Width = 1024;
             window.Height = 720;

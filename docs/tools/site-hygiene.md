@@ -18,7 +18,7 @@ Do not use a fix on a production site without a backup of the site. Restore from
 
 | Item | Requirement |
 |---|---|
-| Settings | In Settings, under **Systems in Use**, select **ConfigMgr**. Set **Site code**. Set **SMS Provider host** unless this computer is the SMS Provider. |
+| Settings | In Settings, under **Systems in Use**, select **ConfigMgr**. Set **Site Code**. Set **SMS Provider Host** unless this computer is the SMS Provider. |
 | Console | The Configuration Manager console must be installed on the computer. |
 | ConfigMgr rights, scan | Read rights on the objects that the selected areas read. |
 | ConfigMgr rights, fix | The right to delete or change the object. |
@@ -43,23 +43,23 @@ Columns: **Severity**, **Check**, **Category**, **Object**, **Evidence**, **Reco
 
 - The severity shows **Error**, **Warning** or **Info**.
 - **New** shows "New" for a finding that the last stored scan of the same site and provider did not have.
-- **Fix** shows the name of the fix, or **Report only**. For **Report only**, the page does not run a fix. The detail text gives the reason. You fix the object in the Configuration Manager console. **Run fix** is then disabled, and a hint next to the buttons says why.
+- **Fix** shows the name of the fix, or **Report only**. For **Report only**, the page does not run a fix. The detail text gives the reason. You fix the object in the Configuration Manager console. **Run Fix** is then disabled, and a hint next to the buttons says why.
 
-Filters: a text box (**Filter by check, object, evidence or action**), a **Category** list, a **Severity** list and the box **Show suppressed**. Select several rows with Shift or Ctrl.
+Filters: a text box (**Filter by check, object, evidence or action**), a **Category** list, a **Severity** list and the box **Show Suppressed**. Select several rows with Shift or Ctrl.
 
-**Suppress** hides the selected findings. The page asks for a comment. A suppression holds the check ID, the object key, the site and the provider. **Unsuppress** shows them again. **Show suppressed** lists the hidden findings in the grid.
+**Suppress** hides the selected findings. The page asks for a comment. A suppression holds the check ID, the object key, the site and the provider. **Unsuppress** shows them again. **Show Suppressed** lists the hidden findings in the grid.
 
 **Copy** copies the PowerShell text of the fix of the selected finding. The page runs the typed fix, not this text.
 
-**Show blockers** opens a window for the application of the selected finding (an application finding, or TSQ-05). It lists every object that refers to the application and so blocks its delete: deployments, task sequences (also a task sequence that holds the task sequence that installs the application), stale reference rows of a task sequence that the site does not return, applications that depend on it and applications that supersede it. The list comes from the data of the last scan and makes no site call. A task sequence or a collection that the account may not see is not in the list; the window says so. After a stored scan, or a scan that did not read the data, the window asks for a new scan.
+**Show Blockers** opens a window for the application of the selected finding (an application finding, or TSQ-05). It lists every object that refers to the application and so blocks its delete: deployments, task sequences (also a task sequence that holds the task sequence that installs the application), stale reference rows of a task sequence that the site does not return, applications that depend on it and applications that supersede it. The list comes from the data of the last scan and makes no site call. A task sequence or a collection that the account may not see is not in the list; the window says so. After a stored scan, or a scan that did not read the data, the window asks for a new scan.
 
 ![The Show blockers window with a task sequence and a dependency that block the delete of an application](../images/tools-site-hygiene-blockers.png)
 
 ## Steps: fix findings
 
 1. On the **Findings** tab, select one or more findings. All selected findings must have the same fix.
-2. Select **Run fix**. The page checks each finding again on the site.
-3. If you selected more than one finding, a list opens. Clear each object that must stay. For a delete the text reads: "Clear each object that must stay. Only the selected objects are checked again on the site and planned. A delete cannot be undone." Use **Select shown** and **Clear** to change many rows. Select **Continue to the plan**.
+2. Select **Run Fix**. The page checks each finding again on the site.
+3. If you selected more than one finding, a list opens. Clear each object that must stay. For a delete the text reads: "Clear each object that must stay. Only the selected objects are checked again on the site and planned. A delete cannot be undone." Use **Select Shown** and **Clear** to change many rows. Select **Continue to the Plan**.
 4. The plan window opens. Review the object list, the notes and the **Equivalent PowerShell** text. The notes show the impact and the checks of the prepared change.
 5. For a delete, select both confirmation boxes. The first reads: "I checked the list of objects above and the impact lines." The second reads: "Delete N objects from the site. A delete cannot be undone." A change plan has no box.
 6. Select the confirm button. Its text is the fix name and the object count, for example **Delete package: 2 objects**.
@@ -106,11 +106,11 @@ A delete that the site refuses names what blocks it: the applications that super
 
 ## Relationships, Summary and History
 
-**Relationships.** Select **Read relationships**. The page reads every supersedence and dependency between applications. **Cancel** stops the read. The **Inventory** list has the columns **Kind**, **From**, **To** and **Health**. Filter it by text or by kind (**All**, **Supersedes**, **Depends on**). The **Tree** list shows the chains, every loop and every separate chain, marks a circular chain, and works from the keyboard. **Health** is Healthy, Orphaned, Not Visible, Expired Target, Disabled Source, Disabled Target, No Content Reported or Circular. **Not Visible** means that the target is not in the list and the account is not confirmed to have the All security scope with a role that can read applications, so the page does not know that the application was deleted. For the same reason, a supersedence rule (SUP-01) or a dependency (DEP-01) that names such an application is an **Info** finding without a fix, and the SUP-01 fix runs only for an account with the All security scope and a role that can read applications.
+**Relationships.** Select **Read Relationships**. The page reads every supersedence and dependency between applications. **Cancel** stops the read. The **Inventory** list has the columns **Kind**, **From**, **To** and **Health**. Filter it by text or by kind (**All**, **Supersedes**, **Depends on**). The **Tree** list shows the chains, every loop and every separate chain, marks a circular chain, and works from the keyboard. **Health** is Healthy, Orphaned, Not Visible, Expired Target, Disabled Source, Disabled Target, No Content Reported or Circular. **Not Visible** means that the target is not in the list and the account is not confirmed to have the All security scope with a role that can read applications, so the page does not know that the application was deleted. For the same reason, a supersedence rule (SUP-01) or a dependency (DEP-01) that names such an application is an **Info** finding without a fix, and the SUP-01 fix runs only for an account with the All security scope and a role that can read applications.
 
 ![The Relationships tab filtered to one dependency edge whose target is retired](../images/tools-site-hygiene-relationships.png)
 
-**Summary.** The first grid, **Findings by category and severity**, has the columns **Category**, **Error**, **Warning**, **Info**, **Total** and **Checks not run**. The second grid, **Checks**, has the columns **Check**, **Name**, **Category**, **State**, **Findings** and **Reason**. A count shows "At least N", or "Not known" for zero, when a check of that category and severity did not run. The check states are **Ran**, **Not run**, **Not selected**, **Needs the site database** and **Failed**. A check that did not run never shows "no findings".
+**Summary.** The first grid, **Findings by Category and Severity**, has the columns **Category**, **Error**, **Warning**, **Info**, **Total** and **Checks Not Run**. The second grid, **Checks**, has the columns **Check**, **Name**, **Category**, **State**, **Findings** and **Reason**. A count shows "At least N", or "Not known" for zero, when a check of that category and severity did not run. The check states are **Ran**, **Not run**, **Not selected**, **Needs the site database** and **Failed**. A check that did not run never shows "no findings".
 
 ![The Summary tab with the counts by category and severity](../images/tools-site-hygiene-summary.png)
 
@@ -118,7 +118,7 @@ A delete that the site refuses names what blocks it: the applications that super
 
 ![The History tab with the records of two fix runs](../images/tools-site-hygiene-history.png)
 
-**Export CSV** and **Export HTML** save the rows that the filters of the active tab show. They work on the **Findings**, **Relationships**, **Live**, **Summary** and **History** tabs. The file names the filter, the suppressed findings that are hidden, and the checks that did not run. The CSV starts with the column row. The notes go to a separate `.about.txt` file. **Open folder** opens the report folder.
+**Export CSV** and **Export HTML** save the rows that the filters of the active tab show. They work on the **Findings**, **Relationships**, **Live**, **Summary** and **History** tabs. The file names the filter, the suppressed findings that are hidden, and the checks that did not run. The CSV starts with the column row. The notes go to a separate `.about.txt` file. **Open Folder** opens the report folder.
 
 ## Options of the scan
 
@@ -126,11 +126,11 @@ Select the **Options** tab.
 
 | Setting | Effect | Default |
 |---|---|---|
-| Scan areas, **Select all**, **Clear** | The scan reads the objects of the selected areas and runs the checks of those areas. | All 18 areas |
-| **Pause between provider calls** | A pause of 0, 50, 100, 250, 500 or 1000 ms lowers the load on a busy SMS Provider. Each pause adds to the scan time, once for each provider call. | 0 ms |
-| **Content source probe** | The scan connects to the file servers of the content source paths of the deployment types, for a limited number of paths and with a time limit. | Off |
+| Scan areas, **Select All**, **Clear** | The scan reads the objects of the selected areas and runs the checks of those areas. | All 18 areas |
+| **Pause Between Provider Calls** | A pause of 0, 50, 100, 250, 500 or 1000 ms lowers the load on a busy SMS Provider. Each pause adds to the scan time, once for each provider call. | 0 ms |
+| **Content Source Probe** | The scan connects to the file servers of the content source paths of the deployment types, for a limited number of paths and with a time limit. | Off |
 
-The 18 scan areas are: Applications; Application relationships and content paths; Content distribution; Packages; Collections; Collection evaluation schedules; Deployments; Devices; Boundaries; Task sequences; Software updates; Software update package content; Distribution points; Compliance and client settings; Drivers; Administrative users; Maintenance windows; Site maintenance.
+The 18 scan areas are: Applications; Application Relationships and Content Paths; Content Distribution; Packages; Collections; Collection Evaluation Schedules; Deployments; Devices; Boundaries; Task Sequences; Software Updates; Software Update Package Content; Distribution Points; Compliance and Client Settings; Drivers; Administrative Users; Maintenance Windows; Site Maintenance.
 
 With the content source probe off, check APP-04 is **Not selected**. The probe reads at most 200 paths with a time limit of 3 seconds for each path.
 
@@ -162,18 +162,18 @@ The page saves its choices in `settings.json` under the key `SiteHygiene`. It wr
 | Nothing was scanned yet. Select Scan first. | No result is shown. | Select **Scan**. |
 | The scan could not read the site. The earlier result stays. The log has the details. | A read failed. | Check the site code and the provider in Settings. Review the application log. |
 | The site settings changed during the scan, so its result was discarded. Scan again. | You changed the site or the provider during a scan. | Select **Scan**. |
-| Select one or more findings first. | **Run fix** with no selection. | Select findings. |
+| Select one or more findings first. | **Run Fix** with no selection. | Select findings. |
 | The selected findings have no typed fix. They are for report only. | The page does not fix these findings. | Use the recommended action in the Configuration Manager console. |
-| The selected findings need different fixes: (names). | The selection mixes fix kinds. | Filter to one fix, select the findings, then select **Run fix**. |
+| The selected findings need different fixes: (names). | The selection mixes fix kinds. | Filter to one fix, select the findings, then select **Run Fix**. |
 | The selected findings are suppressed. Select Unsuppress before a fix. | All selected findings are suppressed. | Select **Unsuppress**. |
 | The findings could not be checked again on the site. Nothing was changed. | The check before the plan failed. | Review the application log. Start the fix again. |
 | No finding of the plan still holds: the objects changed since the scan. | The objects changed. | Select **Scan**. |
 | The plan cannot run. Nothing was changed. | A check of the plan failed. The message names the check. | Review the message. Prepare the plan again. |
-| the plan is older than 15 minutes. Prepare it again on fresh data. | The plan is too old. | Select **Run fix** again. |
+| the plan is older than 15 minutes. Prepare it again on fresh data. | The plan is too old. | Select **Run Fix** again. |
 | the connection changed since the plan | The settings name another site or provider now. | Prepare the plan again. |
 | The audit log is not complete: the Finished record of the last fix is missing. | The page could not write the Finished record. | Check the permissions of the audit log folder. |
 | Skipped: (reason) | The service left out an object, for example because a reference exists. | Review the reason. |
-| The relationships were not read. Select Read relationships. | You exported or opened relationships before the read. | Select **Read relationships**. |
+| The relationships were not read. Select Read relationships. | You exported or opened relationships before the read. | Select **Read Relationships**. |
 
 ## Links
 

@@ -14,15 +14,15 @@ internal static class LiveData
     public static readonly IReadOnlyDictionary<string, IReadOnlyList<string>> LongValues = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal)
     {
         ["Type"] = ["Configuration policy", "Content distribution", "Software update", "Mobile program", "Task sequence", "Other (12)"],
-        ["Content type"] = ["Software update package", "OS upgrade package", "Driver package", "Type 257"],
+        ["Content Type"] = ["Software update package", "OS upgrade package", "Driver package", "Type 257"],
         ["Purpose"] = ["Available", "Required", "Simulate", "Unknown"],
         ["Targeted"] = ["1000000", "100000"],
         ["Success"] = ["1000000"],
         ["Errors"] = ["1000000"],
-        ["In progress"] = ["1000000"],
+        ["In Progress"] = ["1000000"],
         ["Compliance (%)"] = ["100.0", "99.9"],
         ["Package ID"] = ["MCM00005", "MCM0001C"],
-        ["Distribution points"] = ["10000"],
+        ["Distribution Points"] = ["10000"],
         ["Installed"] = ["10000"],
         ["Failed"] = ["10000"],
         ["Installed (%)"] = ["100.0"],
@@ -32,15 +32,15 @@ internal static class LiveData
         ["Kind"] = ["Windows NT Server", "Windows NT Workstation"],
         ["Item"] = ["Component", "Site system"],
         ["State"] = ["Re-installing", "De-installing", "Installing", "Unknown (99)"],
-        ["Last started"] = ["2026-12-28 23:59:59"],
+        ["Last Started"] = ["2026-12-28 23:59:59"],
         ["Health"] = ["Not evaluated", "Unhealthy", "Healthy"],
         ["Active"] = ["Inactive", "Unknown", "Active"],
-        ["Last active"] = ["2026-12-28 23:59"],
+        ["Last Active"] = ["2026-12-28 23:59"],
         ["Last DDR"] = ["2026-12-28 23:59"],
-        ["Last policy"] = ["2026-12-28 23:59"],
-        ["Last inventory"] = ["2026-12-28 23:59"],
-        ["Client version"] = ["5.00.9146.1009", "5.00.9141.1011"],
-        ["Days since contact"] = ["3650", "146"]
+        ["Last Policy"] = ["2026-12-28 23:59"],
+        ["Last Inventory"] = ["2026-12-28 23:59"],
+        ["Client Version"] = ["5.00.9146.1009", "5.00.9141.1011"],
+        ["Days Since Contact"] = ["3650", "146"]
     };
 
     public const string LongName = "Contoso Line of Business Application for the Finance Department in the North West Region, Building Seven";

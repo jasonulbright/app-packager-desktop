@@ -220,11 +220,11 @@ public sealed class AddFromInstallerReviewDefectTests : IDisposable
         fake.Reports[path] = Report(path, "MSP", [],
             metadata:
             [
-                new MetadataBlock(Title: "MSI patch (contoso-update.msp)", Facts:
+                new MetadataBlock(Title: "MSI Patch (contoso-update.msp)", Facts:
                 [
                     Fact("DisplayName", "Contoso Tool Update (4.5.7)", "Confirmed", "msi-patch-metadata"),
                     Fact("ManufacturerName", "Contoso Ltd", "Confirmed", "msi-patch-metadata"),
-                    Fact("Post-patch version", "4.5.7", "Predicted", "msi-patch-metadata"),
+                    Fact("Post-Patch Version", "4.5.7", "Predicted", "msi-patch-metadata"),
                     Fact("Primary PatchCode", patchCode, "Confirmed", "msi-summary-information"),
                     Fact("Target ProductCodes", ProductCode, "Confirmed", "msi-summary-information")
                 ])

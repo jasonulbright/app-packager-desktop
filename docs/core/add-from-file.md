@@ -2,13 +2,13 @@
 
 ## What it does
 
-The **Add from file** page analyzes an installer file on this computer and saves it as an application [definition](definitions.md). You drop the file on the page or choose it with a button. The page proposes the application name, the vendor, the version, the silent install and uninstall arguments, the install context and a detection rule. You review each value, edit it if it is wrong, and save.
+The **Add From File** page analyzes an installer file on this computer and saves it as an application [definition](definitions.md). You drop the file on the page or choose it with a button. The page proposes the application name, the vendor, the version, the silent install and uninstall arguments, the install context and a detection rule. You review each value, edit it if it is wrong, and save.
 
 The page reads the file. It never starts the installer or a file taken out of it. The reader has limits for size, entry count, depth and time. A damaged or hostile file gives a plain message.
 
 Each proposed value shows its evidence level: **Confirmed**, **Predicted, not verified**, **Manual** or **No value**. See [Evidence levels](#evidence-levels).
 
-After the save, the page shows the [result panel](#the-result-panel) with the buttons **Open in Workbench**, **Stage now** and **Done**. Nothing is staged until you select **Stage now**.
+After the save, the page shows the [result panel](#the-result-panel) with the buttons **Open in Workbench**, **Stage Now** and **Done**. Nothing is staged until you select **Stage Now**.
 
 ## When to use it
 
@@ -29,15 +29,15 @@ The page needs no ConfigMgr site, no Intune tenant and no WSUS server.
 
 ## Steps
 
-1. Select **Add from file** in the sidebar. You can also drop a file on the [App Packager page](packages.md). The app then opens **Add from file** and starts the analysis.
-2. Drop one installer on the page, or select **Open installer file...** and choose a file. The dialog is titled `Open an installer file`.
+1. Select **Add From File** in the sidebar. You can also drop a file on the [App Packager page](packages.md). The app then opens **Add From File** and starts the analysis.
+2. Drop one installer on the page, or select **Open Installer File...** and choose a file. The dialog is titled `Open an Installer File`.
 3. Wait while the page shows the file name, a progress line and **Cancel**.
 4. Review the page. See [Review](#review).
 5. If the page shows the check box **I checked the values marked Predicted, not verified.**, read each value with that marker. Then select the check box. **Save** stays disabled until you do.
 6. Select **Save**.
-7. On the result panel, select **Open in Workbench**, **Stage now** or **Done**.
+7. On the result panel, select **Open in Workbench**, **Stage Now** or **Done**.
 
-Select **Choose another file** to leave the review without a save.
+Select **Choose Another File** to leave the review without a save.
 
 ![The Add from file page with the drop zone](../images/core-add-file-pick.png)
 
@@ -53,30 +53,30 @@ The review shows these parts from the top.
 | Caution box | `This definition needs review.` and the reasons. |
 | Silent switch box | Shows when a non-MSI installer has no install arguments: `No silent switch could be derived. Type the silent install arguments of this installer. Test them on a test device before you deploy.` |
 | **Package** | For `.msix`, `.appx`, `.msixbundle` and `.appxbundle` files. The properties of the package and its signature. |
-| **Windows Installer patch** | For `.msp` files. The properties of the Windows Installer patch. |
-| **Proposed values** | The rows in the next table. |
+| **Windows Installer Patch** | For `.msp` files. The properties of the Windows Installer patch. |
+| **Proposed Values** | The rows in the next table. |
 | **Detection** | The detection rule. See [Detection](#detection). |
 | **Notes** | Plain sentences that say what the analysis could not read, and what to test. |
 
-The **Proposed values** rows:
+The **Proposed Values** rows:
 
 | Row | Meaning |
 |---|---|
 | **Vendor** | The publisher. An empty vendor is saved as `Unknown`. |
 | **Name** | The application name. It names the definition file. Required. |
 | **Version** | The version. It names the staged folder. Required. |
-| **Install arguments** | The silent install arguments. |
-| **Uninstall arguments** | The silent uninstall arguments. |
-| **Uninstall command** | A full uninstall command, when the analysis found one. |
-| **Install context** | `Machine` or `User`. |
-| **Install for** | The install mode, when the installer has more than one. |
+| **Install Arguments** | The silent install arguments. |
+| **Uninstall Arguments** | The silent uninstall arguments. |
+| **Uninstall Command** | A full uninstall command, when the analysis found one. |
+| **Install Context** | `Machine` or `User`. |
+| **Install For** | The install mode, when the installer has more than one. |
 | **Architecture** | Read-only. Shows when the analysis read an architecture. |
-| **Product code** | Read-only. The MSI product code, the target of a Windows Installer patch or the package identity name. |
-| **Uninstall registry key** | Read-only. The Add/Remove Programs key that the installer writes. |
+| **Product Code** | Read-only. The MSI product code, the target of a Windows Installer patch or the package identity name. |
+| **Uninstall Registry Key** | Read-only. The Add/Remove Programs key that the installer writes. |
 
 Edit a value and its marker changes to **Manual**. A read-only row shows the evidence of the value and cannot be edited.
 
-The **Package** properties are **Identity name**, **Publisher**, **Publisher name**, **Version**, **Architecture**, **Dependencies**, **Kind** (`Bundle` or `Package`), **Signature** and **Signer**. The **Signature** row reads one of these texts:
+The **Package** properties are **Identity Name**, **Publisher**, **Publisher Name**, **Version**, **Architecture**, **Dependencies**, **Kind** (`Bundle` or `Package`), **Signature** and **Signer**. The **Signature** row reads one of these texts:
 
 | Text | Meaning |
 |---|---|
@@ -89,7 +89,7 @@ The **Package** properties are **Identity name**, **Publisher**, **Publisher nam
 
 A package with a signature that is not trusted shows a warning box above the properties.
 
-The **Windows Installer patch** properties are **Patch code**, **Title**, **Target product codes**, **Target product**, **Version after the patch file** and **Classification**. A warning box reads that the patch file applies only to an installed base product. Deploy it only to devices that have the base product.
+The **Windows Installer Patch** properties are **Patch Code**, **Title**, **Target Product Codes**, **Target Product**, **Version After the Patch File** and **Classification**. A warning box reads that the patch file applies only to an installed base product. Deploy it only to devices that have the base product.
 
 ![The review of an installer with the proposed values and their evidence markers](../images/core-add-file-review.png)
 
@@ -126,7 +126,7 @@ The tooltip of a marker names the source of the value. A value with **Predicted,
 
 The installer stays where you chose it. The page does not copy it. Later:
 
-- **Check latest** shows the reviewed version. It sends no request.
+- **Check Latest** shows the reviewed version. It sends no request.
 - **Stage** checks that the file exists and has the saved SHA-256. It then copies the file into the staging folder and checks the hash of the copy.
 - A file that is moved, deleted or changed fails the stage. The message gives the path and the step to take. See [Troubleshooting](#troubleshooting).
 
@@ -142,7 +142,7 @@ The panel **Added** is the same on [Add from web](add-app.md#the-result-panel).
 | Path | The path of the definition file. |
 | Caution box | Shows when the definition needs review, with the reasons. |
 | **Open in Workbench** | Opens the [Workbench](workbench.md) with the new definition loaded. |
-| **Stage now** | Runs Stage on the new row of the App Packager grid. The status shows the result, and the first line of a failure reason. |
+| **Stage Now** | Runs Stage on the new row of the App Packager grid. The status shows the result, and the first line of a failure reason. |
 | **Done** | Closes the panel and shows the drop zone again. |
 
 The page selects the new row of the App Packager grid and clears the search box. The default button is **Open in Workbench** when the definition needs review. Otherwise it is **Done**.

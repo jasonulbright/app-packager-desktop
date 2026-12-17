@@ -2,9 +2,9 @@
 
 ## What it does
 
-The App Packager page lists every application that App Packager Desktop can package. It is the first entry in the sidebar, it cannot be hidden or moved, and it is the start page. You check rows in the grid, select a button, and read the result in the **Status** column and in the log. The header has the button **Catalog**, which opens the [Catalog](applications.md) window, and the menu **Add or import**.
+The App Packager page lists every application that App Packager Desktop can package. It is the first entry in the sidebar, it cannot be hidden or moved, and it is the start page. You check rows in the grid, select a button, and read the result in the **Status** column and in the log. The header has the button **Catalog**, which opens the [Catalog](applications.md) window, and the menu **Add or Import**.
 
-This page covers the page layout, the version checks, the menus and the buttons. The columns, the status values, the context menu and the **Operation history** window are in [App Packager grid reference](packages-grid.md).
+This page covers the page layout, the version checks, the menus and the buttons. The columns, the status values, the context menu and the **Operation History** window are in [App Packager grid reference](packages-grid.md).
 
 ## When to use it
 
@@ -16,9 +16,9 @@ This page covers the page layout, the version checks, the menus and the buttons.
 
 | Action | Requirement |
 |---|---|
-| **Check latest** | Network access from this computer to the vendor hosts. No ConfigMgr setting is necessary. |
-| **Check ConfigMgr** | **ConfigMgr** is selected under Settings, Systems in Use. The Configuration Manager console is installed on this computer. **Site code** is set under Settings, ConfigMgr. The account can read applications in ConfigMgr. |
-| **Review publish** | See [Stage and publish](stage-and-publish.md) and [WSUS publishing](wsus-publishing.md). |
+| **Check Latest** | Network access from this computer to the vendor hosts. No ConfigMgr setting is necessary. |
+| **Check ConfigMgr** | **ConfigMgr** is selected under Settings, Systems in Use. The Configuration Manager console is installed on this computer. **Site Code** is set under Settings, ConfigMgr. The account can read applications in ConfigMgr. |
+| **Review Publish** | See [Stage and publish](stage-and-publish.md) and [WSUS publishing](wsus-publishing.md). |
 
 - ConfigMgr work runs in Windows PowerShell 5.1.
 - App Packager Desktop did not test a custom ConfigMgr security role. The lab used the Full Administrator role.
@@ -29,13 +29,13 @@ This page covers the page layout, the version checks, the menus and the buttons.
 | Part | Content |
 |---|---|
 | Context strip | The strip at the top of the window. It shows on every page. See [The context strip](#the-context-strip). |
-| Header | The title, **Catalog** and **Add or import**. |
-| Action row | **Check latest**, **Check ConfigMgr** and **Check CVEs**, then **Stage**, **Review publish** and **One Click**. At the right, the number of selected applications. |
-| Filter row | The **Search applications** box, the status list and **Select updates**. At the right, **Columns** and **More**. |
+| Header | The title, **Catalog** and **Add or Import**. |
+| Action row | **Check Latest**, **Check ConfigMgr** and **Check CVEs**, then **Stage**, **Review Publish** and **One Click**. At the right, the number of selected applications. |
+| Filter row | The **Search applications** box, the status list and **Select Updates**. At the right, **Columns** and **More**. |
 | Grid and detail pane | The applications. When the detail pane is open, it shows the selected row at the right of the grid. |
-| Line under the grid | `Last check`, `Running` or `Run complete`, then the progress or the result of a run, and the buttons **Operation history** and **Logs**. While an operation runs, **Cancel** shows here. See [App Packager grid reference](packages-grid.md#line-under-the-grid). |
+| Line under the grid | `Last check`, `Running` or `Run complete`, then the progress or the result of a run, and the buttons **Operation History** and **Logs**. While an operation runs, **Cancel** shows here. See [App Packager grid reference](packages-grid.md#line-under-the-grid). |
 
-While the [setup checklist](../getting-started.md#the-setup-checklist) is open, it stands beside the filter row and the grid. The heading **All applications** shows over the grid. The action row and the status list do not show. The line under the grid shows only while an operation runs. In the header, **Skip for now** takes the place of **Catalog** and **Add or import**.
+While the [setup checklist](../getting-started.md#the-setup-checklist) is open, it stands beside the filter row and the grid. The heading **All Applications** shows over the grid. The action row and the status list do not show. The line under the grid shows only while an operation runs. In the header, **Skip for Now** takes the place of **Catalog** and **Add or Import**.
 
 ## The context strip
 
@@ -73,8 +73,8 @@ A test that nobody asked for shows no `testing` state and no notice. It writes a
 
 1. Select **App Packager** in the sidebar.
 2. Select the check box of each application you want to check. To select every row that the grid shows, press Ctrl+A. A selected row that the view hides stays selected.
-3. Select **Check latest**.
-4. View the **Latest version** column. In the **Status** column, a row that was not compared with ConfigMgr reads `Not checked`. The detail pane shows `Latest retrieved` for a row that succeeded.
+3. Select **Check Latest**.
+4. View the **Latest Version** column. In the **Status** column, a row that was not compared with ConfigMgr reads `Not checked`. The detail pane shows `Latest retrieved` for a row that succeeded.
 5. If a row shows **Error**, read the log. The log line starts with `ERROR:`.
 
 Check Latest does not download the installer. It runs the version source that the definition names. See [Definitions](definitions.md).
@@ -85,8 +85,8 @@ Check Latest does not download the installer. It runs the version source that th
 
 1. Select the rows you want.
 2. Select **Check ConfigMgr**.
-3. View the **ConfigMgr version** column and the **Status** column.
-4. To select only the rows that have an update, select **Select updates**. This button selects every visible row whose status starts with **Update available** and clears the other visible rows. A selected row that the view hides stays selected. The header check box shows a dash while only some applications are selected. The button writes a line to the log.
+3. View the **ConfigMgr Version** column and the **Status** column.
+4. To select only the rows that have an update, select **Select Updates**. This button selects every visible row whose status starts with **Update available** and clears the other visible rows. A selected row that the view hides stays selected. The header check box shows a dash while only some applications are selected. The button writes a line to the log.
 
 Check ConfigMgr uses the **CMName** of the definition to find the application. An application counts as found when a current ConfigMgr application title starts with the CMName and the rest of the title is a version or a detail in parentheses. A title with another installer method (EXE or MSI) or another architecture does not count.
 
@@ -107,54 +107,54 @@ Select an entry of the status list in the filter row. The search box and the lis
 
 | Entry | Rows |
 |---|---|
-| **All applications** | Every application. |
-| **Updates available** | The status starts with **Update available**. |
+| **All Applications** | Every application. |
+| **Updates Available** | The status starts with **Update available**. |
 | **Absent from ConfigMgr** | The status is **Absent from ConfigMgr**. |
 | **Up to date** | The status is **Up to date**. |
 | **Not checked** | The row has no ConfigMgr version, and its status is **Ready**, **Cached**, **Latest retrieved** or empty. |
-| **Selected applications** | The selected rows. |
+| **Selected Applications** | The selected rows. |
 
-The tooltip of the list gives four numbers: all applications, updates available, absent from ConfigMgr and not checked. Each number counts every application, also the rows that the search box hides. A row with another status, for example **Staged** or **Error**, shows under **All applications**, and under **Selected applications** when it is selected.
+The tooltip of the list gives four numbers: all applications, updates available, absent from ConfigMgr and not checked. Each number counts every application, also the rows that the search box hides. A row with another status, for example **Staged** or **Error**, shows under **All Applications**, and under **Selected Applications** when it is selected.
 
 ### Check rows and read the count
 
 - The text at the right of the action row reads `N selected`. When the search box or the status list hides some selected rows, it reads `N selected, M outside this view`.
-- **More**, **Show selected applications** clears the search box and sets the status list to **Selected applications**. The entry is disabled when no row is selected.
-- **More**, **Clear selection** clears every row, also the hidden rows. The entry is disabled when no row is selected.
-- **Check latest**, **Check ConfigMgr**, **Check CVEs**, **Stage** and **Review publish** act on every selected row, also a hidden row.
+- **More**, **Show Selected Applications** clears the search box and sets the status list to **Selected Applications**. The entry is disabled when no row is selected.
+- **More**, **Clear Selection** clears every row, also the hidden rows. The entry is disabled when no row is selected.
+- **Check Latest**, **Check ConfigMgr**, **Check CVEs**, **Stage** and **Review Publish** act on every selected row, also a hidden row.
 
 ### Choose the columns
 
 1. Select **Columns**.
-2. Clear or select a column. A new installation shows **Vendor**, **ConfigMgr version**, **Latest version**, **Status** and **CVE check**. **Source** shows only while an application has an imported source, and **Intune** only while Intune is in use. **Compact view** shows the columns of a new installation.
-3. To restore the columns, the order and the widths of a new installation, with no sort, select **Reset columns**.
+2. Clear or select a column. A new installation shows **Vendor**, **ConfigMgr Version**, **Latest Version**, **Status** and **CVE Check**. **Source** shows only while an application has an imported source, and **Intune** only while Intune is in use. **Compact View** shows the columns of a new installation.
+3. To restore the columns, the order and the widths of a new installation, with no sort, select **Reset Columns**.
 
 The app saves the choice of columns, the column order, the column widths that you set and the sort. The check box column does not move. **Application** has no entry in the menu and always shows. An installation from an earlier version that hid columns keeps that choice.
 
 ### The detail pane
 
-To open the detail pane, select a row, then select **More**, **Show details**. You can also right-click a row and select **Show details**. The pane at the right of the grid shows the application name, **Vendor**, **Status**, **ConfigMgr version**, **Latest version**, **CVEs** and **Stage**. **Stage** reads `Checking the stage folder`, `Not staged`, `Staged` or `Staged <version>`. **Close** closes the pane. The app saves the open or closed state. In a window narrower than 1100 pixels, the pane starts closed. The setup checklist takes the place of the pane while it is open.
+To open the detail pane, select a row, then select **More**, **Show Details**. You can also right-click a row and select **Show Details**. The pane at the right of the grid shows the application name, **Vendor**, **Status**, **ConfigMgr Version**, **Latest Version**, **CVEs** and **Stage**. **Stage** reads `Checking the stage folder`, `Not staged`, `Staged` or `Staged <version>`. **Close** closes the pane. The app saves the open or closed state. In a window narrower than 1100 pixels, the pane starts closed. The setup checklist takes the place of the pane while it is open.
 
 To change the width of the pane, drag the line between the grid and the pane. From the keyboard, press Tab until the focus is on that line, then press the left or right arrow key. The app saves the width. The pane is from 260 to 640 pixels wide, and the grid keeps room for its first columns.
 
-Under **Status**, the pane shows the symbol of the status class. For **Absent from ConfigMgr**, the line **Not found check** says when the check ran. The box **Administrative comments** holds the comment that the next run writes to each published application. It can stay empty. The line **Publishing** names the systems that **Review publish** reaches, the site, and the systems that are off. **Change Systems in Use** opens that page of Settings. **Open in Workbench** opens the [Workbench](workbench.md) for the row. **More actions** opens the actions of the row menu. See [Row context menu](packages-grid.md#row-context-menu).
+Under **Status**, the pane shows the symbol of the status class. For **Absent from ConfigMgr**, the line **Not found check** says when the check ran. The box **Administrative Comments** holds the comment that the next run writes to each published application. It can stay empty. The line **Publishing** names the systems that **Review Publish** reaches, the site, and the systems that are off. **Change Systems in Use** opens that page of Settings. **Open in Workbench** opens the [Workbench](workbench.md) for the row. **More Actions** opens the actions of the row menu. See [Row context menu](packages-grid.md#row-context-menu).
 
-The detail pane follows the selected row. **Stage** and **Review publish** act on the selected rows.
+The detail pane follows the selected row. **Stage** and **Review Publish** act on the selected rows.
 
-When you close the publish review with **Back**, or the publish results, the grid keeps the selected row and the scroll position, and the focus goes to **Review publish**.
+When you close the publish review with **Back**, or the publish results, the grid keeps the selected row and the scroll position, and the focus goes to **Review Publish**.
 
 ### Reload the list
 
 1. Select the page, for example a cell of the grid. Press F5. The key works only while the keyboard focus is on the page. After you select **App Packager** in the sidebar, the focus can stay in the sidebar.
 2. The grid reads the definitions again. The reload clears the search box and the statuses. The status list keeps its entry. A selected application stays selected. When a selected application is not in the new list, the line under the grid and the log name it.
-3. The columns **ConfigMgr version** and **Latest version** fill again with the last stored values. A row with a stored vendor version has the status **Cached**, which the **Status** column shows as `Not checked`. A row that the last completed **Check ConfigMgr** did not find shows **Absent from ConfigMgr** again. A stored update shows **Update available** again.
+3. The columns **ConfigMgr Version** and **Latest Version** fill again with the last stored values. A row with a stored vendor version has the status **Cached**, which the **Status** column shows as `Not checked`. A row that the last completed **Check ConfigMgr** did not find shows **Absent from ConfigMgr** again. A stored update shows **Update available** again.
 
 Press F5 after you change a file in the user definitions folder. After a save, the result panel of [Add from web](add-app.md) and of [Add from file](add-from-file.md) loads the grid again and selects the new row for you.
 
 ### Export the grid to a file
 
 1. Press Ctrl+E.
-2. In the **Export the App Packager grid to CSV** dialog, keep the file name `AppPackager-Export-<yyyyMMdd>.csv` or type another name.
+2. In the **Export the App Packager Grid to CSV** dialog, keep the file name `AppPackager-Export-<yyyyMMdd>.csv` or type another name.
 3. Select **Save**.
 
 The file holds the rows that the grid shows. The columns are Application, Vendor, CMName, Current (ConfigMgr), Latest, Status, Last Checked and Script. The page has no button for this action.
@@ -171,57 +171,57 @@ The **Cancel** button shows only while an operation runs. Esc works only while a
 | Control | Place | What it does | Page |
 |---|---|---|---|
 | **Catalog** | Header | Opens the Catalog window. It shows or hides applications in the grid. | [Catalog](applications.md) |
-| **Add or import** | Header | Menu. See the table below. | This page |
-| **Check latest** | Action row | Reads the current vendor version of each selected row. | This page |
+| **Add or Import** | Header | Menu. See the table below. | This page |
+| **Check Latest** | Action row | Reads the current vendor version of each selected row. | This page |
 | **Check ConfigMgr** | Action row | Reads the version of each selected application in ConfigMgr. | This page |
 | **Check CVEs** | Action row | Looks up the CVEs that an update fixes. | [CVE lookup](cve-lookup.md) |
 | **Stage** | Action row | Downloads and prepares the content of the selected applications. | [Stage and publish](stage-and-publish.md) |
-| **Review publish** | Action row | Publishes the selected applications to every system that is on in Settings, Systems in Use (ConfigMgr, Intune, WSUS), in one run. A review opens first. | [Stage and publish](stage-and-publish.md) |
+| **Review Publish** | Action row | Publishes the selected applications to every system that is on in Settings, Systems in Use (ConfigMgr, Intune, WSUS), in one run. A review opens first. | [Stage and publish](stage-and-publish.md) |
 | **One Click** | Action row | Runs the three checks on the tracked applications and opens the One Click plan. | [One Click](one-click.md) |
 | **Search applications** | Filter row | Filters the grid. | This page |
 | Status list | Filter row | Shows all applications, one status, or the selected applications. | This page |
-| **Select updates** | Filter row | Selects the visible rows with an update and clears the other visible rows. | This page |
+| **Select Updates** | Filter row | Selects the visible rows with an update and clears the other visible rows. | This page |
 | **Columns** | Filter row | Chooses the columns. | [App Packager grid reference](packages-grid.md) |
 | **More** | Filter row | Menu. See the table below. | This page |
-| **Operation history** | Under the grid | Shows the recorded operations of the selected row, or of the first selected row. With neither, a message asks you to select a row or the check box of an application. | [App Packager grid reference](packages-grid.md#operation-history-window) |
+| **Operation History** | Under the grid | Shows the recorded operations of the selected row, or of the first selected row. With neither, a message asks you to select a row or the check box of an application. | [App Packager grid reference](packages-grid.md#operation-history-window) |
 | **Logs** | Under the grid | Opens the log of the session. | [App Packager grid reference](packages-grid.md#log) |
 | **Cancel** | Under the grid | Stops the running operation. | This page |
 | **Change Systems in Use** | Detail pane | Opens Settings, Systems in Use. | [Settings](settings-page.md) |
 
-There is one publish button. To publish to one system only, select only that system under Settings, Systems in Use, and select **Save settings**.
+There is one publish button. To publish to one system only, select only that system under Settings, Systems in Use, and select **Save Settings**.
 
-| **Add or import** entry | What it does |
+| **Add or Import** entry | What it does |
 |---|---|
-| **Add from web** | Opens the [Add from web](add-app.md) page. |
-| **Add from file** | Opens the [Add from file](add-from-file.md) page. |
-| **Convert from ConfigMgr** | Opens the [conversion window](convert-from-configmgr.md). |
-| **Import from URL** | Opens the window that [imports vendor definitions](import-vendor-definitions.md). |
+| **Add From Web** | Opens the [Add from web](add-app.md) page. |
+| **Add From File** | Opens the [Add from file](add-from-file.md) page. |
+| **Convert From ConfigMgr** | Opens the [conversion window](convert-from-configmgr.md). |
+| **Import From URL** | Opens the window that [imports vendor definitions](import-vendor-definitions.md). |
 
 | **More** entry | What it does |
 |---|---|
-| **Convert from ConfigMgr** | Opens the [conversion window](convert-from-configmgr.md). |
-| **Import from URL** | Opens the window that [imports vendor definitions](import-vendor-definitions.md). |
-| **Show details** | Opens the detail pane for the selected row. It is disabled until a row is selected. |
-| **Show selected applications** | Shows the selected rows only. It is disabled when no row is selected. |
-| **Clear selection** | Clears the selection of every application, also those that the search or the status list hides. It is off when no application is selected, and its tip says so. |
+| **Convert From ConfigMgr** | Opens the [conversion window](convert-from-configmgr.md). |
+| **Import From URL** | Opens the window that [imports vendor definitions](import-vendor-definitions.md). |
+| **Show Details** | Opens the detail pane for the selected row. It is disabled until a row is selected. |
+| **Show Selected Applications** | Shows the selected rows only. It is disabled when no row is selected. |
+| **Clear Selection** | Clears the selection of every application, also those that the search or the status list hides. It is off when no application is selected, and its tip says so. |
 | **CVE Report** | Writes the CVE report. See [CVE lookup](cve-lookup.md). |
-| **Operation history...** | Opens the recorded operations of the selected row, or of the first selected row (the **Operation history** window). It is off when no row and no application is selected, and its tip says so. |
+| **Operation History...** | Opens the recorded operations of the selected row, or of the first selected row (the **Operation History** window). It is off when no row and no application is selected, and its tip says so. |
 | **Export Check Results...** | Saves the result of the last **Check ConfigMgr** run. It is disabled until such a run ends. See [App Packager grid reference](packages-grid.md#check-configmgr-result-file). |
-| **Setup checklist** | Opens the setup checklist beside the grid. |
+| **Setup Checklist** | Opens the setup checklist beside the grid. |
 | **Setup...** | Opens the Setup window. It is disabled while an operation runs. |
-| **Show debug columns** | Shows the **CMName**, **Script**, **Max EPSS**, **NVD updated** and **CVEs checked (UTC)** columns. The app does not save this choice. |
+| **Show Debug Columns** | Shows the **CMName**, **Script**, **Max EPSS**, **NVD Updated** and **CVEs Checked (UTC)** columns. The app does not save this choice. |
 
-**Discover unmanaged software**, **Supersedence** and **WSUS Updates** are not on this page. Discover is in [Settings](settings-page.md) and in the setup checklist. WSUS Updates is an entry of the sidebar. Supersedence is described in [Publish to ConfigMgr](publish-to-configmgr.md).
+**Discover Unmanaged Software**, **Supersedence** and **WSUS Updates** are not on this page. Discover is in [Settings](settings-page.md) and in the setup checklist. WSUS Updates is an entry of the sidebar. Supersedence is described in [Publish to ConfigMgr](publish-to-configmgr.md).
 
-**Review publish** is disabled, not hidden, when no system is in use, when a system in use is not ready, or while an operation runs. The app does not publish to a smaller set of systems than Settings names. With no system in use, the tooltip reads `Needs setup before it publishes. No system is in use: turn on ConfigMgr, Intune or WSUS in Settings, Systems in Use.` When a system is not ready, the tooltip starts with `Needs setup before it publishes.` and names each such system, for example `Not ready: ConfigMgr and Intune. Open Settings to set each one.` While Review publish is blocked, a line under the buttons shows the full reason of each system that is not ready, for example `Review publish is not ready. ConfigMgr: SiteCode is required. Open Settings to configure.` A status line of an operation never replaces it. The Workbench shows the same line in its footer, and the context strip shows the same reasons in its tooltip.
+**Review Publish** is disabled, not hidden, when no system is in use, when a system in use is not ready, or while an operation runs. The app does not publish to a smaller set of systems than Settings names. With no system in use, the tooltip reads `Needs setup before it publishes. No system is in use: turn on ConfigMgr, Intune or WSUS in Settings, Systems in Use.` When a system is not ready, the tooltip starts with `Needs setup before it publishes.` and names each such system, for example `Not ready: ConfigMgr and Intune. Open Settings to set each one.` While Review Publish is blocked, a line under the buttons shows the full reason of each system that is not ready, for example `Review Publish is not ready. ConfigMgr: SiteCode is required. Open Settings to configure.` A status line of an operation never replaces it. The Workbench shows the same line in its footer, and the context strip shows the same reasons in its tooltip.
 
 | Reason after the system name | Cause |
 |---|---|
 | `The Configuration Manager console is required. It is not detected on this workstation.` | The Configuration Manager console is not installed on this computer. |
-| `SiteCode is required. Open Settings to configure.` | **Site code** is empty. |
-| `Content share root (UNC) is required. Open Settings to configure.` | **Content share root (UNC)** is empty. |
+| `SiteCode is required. Open Settings to configure.` | **Site Code** is empty. |
+| `Content share root (UNC) is required. Open Settings to configure.` | **Content Share Root (UNC)** is empty. |
 | `Publish requires Intune credentials. Open Settings, Intune, to configure Tenant ID, Client ID, and Client Secret.` | An Intune credential is missing. |
-| `Publish requires a WSUS server. Open Settings, WSUS, to configure it.` | The **WSUS server** box is empty. It is on the **WSUS** page of Settings. |
+| `Publish requires a WSUS server. Open Settings, WSUS, to configure it.` | The **WSUS Server** box is empty. It is on the **WSUS** page of Settings. |
 
 The tooltip of a disabled **Check ConfigMgr** button starts with `Needs setup before it checks ConfigMgr.` and names the missing setting.
 
@@ -243,7 +243,7 @@ All keys of the product are in [Keyboard](../reference/keyboard.md).
 
 | Setting | Where | Effect on this page |
 |---|---|---|
-| Systems in Use | Settings | Sets the systems of **Review publish**, enables **Check ConfigMgr** and sets the states of the context strip. Shows the **Intune** column when **Intune** is in use. |
+| Systems in Use | Settings | Sets the systems of **Review Publish**, enables **Check ConfigMgr** and sets the states of the context strip. Shows the **Intune** column when **Intune** is in use. |
 | Site code, SMS Provider host | Settings, ConfigMgr | Target of **Check ConfigMgr** and of the connection test. |
 | Download Root (local staging) | Settings, Folders | Folder for staged content and for the logs of Stage and Publish runs. |
 | Content share root (UNC) | Settings, ConfigMgr | Content share of a ConfigMgr publish run. |
@@ -254,10 +254,10 @@ The full list is in [Settings reference](../reference/settings.md).
 ## Limits
 
 - Check Latest and Check ConfigMgr process the rows one after the other, in grid order. They do not run in parallel.
-- A row that the search box hides stays selected. An operation still includes it. Ctrl+A, the header check box and **Select updates** change only the rows that the grid shows.
+- A row that the search box hides stays selected. An operation still includes it. Ctrl+A, the header check box and **Select Updates** change only the rows that the grid shows.
 - Check ConfigMgr stops a query for one application after 60 seconds. The log shows `query timed out after 60s`.
 - The log of a Publish run holds four kinds of line. First, the output of the packager process, as the process wrote it. Second, the standard error of a stage or a package step, as the step reported it: it can hold the text of an error of a file, a download or the staging folder. Third, sentences that the app wrote: a plan, a skip, a refusal, a status, and the fixed fix of a known WSUS failure. Fourth, for an exception that a step of the run threw (a row, a WSUS step, a stage manifest, a retry, a publish report), the type of the exception and the sentence "The step failed.", never the text of the exception. A failed connection to the site writes its stable code, the type and one sentence.
-- The update check at start and the button **Check for updates** are not on this page. They are on the **General** page of Settings. See [Updates](updates.md).
+- The update check at start and the button **Check for Updates** are not on this page. They are on the **General** page of Settings. See [Updates](updates.md).
 - The window opens at 1200 by 800 and cannot be smaller than 900 by 600. The supported minimum size is 1024 by 720. A smaller size can work and is not supported.
 - The grid scrolls sideways. A long application name ends with an ellipsis. The tooltip shows the full name.
 
@@ -266,16 +266,16 @@ The full list is in [Settings reference](../reference/settings.md).
 | Message | Cause | Fix |
 |---|---|---|
 | `No packagers selected.` | You selected a button and no row is selected. | Select at least one row. |
-| `SiteCode is required. Open Settings.` | **Site code** is empty. | Enter the site code under Settings, ConfigMgr. |
+| `SiteCode is required. Open Settings.` | **Site Code** is empty. | Enter the site code under Settings, ConfigMgr. |
 | `Could not connect to site <code>. <reason>` | The connection test after the list load failed. The reason is the same sentence as in the log line `ConfigMgr: Connection failed (<test>, <site>). <reason>`: `The Configuration Manager console and its PowerShell module are not available on this computer.`, `The site drive could not be opened. The site code or the SMS Provider in Settings may be wrong.`, `The SMS Provider does not serve this site code. The site code or the SMS Provider in Settings may be wrong.`, `The site refused or did not complete the query.`, `ConfigMgr denied access. Your account may lack rights for the site.`, `The SMS Provider cannot be reached. The network or the host name in Settings may be wrong.` or `The site did not answer.`. | Do as the reason says. |
 | `ERROR: Could not determine latest version for <application>` | The version source returned no version. The row shows **Error** and is not selected. | Check the version source of the definition. See [Definitions](definitions.md). |
 | `ERROR:CM_CMDLETS_NOT_AVAILABLE` | The ConfigMgr cmdlets were not available in Windows PowerShell. | Install the Configuration Manager console on this computer. |
-| `ERROR:SITE_DRIVE_FAILED` | The ConfigMgr site drive could not be opened. | Check **Site code** and **SMS Provider host** in Settings. |
+| `ERROR:SITE_DRIVE_FAILED` | The ConfigMgr site drive could not be opened. | Check **Site Code** and **SMS Provider Host** in Settings. |
 | `ERROR:QUERY_FAILED` | The ConfigMgr query for the application failed. | None stated in the code. |
 | `query timed out after 60s` | ConfigMgr did not answer in 60 seconds. | None stated in the code. |
 | `GitHub API rate limit reached for <url> ...` | The version source reads `api.github.com`. Without a token GitHub permits 60 requests each hour. | Save a token in Settings, set `GITHUB_TOKEN`, or sign in with the GitHub CLI. Settings, GitHub API shows the current budget. |
 | `No applications found. Check the Definitions folder beside the executable or set a Packagers folder in Settings.` | No definition file loaded. | Do as the message says. |
-| `All applications are hidden. Select Catalog to show applications.` | Every application is hidden. | Select **Catalog**, select **Show all**, then **Save**. See [Catalog](applications.md). |
+| `All applications are hidden. Select Catalog to show applications.` | Every application is hidden. | Select **Catalog**, select **Show All**, then **Save**. See [Catalog](applications.md). |
 | `<n> files were dropped. Drop one installer at a time.` (Add from file page) | You dropped more than one file on the grid. | Drop one file. See [Add from file](add-from-file.md). |
 | `Add from file does not take <ext> files. Use an .msi, .exe, .msp, .msix, .appx, .msixbundle or .appxbundle file.` (Add from file page) | The dropped file has another extension. | Drop a supported file. |
 

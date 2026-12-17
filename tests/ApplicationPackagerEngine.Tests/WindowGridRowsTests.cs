@@ -134,9 +134,9 @@ public sealed class WindowGridRowsTests
                     rows.AssertEnough($"One Click plan {theme}");
 
                     var settings = (System.Windows.Controls.Button)window.FindName("btnOneClickSettings");
-                    Assert.Equal("One Click settings", settings.Content);
+                    Assert.Equal("One Click Settings", settings.Content);
                     Assert.Equal("btnOneClickSettings", System.Windows.Automation.AutomationProperties.GetAutomationId(settings));
-                    Assert.Equal("One Click settings", System.Windows.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(settings).GetName());
+                    Assert.Equal("One Click Settings", System.Windows.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(settings).GetName());
                     Assert.True(settings.IsVisible && settings.IsEnabled && settings.Focusable && settings.IsTabStop);
                     settings.RaiseEvent(new System.Windows.RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
                     Assert.True(closed, "The plan window stays over the Settings page.");

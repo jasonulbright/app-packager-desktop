@@ -249,7 +249,7 @@ public sealed class MaintenanceWindowEditorTests
         editor.Kind = MaintenanceScheduleKind.MonthlyByDate;
         editor.DayOfMonth = day;
         Assert.Equal(note, editor.DayOfMonthNote);
-        Assert.Equal("Last day", editor.DaysOfMonth[0].Text);
+        Assert.Equal("Last Day", editor.DaysOfMonth[0].Text);
         Assert.Null(new ScheduleProjector().Validate(editor.BuildSchedule().Schedule!));
     }
 

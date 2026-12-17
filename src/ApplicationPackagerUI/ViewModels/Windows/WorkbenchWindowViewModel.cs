@@ -54,7 +54,7 @@ public partial class WorkbenchWindowViewModel : ObservableObject
     public bool IsDirty => _session?.IsDirty == true;
 
     public IReadOnlyList<string> Sections { get; } =
-        ["Application", "Install and uninstall", "Detection", "Requirements and variants", "Timing and execution", "Source files", "Review and build"];
+        ["Application", "Install and Uninstall", "Detection", "Requirements and Variants", "Timing and Execution", "Source Files", "Review and Build"];
     public IReadOnlyList<string> TitleModeOptions => WorkbenchFieldMapping.TitleModeOptions;
     public IReadOnlyList<string> ScriptTargetOptions { get; } = ["Install", "Uninstall"];
     public IReadOnlyList<string> InstallModeOptions => WorkbenchFieldMapping.ScriptModeOptions;
@@ -103,7 +103,7 @@ public partial class WorkbenchWindowViewModel : ObservableObject
     [ObservableProperty] private string _returnCodes = "";
     [ObservableProperty] private string _rebootPolicy = "Inherit";
     [ObservableProperty] private string _workingDirectory = "";
-    [ObservableProperty] private string _scriptCaption = "Install script";
+    [ObservableProperty] private string _scriptCaption = "Install Script";
     [ObservableProperty] private string _scriptText = "";
     [ObservableProperty] private string _scriptGutter = "1";
     [ObservableProperty] private bool _isScriptReadOnly = true;
@@ -321,7 +321,7 @@ public partial class WorkbenchWindowViewModel : ObservableObject
             var choices = _store!.GetProfiles(_session.ApplicationId)
                 .Select(p => new WorkbenchProfileChoice(p.ProfileId, p.Name))
                 .ToList();
-            choices.Add(new WorkbenchProfileChoice("", "Save as...", IsSaveAs: true));
+            choices.Add(new WorkbenchProfileChoice("", "Save As...", IsSaveAs: true));
             Profiles = new ObservableCollection<WorkbenchProfileChoice>(choices);
             SelectedProfile = Profiles.FirstOrDefault(p => string.Equals(p.ProfileId, _session.ProfileId, StringComparison.OrdinalIgnoreCase))
                               ?? Profiles[0];
@@ -878,7 +878,7 @@ public partial class WorkbenchWindowViewModel : ObservableObject
             await Prompts.InfoAsync("Rename Profile", refusal);
             return;
         }
-        var name = await Prompts.NameAsync("New name for this profile", _session.Profile.Name);
+        var name = await Prompts.NameAsync("New Name for This Profile", _session.Profile.Name);
         if (string.IsNullOrWhiteSpace(name)) return;
         ProfileName = name.Trim();
     }
@@ -887,7 +887,7 @@ public partial class WorkbenchWindowViewModel : ObservableObject
     private void ChooseIcon()
     {
         if (_session is null || Prompts is null) return;
-        var file = Prompts.PickFiles("Choose icon", "Image files|*.png;*.ico;*.jpg;*.jpeg;*.bmp|All files|*.*", multiselect: false).FirstOrDefault();
+        var file = Prompts.PickFiles("Choose Icon", "Image Files|*.png;*.ico;*.jpg;*.jpeg;*.bmp|All Files|*.*", multiselect: false).FirstOrDefault();
         if (file is null) return;
         _session.SetValue("Application.Icon", new JsonObject { ["Path"] = file, ["Asset"] = "" });
         AfterEdit();
@@ -947,14 +947,14 @@ public partial class WorkbenchWindowViewModel : ObservableObject
     private async Task AddSourceFileAsync()
     {
         if (Prompts is null) return;
-        foreach (var file in Prompts.PickFiles("Add source file", "All files|*.*", multiselect: true))
+        foreach (var file in Prompts.PickFiles("Add Source File", "All Files|*.*", multiselect: true))
             await AddSourceEntriesAsync(file);
     }
 
     [RelayCommand]
     private async Task AddSourceFolderAsync()
     {
-        var folder = Prompts?.PickFolder("Add every file under this folder");
+        var folder = Prompts?.PickFolder("Add Every File Under This Folder");
         if (folder is not null) await AddSourceEntriesAsync(folder);
     }
 
@@ -975,7 +975,7 @@ public partial class WorkbenchWindowViewModel : ObservableObject
     private void ReplaceSourceFile()
     {
         if (SelectedSourceFile is null || Prompts is null) return;
-        var file = Prompts.PickFiles("Replace source file", "All files|*.*", multiselect: false).FirstOrDefault();
+        var file = Prompts.PickFiles("Replace Source File", "All Files|*.*", multiselect: false).FirstOrDefault();
         if (file is null) return;
         SelectedSourceFile.Replace(WorkbenchSourceFiles.Replace(SelectedSourceFile.ToEntry(), file));
     }
@@ -1020,7 +1020,7 @@ public partial class WorkbenchWindowViewModel : ObservableObject
     private async Task SaveAsAsync()
     {
         if (_session is null || Prompts is null) return;
-        var name = await Prompts.NameAsync("Name for the new profile", _session.Profile.Name + " copy");
+        var name = await Prompts.NameAsync("Name for the New Profile", _session.Profile.Name + " copy");
         if (!string.IsNullOrWhiteSpace(name)) await SaveCoreAsync(name.Trim());
     }
 
@@ -1030,7 +1030,7 @@ public partial class WorkbenchWindowViewModel : ObservableObject
         string? askedName = null;
         if (saveAsName is null && _session.IsDefaultProfile)
         {
-            askedName = await Prompts.NameAsync("Name for this profile", WorkbenchEditorSession.DefaultSaveName);
+            askedName = await Prompts.NameAsync("Name for This Profile", WorkbenchEditorSession.DefaultSaveName);
             if (string.IsNullOrWhiteSpace(askedName)) return false;
         }
         var result = _session.Save(saveAsName, (_, _) => askedName);
@@ -1164,7 +1164,7 @@ public partial class WorkbenchWindowViewModel : ObservableObject
         if (!state.Enabled)
         {
             ApplyPublishState(readiness);
-            if (Prompts is not null) await Prompts.InfoAsync("Review publish", PublishAllState.BlockedLine(readiness) is { } reasons ? state.ToolTip + " " + reasons : state.ToolTip);
+            if (Prompts is not null) await Prompts.InfoAsync("Review Publish", PublishAllState.BlockedLine(readiness) is { } reasons ? state.ToolTip + " " + reasons : state.ToolTip);
             return;
         }
         await RunAsync(WorkbenchBuildOperation.Package, state.Target);
@@ -1231,7 +1231,7 @@ public partial class WorkbenchWindowViewModel : ObservableObject
 
     public static string LostBuildMessage(string chosenBuild) =>
         $"The build {chosenBuild} that you chose is not a build of the saved profile. Nothing was published. "
-        + "Stage the profile, or select a build, and then select Review publish again.";
+        + "Stage the profile, or select a build, and then select Review Publish again.";
 
     /// <summary>The stage manifest of the selected sealed build; null when none is selected or it cannot be read.</summary>
     private StageManifest? SelectedStageManifest()

@@ -152,10 +152,10 @@ public class TooltipReview8Tests
         var menus = Read("src/ApplicationPackagerUI/Views/Pages/PackagesPage.Menus.cs");
         var names = Regex.Matches(menus, "Item\\(\"(Import [Ff]rom URL)\"").Select(m => m.Groups[1].Value).ToList();
         Assert.Equal(2, names.Count);
-        Assert.All(names, n => Assert.Equal("Import from URL", n));
-        Assert.DoesNotContain("Import From URL", menus);
+        Assert.All(names, n => Assert.Equal("Import From URL", n));
+        Assert.DoesNotContain("Import from URL", menus);
         foreach (var doc in new[] { "docs/core/packages.md", "docs/core/import-vendor-definitions.md" })
-            Assert.DoesNotContain("Import From URL", Read(doc));
-        Assert.Contains("**Import from URL**", Read("docs/core/import-vendor-definitions.md"));
+            Assert.DoesNotContain("Import from URL", Read(doc));
+        Assert.Contains("**Import From URL**", Read("docs/core/import-vendor-definitions.md"));
     }
 }

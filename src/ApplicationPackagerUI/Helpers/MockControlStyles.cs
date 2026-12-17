@@ -57,7 +57,7 @@ public static class MockControlStyles
     private static string? Glyph(string label) => label switch
     {
         "Open in Workbench" => "wrench",
-        "Stage now" => "arrow_download",
+        "Stage Now" => "arrow_download",
         "Done" => "checkmark",
         _ => null
     };

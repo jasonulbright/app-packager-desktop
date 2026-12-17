@@ -149,13 +149,13 @@
         <controls:PageHeader x:Name="Header" Grid.Row="0" Title="App Packager" Compact="True" TitleAutomationId="txtAppPackagerTitle">
             <controls:PageHeader.Actions>
                 <Grid>
-                <Button Style="{StaticResource Mk.Button}" mk:Mk.Icon="arrow_right" mk:Mk.FaceDrop="-1" Content="Skip for now" Command="{Binding Checklist.CloseCommand}"
+                <Button Style="{StaticResource Mk.Button}" mk:Mk.Icon="arrow_right" mk:Mk.FaceDrop="-1" Content="Skip for Now" Command="{Binding Checklist.CloseCommand}"
                         Visibility="Collapsed" Tag="skip" HorizontalAlignment="Right" Margin="0,1,0,0" AutomationProperties.AutomationId="btnSetupClose"
                         ToolTip="Closes the checklist. Nothing is stored. An unfinished checklist opens again at the next start." />
                 <StackPanel Orientation="Horizontal" Margin="0,2,0,0" Tag="actions">
                     <Button Style="{StaticResource Mk.Button}" mk:Mk.Icon="list" mk:Mk.FaceDrop="-1" Content="Catalog" Click="Catalog_Click"
                             ToolTip="Shows or hides applications in this grid." AutomationProperties.AutomationId="btnCatalog" />
-                    <Button Style="{StaticResource Mk.Button}" mk:Mk.TrailingIcon="chevron_down" mk:Mk.FaceDrop="-1" Content="Add or import" Margin="8,0,0,0" Click="AddOrImport_Click"
+                    <Button Style="{StaticResource Mk.Button}" mk:Mk.TrailingIcon="chevron_down" mk:Mk.FaceDrop="-1" Content="Add or Import" Margin="8,0,0,0" Click="AddOrImport_Click"
                             ToolTip="Adds an application from the web or from a file, converts a ConfigMgr application, or imports vendor definitions."
                             AutomationProperties.AutomationId="btnAddOrImport" />
                 </StackPanel>
@@ -172,10 +172,10 @@
                        AutomationProperties.AutomationId="txtPublishBlocked" AutomationProperties.LiveSetting="Polite" />
             <TextBlock DockPanel.Dock="Right" Text="{Binding SelectionText}" FontWeight="Bold" VerticalAlignment="Center" Margin="0,1,0,0"
                        Foreground="{DynamicResource MkTextBrush}" AutomationProperties.AutomationId="txtSelectionCount" AutomationProperties.LiveSetting="Polite"
-                       ToolTip="The selected applications. Stage and Review publish act on all of them, also on those that the search or the filter hides." />
+                       ToolTip="The selected applications. Stage and Review Publish act on all of them, also on those that the search or the filter hides." />
             <!-- A narrow window wraps the buttons. Each has 8 px under it, which the panel takes back, so one line keeps its place. -->
             <WrapPanel x:Name="AppPackagerToolbar" Margin="0,0,0,-8" VerticalAlignment="Top" UseLayoutRounding="False" AutomationProperties.AutomationId="pnlAppPackagerToolbar">
-                <Button x:Name="btnCheckLatest" Style="{StaticResource Mk.Button}" mk:Mk.Icon="arrow_sync" Content="Check latest" Command="{Binding CheckLatestCommand}" Margin="0,0,8,8"
+                <Button x:Name="btnCheckLatest" Style="{StaticResource Mk.Button}" mk:Mk.Icon="arrow_sync" Content="Check Latest" Command="{Binding CheckLatestCommand}" Margin="0,0,8,8"
                         AutomationProperties.AutomationId="btnCheckLatest" ToolTip="{Binding CheckLatestToolTip, Converter={StaticResource TipText}, ConverterParameter='Looks up the latest version of each selected application.', FallbackValue='Looks up the latest version of each selected application.'}" />
                 <Button x:Name="btnCheckConfigMgr" Style="{StaticResource Mk.Button}" mk:Mk.Icon="server" Content="Check ConfigMgr" Command="{Binding CheckMecmCommand}" Margin="0,0,8,8"
                         AutomationProperties.AutomationId="btnCheckConfigMgr" ToolTip="{Binding CheckMecmToolTip, Converter={StaticResource TipText}, ConverterParameter='Looks up the ConfigMgr version of each selected application.', FallbackValue='Looks up the ConfigMgr version of each selected application.'}" ToolTipService.ShowOnDisabled="True" />
@@ -185,7 +185,7 @@
                 <Rectangle Style="{StaticResource Mk.Divider}" Margin="12,0,12,8" />
                 <Button x:Name="btnStage" Style="{StaticResource Mk.Button}" mk:Mk.Icon="box" Content="Stage" Command="{Binding StageCommand}" Margin="0,0,8,8"
                         AutomationProperties.AutomationId="btnStage" ToolTip="{Binding StageToolTip, Converter={StaticResource TipText}, ConverterParameter='Stages the installer content of each selected application.', FallbackValue='Stages the installer content of each selected application.'}" />
-                <Button x:Name="btnPublishAll" Style="{StaticResource Mk.Button.Primary}" mk:Mk.Icon="arrow_right" Content="Review publish" Command="{Binding PublishAllCommand}" Margin="0,0,8,8"
+                <Button x:Name="btnPublishAll" Style="{StaticResource Mk.Button.Primary}" mk:Mk.Icon="arrow_right" Content="Review Publish" Command="{Binding PublishAllCommand}" Margin="0,0,8,8"
                         ToolTip="{Binding PublishAllToolTip, Converter={StaticResource TipText}, ConverterParameter='Shows the plan to publish the selected applications to the systems in use.', FallbackValue='Shows the plan to publish the selected applications to the systems in use.'}" ToolTipService.ShowOnDisabled="True" AutomationProperties.AutomationId="btnPublishAll" />
                 <Button x:Name="btnOneClick" Style="{StaticResource Mk.Button}" mk:Mk.Icon="play" Content="One Click" Command="{Binding OneClickCommand}" Margin="0,0,0,8"
                         AutomationProperties.AutomationId="btnOneClick"
@@ -216,7 +216,7 @@
                               ItemsSource="{Binding StatusFilters}" DisplayMemberPath="Label" SelectedValuePath="Choice" SelectedValue="{Binding StatusTab, Mode=TwoWay}"
                               AutomationProperties.AutomationId="cboStatusFilter" AutomationProperties.Name="Application status" ToolTip="{Binding StatusFilterToolTip, Converter={StaticResource TipText}, ConverterParameter='Filters the list to the applications that have the chosen status.', FallbackValue='Filters the list to the applications that have the chosen status.'}" />
                 </StackPanel>
-                <Button x:Name="SelectUpdatesButton" Style="{StaticResource Mk.Button}" mk:Mk.Icon="checkmark" mk:Mk.IconDrop="1" Content="Select updates" Command="{Binding SelectUpdateAvailableCommand}"
+                <Button x:Name="SelectUpdatesButton" Style="{StaticResource Mk.Button}" mk:Mk.Icon="checkmark" mk:Mk.IconDrop="1" Content="Select Updates" Command="{Binding SelectUpdateAvailableCommand}"
                         Margin="8,0,0,8"
                         AutomationProperties.AutomationId="btnSelectUpdates" ToolTip="Selects every application whose status shows that an update is available." />
             </WrapPanel>
@@ -240,7 +240,7 @@
                 <DockPanel>
                     <!-- First start: the heading over the catalog. -->
                     <StackPanel x:Name="CatalogHeading" DockPanel.Dock="Top" Margin="16,16,16,14" Visibility="Collapsed">
-                        <mk:TrackedText Text="All applications" FontSize="19" Tracking="-0.15" Height="26" HorizontalAlignment="Left" Foreground="{DynamicResource MkTextBrush}" />
+                        <mk:TrackedText Text="All Applications" FontSize="19" Tracking="-0.15" Height="26" HorizontalAlignment="Left" Foreground="{DynamicResource MkTextBrush}" />
                         <TextBlock Text="Browse the catalog while you set up your connections." Style="{StaticResource Mk.Help}">
                             <TextBlock.RenderTransform>
                                 <TranslateTransform Y="1" />
@@ -252,7 +252,7 @@
                         <DockPanel>
                             <Button x:Name="btnLogs" DockPanel.Dock="Right" Style="{StaticResource Mk.Button.Line}" mk:Mk.Icon="document" Content="Logs" Margin="10,0,0,0" Click="Logs_Click"
                                     AutomationProperties.AutomationId="btnLogs" ToolTip="Opens the log of this session." />
-                            <Button x:Name="btnOperationHistory" DockPanel.Dock="Right" Style="{StaticResource Mk.Button.Line}" mk:Mk.Icon="history" Content="Operation history"
+                            <Button x:Name="btnOperationHistory" DockPanel.Dock="Right" Style="{StaticResource Mk.Button.Line}" mk:Mk.Icon="history" Content="Operation History"
                                     Click="ViewHistory_Click" AutomationProperties.AutomationId="btnOperationHistory"
                                     ToolTip="Views the recorded operations of the selected application, or of the first selected one." />
                             <!-- Cancel and the progress show while a run is active. -->
@@ -356,9 +356,9 @@
                 <DataGridTextColumn Header="Vendor" Binding="{Binding Vendor}" Width="328*" MinWidth="100" IsReadOnly="True" ElementStyle="{StaticResource TrimCell}" />
                 <DataGridTextColumn x:Name="ColSource" Header="Source" Binding="{Binding SourceLabel}" Width="170" MinWidth="90" IsReadOnly="True" ElementStyle="{StaticResource TrimCell}"
                                     Visibility="Collapsed" />
-                <DataGridTextColumn Header="ConfigMgr version" Binding="{Binding CurrentVersion, Converter={StaticResource Cell}, ConverterParameter=Dash}" SortMemberPath="CurrentVersionOrder"
+                <DataGridTextColumn Header="ConfigMgr Version" Binding="{Binding CurrentVersion, Converter={StaticResource Cell}, ConverterParameter=Dash}" SortMemberPath="CurrentVersionOrder"
                                     Width="208*" MinWidth="140" IsReadOnly="True" ElementStyle="{StaticResource TrimCell}" />
-                <DataGridTextColumn Header="Latest version" Binding="{Binding LatestVersion, Converter={StaticResource Cell}, ConverterParameter=Dash}" SortMemberPath="LatestVersionOrder"
+                <DataGridTextColumn Header="Latest Version" Binding="{Binding LatestVersion, Converter={StaticResource Cell}, ConverterParameter=Dash}" SortMemberPath="LatestVersionOrder"
                                     Width="169*" MinWidth="116" IsReadOnly="True" ElementStyle="{StaticResource TrimCell}" />
 
                 <DataGridTemplateColumn Header="Status" Width="313*" MinWidth="170" SortMemberPath="Status" IsReadOnly="True">
@@ -378,7 +378,7 @@
                 </DataGridTemplateColumn>
 
                 <!-- One text for the CVE state of the row; the columns behind it are in the Columns menu. -->
-                <DataGridTextColumn Header="CVE check" Binding="{Binding CveCheckText}" SortMemberPath="CveCountSort" Width="186*" MinWidth="120" IsReadOnly="True"
+                <DataGridTextColumn Header="CVE Check" Binding="{Binding CveCheckText}" SortMemberPath="CveCountSort" Width="186*" MinWidth="120" IsReadOnly="True"
                                     ElementStyle="{StaticResource TrimCell}">
                     <DataGridTextColumn.HeaderStyle>
                         <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource Mk.GridHeader}">
@@ -411,7 +411,7 @@
                         </Style>
                     </DataGridTextColumn.HeaderStyle>
                 </DataGridTextColumn>
-                <DataGridTextColumn Header="In latest" Binding="{Binding CveFixed}" SortMemberPath="CveFixedSort" Width="94" MinWidth="94" IsReadOnly="True" ElementStyle="{StaticResource TrimCell}" />
+                <DataGridTextColumn Header="In Latest" Binding="{Binding CveFixed}" SortMemberPath="CveFixedSort" Width="94" MinWidth="94" IsReadOnly="True" ElementStyle="{StaticResource TrimCell}" />
                 <DataGridTextColumn Header="Newest CVE" Binding="{Binding CveNewest}" Width="120" MinWidth="120" IsReadOnly="True" ElementStyle="{StaticResource TrimCell}">
                     <DataGridTextColumn.HeaderStyle>
                         <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource Mk.GridHeader}">
@@ -427,7 +427,7 @@
                         </Style>
                     </DataGridTextColumn.HeaderStyle>
                 </DataGridTextColumn>
-                <DataGridTextColumn x:Name="ColCveUpdated" Header="NVD updated" Binding="{Binding CveUpdated}" Width="130" MinWidth="130" IsReadOnly="True" ElementStyle="{StaticResource TrimCell}"
+                <DataGridTextColumn x:Name="ColCveUpdated" Header="NVD Updated" Binding="{Binding CveUpdated}" Width="130" MinWidth="130" IsReadOnly="True" ElementStyle="{StaticResource TrimCell}"
                                     Visibility="Collapsed">
                     <DataGridTextColumn.HeaderStyle>
                         <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource Mk.GridHeader}">
@@ -435,7 +435,7 @@
                         </Style>
                     </DataGridTextColumn.HeaderStyle>
                 </DataGridTextColumn>
-                <DataGridTextColumn x:Name="ColCveChecked" Header="CVEs checked (UTC)" Binding="{Binding CveChecked}" Width="180" MinWidth="180" IsReadOnly="True" ElementStyle="{StaticResource TrimCell}"
+                <DataGridTextColumn x:Name="ColCveChecked" Header="CVEs Checked (UTC)" Binding="{Binding CveChecked}" Width="180" MinWidth="180" IsReadOnly="True" ElementStyle="{StaticResource TrimCell}"
                                     Visibility="Collapsed">
                     <DataGridTextColumn.HeaderStyle>
                         <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource Mk.GridHeader}">
@@ -489,7 +489,7 @@
                     <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
                         <ui:Button Content="Open in Workbench" Icon="{ui:SymbolIcon Wrench24}" Click="DetailOpenWorkbench_Click" HorizontalAlignment="Stretch"
                                    AutomationProperties.AutomationId="btnDetailWorkbench" ToolTip="Opens the Application Workbench on the selected application." />
-                        <ui:Button x:Name="btnDetailMoreActions" Content="More actions" Icon="{ui:SymbolIcon MoreHorizontal24}" Click="DetailMoreActions_Click"
+                        <ui:Button x:Name="btnDetailMoreActions" Content="More Actions" Icon="{ui:SymbolIcon MoreHorizontal24}" Click="DetailMoreActions_Click"
                                    HorizontalAlignment="Stretch" Margin="0,8,0,0" AutomationProperties.AutomationId="btnDetailMoreActions"
                                    ToolTip="The same actions as the menu of the grid row: history, folders, version, vendor page and CVEs.">
                             <ui:Button.Style>
@@ -543,16 +543,16 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                     <!-- The comment of the next run; the mock draws no field for it in the review and One Click windows. -->
-                    <TextBlock Text="Administrative comments" Style="{StaticResource CaptionText}" Margin="0,0,0,4" />
+                    <TextBlock Text="Administrative Comments" Style="{StaticResource CaptionText}" Margin="0,0,0,4" />
                     <TextBox Style="{StaticResource Mk.TextBox}" Text="{Binding Comment, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,8"
                              TextWrapping="Wrap" AcceptsReturn="False" MinHeight="64" VerticalContentAlignment="Top" Padding="10,6" mk:Mk.Placeholder="Add a comment to this run"
-                             AutomationProperties.AutomationId="txtRunComment" AutomationProperties.Name="Administrative comments"
+                             AutomationProperties.AutomationId="txtRunComment" AutomationProperties.Name="Administrative Comments"
                              ToolTip="The comment that the next run writes to each published application. It may stay empty." />
                     <TextBlock Text="Publishing" Style="{StaticResource CaptionText}" />
                     <TextBlock Text="{Binding DetailPublishingText}" FontSize="14" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                                AutomationProperties.AutomationId="txtDetailPublishing" />
                     <ui:Button Content="Change Systems in Use" Appearance="Transparent" Padding="8,4" HorizontalAlignment="Left" Click="DetailSystems_Click"
-                               AutomationProperties.AutomationId="btnDetailSystems" ToolTip="Opens Settings, Systems in Use, to change the systems that Review publish reaches." />
+                               AutomationProperties.AutomationId="btnDetailSystems" ToolTip="Opens Settings, Systems in Use, to change the systems that Review Publish reaches." />
                     </StackPanel>
                     </ScrollViewer>
                 </DockPanel>

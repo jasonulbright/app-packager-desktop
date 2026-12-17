@@ -292,7 +292,7 @@ public sealed class SiteHygienePageTests
         Assert.Equal("Done", Assert.Single(vm.LastResults).OutcomeText);
         Assert.DoesNotContain(vm.FindingRows, r => r.CheckId == "COL-01");
         Assert.Contains("1 finding fixed since the scan.", vm.SummaryLine);
-        Assert.StartsWith("Site Hygiene: delete collection (cannot be undone): 1 done.", vm.StatusMessage);
+        Assert.StartsWith("Site Hygiene: Delete Collection (cannot be undone): 1 done.", vm.StatusMessage);
         var entry = h.History.Entries.Single();
         Assert.Equal(SiteHygieneWriter.ToolName, entry.Tool);
         Assert.Equal(1, entry.Counts!["changed"]);
@@ -308,7 +308,7 @@ public sealed class SiteHygienePageTests
         h.Dialogs.OnFindings = p => p.Rows.Single(r => r.Finding == h.UnusedApp2).IsChecked = false;
         await vm.RunFixCommand.ExecuteAsync(null);
         var picker = Assert.Single(h.Dialogs.Shown);
-        Assert.Equal("Delete application", picker.Title);
+        Assert.Equal("Delete Application", picker.Title);
         Assert.Contains("cannot be undone", picker.Intro);
         Assert.Equal([h.UnusedApp], Assert.Single(h.Service.PrepareRequests).Findings);
         Assert.Equal([h.UnusedApp], Assert.Single(h.Service.Applied).Findings);
@@ -589,7 +589,7 @@ public sealed class SiteHygienePageTests
 
         vm.SelectedTabIndex = VM.SummaryTab;
         await vm.ExportCsvCommand.ExecuteAsync(null);
-        Assert.Equal("Check status", h.Reports.Written[^1].Report.View);
+        Assert.Equal("Check Status", h.Reports.Written[^1].Report.View);
         Assert.Equal(9, h.Reports.Written[^1].Report.Rows.Count);
 
         vm.SelectedTabIndex = VM.RelationsTab;
@@ -900,7 +900,7 @@ public sealed class SiteHygienePageTests
         var h = new SiteHygienePageHarness();
         h.Service.Checks.Add(new HygieneCheckStatus(CheckId: "UPD-01", Name: "Update group with high expired-update ratio", Category: "Updates", State: HygieneCheckStates.NotSelected, Findings: 0,
             Reason: "No selected area covers the check."));
-        h.Service.Checks.Add(new HygieneCheckStatus(CheckId: "UPD-03", Name: "Automatic deployment rule disabled, stale, or erroring", Category: "Updates", State: HygieneCheckStates.NotSelected,
+        h.Service.Checks.Add(new HygieneCheckStatus(CheckId: "UPD-03", Name: "Automatic Deployment Rule Disabled, Stale, or Erroring", Category: "Updates", State: HygieneCheckStates.NotSelected,
             Findings: 0, Reason: "No selected area covers the check."));
         var vm = await h.ScannedAsync();
         Assert.Contains("2 checks did not run.", vm.SummaryLine);

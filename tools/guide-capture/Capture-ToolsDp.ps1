@@ -92,7 +92,7 @@ foreach ($theme in $Themes) {
             Real-Click (Need-El 'btnRemoveFailures')
             Pairs-Continue
             $null = Wait-Window 'btnChangePlanConfirm' 90
-            Finish-Plan 'Remove from DP'
+            Finish-Plan 'Remove From DP'
             Tab 'tabDpHistory'; Start-Sleep 3
             Real-Click (Need-El 'btnDpHistoryRefresh'); Start-Sleep 3
             $null = Pick-First 'dgDpHistory'

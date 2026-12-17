@@ -133,7 +133,7 @@ public sealed class SiteHygieneLivePageRealServiceTests
         Assert.StartsWith("Saved the CSV report to ", vm.StatusMessage);
         var csv = Directory.GetFiles(Path.Combine(p.Folder, "Reports"), "*.csv").Single();
         var rows = File.ReadAllLines(csv);
-        Assert.Equal("\"Status\",\"Name\",\"Type\",\"Collection\",\"Purpose\",\"Targeted\",\"Success\",\"Errors\",\"In progress\",\"Compliance (%)\"", rows[0].TrimStart('﻿'));
+        Assert.Equal("\"Status\",\"Name\",\"Type\",\"Collection\",\"Purpose\",\"Targeted\",\"Success\",\"Errors\",\"In Progress\",\"Compliance (%)\"", rows[0].TrimStart('﻿'));
         Assert.Equal(vm.LiveViewRows.Count + 1, rows.Length);
         Assert.All(rows.Skip(1), r => Assert.StartsWith("\"▲ ", r));
         Assert.Contains("Filter: Status: Warning", File.ReadAllText(HygieneReportWriter.AboutPath(csv)));
@@ -264,10 +264,10 @@ public sealed class SiteHygieneLivePageRealServiceTests
         var plan = p.Harness.Dialogs.Imports.Single().Plan;
         Assert.Contains("Metrics history: 2 rows.", plan);
         Assert.Contains("The history file has 1 line that cannot be read. The import skips them.", plan);
-        Assert.Contains("Setting SQL server: CM01.contoso.com", plan);
-        Assert.Contains("Setting Refresh interval: 30 minutes", plan);
-        Assert.Contains("Setting Compliance floor: 90 %", plan);
-        Assert.DoesNotContain("Inactivity threshold", plan);
+        Assert.Contains("Setting SQL Server: CM01.contoso.com", plan);
+        Assert.Contains("Setting Refresh Interval: 30 minutes", plan);
+        Assert.Contains("Setting Compliance Floor: 90 %", plan);
+        Assert.DoesNotContain("Inactivity Threshold", plan);
         Assert.DoesNotContain("Setting Alerts", plan);
 
         var stored = p.Harness.Settings.SiteHygieneLive!;

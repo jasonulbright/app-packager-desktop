@@ -18,9 +18,9 @@ public partial class DropReviewPanel : UserControl
     private const string AppNameLabel = "Application";
     private const string PublisherLabel = "Publisher";
     private const string VersionLabel = "Version";
-    private const string InstallArgsLabel = "Install args";
-    private const string UninstallArgsLabel = "Uninstall args";
-    private const string UninstallCommandLabel = "Uninstall command";
+    private const string InstallArgsLabel = "Install Args";
+    private const string UninstallArgsLabel = "Uninstall Args";
+    private const string UninstallCommandLabel = "Uninstall Command";
     private const string DetectionLabel = "Detection";
 
     private readonly List<ProposedFieldRow> _rows = [];

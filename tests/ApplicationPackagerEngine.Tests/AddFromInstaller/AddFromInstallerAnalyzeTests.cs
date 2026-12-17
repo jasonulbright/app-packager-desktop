@@ -52,7 +52,7 @@ public sealed class AddFromInstallerAnalyzeTests : IDisposable
 
     [Fact]
     public void Folder_IsRefused() =>
-        Assert.Equal("The path is a folder. Add from file takes one installer file.", _bed.Real().RefusalReason(_bed.Root));
+        Assert.Equal("The path is a folder. Add From File takes one installer file.", _bed.Real().RefusalReason(_bed.Root));
 
     [Fact]
     public async Task Cancel_StopsTheAnalysis()
@@ -210,7 +210,7 @@ public sealed class AddFromInstallerAnalyzeTests : IDisposable
                 Fact("UninstallRegistryKey", key, "Confirmed", "bitrock-project"),
                 Fact("InstallContext", "PerMachine", "Confirmed", "bitrock-project")
             ],
-            metadata: [new MetadataBlock(Title: "BitRock InstallBuilder project", Facts: [Fact("Unattended mode", "handled by the project", "Confirmed", "bitrock-project")])],
+            metadata: [new MetadataBlock(Title: "BitRock InstallBuilder Project", Facts: [Fact("Unattended Mode", "handled by the project", "Confirmed", "bitrock-project")])],
             modes: [new InstallMode(Name: "PerMachine", Switch: "--mode unattended --unattendedmodeui none", InstallFolder: @"C:\Program Files\PostgreSQL\13", UninstallCommand: uninstall, ArpKey: key, Hive: "HKLM", Context: "PerMachine") { IsDefault = true, View = "64" }]);
 
         var r = await _bed.Over(fake).AnalyzeAsync(path, NoProgress, CancellationToken.None);
@@ -247,12 +247,12 @@ public sealed class AddFromInstallerAnalyzeTests : IDisposable
         fake.Reports[path] = Report(path, "MSP", [],
             metadata:
             [
-                new MetadataBlock(Title: "MSI patch (contoso-update.msp)", Facts:
+                new MetadataBlock(Title: "MSI Patch (contoso-update.msp)", Facts:
                 [
                     Fact("DisplayName", "Contoso Tool Update (4.5.7)", "Confirmed", "msi-patch-metadata"),
                     Fact("TargetProductName", "Contoso Tool", "Confirmed", "msi-patch-metadata"),
                     Fact("ManufacturerName", "Contoso Ltd", "Confirmed", "msi-patch-metadata"),
-                    Fact("Post-patch version", "4.5.7", "Predicted", "msi-patch-metadata"),
+                    Fact("Post-Patch Version", "4.5.7", "Predicted", "msi-patch-metadata"),
                     Fact("Primary PatchCode", PatchCode, "Confirmed", "msi-summary-information"),
                     Fact("Target ProductCodes", ProductCode, "Confirmed", "msi-summary-information")
                 ])

@@ -56,10 +56,10 @@ public sealed class AddFromInstallerService : IAddFromInstallerService
     public string? RefusalReason(string installerPath)
     {
         if (string.IsNullOrWhiteSpace(installerPath)) return "No file was given.";
-        if (Directory.Exists(installerPath)) return "The path is a folder. Add from file takes one installer file.";
+        if (Directory.Exists(installerPath)) return "The path is a folder. Add From File takes one installer file.";
         var extension = Path.GetExtension(installerPath).ToLowerInvariant();
         if (Accepted.Contains(extension)) return null;
-        return (extension.Length == 0 ? "The file has no extension." : $"Add from file does not take {extension} files.")
+        return (extension.Length == 0 ? "The file has no extension." : $"Add From File does not take {extension} files.")
             + " Use an .msi, .exe, .msp, .msix, .appx, .msixbundle or .appxbundle file.";
     }
 
@@ -183,7 +183,7 @@ public sealed class AddFromInstallerService : IAddFromInstallerService
         ProposedField? installArgs = null;
         if (bitRockMode is { Switch.Length: > 0 })
         {
-            var handled = report.Metadata.SelectMany(b => b.Facts).FirstOrDefault(f => f.Name == "Unattended mode")?.Confidence == "Confirmed";
+            var handled = report.Metadata.SelectMany(b => b.Facts).FirstOrDefault(f => f.Name == "Unattended Mode")?.Confidence == "Confirmed";
             installArgs = handled ? ProposedField.Confirmed(bitRockMode.Switch, "bitrock-project") : ProposedField.Predicted(bitRockMode.Switch, "switch-table:BitRock");
         }
         return new DeploymentOverlay
@@ -343,7 +343,7 @@ public sealed class AddFromInstallerService : IAddFromInstallerService
 
     private AddAnalysisResult MapPatch(AnalysisReport report, DroppedInstallerAnalysis? local, List<string> notes)
     {
-        var facts = report.Metadata.Where(b => b.Title.StartsWith("MSI patch", StringComparison.Ordinal)).SelectMany(b => b.Facts).ToList();
+        var facts = report.Metadata.Where(b => b.Title.StartsWith("MSI Patch", StringComparison.Ordinal)).SelectMany(b => b.Facts).ToList();
         string Fact(string name) => facts.FirstOrDefault(f => f.Name == name)?.Value ?? "";
         var patchCode = Fact("Primary PatchCode");
         var targets = Fact("Target ProductCodes").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
@@ -352,7 +352,7 @@ public sealed class AddFromInstallerService : IAddFromInstallerService
         var productCode = postPatch?.ProductCode is { Length: > 0 } pc ? pc : targets.FirstOrDefault() ?? "";
         var title = Fact("DisplayName");
         var targetName = Fact("TargetProductName");
-        var postVersion = postPatch?.DisplayVersion is { Length: > 0 } v ? v : Fact("Post-patch version");
+        var postVersion = postPatch?.DisplayVersion is { Length: > 0 } v ? v : Fact("Post-Patch Version");
         var warning = productCode.Length > 0
             ? $"The patch file applies only to an installed base product. Deploy it only to devices that have the product with ProductCode {productCode}."
             : "The patch file applies only to an installed base product. The patch file names no target product; deploy it only to devices that have the base product.";
@@ -367,7 +367,7 @@ public sealed class AddFromInstallerService : IAddFromInstallerService
         var vendor = Fact("ManufacturerName") is { Length: > 0 } maker
             ? new ProposedValue<string?>(Value: maker, Evidence: Evidence.Confirmed, Source: "msi-patch-metadata")
             : new ProposedValue<string?>(Value: null, Evidence: Evidence.None, Source: null);
-        var fromXml = facts.FirstOrDefault(f => f.Name == "Post-patch version") is { Confidence: "Confirmed", Source: "msi-patch-xml" } xmlFact && xmlFact.Value == postVersion;
+        var fromXml = facts.FirstOrDefault(f => f.Name == "Post-Patch Version") is { Confidence: "Confirmed", Source: "msi-patch-xml" } xmlFact && xmlFact.Value == postVersion;
         var version = postVersion.Length == 0
             ? new ProposedValue<string?>(Value: null, Evidence: Evidence.None, Source: null)
             : fromXml
@@ -446,7 +446,7 @@ public sealed class AddFromInstallerService : IAddFromInstallerService
     private AddAnalysisResult MapPackage(AnalysisReport report, DroppedInstallerAnalysis? local, List<string> notes)
     {
         var bundle = report.Type == "MsixBundle";
-        var facts = report.Metadata.Where(b => b.Title is "MSIX manifest" or "MSIX bundle manifest").SelectMany(b => b.Facts).ToList();
+        var facts = report.Metadata.Where(b => b.Title is "MSIX Manifest" or "MSIX Bundle Manifest").SelectMany(b => b.Facts).ToList();
         string Fact(string name) => facts.FirstOrDefault(f => f.Name == name)?.Value ?? "";
         var identity = Fact("Identity Name");
         var publisher = Fact("Identity Publisher");

@@ -493,7 +493,7 @@ public sealed class StagingService
                     : def.InstallerFileName);
                 // The wrapper .ps1 files are read with the Windows PowerShell default code page on the device.
                 if (installerFileName.Any(c => c > 0x7F))
-                    throw new InvalidOperationException($"The installer file name has characters other than ASCII. Rename the file, then add it again with Add from file: {installerFileName}");
+                    throw new InvalidOperationException($"The installer file name has characters other than ASCII. Rename the file, then add it again with Add From File: {installerFileName}");
                 installerPath = Workbench.WorkbenchPaths.CombineUnder(contentPath, installerFileName);
                 CopySavedInstaller(savedInstaller, installerPath, onProgress);
                 ct.ThrowIfCancellationRequested();
@@ -1606,12 +1606,12 @@ public sealed class StagingService
         var saved = def.LocalInstaller;
         if (saved is null || string.IsNullOrWhiteSpace(saved.Path) || string.IsNullOrWhiteSpace(saved.Sha256) || string.IsNullOrWhiteSpace(saved.Version))
             throw new InvalidOperationException(
-                $"{def.Application} has no download source and no saved installer. Add the installer again with Add from file, " +
+                $"{def.Application} has no download source and no saved installer. Add the installer again with Add From File, " +
                 "or set a version source and a download URL in the Workbench.");
         if (!File.Exists(saved.Path))
             throw new InvalidOperationException(
-                $"The installer that Add from file saved for {def.Application} is not found: {saved.Path}. " +
-                "Put the file back in that folder, or add the installer again with Add from file.");
+                $"The installer that Add From File saved for {def.Application} is not found: {saved.Path}. " +
+                "Put the file back in that folder, or add the installer again with Add From File.");
         RequireSavedHash(saved, saved.Path, "Nothing was staged.");
         onProgress?.Invoke($"Saved installer              : {saved.Path}");
         return saved;
@@ -1646,8 +1646,8 @@ public sealed class StagingService
         var actual = ComputeSha256(file);
         if (!string.Equals(actual, saved.Sha256.Trim(), StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException(
-                $"The installer {saved.Path} changed after Add from file saved it: its SHA-256 is {actual}, the saved SHA-256 is {saved.Sha256}. " +
-                $"{outcome} Add the installer again with Add from file.");
+                $"The installer {saved.Path} changed after Add From File saved it: its SHA-256 is {actual}, the saved SHA-256 is {saved.Sha256}. " +
+                $"{outcome} Add the installer again with Add From File.");
     }
 
     /// <summary>

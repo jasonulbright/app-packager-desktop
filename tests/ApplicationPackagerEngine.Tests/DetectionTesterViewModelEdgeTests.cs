@@ -244,7 +244,7 @@ public sealed class DetectionTesterViewModelEdgeTests
             await viewModel.ImportManifestCommand.ExecuteAsync(null);
             Assert.Equal(0, _h.ManifestReads);
             Assert.Equal(DetectionTesterResultState.Invalid, viewModel.ResultState);
-            Assert.Equal("Import failed", viewModel.ResultHeadline);
+            Assert.Equal("Import Failed", viewModel.ResultHeadline);
             Assert.Equal("The file is too large for a stage manifest.", viewModel.ResultSummary);
             AssertInputsKept(viewModel);
         }
@@ -262,7 +262,7 @@ public sealed class DetectionTesterViewModelEdgeTests
             var viewModel = await OpenWithInputsAsync();
             await viewModel.ImportManifestCommand.ExecuteAsync(null);
             Assert.Equal(DetectionTesterResultState.Invalid, viewModel.ResultState);
-            Assert.Equal("Import failed", viewModel.ResultHeadline);
+            Assert.Equal("Import Failed", viewModel.ResultHeadline);
             AssertInputsKept(viewModel);
         }
         finally { Directory.Delete(folder); }
@@ -275,7 +275,7 @@ public sealed class DetectionTesterViewModelEdgeTests
         _h.ReadManifest = _ => throw new FormatException("secret-path-text");
         var viewModel = await OpenWithInputsAsync();
         await viewModel.ImportManifestCommand.ExecuteAsync(null);
-        Assert.Equal("Import failed", viewModel.ResultHeadline);
+        Assert.Equal("Import Failed", viewModel.ResultHeadline);
         Assert.Equal("The file could not be read as a stage manifest.", viewModel.ResultSummary);
         Assert.Contains(_h.Log.Entries, e => e.Message.Contains("secret-path-text"));
         Assert.Contains(_h.Log.Entries, e => e.Message.Contains("FormatException"));

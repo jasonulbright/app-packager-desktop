@@ -78,8 +78,8 @@ public sealed partial class PivotsScriptsViewModel
 
     public const string ScriptReading = "Reading the script text and its parameter definitions from the site.";
     public const string ScriptNotRead = "The script is not read from the site yet. Wait until its details show, then try again.";
-    public const string ScriptReadFailed = "The script could not be read from the site. Select Refresh scripts. The log has the details.";
-    public const string ScriptGone = "The site no longer holds the script. Select Refresh scripts.";
+    public const string ScriptReadFailed = "The script could not be read from the site. Select Refresh Scripts. The log has the details.";
+    public const string ScriptGone = "The site no longer holds the script. Select Refresh Scripts.";
     public const string NoParameterDefinitions = "The script has no parameter definitions on the site.";
     public const string TypeValuesHint = " Select Parameters to type other values.";
 

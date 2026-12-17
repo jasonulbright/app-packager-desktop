@@ -39,7 +39,7 @@ public partial class PackagesViewModel
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
         {
             AddLogLine($"Save as Application failed: {ex.Message}");
-            _snackbarService.Show("Save as Application", ex.Message,
+            _snackbarService.Show("Save As Application", ex.Message,
                 Wpf.Ui.Controls.ControlAppearance.Danger, new SymbolIcon(SymbolRegular.ErrorCircle24), TimeSpan.FromSeconds(5));
             return;
         }
@@ -227,7 +227,7 @@ public partial class PackagesViewModel
         _executionService.RecordExternalStage(row,
             new PackagerExecutionResult { ExitCode = 0, StdOut = $"Staged to: {result.ContentPath}", OutLogPath = result.ManifestPath },
             snapshot, AddLogLine);
-        StatusText = $"Staged {plan.Manifest.AppName}. Select the row, then select Review publish.";
+        StatusText = $"Staged {plan.Manifest.AppName}. Select the row, then select Review Publish.";
         return row;
     }
 

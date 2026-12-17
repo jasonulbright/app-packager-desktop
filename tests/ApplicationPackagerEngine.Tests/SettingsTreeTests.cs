@@ -63,7 +63,7 @@ public sealed class SettingsTreeTests
     {
         var problems = Page().Descendants(Presentation + "TreeViewItem").Select(i => (string)i.Attribute("Header")!)
             // The approved mock writes this name in sentence case.
-            .Where(h => h != "Systems in use")
+            .Where(h => h != "Systems in Use")
             .Select(h => (Heading: h, Problem: SettingsHeadingsAndGitHubTokenTests.TitleCaseProblem(h))).Where(x => x.Problem is not null)
             .Select(x => $"'{x.Heading}': {x.Problem}").ToList();
 
@@ -81,7 +81,7 @@ public sealed class SettingsTreeTests
             var root = page.Descendants().Single(e => (string?)e.Attribute(Xaml + "Name") == "page_" + id);
             var first = root.Descendants(Mock + "TrackedText").First(t => ((string?)t.Attribute("Style"))?.Contains("SectionHeader") == true);
             // The two pages of the approved mock carry the headings of the mock; the list keeps its own names.
-            var expected = id switch { "configmgr" => "ConfigMgr connection", "supersedence" => "Application settings", _ => (string)leaf.Attribute("Header")! };
+            var expected = id switch { "configmgr" => "ConfigMgr Connection", "supersedence" => "Application Settings", _ => (string)leaf.Attribute("Header")! };
             if ((string?)first.Attribute("Text") != expected)
                 wrong.Add($"{id}: '{(string?)first.Attribute("Text")}' vs '{(string)leaf.Attribute("Header")!}'");
         }

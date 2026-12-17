@@ -353,10 +353,10 @@ public sealed class SettingsUnsavedChangesTests : IDisposable
         foreach (var (column, value, back) in new[]
                  {
                      ("Supersedence", "Replace", "Follow the default"),
-                     ("Version rule", "Exact", "Follow the default"),
-                     ("Install command", "setup.exe /s", ""),
-                     ("Distribution point group", "Pilot DPs", ""),
-                     ("Estimated runtime (min)", "30", "")
+                     ("Version Rule", "Exact", "Follow the default"),
+                     ("Install Command", "setup.exe /s", ""),
+                     ("Distribution Point Group", "Pilot DPs", ""),
+                     ("Estimated Runtime (min)", "30", "")
                  })
         {
             Bulk(column, value);
@@ -390,7 +390,7 @@ public sealed class SettingsUnsavedChangesTests : IDisposable
     {
         var (viewModel, service) = Create(s => s.DiscoveryDismissed = ["one"]);
         viewModel.Discovery.ClearDismissedCommand.Execute(null);
-        AssertDirty(viewModel, "Clear list");
+        AssertDirty(viewModel, "Clear List");
         // A service with run overrides refuses to write.
         service.ApplyRunOverrides(_ => { });
 
@@ -452,7 +452,7 @@ public sealed class SettingsUnsavedChangesTests : IDisposable
     {
         var (viewModel, service) = Create();
         viewModel.SupersedenceRows.Add(new SupersedenceRow { Uid = "app1", ApplicationId = "catalog:app1", DefinitionId = "app1", Application = "Contoso One", Vendor = "Contoso" });
-        viewModel.BulkColumn = "Distribution point group";
+        viewModel.BulkColumn = "Distribution Point Group";
         viewModel.BulkValue = "Pilot DPs";
         viewModel.BulkScope = "All applications";
         viewModel.ApplyBulkNowCommand.Execute(null);

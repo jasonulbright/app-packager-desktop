@@ -216,17 +216,17 @@ public sealed partial class AddFileViewModel : ObservableObject
         Rows.Add(Row("Vendor", analysis.Vendor, "txtAddFileVendor"));
         Rows.Add(Row("Name", analysis.Name, "txtAddFileName"));
         Rows.Add(Row("Version", analysis.Version, "txtAddFileVersion"));
-        Rows.Add(Row("Install arguments", analysis.InstallArguments, "txtAddFileInstallArguments"));
-        Rows.Add(Row("Uninstall arguments", analysis.UninstallArguments, "txtAddFileUninstallArguments"));
-        if (analysis.UninstallCommand is { } command) Rows.Add(Row("Uninstall command", command, "txtAddFileUninstallCommand"));
-        Rows.Add(new ProposalRow(label: "Install context", value: analysis.InstallContext.Value, evidence: analysis.InstallContext.Evidence,
+        Rows.Add(Row("Install Arguments", analysis.InstallArguments, "txtAddFileInstallArguments"));
+        Rows.Add(Row("Uninstall Arguments", analysis.UninstallArguments, "txtAddFileUninstallArguments"));
+        if (analysis.UninstallCommand is { } command) Rows.Add(Row("Uninstall Command", command, "txtAddFileUninstallCommand"));
+        Rows.Add(new ProposalRow(label: "Install Context", value: analysis.InstallContext.Value, evidence: analysis.InstallContext.Evidence,
             source: analysis.InstallContext.Source, options: InstallContextOptions, automationId: "cboAddFileInstallContext"));
         if (analysis.InstallModes.Count > 1)
-            Rows.Add(new ProposalRow(label: "Install for", value: analysis.DefaultInstallMode ?? analysis.InstallModes[0], evidence: Evidence.Confirmed,
+            Rows.Add(new ProposalRow(label: "Install For", value: analysis.DefaultInstallMode ?? analysis.InstallModes[0], evidence: Evidence.Confirmed,
                 source: null, options: analysis.InstallModes, automationId: "cboAddFileInstallMode"));
         if (analysis.Architecture is { } architecture) Rows.Add(Row("Architecture", architecture, "txtAddFileArchitecture", isReadOnly: true));
-        if (analysis.ProductCode is { Value: { Length: > 0 } } productCode) Rows.Add(Row("Product code", productCode, "txtAddFileProductCode", isReadOnly: true));
-        if (analysis.UninstallRegistryKey is { } key) Rows.Add(Row("Uninstall registry key", key, "txtAddFileUninstallKey", isReadOnly: true));
+        if (analysis.ProductCode is { Value: { Length: > 0 } } productCode) Rows.Add(Row("Product Code", productCode, "txtAddFileProductCode", isReadOnly: true));
+        if (analysis.UninstallRegistryKey is { } key) Rows.Add(Row("Uninstall Registry Key", key, "txtAddFileUninstallKey", isReadOnly: true));
         foreach (var row in Rows) row.PropertyChanged += (_, _) => RefreshReviewState();
 
         LoadPatch(analysis.Patch);
@@ -246,13 +246,13 @@ public sealed partial class AddFileViewModel : ObservableObject
         HasPatch = patch is not null;
         PatchWarning = patch?.BaseProductWarning ?? "";
         if (patch is null) return;
-        PatchFacts.Add(new AddFactRow(Label: "Patch code", Value: patch.PatchCode, AutomationId: "txtAddFilePatchCode"));
+        PatchFacts.Add(new AddFactRow(Label: "Patch Code", Value: patch.PatchCode, AutomationId: "txtAddFilePatchCode"));
         PatchFacts.Add(new AddFactRow(Label: "Title", Value: patch.Title, AutomationId: "txtAddFilePatchTitle"));
-        PatchFacts.Add(new AddFactRow(Label: "Target product codes", Value: string.Join(Environment.NewLine, patch.TargetProductCodes), AutomationId: "txtAddFilePatchTargets"));
+        PatchFacts.Add(new AddFactRow(Label: "Target Product Codes", Value: string.Join(Environment.NewLine, patch.TargetProductCodes), AutomationId: "txtAddFilePatchTargets"));
         if (!string.IsNullOrWhiteSpace(patch.TargetProductName))
-            PatchFacts.Add(new AddFactRow(Label: "Target product", Value: patch.TargetProductName!, AutomationId: "txtAddFilePatchProduct"));
+            PatchFacts.Add(new AddFactRow(Label: "Target Product", Value: patch.TargetProductName!, AutomationId: "txtAddFilePatchProduct"));
         if (!string.IsNullOrWhiteSpace(patch.PostPatchVersion))
-            PatchFacts.Add(new AddFactRow(Label: "Version after the patch file", Value: patch.PostPatchVersion!, AutomationId: "txtAddFilePatchVersion"));
+            PatchFacts.Add(new AddFactRow(Label: "Version After the Patch File", Value: patch.PostPatchVersion!, AutomationId: "txtAddFilePatchVersion"));
         if (!string.IsNullOrWhiteSpace(patch.Classification))
             PatchFacts.Add(new AddFactRow(Label: "Classification", Value: patch.Classification!, AutomationId: "txtAddFilePatchClassification"));
     }
@@ -264,10 +264,10 @@ public sealed partial class AddFileViewModel : ObservableObject
         TrustWarning = package?.TrustWarning ?? "";
         HasTrustWarning = TrustWarning.Length > 0;
         if (package is null) return;
-        PackageFacts.Add(new AddFactRow(Label: "Identity name", Value: package.IdentityName, AutomationId: "txtAddFilePackageName"));
+        PackageFacts.Add(new AddFactRow(Label: "Identity Name", Value: package.IdentityName, AutomationId: "txtAddFilePackageName"));
         PackageFacts.Add(new AddFactRow(Label: "Publisher", Value: package.Publisher, AutomationId: "txtAddFilePackagePublisher"));
         if (!string.IsNullOrWhiteSpace(package.PublisherDisplayName))
-            PackageFacts.Add(new AddFactRow(Label: "Publisher name", Value: package.PublisherDisplayName!, AutomationId: "txtAddFilePackagePublisherName"));
+            PackageFacts.Add(new AddFactRow(Label: "Publisher Name", Value: package.PublisherDisplayName!, AutomationId: "txtAddFilePackagePublisherName"));
         PackageFacts.Add(new AddFactRow(Label: "Version", Value: package.Version, AutomationId: "txtAddFilePackageVersion"));
         PackageFacts.Add(new AddFactRow(Label: "Architecture", Value: package.Architecture, AutomationId: "txtAddFilePackageArchitecture"));
         PackageFacts.Add(new AddFactRow(Label: "Dependencies", Value: package.Dependencies.Count == 0 ? "None" : string.Join(Environment.NewLine, package.Dependencies),
@@ -294,7 +294,7 @@ public sealed partial class AddFileViewModel : ObservableObject
     private ProposalRow? RowOf(string label) => Rows.FirstOrDefault(r => r.Label == label);
 
     private bool NeedsSilentSwitch =>
-        _analysis is { InstallerType: not ("MSI" or "MSP" or "MSIX") } && RowOf("Install arguments") is { } install && string.IsNullOrWhiteSpace(install.Value);
+        _analysis is { InstallerType: not ("MSI" or "MSP" or "MSIX") } && RowOf("Install Arguments") is { } install && string.IsNullOrWhiteSpace(install.Value);
 
     private void RefreshReviewState()
     {
@@ -339,15 +339,15 @@ public sealed partial class AddFileViewModel : ObservableObject
             Vendor = RowOf("Vendor")!.ToOptionalProposed(),
             Name = RowOf("Name")!.ToOptionalProposed(),
             Version = RowOf("Version")!.ToOptionalProposed(),
-            InstallArguments = RowOf("Install arguments")!.ToProposed(),
-            UninstallArguments = RowOf("Uninstall arguments")!.ToProposed(),
-            UninstallCommand = RowOf("Uninstall command")?.ToProposed() ?? _analysis.UninstallCommand,
-            InstallContext = RowOf("Install context")!.ToProposed(),
+            InstallArguments = RowOf("Install Arguments")!.ToProposed(),
+            UninstallArguments = RowOf("Uninstall Arguments")!.ToProposed(),
+            UninstallCommand = RowOf("Uninstall Command")?.ToProposed() ?? _analysis.UninstallCommand,
+            InstallContext = RowOf("Install Context")!.ToProposed(),
             Detection = Detection.ToProposal(),
             NeedsReview = needsReview,
             ReviewReason = needsReview ? reason : null
         };
-        var options = new AddSaveOptions(DefinitionsFolder: DefinitionsRoot) { InstallMode = RowOf("Install for")?.Value };
+        var options = new AddSaveOptions(DefinitionsFolder: DefinitionsRoot) { InstallMode = RowOf("Install For")?.Value };
 
         // CanDiscard reads _saving when the IsBusy change notifies the commands.
         _saving = true;

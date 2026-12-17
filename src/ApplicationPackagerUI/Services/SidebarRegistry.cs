@@ -101,12 +101,12 @@ public sealed class SidebarRegistry
             PageType = typeof(PackagesPage),
             IsPinned = true
         });
-        registry.Register(new SidebarItemDefinition(Id: SidebarIds.AddApp, Title: "Add from web", Symbol: "Globe24", Kind: SidebarItemKind.Page)
+        registry.Register(new SidebarItemDefinition(Id: SidebarIds.AddApp, Title: "Add From Web", Symbol: "Globe24", Kind: SidebarItemKind.Page)
         {
             Description = "Add an application from a vendor web page: read the version and installer from the page and save a definition.",
             PageType = typeof(AddAppPage)
         });
-        registry.Register(new SidebarItemDefinition(Id: SidebarIds.AddFile, Title: "Add from file", Symbol: "DocumentAdd24", Kind: SidebarItemKind.Page)
+        registry.Register(new SidebarItemDefinition(Id: SidebarIds.AddFile, Title: "Add From File", Symbol: "DocumentAdd24", Kind: SidebarItemKind.Page)
         {
             Description = "Add an application from a local installer file: analyze the file and save a definition.",
             PageType = typeof(AddFilePage)

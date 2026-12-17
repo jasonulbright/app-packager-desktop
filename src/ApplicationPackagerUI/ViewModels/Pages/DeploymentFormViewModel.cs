@@ -879,9 +879,9 @@ public sealed partial class DeploymentFormViewModel : DeploymentTabViewModel
     [RelayCommand]
     private void SaveAsTemplate()
     {
-        var prompt = new TextPromptViewModel("Save as template", "Template name",
+        var prompt = new TextPromptViewModel("Save As Template", "Template Name",
             "The template keeps the purpose, notification, time basis, options and the deadline offset. It keeps no object or collection.",
-            "Save template", false, Validate, SaveTemplateAsync, SelectedTemplate is { Template.IsSeeded: false } user ? user.Name : "");
+            "Save Template", false, Validate, SaveTemplateAsync, SelectedTemplate is { Template.IsSeeded: false } user ? user.Name : "");
         Services.Dialogs.ShowTextPrompt(prompt);
 
         string? Validate(string text)

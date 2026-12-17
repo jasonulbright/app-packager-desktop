@@ -98,7 +98,7 @@
                         <ComboBox ItemsSource="{Binding Folders}" SelectedValue="{Binding FolderFilter}" SelectedValuePath="Value" DisplayMemberPath="Text"
                                   MinWidth="180" Margin="0,0,8,8" ToolTip="Filters the list to the collections in this folder of the Configuration Manager console."
                                   AutomationProperties.Name="Folder" AutomationProperties.AutomationId="cboFolderFilter" />
-                        <CheckBox Content="Only collections with windows" IsChecked="{Binding OnlyCollectionsWithWindows}" Margin="0,0,12,8"
+                        <CheckBox Content="Only Collections with Windows" IsChecked="{Binding OnlyCollectionsWithWindows}" Margin="0,0,12,8"
                                   VerticalAlignment="Center" ToolTip="Hides the collections that have no maintenance window."
                                   AutomationProperties.AutomationId="chkOnlyWithWindows" />
                         <TextBlock Text="{Binding RowCount}" Style="{StaticResource Note}" VerticalAlignment="Center" Margin="0,0,0,8"
@@ -156,7 +156,7 @@
                                 <DataGridTextColumn Header="Recurrence" Binding="{Binding Recurrence}" Width="148" MinWidth="148" ElementStyle="{StaticResource TrimmedCell}" />
                                 <DataGridTextColumn Header="Schedule" Binding="{Binding ScheduleText}" Width="1.5*" MinWidth="90" ElementStyle="{StaticResource TrimmedCell}" />
                                 <DataGridTextColumn Header="Duration" Binding="{Binding Duration}" Width="76" MinWidth="76" ElementStyle="{StaticResource TrimmedCell}" />
-                                <DataGridTextColumn Header="Next occurrence" Binding="{Binding Next}" Width="132" MinWidth="132" ElementStyle="{StaticResource TrimmedCell}" />
+                                <DataGridTextColumn Header="Next Occurrence" Binding="{Binding Next}" Width="132" MinWidth="132" ElementStyle="{StaticResource TrimmedCell}" />
                             </DataGrid.Columns>
                         </DataGrid>
 
@@ -189,7 +189,7 @@
                                             </ItemsControl>
                                         </ScrollViewer>
                                     </TabItem>
-                                    <TabItem ToolTip="Shows the next five dates and times when the selected maintenance window opens." Header="Next 5 occurrences" AutomationProperties.AutomationId="tabNextOccurrences">
+                                    <TabItem ToolTip="Shows the next five dates and times when the selected maintenance window opens." Header="Next 5 Occurrences" AutomationProperties.AutomationId="tabNextOccurrences">
                                         <ItemsControl ItemsSource="{Binding NextOccurrences}" Margin="0,8,0,0" AutomationProperties.AutomationId="lstNextOccurrences">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
@@ -212,7 +212,7 @@
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
                     <WrapPanel Grid.Row="0" Margin="0,0,0,4">
-                        <ui:Button Content="Apply template" Appearance="Primary" Icon="{ui:SymbolIcon CalendarAdd24}" Command="{Binding ApplyTemplateToSelectedCommand}"
+                        <ui:Button Content="Apply Template" Appearance="Primary" Icon="{ui:SymbolIcon CalendarAdd24}" Command="{Binding ApplyTemplateToSelectedCommand}"
                                    Style="{StaticResource ToolButton}" AutomationProperties.AutomationId="btnApplyTemplateCoverage"
                                    ToolTip="Creates a window from a template on the selected collections. A plan lists every change first." />
                         <ui:Button Content="Refresh" Icon="{ui:SymbolIcon ArrowSync24}" Command="{Binding RefreshCommand}"
@@ -221,7 +221,7 @@
                         <ComboBox ItemsSource="{Binding Folders}" SelectedValue="{Binding FolderFilter}" SelectedValuePath="Value" DisplayMemberPath="Text"
                                   MinWidth="180" Margin="0,0,8,8" ToolTip="Filters the list to the collections in this folder of the Configuration Manager console."
                                   AutomationProperties.Name="Folder" AutomationProperties.AutomationId="cboCoverageFolder" />
-                        <CheckBox ToolTip="Lists only the collections that have no maintenance window." Content="Only collections without a window" IsChecked="{Binding CoverageWithoutWindowOnly}" Margin="0,0,12,8"
+                        <CheckBox ToolTip="Lists only the collections that have no maintenance window." Content="Only Collections Without a Window" IsChecked="{Binding CoverageWithoutWindowOnly}" Margin="0,0,12,8"
                                   VerticalAlignment="Center" AutomationProperties.AutomationId="chkWithoutWindow" />
                         <TextBlock Text="{Binding CoverageCount}" Style="{StaticResource Note}" VerticalAlignment="Center" Margin="0,0,0,8"
                                    AutomationProperties.AutomationId="txtCoverageCount" />
@@ -341,7 +341,7 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <DockPanel Grid.Row="0" Margin="0,0,0,8">
-                    <ui:Button DockPanel.Dock="Right" Content="Undo last change" Icon="{ui:SymbolIcon ArrowUndo24}" Command="{Binding UndoLastCommand}"
+                    <ui:Button DockPanel.Dock="Right" Content="Undo Last Change" Icon="{ui:SymbolIcon ArrowUndo24}" Command="{Binding UndoLastCommand}"
                                AutomationProperties.AutomationId="btnUndoLast"
                                ToolTip="Shows a plan that undoes the last change set."
                                Visibility="{Binding HasUndo, Converter={StaticResource BoolToVisibility}}" />

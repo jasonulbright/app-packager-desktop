@@ -280,16 +280,16 @@ public sealed class SettingsSearchTests : IDisposable
         var grid = host.Page.BuildSearchIndex().Single(e => e.PageId == "supersedence" && e.Title == "Application Overrides");
         foreach (var column in ApplicationColumns.All)
             Assert.Contains(grid, SettingsSearch.Matches([grid], column.Header));
-        var tracked = host.Page.BuildSearchIndex().Single(e => e.PageId == "oneclick" && e.Title == "Tracked applications");
+        var tracked = host.Page.BuildSearchIndex().Single(e => e.PageId == "oneclick" && e.Title == "Tracked Applications");
         Assert.Contains(tracked, SettingsSearch.Matches([tracked], "cadence days"));
     });
 
     [Theory]
     [InlineData("use ssl", "wsus", "Use SSL", "Connections > WSUS")]
     [InlineData("client secret", "intune", "Client Secret", "Connections > Intune")]
-    [InlineData("not offered", "configmgr", "Applications hidden from Discover", "Connections > ConfigMgr")]
+    [InlineData("not offered", "configmgr", "Applications Hidden From Discover", "Connections > ConfigMgr")]
     [InlineData("company", "general", "Company Name", "General")]
-    [InlineData("timestamp server", "signing", "Timestamp server", "Security > Script Signing")]
+    [InlineData("timestamp server", "signing", "Timestamp Server", "Security > Script Signing")]
     [InlineData("citrix store url", "citrix", "Store URL (passed as typed)", "Applications > Citrix Workspace App")]
     [InlineData("win32 content", "tools", "Win32 Content Prep Tool", "Tools")]
     public void AFieldIsFoundByItsNameWithThePathOfItsPage(string query, string id, string title, string path) => WithPage(ApplicationTheme.Light, host =>
@@ -299,7 +299,7 @@ public sealed class SettingsSearchTests : IDisposable
         Assert.Equal((id, title, path), (first.PageId, first.Title, first.Path));
         // The name of a result whose control is off also says why it is off.
         var reason = first.Unavailable?.Invoke();
-        Assert.Equal(title == "Applications hidden from Discover", reason is not null);
+        Assert.Equal(title == "Applications Hidden From Discover", reason is not null);
         Assert.Equal($"{title}   -   {path}" + (reason is null ? "" : ". " + reason), AutomationProperties.GetName(host.Results.Items.OfType<ListBoxItem>().First()));
     });
 
@@ -324,7 +324,7 @@ public sealed class SettingsSearchTests : IDisposable
     [InlineData(ApplicationTheme.Dark)]
     public void TheResultsTakeThePlaceOfTheTreeAndStateTheirCount(ApplicationTheme theme) => WithPage(theme, host =>
     {
-        Assert.Equal("Search settings", AutomationProperties.GetName(host.Box));
+        Assert.Equal("Search Settings", AutomationProperties.GetName(host.Box));
         Assert.Equal(AutomationLiveSetting.Polite, AutomationProperties.GetLiveSetting(host.Count));
 
         var one = host.Search("client secret");
@@ -369,7 +369,7 @@ public sealed class SettingsSearchTests : IDisposable
     [Theory]
     [InlineData(ApplicationTheme.Light, "use ssl", "wsus", "Use SSL")]
     [InlineData(ApplicationTheme.Dark, "client secret", "intune", "Client Secret")]
-    [InlineData(ApplicationTheme.Light, "timestamp required", "signing", "Timestamp required")]
+    [InlineData(ApplicationTheme.Light, "timestamp required", "signing", "Timestamp Required")]
     [InlineData(ApplicationTheme.Dark, "company", "general", "Company Name")]
     [InlineData(ApplicationTheme.Light, "application overrides", "supersedence", "Application Overrides")]
     public void EnterOpensTheFirstResultWithTheFocusOnItsField(ApplicationTheme theme, string query, string id, string title) => WithPage(theme, host =>
@@ -417,14 +417,14 @@ public sealed class SettingsSearchTests : IDisposable
     public void ADisabledFieldSaysWhyAndTheFocusGoesToTheSettingBeforeIt() => WithPage(ApplicationTheme.Light, host =>
     {
         const string Why = "The box is available when Distribute content after Package is selected.";
-        var item = host.Search("distribution point group post packaging").First(i => ((SettingsSearchEntry)i.Tag).Title == "Distribution point group");
+        var item = host.Search("distribution point group post packaging").First(i => ((SettingsSearchEntry)i.Tag).Title == "Distribution Point Group");
         Assert.Contains(Why, AutomationProperties.GetName(item));
 
         host.Page.OpenSearchResult((SettingsSearchEntry)item.Tag);
-        StaTestHelper.PumpUntil(() => Keyboard.FocusedElement is CheckBox { Content: "Distribute content after Package" }, TimeSpan.FromSeconds(10));
+        StaTestHelper.PumpUntil(() => Keyboard.FocusedElement is CheckBox { Content: "Distribute Content After Package" }, TimeSpan.FromSeconds(10));
 
         host.ViewModel.AutoDistribute = true;
-        var enabled = host.Search("distribution point group post packaging").First(i => ((SettingsSearchEntry)i.Tag).Title == "Distribution point group");
+        var enabled = host.Search("distribution point group post packaging").First(i => ((SettingsSearchEntry)i.Tag).Title == "Distribution Point Group");
         Assert.DoesNotContain(Why, AutomationProperties.GetName(enabled));
     });
 

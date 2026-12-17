@@ -213,6 +213,10 @@ public sealed class HygieneScanStore(string? path = null, IAppLog? log = null) :
     private sealed record Document(int SchemaVersion, DateTime ScannedUtc, string? SiteCode, List<string>? Areas, bool Truncated, string? Note, int QueryCount,
         List<StoredFinding?>? Findings, List<StoredCheck?>? Checks, string? Provider = null);
 
+    /// <summary>The catalog title of a check, so that a scan an earlier release saved shows the current check names.</summary>
+    private static string CurrentName(string checkId, string? stored) =>
+        HygieneCatalog.Checks.FirstOrDefault(c => c.Id == checkId)?.Title ?? stored ?? "";
+
     public void Save(HygieneScanResult result)
     {
         ArgumentNullException.ThrowIfNull(result);
@@ -232,7 +236,7 @@ public sealed class HygieneScanStore(string? path = null, IAppLog? log = null) :
             .Select(f => new HygieneFinding(f!.CheckId, f.Category ?? "", f.Severity, f.ObjectType ?? "", f.ObjectKey, f.ObjectName ?? "", f.Evidence ?? "", f.Recommendation ?? "",
                 f.FixKind, f.FixParameters ?? new Dictionary<string, string>(), f.FixText, IsNew: false, IsSuppressed: false) { Guidance = f.Guidance ?? "", FixRefusal = f.FixRefusal ?? "" }).ToList();
         var checks = doc.Checks.Where(c => c is not null && !string.IsNullOrEmpty(c.CheckId))
-            .Select(c => new HygieneCheckStatus(c!.CheckId, c.Name ?? "", c.Category ?? "", c.State ?? HygieneCheckStates.NotRun, c.Findings, c.Reason) { Severity = c.Severity }).ToList();
+            .Select(c => new HygieneCheckStatus(c!.CheckId, CurrentName(c.CheckId, c.Name), c.Category ?? "", c.State ?? HygieneCheckStates.NotRun, c.Findings, c.Reason) { Severity = c.Severity }).ToList();
         return new HygieneScanResult(findings, checks, DateTime.SpecifyKind(doc.ScannedUtc, DateTimeKind.Utc), doc.Truncated, doc.Note)
         {
             Areas = doc.Areas ?? [],

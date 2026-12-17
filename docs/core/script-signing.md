@@ -6,9 +6,9 @@ Script signing adds an Authenticode signature to the scripts that a build genera
 
 | Category | Scripts | Sign switch | Require switch |
 |---|---|---|---|
-| Detection | Generated and custom detection scripts | **Sign detection scripts** | **Require valid detection signatures** |
-| Requirement | Requirement scripts and script global conditions, including the VPN predicate | **Sign requirement scripts and script global conditions** | **Require valid requirement signatures** |
-| Deployment | Install and uninstall PowerShell scripts | **Sign install and uninstall PowerShell scripts** | **Require valid deployment script signatures** |
+| Detection | Generated and custom detection scripts | **Sign Detection Scripts** | **Require Valid Detection Signatures** |
+| Requirement | Requirement scripts and script global conditions, including the VPN predicate | **Sign Requirement Scripts and Script Global Conditions** | **Require Valid Requirement Signatures** |
+| Deployment | Install and uninstall PowerShell scripts | **Sign Install and Uninstall PowerShell Scripts** | **Require Valid Deployment Script Signatures** |
 
 The switches are independent. Signing a detection script does not sign the install scripts. Signing the deployment scripts does not sign the requirement scripts.
 
@@ -31,14 +31,14 @@ The app never exports a private key. A private key never reaches profiles, manif
 ## Steps
 
 1. Open **Settings** and go to **Script Signing**.
-2. Under **Signing Identity**, choose **Certificate store**. `CurrentUser\My` is the supported identity. `LocalMachine\My` needs an explicit choice and tested private-key access.
+2. Under **Signing Identity**, choose **Certificate Store**. `CurrentUser\My` is the supported identity. `LocalMachine\My` needs an explicit choice and tested private-key access.
 3. Select **Refresh**. In the list **Certificate**, choose the certificate. Each entry shows the subject and the expiry date. An entry that is not usable ends with `[unusable]`.
 4. View the line under the list. It shows the subject, the issuer, the dates, the thumbprint and `Usable: yes` or `Usable: no - <reason>`.
-5. Optional: enter a **Timestamp server**. A timestamped signature stays valid after the certificate expires. Select **Timestamp required** if a timestamp failure must fail the build.
+5. Optional: enter a **Timestamp Server**. A timestamped signature stays valid after the certificate expires. Select **Timestamp Required** if a timestamp failure must fail the build.
 6. Select the **Sign** switches for the categories to sign.
 7. Optional: select the **Require** switches.
-8. Select **Test signing configuration**. The app signs and verifies a temporary file with the selected certificate. It publishes nothing and saves nothing. Review the result under the button.
-9. Select **Save settings**.
+8. Select **Test Signing Configuration**. The app signs and verifies a temporary file with the selected certificate. It publishes nothing and saves nothing. Review the result under the button.
+9. Select **Save Settings**.
 10. Stage the applications again. Staged content from before the change keeps its old signature state.
 
 ![The Script Signing section of Settings](../images/core-script-signing-settings.png)
@@ -62,7 +62,7 @@ The app then handles each category in this order: detection, requirement, deploy
 
 A category with no script has the status `NotApplicable`. A **Require** switch does not stop a build for such a category. For example, a registry detection has no detection script.
 
-With **Sign install and uninstall PowerShell scripts** on, the generated launchers run without an execution-policy argument. The execution policy of the client then applies. For this reason, a failed deployment signature stops the build.
+With **Sign Install and Uninstall PowerShell Scripts** on, the generated launchers run without an execution-policy argument. The execution policy of the client then applies. For this reason, a failed deployment signature stops the build.
 
 With **Require**, the app refuses a build or a publish when a script of that category has no valid signature. There is no unsigned fallback. The message reads `Require<Category> is set but the <Category> category status is '<status>'; refusing to publish.`
 
@@ -73,7 +73,7 @@ Signed scripts reach the targets like this:
 - ConfigMgr imports a signed detection script from its file, so the signature bytes stay intact. A required deployment signature is checked again at publish.
 - Intune sets `enforceSignatureCheck` on a PowerShell detection rule when the detection script is signed or when a valid detection signature is required.
 
-The staged `stage-manifest.json` records the signing result for each category. The plan on **Review and build** in the [Workbench](workbench.md) shows the signing line, for example `Signing : off; no script is signed in this build`.
+The staged `stage-manifest.json` records the signing result for each category. The plan on **Review and Build** in the [Workbench](workbench.md) shows the signing line, for example `Signing : off; no script is signed in this build`.
 
 ## Options and settings
 
@@ -98,7 +98,7 @@ See [Settings reference](../reference/settings.md).
 ## Limits
 
 - The lab validated signed builds on a client that enforces `AllSigned`.
-- **Test signing configuration** waits up to 30 seconds for the signature. A key that needs a PIN or a hardware token can exceed this time.
+- **Test Signing Configuration** waits up to 30 seconds for the signature. A key that needs a PIN or a hardware token can exceed this time.
 - The app signs only the scripts that it generates, and the vendor scripts that it finds in the staged folder. It does not sign the installer.
 - A detection script, with its signature block, can be at most 32768 bytes. The app stops the stage when the signed script is larger.
 

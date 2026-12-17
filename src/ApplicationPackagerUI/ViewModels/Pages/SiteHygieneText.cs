@@ -32,8 +32,8 @@ public static class SiteHygieneText
     public static string Target(HygieneFinding finding) => $"{finding.ObjectType} {finding.ObjectName} ({finding.ObjectKey})";
 
     public static string Title(HygieneFixKind kind) => SiteHygieneLabels.IsDelete(kind)
-        ? $"Site Hygiene: {SiteHygieneLabels.FixLabel(kind).ToLowerInvariant()} (cannot be undone)"
-        : $"Site Hygiene: {SiteHygieneLabels.FixLabel(kind).ToLowerInvariant()}";
+        ? $"Site Hygiene: {SiteHygieneLabels.FixTitle(kind)} (cannot be undone)"
+        : $"Site Hygiene: {SiteHygieneLabels.FixTitle(kind)}";
 
     /// <summary>
     /// The plan of a prepared change. Every line, the PowerShell text and the notes come from the
@@ -94,7 +94,7 @@ public static class SiteHygieneText
         if (body is not null) notes.Add(BodyNote);
 
         var count = entries.Count;
-        var plan = new ChangePlan(Title(kind), $"{action}: {SiteHygieneLabels.Count(count, "object")}", entries.Select(e => e.Item), isDestructive: delete, hasUndo: false)
+        var plan = new ChangePlan(Title(kind), $"{SiteHygieneLabels.FixTitle(kind)}: {SiteHygieneLabels.Count(count, "Object")}", entries.Select(e => e.Item), isDestructive: delete, hasUndo: false)
         {
             ExtraConfirmation = delete ? DeleteConfirmation(count) : null,
             OptionalChoice = HygieneFixKinds.MakesRevision(kind) ? SupersedenceRevisionChoice : null,

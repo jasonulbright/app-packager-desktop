@@ -142,12 +142,12 @@
         <controls:PageHeader Grid.Row="0" Title="Settings" Icon="Settings24" Compact="True" TitleAutomationId="txtSettingsTitle">
             <controls:PageHeader.Actions>
                 <StackPanel Orientation="Horizontal" UseLayoutRounding="False">
-                    <ui:Button Content="Discard changes"
+                    <ui:Button Content="Discard Changes"
                                Command="{Binding DiscardChangesCommand}"
                                Margin="0,0,8,0"
                                AutomationProperties.AutomationId="btnDiscardChanges"
                                ToolTip="Reloads every setting on this page from the saved settings. Unsaved edits are lost." />
-                    <ui:Button Content="Save settings"
+                    <ui:Button Content="Save Settings"
                                Style="{StaticResource Mk.Button.Primary}"
                                mk:Mk.Icon="save"
                                Command="{Binding SaveSettingsCommand}"
@@ -167,7 +167,7 @@
             <!-- The search shows on request (Ctrl+F or the menu of the list of pages) and stays while it holds text. -->
             <ui:TextBox x:Name="txtSettingsSearch" DockPanel.Dock="Top" Margin="0,0,0,8" PlaceholderText="Search settings" Visibility="Collapsed"
                         TextChanged="SearchBox_TextChanged" PreviewKeyDown="SearchBox_PreviewKeyDown" LostKeyboardFocus="SearchBox_LostKeyboardFocus"
-                        AutomationProperties.AutomationId="txtSettingsSearch" AutomationProperties.Name="Search settings"
+                        AutomationProperties.AutomationId="txtSettingsSearch" AutomationProperties.Name="Search Settings"
                         ToolTip="Type the name of a setting; Enter opens the first match." />
             <TextBlock x:Name="txtSettingsSearchCount" DockPanel.Dock="Top" Visibility="Collapsed" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,4"
                        Foreground="{DynamicResource MkMutedBrush}" AutomationProperties.AutomationId="txtSettingsSearchCount"
@@ -178,8 +178,8 @@
                       AutomationProperties.Name="Settings sections" SelectedItemChanged="OptionsTree_SelectedItemChanged">
                 <TreeView.ContextMenu>
                     <ContextMenu>
-                        <MenuItem ToolTip="Opens the search box to find a setting by name on this page." Header="Search settings" InputGestureText="Ctrl+F" Click="ShowSearch_Click" AutomationProperties.AutomationId="miSearchSettings" />
-                        <MenuItem ToolTip="Opens the connection options of Discover: source, SQL Server, account and certificate trust." Header="Discovery connection options" Click="ShowDiscoveryOptions_Click" AutomationProperties.AutomationId="miTreeDiscoveryOptions" />
+                        <MenuItem ToolTip="Opens the search box to find a setting by name on this page." Header="Search Settings" InputGestureText="Ctrl+F" Click="ShowSearch_Click" AutomationProperties.AutomationId="miSearchSettings" />
+                        <MenuItem ToolTip="Opens the connection options of Discover: source, SQL Server, account and certificate trust." Header="Discovery Connection Options" Click="ShowDiscoveryOptions_Click" AutomationProperties.AutomationId="miTreeDiscoveryOptions" />
                     </ContextMenu>
                 </TreeView.ContextMenu>
                 <TreeView.ItemContainerStyle>
@@ -188,7 +188,7 @@
                 <TreeViewItem Header="General" ToolTip="Holds the theme, the update check, your company name and the import from the PowerShell app." Tag="general" IsSelected="True" AutomationProperties.AutomationId="nav_general" />
                 <TreeViewItem Header="Sidebar" ToolTip="Opens the page for the entries of the sidebar and their order." Tag="sidebar" AutomationProperties.AutomationId="nav_sidebar" />
                 <TreeViewItem Header="Connections" ToolTip="Holds the connection settings of ConfigMgr, WSUS, Intune and the GitHub API." IsExpanded="True" AutomationProperties.AutomationId="nav_connections" Style="{StaticResource Mk.Settings.TreeGroup}">
-                    <TreeViewItem Header="Systems in use" ToolTip="Opens the page for the systems that you publish to." Tag="systems" AutomationProperties.AutomationId="nav_systems" />
+                    <TreeViewItem Header="Systems in Use" ToolTip="Opens the page for the systems that you publish to." Tag="systems" AutomationProperties.AutomationId="nav_systems" />
                     <TreeViewItem Header="ConfigMgr" ToolTip="Holds the site code, the site server, the Discover unmanaged software settings and the file share." Tag="configmgr" AutomationProperties.AutomationId="nav_configmgr" />
                     <TreeViewItem Header="WSUS" ToolTip="Holds the WSUS server, the signing certificate and the publishing options." Tag="wsus" AutomationProperties.AutomationId="nav_wsus" />
                     <TreeViewItem Header="Intune" ToolTip="Holds the tenant ID, the client ID, the cloud, the client secret and the minimum Windows release." Tag="intune" AutomationProperties.AutomationId="nav_intune" />
@@ -250,16 +250,16 @@
                                 </StackPanel>
 
                     <TextBlock Text="Updates" Style="{StaticResource SubHeader}" />
-                                <CheckBox Content="Check for a new version when the app starts" helpers:SettingsSearchHints.Keywords="update release startup" IsChecked="{Binding CheckForUpdatesAtStartup}"
+                                <CheckBox Content="Check for a New Version When the App Starts" helpers:SettingsSearchHints.Keywords="update release startup" IsChecked="{Binding CheckForUpdatesAtStartup}"
                                           AutomationProperties.AutomationId="chkCheckForUpdatesAtStartup"
                                           ToolTip="Asks GitHub for the latest release at start. No sign-in and no data from this computer are sent. A newer version opens the update window." />
-                                <ui:Button Content="Check for updates" mk:Mk.Icon="arrow_sync" Margin="0,8,0,8"
+                                <ui:Button Content="Check for Updates" mk:Mk.Icon="arrow_sync" Margin="0,8,0,8"
                                            Click="CheckForUpdates_Click"
                                            AutomationProperties.AutomationId="btnCheckForUpdates"
                                            ToolTip="Looks up the latest release now." />
 
                     <TextBlock Text="Setup" Style="{StaticResource SubHeader}" />
-                                <ui:Button Content="Setup checklist" mk:Mk.Icon="list" Margin="0,0,0,8" HorizontalAlignment="Left"
+                                <ui:Button Content="Setup Checklist" mk:Mk.Icon="list" Margin="0,0,0,8" HorizontalAlignment="Left"
                                            Click="ShowSetupChecklist_Click" AutomationProperties.AutomationId="btnSettingsSetupChecklist"
                                            ToolTip="Opens the setup checklist beside the application grid." />
 
@@ -270,7 +270,7 @@
                                             ToolTip="Enter the name of your organization. Save settings stores it." />
 
                     <TextBlock Text="Import" Style="{StaticResource SubHeader}" Margin="0,8,0,8" />
-                    <ui:Button Content="Import from App Packager (PowerShell)" mk:Mk.Icon="arrow_download"
+                    <ui:Button Content="Import From App Packager (PowerShell)" mk:Mk.Icon="arrow_download"
                                Command="{Binding ImportFromPowerShellCommand}" HorizontalAlignment="Left" Margin="0,0,0,4"
                                AutomationProperties.AutomationId="btnImportFromPowerShell"
                                ToolTip="Reads the preferences file of the PowerShell app and shows the changes first. Credentials are never imported. The PowerShell file stays unchanged." />
@@ -311,7 +311,7 @@
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
-                                <ui:Button Content="Reset sidebar" mk:Mk.Icon="history"
+                                <ui:Button Content="Reset Sidebar" mk:Mk.Icon="history"
                                            Command="{Binding Sidebar.ResetCommand}"
                                            AutomationProperties.AutomationId="btnResetSidebar"
                                            ToolTip="Restores the default order and shows every entry." />
@@ -319,9 +319,9 @@
             </ScrollViewer>
             <ScrollViewer x:Name="page_systems" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
                 <StackPanel Margin="0,0,0,8" MaxWidth="960" HorizontalAlignment="Left">
-                                <mk:TrackedText Text="Systems in use" Style="{StaticResource SectionHeader}"
-                                           ToolTip="The Review publish button on the App Packager page publishes to each system in use and to no other system." />
-                                <TextBlock Text="The Review publish button on the App Packager page publishes to each system in use and to no other system."
+                                <mk:TrackedText Text="Systems in Use" Style="{StaticResource SectionHeader}"
+                                           ToolTip="The Review Publish button on the App Packager page publishes to each system in use and to no other system." />
+                                <TextBlock Text="The Review Publish button on the App Packager page publishes to each system in use and to no other system."
                                            Foreground="{DynamicResource MkMutedBrush}" Margin="0,0,0,8" TextWrapping="Wrap" />
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                                     <CheckBox Content="ConfigMgr" IsChecked="{Binding UseConfigMgr}" Margin="0,0,24,0"
@@ -368,7 +368,7 @@
                                     </TextBlock.Style>
                                 </TextBlock>
                             </StackPanel>
-                            <mk:TrackedText Text="ConfigMgr connection" Style="{StaticResource SectionHeader}" Margin="0" VerticalAlignment="Top" />
+                            <mk:TrackedText Text="ConfigMgr Connection" Style="{StaticResource SectionHeader}" Margin="0" VerticalAlignment="Top" />
                         </DockPanel>
 
                         <Border Style="{StaticResource Mk.Panel}" Padding="20" Margin="0,0,0,14">
@@ -386,26 +386,26 @@
                                             <ColumnDefinition Width="*" />
                                         </Grid.ColumnDefinitions>
                                         <StackPanel Grid.Column="0">
-                                            <TextBlock Text="Site code" Style="{StaticResource FieldLabel}" />
+                                            <TextBlock Text="Site Code" Style="{StaticResource FieldLabel}" />
                                             <ui:TextBox Text="{Binding SiteCode, UpdateSourceTrigger=PropertyChanged}" helpers:SettingsSearchHints.Keywords="site switch sites"
                                                         PlaceholderText="MCM" MaxLength="5"
-                                                        AutomationProperties.Name="Site code"
+                                                        AutomationProperties.Name="Site Code"
                                                         ToolTip="Enter the site code of your ConfigMgr site. Up to five characters." />
                                         </StackPanel>
                                         <StackPanel Grid.Column="2">
-                                            <TextBlock Text="SMS Provider host" Style="{StaticResource FieldLabel}" />
+                                            <TextBlock Text="SMS Provider Host" Style="{StaticResource FieldLabel}" />
                                             <ui:TextBox Text="{Binding ProviderMachine, UpdateSourceTrigger=PropertyChanged}" helpers:SettingsSearchHints.Keywords="smsprovider provider site server"
-                                                        PlaceholderText="cm01.contoso.com" AutomationProperties.Name="SMS Provider host"
+                                                        PlaceholderText="cm01.contoso.com" AutomationProperties.Name="SMS Provider Host"
                                                         AutomationProperties.HelpText="Leave empty when this computer is the SMS Provider."
                                                         ToolTip="Name of the computer that runs the SMS Provider. Leave empty when this computer runs the SMS Provider." />
                                             <TextBlock Text="Leave empty when this computer is the SMS Provider." Style="{StaticResource FieldSmall}" />
                                         </StackPanel>
                                     </Grid>
                                 </Grid>
-                                <TextBlock Text="Content share root (UNC)" Style="{StaticResource FieldLabel}" />
+                                <TextBlock Text="Content Share Root (UNC)" Style="{StaticResource FieldLabel}" />
                                 <ui:TextBox ToolTip="{Binding FileShareRoot, Converter={StaticResource TipText}, ConverterParameter='UNC share that holds the content source of the applications. Current value: {0}|UNC share that holds the content source of the applications. No share is set.', FallbackValue='UNC share that holds the content source of the applications. No share is set.'}" Text="{Binding FileShareRoot, UpdateSourceTrigger=PropertyChanged}" helpers:SettingsSearchHints.Keywords="content share unc file"
                                             PlaceholderText="\\fileserver\ContentShare$"
-                                            AutomationProperties.AutomationId="txtFileShareRoot" AutomationProperties.Name="Content share root (UNC)"
+                                            AutomationProperties.AutomationId="txtFileShareRoot" AutomationProperties.Name="Content Share Root (UNC)"
                                             AutomationProperties.HelpText="The UNC share where the content of each application goes. The ConfigMgr site must reach it." />
                             </StackPanel>
                         </Border>
@@ -413,12 +413,12 @@
                         <Border Style="{StaticResource Mk.Panel}" Padding="20" Margin="0,0,0,14">
                             <Border.ContextMenu>
                                 <ContextMenu>
-                                    <MenuItem ToolTip="Opens the connection options of Discover: source, SQL Server, account and certificate trust." Header="Discovery connection options" Click="ShowDiscoveryOptions_Click" AutomationProperties.AutomationId="miDiscoveryOptions" />
-                                    <MenuItem ToolTip="Connects to the Discover source with the values on this page and shows the result or the error." Header="Test connection" Command="{Binding TestDiscoveryConnectionCommand}" AutomationProperties.AutomationId="miDiscoveryTestConnection" />
+                                    <MenuItem ToolTip="Opens the connection options of Discover: source, SQL Server, account and certificate trust." Header="Discovery Connection Options" Click="ShowDiscoveryOptions_Click" AutomationProperties.AutomationId="miDiscoveryOptions" />
+                                    <MenuItem ToolTip="Connects to the Discover source with the values on this page and shows the result or the error." Header="Test Connection" Command="{Binding TestDiscoveryConnectionCommand}" AutomationProperties.AutomationId="miDiscoveryTestConnection" />
                                 </ContextMenu>
                             </Border.ContextMenu>
                             <StackPanel Background="Transparent">
-                                <TextBlock Text="Discover unmanaged software" Style="{StaticResource BlockHeader}"
+                                <TextBlock Text="Discover Unmanaged Software" Style="{StaticResource BlockHeader}"
                                            ToolTip="Opens Test connection and the connection options of Discover when you right-click the panel." />
                                 <TextBlock Text="Discover matches installed software names and versions against the APD catalog. Results help you choose applications to package."
                                            FontSize="12" LineHeight="18" TextWrapping="Wrap" MinHeight="18" Margin="0,1,0,13" Foreground="{DynamicResource MkMutedBrush}"
@@ -430,10 +430,10 @@
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0">
-                                        <TextBlock Text="Discovery source" Style="{StaticResource FieldLabel}" />
+                                        <TextBlock Text="Discovery Source" Style="{StaticResource FieldLabel}" />
                                         <ComboBox SelectedValue="{Binding Discovery.Source}" SelectedValuePath="Tag" HorizontalAlignment="Stretch"
                                                   helpers:SettingsSearchHints.Keywords="discover unmanaged software sql admin service adminservice rest sms provider https"
-                                                  AutomationProperties.AutomationId="cboDiscoverySource" AutomationProperties.Name="Discovery source"
+                                                  AutomationProperties.AutomationId="cboDiscoverySource" AutomationProperties.Name="Discovery Source"
                                                   ToolTip="Chooses where Discover reads names and versions: the SQL Server site database, or the SMS Provider administration service over HTTPS with your Windows account.">
                                             <ComboBoxItem Content="Site database (SQL)" Tag="SqlDatabase" />
                                             <ComboBoxItem Content="Administration service (SMS Provider, HTTPS)" Tag="AdminService" />
@@ -469,10 +469,10 @@
                                         <TextBlock Text="Leave empty to use the SQL Server from the SMS Provider." Style="{StaticResource FieldSmall}" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="2">
-                                        <TextBlock Text="Discovery database" Style="{StaticResource FieldLabel}" />
+                                        <TextBlock Text="Discovery Database" Style="{StaticResource FieldLabel}" />
                                         <ui:TextBox Text="{Binding Discovery.SqlDatabase, UpdateSourceTrigger=PropertyChanged}" helpers:SettingsSearchHints.Keywords="discover unmanaged software sql cm_ database name"
                                                     PlaceholderText="CM_ and the site code" MaxLength="128"
-                                                    AutomationProperties.AutomationId="txtDiscoverySqlDatabase" AutomationProperties.Name="Discovery database"
+                                                    AutomationProperties.AutomationId="txtDiscoverySqlDatabase" AutomationProperties.Name="Discovery Database"
                                                     AutomationProperties.HelpText="Leave empty to use the site database."
                                                     ToolTip="Name of the ConfigMgr site database, for example CM_MCM. The account needs db_datareader on this database." />
                                         <TextBlock Text="Leave empty to use the site database." Style="{StaticResource FieldSmall}" />
@@ -487,10 +487,10 @@
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0">
-                                        <TextBlock Text="Site database account" Style="{StaticResource FieldLabel}" />
+                                        <TextBlock Text="Site Database Account" Style="{StaticResource FieldLabel}" />
                                         <ComboBox SelectedValue="{Binding Discovery.Account}" SelectedValuePath="Tag" HorizontalAlignment="Stretch"
                                                   helpers:SettingsSearchHints.Keywords="discover unmanaged software sql credentials user password login computer account authentication"
-                                                  AutomationProperties.AutomationId="cboDiscoveryAccount" AutomationProperties.Name="Site database account"
+                                                  AutomationProperties.AutomationId="cboDiscoveryAccount" AutomationProperties.Name="Site Database Account"
                                                   ToolTip="The account of every connection to the site database: Discover, Test connection and Site Hygiene Live. Stored for this site.">
                                             <ComboBoxItem Content="Signed-in Windows account" Tag="SignedInAccount" />
                                             <ComboBoxItem Content="Another Windows account" Tag="WindowsAccount" />
@@ -498,7 +498,7 @@
                                         </ComboBox>
                                     </StackPanel>
                                     <StackPanel Grid.Column="2" Visibility="{Binding Discovery.UsesOtherAccount, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                        <TextBlock Text="User name" Style="{StaticResource FieldLabel}" />
+                                        <TextBlock Text="User Name" Style="{StaticResource FieldLabel}" />
                                         <ui:TextBox Text="{Binding Discovery.UserName, UpdateSourceTrigger=PropertyChanged}" helpers:SettingsSearchHints.Keywords="sql database credentials domain upn login"
                                                     helpers:SettingsSearchHints.Unavailable="The box is shown when Site database account is not the signed-in Windows account."
                                                     PlaceholderText="{Binding Discovery.UserNamePlaceholder}" MaxLength="256"
@@ -517,18 +517,18 @@
                                 <TextBlock Text="{Binding Discovery.AccountNote}" Style="{StaticResource FieldSmall}" TextWrapping="Wrap" Margin="0,2,0,14"
                                            AutomationProperties.AutomationId="txtDiscoveryAccountNote" AutomationProperties.Name="{Binding Discovery.AccountNote}" />
                                 <DockPanel Height="32" UseLayoutRounding="False" LastChildFill="False">
-                                    <ui:Button DockPanel.Dock="Right" Content="Clear list" Command="{Binding Discovery.ClearDismissedCommand}"
-                                               helpers:SettingsSearchHints.Title="Applications hidden from Discover" helpers:SettingsSearchHints.Keywords="discover unmanaged dismissed not offered clear list"
+                                    <ui:Button DockPanel.Dock="Right" Content="Clear List" Command="{Binding Discovery.ClearDismissedCommand}"
+                                               helpers:SettingsSearchHints.Title="Applications Hidden From Discover" helpers:SettingsSearchHints.Keywords="discover unmanaged dismissed not offered clear list"
                                                helpers:SettingsSearchHints.Unavailable="The button is available when Discover hides at least one application."
                                                AutomationProperties.AutomationId="btnClearDiscoveryDismissed"
                                                ToolTip="Offers these apps again in later discoveries. Takes effect on Save." />
                                     <TextBlock DockPanel.Dock="Right" Text="{Binding Discovery.DismissedSummary}" VerticalAlignment="Center" Margin="0,0,8,0"
                                                Foreground="{DynamicResource MkMutedBrush}" AutomationProperties.AutomationId="txtDiscoveryDismissed"
                                                ToolTip="Apps that Discover unmanaged software leaves out after Don't ask again for selected." />
-                                    <ui:Button DockPanel.Dock="Left" Content="Discover not selected" mk:Mk.Icon="search" Command="{Binding DiscoverNotSelectedCommand}"
+                                    <ui:Button DockPanel.Dock="Left" Content="Discover Not Selected" mk:Mk.Icon="search" Command="{Binding DiscoverNotSelectedCommand}"
                                                AutomationProperties.AutomationId="btnDiscoverNotSelected"
                                                ToolTip="{Binding DiscoverNotSelectedToolTip, Converter={StaticResource TipText}, ConverterParameter='Queries the products that you did not select in the Catalog or dismiss. It starts at once; the result shows below.', FallbackValue='Queries the products that you did not select in the Catalog or dismiss. It starts at once; the result shows below.'}" />
-                                    <ui:Button DockPanel.Dock="Left" Content="Discover all" mk:Mk.Icon="search" Command="{Binding DiscoverAllCommand}" Margin="8,0,0,0"
+                                    <ui:Button DockPanel.Dock="Left" Content="Discover All" mk:Mk.Icon="search" Command="{Binding DiscoverAllCommand}" Margin="8,0,0,0"
                                                AutomationProperties.AutomationId="btnDiscoverAll"
                                                ToolTip="{Binding DiscoverAllToolTip, Converter={StaticResource TipText}, ConverterParameter='Queries every product, also those that you selected or dismissed. It starts at once; the result shows below.', FallbackValue='Queries every product, also those that you selected or dismissed. It starts at once; the result shows below.'}" />
                                 </DockPanel>
@@ -557,13 +557,13 @@
                                         </Style>
                                     </StackPanel.Style>
                                     <WrapPanel>
-                                        <CheckBox Content="Encrypt the connection" helpers:SettingsSearchHints.Keywords="discovery sql" IsChecked="{Binding Discovery.EncryptConnection}" Margin="0,0,24,8"
+                                        <CheckBox Content="Encrypt the Connection" helpers:SettingsSearchHints.Keywords="discovery sql" IsChecked="{Binding Discovery.EncryptConnection}" Margin="0,0,24,8"
                                                   VerticalAlignment="Center" AutomationProperties.AutomationId="chkDiscoveryEncrypt"
                                                   ToolTip="Asks SQL Server for an encrypted connection (Encrypt=True). Leave it cleared to keep the default of the SQL client. Stored for this site." />
-                                        <CheckBox Content="Trust server certificate" helpers:SettingsSearchHints.Keywords="discovery sql" IsChecked="{Binding Discovery.TrustServerCertificate}" Margin="0,0,24,8"
+                                        <CheckBox Content="Trust Server Certificate" helpers:SettingsSearchHints.Keywords="discovery sql" IsChecked="{Binding Discovery.TrustServerCertificate}" Margin="0,0,24,8"
                                                   VerticalAlignment="Center" AutomationProperties.AutomationId="chkDiscoveryTrustCertificate"
                                                   ToolTip="Skips the check of the SQL Server certificate chain. Select it for a self-signed certificate. The connection stays encrypted." />
-                                        <ui:Button Content="Test connection" Command="{Binding TestDiscoveryConnectionCommand}" helpers:SettingsSearchHints.Keywords="discovery sql discover" Margin="0,0,0,8"
+                                        <ui:Button Content="Test Connection" Command="{Binding TestDiscoveryConnectionCommand}" helpers:SettingsSearchHints.Keywords="discovery sql discover" Margin="0,0,0,8"
                                                    AutomationProperties.AutomationId="btnDiscoveryTestConnection"
                                                    ToolTip="Connects to the Discover source with the values on this page and makes a small test read. Shows the result or the error." />
                                     </WrapPanel>
@@ -592,10 +592,10 @@
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                 <mk:Ico Glyph="info" Foreground="{DynamicResource MkTextBrush}" Margin="0,3,3.8,0" />
                                 <TextBlock Text="Change which systems appear in the publish plan in " VerticalAlignment="Center" Margin="0,-1,0,0" />
-                                <Button Style="{StaticResource Mk.Settings.TextLink}" Content="Systems in use" VerticalAlignment="Center" Margin="0,-1,0,0"
+                                <Button Style="{StaticResource Mk.Settings.TextLink}" Content="Systems in Use" VerticalAlignment="Center" Margin="0,-1,0,0"
                                         helpers:SettingsSearchHints.Exclude="True" Click="OpenSystemsInUse_Click"
                                         AutomationProperties.AutomationId="btnOpenSystemsInUse" AutomationProperties.Name="Open Systems in use"
-                                        ToolTip="Opens the page Systems in use." />
+                                        ToolTip="Opens the page Systems in Use." />
                                 <TextBlock Text="." VerticalAlignment="Center" Margin="0,-1,0,0" />
                             </StackPanel>
                         </Border>
@@ -609,9 +609,9 @@
                                            Text="A publish to WSUS sends the installer of each selected app to the server as a locally published update. The WSUS Updates entry of the sidebar lists and manages the published updates. This computer needs the WSUS console or RSAT WSUS tools at the server's version, an account in the WSUS Administrators group, and file-share access to the server. When this computer is not the WSUS server, it must also trust the signing certificate." />
 
                                 <TextBlock Text="Server" Style="{StaticResource SubHeader}" />
-                                <TextBlock Text="WSUS server" Style="{StaticResource FieldLabel}" />
+                                <TextBlock Text="WSUS Server" Style="{StaticResource FieldLabel}" />
                                 <ui:TextBox Width="360" HorizontalAlignment="Left" Text="{Binding Wsus.ServerName, UpdateSourceTrigger=PropertyChanged}" helpers:SettingsSearchHints.Keywords="wsus server" PlaceholderText="cm01.contoso.com" Margin="0,0,0,8"
-                                            AutomationProperties.Name="WSUS server" AutomationProperties.AutomationId="txtWsusServer"
+                                            AutomationProperties.Name="WSUS Server" AutomationProperties.AutomationId="txtWsusServer"
                                             ToolTip="Host name of the WSUS server. With ConfigMgr, the WSUS server of the top-level software update point." />
                                 <TextBlock Text="Port" Style="{StaticResource FieldLabel}" />
                                 <DockPanel Margin="0,0,0,4">
@@ -619,7 +619,7 @@
                                                Visibility="{Binding Wsus.Busy, Converter={StaticResource BooleanToVisibilityConverter}}"
                                                AutomationProperties.AutomationId="btnWsusCancel" Style="{StaticResource CancelSlot}"
                                                ToolTip="Cancels the WSUS operation that is running." />
-                                    <ui:Button DockPanel.Dock="Right" Content="Test connection" Command="{Binding Wsus.TestConnectionCommand}" helpers:SettingsSearchHints.Keywords="wsus server" Margin="8,0,0,0"
+                                    <ui:Button DockPanel.Dock="Right" Content="Test Connection" Command="{Binding Wsus.TestConnectionCommand}" helpers:SettingsSearchHints.Keywords="wsus server" Margin="8,0,0,0"
                                                VerticalAlignment="Center" AutomationProperties.AutomationId="btnWsusTest" ToolTipService.ShowOnDisabled="True"
                                                ToolTip="Connects with the values in the boxes and reads the server version, the account role and the signing certificate." />
                                     <StackPanel Orientation="Horizontal">
@@ -637,13 +637,13 @@
                                 <TextBlock Text="{Binding Wsus.CertificateText}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,8"
                                            AutomationProperties.AutomationId="txtWsusCert" Foreground="{DynamicResource MkMutedBrush}" />
                                 <WrapPanel Margin="0,0,0,8">
-                                    <ui:Button Content="Create self-signed..." helpers:SettingsSearchHints.Keywords="wsus signing certificate" Command="{Binding Wsus.CreateSelfSignedCommand}" Margin="0,0,8,4"
+                                    <ui:Button Content="Create Self-Signed..." helpers:SettingsSearchHints.Keywords="wsus signing certificate" Command="{Binding Wsus.CreateSelfSignedCommand}" Margin="0,0,8,4"
                                                AutomationProperties.AutomationId="btnWsusCertCreate" ToolTipService.ShowOnDisabled="True"
                                                ToolTip="Has the WSUS server create a self-signed signing certificate. The server then uses it." />
                                     <ui:Button Content="Import PFX..." helpers:SettingsSearchHints.Keywords="wsus signing certificate" Command="{Binding Wsus.ImportPfxCommand}" Margin="0,0,8,4"
                                                AutomationProperties.AutomationId="btnWsusCertImport" ToolTipService.ShowOnDisabled="True"
                                                ToolTip="Sets a code-signing certificate with its private key from a PFX file, for example one issued by your PKI." />
-                                    <ui:Button Content="Export certificate..." helpers:SettingsSearchHints.Keywords="wsus signing certificate" Command="{Binding Wsus.ExportCertificateCommand}" Margin="0,0,8,4"
+                                    <ui:Button Content="Export Certificate..." helpers:SettingsSearchHints.Keywords="wsus signing certificate" Command="{Binding Wsus.ExportCertificateCommand}" Margin="0,0,8,4"
                                                AutomationProperties.AutomationId="btnWsusCertExport" ToolTipService.ShowOnDisabled="True"
                                                ToolTip="Saves the public signing certificate (.cer) for distribution to clients by Group Policy." />
                                 </WrapPanel>
@@ -660,16 +660,16 @@
                                           SelectedValue="{Binding Wsus.Classification}" Width="320" HorizontalAlignment="Left" Margin="0,0,0,8"
                                           AutomationProperties.Name="Classification" AutomationProperties.AutomationId="cboWsusClassification"
                                           ToolTip="WSUS classification of every published update. With ConfigMgr, the software update point must synchronize it." />
-                                <TextBlock Text="Approve for group" Style="{StaticResource FieldLabel}" />
+                                <TextBlock Text="Approve for Group" Style="{StaticResource FieldLabel}" />
                                 <DockPanel Margin="0,0,0,8">
-                                    <ui:Button DockPanel.Dock="Right" Content="Load groups" helpers:SettingsSearchHints.Exclude="True" Command="{Binding Wsus.LoadGroupsCommand}" Margin="8,0,0,0"
+                                    <ui:Button DockPanel.Dock="Right" Content="Load Groups" helpers:SettingsSearchHints.Exclude="True" Command="{Binding Wsus.LoadGroupsCommand}" Margin="8,0,0,0"
                                                VerticalAlignment="Center" AutomationProperties.AutomationId="btnWsusGroups" ToolTipService.ShowOnDisabled="True"
                                                ToolTip="Lists the computer groups of the server in the box." />
                                     <ComboBox helpers:TemplatePartNames.FromOwner="True" IsEditable="True" ItemsSource="{Binding Wsus.Groups}" helpers:SettingsSearchHints.Keywords="wsus computer group approval load groups" Text="{Binding Wsus.ApprovalGroup, UpdateSourceTrigger=PropertyChanged}"
-                                              AutomationProperties.Name="Approve for group" AutomationProperties.AutomationId="cboWsusGroup"
+                                              AutomationProperties.Name="Approve for Group" AutomationProperties.AutomationId="cboWsusGroup"
                                               ToolTip="WSUS computer group that each published update is approved for. Leave empty to approve later in WSUS Updates." />
                                 </DockPanel>
-                                <CheckBox Content="Decline earlier versions of the same application after publishing" helpers:SettingsSearchHints.Keywords="wsus decline superseded supersedence" IsChecked="{Binding Wsus.DeclineSuperseded}" Margin="0,0,0,8"
+                                <CheckBox Content="Decline Earlier Versions of the Same Application After Publishing" helpers:SettingsSearchHints.Keywords="wsus decline superseded supersedence" IsChecked="{Binding Wsus.DeclineSuperseded}" Margin="0,0,0,8"
                                           AutomationProperties.AutomationId="chkWsusDecline"
                                           ToolTip="Declines the AppPackager updates of the same application that have a lower version. Approving one again reverses it." />
                 </StackPanel>
@@ -681,10 +681,10 @@
                                 <TextBlock Text="Publishing needs an Entra app registration with the application permission DeviceManagementApps.ReadWrite.All, admin-consented."
                                            Foreground="{DynamicResource MkMutedBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,8" />
 
-                                <TextBlock Text="Microsoft cloud" Style="{StaticResource FieldLabel}" />
+                                <TextBlock Text="Microsoft Cloud" Style="{StaticResource FieldLabel}" />
                                 <ComboBox ItemsSource="{Binding IntuneCloudChoices}" SelectedItem="{Binding IntuneCloud}"
                                           Width="240" HorizontalAlignment="Left" Margin="0,0,0,4"
-                                          AutomationProperties.Name="Microsoft cloud" AutomationProperties.AutomationId="cboIntuneCloud"
+                                          AutomationProperties.Name="Microsoft Cloud" AutomationProperties.AutomationId="cboIntuneCloud"
                                           ToolTip="Select Commercial, GCC High or DoD. The selection sets the Entra authority and Microsoft Graph endpoints for Intune." />
                                 <TextBlock Text="Commercial is the default. GCC High and DoD use their own tenant cloud endpoints."
                                            Foreground="{DynamicResource MkMutedBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,8" />
@@ -699,11 +699,11 @@
                                             PlaceholderText="App registration (client) ID" Margin="0,0,0,8"
                                             ToolTip="Enter the application (client) ID of the Entra app registration that publishes to Intune." />
 
-                                <TextBlock Text="Minimum Windows release" Style="{StaticResource FieldLabel}" />
+                                <TextBlock Text="Minimum Windows Release" Style="{StaticResource FieldLabel}" />
                                 <ComboBox ItemsSource="{Binding IntuneWindowsReleaseChoices}" helpers:SettingsSearchHints.Keywords="minimum supported windows release"
                                           SelectedItem="{Binding IntuneMinimumWindowsRelease}"
                                           Width="240" HorizontalAlignment="Left" Margin="0,0,0,4"
-                                          AutomationProperties.Name="Minimum Windows release" AutomationProperties.AutomationId="cboIntuneMinimumWindowsRelease"
+                                          AutomationProperties.Name="Minimum Windows Release" AutomationProperties.AutomationId="cboIntuneMinimumWindowsRelease"
                                           ToolTip="The oldest Windows release that an Intune app is offered to. Every app that this program publishes to Intune gets it. Default: Windows10_21H2." />
                                 <TextBlock Text="Every Intune app that is published gets this minimum release. Default: Windows10_21H2."
                                            Foreground="{DynamicResource MkMutedBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,8" />
@@ -727,7 +727,7 @@
                                 <DockPanel Margin="0,0,0,8">
                                     <ui:Button DockPanel.Dock="Right" Content="Refresh"
                                                mk:Mk.Icon="arrow_sync"
-                                               Command="{Binding RefreshGitHubApiStatusCommand}" helpers:SettingsSearchHints.Title="GitHub API status" helpers:SettingsSearchHints.Keywords="authentication token rate limit refresh"
+                                               Command="{Binding RefreshGitHubApiStatusCommand}" helpers:SettingsSearchHints.Title="GitHub API Status" helpers:SettingsSearchHints.Keywords="authentication token rate limit refresh"
                                                IsEnabled="{Binding GitHubApiIdle}"
                                                Margin="8,0,0,0" VerticalAlignment="Center"
                                                ToolTip="Asks api.github.com for the request quota of the credentials that the app uses and shows it here." />
@@ -736,24 +736,24 @@
                                                TextWrapping="Wrap" VerticalAlignment="Center" />
                                 </DockPanel>
 
-                                <TextBlock Text="GitHub token" Style="{StaticResource FieldLabel}" />
-                                <ui:PasswordBox AutomationProperties.Name="GitHub token" Width="360" HorizontalAlignment="Left" Password="{Binding GitHubToken, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" helpers:SettingsSearchHints.Keywords="github key personal access token pat"
+                                <TextBlock Text="GitHub Token" Style="{StaticResource FieldLabel}" />
+                                <ui:PasswordBox AutomationProperties.Name="GitHub Token" Width="360" HorizontalAlignment="Left" Password="{Binding GitHubToken, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" helpers:SettingsSearchHints.Keywords="github key personal access token pat"
                                                 PlaceholderText="{Binding GitHubTokenHint}" Margin="0,0,0,4"
                                                 AutomationProperties.AutomationId="pwdGitHubToken"
                                                 ToolTip="Enter a GitHub personal access token to override the environment or GitHub CLI token. Leave empty to keep the saved token." />
                                 <TextBlock Text="{Binding GitHubTokenNote}"
                                            Foreground="{DynamicResource MkMutedBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,8" />
-                                <CheckBox Content="Remove the saved token on Save"
+                                <CheckBox Content="Remove the Saved Token on Save"
                                           IsChecked="{Binding RemoveGitHubToken}"
                                           IsEnabled="{Binding HasStoredGitHubToken}" helpers:SettingsSearchHints.Unavailable="The box is disabled when no token is saved."
                                           Margin="0,0,0,8"
                                           AutomationProperties.AutomationId="chkRemoveGitHubToken"
-                                          ToolTip="Deletes the saved token when you select Save settings. The box is disabled when no token is saved." />
+                                          ToolTip="Deletes the saved token when you select Save Settings. The box is disabled when no token is saved." />
 
                                 <TextBlock Text="Proxy" Style="{StaticResource SubHeader}" />
                                 <TextBlock Text="Downloads and version checks run through curl. When Windows is set to use a proxy, curl gets that proxy, with no Windows sign-in. A proxy variable such as HTTPS_PROXY or a proxy line in a curl config file always wins. Clear the box to call curl without the Windows proxy."
                                            Foreground="{DynamicResource MkMutedBrush}" Margin="0,0,0,8" TextWrapping="Wrap" />
-                                <CheckBox Content="Send downloads and version checks through the Windows proxy"
+                                <CheckBox Content="Send Downloads and Version Checks Through the Windows Proxy"
                                           IsChecked="{Binding UseWindowsProxy}" helpers:SettingsSearchHints.Keywords="proxy network curl windows version check download"
                                           Margin="0,0,0,8"
                                           AutomationProperties.AutomationId="chkUseWindowsProxy"
@@ -785,15 +785,15 @@
                                Foreground="{DynamicResource MkWarnBrush}"
                                AutomationProperties.AutomationId="txtStagingWarning" />
                     <WrapPanel Margin="0,0,0,8" Visibility="{Binding ShowStagingWarning, Converter={StaticResource BooleanToVisibilityConverter}}">
-                        <ui:Button Content="Create a safe folder" Command="{Binding CreateSafeStagingFolderCommand}" helpers:SettingsSearchHints.Keywords="staging download root folder" Margin="0,0,8,4"
+                        <ui:Button Content="Create a Safe Folder" Command="{Binding CreateSafeStagingFolderCommand}" helpers:SettingsSearchHints.Keywords="staging download root folder" Margin="0,0,8,4"
                                    AutomationProperties.AutomationId="btnStagingSafeFolder"
                                    ToolTip="Makes the staging folder in your data folder, which only your account and administrators can write, and puts it in the box." />
-                        <ui:Button Content="Allow this folder anyway..." Command="{Binding AllowStagingFolderCommand}" helpers:SettingsSearchHints.Keywords="staging download root folder" Margin="0,0,8,4"
+                        <ui:Button Content="Allow This Folder Anyway..." Command="{Binding AllowStagingFolderCommand}" helpers:SettingsSearchHints.Keywords="staging download root folder" Margin="0,0,8,4"
                                    AutomationProperties.AutomationId="btnStagingAllow"
                                    ToolTip="Asks you to accept the risk for this folder. The allowance ends when the folder or its access list changes." />
                     </WrapPanel>
                     <DockPanel Margin="0,0,0,8" Visibility="{Binding ShowStagingAllowed, Converter={StaticResource BooleanToVisibilityConverter}}">
-                        <ui:Button DockPanel.Dock="Right" Content="End the allowance" Command="{Binding RemoveStagingAllowanceCommand}" helpers:SettingsSearchHints.Keywords="staging download root folder" Margin="8,0,0,0"
+                        <ui:Button DockPanel.Dock="Right" Content="End the Allowance" Command="{Binding RemoveStagingAllowanceCommand}" helpers:SettingsSearchHints.Keywords="staging download root folder" Margin="8,0,0,0"
                                    AutomationProperties.AutomationId="btnStagingRevoke"
                                    ToolTip="Ends the allowance for the folder in the box. Staging there is blocked again." />
                         <TextBlock Text="{Binding StagingAllowedText}" TextWrapping="Wrap" VerticalAlignment="Center"
@@ -862,15 +862,15 @@
             <ScrollViewer x:Name="page_title" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
                 <StackPanel Margin="0,0,0,8" MaxWidth="960" HorizontalAlignment="Left">
                     <mk:TrackedText Text="Application Title" Style="{StaticResource SectionHeader}" />
-                                <TextBlock Text="Application title" Style="{StaticResource FieldLabel}"
+                                <TextBlock Text="Application Title" Style="{StaticResource FieldLabel}"
                                            ToolTip="Default application naming for every Package run." />
-                                <CheckBox Content="Include version in application name" IsChecked="{Binding TitleOptions.IncludeVersionInTitle}" Margin="0,0,0,4"
+                                <CheckBox Content="Include Version in Application Name" IsChecked="{Binding TitleOptions.IncludeVersionInTitle}" Margin="0,0,0,4"
                                           ToolTip="Adds the version to each application name; each release is a separate application. A Workbench choice overrides this. Existing applications keep their names." />
-                                <CheckBox Content="Remove version from application name" IsChecked="{Binding TitleOptions.RemoveVersionFromTitle}"
+                                <CheckBox Content="Remove Version From Application Name" IsChecked="{Binding TitleOptions.RemoveVersionFromTitle}"
                                           IsEnabled="{Binding TitleOptions.RemoveVersionFromTitleAvailable}" helpers:SettingsSearchHints.Unavailable="Available while the version is not added to the name." Margin="0,0,0,4"
                                           ToolTip="Removes the release version from names that carry one, for example 7-Zip 26.03. Available while the version is not added. A Workbench choice overrides this." />
 
-                                <CheckBox Content="Add the architecture to application names" IsChecked="{Binding TitleOptions.AppendArchitectureToTitle}" Margin="0,0,0,8"
+                                <CheckBox Content="Add the Architecture to Application Names" IsChecked="{Binding TitleOptions.AppendArchitectureToTitle}" Margin="0,0,0,8"
                                           AutomationProperties.AutomationId="AppendArchitectureToTitle"
                                           ToolTip="Adds (x64), (x86) or (ARM64) to names that have no architecture yet. Clear it to keep names as they are. Existing applications are not renamed." />
                 </StackPanel>
@@ -881,33 +881,33 @@
                                 <TextBlock Text="Optional steps that follow the copy of the content and the creation of the ConfigMgr application. Content goes to a distribution point group first; the test deployment is created only after that distribution is targeted."
                                            Foreground="{DynamicResource MkMutedBrush}" Margin="0,0,0,8" TextWrapping="Wrap" />
 
-                                <CheckBox Content="Distribute content after Package" IsChecked="{Binding AutoDistribute}" Margin="0,0,0,8"
+                                <CheckBox Content="Distribute Content After Package" IsChecked="{Binding AutoDistribute}" Margin="0,0,0,8"
                                           ToolTip="Runs Start-CMContentDistribution for the new application against the group below. A group that already holds the content is treated as done." />
 
-                                <TextBlock Text="Distribution point group" Style="{StaticResource FieldLabel}" />
-                                <ui:TextBox AutomationProperties.Name="Distribution point group" Text="{Binding DpGroupName, UpdateSourceTrigger=PropertyChanged}" helpers:SettingsSearchHints.Keywords="dp group"
+                                <TextBlock Text="Distribution Point Group" Style="{StaticResource FieldLabel}" />
+                                <ui:TextBox AutomationProperties.Name="Distribution Point Group" Text="{Binding DpGroupName, UpdateSourceTrigger=PropertyChanged}" helpers:SettingsSearchHints.Keywords="dp group"
                                             IsEnabled="{Binding AutoDistribute}" helpers:SettingsSearchHints.Unavailable="The box is available when Distribute content after Package is selected."
                                             PlaceholderText="All DPs" Width="320" HorizontalAlignment="Left" Margin="0,0,0,8"
                                             ToolTip="Name of the distribution point group that receives the content. The box is available when Distribute content after Package is selected." />
 
-                                <CheckBox Content="Deploy to a test collection after distribution" IsChecked="{Binding DeployToTestCollection}"
+                                <CheckBox Content="Deploy to a Test Collection After Distribution" IsChecked="{Binding DeployToTestCollection}"
                                           IsEnabled="{Binding TestDeploymentAvailable}" helpers:SettingsSearchHints.Unavailable="Content goes to a distribution point group first; the test deployment is created only after that distribution is targeted." Margin="0,0,0,8"
                                           ToolTip="Creates an Available deployment, effective immediately, to the collection below. An existing deployment is treated as done." />
 
-                                <TextBlock Text="Test collection" Style="{StaticResource FieldLabel}" />
-                                <CheckBox Content="Use a user collection" IsChecked="{Binding TestCollectionIsUser}"
+                                <TextBlock Text="Test Collection" Style="{StaticResource FieldLabel}" />
+                                <CheckBox Content="Use a User Collection" IsChecked="{Binding TestCollectionIsUser}"
                                           IsEnabled="{Binding TestDeploymentAvailable}" helpers:SettingsSearchHints.Unavailable="Content goes to a distribution point group first; the test deployment is created only after that distribution is targeted." Margin="0,0,0,8"
                                           ToolTip="Targets users with the test deployment. When cleared, the test deployment targets a device collection. This does not change the application's install context." />
-                                <ui:TextBox AutomationProperties.Name="Test collection" Text="{Binding TestCollectionName, UpdateSourceTrigger=PropertyChanged}"
+                                <ui:TextBox AutomationProperties.Name="Test Collection" Text="{Binding TestCollectionName, UpdateSourceTrigger=PropertyChanged}"
                                             IsEnabled="{Binding TestDeploymentAvailable}" helpers:SettingsSearchHints.Unavailable="Content goes to a distribution point group first; the test deployment is created only after that distribution is targeted."
                                             PlaceholderText="Application pilot collection" Width="320" HorizontalAlignment="Left" Margin="0,0,0,8"
                                             ToolTip="Enter the name of the collection that receives the test deployment." />
 
-                                <CheckBox Content="Create the collection if it does not exist" IsChecked="{Binding CreateTestCollectionIfMissing}"
+                                <CheckBox Content="Create the Collection If It Does Not Exist" IsChecked="{Binding CreateTestCollectionIfMissing}"
                                           IsEnabled="{Binding TestDeploymentAvailable}" helpers:SettingsSearchHints.Unavailable="Content goes to a distribution point group first; the test deployment is created only after that distribution is targeted." Margin="0,0,0,8"
                                           ToolTip="A missing collection starts empty, limited to All Users for a user collection or All Systems for a device collection. Add pilot members in ConfigMgr." />
 
-                                <CheckBox Content="Verify the content on the file share with SHA-256 after the copy" IsChecked="{Binding VerifyShareContent}" Margin="0,0,0,8"
+                                <CheckBox Content="Verify the Content on the File Share with SHA-256 After the Copy" IsChecked="{Binding VerifyShareContent}" Margin="0,0,0,8"
                                           helpers:SettingsSearchHints.Keywords="hash checksum integrity"
                                           AutomationProperties.AutomationId="chkVerifyShareContent"
                                           ToolTip="Reads each share file once and compares its SHA-256 with the manifest. Slower for large packages." />
@@ -923,7 +923,7 @@
                             <TextBlock Text="Applies to new publishes" VerticalAlignment="Center" Margin="6,0,0,0" Foreground="{DynamicResource MkAccentBrush}"
                                        AutomationProperties.AutomationId="txtAppliesToNewPublishes" />
                         </StackPanel>
-                        <mk:TrackedText Text="Application settings" Style="{StaticResource SectionHeader}" Margin="0" VerticalAlignment="Top" />
+                        <mk:TrackedText Text="Application Settings" Style="{StaticResource SectionHeader}" Margin="0" VerticalAlignment="Top" />
                     </DockPanel>
 
                     <Border Style="{StaticResource Mk.Panel}" Padding="20" Margin="0,0,0,14">
@@ -938,28 +938,28 @@
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0">
-                                    <TextBlock Text="ConfigMgr version rule" Style="{StaticResource FieldLabel}" />
+                                    <TextBlock Text="ConfigMgr Version Rule" Style="{StaticResource FieldLabel}" />
                                     <ComboBox ItemsSource="{Binding VersionRuleChoices}" SelectedItem="{Binding ConfigMgrVersionRule}" helpers:SettingsSearchHints.Keywords="detection operator equals greater version rule, configmgr"
                                               Style="{StaticResource TallList}"
-                                              AutomationProperties.Name="ConfigMgr version rule" AutomationProperties.AutomationId="cboConfigMgrVersionRule"
+                                              AutomationProperties.Name="ConfigMgr Version Rule" AutomationProperties.AutomationId="cboConfigMgrVersionRule"
                                               AutomationProperties.HelpText="Minimum detects this version or later. Exact detects only this version."
                                               ToolTip="Exact detects only the expected version (Equals) in the ConfigMgr detection. Minimum detects that version or later. Existing applications do not change." />
                                     <TextBlock Text="Minimum detects this version or later. Exact detects only this version." Style="{StaticResource FieldSmall}" />
                                 </StackPanel>
                                 <StackPanel Grid.Column="2">
-                                    <TextBlock Text="Intune version rule" Style="{StaticResource FieldLabel}" />
+                                    <TextBlock Text="Intune Version Rule" Style="{StaticResource FieldLabel}" />
                                     <ComboBox ItemsSource="{Binding VersionRuleChoices}" SelectedItem="{Binding IntuneVersionRule}" helpers:SettingsSearchHints.Keywords="detection operator equals greater"
                                               Style="{StaticResource TallList}"
-                                              AutomationProperties.Name="Intune version rule" AutomationProperties.AutomationId="cboIntuneVersionRule"
+                                              AutomationProperties.Name="Intune Version Rule" AutomationProperties.AutomationId="cboIntuneVersionRule"
                                               AutomationProperties.HelpText="Applies to the new Intune app."
                                               ToolTip="Exact writes the operator equal to the version rule of the Intune detection." />
                                     <TextBlock Text="Applies to the new Intune app." Style="{StaticResource FieldSmall}" />
                                 </StackPanel>
                                 <StackPanel Grid.Column="4">
-                                    <TextBlock Text="ConfigMgr supersedence" Style="{StaticResource FieldLabel}" />
+                                    <TextBlock Text="ConfigMgr Supersedence" Style="{StaticResource FieldLabel}" />
                                     <ComboBox ItemsSource="{Binding SupersedenceModeChoices}" helpers:SettingsSearchHints.Keywords="replace uninstall older version supersedence mode" SelectedItem="{Binding SupersedenceMode}"
                                               Style="{StaticResource TallList}"
-                                              AutomationProperties.Name="ConfigMgr supersedence" AutomationProperties.AutomationId="cboSupersedenceMode"
+                                              AutomationProperties.Name="ConfigMgr Supersedence" AutomationProperties.AutomationId="cboSupersedenceMode"
                                               AutomationProperties.HelpText="Supersedence includes the version in the title."
                                               ToolTip="The modes Replace and Replace and uninstall write a supersedence relationship to the older application. Replace and uninstall needs the ConfigMgr version rule Exact." />
                                     <TextBlock Text="Supersedence includes the version in the title." Style="{StaticResource FieldSmall}" />
@@ -982,10 +982,10 @@
                                 <DockPanel Height="20">
                                     <TextBlock DockPanel.Dock="Right" Text="Save settings to commit changes" FontSize="12" VerticalAlignment="Center" Margin="16,0,0,0"
                                                Foreground="{DynamicResource MkMutedBrush}" />
-                                    <TextBlock Text="Overrides by application" Style="{StaticResource BlockHeader}" Margin="0" />
+                                    <TextBlock Text="Overrides by Application" Style="{StaticResource BlockHeader}" Margin="0" />
                                 </DockPanel>
                                 <WrapPanel Margin="0,14,-8,0" MinHeight="35" UseLayoutRounding="False" AutomationProperties.AutomationId="pnlSupersedenceBulk">
-                                    <TextBlock Text="Bulk edit" FontWeight="Bold" Height="19" VerticalAlignment="Center" Margin="0,-1,8,0" />
+                                    <TextBlock Text="Bulk Edit" FontWeight="Bold" Height="19" VerticalAlignment="Center" Margin="0,-1,8,0" />
                                     <ComboBox ItemsSource="{Binding BulkColumns}" SelectedItem="{Binding BulkColumn}" Width="185" Style="{StaticResource TallList}" Margin="0,0,8,0"
                                               AutomationProperties.Name="Column to set" AutomationProperties.AutomationId="cboBulkColumn"
                                               ToolTip="Select the column that the button sets for several applications at once." />
@@ -997,7 +997,7 @@
                                               ToolTip="Selected applies to the rows with a selected check box. Filtered applies to the rows that the search box shows. All applies to every row." />
                                     <ui:Button Content="Apply" Command="{Binding ApplyBulkNowCommand}" helpers:SettingsSearchHints.Exclude="True" Margin="0,0,8,0" VerticalAlignment="Center" mk:Mk.FaceDrop="-1" AutomationProperties.AutomationId="btnBulkApply"
                                                ToolTip="Writes the selected value into the selected column for the selected applications." />
-                                    <ui:Button Content="Reset all overrides" Command="{Binding ResetAllApplicationsCommand}" helpers:SettingsSearchHints.Exclude="True" Margin="0,0,8,0" VerticalAlignment="Center" mk:Mk.FaceDrop="-1" AutomationProperties.AutomationId="btnBulkNone"
+                                    <ui:Button Content="Reset All Overrides" Command="{Binding ResetAllApplicationsCommand}" helpers:SettingsSearchHints.Exclude="True" Margin="0,0,8,0" VerticalAlignment="Center" mk:Mk.FaceDrop="-1" AutomationProperties.AutomationId="btnBulkNone"
                                                ToolTip="Clears every choice of every application, so each follows its default: Off, Minimum, the packager defaults and no One Click." />
                                 </WrapPanel>
                                 <DockPanel Margin="0,14,0,0" UseLayoutRounding="False">
@@ -1013,13 +1013,13 @@
                                             <mk:Ico Glyph="search" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10,8,0,0" IsHitTestVisible="False"
                                                     Foreground="{DynamicResource MkMutedBrush}" />
                                         </Grid>
-                                        <ui:Button Content="Select all" Command="{Binding CheckAllApplicationsCommand}" helpers:SettingsSearchHints.Exclude="True" CommandParameter="True" Margin="0,0,8,2" VerticalAlignment="Center" mk:Mk.FaceDrop="1" AutomationProperties.AutomationId="btnCheckAll"
+                                        <ui:Button Content="Select All" Command="{Binding CheckAllApplicationsCommand}" helpers:SettingsSearchHints.Exclude="True" CommandParameter="True" Margin="0,0,8,2" VerticalAlignment="Center" mk:Mk.FaceDrop="1" AutomationProperties.AutomationId="btnCheckAll"
                                                    ToolTip="Selects every application that the grid shows." />
-                                        <ui:Button Content="Clear all" Command="{Binding CheckAllApplicationsCommand}" helpers:SettingsSearchHints.Exclude="True" CommandParameter="False" Margin="0,0,8,2" VerticalAlignment="Center" mk:Mk.FaceDrop="1" AutomationProperties.AutomationId="btnCheckNone"
+                                        <ui:Button Content="Clear All" Command="{Binding CheckAllApplicationsCommand}" helpers:SettingsSearchHints.Exclude="True" CommandParameter="False" Margin="0,0,8,2" VerticalAlignment="Center" mk:Mk.FaceDrop="1" AutomationProperties.AutomationId="btnCheckNone"
                                                    ToolTip="Clears the check box of every application that the grid shows." />
                                         <ui:Button x:Name="btnColumns" Content="Columns" mk:Mk.TrailingIcon="chevron_down" mk:Mk.IconDrop="1" Click="Columns_Click" Margin="0,0,8,2" VerticalAlignment="Center" mk:Mk.FaceDrop="1" AutomationProperties.AutomationId="btnColumns"
                                                    ToolTip="Opens the list of settings that the grid can show as columns." />
-                                        <ui:Button Content="Refresh list" mk:Mk.Icon="arrow_sync" mk:Mk.IconDrop="1" mk:Mk.FaceDrop="1" Command="{Binding RefreshSupersedenceRowsCommand}" helpers:SettingsSearchHints.Exclude="True" Margin="0,0,8,2" VerticalAlignment="Center"
+                                        <ui:Button Content="Refresh List" mk:Mk.Icon="arrow_sync" mk:Mk.IconDrop="1" mk:Mk.FaceDrop="1" Command="{Binding RefreshSupersedenceRowsCommand}" helpers:SettingsSearchHints.Exclude="True" Margin="0,0,8,2" VerticalAlignment="Center"
                                                    ToolTip="Rebuilds the list from the applications the App Packager page shows." />
                                     </WrapPanel>
                                 </DockPanel>
@@ -1099,7 +1099,7 @@
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0">
                                         <TextBlock Text="Installation" Style="{StaticResource SubHeader}" />
-                                        <CheckBox Content="Clean install" IsThreeState="True" IsChecked="{Binding CwaSwitches.Installation.CleanInstall}" Margin="0,0,0,4"
+                                        <CheckBox Content="Clean Install" IsThreeState="True" IsChecked="{Binding CwaSwitches.Installation.CleanInstall}" Margin="0,0,0,4"
                                                   ToolTip="Selected passes /CleanInstall. Cleared or shaded passes nothing." />
                                         <CheckBox Content="Include SSON" IsThreeState="True" IsChecked="{Binding CwaSwitches.Installation.IncludeSSON}" Margin="0,0,0,4"
                                                   ToolTip="Selected passes /includeSSON. Cleared or shaded passes nothing." />
@@ -1107,14 +1107,14 @@
                                                   ToolTip="The parameter ENABLE_SSON is passed only together with Include SSON." />
                                         <CheckBox Content="startAppProtection" IsThreeState="True" IsChecked="{Binding CwaSwitches.Installation.AppProtection}" Margin="0,0,0,4"
                                                   ToolTip="Starts the App Protection component. Since version 2212 the installer already installs it. Needs an admin install." />
-                                        <CheckBox Content="Session pre-launch" IsThreeState="True" IsChecked="{Binding CwaSwitches.Installation.SessionPreLaunch}" Margin="0,0,0,4"
+                                        <CheckBox Content="Session Pre-Launch" IsThreeState="True" IsChecked="{Binding CwaSwitches.Installation.SessionPreLaunch}" Margin="0,0,0,4"
                                                   ToolTip="Selected passes ENABLEPRELAUNCH=True and cleared passes ENABLEPRELAUNCH=False. Shaded passes nothing." />
-                                        <CheckBox Content="Self-service mode" IsThreeState="True" IsChecked="{Binding CwaSwitches.Installation.SelfServiceMode}" Margin="0,0,0,4"
+                                        <CheckBox Content="Self-Service Mode" IsThreeState="True" IsChecked="{Binding CwaSwitches.Installation.SelfServiceMode}" Margin="0,0,0,4"
                                                   ToolTip="Selected passes SELFSERVICEMODE=True and cleared passes SELFSERVICEMODE=False. Shaded passes nothing." />
                                         <CheckBox Content="forceinstall" IsThreeState="True" IsChecked="{Binding CwaSwitches.Installation.ForceInstall}" Margin="0,0,0,4"
                                                   ToolTip="Cleans old Citrix data when an install or an upgrade of an unsupported version fails. Use it as a retry package. It replaces rcu." />
-                                        <TextBlock Text="Device name (fixed)" Style="{StaticResource FieldLabel}" />
-                                        <ui:TextBox AutomationProperties.Name="Device name (fixed)" Text="{Binding CwaSwitches.Installation.ClientName, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="computer name"
+                                        <TextBlock Text="Device Name (fixed)" Style="{StaticResource FieldLabel}" />
+                                        <ui:TextBox AutomationProperties.Name="Device Name (fixed)" Text="{Binding CwaSwitches.Installation.ClientName, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="computer name"
                                                     ToolTip="Sets a fixed client device name (ENABLE_DYNAMIC_CLIENT_NAME=No and CLIENT_NAME). Up to 20 letters, digits, dots, hyphens or underscores. Empty keeps the computer name." />
                                     </StackPanel>
                                     <StackPanel Grid.Column="2">
@@ -1127,13 +1127,13 @@
                                                   ToolTip="Selected adds WebexVDIPlugin to ADDONS. Cleared or shaded passes nothing." />
                                         <CheckBox Content="uberAgent" IsThreeState="True" IsChecked="{Binding CwaSwitches.Plugins.UberAgent}" Margin="0,0,0,4"
                                                   ToolTip="Selected passes /InstallUberAgent. Cleared or shaded passes nothing." />
-                                        <CheckBox Content="Skip uberAgent upgrade" IsThreeState="True" IsChecked="{Binding CwaSwitches.Plugins.UberAgentSkipUpgrade}" Margin="16,0,0,4"
+                                        <CheckBox Content="Skip uberAgent Upgrade" IsThreeState="True" IsChecked="{Binding CwaSwitches.Plugins.UberAgentSkipUpgrade}" Margin="16,0,0,4"
                                                   ToolTip="Selected passes /SkipUberAgentUpgrade, and only together with uberAgent. Cleared or shaded passes nothing." />
-                                        <CheckBox Content="EPA client" IsThreeState="True" IsChecked="{Binding CwaSwitches.Plugins.EPAClient}" Margin="0,0,0,4"
+                                        <CheckBox Content="EPA Client" IsThreeState="True" IsChecked="{Binding CwaSwitches.Plugins.EPAClient}" Margin="0,0,0,4"
                                                   ToolTip="Cleared passes InstallEPAClient=N. Selected or shaded passes nothing." />
-                                        <CheckBox Content="Session recording" IsThreeState="True" IsChecked="{Binding CwaSwitches.Plugins.SessionRecording}" Margin="0,0,0,4"
+                                        <CheckBox Content="Session Recording" IsThreeState="True" IsChecked="{Binding CwaSwitches.Plugins.SessionRecording}" Margin="0,0,0,4"
                                                   ToolTip="Current Release only: /InstallSRAgent. LTSR documents no switch and ignores it." />
-                                        <CheckBox Content="Skip session recording agent upgrade" IsThreeState="True" IsChecked="{Binding CwaSwitches.Plugins.SessionRecordingSkipUpgrade}" Margin="16,0,0,4"
+                                        <CheckBox Content="Skip Session Recording Agent Upgrade" IsThreeState="True" IsChecked="{Binding CwaSwitches.Plugins.SessionRecordingSkipUpgrade}" Margin="16,0,0,4"
                                                   ToolTip="Current Release only: /SkipSRAgentUpgrade, with Session recording. Keeps the agent that is already on the device. Use it when another package manages the agent." />
                                     </StackPanel>
                                     <StackPanel Grid.Column="4">
@@ -1236,15 +1236,15 @@
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0">
-                                        <CheckBox Content="Bidirectional content redirection" IsThreeState="True" IsChecked="{Binding CwaSwitches.Hdx.BidirectionalContentRedirection}" Margin="0,0,0,4"
+                                        <CheckBox Content="Bidirectional Content Redirection" IsThreeState="True" IsChecked="{Binding CwaSwitches.Hdx.BidirectionalContentRedirection}" Margin="0,0,0,4"
                                                   ToolTip="The parameter ALLOW_BIDIRCONTENTREDIRECTION allows content redirection between the client and the host in both directions. Selected passes 1, cleared passes 0." />
                                         <CheckBox Content="Local App Access" IsThreeState="True" IsChecked="{Binding CwaSwitches.Hdx.LocalAppAccess}" Margin="0,0,0,4"
                                                   ToolTip="The parameter FORCE_LAA installs the Local App Access component. Needs an admin install." />
-                                        <CheckBox Content="URL redirection" IsThreeState="True" IsChecked="{Binding CwaSwitches.Hdx.ClientHostedAppsUrl}" Margin="0,0,0,4"
+                                        <CheckBox Content="URL Redirection" IsThreeState="True" IsChecked="{Binding CwaSwitches.Hdx.ClientHostedAppsUrl}" Margin="0,0,0,4"
                                                   ToolTip="The parameter ALLOW_CLIENTHOSTEDAPPSURL turns on URL redirection on the device." />
                                     </StackPanel>
                                     <StackPanel Grid.Column="2">
-                                        <CheckBox Content="Hide file-type icons" IsThreeState="True" IsChecked="{Binding CwaSwitches.Hdx.LegacyFileTypeIcons}" Margin="0,0,0,4"
+                                        <CheckBox Content="Hide File-Type Icons" IsThreeState="True" IsChecked="{Binding CwaSwitches.Hdx.LegacyFileTypeIcons}" Margin="0,0,0,4"
                                                   ToolTip="LEGACYFTAICONS: True hides the file-type icons of subscribed apps." />
                                         <TextBlock Text="DisableSetting" Style="{StaticResource FieldLabel}" />
                                         <ComboBox AutomationProperties.Name="DisableSetting" SelectedValue="{Binding CwaSwitches.Hdx.DisableSetting}" SelectedValuePath="Tag" HorizontalAlignment="Stretch"
@@ -1288,7 +1288,7 @@
                                 <mk:TrackedText Text="Install Parameters" Style="{StaticResource SectionHeader}" />
                                 <TextBlock Text="Switches and choices each installer takes, saved per application. Stage starts from these values: the review dialog shows them first unless it is skipped, in which case they apply as they are."
                                            Foreground="{DynamicResource MkMutedBrush}" Margin="0,0,0,8" TextWrapping="Wrap" />
-                                <CheckBox Content="Skip the review dialog before staging and use the saved values" helpers:SettingsSearchHints.Keywords="install options configuration review stage prompt" IsChecked="{Binding SkipConfigReview}" Margin="0,0,0,8"
+                                <CheckBox Content="Skip the Review Dialog Before Staging and Use the Saved Values" helpers:SettingsSearchHints.Keywords="install options configuration review stage prompt" IsChecked="{Binding SkipConfigReview}" Margin="0,0,0,8"
                                           ToolTip="Applications marked for review in their definition still show the dialog." />
                                 <TextBlock Text="{Binding InstallParameterSummary}" Foreground="{DynamicResource MkMutedBrush}" FontSize="12" Margin="0,0,0,8" />
                 </StackPanel>
@@ -1359,7 +1359,7 @@
             <ScrollViewer x:Name="page_oneclick" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
                 <StackPanel Margin="0,0,0,8" MaxWidth="960" HorizontalAlignment="Left">
                                 <mk:TrackedText Text="One Click" Style="{StaticResource SectionHeader}" />
-                                <TextBlock Text="One Click opens a plan of the apps you track here, then runs Check (and optionally Stage / Publish) without further prompts. Each row publishes to its own destinations; a row with no box selected is skipped. Rows that keep the default follow it when the default changes. Review publish on the App Packager page does not use these destinations. It publishes to the systems in Settings, Systems in use."
+                                <TextBlock Text="One Click opens a plan of the apps you track here, then runs Check (and optionally Stage / Publish) without further prompts. Each row publishes to its own destinations; a row with no box selected is skipped. Rows that keep the default follow it when the default changes. Review Publish on the App Packager page does not use these destinations. It publishes to the systems in Settings, Systems in Use."
                                            Foreground="{DynamicResource MkMutedBrush}" Margin="0,0,0,8" TextWrapping="Wrap" />
 
                                 <Grid Margin="0,0,0,8">
@@ -1369,9 +1369,9 @@
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0">
-                                        <TextBlock Text="Action on update" Style="{StaticResource FieldLabel}" />
+                                        <TextBlock Text="Action on Update" Style="{StaticResource FieldLabel}" />
                                         <ComboBox SelectedValue="{Binding OneClickAction}" SelectedValuePath="Tag" HorizontalAlignment="Stretch"
-                                                  AutomationProperties.Name="Action on update" AutomationProperties.AutomationId="cboOneClickAction"
+                                                  AutomationProperties.Name="Action on Update" AutomationProperties.AutomationId="cboOneClickAction"
                                                   ToolTip="The mode Report only lists newer versions. Stage downloads and prepares them. Stage and Publish also publishes each application to its destinations.">
                                             <ComboBoxItem Content="Report only" Tag="Report" />
                                             <ComboBoxItem Content="Stage" Tag="Stage" />
@@ -1379,19 +1379,19 @@
                                         </ComboBox>
                                     </StackPanel>
                                     <StackPanel Grid.Column="2">
-                                        <TextBlock Text="Default cadence (days)" Style="{StaticResource FieldLabel}" />
-                                        <ui:NumberBox AutomationProperties.Name="Default cadence (days)" Value="{Binding OneClickCadenceDays, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" helpers:SettingsSearchHints.Keywords="days check fresh"
+                                        <TextBlock Text="Default Cadence (days)" Style="{StaticResource FieldLabel}" />
+                                        <ui:NumberBox AutomationProperties.Name="Default Cadence (days)" Value="{Binding OneClickCadenceDays, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" helpers:SettingsSearchHints.Keywords="days check fresh"
                                                       Minimum="1" Maximum="365" SmallChange="1" LargeChange="7"
                                                       SpinButtonPlacementMode="Compact" Width="140" HorizontalAlignment="Left"
                                                       ToolTip="Days a version check stays fresh. A Report only run skips a tracked application that a check looked up more recently than this." />
                                     </StackPanel>
                                 </Grid>
 
-                                <CheckBox Content="Force on launch (ignore cadence)" IsChecked="{Binding OneClickForce}" Margin="0,0,0,8"
+                                <CheckBox Content="Force on Launch (ignore cadence)" IsChecked="{Binding OneClickForce}" Margin="0,0,0,8"
                                           AutomationProperties.AutomationId="chkOneClickForce"
                                           ToolTip="The plan opens with Force set: the cadence, the refusal memory and the already-published guard are ignored." />
 
-                                <TextBlock Text="Default destinations" Style="{StaticResource FieldLabel}" helpers:SettingsSearchHints.Keywords="configmgr wsus intune" />
+                                <TextBlock Text="Default Destinations" Style="{StaticResource FieldLabel}" helpers:SettingsSearchHints.Keywords="configmgr wsus intune" />
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,8"
                                             ToolTip="The destinations of every tracked app that has no selection of its own in the grid.">
                                     <CheckBox Content="ConfigMgr" IsChecked="{Binding OneClickDefaultConfigMgr}" Margin="0,0,24,0" AutomationProperties.AutomationId="chkOneClickMecm"
@@ -1402,20 +1402,20 @@
                                               ToolTip="Uses Intune as a default destination of One Click." />
                                 </StackPanel>
 
-                                <TextBlock Text="Existing ConfigMgr app" Style="{StaticResource FieldLabel}" />
+                                <TextBlock Text="Existing ConfigMgr App" Style="{StaticResource FieldLabel}" />
                                 <ComboBox SelectedValue="{Binding OneClickOnExisting}" SelectedValuePath="Tag" Width="240" HorizontalAlignment="Left" Margin="0,0,0,8"
-                                          AutomationProperties.Name="Existing ConfigMgr app" AutomationProperties.AutomationId="cboOneClickOnExisting"
+                                          AutomationProperties.Name="Existing ConfigMgr App" AutomationProperties.AutomationId="cboOneClickOnExisting"
                                           ToolTip="What a run does when the ConfigMgr application already exists with another version. One Click never asks during the run.">
                                     <ComboBoxItem Content="Skip the application" Tag="Skip" />
                                     <ComboBoxItem Content="Overwrite it" Tag="Overwrite" />
                                 </ComboBox>
 
                                 <DockPanel Margin="0,0,0,8">
-                                    <ui:Button DockPanel.Dock="Right" Content="Track none" Command="{Binding TrackNoneOneClickCommand}" helpers:SettingsSearchHints.Exclude="True" Margin="8,0,0,0"
+                                    <ui:Button DockPanel.Dock="Right" Content="Track None" Command="{Binding TrackNoneOneClickCommand}" helpers:SettingsSearchHints.Exclude="True" Margin="8,0,0,0"
                                                ToolTip="Clears the Track box of every application in the list." />
-                                    <ui:Button DockPanel.Dock="Right" Content="Track all" Command="{Binding TrackAllOneClickCommand}" helpers:SettingsSearchHints.Exclude="True" Margin="8,0,0,0"
+                                    <ui:Button DockPanel.Dock="Right" Content="Track All" Command="{Binding TrackAllOneClickCommand}" helpers:SettingsSearchHints.Exclude="True" Margin="8,0,0,0"
                                                ToolTip="Selects the Track box of every application in the list." />
-                                    <ui:Button DockPanel.Dock="Right" Content="Refresh list" mk:Mk.Icon="arrow_sync"
+                                    <ui:Button DockPanel.Dock="Right" Content="Refresh List" mk:Mk.Icon="arrow_sync"
                                                Command="{Binding RefreshOneClickRowsCommand}" helpers:SettingsSearchHints.Exclude="True" Margin="8,0,0,0"
                                                ToolTip="Rebuilds the list from the applications the App Packager page shows." />
                                     <TextBlock VerticalAlignment="Center" Foreground="{DynamicResource MkMutedBrush}">
@@ -1423,7 +1423,7 @@
                                     </TextBlock>
                                 </DockPanel>
 
-                                <DataGrid AutomationProperties.Name="Tracked applications" Style="{StaticResource Mk.Grid}" RowHeight="35" ItemsSource="{Binding OneClickRows}" helpers:SettingsSearchHints.Title="Tracked applications" helpers:SettingsSearchHints.Keywords="track all none refresh list cadence grid" AutoGenerateColumns="False" CanUserAddRows="False"
+                                <DataGrid AutomationProperties.Name="Tracked Applications" Style="{StaticResource Mk.Grid}" RowHeight="35" ItemsSource="{Binding OneClickRows}" helpers:SettingsSearchHints.Title="Tracked Applications" helpers:SettingsSearchHints.Keywords="track all none refresh list cadence grid" AutoGenerateColumns="False" CanUserAddRows="False"
                                           CanUserDeleteRows="False" BorderThickness="1" BorderBrush="{DynamicResource MkLineBrush}"
                                           Height="280" Margin="0,0,0,8" IsTextSearchEnabled="True" TextSearch.TextPath="Application"
                                           AutomationProperties.AutomationId="dgOneClickApps">
@@ -1488,20 +1488,20 @@
                                 <mk:TrackedText Text="CVE Lookup" Style="{StaticResource SectionHeader}" />
                                 <TextBlock Text="Check CVEs asks the NIST NVD API for the CVEs between the ConfigMgr version and the latest version of each application. Without a key NVD allows 5 requests in 30 seconds; with a key it allows 50."
                                            Foreground="{DynamicResource MkMutedBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,8" />
-                                <TextBlock Text="NVD API key" Style="{StaticResource FieldLabel}" />
-                                <ui:PasswordBox AutomationProperties.Name="NVD API key" Width="360" HorizontalAlignment="Left" Password="{Binding NvdApiKey, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                <TextBlock Text="NVD API Key" Style="{StaticResource FieldLabel}" />
+                                <ui:PasswordBox AutomationProperties.Name="NVD API Key" Width="360" HorizontalAlignment="Left" Password="{Binding NvdApiKey, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                                 PlaceholderText="{Binding NvdApiKeyHint}" Margin="0,0,0,4"
                                                 AutomationProperties.AutomationId="pwdNvdApiKey"
                                                 ToolTip="Enter an NVD API key to raise the request limit of Check CVEs. Save settings stores it encrypted. Leave empty to keep the saved key." />
                                 <TextBlock Text="Stored encrypted for the current Windows user. Leave empty to keep the saved key. Without a saved key the NVD_API_KEY environment variable is used."
                                            Foreground="{DynamicResource MkMutedBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,8" />
-                                <CheckBox Content="Remove the saved key on Save"
+                                <CheckBox Content="Remove the Saved Key on Save"
                                           IsChecked="{Binding RemoveNvdApiKey}"
                                           IsEnabled="{Binding HasStoredNvdApiKey}" helpers:SettingsSearchHints.Unavailable="The box is disabled when no key is saved."
                                           Margin="0,0,0,8"
                                           AutomationProperties.AutomationId="chkRemoveNvdApiKey"
-                                          ToolTip="Deletes the saved key when you select Save settings. The box is disabled when no key is saved." />
-                                <CheckBox Content="Look up CVEs after Check ConfigMgr"
+                                          ToolTip="Deletes the saved key when you select Save Settings. The box is disabled when no key is saved." />
+                                <CheckBox Content="Look Up CVEs After Check ConfigMgr"
                                           IsChecked="{Binding LookupCvesAfterCheckMecm}"
                                           Margin="0,0,0,8"
                                           AutomationProperties.AutomationId="chkCveAfterCm"
@@ -1515,27 +1515,27 @@
                                            Foreground="{DynamicResource MkMutedBrush}" Margin="0,0,0,8" TextWrapping="Wrap" />
 
                                 <TextBlock Text="Sign" Style="{StaticResource SubHeader}" />
-                                <CheckBox Content="Sign detection scripts" IsChecked="{Binding Signing.SignDetection}" Margin="0,0,0,4"
+                                <CheckBox Content="Sign Detection Scripts" IsChecked="{Binding Signing.SignDetection}" Margin="0,0,0,4"
                                           ToolTip="Signs generated and custom detection scripts. An unchanged import carrying a valid third-party signature is left alone." />
-                                <CheckBox Content="Sign requirement scripts and script global conditions" IsChecked="{Binding Signing.SignRequirements}" Margin="0,0,0,4"
+                                <CheckBox Content="Sign Requirement Scripts and Script Global Conditions" IsChecked="{Binding Signing.SignRequirements}" Margin="0,0,0,4"
                                           ToolTip="Covers script-based requirement rules including the VPN predicate. WQL and native rules need no signature." />
-                                <CheckBox Content="Sign install and uninstall PowerShell scripts" IsChecked="{Binding Signing.SignDeployment}" Margin="0,0,0,8"
+                                <CheckBox Content="Sign Install and Uninstall PowerShell Scripts" IsChecked="{Binding Signing.SignDeployment}" Margin="0,0,0,8"
                                           ToolTip="Signs the deployment scripts with your certificate and no longer bypasses the execution policy. Unsigned vendor scripts are signed too." />
 
                                 <TextBlock Text="Require Valid Signatures" Style="{StaticResource SubHeader}" />
                                 <TextBlock Text="A publishing constraint, not a change to client execution policy. When a required category fails verification the build stops; there is no unsigned fallback."
                                            Foreground="{DynamicResource MkMutedBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,4" />
-                                <CheckBox Content="Require valid detection signatures" IsChecked="{Binding Signing.RequireDetection}" Margin="0,0,0,4"
+                                <CheckBox Content="Require Valid Detection Signatures" IsChecked="{Binding Signing.RequireDetection}" Margin="0,0,0,4"
                                           ToolTip="Stops the build when the signature of a detection script fails verification." />
-                                <CheckBox Content="Require valid requirement signatures" IsChecked="{Binding Signing.RequireRequirements}" Margin="0,0,0,4"
+                                <CheckBox Content="Require Valid Requirement Signatures" IsChecked="{Binding Signing.RequireRequirements}" Margin="0,0,0,4"
                                           ToolTip="Stops the build when the signature of a requirement script fails verification." />
-                                <CheckBox Content="Require valid deployment script signatures" IsChecked="{Binding Signing.RequireDeployment}" Margin="0,0,0,8"
+                                <CheckBox Content="Require Valid Deployment Script Signatures" IsChecked="{Binding Signing.RequireDeployment}" Margin="0,0,0,8"
                                           ToolTip="Stops the build when the signature of a deployment script fails verification." />
 
                                 <TextBlock Text="Signing Identity" Style="{StaticResource SubHeader}" />
-                                <TextBlock Text="Certificate store" Style="{StaticResource FieldLabel}" />
+                                <TextBlock Text="Certificate Store" Style="{StaticResource FieldLabel}" />
                                 <ComboBox ItemsSource="{Binding Signing.StoreLocationOptions}" SelectedItem="{Binding Signing.StoreLocation}"
-                                          AutomationProperties.Name="Certificate store" AutomationProperties.AutomationId="SigningStore"
+                                          AutomationProperties.Name="Certificate Store" AutomationProperties.AutomationId="SigningStore"
                                           Width="320" HorizontalAlignment="Left" Margin="0,0,0,8"
                                           ToolTip="CurrentUser\My is the supported identity. LocalMachine\My needs an explicit choice and tested private-key access." />
 
@@ -1551,14 +1551,14 @@
                                 <TextBlock Text="{Binding Signing.CertificateDetail}" Foreground="{DynamicResource MkMutedBrush}"
                                            FontSize="12" TextWrapping="Wrap" Margin="0,0,0,8" />
 
-                                <TextBlock Text="Timestamp server" Style="{StaticResource FieldLabel}" />
+                                <TextBlock Text="Timestamp Server" Style="{StaticResource FieldLabel}" />
                                 <ui:TextBox Width="360" HorizontalAlignment="Left" Text="{Binding Signing.TimestampServer, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="none"
-                                            AutomationProperties.Name="Timestamp server" AutomationProperties.AutomationId="SigningTimestamp" Margin="0,0,0,4"
+                                            AutomationProperties.Name="Timestamp Server" AutomationProperties.AutomationId="SigningTimestamp" Margin="0,0,0,4"
                                             ToolTip="A timestamped signature stays valid after the certificate expires. A signature that exists is not the same as a verified timestamp." />
-                                <CheckBox Content="Timestamp required" IsChecked="{Binding Signing.TimestampRequired}" Margin="0,0,0,8"
+                                <CheckBox Content="Timestamp Required" IsChecked="{Binding Signing.TimestampRequired}" Margin="0,0,0,8"
                                           ToolTip="With this on, a timestamp server failure fails the signed build instead of producing an untimestamped signature." />
 
-                                <ui:Button Content="Test signing configuration" Command="{Binding Signing.TestConfigurationCommand}"
+                                <ui:Button Content="Test Signing Configuration" Command="{Binding Signing.TestConfigurationCommand}"
                                            IsEnabled="{Binding Signing.TestIdle}" HorizontalAlignment="Left" Margin="0,0,0,8"
                                            ToolTip="Signs and verifies a temporary file with the selected certificate. Nothing is published." />
                                 <TextBlock Text="{Binding Signing.TestResult}" TextWrapping="Wrap" Margin="0,0,0,8"
@@ -1576,7 +1576,7 @@
                                 <TextBlock Text="{Binding ConsoleStatus}" Foreground="{DynamicResource MkMutedBrush}"
                                            TextWrapping="Wrap" Margin="0,0,0,8" />
 
-                                <TextBlock Text="7-Zip command line" Style="{StaticResource FieldLabel}" helpers:SettingsSearchHints.Keywords="7z" />
+                                <TextBlock Text="7-Zip Command Line" Style="{StaticResource FieldLabel}" helpers:SettingsSearchHints.Keywords="7z" />
                                 <TextBlock Text="{Binding SevenZipStatus}" Foreground="{DynamicResource MkMutedBrush}"
                                            TextWrapping="Wrap" Margin="0,0,0,8" />
 
@@ -1597,18 +1597,18 @@
                                 <TextBlock Text="Application icons for definitions tagged IconSource External. Downloaded from the icon pack release and stored in your LocalAppData definition folder; bundled icons remain read-only."
                                            Foreground="{DynamicResource MkMutedBrush}" Margin="0,0,0,8" TextWrapping="Wrap" />
 
-                                <CheckBox Content="Show icons from the icon pack" helpers:SettingsSearchHints.Keywords="icon pack letters placeholder"
+                                <CheckBox Content="Show Icons From the Icon Pack" helpers:SettingsSearchHints.Keywords="icon pack letters placeholder"
                                           AutomationProperties.AutomationId="chkShowPackIcons" IsChecked="{Binding ShowPackIcons}" Margin="0,0,0,8"
                                           ToolTip="Off shows two letters per application name and skips the icon pack download at start. Staged applications still use an installed pack." />
 
                                 <DockPanel Margin="0,0,0,8">
-                                    <ui:Button DockPanel.Dock="Right" Content="Install from file..."
+                                    <ui:Button DockPanel.Dock="Right" Content="Install From File..."
                                                mk:Mk.Icon="folder_open"
                                                Command="{Binding InstallIconPackFromFileCommand}" helpers:SettingsSearchHints.Keywords="packager icon pack icons"
                                                IsEnabled="{Binding IconPackIdle}"
                                                Margin="8,0,0,0" VerticalAlignment="Center"
                                                ToolTip="Installs the icon pack from a zip file that you select. Use it when your proxy blocks the download." />
-                                    <ui:Button DockPanel.Dock="Right" Content="Download icon pack"
+                                    <ui:Button DockPanel.Dock="Right" Content="Download Icon Pack"
                                                mk:Mk.Icon="arrow_download"
                                                Command="{Binding DownloadIconPackCommand}" helpers:SettingsSearchHints.Keywords="packager icons"
                                                IsEnabled="{Binding IconPackIdle}"

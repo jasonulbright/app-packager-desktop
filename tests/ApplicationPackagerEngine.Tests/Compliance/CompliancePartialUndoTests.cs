@@ -46,7 +46,7 @@ public sealed class CompliancePartialUndoTests
         harness.Service.InConfirmedRun = null;
         harness.Service.DeployGate = new TaskCompletionSource();
         var change = ComplianceRequests.Deploy(harness.Autorun, new Dictionary<string, string> { ["DetectOnly"] = "True" }, ["LAB00010"], false);
-        var plan = new CompliancePlan("Catalog deploy", "Deploy Autorun Disable", "Deploy detect only",
+        var plan = new CompliancePlan("Catalog deploy", "Deploy Autorun Disable", "Deploy Detect Only",
             [CompliancePlanEntry.Write(new ChangePlanItem("Deploy", "Autorun Disable 1.0.0", null), change)]);
         var writer = harness.Writer();
         var vm = new ChangePlanViewModel(plan.Plan, writer.RunFor(plan), writer.UndoFor(plan));

@@ -66,10 +66,10 @@ public sealed class PageRegistrationTests : IDisposable
         Assert.Null(DpContentPreferences.Load(settings));
         Assert.True(DpContentPreferences.Save(settings, new DpContentSettings
         {
-            SelectedTab = 2, IssueState = "Failed only", DpText = "DP0", Sorts = new() { ["dps"] = "Failed|Descending" }
+            SelectedTab = 2, IssueState = "Failed Only", DpText = "DP0", Sorts = new() { ["dps"] = "Failed|Descending" }
         }));
         var loaded = DpContentPreferences.Load(new SettingsService())!;
-        Assert.Equal((2, "Failed only", "DP0"), (loaded.SelectedTab, loaded.IssueState, loaded.DpText));
+        Assert.Equal((2, "Failed Only", "DP0"), (loaded.SelectedTab, loaded.IssueState, loaded.DpText));
         Assert.Equal("Failed|Descending", loaded.Sorts!["dps"]);
         Assert.Equal("LAB", new SettingsService().Load().SiteCode);
         Assert.Equal("lab-nightly", new SettingsService().Load().DeploymentHelper?.TemplateId);

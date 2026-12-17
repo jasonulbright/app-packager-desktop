@@ -175,7 +175,7 @@ public sealed class ClippedColumnAndRowTests
             var hint = Descendants(box).OfType<TextBlock>().Single(t => t.IsVisible && t.Text == Inherited);
             AssertWholeText(hint, section, section.ActualWidth, $"{where}, {name}");
         }
-        var title = Descendants(section).OfType<TextBlock>().Single(t => t.Text == "Application title");
+        var title = Descendants(section).OfType<TextBlock>().Single(t => t.Text == "Application Title");
         Assert.Equal(Inherited, title.ToolTip);
     }
 
@@ -336,10 +336,10 @@ public sealed class ClippedColumnAndRowTests
                 var grid = (DataGrid)window.FindName("gridPlan");
                 var where = $"One Click plan {theme} {window.Width:0}x{window.Height:0}, {applications} rows";
                 var shown = grid.Columns.Where(c => c.Visibility == Visibility.Visible).ToList();
-                Assert.Contains(shown, c => Equals(c.Header, "Last published"));
-                Assert.Contains(shown, c => Equals(c.Header, "Planned action / reason"));
+                Assert.Contains(shown, c => Equals(c.Header, "Last Published"));
+                Assert.Contains(shown, c => Equals(c.Header, "Planned Action / Reason"));
                 foreach (var column in shown) AssertWholeHeader(grid, column, where);
-                var reason = shown.Single(c => Equals(c.Header, "Planned action / reason"));
+                var reason = shown.Single(c => Equals(c.Header, "Planned Action / Reason"));
                 Assert.True(reason.ActualWidth >= 170 - 0.5, $"{where}: Reason is {reason.ActualWidth:0} px wide.");
                 // At the size that the window opens with, no header needs a sideways scroll.
                 if (width == 0) AssertNoSidewaysScroll(grid, where);

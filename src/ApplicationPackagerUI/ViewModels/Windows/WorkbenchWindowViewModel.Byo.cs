@@ -17,7 +17,7 @@ public sealed record ByoSourceRow(int Revision, string FileName, string Version,
 /// <summary>Installer revisions of a BYO application, and portable bundle export and import.</summary>
 public partial class WorkbenchWindowViewModel
 {
-    private const string BundleFilter = "Workbench bundle (*.zip)|*.zip|All files|*.*";
+    private const string BundleFilter = "Workbench Bundle (*.zip)|*.zip|All Files|*.*";
 
     [ObservableProperty] private bool _isByo;
     [ObservableProperty] private string _byoSourceText = "";
@@ -71,7 +71,7 @@ public partial class WorkbenchWindowViewModel
     {
         if (!IsByo || Prompts is null || _store is null || SelectedApplication is null) return;
         var applicationId = SelectedApplication.ApplicationId;
-        var file = Prompts.PickFiles("Replace installer", "Installers (*.msi;*.exe)|*.msi;*.exe", multiselect: false).FirstOrDefault();
+        var file = Prompts.PickFiles("Replace Installer", "Installers (*.msi;*.exe)|*.msi;*.exe", multiselect: false).FirstOrDefault();
         if (file is null) return;
         if (!ReplaceableExtensions.Contains(Path.GetExtension(file), StringComparer.OrdinalIgnoreCase))
         {
@@ -135,7 +135,7 @@ public partial class WorkbenchWindowViewModel
             includeSources = await Prompts.YesNoAsync("Export Bundle",
                 "Include the installer binaries? Without them the bundle is marked IncompleteSource, and the imported application needs Replace installer before it stages.");
         }
-        var path = Prompts.PickSaveFile("Export bundle", BundleFilter, BundleFileName(SelectedApplication));
+        var path = Prompts.PickSaveFile("Export Bundle", BundleFilter, BundleFileName(SelectedApplication));
         if (path is null) return;
         try
         {
@@ -160,7 +160,7 @@ public partial class WorkbenchWindowViewModel
     {
         if (Prompts is null || _store is null) return;
         if (_session?.IsDirty == true && !await ConfirmDiscardAsync("Save the profile before the import?")) return;
-        var path = Prompts.PickFiles("Import bundle", BundleFilter, multiselect: false).FirstOrDefault();
+        var path = Prompts.PickFiles("Import Bundle", BundleFilter, multiselect: false).FirstOrDefault();
         if (path is null) return;
         try
         {

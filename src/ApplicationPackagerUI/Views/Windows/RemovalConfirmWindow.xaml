@@ -3,7 +3,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
-    Title="Remove deployment"
+    Title="Remove Deployment"
     Width="520" SizeToContent="Height" MinHeight="0"
     MinWidth="420"
     ResizeMode="NoResize"
@@ -19,7 +19,7 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <ui:TitleBar Grid.Row="0" x:Name="titleBar" Title="Remove deployment" ShowMinimize="False" ShowMaximize="False" />
+        <ui:TitleBar Grid.Row="0" x:Name="titleBar" Title="Remove Deployment" ShowMinimize="False" ShowMaximize="False" />
 
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False"
                       AutomationProperties.AutomationId="scrollRemovalQuestion">
@@ -29,7 +29,7 @@
 
         <Border Grid.Row="2" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" Padding="16,8">
             <WrapPanel HorizontalAlignment="Right">
-                <ui:Button x:Name="btnRemove" Content="_Remove deployment" MinWidth="150" Margin="0,0,8,0" Click="OnRemoveClick"
+                <ui:Button x:Name="btnRemove" Content="_Remove Deployment" MinWidth="150" Margin="0,0,8,0" Click="OnRemoveClick"
                            AutomationProperties.AutomationId="btnRemovalConfirm" ToolTip="Confirms the removal and removes the deployment." />
                 <ui:Button ToolTip="Closes the window and keeps the item. Nothing is removed." x:Name="btnCancel" Content="_Cancel" MinWidth="100" Appearance="Primary" IsDefault="True" IsCancel="True"
                            AutomationProperties.AutomationId="btnRemovalCancel" />

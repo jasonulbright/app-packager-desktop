@@ -22,11 +22,11 @@ Every change shows a plan first. Nothing changes until you read the plan and sel
 
 1. Select the `WQL Editor` tab.
 2. In the tree on the left, select a collection. Use the filter box ("Filter by name or ID") to find it. Folders group the collections as in the console. A built-in collection is not accepted for a change. The page shows "A built-in collection cannot be changed or removed here."
-3. View the line `Collection` above the editor. The list `Query rule of the collection` holds the query rules that the collection has now.
+3. View the line `Collection` above the editor. The list `Query Rule of the Collection` holds the query rules that the collection has now.
 4. Enter the query in the editor. The query must be one `select` statement.
-5. Enter a `Rule name`.
+5. Enter a `Rule Name`.
 6. Select `Validate`. The page shows "The query is valid. It matches <n> resources." or the reason the query is not valid.
-7. Select `Preview`. The page shows the match count and the first rows in the order of the select list. The message reads "<n> matches." or "<n> matches. The first <m> are shown." Select `Cancel preview` to stop a preview.
+7. Select `Preview`. The page shows the match count and the first rows in the order of the select list. The message reads "<n> matches." or "<n> matches. The first <m> are shown." Select `Cancel Preview` to stop a preview.
 8. Select `Add Rule`.
 9. Review the plan. The plan shows the rule name, the query and the line about the last preview. If you did not run `Preview` for this query, the plan states "Preview was not run for this query."
 10. Select the action button `Add rule`.
@@ -42,8 +42,8 @@ select SMS_R_System.ResourceId, SMS_R_System.ResourceType, SMS_R_System.Name, SM
 ## Steps: change or remove a query rule
 
 1. Select the collection in the tree.
-2. Select the rule in the list `Query rule of the collection`. The editor shows its name and its query.
-3. Change the query or the `Rule name`.
+2. Select the rule in the list `Query Rule of the Collection`. The editor shows its name and its query.
+3. Change the query or the `Rule Name`.
 4. Select `Update Rule`. Review the plan. Select the action button `Update rule`.
 5. To remove the rule, select `Remove Rule`, read the plan and select the action button `Remove rule`.
 
@@ -66,12 +66,12 @@ The page checks the query before it reaches the SMS Provider (`WqlGuard.cs`):
 ## Steps: use a template
 
 1. Select the `Templates` tab.
-2. Select a `Category` in the list, or leave `All categories`. The count next to the list reads "245 templates" or "<n> of 245 templates". With your own templates the total is higher.
-3. Select a template row. The panel on the right shows the `Description`, the `Parameters` (if any) and the `Final query`.
+2. Select a `Category` in the list, or leave `All Categories`. The count next to the list reads "245 templates" or "<n> of 245 templates". With your own templates the total is higher.
+3. Select a template row. The panel on the right shows the `Description`, the `Parameters` (if any) and the `Final Query`.
 4. For a parameterized template, enter a value in each parameter box. The final query changes as you type. The message below the final query shows why a value is not accepted.
 5. To edit the query first, select `Copy to WQL Editor`. The page opens the WQL Editor tab with the final query and the template name as rule name.
 6. To add the query to collections, select `Apply to Collections`.
-7. In the picker, select the collections. The picker does not offer built-in collections. Select `Show plan`.
+7. In the picker, select the collections. The picker does not offer built-in collections. Select `Show Plan`.
 8. Review the plan. A collection that already has a rule with the template name shows as Skip. Select the action button.
 
 ![The Templates tab with a parameterized template and the final query](../images/tools-collections-templates.png)
@@ -103,7 +103,7 @@ The page skips a file that is a link, is larger than 4 MB, is not valid JSON, or
 1. Select the `Site Queries` tab. The page reads the saved queries of the site.
 2. Select a row. The panel `Query` shows the query text.
 3. To edit it, select `Load to Editor`.
-4. To save the query of the WQL Editor as a new saved query, select `Save as New`, enter a `Name` in the dialog, and select `Show plan`. The page saves the query for the class `SMS_R_System`.
+4. To save the query of the WQL Editor as a new saved query, select `Save As New`, enter a `Name` in the dialog, and select `Show Plan`. The page saves the query for the class `SMS_R_System`.
 5. To replace the query text of the selected saved query, select `Update Saved`. The query in the WQL Editor becomes the saved query.
 6. To remove a saved query, select `Delete`. The plan has a confirmation box.
 7. Select `Refresh` to read the list again.
@@ -118,7 +118,7 @@ Undo of a delete creates the query again with a new ID. A saved query name must 
 |---|---|
 | Filter box of the tree | Filters the collections by name or ID. |
 | `Category` list | Filters the templates. The saved choice is kept for the current Windows user. |
-| `Cancel preview` | Shows only while a preview runs. |
+| `Cancel Preview` | Shows only while a preview runs. |
 | Columns of the Templates list | `Name`, `Category`, `Parameters` (`None` or a number), `Source`. |
 | Columns of the Site Queries list | `Name`, `Query ID`, `Class`, `Comment`. |
 
@@ -130,7 +130,7 @@ The page saves the selected tab and the template category in `settings.json`. Se
 - Validate and Preview count matches up to 10000. When the count stops there, the page says "10000 or more".
 - The Templates tab holds 245 shipped templates: 225 operational templates without parameters and 20 parameterized templates, of which 18 have parameters. See [shipped content](../reference/shipped-content.md).
 - A user template file is limited to 4 MB.
-- Saved queries that `Save as New` creates always use the class `SMS_R_System`.
+- Saved queries that `Save As New` creates always use the class `SMS_R_System`.
 - The page was not tested with a custom security role.
 
 ## Troubleshooting
@@ -144,9 +144,9 @@ The page saves the selected tab and the template category in `settings.json`. Se
 | The query can hold only one statement. Remove the second select or put it in parentheses as part of an in clause. | A second `select` stands outside parentheses. | Remove it, or put it in an `in` clause. |
 | A quoted value in the query is not closed. | A quote has no end. | Close the quote. |
 | Enter a WQL query. | The editor is empty. | Enter a query. |
-| Enter a rule name. | `Rule name` is empty. | Enter a name. |
+| Enter a rule name. | `Rule Name` is empty. | Enter a name. |
 | The collection already has a query rule named <name>. | The name is in use. | Use another name. |
-| Select a query rule of the collection. | `Update Rule` or `Remove Rule` without a selected rule. | Select a rule in `Query rule of the collection`. |
+| Select a query rule of the collection. | `Update Rule` or `Remove Rule` without a selected rule. | Select a rule in `Query Rule of the Collection`. |
 | Select a collection in the tree first. | No collection is selected. | Select one in the tree. |
 | Enter a value for each parameter. | A parameter box is empty. | Fill each box. |
 | Enter a whole number for <label>, for example 14. | The value is not a whole number. | Enter a whole number. |

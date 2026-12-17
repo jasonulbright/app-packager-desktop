@@ -49,12 +49,12 @@ public sealed class LocalFileStageTests : IDisposable
         var fake = new FakeInstallerAnalysisService();
         fake.Reports[path] = Report(path, "MSP", [], metadata:
         [
-            new MetadataBlock(Title: "MSI patch (contoso-update.msp)", Facts:
+            new MetadataBlock(Title: "MSI Patch (contoso-update.msp)", Facts:
             [
                 Fact("DisplayName", "Contoso Tool Update (4.5.7)", "Confirmed", "msi-patch-metadata"),
                 Fact("Primary PatchCode", "{AAAABBBB-0000-4000-8000-000000000002}", "Confirmed", "msi-summary-information"),
                 Fact("Target ProductCodes", ProductCode, "Confirmed", "msi-summary-information"),
-                Fact("Post-patch version", "4.5.7", "Predicted", "msi-patch-metadata")
+                Fact("Post-Patch Version", "4.5.7", "Predicted", "msi-patch-metadata")
             ])
         ]);
         return _bed.Over(fake);
@@ -163,7 +163,7 @@ public sealed class LocalFileStageTests : IDisposable
 
         Assert.False(result.Success);
         Assert.Contains(msi, result.ErrorMessage);
-        Assert.Contains("Add from file", result.ErrorMessage);
+        Assert.Contains("Add From File", result.ErrorMessage);
     }
 
     [Fact]
@@ -176,7 +176,7 @@ public sealed class LocalFileStageTests : IDisposable
 
         Assert.False(result.Success);
         Assert.DoesNotContain("Could not determine latest version", result.ErrorMessage);
-        Assert.Contains("Add from file", result.ErrorMessage);
+        Assert.Contains("Add From File", result.ErrorMessage);
     }
 
     [Fact]

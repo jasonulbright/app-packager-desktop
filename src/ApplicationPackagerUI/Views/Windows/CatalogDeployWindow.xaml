@@ -104,7 +104,7 @@
                 AutomationProperties.AutomationId="pnlDeployFooter">
             <DockPanel>
                 <WrapPanel DockPanel.Dock="Right">
-                    <ui:Button Content="Show plan" Appearance="Primary" MinWidth="110" Margin="0,0,8,0" Command="{Binding DeployCommand}" IsDefault="True"
+                    <ui:Button Content="Show Plan" Appearance="Primary" MinWidth="110" Margin="0,0,8,0" Command="{Binding DeployCommand}" IsDefault="True"
                                AutomationProperties.AutomationId="btnDeployShowPlan" ToolTip="Checks the values and shows the plan of changes. Nothing is created until you confirm the plan." />
                     <ui:Button ToolTip="Closes the window without deploying the application." Content="Cancel" MinWidth="100" IsCancel="True" Command="{Binding CancelCommand}" AutomationProperties.AutomationId="btnDeployCancel" />
                 </WrapPanel>

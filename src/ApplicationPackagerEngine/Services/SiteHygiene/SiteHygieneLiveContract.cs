@@ -155,12 +155,12 @@ public static class LiveSettingKeys
     /// <summary>The name of a setting key as the Options tab shows it.</summary>
     public static string Label(string key) => key switch
     {
-        SqlServer => "SQL server",
-        TrustSqlCertificate => "Trust the SQL server certificate",
-        RefreshMinutes => "Refresh interval",
-        InactiveDays => "Inactivity threshold",
+        SqlServer => "SQL Server",
+        TrustSqlCertificate => "Trust the SQL Server Certificate",
+        RefreshMinutes => "Refresh Interval",
+        InactiveDays => "Inactivity Threshold",
         AlertsEnabled => "Alerts",
-        CompliancePctFloor => "Compliance floor",
+        CompliancePctFloor => "Compliance Floor",
         _ => key
     };
 }
@@ -287,20 +287,20 @@ public static class LiveMetrics
     public static string Label(string column) => column switch
     {
         DeploymentTotal => "Deployments",
-        DeploymentFailed => "Deployments with errors",
-        CompliancePct => "Deployment compliance (%)",
-        ContentIssues => "Content with issues",
-        ContentFailedPairs => "Failed DP-content pairs",
-        DPTotal => "Distribution points",
-        DPOffline => "Distribution points critical",
-        DPDegraded => "Distribution points warning",
-        ClientHealthy => "Healthy clients",
-        ClientUnhealthy => "Unhealthy clients",
-        ClientInactive => "Inactive clients",
-        InactiveDevices => "Devices past the inactivity threshold",
-        SiteOK => "Site items OK",
-        SiteWarning => "Site items warning",
-        SiteCritical => "Site items critical",
+        DeploymentFailed => "Deployments with Errors",
+        CompliancePct => "Deployment Compliance (%)",
+        ContentIssues => "Content with Issues",
+        ContentFailedPairs => "Failed DP-Content Pairs",
+        DPTotal => "Distribution Points",
+        DPOffline => "Distribution Points Critical",
+        DPDegraded => "Distribution Points Warning",
+        ClientHealthy => "Healthy Clients",
+        ClientUnhealthy => "Unhealthy Clients",
+        ClientInactive => "Inactive Clients",
+        InactiveDevices => "Devices Past the Inactivity Threshold",
+        SiteOK => "Site Items OK",
+        SiteWarning => "Site Items Warning",
+        SiteCritical => "Site Items Critical",
         _ => column
     };
 }

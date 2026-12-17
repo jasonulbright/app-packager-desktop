@@ -71,7 +71,7 @@ public sealed class BoldTextRuleTests
         ("PackagesPage.xaml", "{Binding RunSummaryTitle}"),
         ("PackagesPage.xaml", "{Binding Application}"),
         ("SettingsPage.xaml", "Replace and uninstall needs Exact in ConfigMgr."),
-        ("SettingsPage.xaml", "Bulk edit"),
+        ("SettingsPage.xaml", "Bulk Edit"),
         ("Mock.Dialogs.xaml", "{TemplateBinding Title}"),
         ("Mock.Settings.xaml", "{TemplateBinding Header}"),
         ("OneClickPlanWindow.xaml", "Action"),

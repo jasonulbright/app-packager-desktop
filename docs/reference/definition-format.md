@@ -75,7 +75,7 @@ A text editor. The file is JSON with the extension `.json`.
 | `SupportsVariants` | string list or null | Variant splits that the definition can stage: `Architecture`, `Language`, `Network`. | `null` | 1; `["Architecture"]` in `7zip.json` |
 | `CitrixSwitchStream` | string or null | `Current` or `LTSR`. The install arguments come from the Citrix Workspace switch settings of that stream, not from `InstallArgs`. | `null` | 4; `"LTSR"` in `citrixworkspace-ltsr-x64.json` |
 | `DisplayVersionOverride` | string or null | Replaces the display version in the UI, in folder names and in detection. `{version}` is the raw version. | `null` | 4; `"{version}"` in `blender.json` |
-| `ReviewBeforeStage` | bool | When `true`, **Stage** always shows the **Configure** dialog, whatever the setting **Skip the review dialog before staging and use the saved values** says. | `false` | 2; `mariadb-server.json` |
+| `ReviewBeforeStage` | bool | When `true`, **Stage** always shows the **Configure** dialog, whatever the setting **Skip the Review Dialog Before Staging and Use the Saved Values** says. | `false` | 2; `mariadb-server.json` |
 | `IconSource` | string or null | Source of the application icon: `Installer` extracts it from the staged payload. `External` copies `Definitions\Icons\<Id>.ico` or `.png`. `None` stages no icon. Absent is `None`. | `null` | 310 (240 `Installer`, 39 `External`, 31 `None`) |
 | `StageNotes` | string list or null | Lines that the stage log shows for limits of the package that no setting changes, for example a single-user MSIX. | `null` | 7; `powershell7msix.json` |
 | `Icon`, `IconFormat` | string or null | No code reads these fields. | `null` | 0 |
@@ -111,7 +111,7 @@ These fields hold an object or a list. The page [Definition format: sections](de
 
 ## VersionScraper
 
-`VersionScraper` is an object. It tells **Check latest** where to read the version.
+`VersionScraper` is an object. It tells **Check Latest** where to read the version.
 
 | Field | Type | Meaning | Default | Shipped |
 |---|---|---|---|---|
@@ -206,7 +206,7 @@ Example (`aspnethostingbundle10.json`): `{ "View": "32", "DisplayNamePrefix": "M
 ## Limits
 
 - This page lists the fields that the definition model has. A field that the model does not have is ignored.
-- A field value is not validated when App Packager Desktop loads the file. An invalid value shows as an error at **Check latest** or at **Stage**.
+- A field value is not validated when App Packager Desktop loads the file. An invalid value shows as an error at **Check Latest** or at **Stage**.
 - The 25 second and 12 hop defaults are values in the code.
 
 ## Troubleshooting

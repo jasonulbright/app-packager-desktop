@@ -56,11 +56,11 @@ public sealed class DropReviewDialogRenderTests
     [Fact]
     public void AnEmptyValueIsNeverBadgedConfirmed()
     {
-        var empty = ProposedFieldRow.From("Uninstall command", ProposedField.Confirmed("", "installer script"));
+        var empty = ProposedFieldRow.From("Uninstall Command", ProposedField.Confirmed("", "installer script"));
         Assert.NotEqual("Confirmed", empty.BadgeText);
-        var filled = ProposedFieldRow.From("Uninstall command", ProposedField.Confirmed("unins000.exe /VERYSILENT", "installer script"));
+        var filled = ProposedFieldRow.From("Uninstall Command", ProposedField.Confirmed("unins000.exe /VERYSILENT", "installer script"));
         Assert.Equal("Confirmed", filled.BadgeText);
-        var edited = ProposedFieldRow.From("Uninstall command", ProposedField.Confirmed("unins000.exe", "installer script"));
+        var edited = ProposedFieldRow.From("Uninstall Command", ProposedField.Confirmed("unins000.exe", "installer script"));
         edited.Value = "";
         Assert.NotEqual("Confirmed", edited.BadgeText);
     }
@@ -83,7 +83,7 @@ public sealed class DropReviewDialogRenderTests
             panel.Load(Analysis());
             var dialog = new ContentDialog
             {
-                Title = "Installer drop", Content = panel, PrimaryButtonText = "Stage", SecondaryButtonText = "Save as definition", CloseButtonText = "Cancel"
+                Title = "Installer Drop", Content = panel, PrimaryButtonText = "Stage", SecondaryButtonText = "Save As Definition", CloseButtonText = "Cancel"
             };
             var shown = service.ShowAsync(dialog, CancellationToken.None);
             try
@@ -123,7 +123,7 @@ public sealed class DropReviewDialogRenderTests
                 var bounds = Bounds(button, window);
                 Assert.True(bounds.Bottom <= window.ActualHeight + 0.5, $"{where}: {id} ends at {bounds.Bottom:0} px in a {window.ActualHeight:0} px window.");
             }
-            foreach (var button in Descendants(dialog).OfType<Button>().Where(b => b.IsVisible && b.Content is "Stage" or "Cancel" or "Save as definition"))
+            foreach (var button in Descendants(dialog).OfType<Button>().Where(b => b.IsVisible && b.Content is "Stage" or "Cancel" or "Save As Definition"))
             {
                 var bounds = Bounds(button, window);
                 Assert.True(bounds.Bottom <= window.ActualHeight + 0.5, $"{where}: the button '{button.Content}' ends at {bounds.Bottom:0} px in a {window.ActualHeight:0} px window.");
@@ -157,7 +157,7 @@ public sealed class DropReviewDialogRenderTests
         {
             var badges = Descendants(panel).OfType<TextBlock>().Where(t => AutomationProperties.GetAutomationId(t) == "DropReviewBadge").ToList();
             Assert.Equal(7, badges.Count);
-            Assert.DoesNotContain(badges, b => b.Text == "Confirmed" && b.DataContext is ProposedFieldRow { Label: "Uninstall command" });
+            Assert.DoesNotContain(badges, b => b.Text == "Confirmed" && b.DataContext is ProposedFieldRow { Label: "Uninstall Command" });
             var theme3 = new[] { "SystemFillColorSuccessBrush", "SystemFillColorCautionBrush" }.Select(k => ((SolidColorBrush)System.Windows.Application.Current.FindResource(k)).Color).ToList();
             foreach (var badge in badges.Where(b => b.Text is "Confirmed" or "Predicted"))
             {

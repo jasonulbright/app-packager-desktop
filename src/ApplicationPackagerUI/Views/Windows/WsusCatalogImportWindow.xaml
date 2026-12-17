@@ -40,10 +40,10 @@
                 <ui:Button x:Name="btnImport" Content="Import" Appearance="Primary" MinWidth="110" Margin="0,0,8,0"
                            Command="{Binding ImportCommand}" ToolTip="Imports each update ID in the box into the WSUS server. Each ID gets its own result line."
                            AutomationProperties.AutomationId="btnImport" />
-                <ui:Button x:Name="btnLoadFile" Content="Load IDs from file..." MinWidth="150" Margin="0,0,8,0"
+                <ui:Button x:Name="btnLoadFile" Content="Load IDs From File..." MinWidth="150" Margin="0,0,8,0"
                            Command="{Binding LoadFileCommand}" ToolTip="Replaces the text in the box with the content of a text file that you select."
                            AutomationProperties.AutomationId="btnLoadFile" />
-                <ui:Button x:Name="btnOpenCatalog" Content="Open the catalog" MinWidth="130" Margin="0,0,8,0"
+                <ui:Button x:Name="btnOpenCatalog" Content="Open the Catalog" MinWidth="130" Margin="0,0,8,0"
                            Command="{Binding OpenCatalogCommand}" ToolTip="Opens the Microsoft Update Catalog in your browser."
                            AutomationProperties.AutomationId="btnOpenCatalog" />
                 <ui:Button ToolTip="Stops the import that is running now." x:Name="btnCancel" Content="Cancel" Appearance="Danger" MinWidth="90" Command="{Binding CancelCommand}"

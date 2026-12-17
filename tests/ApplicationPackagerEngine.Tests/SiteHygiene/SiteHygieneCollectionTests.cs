@@ -80,7 +80,7 @@ public sealed class SiteHygieneCollectionTests
     {
         var (findings, checks) = SiteHygieneParity.Native("Collections");
         Assert.Equal(HygieneCheckStates.NotSelected, checks.Single(c => c.CheckId == "COL-05").State);
-        Assert.Contains("Collection evaluation schedules", checks.Single(c => c.CheckId == "COL-05").Reason);
+        Assert.Contains("Collection Evaluation Schedules", checks.Single(c => c.CheckId == "COL-05").Reason);
         Assert.Equal(HygieneCheckStates.Ran, checks.Single(c => c.CheckId == "COL-07").State);
         Assert.DoesNotContain(findings, f => f.CheckId == "COL-05");
     }

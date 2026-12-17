@@ -23,7 +23,7 @@ public static class DateBoxCalendar
     private static void OnChanged(DependencyObject element, DependencyPropertyChangedEventArgs e)
     {
         if (element is not DatePicker box || e.NewValue is not true) return;
-        var open = new MenuItem { Header = "Open calendar", ToolTip = "Opens the calendar to pick a date." };
+        var open = new MenuItem { Header = "Open Calendar", ToolTip = "Opens the calendar to pick a date." };
         // The menu closes before the calendar opens, or the close of the menu would close the calendar again.
         open.Click += (_, _) => OpenLater(box);
         // The menu takes the place of the edit menu of the text box, so it holds the edit commands too.

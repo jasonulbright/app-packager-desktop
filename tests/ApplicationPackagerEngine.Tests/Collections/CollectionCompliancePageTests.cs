@@ -166,7 +166,7 @@ public sealed class CollectionCompliancePageTests
             Assert.False(ById<FrameworkElement>(page, "viewCompliance").IsVisible);
 
             var grid = ById<DataGrid>(page, "dgCollections");
-            Assert.Equal(["Name", "ID", "Members", "Limiting collection", "Refresh", "Type", "Rules", "Folder"], grid.Columns.Select(c => (string)c.Header));
+            Assert.Equal(["Name", "ID", "Members", "Limiting Collection", "Refresh", "Type", "Rules", "Folder"], grid.Columns.Select(c => (string)c.Header));
             Assert.Equal(4, grid.Items.Count);
             Assert.True(VirtualizingPanel.GetIsVirtualizing(grid));
             Assert.True(grid.EnableRowVirtualization);
@@ -371,7 +371,7 @@ public sealed class CollectionCompliancePageTests
             AssertTextFits(collections, "ID", ["LAB0000F"]);
             AssertTextFits(collections, "Refresh", ["Continuous", "Periodic"]);
             AssertTextFits(collections, "Type", ["Built-in", "Custom"]);
-            foreach (var name in new[] { "Name", "Limiting collection", "Folder" })
+            foreach (var name in new[] { "Name", "Limiting Collection", "Folder" })
                 Assert.True(collections.Columns.Single(c => Equals(c.Header, name)).ActualWidth >= 90, $"{name} is narrower than 90 px.");
 
             viewModel.DetailTabIndex = 1;
@@ -394,7 +394,7 @@ public sealed class CollectionCompliancePageTests
             Settle(window);
             var queries = ById<DataGrid>(page, "dgSavedQueries");
             AssertResizableReadableColumns(queries);
-            AssertNoSidewaysScroll(queries, "Site queries");
+            AssertNoSidewaysScroll(queries, "Site Queries");
 
             ShowTab(window, page, CollectionComplianceViewModel.WqlTab);
             viewModel.WqlText = "select SMS_R_System.ResourceId, SMS_R_System.Name from SMS_R_System";
@@ -847,7 +847,7 @@ public sealed class CollectionCompliancePageTests
         WithApplication(theme, () =>
         {
             var harness = new CollectionComplianceHarness();
-            var picker = new CollectionPickerViewModel("Apply template All workstations", "Select the collections.", "Show plan",
+            var picker = new CollectionPickerViewModel("Apply Template All workstations", "Select the collections.", "Show Plan",
                 harness.Service.Collections.Where(c => !c.IsBuiltIn), _ => Task.FromResult(true));
             var pickerWindow = new CollectionPickerWindow(picker);
             Show(pickerWindow);
@@ -865,7 +865,7 @@ public sealed class CollectionCompliancePageTests
             }
             finally { pickerWindow.Close(); }
 
-            var prompt = new TextPromptViewModel("Add direct members", "Device names", "One name per line.", "Look up and show plan", true, _ => null, _ => Task.FromResult(true));
+            var prompt = new TextPromptViewModel("Add direct members", "Device Names", "One name per line.", "Look Up and Show Plan", true, _ => null, _ => Task.FromResult(true));
             var promptWindow = new TextPromptWindow(prompt);
             Show(promptWindow);
             try
@@ -891,7 +891,7 @@ public sealed class CollectionCompliancePageTests
                 + "Maintenance windows on the collection: 1. ConfigMgr removes them with the collection. Collections that include or exclude it: 0. "
                 + "Collections that use it as limiting collection: 0. Rules captured for Undo: 0. If these counts or the properties change before the remove starts, "
                 + $"the collection is not removed. {CollectionComplianceViewModel.RemoveUndoNote} {CollectionWriter.RecreatedNote}";
-            var plan = new ChangePlan("Remove collection", "Remove collection", [new ChangePlanItem("Remove", "CCM-Test-10190741-5 (MCM00066)", detail)], hasUndo: true, isDestructive: true);
+            var plan = new ChangePlan("Remove Collection", "Remove Collection", [new ChangePlanItem("Remove", "CCM-Test-10190741-5 (MCM00066)", detail)], hasUndo: true, isDestructive: true);
             var viewModel = new ChangePlanViewModel(plan, (c, p, ct) => Task.FromResult(new ChangePlanResult([])), (c, p, ct) => Task.FromResult(new ChangePlanResult([])));
             var window = new ChangePlanWindow(viewModel);
             Show(window);
@@ -920,7 +920,7 @@ public sealed class CollectionCompliancePageTests
         {
             const string target = "CCM-Test-10190923-5 Patch Ring Workstations (MCM00012)";
             const string detail = "Removes collection CCM-Test-10190923-5 Patch Ring Workstations (MCM00012). Members now: 0. Deployments to the collection: 1.";
-            var plan = new ChangePlan("Remove collection", "Remove collection", [new ChangePlanItem("Remove", target, detail)], isDestructive: true);
+            var plan = new ChangePlan("Remove Collection", "Remove Collection", [new ChangePlanItem("Remove", target, detail)], isDestructive: true);
             var viewModel = new ChangePlanViewModel(plan, (c, p, ct) => Task.FromResult(new ChangePlanResult([])));
             var window = new ChangePlanWindow(viewModel);
             Show(window);
@@ -950,7 +950,7 @@ public sealed class CollectionCompliancePageTests
             var items = Enumerable.Range(1, 150).Select(i => i % 10 == 0
                 ? new ChangePlanItem("Skip", $"Collection {i} (LAB{i:X5})", CollectionComplianceViewModel.RuleNameExists("All workstations"))
                 : new ChangePlanItem("Add", $"Collection {i} (LAB{i:X5})", "Query rule All workstations: select SMS_R_System.ResourceId from SMS_R_System where SMS_R_System.OperatingSystemNameandVersion like '%Workstation%'. Undo removes it."));
-            var plan = new ChangePlan("Apply template All workstations", "Add 135 rules", items, hasUndo: true);
+            var plan = new ChangePlan("Apply Template All workstations", "Add 135 rules", items, hasUndo: true);
             var viewModel = new ChangePlanViewModel(plan, (c, p, ct) => Task.FromResult(new ChangePlanResult(
                 c.Plan.Items.Select(i => i.Action == "Skip" ? ChangePlanItemResult.Skip(i, "Not changed.") : new ChangePlanItemResult(i, true, "Added.")).ToList())),
                 (c, p, ct) => Task.FromResult(new ChangePlanResult([])));

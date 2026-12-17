@@ -47,7 +47,7 @@ public sealed class InstallerAnalysisAnalyzeTests : IDisposable
         var mode = Assert.Single(r.Modes);
         Assert.Equal("PerMachine", mode.Name);
         Assert.True(mode.IsDefault);
-        Assert.Contains(r.Metadata, b => b.Title == "MSI summary information" && b.Facts.Any(f => f.Name == "Template" && f.Value == "x64;1033"));
+        Assert.Contains(r.Metadata, b => b.Title == "MSI Summary Information" && b.Facts.Any(f => f.Name == "Template" && f.Value == "x64;1033"));
     }
 
     [Fact]
@@ -150,7 +150,7 @@ public sealed class InstallerAnalysisAnalyzeTests : IDisposable
         Assert.Equal(@"HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\TestApp", machine.ArpKey);
         Assert.Equal("64", machine.View);
         Assert.EndsWith("/S /allusers", machine.InstallCommand);
-        Assert.Contains(r.Metadata, b => b.Title == "NSIS compiled script");
+        Assert.Contains(r.Metadata, b => b.Title == "NSIS Compiled Script");
     }
 
     [Fact]
@@ -159,7 +159,7 @@ public sealed class InstallerAnalysisAnalyzeTests : IDisposable
         var r = await Analyze(Fixture("inno-admin-modes-x64.bin"));
 
         Assert.Equal("InnoSetup", r.Type);
-        Assert.Contains(r.Metadata, b => b.Title == "Inno Setup [Setup] header");
+        Assert.Contains(r.Metadata, b => b.Title == "Inno Setup [Setup] Header");
         Assert.Equal(2, r.Modes.Count);
         Assert.Contains(r.Modes, m => m.Switch == "/CURRENTUSER" && m.Hive == "HKCU");
         Assert.EndsWith("_is1", Value(r, "UninstallRegistryKey"));
@@ -179,7 +179,7 @@ public sealed class InstallerAnalysisAnalyzeTests : IDisposable
         var r = await Analyze(Fixture("nsis-mk-bzip2-solid.bin"));
 
         Assert.Contains(r.Notes, n => n.Contains("not decoded", StringComparison.OrdinalIgnoreCase));
-        Assert.Contains(r.Metadata.Single(b => b.Title == "NSIS compiled script").Facts, f => f.Name == "Header" && f.Value == "not decoded");
+        Assert.Contains(r.Metadata.Single(b => b.Title == "NSIS Compiled Script").Facts, f => f.Name == "Header" && f.Value == "not decoded");
     }
 
     [Fact]
@@ -198,7 +198,7 @@ public sealed class InstallerAnalysisAnalyzeTests : IDisposable
         Assert.Equal("1.2.3.0", Value(r, "DisplayVersion"));
         Assert.Equal("Contoso", Value(r, "Publisher"));
         Assert.Equal("x64", r.Architecture);
-        var family = r.Metadata.Single(b => b.Title == "MSIX manifest").Facts.Single(f => f.Name == "PackageFamilyName").Value;
+        var family = r.Metadata.Single(b => b.Title == "MSIX Manifest").Facts.Single(f => f.Name == "PackageFamilyName").Value;
         Assert.Equal("Contoso.Tool_" + MsixPackageReader.PublisherHash("CN=Contoso, O=Contoso, C=US"), family);
         Assert.Contains("Get-AppxPackage -Name Contoso.Tool", r.DetectionHint);
     }
@@ -250,7 +250,7 @@ public sealed class InstallerAnalysisAnalyzeTests : IDisposable
         Assert.Equal("PsadtV4", r.Type);
         Assert.Equal("Contoso Tool", Value(r, "DisplayName"));
         Assert.Equal("7.0", Value(r, "DisplayVersion"));
-        Assert.Equal("4.1.5", r.Metadata.Single(b => b.Title == "PSAppDeployToolkit").Facts.Single(f => f.Name == "Toolkit version").Value);
+        Assert.Equal("4.1.5", r.Metadata.Single(b => b.Title == "PSAppDeployToolkit").Facts.Single(f => f.Name == "Toolkit Version").Value);
     }
 
     [Fact]

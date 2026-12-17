@@ -23,7 +23,7 @@ public partial class OperationHistoryWindow
 
         InitializeComponent();
         DataContext = this;
-        Title = $"Operation history — {packager.Application}";
+        Title = $"Operation History — {packager.Application}";
 
         foreach (var operation in _inventory.GetOperations(_packagerUid, 100))
             Operations.Add(operation);

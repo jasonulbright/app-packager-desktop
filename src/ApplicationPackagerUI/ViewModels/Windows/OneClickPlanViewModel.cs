@@ -117,7 +117,7 @@ public partial class OneClickPlanViewModel : ObservableObject
 
     public bool HasSupersededNames => RiskDetail is not null;
 
-    public string SupersededNamesButtonText => ShowsSupersededNames ? "Hide the application names" : "Show the application names";
+    public string SupersededNamesButtonText => ShowsSupersededNames ? "Hide the Application Names" : "Show the Application Names";
 
     [RelayCommand]
     private void ToggleSupersededNames() => ShowsSupersededNames = !ShowsSupersededNames;
@@ -367,7 +367,7 @@ public partial class OneClickPlanViewModel : ObservableObject
         _apps.TryGetValue(row.Key, out var app) && app.App.StageVersion is { } local ? local : row.Version;
 
     /// <summary>Writes the report of the included rows: the plan before a run, the outcomes after it.</summary>
-    public (string MarkdownPath, string JsonPath) WriteReport(DateTime ended, bool canceled, string label = "One Click report")
+    public (string MarkdownPath, string JsonPath) WriteReport(DateTime ended, bool canceled, string label = "One Click Report")
     {
         var used = Rows.Where(r => r.Include).ToList();
         var settings = _context.Settings();
@@ -408,7 +408,7 @@ public partial class OneClickPlanViewModel : ObservableObject
     private void PlanOnly()
     {
         _started = _context.Clock();
-        var paths = WriteReport(_context.Clock(), false, "One Click plan");
+        var paths = WriteReport(_context.Clock(), false, "One Click Plan");
         SummaryText = StatusLine = "Plan written: " + paths.MarkdownPath;
     }
 

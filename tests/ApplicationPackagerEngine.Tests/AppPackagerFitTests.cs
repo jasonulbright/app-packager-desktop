@@ -76,8 +76,8 @@ public sealed class AppPackagerFitTests
         viewModel.LogText = string.Join(Environment.NewLine, Enumerable.Range(0, 30).Select(i => $"[10:00:{i:00}] Checked application {i}."));
         // The view model is built without its constructor here, so the texts that the buttons bind are set as the program sets them.
         viewModel.CheckMecmToolTip = "Check ConfigMgr";
-        viewModel.DiscoverToolTip = "Discover unmanaged software";
-        viewModel.PublishAllToolTip = "Review publish";
+        viewModel.DiscoverToolTip = "Discover Unmanaged Software";
+        viewModel.PublishAllToolTip = "Review Publish";
         return new PackagesPage(viewModel);
     }
 

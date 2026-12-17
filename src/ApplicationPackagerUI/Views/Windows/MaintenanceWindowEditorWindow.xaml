@@ -117,10 +117,10 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0">
-                            <TextBlock Text="Start date" Style="{StaticResource EditorLabel}" />
+                            <TextBlock Text="Start Date" Style="{StaticResource EditorLabel}" />
                             <DatePicker helpers:TemplatePartNames.FromOwner="True" SelectedDate="{Binding StartDate}" SelectedDateFormat="Short" MinWidth="140" ToolTip="{Binding StartDateTip, Converter={StaticResource TipText}, ConverterParameter='Date when the maintenance window starts: {0}|Sets the date when the maintenance window starts.', FallbackValue='Sets the date when the maintenance window starts.'}" DisplayDateStart="{Binding FirstStartDate, Mode=OneTime}"
                                         DisplayDateEnd="{Binding LastStartDate, Mode=OneTime}"
-                                        AutomationProperties.Name="Start date" AutomationProperties.AutomationId="dpStartDate" />
+                                        AutomationProperties.Name="Start Date" AutomationProperties.AutomationId="dpStartDate" />
                         </StackPanel>
                         <StackPanel Grid.Column="2">
                             <TextBlock Text="Hour" Style="{StaticResource EditorLabel}" />
@@ -145,10 +145,10 @@
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0">
-                            <TextBlock Text="Duration hours" Style="{StaticResource EditorLabel}" />
+                            <TextBlock Text="Duration Hours" Style="{StaticResource EditorLabel}" />
                             <ComboBox ItemsSource="{Binding DurationHourChoices}" SelectedItem="{Binding DurationHours}" MinWidth="70"
                                       ToolTip="Choose the hours that the window lasts."
-                                      AutomationProperties.Name="Duration hours" AutomationProperties.AutomationId="cboDurationHours" />
+                                      AutomationProperties.Name="Duration Hours" AutomationProperties.AutomationId="cboDurationHours" />
                         </StackPanel>
                         <StackPanel Grid.Column="2">
                             <TextBlock Text="Minutes" Style="{StaticResource EditorLabel}" />
@@ -168,10 +168,10 @@
                                   AutomationProperties.Name="Interval" AutomationProperties.AutomationId="cboInterval" />
                     </StackPanel>
                     <StackPanel Visibility="{Binding ShowWeekOrder, Converter={StaticResource EditorVisibility}}">
-                        <TextBlock Text="Week of the month" Style="{StaticResource EditorLabel}" />
+                        <TextBlock Text="Week of the Month" Style="{StaticResource EditorLabel}" />
                         <ComboBox ItemsSource="{Binding WeekOrders}" SelectedValue="{Binding WeekOrder}" SelectedValuePath="Value" DisplayMemberPath="Text"
                                   ToolTip="Choose which week of the month the window runs in."
-                                  AutomationProperties.Name="Week of the month" AutomationProperties.AutomationId="cboWeekOrder" />
+                                  AutomationProperties.Name="Week of the Month" AutomationProperties.AutomationId="cboWeekOrder" />
                     </StackPanel>
                     <StackPanel Visibility="{Binding ShowDayOfWeek, Converter={StaticResource EditorVisibility}}">
                         <TextBlock Text="Day" Style="{StaticResource EditorLabel}" />
@@ -180,23 +180,23 @@
                                   AutomationProperties.Name="Day" AutomationProperties.AutomationId="cboDayOfWeek" />
                     </StackPanel>
                     <StackPanel Visibility="{Binding ShowDayOfMonth, Converter={StaticResource EditorVisibility}}">
-                        <TextBlock Text="Day of the month" Style="{StaticResource EditorLabel}" />
+                        <TextBlock Text="Day of the Month" Style="{StaticResource EditorLabel}" />
                         <ComboBox ItemsSource="{Binding DaysOfMonth}" SelectedValue="{Binding DayOfMonth}" SelectedValuePath="Value" DisplayMemberPath="Text"
                                   ToolTip="Choose the day of the month that the window runs on."
-                                  AutomationProperties.Name="Day of the month" AutomationProperties.AutomationId="cboDayOfMonth" />
+                                  AutomationProperties.Name="Day of the Month" AutomationProperties.AutomationId="cboDayOfMonth" />
                         <TextBlock Text="{Binding DayOfMonthNote}" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap"
                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
                                    Visibility="{Binding HasDayOfMonthNote, Converter={StaticResource EditorVisibility}}"
                                    AutomationProperties.AutomationId="txtDayOfMonthNote" />
                     </StackPanel>
                     <StackPanel Visibility="{Binding ShowWeekdayOffset, Converter={StaticResource EditorVisibility}}">
-                        <TextBlock Text="Days after that weekday" Style="{StaticResource EditorLabel}" />
+                        <TextBlock Text="Days After That Weekday" Style="{StaticResource EditorLabel}" />
                         <ComboBox ItemsSource="{Binding WeekdayOffsets}" SelectedItem="{Binding WeekdayOffsetDays}"
                                   ToolTip="Choose how many days after the selected weekday the window runs."
-                                  AutomationProperties.Name="Days after that weekday" AutomationProperties.AutomationId="cboWeekdayOffset" />
+                                  AutomationProperties.Name="Days After That Weekday" AutomationProperties.AutomationId="cboWeekdayOffset" />
                     </StackPanel>
                     <StackPanel Visibility="{Binding ShowPatchOffset, Converter={StaticResource EditorVisibility}}">
-                        <TextBlock Text="Days after Patch Tuesday (the second Tuesday)" Style="{StaticResource EditorLabel}" />
+                        <TextBlock Text="Days After Patch Tuesday (the second Tuesday)" Style="{StaticResource EditorLabel}" />
                         <ComboBox ItemsSource="{Binding PatchTuesdayOffsets}" SelectedItem="{Binding PatchTuesdayOffsetDays}"
                                   ToolTip="Choose how many days after Patch Tuesday the window runs. A negative number runs the window before Patch Tuesday."
                                   AutomationProperties.Name="Days after Patch Tuesday" AutomationProperties.AutomationId="cboPatchOffset" />
@@ -215,7 +215,7 @@
                         <TextBlock Text="Schedule" Style="{StaticResource EditorLabel}" Margin="0,0,0,4" />
                         <TextBlock Text="{Binding ScheduleText}" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}"
                                    AutomationProperties.AutomationId="txtScheduleText" AutomationProperties.LiveSetting="Polite" />
-                        <TextBlock Text="Next 5 occurrences" Style="{StaticResource EditorLabel}" Margin="0,12,0,4" />
+                        <TextBlock Text="Next 5 Occurrences" Style="{StaticResource EditorLabel}" Margin="0,12,0,4" />
                         <ItemsControl ItemsSource="{Binding Preview}" AutomationProperties.AutomationId="lstPreview">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>

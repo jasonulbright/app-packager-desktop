@@ -125,7 +125,7 @@ public sealed class PageWriterTests
     [Fact]
     public void AnOutcomeWithoutPairsGivesItsMessageToEveryPairAndASkippedMessageStaysSkipped()
     {
-        var item = new ChangePlanItem("Remove from DP", "x", null);
+        var item = new ChangePlanItem("Remove From DP", "x", null);
         Assert.Equal("Skipped", DpContentWriter.Row(item, "Skipped", "the pair changed").OutcomeText);
         Assert.Equal("Skipped: the pair changed", DpContentWriter.Row(item, "Skipped", "the pair changed").Message);
         Assert.True(DpContentWriter.Row(item, "Skipped", "x").Skipped);

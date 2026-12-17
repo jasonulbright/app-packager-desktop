@@ -110,12 +110,12 @@ public sealed class AddFromInstallerSaveTests : IDisposable
         var fake = new FakeInstallerAnalysisService();
         fake.Reports[path] = Report(path, "MSP", [], metadata:
         [
-            new MetadataBlock(Title: "MSI patch (contoso-update.msp)", Facts:
+            new MetadataBlock(Title: "MSI Patch (contoso-update.msp)", Facts:
             [
                 Fact("DisplayName", "Contoso Tool Update (4.5.7)", "Confirmed", "msi-patch-metadata"),
                 Fact("Primary PatchCode", PatchCode, "Confirmed", "msi-summary-information"),
                 Fact("Target ProductCodes", ProductCode, "Confirmed", "msi-summary-information"),
-                Fact("Post-patch version", "4.5.7", "Predicted", "msi-patch-metadata")
+                Fact("Post-Patch Version", "4.5.7", "Predicted", "msi-patch-metadata")
             ])
         ]);
         var service = _bed.Over(fake);

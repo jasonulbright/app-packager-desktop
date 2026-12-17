@@ -48,7 +48,7 @@ foreach ($theme in $Themes) {
             $confirm = Wait-El 'DropReviewConfirm' 20
             if ($confirm) { Set-Check $confirm $true }
             Start-Sleep 2
-            Invoke-El (Need-Name 'Save as Application' 'Button' 30)
+            Invoke-El (Need-Name 'Save As Application' 'Button' 30)
             $yes = Need-Name 'Yes' 'Button' 60
             Real-Click $yes
             # The Workbench window: Replace installer is in the Application section of a bring-your-own application.

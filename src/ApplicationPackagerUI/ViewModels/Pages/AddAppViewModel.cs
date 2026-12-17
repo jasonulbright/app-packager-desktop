@@ -20,7 +20,7 @@ public partial class AddAppViewModel : ObservableObject
     public const int ReviewStep = 7;
 
     private static readonly string[] StepTitles =
-        ["Basic information", "Version source", "Download configuration", "Installer analysis", "Install and uninstall", "Detection", "Review and save"];
+        ["Basic Information", "Version Source", "Download Configuration", "Installer Analysis", "Install and Uninstall", "Detection", "Review and Save"];
 
     private readonly SettingsService _settingsService;
     private readonly ISnackbarService _snackbarService;
@@ -341,12 +341,12 @@ public partial class AddAppViewModel : ObservableObject
         _analysisResult = result;
         AnalyzedFile = result.FilePath;
         AnalysisRows.Clear();
-        AnalysisRows.Add(new ProposalRow(label: "Installer type", value: result.InstallerType, evidence: Evidence.Confirmed, source: null,
+        AnalysisRows.Add(new ProposalRow(label: "Installer Type", value: result.InstallerType, evidence: Evidence.Confirmed, source: null,
             options: InstallerTypeOptions.Contains(result.InstallerType) ? InstallerTypeOptions : null, automationId: "cboAddWebProposedType"));
         AnalysisRows.Add(Row("Framework", result.Framework, "txtAddWebProposedFramework"));
-        AnalysisRows.Add(Row("Install arguments", result.InstallArguments, "txtAddWebProposedInstall"));
-        AnalysisRows.Add(Row("Uninstall arguments", result.UninstallArguments, "txtAddWebProposedUninstall"));
-        AnalysisRows.Add(new ProposalRow(label: "Install context", value: result.InstallContext.Value, evidence: result.InstallContext.Evidence,
+        AnalysisRows.Add(Row("Install Arguments", result.InstallArguments, "txtAddWebProposedInstall"));
+        AnalysisRows.Add(Row("Uninstall Arguments", result.UninstallArguments, "txtAddWebProposedUninstall"));
+        AnalysisRows.Add(new ProposalRow(label: "Install Context", value: result.InstallContext.Value, evidence: result.InstallContext.Evidence,
             source: result.InstallContext.Source, options: InstallContextOptions, automationId: "cboAddWebProposedContext"));
         foreach (var note in result.Notes) AnalysisNotes.Add(note);
         AcceptDetection = result.Detection.Kind != DetectionKind.None;
@@ -356,7 +356,7 @@ public partial class AddAppViewModel : ObservableObject
             ? "This installer needs review. " + (string.IsNullOrWhiteSpace(result.ReviewReason) ? "The analysis has low confidence." : result.ReviewReason)
             : "";
         HasAnalysis = true;
-        AnalysisStatus = "Select the values to use, then select Use selected values.";
+        AnalysisStatus = "Select the values to use, then select Use Selected Values.";
     }
 
     private static ProposalRow Row(string label, ProposedValue<string> proposed, string automationId) =>
@@ -374,22 +374,22 @@ public partial class AddAppViewModel : ObservableObject
             {
                 switch (row.Label)
                 {
-                    case "Installer type" when InstallerTypeOptions.Contains(row.Value):
+                    case "Installer Type" when InstallerTypeOptions.Contains(row.Value):
                         InstallerType = row.Value;
                         _installerTypeSet = true;
                         break;
                     case "Framework":
                         InstallerFramework = row.Value;
                         break;
-                    case "Install arguments":
+                    case "Install Arguments":
                         InstallArgs = row.Value;
                         InstallArgsEvidence = row.Evidence;
                         break;
-                    case "Uninstall arguments":
+                    case "Uninstall Arguments":
                         UninstallArgs = row.Value;
                         UninstallArgsEvidence = row.Evidence;
                         break;
-                    case "Install context" when InstallContextOptions.Contains(row.Value):
+                    case "Install Context" when InstallContextOptions.Contains(row.Value):
                         InstallContext = row.Value;
                         _installContextSet = true;
                         InstallContextEvidence = row.Evidence;
@@ -495,12 +495,12 @@ public partial class AddAppViewModel : ObservableObject
         }
         catch (AddFromInstallerRefusedException ex)
         {
-            Warn("Save refused", ex.Message);
+            Warn("Save Refused", ex.Message);
             return null;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
         {
-            Warn("Save failed", ex.Message);
+            Warn("Save Failed", ex.Message);
             return null;
         }
         finally { IsBusy = false; }
@@ -575,14 +575,14 @@ public partial class AddAppViewModel : ObservableObject
         }
         catch (Exception ex) when (ex is InvalidOperationException or UnauthorizedAccessException or ArgumentException)
         {
-            Warn("Save failed", ex.Message);
+            Warn("Save Failed", ex.Message);
             return null;
         }
 
         var exists = $"A user definition named {Path.GetFileName(filePath)} already exists. Existing definitions are never overwritten.";
         if (File.Exists(filePath))
         {
-            Warn("Save refused", exists);
+            Warn("Save Refused", exists);
             return null;
         }
 
@@ -592,12 +592,12 @@ public partial class AddAppViewModel : ObservableObject
         }
         catch (IOException) when (File.Exists(filePath))
         {
-            Warn("Save refused", exists);
+            Warn("Save Refused", exists);
             return null;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
         {
-            Warn("Save failed", ex.Message);
+            Warn("Save Failed", ex.Message);
             return null;
         }
         // The MSI wrapper adds /qn /norestart to empty arguments; an EXE wrapper runs the installer with no switch.

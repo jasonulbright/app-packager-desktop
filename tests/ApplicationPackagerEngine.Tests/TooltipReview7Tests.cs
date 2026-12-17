@@ -185,7 +185,7 @@ public class TooltipReview7Tests
                 if (!Regex.IsMatch(button.Value, @"ToolTip=""Selects every ")) bad.Add(Path.GetFileName(file) + ": " + button.Value[..Math.Min(90, button.Value.Length)]);
         Assert.True(bad.Count == 0, string.Join(Environment.NewLine, bad));
         foreach (var name in new[] { "CollectionPickerWindow", "MaintenanceApplyTemplateWindow", "DpContentPairsWindow", "HygieneFindingsPickerWindow", "RingCollectionPickerWindow" })
-            Assert.Contains("Content=\"Select shown\"", Read($"src/ApplicationPackagerUI/Views/Windows/{name}.xaml"));
+            Assert.Contains("Content=\"Select Shown\"", Read($"src/ApplicationPackagerUI/Views/Windows/{name}.xaml"));
     }
 
     [Fact]
@@ -195,11 +195,11 @@ public class TooltipReview7Tests
         {
             var text = Read(doc);
             Assert.DoesNotContain("Check shown", text);
-            Assert.Contains("Select shown", text);
+            Assert.Contains("Select Shown", text);
         }
         Assert.DoesNotContain("**Check all**", Read("docs/core/settings-page.md"));
         Assert.Contains("distribute to selected groups when deploying", Read("docs/tools/deployment-helper.md"), StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("Distribute to selected groups when deploying", Read("src/ApplicationPackagerUI/Views/Pages/DeploymentHelperPage.xaml"));
+        Assert.Contains("Distribute to Selected Groups When Deploying", Read("src/ApplicationPackagerUI/Views/Pages/DeploymentHelperPage.xaml"));
     }
 
     // ----------------------------------------------------------------------------------------------------------------- N9, N10: the reader of the texts

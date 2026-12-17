@@ -106,7 +106,7 @@ public sealed partial class CollectionComplianceViewModel
         Properties.Add(new PropertyRow("Collection ID", row.CollectionId));
         Properties.Add(new PropertyRow("Type", row.IsBuiltIn ? "Built-in" : "Custom"));
         Properties.Add(new PropertyRow("Folder", string.IsNullOrEmpty(row.FolderPath) ? "(root)" : row.FolderPath));
-        Properties.Add(new PropertyRow("Limiting collection", CollectionsText.OrNone(CollectionsText.Limiting(row))));
+        Properties.Add(new PropertyRow("Limiting Collection", CollectionsText.OrNone(CollectionsText.Limiting(row))));
         Properties.Add(new PropertyRow("Members", row.MemberCount.ToString(System.Globalization.CultureInfo.InvariantCulture)));
         Properties.Add(new PropertyRow("Refresh", row.RefreshType));
         Properties.Add(new PropertyRow("Rules", CollectionsText.Rules(row)));
@@ -267,7 +267,7 @@ public sealed partial class CollectionComplianceViewModel
         switch (change.Kind)
         {
             case CollectionChangeKind.Create:
-                return (new CollectionPlan("Create", "New collection", "Create collection",
+                return (new CollectionPlan("Create", "New Collection", "Create Collection",
                 [
                     CollectionPlanEntry.Write(new ChangePlanItem("Create", after.Name,
                         $"Limiting collection: {CollectionsText.Limiting(after)}. Refresh: {RefreshText(after, null)}. Comment: {CollectionsText.OrNone(after.Comment)}. Undo removes it."), change)
@@ -275,7 +275,7 @@ public sealed partial class CollectionComplianceViewModel
             case CollectionChangeKind.Copy:
             {
                 var source = change.BeforeRow ?? after;
-                return (new CollectionPlan("Copy", "Copy collection", "Copy collection",
+                return (new CollectionPlan("Copy", "Copy Collection", "Copy Collection",
                 [
                     CollectionPlanEntry.Write(new ChangePlanItem("Copy", CollectionsText.Target(source),
                         $"New name: {after.Name}. The copy gets the properties and rules of {source.Name}. Undo removes the copy."), change)
@@ -312,7 +312,7 @@ public sealed partial class CollectionComplianceViewModel
                     lines.Add($"Refresh interval: {currentText} to {CollectionsText.Every(set.RefreshInterval!)}");
                 }
                 if (lines.Count == 0) return (null, NothingToChange);
-                return (new CollectionPlan("Set properties", "Edit collection", "Save changes",
+                return (new CollectionPlan("Set properties", "Edit Collection", "Save Changes",
                 [
                     CollectionPlanEntry.Write(new ChangePlanItem("Set properties", CollectionsText.Target(before), string.Join(". ", lines) + ". Undo sets the old values back."),
                         change with { AfterRow = set })
@@ -347,7 +347,7 @@ public sealed partial class CollectionComplianceViewModel
         {
             var entries = prepared.Select(c => CollectionPlanEntry.Write(new ChangePlanItem("Evaluate", CollectionText(c.CollectionId, c.CollectionName),
                 $"{EvaluateNote} {NoUndoNote}"), c)).ToList();
-            return (new CollectionPlan("Update membership", "Update membership", $"Update membership of {CollectionsText.Count(entries.Count, "collection")}", entries, hasUndo: false), null);
+            return (new CollectionPlan("Update membership", "Update Membership", $"Update Membership of {CollectionsText.Count(entries.Count, "Collection")}", entries, hasUndo: false), null);
         });
         if (run is { Outcome.Confirmed: true }) await AfterWriteAsync();
     }
@@ -370,7 +370,7 @@ public sealed partial class CollectionComplianceViewModel
             if (before.IsBuiltIn) return (null, BuiltInRefused);
             var lines = change.Impact.Where(l => !l.TrimStart().StartsWith("Undo ", StringComparison.Ordinal)).Select(Sentence).ToList();
             var impact = lines.Count == 0 ? "" : string.Join(" ", lines) + " ";
-            return (new CollectionPlan("Remove", "Remove collection", "Remove collection",
+            return (new CollectionPlan("Remove", "Remove Collection", "Remove Collection",
             [
                 CollectionPlanEntry.Write(new ChangePlanItem("Remove", CollectionsText.Target(before), $"{impact}{RemoveUndoNote} {CollectionWriter.RecreatedNote}"), change)
             ], isDestructive: true), null);
@@ -389,8 +389,8 @@ public sealed partial class CollectionComplianceViewModel
     private async Task AddDirectMembers()
     {
         if (SelectedRow is not { IsBuiltIn: false } row) return;
-        var prompt = new TextPromptViewModel("Add direct members", "Device names",
-            $"One device name or resource ID per line, at most {MaxDeviceNames}. The page looks each one up in ConfigMgr and shows a plan.", "Look up and show plan", true,
+        var prompt = new TextPromptViewModel("Add Direct Members", "Device Names",
+            $"One device name or resource ID per line, at most {MaxDeviceNames}. The page looks each one up in ConfigMgr and shows a plan.", "Look Up and Show Plan", true,
             DeviceNamesProblem, p => AddDirectMembersAsync(row.Row, p));
         _lastRunPlan = null;
         _services.Prompts.ShowTextPrompt(prompt);
@@ -474,7 +474,7 @@ public sealed partial class CollectionComplianceViewModel
         {
             var entries = prepared.Select(c => CollectionPlanEntry.Write(new ChangePlanItem("Add", CollectionText(c.CollectionId, c.CollectionName),
                 $"Direct member {c.RuleAfter!.RuleName} ({c.RuleAfter.ResourceId})."), c)).ToList();
-            return (new CollectionPlan("Add direct members", "Add direct members", $"Add {CollectionsText.Count(entries.Count, "member")}", entries), null);
+            return (new CollectionPlan("Add direct members", "Add Direct Members", $"Add {CollectionsText.Count(entries.Count, "Member")}", entries), null);
         }, prompt.ShowMessage, extraSkips: skips.Count == 0 ? null : skips);
         return Done(run, prompt.ShowMessage);
     }
@@ -523,7 +523,7 @@ public sealed partial class CollectionComplianceViewModel
         {
             var entries = prepared.Select(c => CollectionPlanEntry.Write(new ChangePlanItem("Remove", CollectionText(c.CollectionId, c.CollectionName),
                 $"Direct member {c.RuleBefore!.RuleName} ({c.RuleBefore.ResourceId}). Undo adds it again."), c)).ToList();
-            return (new CollectionPlan("Remove direct members", "Remove direct members", $"Remove {CollectionsText.Count(entries.Count, "member")}", entries, isDestructive: true), null);
+            return (new CollectionPlan("Remove direct members", "Remove Direct Members", $"Remove {CollectionsText.Count(entries.Count, "Member")}", entries, isDestructive: true), null);
         });
         if (run is { Outcome.Confirmed: true }) await AfterWriteAsync();
     }
@@ -541,7 +541,7 @@ public sealed partial class CollectionComplianceViewModel
     {
         if (SelectedRow is not { IsBuiltIn: false } row || !RequireList()) return;
         var word = KindText(kind).ToLowerInvariant();
-        var picker = new CollectionPickerViewModel($"Add {word} rules", $"Select the collections whose members {row.Name} {word}s.", "Show plan",
+        var picker = new CollectionPickerViewModel($"Add {System.Globalization.CultureInfo.InvariantCulture.TextInfo.ToTitleCase(word)} Rules", $"Select the collections whose members {row.Name} {word}s.", "Show Plan",
             _collections!.Where(c => !string.Equals(c.CollectionId, row.CollectionId, StringComparison.OrdinalIgnoreCase)),
             p => AddMembershipRulesAsync(row.Row, kind, p));
         _lastRunPlan = null;
@@ -557,8 +557,9 @@ public sealed partial class CollectionComplianceViewModel
         {
             var entries = prepared.Select(c => CollectionPlanEntry.Write(new ChangePlanItem("Add", CollectionText(c.CollectionId, c.CollectionName),
                 $"{KindText(kind)} rule: {CollectionText(c.RuleAfter!.IncludedCollectionId, c.RuleAfter.RuleName)}. {MembershipNote} Undo removes it."), c)).ToList();
-            return (new CollectionPlan($"Add {KindText(kind).ToLowerInvariant()} rules", $"Add {KindText(kind).ToLowerInvariant()} rules",
-                $"Add {CollectionsText.Count(entries.Count, "rule")}", entries), null);
+            var kindTitle = System.Globalization.CultureInfo.InvariantCulture.TextInfo.ToTitleCase(KindText(kind).ToLowerInvariant());
+            return (new CollectionPlan($"Add {KindText(kind).ToLowerInvariant()} rules", $"Add {kindTitle} Rules",
+                $"Add {CollectionsText.Count(entries.Count, "Rule")}", entries), null);
         }, picker.ShowMessage);
         return Done(run, picker.ShowMessage);
     }
@@ -596,7 +597,7 @@ public sealed partial class CollectionComplianceViewModel
         var run = await RunPlanAsync([Request(CollectionChangeKind.RemoveRule, collection, ruleBefore: rule)], prepared =>
         {
             var change = prepared[0];
-            return (new CollectionPlan("Remove rule", "Remove rule", "Remove rule",
+            return (new CollectionPlan("Remove rule", "Remove Rule", "Remove Rule",
             [
                 CollectionPlanEntry.Write(new ChangePlanItem("Remove", CollectionText(change.CollectionId, change.CollectionName),
                     $"{RuleDetail(change.RuleBefore ?? rule)} Undo adds it again."), change)
@@ -881,7 +882,7 @@ public sealed partial class CollectionComplianceViewModel
         var run = await RunPlanAsync([Request(CollectionChangeKind.AddRule, collection!, ruleAfter: QueryRule(name, text), impact: [preview])], prepared =>
         {
             var change = prepared[0];
-            return (new CollectionPlan("Add rule", "Add query rule", "Add rule",
+            return (new CollectionPlan("Add rule", "Add Query Rule", "Add Rule",
             [
                 CollectionPlanEntry.Write(new ChangePlanItem("Add", CollectionText(change.CollectionId, change.CollectionName),
                     $"Query rule {name}: {text}. {preview} Undo removes it."), change)
@@ -916,7 +917,7 @@ public sealed partial class CollectionComplianceViewModel
             var change = prepared[0];
             var before = change.RuleBefore ?? old!;
             var rename = before.RuleName == name ? "" : $" New name: {name}.";
-            return (new CollectionPlan("Update rule", "Update query rule", "Update rule",
+            return (new CollectionPlan("Update rule", "Update Query Rule", "Update Rule",
             [
                 CollectionPlanEntry.Write(new ChangePlanItem("Update", CollectionText(change.CollectionId, change.CollectionName),
                     $"Rule {before.RuleName}.{rename} Old: {before.Expression}. New: {text}. {preview} {UpdateOrderNote} Undo sets the old query back."), change)
@@ -1063,8 +1064,8 @@ public sealed partial class CollectionComplianceViewModel
     {
         if (SelectedTemplate is not { } row || TemplateWql.Length == 0 || !RequireList()) return;
         var wql = TemplateWql;
-        var picker = new CollectionPickerViewModel($"Apply template {row.Name}", "Select the collections that get the template as a query rule. Built-in collections are not offered.",
-            "Show plan", _collections!.Where(c => !c.IsBuiltIn), p => ApplyTemplateAsync(row.Template, wql, p));
+        var picker = new CollectionPickerViewModel($"Apply Template {row.Name}", "Select the collections that get the template as a query rule. Built-in collections are not offered.",
+            "Show Plan", _collections!.Where(c => !c.IsBuiltIn), p => ApplyTemplateAsync(row.Template, wql, p));
         _lastRunPlan = null;
         _services.Prompts.ShowPicker(picker);
         if (picker.Accepted || _lastRunPlan is not null) await AfterWriteAsync();
@@ -1089,7 +1090,7 @@ public sealed partial class CollectionComplianceViewModel
             }
             var writes = entries.Count(e => e.Change is not null);
             if (writes == 0) return (null, $"Every selected collection already has a rule named {template.Name}. Nothing to change.");
-            return (new CollectionPlan("Apply template", $"Apply template {template.Name}", $"Add {CollectionsText.Count(writes, "rule")}", entries), null);
+            return (new CollectionPlan("Apply template", $"Apply Template {template.Name}", $"Add {CollectionsText.Count(writes, "Rule")}", entries), null);
         }, picker.ShowMessage);
         return Done(run, picker.ShowMessage);
     }
@@ -1184,7 +1185,7 @@ public sealed partial class CollectionComplianceViewModel
             QueriesMessage = refused;
             return;
         }
-        var prompt = new TextPromptViewModel("Save query", "Name", "The WQL Editor's query is saved as a new ConfigMgr query on the site.", "Show plan", false,
+        var prompt = new TextPromptViewModel("Save Query", "Name", "The WQL Editor's query is saved as a new ConfigMgr query on the site.", "Show Plan", false,
             QueryNameProblem, p => SaveQueryAsync(p, wql));
         _lastRunPlan = null;
         _services.Prompts.ShowTextPrompt(prompt);
@@ -1195,7 +1196,7 @@ public sealed partial class CollectionComplianceViewModel
     {
         var name = prompt.Text.Trim();
         var run = await RunPlanAsync([QueryRequest(CollectionChangeKind.SaveQuery, null, new SavedQuery("", name, wql, "SMS_R_System", ""))], prepared =>
-            (new CollectionPlan("Save query", "Save query", "Save query",
+            (new CollectionPlan("Save query", "Save Query", "Save Query",
             [
                 CollectionPlanEntry.Write(new ChangePlanItem("Save", name, $"New saved query: {wql}. Undo deletes it."), prepared[0])
             ]), null), prompt.ShowMessage);
@@ -1217,7 +1218,7 @@ public sealed partial class CollectionComplianceViewModel
         {
             var change = prepared[0];
             var before = change.QueryBefore ?? row.Query;
-            return (new CollectionPlan("Update query", "Update saved query", "Update query",
+            return (new CollectionPlan("Update query", "Update Saved Query", "Update Query",
             [
                 CollectionPlanEntry.Write(new ChangePlanItem("Update", before.Name, $"Old: {before.Expression}. New: {wql}. Undo sets the old query back."),
                     change with { QueryAfter = before with { Expression = wql } })
@@ -1234,7 +1235,7 @@ public sealed partial class CollectionComplianceViewModel
         {
             var change = prepared[0];
             var before = change.QueryBefore ?? row.Query;
-            return (new CollectionPlan("Delete query", "Delete saved query", "Delete query",
+            return (new CollectionPlan("Delete query", "Delete Saved Query", "Delete Query",
             [
                 CollectionPlanEntry.Write(new ChangePlanItem("Delete", before.Name, $"{before.Expression}. Undo saves it again. {CollectionWriter.NewQueryIdNote}"), change)
             ], isDestructive: true), null);

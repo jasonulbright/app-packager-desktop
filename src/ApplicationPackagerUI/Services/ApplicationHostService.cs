@@ -22,7 +22,7 @@ public class ApplicationHostService(IServiceProvider serviceProvider) : IHostedS
         {
             System.Windows.MessageBox.Show(
                 $"The saved application inventory could not be moved from settings.json into the local database. The settings file was kept unchanged.\n\n{ex.Message}",
-                "Application inventory migration failed",
+                "Application Inventory Migration Failed",
                 System.Windows.MessageBoxButton.OK,
                 System.Windows.MessageBoxImage.Error);
             System.Windows.Application.Current.Shutdown();

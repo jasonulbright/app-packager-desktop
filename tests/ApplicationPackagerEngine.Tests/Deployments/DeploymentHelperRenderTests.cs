@@ -859,7 +859,7 @@ public sealed class DeploymentHelperRenderTests
         WithApplication(theme, () =>
         {
             var detail = string.Join(Environment.NewLine, Enumerable.Range(1, 60).Select(i => $"Line {i}: {LongName}."));
-            var plan = new ChangePlan("Deploy", "Create deployment", [new ChangePlanItem("Create deployment", "7-Zip to Pilot", detail), new ChangePlanItem("Distribute content", "7-Zip", "One line.")]);
+            var plan = new ChangePlan("Deploy", "Create deployment", [new ChangePlanItem("Create deployment", "7-Zip to Pilot", detail), new ChangePlanItem("Distribute Content", "7-Zip", "One line.")]);
             var window = new ChangePlanWindow(new ChangePlanViewModel(plan, (c, p, ct) => Task.FromResult(new ChangePlanResult([]))));
             Show(window);
             try
@@ -883,7 +883,7 @@ public sealed class DeploymentHelperRenderTests
 
     /// <summary>The longest Action texts of the plans of the Deployment, Compliance, Collections and Maintenance Windows pages.</summary>
     private static readonly string[] LongActions =
-        [ChangePlanViewModel.LongestAction, "Create Required deployment", "Undo Disable remediation", "Undo Set properties", "Remove deployment", "Distribute content"];
+        [ChangePlanViewModel.LongestAction, "Create Required deployment", "Undo Disable remediation", "Undo Set properties", "Remove Deployment", "Distribute Content"];
 
     private static void AssertWholeWords(DataGrid grid, string header, string where)
     {

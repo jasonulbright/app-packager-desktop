@@ -15,9 +15,9 @@ public sealed partial class InstallerAnalysisService
 
     private static readonly Dictionary<int, string> SummaryNames = new()
     {
-        [7] = "Template", [9] = "Revision number", [2] = "Title", [3] = "Subject", [4] = "Author", [5] = "Keywords",
-        [6] = "Comments", [18] = "Creating application", [12] = "Created", [13] = "Last saved", [14] = "Schema",
-        [15] = "Word count", [19] = "Security"
+        [7] = "Template", [9] = "Revision Number", [2] = "Title", [3] = "Subject", [4] = "Author", [5] = "Keywords",
+        [6] = "Comments", [18] = "Creating Application", [12] = "Created", [13] = "Last Saved", [14] = "Schema",
+        [15] = "Word Count", [19] = "Security"
     };
 
     private static void ReadMsi(string path, AnalysisLimits limits, List<AnalysisFact> properties, List<MetadataBlock> metadata, List<string> notes, CancellationToken ct)
@@ -40,7 +40,7 @@ public sealed partial class InstallerAnalysisService
         }
         var summary = Safe(() => MsiDatabase.ReadSummary(path), new Dictionary<int, string>());
         var facts = SummaryNames.Where(n => summary.ContainsKey(n.Key)).Select(n => new AnalysisFact(n.Value, summary[n.Key], "Confirmed", "msi-summary-information")).ToList();
-        if (facts.Count > 0) metadata.Add(new MetadataBlock("MSI summary information", facts));
+        if (facts.Count > 0) metadata.Add(new MetadataBlock("MSI Summary Information", facts));
     }
 
     /// <summary>
@@ -112,17 +112,17 @@ public sealed partial class InstallerAnalysisService
         {
             Fact("DisplayName", displayName, "msi-patch-metadata"),
             Fact("TargetProductName", meta.GetValueOrDefault("TargetProductName", ""), "msi-patch-metadata"),
-            Fact("Post-patch version", version, versionFactSource, versionFromXml ? "Confirmed" : "Predicted"),
+            Fact("Post-Patch Version", version, versionFactSource, versionFromXml ? "Confirmed" : "Predicted"),
             Fact("Classification", meta.GetValueOrDefault("Classification", ""), "msi-patch-metadata"),
             Fact("ManufacturerName", meta.GetValueOrDefault("ManufacturerName", ""), "msi-patch-metadata"),
             Fact("MoreInfoURL", meta.GetValueOrDefault("MoreInfoURL", ""), "msi-patch-metadata"),
             Fact("CreationTimeUTC", meta.GetValueOrDefault("CreationTimeUTC", ""), "msi-patch-metadata"),
             Fact("AllowRemoval", meta.GetValueOrDefault("AllowRemoval", ""), "msi-patch-metadata"),
             Fact("Primary PatchCode", patchCodes.FirstOrDefault(), "msi-summary-information"),
-            Fact("Patch codes", patchCodes.Count.ToString(CultureInfo.InvariantCulture), "msi-summary-information"),
+            Fact("Patch Codes", patchCodes.Count.ToString(CultureInfo.InvariantCulture), "msi-summary-information"),
             Fact("Target ProductCodes", string.Join(", ", targets), "msi-summary-information")
         };
-        metadata.Add(new MetadataBlock("MSI patch file (" + Path.GetFileName(path) + ")", facts.Where(f => f.Value.Length > 0).ToList()));
+        metadata.Add(new MetadataBlock("MSI Patch File (" + Path.GetFileName(path) + ")", facts.Where(f => f.Value.Length > 0).ToList()));
 
         var versionSource = versionFromXml
             ? "the version is the UpdatedVersion of this target in the patch applicability XML"
@@ -316,7 +316,7 @@ public sealed partial class InstallerAnalysisService
         {
             notes.Add(string.IsNullOrEmpty(m.Note) ? "The NSIS script header was not decoded." : m.Note);
             facts.Add(Fact("Header", "not decoded", "nsis-compiled-script"));
-            return new MetadataBlock("NSIS compiled script", facts);
+            return new MetadataBlock("NSIS Compiled Script", facts);
         }
         facts.Add(Fact("Strings", m.Unicode ? "Unicode" : "ANSI", "nsis-compiled-script"));
         facts.Add(Fact("Name", m.Name, "nsis-compiled-script"));
@@ -324,15 +324,15 @@ public sealed partial class InstallerAnalysisService
         if (m.InstallDirCandidates.Count > 1) facts.Add(Fact("StrCpy $INSTDIR", string.Join(" | ", m.InstallDirCandidates), "nsis-compiled-script"));
         facts.Add(Fact("InstallDirRegKey", m.InstallDirRegKey, "nsis-compiled-script"));
         facts.Add(Fact("Uninstaller", m.UninstallerPath == m.UninstallerPathWindows || m.UninstallerPathWindows.Length == 0 ? m.UninstallerPath : m.UninstallerPath + "  ->  " + m.UninstallerPathWindows, "nsis-compiled-script"));
-        facts.Add(Fact("ARP hive", m.RegistryHive + (m.RegistryView.Length > 0 ? " (" + m.RegistryView + "-bit view)" : ""), "nsis-compiled-script"));
+        facts.Add(Fact("ARP Hive", m.RegistryHive + (m.RegistryView.Length > 0 ? " (" + m.RegistryView + "-bit view)" : ""), "nsis-compiled-script"));
         facts.Add(Fact("ShellVarContext", m.ShellVarContext, "nsis-compiled-script"));
-        facts.Add(Fact("Install context", m.InstallContext, "nsis-compiled-script"));
+        facts.Add(Fact("Install Context", m.InstallContext, "nsis-compiled-script"));
         if (m.InstallModes.Count > 1)
-            facts.Add(Fact("Install modes", string.Join(", ", m.InstallModes.Select(x => x == m.InstallMode ? x + " (default)" : x + " via " + (x == "AllUsers" ? m.AllUsersSwitch : m.CurrentUserSwitch))), "nsis-compiled-script"));
-        facts.Add(Fact("Requested execution level", m.RequestedExecutionLevel, "pe-manifest"));
-        if (m.ArpValues.Count > 0) facts.Add(Fact("ARP values", string.Join(", ", m.ArpValues.Keys.OrderBy(k => k, StringComparer.OrdinalIgnoreCase)), "nsis-compiled-script"));
+            facts.Add(Fact("Install Modes", string.Join(", ", m.InstallModes.Select(x => x == m.InstallMode ? x + " (default)" : x + " via " + (x == "AllUsers" ? m.AllUsersSwitch : m.CurrentUserSwitch))), "nsis-compiled-script"));
+        facts.Add(Fact("Requested Execution Level", m.RequestedExecutionLevel, "pe-manifest"));
+        if (m.ArpValues.Count > 0) facts.Add(Fact("ARP Values", string.Join(", ", m.ArpValues.Keys.OrderBy(k => k, StringComparer.OrdinalIgnoreCase)), "nsis-compiled-script"));
         facts.Add(Fact("Note", m.Note, "nsis-compiled-script"));
-        return new MetadataBlock("NSIS compiled script", facts.Where(f => f.Value.Length > 0).ToList());
+        return new MetadataBlock("NSIS Compiled Script", facts.Where(f => f.Value.Length > 0).ToList());
     }
 
     private static MetadataBlock InnoBlock(string path, List<string> notes, CancellationToken ct)
@@ -342,15 +342,15 @@ public sealed partial class InstallerAnalysisService
         if (!m.HeaderAvailable)
         {
             notes.Add(string.IsNullOrEmpty(m.Note) ? "The Inno Setup header was not decoded." : m.Note);
-            facts.Add(Fact("Setup data", m.DataVersion, "inno-setup-header"));
+            facts.Add(Fact("Setup Data", m.DataVersion, "inno-setup-header"));
             facts.Add(Fact("Header", "not decoded", "inno-setup-header"));
-            return new MetadataBlock("Inno Setup [Setup] header", facts.Where(f => f.Value.Length > 0).ToList());
+            return new MetadataBlock("Inno Setup [Setup] Header", facts.Where(f => f.Value.Length > 0).ToList());
         }
-        facts.Add(Fact("Setup data", m.DataVersion + (m.Compression.Length > 0 ? ", " + m.Compression : ""), "inno-setup-header"));
+        facts.Add(Fact("Setup Data", m.DataVersion + (m.Compression.Length > 0 ? ", " + m.Compression : ""), "inno-setup-header"));
         facts.Add(Fact("AppId", m.AppId, "inno-setup-header"));
         facts.Add(Fact("AppName", m.AppName, "inno-setup-header"));
         facts.Add(Fact("AppVersion", m.AppVersion, "inno-setup-header"));
-        if (m.ArpDisplayName != m.AppName) facts.Add(Fact("ARP name", m.ArpDisplayName, "inno-setup-header"));
+        if (m.ArpDisplayName != m.AppName) facts.Add(Fact("ARP Name", m.ArpDisplayName, "inno-setup-header"));
         facts.Add(Fact("DefaultDirName", m.DefaultDirName == m.InstallDirWindows || m.InstallDirWindows.Length == 0 ? m.DefaultDirName : m.DefaultDirName + "  ->  " + m.InstallDirWindows, "inno-setup-header"));
         facts.Add(Fact("Uninstaller", m.UninstallerPath == m.UninstallerPathWindows || m.UninstallerPathWindows.Length == 0 ? m.UninstallerPath : m.UninstallerPath + "  ->  " + m.UninstallerPathWindows, "inno-setup-header"));
         if (m.PrivilegesRequired.Length > 0)
@@ -358,15 +358,15 @@ public sealed partial class InstallerAnalysisService
         facts.Add(Fact("ArchitecturesAllowed", m.ArchitecturesAllowed, "inno-setup-header"));
         facts.Add(Fact("64-bit install mode", (m.ArchitecturesInstallIn64BitMode.Length > 0 ? m.ArchitecturesInstallIn64BitMode : "no") + (m.Is64BitInstallMode ? " (x64 host installs 64-bit)" : ""), "inno-setup-header"));
         facts.Add(Fact("MinVersion", m.MinWindowsVersion, "inno-setup-header"));
-        facts.Add(Fact("ARP hive", m.RegistryHive + (m.RegistryView.Length > 0 ? " (" + m.RegistryView + "-bit view)" : ""), "inno-setup-header"));
-        facts.Add(Fact("Install context", m.InstallContext, "inno-setup-header"));
+        facts.Add(Fact("ARP Hive", m.RegistryHive + (m.RegistryView.Length > 0 ? " (" + m.RegistryView + "-bit view)" : ""), "inno-setup-header"));
+        facts.Add(Fact("Install Context", m.InstallContext, "inno-setup-header"));
         if (m.InstallModes.Count > 1)
-            facts.Add(Fact("Install modes", string.Join(", ", m.InstallModes.Select(x => x == m.InstallMode ? x + " (default)" : x + " via " + (x == "AllUsers" ? m.AllUsersSwitch : m.CurrentUserSwitch))), "inno-setup-header"));
+            facts.Add(Fact("Install Modes", string.Join(", ", m.InstallModes.Select(x => x == m.InstallMode ? x + " (default)" : x + " via " + (x == "AllUsers" ? m.AllUsersSwitch : m.CurrentUserSwitch))), "inno-setup-header"));
         if (!Regex.IsMatch(m.CreateUninstallRegKey, "^(?i)(yes)?$")) facts.Add(Fact("CreateUninstallRegKey", m.CreateUninstallRegKey, "inno-setup-header"));
         if (!Regex.IsMatch(m.Uninstallable, "^(?i)(yes)?$")) facts.Add(Fact("Uninstallable", m.Uninstallable, "inno-setup-header"));
-        facts.Add(Fact("Requested execution level", m.RequestedExecutionLevel + (m.RequestedExecutionLevel.Length > 0 && m.PrivilegesRequired.Length > 0 ? "; setup elevates itself for PrivilegesRequired=" + m.PrivilegesRequired : ""), "pe-manifest"));
+        facts.Add(Fact("Requested Execution Level", m.RequestedExecutionLevel + (m.RequestedExecutionLevel.Length > 0 && m.PrivilegesRequired.Length > 0 ? "; setup elevates itself for PrivilegesRequired=" + m.PrivilegesRequired : ""), "pe-manifest"));
         facts.Add(Fact("Note", m.Note, "inno-setup-header"));
-        return new MetadataBlock("Inno Setup [Setup] header", facts.Where(f => f.Value.Length > 0).ToList());
+        return new MetadataBlock("Inno Setup [Setup] Header", facts.Where(f => f.Value.Length > 0).ToList());
     }
 
     private static MetadataBlock VelopackBlock(string path, List<string> notes)
@@ -375,17 +375,17 @@ public sealed partial class InstallerAnalysisService
         if (!m.HeaderAvailable)
         {
             notes.Add("The Velopack package inside the setup was not read.");
-            return new MetadataBlock("Velopack package", [Fact("Package", "not read", "velopack-nuspec")]);
+            return new MetadataBlock("Velopack Package", [Fact("Package", "not read", "velopack-nuspec")]);
         }
-        return new MetadataBlock("Velopack package", new List<AnalysisFact>
+        return new MetadataBlock("Velopack Package", new List<AnalysisFact>
         {
             Fact("Package ID", m.PackageId, "velopack-nuspec"),
-            Fact("Package version", m.PackageVersion, "velopack-nuspec"),
-            Fact("App architecture", m.Architecture, "velopack-nuspec"),
-            Fact("Main executable", m.MainExe, "velopack-nuspec"),
+            Fact("Package Version", m.PackageVersion, "velopack-nuspec"),
+            Fact("App Architecture", m.Architecture, "velopack-nuspec"),
+            Fact("Main Executable", m.MainExe, "velopack-nuspec"),
             Fact("Channel", m.Channel, "velopack-nuspec"),
-            Fact("Default folder", m.InstallDir, "velopack-nuspec"),
-            Fact("Install context", "PerUser", "velopack-nuspec")
+            Fact("Default Folder", m.InstallDir, "velopack-nuspec"),
+            Fact("Install Context", "PerUser", "velopack-nuspec")
         }.Where(f => f.Value.Length > 0).ToList());
     }
 
@@ -398,7 +398,7 @@ public sealed partial class InstallerAnalysisService
     private MetadataBlock BurnBlock(string path, DeploymentOverrides overrides, List<string> notes)
     {
         var bundleId = WixBurnBundleReader.ReadBundleId(path);
-        if (bundleId is null) return new MetadataBlock("WiX Burn bundle", [Fact("BundleId", "not found", "wixburn-section")]);
+        if (bundleId is null) return new MetadataBlock("WiX Burn Bundle", [Fact("BundleId", "not found", "wixburn-section")]);
         var architecture = InstallerSignatureScanner.ReadPeArchitecture(path);
 
         BurnManifest? manifest = null;
@@ -438,12 +438,12 @@ public sealed partial class InstallerAnalysisService
                 : "The engine architecture was not read from the PE header; the uninstall key assumes the 32-bit view.");
         }
         var scope = perMachine switch { true => "per-machine", false => "per-user", null => "not read" };
-        return new MetadataBlock("WiX Burn bundle", new List<AnalysisFact>
+        return new MetadataBlock("WiX Burn Bundle", new List<AnalysisFact>
         {
             Fact("BundleId", bundleId, "wixburn-section"),
             Fact("Scope", scope, perMachine is null ? "none" : "burn-manifest", perMachine is null ? "None" : "Confirmed"),
-            Fact("Engine architecture", architecture, "pe-header"),
-            Fact("Bundle version", manifest?.Version, "burn-manifest"),
+            Fact("Engine Architecture", architecture, "pe-header"),
+            Fact("Bundle Version", manifest?.Version, "burn-manifest"),
             Fact("Registration", key, confirmed ? "burn-manifest" : "engine-convention", confirmed ? "Confirmed" : "Predicted")
         }.Where(f => f.Value.Length > 0).ToList());
     }
@@ -461,7 +461,7 @@ public sealed partial class InstallerAnalysisService
         if (p is null)
         {
             notes.Add("The BitRock project was not found in the setup; the uninstall key is the engine convention and its view follows the setup's PE architecture (x86: WOW6432Node).");
-            return new MetadataBlock("BitRock InstallBuilder project", [Fact("Project", "not found", "bitrock-project")]);
+            return new MetadataBlock("BitRock InstallBuilder Project", [Fact("Project", "not found", "bitrock-project")]);
         }
 
         var view64 = p.Windows64BitMode ?? stub is "x64" or "ARM64";
@@ -522,9 +522,9 @@ public sealed partial class InstallerAnalysisService
         overrides.Notes = "BitRock InstallBuilder. Silent install and uninstall: " + SilentSwitch + ". The uninstaller is " + uninstaller
             + (p.InstallDir.Length > 0 ? " in the install folder (default " + p.InstallDir + ")." : " in the install folder.");
 
-        return new MetadataBlock("BitRock InstallBuilder project", new List<AnalysisFact>
+        return new MetadataBlock("BitRock InstallBuilder Project", new List<AnalysisFact>
         {
-            Fact("Unattended mode", p.UnattendedModeHandled ? "handled by the project (rules test installer_ui unattended)" : "InstallBuilder switch; no rule in the project tests it",
+            Fact("Unattended Mode", p.UnattendedModeHandled ? "handled by the project (rules test installer_ui unattended)" : "InstallBuilder switch; no rule in the project tests it",
                 Source, p.UnattendedModeHandled ? "Confirmed" : "Predicted"),
             Fact("unattendedModeUI", p.UnattendedModeUI, Source),
             Fact("shortName", p.ShortName, Source),
@@ -534,10 +534,10 @@ public sealed partial class InstallerAnalysisService
             Fact("productDisplayName", p.DisplayName, Source),
             Fact("DisplayVersion", p.DisplayVersion, Source),
             Fact("windows64bitMode", p.Windows64BitMode switch { true => "1", false => "0", null => "" }, Source),
-            Fact("Stub architecture", stub, "pe-header"),
-            Fact("Uninstall key name", p.ArpKeyName, Source, p.ArpKeyNameInProject ? "Confirmed" : "Predicted"),
+            Fact("Stub Architecture", stub, "pe-header"),
+            Fact("Uninstall Key Name", p.ArpKeyName, Source, p.ArpKeyNameInProject ? "Confirmed" : "Predicted"),
             Fact("Uninstaller", uninstaller, Source, p.UninstallerNameSource == "project" ? "Confirmed" : "Predicted"),
-            Fact("Default install folder", p.InstallDir, Source, "Predicted"),
+            Fact("Default Install Folder", p.InstallDir, Source, "Predicted"),
             Fact("requireInstallationByRootUser", p.RequireInstallationByRootUser, Source)
         }.Where(f => f.Value.Length > 0).ToList());
     }
@@ -634,10 +634,10 @@ public sealed partial class InstallerAnalysisService
             var packages = ChildElement(root, "Packages")?.Elements().Where(e => e.Name.LocalName == "Package").Take(200)
                 .Select(p => string.Join(" ", new[] { (string?)p.Attribute("Type"), (string?)p.Attribute("Architecture"), (string?)p.Attribute("Version"), (string?)p.Attribute("ResourceId"), (string?)p.Attribute("FileName") }.Where(s => !string.IsNullOrEmpty(s))))
                 .ToList() ?? [];
-            facts.Add(Fact("Bundled packages", packages.Count.ToString(CultureInfo.InvariantCulture), "appx-bundle-manifest"));
+            facts.Add(Fact("Bundled Packages", packages.Count.ToString(CultureInfo.InvariantCulture), "appx-bundle-manifest"));
             for (var i = 0; i < packages.Count && i < 50; i++) facts.Add(Fact("Package " + (i + 1), packages[i], "appx-bundle-manifest"));
         }
-        metadata.Add(new MetadataBlock(bundle ? "MSIX bundle manifest" : "MSIX manifest", facts.Where(f => f.Value.Trim().Length > 0).ToList()));
+        metadata.Add(new MetadataBlock(bundle ? "MSIX Bundle Manifest" : "MSIX Manifest", facts.Where(f => f.Value.Trim().Length > 0).ToList()));
 
         o.Source = bundle ? "appx-bundle-manifest" : "appx-manifest";
         o.DisplayName = displayName.StartsWith("ms-resource:", StringComparison.OrdinalIgnoreCase) || displayName.Length == 0 ? name : displayName;
@@ -682,7 +682,7 @@ public sealed partial class InstallerAnalysisService
         var version = Child(meta, "version");
         var description = Child(meta, "description");
         if (description.Length > 300) description = description[..297] + "...";
-        metadata.Add(new MetadataBlock("NuGet package (nuspec)", new List<AnalysisFact>
+        metadata.Add(new MetadataBlock("NuGet Package (nuspec)", new List<AnalysisFact>
         {
             Fact("Id", id, "nuspec"),
             Fact("Version", version, "nuspec"),
@@ -692,7 +692,7 @@ public sealed partial class InstallerAnalysisService
             Fact("ProjectUrl", Child(meta, "projectUrl"), "nuspec"),
             Fact("Tags", Child(meta, "tags"), "nuspec"),
             Fact("Description", description, "nuspec"),
-            Fact("Chocolatey scripts", engine == "Chocolatey" ? string.Join(", ", entries.Where(e => Path.GetFileName(e.FullName).StartsWith("chocolatey", StringComparison.OrdinalIgnoreCase) && e.FullName.EndsWith(".ps1", StringComparison.OrdinalIgnoreCase)).Select(e => e.FullName).Take(10)) : "", "nuspec")
+            Fact("Chocolatey Scripts", engine == "Chocolatey" ? string.Join(", ", entries.Where(e => Path.GetFileName(e.FullName).StartsWith("chocolatey", StringComparison.OrdinalIgnoreCase) && e.FullName.EndsWith(".ps1", StringComparison.OrdinalIgnoreCase)).Select(e => e.FullName).Take(10)) : "", "nuspec")
         }.Where(f => f.Value.Length > 0).ToList()));
         o.Source = "nuspec";
         o.DisplayName = Child(meta, "title") is { Length: > 0 } title ? title : id;
@@ -738,7 +738,7 @@ public sealed partial class InstallerAnalysisService
         var msi = ChildElement(info, "MsiInfo");
         foreach (var field in new[] { "MsiProductCode", "MsiProductVersion", "MsiUpgradeCode", "MsiPackageCode", "MsiExecutionContext", "MsiRequiresLogon", "MsiRequiresReboot", "MsiIsMachineInstall", "MsiIsUserInstall", "MsiIncludesServices", "MsiIncludesODBCDataSource", "MsiContainsSystemRegistryKeys", "MsiContainsSystemFolders", "MsiPublisher" })
             facts.Add(Fact(field, Child(msi, field), "intunewin-detection-xml"));
-        metadata.Add(new MetadataBlock("Intune package (Detection.xml)", facts.Where(f => f.Value.Length > 0).ToList()));
+        metadata.Add(new MetadataBlock("Intune Package (Detection.xml)", facts.Where(f => f.Value.Length > 0).ToList()));
         o.Source = "intunewin-detection-xml";
         o.DisplayName = Child(info, "Name");
         o.ProductCode = Child(msi, "MsiProductCode");
@@ -752,7 +752,7 @@ public sealed partial class InstallerAnalysisService
         var scriptName = engine == "PsadtV4" ? "Invoke-AppDeployToolkit.ps1" : "Deploy-Application.ps1";
         var script = entries.Where(e => string.Equals(Path.GetFileName(e.FullName), scriptName, StringComparison.OrdinalIgnoreCase))
             .OrderBy(e => e.FullName.Count(c => c == '/')).FirstOrDefault();
-        var facts = new List<AnalysisFact> { Fact("Deployment script", script?.FullName, "psadt") };
+        var facts = new List<AnalysisFact> { Fact("Deployment Script", script?.FullName, "psadt") };
         var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         if (script is not null)
         {
@@ -770,7 +770,7 @@ public sealed partial class InstallerAnalysisService
         var toolkit = engine == "PsadtV4"
             ? Regex.Match(ReadFirst(zip, entries, "PSAppDeployToolkit.psd1"), @"ModuleVersion\s*=\s*'([^']+)'", RegexOptions.None, TimeSpan.FromSeconds(1)).Groups[1].Value
             : Regex.Match(ReadFirst(zip, entries, "AppDeployToolkitMain.ps1"), @"\$appDeployMainScriptVersion\s*=\s*\[version\]\s*'([^']+)'", RegexOptions.IgnoreCase, TimeSpan.FromSeconds(1)).Groups[1].Value;
-        facts.Add(Fact("Toolkit version", toolkit, "psadt"));
+        facts.Add(Fact("Toolkit Version", toolkit, "psadt"));
         metadata.Add(new MetadataBlock("PSAppDeployToolkit", facts.Where(f => f.Value.Length > 0).ToList()));
         o.Source = "psadt";
         o.DisplayName = values.GetValueOrDefault("AppName", "");

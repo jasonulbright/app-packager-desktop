@@ -112,7 +112,7 @@ public class MecmApplicationTitleRuleTests
         { "Foo 2", "Foo 2.1 - Bar", false },
         { "Foo 2", "Foo 2 - Bar", false },
         { "Foo 2", "Foo 2.1 - 2.1.5", true },
-        { "Microsoft .NET 8", "Microsoft .NET 8.0.31 - windows server hosting", true },
+        { "Microsoft .NET 8", "Microsoft .NET 8.0.31 - Windows Server Hosting", true },
         { "Microsoft .NET 8", "Microsoft .NET 8.0.31 - Windows Server Hosting (x64)", true },
         { "Microsoft .NET 8", "Microsoft .NET 8.0.31 - Windows Server Hosting 8.0.31", true },
         { "Microsoft .NET 8", "Microsoft .NET 8.0.31 - Desktop Runtime", false },

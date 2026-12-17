@@ -152,12 +152,12 @@ public sealed partial class PublishResultsViewModel
     /// <summary>The message of each cell that is not Published, with its application and system.</summary>
     public IReadOnlyList<string> Details { get; }
 
-    /// <summary>"3 publishes completed", "Publish completed with issues", "Publish was cancelled".</summary>
+    /// <summary>"3 publishes completed", "Publish Completed with Issues", "Publish Was Cancelled".</summary>
     public string Headline =>
-        Cancelled ? "Publish was cancelled"
-        : HasIssues ? (IsOneClick ? "One Click completed with issues" : "Publish completed with issues")
-        : Published == 0 ? "Nothing was published"
-        : IsOneClick ? "One Click completed"
+        Cancelled ? "Publish Was Cancelled"
+        : HasIssues ? (IsOneClick ? "One Click Completed with Issues" : "Publish Completed with Issues")
+        : Published == 0 ? "Nothing Was Published"
+        : IsOneClick ? "One Click Completed"
         : $"{PublishedApplications} {(PublishedApplications == 1 ? "application" : "applications")} published";
 
     private int PublishedApplications => _rows.Count(r => r.Result.Destinations.Any(d => d.Kind == PublishDestinationKind.Published));

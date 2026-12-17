@@ -105,7 +105,7 @@ try {
 
     # ---- export
     Open-SiteMenu
-    $exp = Need-Name 'Export site file...' 'MenuItem' 8
+    $exp = Need-Name 'Export Site File...' 'MenuItem' 8
     Check 'e2e-02 Export site file is enabled with an active site' $exp.Current.IsEnabled 'disabled'
     Real-Click $exp
     Send-DialogPath $zipGood
@@ -133,7 +133,7 @@ try {
     New-TestZip $zipTamper @(@('manifest.json', $mb), @('settings.json', [Text.Encoding]::UTF8.GetBytes('{ "Wsus": { "ServerName": "evil.example.com" } }')), @('scope.json', $sc))
     $treeBefore = Hash-Tree $sites
     foreach ($case in @(@('e2e-07 a hostile zip (path traversal entry) is refused', $zipHostile), @('e2e-08 a zip with a changed entry (hash mismatch) is refused', $zipTamper))) {
-        Real-Click (Get-MenuItem 'Import site file...')
+        Real-Click (Get-MenuItem 'Import Site File...')
         Send-DialogPath $case[1]
         Start-Sleep 3
         $win = Find-El $null 'cmbImportTarget' -Timeout 4
@@ -143,7 +143,7 @@ try {
     Check 'e2e-09 no evil.txt was written next to the run' (-not (Test-Path (Join-Path $Run 'evil.txt')) -and -not (Test-Path (Join-Path (Split-Path $Run -Parent) 'evil.txt'))) 'evil.txt exists'
 
     # ---- add CD2, then import the AB1 file
-    Real-Click (Get-MenuItem 'Add site...')
+    Real-Click (Get-MenuItem 'Add Site...')
     $null = Wait-El 'txtAddSiteCode' 15
     Set-ElText (Need-El 'txtAddSiteCode') 'CD2'
     Set-ElText (Need-El 'txtAddSiteProvider') 'cm.cd2.example.com'
@@ -151,7 +151,7 @@ try {
     Real-Click (Need-El 'btnAddSiteAccept')
     Start-Sleep 4
     $ab1Before = Hash-Tree $ab1
-    Real-Click (Get-MenuItem 'Import site file...')
+    Real-Click (Get-MenuItem 'Import Site File...')
     Send-DialogPath $zipGood
     $target = Wait-El 'cmbImportTarget' 20
     Check 'e2e-10 a valid file opens the import window with a target list' ($null -ne $target) 'no window'

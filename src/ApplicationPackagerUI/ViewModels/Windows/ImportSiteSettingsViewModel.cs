@@ -50,7 +50,7 @@ public sealed record SiteFileTarget(string FolderName, string Text, bool IsNew);
 /// </summary>
 public partial class ImportSiteSettingsViewModel : ObservableObject
 {
-    public const string Title = "Import settings from another site";
+    public const string Title = "Import Settings From Another Site";
     public static readonly string[] ChoiceTexts = ["Keep target value", "Replace with source value"];
 
     private readonly string? _dataRoot;
@@ -101,9 +101,9 @@ public partial class ImportSiteSettingsViewModel : ObservableObject
 
     public bool IsFileMode => _file is not null;
     public bool IsSiteMode => _file is null;
-    public string WindowTitle => IsFileMode ? "Import a site file" : Title;
-    public string SourceLabel => IsFileMode ? "Copy from (site file)" : "Copy from (source site)";
-    public string TargetLabel => IsFileMode ? "Copy into (target site)" : "Copy into (active site)";
+    public string WindowTitle => IsFileMode ? "Import a Site File" : Title;
+    public string SourceLabel => IsFileMode ? "Copy From (site file)" : "Copy From (source site)";
+    public string TargetLabel => IsFileMode ? "Copy Into (target site)" : "Copy Into (active site)";
     public string SourceText { get; } = "";
     public ObservableCollection<SiteFileTarget> Targets { get; } = [];
     [ObservableProperty] private SiteFileTarget? _selectedTarget;

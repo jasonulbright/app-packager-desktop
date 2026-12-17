@@ -16,7 +16,7 @@ A publish to Intune builds an `.intunewin` file from the staged content of each 
 - A client secret for the app registration.
 - **Intune** selected under **Systems in Use** in Settings.
 - **Tenant ID**, **Client ID** and **Client Secret** set in Settings, Intune.
-- Access to the sign-in host and the Microsoft Graph host of the selected **Microsoft cloud**. Commercial uses `login.microsoftonline.com` and `graph.microsoft.com`. GCC High uses `login.microsoftonline.us` and `graph.microsoft.us`. DoD uses `login.microsoftonline.us` and `dod-graph.microsoft.us`. Graph returns the address of the Azure storage upload. The app uses that address at run time.
+- Access to the sign-in host and the Microsoft Graph host of the selected **Microsoft Cloud**. Commercial uses `login.microsoftonline.com` and `graph.microsoft.com`. GCC High uses `login.microsoftonline.us` and `graph.microsoft.us`. DoD uses `login.microsoftonline.us` and `dod-graph.microsoft.us`. Graph returns the address of the Azure storage upload. The app uses that address at run time.
 - The Win32 Content Prep Tool (`IntuneWinAppUtil.exe`). The first Intune build downloads it. You can also select **Download** in Settings, Tools. The app checks the SHA-256 of the pinned release (1.8.7) and the publisher signature of a file that it downloads, before it installs that file. A copy of the tool that is already in the Tools folder or on the PATH is used as it is and is not checked again.
 - Staged content for the application. See [Stage and publish](stage-and-publish.md).
 - No ConfigMgr settings. You can leave **ConfigMgr** cleared under **Systems in Use**.
@@ -26,25 +26,25 @@ A publish to Intune builds an `.intunewin` file from the staged content of each 
 1. Open **Settings** and select **Intune** under **Systems in Use**.
 2. In the **Intune** section, enter **Tenant ID** and **Client ID**.
 3. Enter the **Client Secret**. The app stores it encrypted for the current Windows user. If you leave the box empty, the app keeps the saved secret.
-4. Select **Save settings**.
+4. Select **Save Settings**.
 5. Open the **App Packager** page.
 6. Optional: stage the applications that you want to publish. The publish stages an application first when it has no stage that the publish can use.
 7. Select the rows to publish.
-8. Select **Review publish**. It publishes to every system in use. To publish to Intune only, select **Intune** only under **Systems in Use**. Check the **Review publish** window and select **Publish N applications**. See [Review publish](stage-and-publish.md#review-publish).
-9. If the dialog **Intune review** opens, read the findings. Select **Continue** to publish. Select **Cancel** to stop the whole run.
+8. Select **Review Publish**. It publishes to every system in use. To publish to Intune only, select **Intune** only under **Systems in Use**. Check the **Review Publish** window and select **Publish N applications**. See [Review Publish](stage-and-publish.md#review-publish).
+9. If the dialog **Intune Review** opens, read the findings. Select **Continue** to publish. Select **Cancel** to stop the whole run.
 10. Watch the log. A successful row shows `Published`. The log shows `Intune publish: published (app id <id>)`.
-11. Review the **Publish results** window. Select **Done**.
+11. Review the **Publish Results** window. Select **Done**.
 12. Open the Intune admin center and assign the app.
 
 ![The Intune page of Settings](../images/core-settings-intune-cve.png)
 
-If **Review publish** is disabled, point at it. The tooltip names each system that is not ready. For Intune it reads `Needs setup before it publishes. Not ready: Intune. Open Settings to set it.` A line under the buttons holds the reason: `Review publish is not ready. Intune: Publish requires Intune credentials. Open Settings, Intune, to configure Tenant ID, Client ID, and Client Secret.`
+If **Review Publish** is disabled, point at it. The tooltip names each system that is not ready. For Intune it reads `Needs setup before it publishes. Not ready: Intune. Open Settings to set it.` A line under the buttons holds the reason: `Review Publish is not ready. Intune: Publish requires Intune credentials. Open Settings, Intune, to configure Tenant ID, Client ID, and Client Secret.`
 
 ## What the publish does
 
 1. It builds the `.intunewin` file from the staged folder. If a current file exists, the app reuses it (`Intunewin reused`).
 2. It builds the compatibility findings for the staged manifest. A Blocking finding refuses the publish before any Graph call.
-3. It gets a token from the sign-in host of the selected **Microsoft cloud**.
+3. It gets a token from the sign-in host of the selected **Microsoft Cloud**.
 4. It looks for an existing Win32 app. See "Replacement rules".
 5. It creates or updates the app, creates a content version, and waits for the storage address.
 6. It uploads the encrypted content in blocks and commits it.
@@ -61,7 +61,7 @@ The Win32 app carries these values:
 | Detection rules | The detection rule of the staged manifest. A PowerShell detection script sets `enforceSignatureCheck` when the detection script is signed or when a valid signature is required. A file detection keeps its property: `Version` (file version), `Size` (the definition gives bytes; the Intune rule compares the size in megabytes rounded down, so only a size that is a whole number of megabytes with the operator `GreaterEquals` or `LessThan` is published, and any other size or operator is refused), `DateModified` and `DateCreated` (the value needs a UTC offset and whole seconds, for example `2025-03-01T10:00:00Z`; the rule is sent in UTC) and `Existence`. A file property that the rule cannot carry is refused. It does not publish as "file exists". A registry value detection compares as an integer when its property type is an integer type (`Integer`, `Int`, `Int32`, `Int64`, `DWORD`, `QWORD`; the value must be an integer), with version semantics when it is `Version` (also for a version of one number), and as text or version from the format of the value when it is `String` or absent. `Existence` checks that the value exists. Any other registry property type is refused. |
 | Return codes | 0 and 1707 are success. 3010 is soft reboot. 1641 is hard reboot. 1618 is retry. |
 | Device restart behavior | From the post-execution behavior of the deployment type: `NoAction` gives `suppress`, `ProgramReboot` gives `allow`, `ForceReboot` gives `force`, and `BasedOnExitCode` or no value gives `basedOnReturnCode`. A forced restart restarts the device after the install, so a definition that sets `ForceReboot` (the two Visual C++ runtime definitions do) restarts devices on Intune as it does on ConfigMgr. |
-| Minimum Windows release | The setting **Minimum Windows release** in [Settings](settings-page.md) (default `Windows10_21H2`). |
+| Minimum Windows release | The setting **Minimum Windows Release** in [Settings](settings-page.md) (default `Windows10_21H2`). |
 | Hardware minimums | Only for an app that was converted from ConfigMgr. All four properties of the Graph resource are sent: `minimumMemoryInMB`, `minimumNumberOfProcessors`, `minimumCpuSpeedInMHz` and `minimumFreeDiskSpaceInMB`. A minimum that the plan does not carry is sent as null (no minimum), so a repeat publish clears a value that an earlier publish set, and also a value that someone set by hand in the Intune admin center: the next publish replaces it, as it replaces the rules and the return codes. A negative minimum stops the publish before the first Graph call. |
 | Run as account | `user` for a per-user install. Otherwise `system`. |
 | Architecture | The architecture of the installer. |
@@ -121,7 +121,7 @@ The digest is the SHA-256 of the content before encryption (the `FileDigest` of 
 
 ## Requirement rules
 
-The ConfigMgr requirement rules of an application (from its manifest and from the saved deployment conditions) go to Intune as PowerShell requirement rules. Each script prints `True` or `False`, and the rule passes when the script prints `True` (or `False` for a rule that expects `False`). The rule runs as the system account in the 64-bit PowerShell. The scripts that the program writes itself (WMI value, language) are not signed. The script of a script condition (for example `vpn-connected`) follows the signing policy of the requirement category: with **Sign requirement scripts** it is signed, and with **Require valid requirement signatures** it must be signed, or the publish stops before the first Graph call, and the rule sets `enforceSignatureCheck`. The setting **Require valid detection signatures** does not apply to requirement scripts.
+The ConfigMgr requirement rules of an application (from its manifest and from the saved deployment conditions) go to Intune as PowerShell requirement rules. Each script prints `True` or `False`, and the rule passes when the script prints `True` (or `False` for a rule that expects `False`). The rule runs as the system account in the 64-bit PowerShell. The scripts that the program writes itself (WMI value, language) are not signed. The script of a script condition (for example `vpn-connected`) follows the signing policy of the requirement category: with **Sign requirement scripts** it is signed, and with **Require Valid Requirement Signatures** it must be signed, or the publish stops before the first Graph call, and the rule sets `enforceSignatureCheck`. The setting **Require Valid Detection Signatures** does not apply to requirement scripts.
 
 | Condition | What the script checks |
 |---|---|
@@ -131,7 +131,7 @@ The ConfigMgr requirement rules of an application (from its manifest and from th
 
 Three requirements are not rules but properties of the Win32 app (Graph v1.0, `win32LobApp`). `min-disk-space` is `minimumFreeDiskSpaceInMB` and `min-memory` is `minimumMemoryInMB`, both whole numbers of MB. `min-os-build` is `minimumSupportedWindowsRelease` when the build is the build of a Windows release that the program knows (19045 is `Windows10_22H2`, 22631 is `Windows11_23H2`); the app never gets a release below the one that Settings gives, so the later of the two is sent. A build that is not the build of a release (19046, for example) is published as a PowerShell requirement rule that passes when the build number of the operating system is at least that number. The program writes one of these properties only when a requirement names it, so a value that you typed in the Intune admin center stays, and a requirement that you remove from the profile does not clear the value in an app that is already published. The three properties are minimums. A condition template with another operator (for example a template that you changed to LessEquals) has no Intune form, and neither has a number above 2147483647. Both block the publish like any other requirement with no Intune form.
 
-A requirement that has no such form blocks the Intune publish before the first Graph call: an unknown condition, a culture code that does not exist, a value that the template does not map, a WQL condition of another rule type, a built-in condition other than the language, a script condition that is not a boolean. The way out is to accept the drop of that rule for that application. The setting `Intune.AcceptedRequirementDrops` in the settings file takes entries of the form `<identity tag of the application>|<condition id>`. The blocking finding prints the exact entry to add. The identity tag is the tag that finds the app again on the next publish, so the entry does not change with the version. For an application of an unprofiled build the tag is made from the application name, so it follows a change of the title settings. The **Intune review** window of the publish has the button **Accept dropped requirements and continue**: it adds the entry of every blocked requirement of the run to the setting and continues the publish. Accept a drop only when the device group of the app makes the rule unnecessary. The saved conditions of a run replace the requirement rules of the manifest, as they do on ConfigMgr. An accepted rule is left out of the app, and the log and the findings say so.
+A requirement that has no such form blocks the Intune publish before the first Graph call: an unknown condition, a culture code that does not exist, a value that the template does not map, a WQL condition of another rule type, a built-in condition other than the language, a script condition that is not a boolean. The way out is to accept the drop of that rule for that application. The setting `Intune.AcceptedRequirementDrops` in the settings file takes entries of the form `<identity tag of the application>|<condition id>`. The blocking finding prints the exact entry to add. The identity tag is the tag that finds the app again on the next publish, so the entry does not change with the version. For an application of an unprofiled build the tag is made from the application name, so it follows a change of the title settings. The **Intune Review** window of the publish has the button **Accept Dropped Requirements and Continue**: it adds the entry of every blocked requirement of the run to the setting and continues the publish. Accept a drop only when the device group of the app makes the rule unnecessary. The saved conditions of a run replace the requirement rules of the manifest, as they do on ConfigMgr. An accepted rule is left out of the app, and the log and the findings say so.
 
 ## Options and settings
 
@@ -167,7 +167,7 @@ See [Settings reference](../reference/settings.md).
 | `Multiple Intune apps carry the identity tag '<tag>' (ids: ...); resolve the duplicates before publishing.` | More than one app has the current tag. | Remove the duplicates in Intune. |
 | `Multiple Intune apps are named '<name>' and none carries this application's identity tag (ids: ...); rename or tag the intended app before publishing.` | More than one untagged app has the name. | Rename or tag the intended app in Intune. |
 | `Timed out waiting for the Azure storage upload URI.` | Graph did not return the storage address in time. | Publish again. |
-| `Valid detection script signatures are required, but the staged detection reports status '<status>'; re-stage with signing enabled before publishing to Intune.` | **Require valid detection signatures** is on and the staged detection script is not signed. | Stage again with the signing settings on. See [Script signing](script-signing.md). |
+| `Valid detection script signatures are required, but the staged detection reports status '<status>'; re-stage with signing enabled before publishing to Intune.` | **Require Valid Detection Signatures** is on and the staged detection script is not signed. | Stage again with the signing settings on. See [Script signing](script-signing.md). |
 
 See [Error messages](../reference/error-messages.md) and [Troubleshooting](../troubleshooting.md).
 

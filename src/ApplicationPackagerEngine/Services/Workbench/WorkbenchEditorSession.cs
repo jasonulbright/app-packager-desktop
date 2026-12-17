@@ -263,7 +263,7 @@ public sealed class WorkbenchEditorSession
 
     /// <summary>Why Rename is refused, or null when the profile can be renamed.</summary>
     public string? RenameRefusal() => Profile.IsDefault
-        ? "The packager default profile cannot be renamed. Use Save as to create a named profile."
+        ? "The packager default profile cannot be renamed. Use Save As to create a named profile."
         : null;
 
     /// <summary>

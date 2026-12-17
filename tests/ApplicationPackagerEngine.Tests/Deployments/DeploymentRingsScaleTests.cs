@@ -67,7 +67,7 @@ public sealed class DeploymentRingsScaleTests
         await rings.CountsTask;
         Assert.Equal(13, rings.RunRings.Count);
         Assert.Equal(statuses, rings.RunRings.Select(r => r.Status));
-        Assert.Equal("Ring Wave 7 is creating, not created, so ring Wave 8 cannot be promoted. Select Refresh and reconcile.", rings.PromoteReason);
+        Assert.Equal("Ring Wave 7 is creating, not created, so ring Wave 8 cannot be promoted. Select Refresh and Reconcile.", rings.PromoteReason);
     }
 
     [Fact]
@@ -82,7 +82,7 @@ public sealed class DeploymentRingsScaleTests
         var plan = _h.Plans.Shown.Single();
         Assert.Equal(60, plan.Items.Count(i => i.Action == "Remove deployment"));
         Assert.Equal(40, plan.Items.Count(i => i.Action == "Cancel held ring"));
-        Assert.Equal("Remove 60 deployments", plan.ActionName);
+        Assert.Equal("Remove 60 Deployments", plan.ActionName);
         Assert.Single(_h.Dialogs.RemovalPrompts);
     }
 
@@ -241,7 +241,7 @@ public sealed class DeploymentRingsScaleTests
     {
         var collections = Collections(13).Append(Row("SMS00001", "All Systems", 99, true)).ToList();
         var picker = new RingCollectionPickerViewModel("Check", collections, null, multiSelect: true);
-        Assert.Equal("Add rings", picker.PickText);
+        Assert.Equal("Add Rings", picker.PickText);
         picker.PickCommand.Execute(null);
         Assert.Equal(RingCollectionPickerViewModel.NoneChecked, picker.Message);
         picker.Filter = "Zone";

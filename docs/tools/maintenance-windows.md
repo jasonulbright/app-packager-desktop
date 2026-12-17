@@ -15,7 +15,7 @@ The Maintenance Windows page shows, creates, edits, enables, disables and remove
 
 - ConfigMgr rights: a ConfigMgr security role with the Modify Collection Setting permission on the collection. A least-privilege role is not tested: all lab runs used a Full Administrator account.
 - Local rights: the Windows account that started the app. The page uses the Configuration Manager console module on this computer through Windows PowerShell 5.1.
-- Settings: select **ConfigMgr** under **Systems in Use** in Settings. Enter **Site code** and **SMS Provider host** on the **ConfigMgr** page of Settings. If **ConfigMgr** is off or the site code is empty, the page shows a message and reads nothing.
+- Settings: select **ConfigMgr** under **Systems in Use** in Settings. Enter **Site Code** and **SMS Provider Host** on the **ConfigMgr** page of Settings. If **ConfigMgr** is off or the site code is empty, the page shows a message and reads nothing.
 
 ## Steps
 
@@ -24,7 +24,7 @@ The Maintenance Windows page shows, creates, edits, enables, disables and remove
 1. Select **Maintenance Windows** in the sidebar. The page reads the collections and the windows by itself.
 2. To read again, select **Refresh**. To stop a read, select **Cancel**.
 3. To find a window, enter text in the filter box. The box filters by collection, window or schedule.
-4. Select a window. The detail panel shows the tabs **Properties** and **Next 5 occurrences**.
+4. Select a window. The detail panel shows the tabs **Properties** and **Next 5 Occurrences**.
 
 ![The Windows tab with a selected window and its properties](../images/tools-maintenance-windows-list.png)
 
@@ -34,12 +34,12 @@ The Maintenance Windows page shows, creates, edits, enables, disables and remove
 2. In **Collection**, select one device collection. Use the filter box above the list if you need it.
 3. In **Name**, enter the name of the window.
 4. In **Description**, enter a description, if you need one.
-5. In **Type**, select **All deployments**, **Software updates** or **Task sequences**.
+5. In **Type**, select **All Deployments**, **Software updates** or **Task sequences**.
 6. In **Recurrence**, select the schedule kind. Fill the boxes that the editor shows for this kind (see [Schedule kinds](#schedule-kinds)).
-7. Set **Start date**, **Hour** and **Minute**.
-8. Set **Duration hours** and **Minutes**.
+7. Set **Start Date**, **Hour** and **Minute**.
+8. Set **Duration Hours** and **Minutes**.
 9. Select **UTC** if the window must start at the same moment on every client. Leave **UTC** off if the window follows the local time of each client.
-10. View the **Schedule** text and **Next 5 occurrences** in the editor.
+10. View the **Schedule** text and **Next 5 Occurrences** in the editor.
 11. Select **Save**. The plan window opens.
 12. Review the plan. Select **Create window**.
 
@@ -75,7 +75,7 @@ A rename creates the window with the new name first. The page removes the old wi
 
 ### Undo the last change
 
-1. Select **Undo last change** under the results.
+1. Select **Undo Last Change** under the results.
 2. Review the plan. An undo that removes or renames a window shows the same check box as a removal.
 3. Select the action button, for example **Undo 1 change**.
 
@@ -84,20 +84,20 @@ Undo of a removal creates the window again with the same values and a new ID.
 ### Find collections without a window
 
 1. Open the **Coverage** tab.
-2. Select **Only collections without a window**.
+2. Select **Only Collections Without a Window**.
 3. Select one or more collections.
-4. Select **Apply template**.
+4. Select **Apply Template**.
 
 ![The Coverage tab with the collections that have a window and the collections that have none](../images/tools-maintenance-windows-coverage.png)
 
 ### Apply a template
 
 1. Open the **Templates** tab, or open the **Coverage** tab and select collections.
-2. Select a template and select **Apply**. On the **Coverage** tab, select **Apply template**.
-3. In the **Apply template** dialog, select the **Template**.
-4. Select what happens when a collection already has a window with the template name: **Skip a collection that already has a window with the template's name**, or **Create the window there with a new name, for example Name (2)**.
-5. Select the collections. **Select shown** selects every collection that the filter shows. **Clear** clears every selection.
-6. Select **Show plan**.
+2. Select a template and select **Apply**. On the **Coverage** tab, select **Apply Template**.
+3. In the **Apply Template** dialog, select the **Template**.
+4. Select what happens when a collection already has a window with the template name: **Skip a Collection That Already Has a Window with the Template's Name**, or **Create the Window There with a New Name, for Example Name (2)**.
+5. Select the collections. **Select Shown** selects every collection that the filter shows. **Clear** clears every selection.
+6. Select **Show Plan**.
 7. Review the plan. A skipped collection shows the action **Skip**.
 8. Select the action button, for example **Create 2 windows**.
 
@@ -108,7 +108,7 @@ The page gives the new windows the effective date of today and enables them.
 ### Create, change or delete your own template
 
 1. On the **Templates** tab, select **New Template**, or select a template and select **Edit**.
-2. Fill the editor and select **Save template**.
+2. Fill the editor and select **Save Template**.
 3. To delete a template, select it and select **Delete**.
 
 ![The Templates tab with the five shipped templates](../images/tools-maintenance-windows-templates.png)
@@ -125,15 +125,15 @@ The page gives the new windows the effective date of today and enables them.
 | Control | Effect |
 |---|---|
 | Filter box | Filters by collection, window or schedule text. |
-| **Type** | **All types**, **All deployments**, **Software updates**, **Task sequences**. |
+| **Type** | **All Types**, **All Deployments**, **Software updates**, **Task sequences**. |
 | **Status** | **All**, **Enabled**, **Disabled**. |
-| **Folder** | **All folders** or one collection folder. |
-| **Only collections with windows** | Hides the collections that have no window. The default is on. |
+| **Folder** | **All Folders** or one collection folder. |
+| **Only Collections with Windows** | Hides the collections that have no window. The default is on. |
 | **New Window**, **Edit**, **Toggle Enabled**, **Remove** | Change windows through a plan. |
 | **Refresh**, **Cancel** | Read again, stop the read. |
 | **Export CSV**, **Export HTML** | Write a report of the shown windows. |
 
-Grid columns: **Status**, **Collection**, **Window**, **Type**, **Recurrence**, **Schedule**, **Duration**, **Next occurrence**. The **Properties** tab also shows **Collection ID**, **Folder**, **Window ID**, **Start**, **Time** (UTC or local time of the client) and the description of the window, when a person wrote one.
+Grid columns: **Status**, **Collection**, **Window**, **Type**, **Recurrence**, **Schedule**, **Duration**, **Next Occurrence**. The **Properties** tab also shows **Collection ID**, **Folder**, **Window ID**, **Start**, **Time** (UTC or local time of the client) and the description of the window, when a person wrote one.
 
 ### Schedule kinds
 
@@ -142,18 +142,18 @@ Grid columns: **Status**, **Collection**, **Window**, **Type**, **Recurrence**, 
 | One time | Start date, Hour, Minute | none |
 | Daily | **Every (days)** | 1 to 31 |
 | Weekly | **Every (weeks)**, **Day** | 1 to 4 weeks |
-| Monthly by date | **Every (months)**, **Day of the month** | 1 to 12 months. The list has 1 to 31 and **Last day**. A month without that day has no occurrence. |
-| Monthly by weekday | **Every (months)**, **Week of the month**, **Day**, **Days after that weekday** | **First**, **Second**, **Third**, **Fourth**, **Last**. Offset 0 to 7 days. |
-| Patch Tuesday offset | **Every (months)**, **Days after Patch Tuesday (the second Tuesday)** | Offset -7 to 21 days. |
+| Monthly by date | **Every (months)**, **Day of the Month** | 1 to 12 months. The list has 1 to 31 and **Last Day**. A month without that day has no occurrence. |
+| Monthly by weekday | **Every (months)**, **Week of the Month**, **Day**, **Days After That Weekday** | **First**, **Second**, **Third**, **Fourth**, **Last**. Offset 0 to 7 days. |
+| Patch Tuesday offset | **Every (months)**, **Days After Patch Tuesday (the second Tuesday)** | Offset -7 to 21 days. |
 
 - The duration is 1 minute to 24 hours. The start date is in the years 1970 to 2033.
 - The editor does not offer an end date. ConfigMgr stores no end date. The window recurs until you remove or disable it.
 
 ### Coverage tab
 
-- Filter by folder. **Only collections without a window** shows the gaps.
+- Filter by folder. **Only Collections Without a Window** shows the gaps.
 - Columns: **Coverage** (**Has a window** or **No window**), **Collection**, **ID**, **Members**, **Windows**, **Built-in**, **Folder**.
-- **Apply template** applies a template to the selected collections. The dialog does not offer built-in collections.
+- **Apply Template** applies a template to the selected collections. The dialog does not offer built-in collections.
 
 ### Templates tab
 
@@ -200,7 +200,7 @@ Grid columns: **Status**, **Collection**, **Window**, **Type**, **Recurrence**, 
 | Message | Cause | Fix |
 |---|---|---|
 | ConfigMgr is not in use. Select it under Systems in Use in Settings. | **ConfigMgr** is off in Settings. | Select **ConfigMgr** under **Systems in Use**. |
-| Set the site code in Settings, ConfigMgr. | **Site code** is empty. | Enter the site code. |
+| Set the site code in Settings, ConfigMgr. | **Site Code** is empty. | Enter the site code. |
 | The maintenance windows could not be read. The log has the details. | The read failed. | Check the site settings and the console on this computer, then select **Refresh**. |
 | The account needs a ConfigMgr security role with the Modify Collection Setting permission on the collection. | ConfigMgr denied the change. | Give the account a role with this permission. |
 | Refresh the list first. | The page has no data. | Select **Refresh**. |

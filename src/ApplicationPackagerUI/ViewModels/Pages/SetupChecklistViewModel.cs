@@ -148,10 +148,10 @@ public sealed partial class SetupStepItem : ObservableObject
 
     public string Title => Key switch
     {
-        SetupStepKey.Systems => "Choose systems",
-        SetupStepKey.Site => "Connect to your site",
-        SetupStepKey.Folders => "Set content folders",
-        _ => "Discover unmanaged software"
+        SetupStepKey.Systems => "Choose Systems",
+        SetupStepKey.Site => "Connect to Your Site",
+        SetupStepKey.Folders => "Set Content Folders",
+        _ => "Discover Unmanaged Software"
     };
 
     public string TitleAutomationId => "txtSetupStep" + Key;
@@ -226,10 +226,10 @@ public sealed partial class SetupStepItem : ObservableObject
         Kind = done ? "good" : failed ? "bad" : next ? "warn" : "";
         (ActionText, ActionIcon) = done ? ("", "") : Key switch
         {
-            SetupStepKey.Site => ("Open site settings", "settings"),
-            SetupStepKey.Folders => ("Open folder settings", "folder_open"),
+            SetupStepKey.Site => ("Open Site Settings", "settings"),
+            SetupStepKey.Folders => ("Open Folder Settings", "folder_open"),
             SetupStepKey.Discovery => (ScanText, "search"),
-            _ => ("Open system settings", "settings")
+            _ => ("Open System Settings", "settings")
         };
         OnPropertyChanged(nameof(ActionName));
     }
@@ -397,7 +397,7 @@ public sealed partial class SetupChecklistViewModel : ObservableObject
         IsOpen = OpenedByUser || (due && _hiddenKey != _currentKey);
         CloseText = due ? "Skip for Now" : "Close";
         StripTitle = results.Single(r => r.Key == SetupStepKey.Site).IsDone
-            ? "Finish the setup checklist"
+            ? "Finish the Setup Checklist"
             : "Connect a site to check for updates";
         StripText = ProgressText + ".";
 

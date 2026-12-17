@@ -24,14 +24,14 @@ The Detection Tester page tests a ConfigMgr detection clause on this computer. I
 
 1. Select **Detection Tester** in the sidebar.
 2. Open the **Detection** tab.
-3. In **Clause type**, select **RegistryKeyValue**.
+3. In **Clause Type**, select **RegistryKeyValue**.
 4. In **Hive**, select **HKLM** or **HKCU**.
-5. In **Registry view**, select **64-bit** or **32-bit**.
-6. In **Key path (below the hive)**, enter the key path, for example `SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{product code}`.
-7. In **Value name**, enter the name of the value, for example `DisplayVersion`.
-8. In **Data type**, select **String** or **Version**.
+5. In **Registry View**, select **64-bit** or **32-bit**.
+6. In **Key Path (below the hive)**, enter the key path, for example `SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{product code}`.
+7. In **Value Name**, enter the name of the value, for example `DisplayVersion`.
+8. In **Data Type**, select **String** or **Version**.
 9. In **Operator**, select the comparison.
-10. In **Expected value (empty: the value exists)**, enter the value to compare. Leave the box empty to test only that the value exists.
+10. In **Expected Value (empty: the value exists)**, enter the value to compare. Leave the box empty to test only that the value exists.
 11. Select **Run**.
 
 The result panel shows a headline (**Passed** or **Failed**), a summary and one line for each clause. Each line shows the value that the page read and the comparison.
@@ -40,33 +40,33 @@ The result panel shows a headline (**Passed** or **Failed**), a summary and one 
 
 ### Test a registry key
 
-1. In **Clause type**, select **RegistryKey**.
-2. Fill **Hive**, **Registry view** and **Key path (below the hive)**.
+1. In **Clause Type**, select **RegistryKey**.
+2. Fill **Hive**, **Registry View** and **Key Path (below the hive)**.
 3. Select **Run**. The clause is detected when the key exists.
 
 ### Test a file
 
-1. In **Clause type**, select **File**.
-2. In **Folder path**, enter the folder, for example `%ProgramFiles%\Vendor\Product`.
-3. In **File name**, enter the file name only, for example `product.exe`.
+1. In **Clause Type**, select **File**.
+2. In **Folder Path**, enter the folder, for example `%ProgramFiles%\Vendor\Product`.
+3. In **File Name**, enter the file name only, for example `product.exe`.
 4. In **Property**, select **Existence** or **Version**.
-5. For **Version**, select an **Operator** and enter **Expected version**.
+5. For **Version**, select an **Operator** and enter **Expected Version**.
 6. In **View**, select **64-bit** or **32-bit**.
 7. Select **Run**.
 
 ### Test a script
 
-1. In **Clause type**, select **Script**.
+1. In **Clause Type**, select **Script**.
 2. Enter the PowerShell script in the editor. The script is detected when it writes text to the output stream.
 3. Select **Run**. Select **Cancel** to stop a running script.
-4. View the **Output** box, the **Errors** box and the **Exit code**.
+4. View the **Output** box, the **Errors** box and the **Exit Code**.
 5. To leave the editor with the keyboard, press Ctrl+Tab.
 
 ![The Detection tab with a script clause, the output and the exit code](../images/tools-detection-tester-script.png)
 
 ### Run a negative test
 
-1. Select **Negative test (a clause that is not detected passes)**.
+1. Select **Negative Test (a clause that is not detected passes)**.
 2. Select **Run**. The test passes when the clause is not detected.
 
 ### Import a staged build
@@ -81,7 +81,7 @@ The result panel shows a headline (**Passed** or **Failed**), a summary and one 
 1. Open the **Installed Applications** tab.
 2. Enter text in the filter box to find the application by name, publisher or version.
 3. Select the application. The detail panel shows the registry key, the uninstall strings and the install location.
-4. Select **Use for detection**. The page fills a registry value clause on the uninstall key of the application.
+4. Select **Use for Detection**. The page fills a registry value clause on the uninstall key of the application.
 5. Open the **Detection** tab and select **Run**.
 
 ![The Installed Applications tab with the list and the detail panel](../images/tools-detection-tester-installed.png)
@@ -89,7 +89,7 @@ The result panel shows a headline (**Passed** or **Failed**), a summary and one 
 ### Reuse an earlier test
 
 1. In the history grid, select a row.
-2. Select **Use selected**. The page fills the inputs from the row.
+2. Select **Use Selected**. The page fills the inputs from the row.
 
 ## Options and settings of this page
 
@@ -97,28 +97,28 @@ The result panel shows a headline (**Passed** or **Failed**), a summary and one 
 
 | Control | Effect |
 |---|---|
-| **Clause type** | **RegistryKeyValue**, **RegistryKey**, **File** or **Script**. After an import of a compound detection, the page also offers **Compound**. |
-| **Negative test (a clause that is not detected passes)** | Reverses the pass rule. |
+| **Clause Type** | **RegistryKeyValue**, **RegistryKey**, **File** or **Script**. After an import of a compound detection, the page also offers **Compound**. |
+| **Negative Test (a clause that is not detected passes)** | Reverses the pass rule. |
 | **Run** | Tests the clause. |
 | **Cancel** | Stops a running test. A running script ends with its child processes. The result is **Cancelled**. |
 | **Import stage-manifest.json** | Reads the detection of a staged build. |
 | **Hive** | **HKLM** or **HKCU**. |
-| **Registry view** | **64-bit** or **32-bit**. The view also applies to the file clause. |
-| **Key path (below the hive)** | The key path without the hive. |
-| **Value name** | The registry value to read. |
-| **Data type** | **String** or **Version**. |
+| **Registry View** | **64-bit** or **32-bit**. The view also applies to the file clause. |
+| **Key Path (below the hive)** | The key path without the hive. |
+| **Value Name** | The registry value to read. |
+| **Data Type** | **String** or **Version**. |
 | **Operator** (registry) | **IsEquals**, **NotEquals**, **GreaterThan**, **GreaterEquals**, **LessThan**, **LessEquals**, **BeginsWith**, **EndsWith**, **Contains**. The default is **IsEquals**. |
-| **Expected value (empty: the value exists)** | The value to compare. An empty box tests that the value exists. |
-| **Folder path** | The folder of the file. |
-| **File name** | The file name. A path in this box is an error. |
+| **Expected Value (empty: the value exists)** | The value to compare. An empty box tests that the value exists. |
+| **Folder Path** | The folder of the file. |
+| **File Name** | The file name. A path in this box is an error. |
 | **Property** | **Existence** or **Version**. |
 | **Operator** (file) | **IsEquals**, **NotEquals**, **GreaterThan**, **GreaterEquals**, **LessThan**, **LessEquals**. The default is **GreaterEquals**. |
-| **Expected version** | The version to compare. Required when **Property** is **Version**. |
+| **Expected Version** | The version to compare. Required when **Property** is **Version**. |
 
 ### Rules of the comparison
 
 - **BeginsWith**, **EndsWith** and **Contains** compare text and ignore case.
-- With **Data type** set to **Version**, the page reads both sides as versions. If a side is not a version, the clause is not evaluated and the test fails.
+- With **Data Type** set to **Version**, the page reads both sides as versions. If a side is not a version, the clause is not evaluated and the test fails.
 - An empty or missing value is not detected, except for **NotEquals**, **LessThan** and **LessEquals**, which can match an empty value.
 - A key path that starts with a hive prefix sets **Hive** and removes the prefix. The page accepts `HKLM\`, `HKCU\`, `HKLM:\`, `HKCU:\`, `HKEY_LOCAL_MACHINE\`, `HKEY_CURRENT_USER\` and the `Registry::` forms of these. The status line says that the hive changed.
 - A file clause with a 32-bit view reads the 32-bit program folders.
@@ -130,32 +130,32 @@ The result panel shows a headline (**Passed** or **Failed**), a summary and one 
 |---|---|
 | **Passed** | The clause is detected, or it is not detected and the test is negative. |
 | **Failed** | The pass rule is not met, or the page could not evaluate a clause. |
-| **Invalid clause** | An input is missing. The summary names the input. |
+| **Invalid Clause** | An input is missing. The summary names the input. |
 | **Cancelled** | You selected **Cancel**. |
 | **Error** | The test could not run. The log has the details. |
-| **Import failed** | The page could not read the file as a stage manifest, or the file is larger than 8 MiB. |
+| **Import Failed** | The page could not read the file as a stage manifest, or the file is larger than 8 MiB. |
 
 ### History
 
 - Every test adds a row with the columns **Time**, **Kind**, **Description**, **Negative** and **Result**.
-- **Use selected** fills the inputs from the selected row.
+- **Use Selected** fills the inputs from the selected row.
 - **Export CSV** and **Export HTML** write a report of the history. A CSV cell that starts with `=`, `+`, `-` or `@` is written as text. The HTML report encodes all text.
-- **Clear history** asks first.
+- **Clear History** asks first.
 - History keeps the clause text, including script text, on this computer.
 - The history holds at most 500 tests. The oldest test is removed first.
 
 ### Installed Applications tab
 
 - **Refresh** reads the list again.
-- **Show system components** adds the entries that Windows marks as system components.
+- **Show System Components** adds the entries that Windows marks as system components.
 - The list shows the applications of three uninstall locations: HKLM 64-bit, HKLM 32-bit and HKCU. An entry in two hives appears once for each hive.
-- The columns are **Name**, **Publisher**, **Version**, **Install date** and **Source**.
-- The detail panel shows **Registry key**, **Uninstall string**, **Quiet uninstall string** and **Install location**.
-- **Use for detection** fills a clause on the uninstall key of the selected application. **Copy details** copies the details as text.
+- The columns are **Name**, **Publisher**, **Version**, **Install Date** and **Source**.
+- The detail panel shows **Registry Key**, **Uninstall String**, **Quiet Uninstall String** and **Install Location**.
+- **Use for Detection** fills a clause on the uninstall key of the selected application. **Copy Details** copies the details as text.
 
 ### Saved choices
 
-The page saves **Clause type**, **Hive**, **Registry view** and **Show system components** in `settings.json` under the key `DetectionTester`. The defaults are RegistryKeyValue, HKLM, 64-bit and off.
+The page saves **Clause Type**, **Hive**, **Registry View** and **Show System Components** in `settings.json` under the key `DetectionTester`. The defaults are RegistryKeyValue, HKLM, 64-bit and off.
 
 ### Files
 
@@ -185,21 +185,21 @@ The page deletes a script file after the run. At the next start, the page remove
 
 | Message | Cause | Fix |
 |---|---|---|
-| The key path is required. | **Key path (below the hive)** is empty. | Enter the key path. |
-| The value name is required. | A **RegistryKeyValue** clause has no **Value name**. | Enter the value name. |
-| The folder path is required. / The file name is required. | A file clause has an empty box. | Fill **Folder path** and **File name**. |
-| The expected version is required when the property is Version. | **Property** is **Version** and **Expected version** is empty. | Enter the version. |
+| The key path is required. | **Key Path (below the hive)** is empty. | Enter the key path. |
+| The value name is required. | A **RegistryKeyValue** clause has no **Value Name**. | Enter the value name. |
+| The folder path is required. / The file name is required. | A file clause has an empty box. | Fill **Folder Path** and **File Name**. |
+| The expected version is required when the property is Version. | **Property** is **Version** and **Expected Version** is empty. | Enter the version. |
 | The script is required. | The script editor is empty. | Enter a script. |
-| Import a stage-manifest.json with a compound detection first. | **Clause type** is **Compound** and nothing was imported. | Select **Import stage-manifest.json**. |
+| Import a stage-manifest.json with a compound detection first. | **Clause Type** is **Compound** and nothing was imported. | Select **Import stage-manifest.json**. |
 | This manifest has no detection to import. | The manifest holds no detection. | Select another manifest. |
 | The file is too large for a stage manifest. | The file is larger than 8 MiB. | Select the correct `stage-manifest.json`. |
 | The script timed out; its process tree was ended. | The script ran longer than the 30 second limit. | Make the script shorter. |
 | The script printed no output: not detected (exit code N). | The script wrote nothing to the output stream. | Write the detection text to the output stream. |
-| '…' or '…' is not a version. | **Data type** is **Version** and a side is not a version. | Use **String**, or correct the values. |
+| '…' or '…' is not a version. | **Data Type** is **Version** and a side is not a version. | Use **String**, or correct the values. |
 | The key path '…' names another hive than the clause's … | An imported clause names a hive that does not match its hive field. | Correct the key path in the manifest. |
 | The script was not run: this computer did not allow the script's processes to be contained, so they could not be ended reliably. | Windows did not allow the job object. | The message states no fix. |
 | The Detection Tester folder is a junction or symbolic link. The history is not read or saved. | The `DetectionTester` data folder is a link. | Replace the link with a normal folder. |
-| The details could not be copied. Another program holds the clipboard. | The clipboard is in use. | Select **Copy details** again. |
+| The details could not be copied. Another program holds the clipboard. | The clipboard is in use. | Select **Copy Details** again. |
 
 ## Links
 

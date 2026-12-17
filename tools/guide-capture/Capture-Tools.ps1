@@ -138,7 +138,7 @@ foreach ($theme in $Themes) {
                 $null = Wait-Window 'txtPickerFilter'
                 Set-ElText (Need-El 'txtPickerFilter') 'Zone 13'; Start-Sleep 2
                 Real-Click (Need-El 'btnPickerCheckShown'); Start-Sleep 1
-                Real-Click (Need-Name 'Use collection' 'Button'); Start-Sleep 3
+                Real-Click (Need-Name 'Use Collection' 'Button'); Start-Sleep 3
             }
         }
         Step 'tools-compliance-plan' {
@@ -230,7 +230,7 @@ foreach ($theme in $Themes) {
             # its top or end, until no element on screen holds such a name. Sorting and scrolling change the view only.
             $isHeader = New-Object System.Windows.Automation.PropertyCondition ($script:AE::ControlTypeProperty), ([System.Windows.Automation.ControlType]::HeaderItem)
             $clear = $false
-            foreach ($column in '', 'Content', 'Content', 'PackageID', 'PackageID', 'Last status', 'Last status', 'Type', 'Type', 'State', 'State') {
+            foreach ($column in '', 'Content', 'Content', 'PackageID', 'PackageID', 'Last Status', 'Last Status', 'Type', 'Type', 'State', 'State') {
                 if ($column) {
                     $header = @((Need-El 'dgDpPairs').FindAll($script:TS::Descendants, $isHeader) | Where-Object { $_.Current.Name -eq $column }) | Select-Object -First 1
                     if (-not $header) { throw "The content list has no column '$column'." }

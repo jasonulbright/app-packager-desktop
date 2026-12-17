@@ -43,7 +43,7 @@ public sealed class PackagesRowActionsTests
                 RenderKit.Settle(window);
                 var more = RenderKit.ById<ButtonBase>(page, "btnDetailMoreActions");
                 Assert.False(more.IsEnabled, "More actions is on with no application in the pane.");
-                Assert.Equal("More actions", (string)more.Content);
+                Assert.Equal("More Actions", (string)more.Content);
 
                 var grid = (System.Windows.Controls.DataGrid)page.FindName("PackagerGrid");
                 grid.SelectedItem = row;
@@ -59,7 +59,7 @@ public sealed class PackagesRowActionsTests
                 var fromPane = Items(page.BuildRowActionsMenu());
 
                 // The row menu of the grid also opens the pane; its other entries are the entries of the pane.
-                Assert.Equal(("miRowShowDetails", "Show details", true), fromGrid[0]);
+                Assert.Equal(("miRowShowDetails", "Show Details", true), fromGrid[0]);
                 Assert.Equal(fromPane, fromGrid.Skip(1));
                 Assert.Equal(RowActions.All.Select(a => a.AutomationId), fromPane.Select(i => i.Id));
                 Assert.Equal(RowActions.All.Select(a => a.Header), fromPane.Select(i => i.Header));

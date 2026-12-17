@@ -152,7 +152,7 @@
                            Command="{Binding UndoCommand}" AutomationProperties.AutomationId="btnChangePlanUndo"
                            ToolTip="Reverses the changes this plan made, where an Undo exists for them."
                            Visibility="{Binding ShowUndo, Converter={StaticResource ChangePlanVisibility}}" />
-                <ui:Button x:Name="btnForceClose" Content="Close _without waiting" MinWidth="130" Margin="0,0,8,0"
+                <ui:Button x:Name="btnForceClose" Content="Close _Without Waiting" MinWidth="130" Margin="0,0,8,0"
                            Command="{Binding ForceCloseCommand}" AutomationProperties.AutomationId="btnChangePlanForceClose"
                            ToolTip="Closes this window while the run is still going. The run may still change Configuration Manager, and its later result is not shown."
                            Visibility="{Binding ShowForceClose, Converter={StaticResource ChangePlanVisibility}}" />

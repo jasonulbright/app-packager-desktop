@@ -74,7 +74,7 @@ public sealed partial class ComplianceLiveViewModel : ComplianceTabViewModel
     [NotifyPropertyChangedFor(nameof(DeploymentsTitle))]
     private BaselineGridRow? _selectedBaseline;
 
-    public string DeploymentsTitle => SelectedBaseline is { } b ? $"Deployments of {b.Name}" : "Deployments of every baseline";
+    public string DeploymentsTitle => SelectedBaseline is { } b ? $"Deployments of {b.Name}" : "Deployments of Every Baseline";
 
     public IReadOnlyList<DeploymentGridRow> SelectedDeployments => _selectedDeployments;
 
@@ -219,7 +219,8 @@ public sealed partial class ComplianceLiveViewModel : ComplianceTabViewModel
                 return CompliancePlanEntry.Write(new ChangePlanItem(remediate ? "Enable remediation" : "Disable remediation", Describe(change), detail), change);
             }).ToList();
             var title = remediate ? "Enable remediation" : "Disable remediation";
-            return (new CompliancePlan(title, title, $"{title} on {ComplianceText.Count(entries.Count, "deployment")}", entries,
+            var planTitle = remediate ? "Enable Remediation" : "Disable Remediation";
+            return (new CompliancePlan(title, planTitle, $"{planTitle} on {ComplianceText.Count(entries.Count, "Deployment")}", entries,
                 extraConfirmation: RemediationConfirmation(prepared)), null);
         }, Describe);
         if (run is { Outcome.Confirmed: true }) await Shared.AfterWriteAsync();
@@ -238,7 +239,7 @@ public sealed partial class ComplianceLiveViewModel : ComplianceTabViewModel
                     change, RedeployNote);
                 return CompliancePlanEntry.Write(new ChangePlanItem("Redeploy", Describe(change), detail), change);
             }).ToList();
-            return (new CompliancePlan("Redeploy", "Redeploy baselines", $"Redeploy {ComplianceText.Count(entries.Count, "deployment")}", entries, isDestructive: true,
+            return (new CompliancePlan("Redeploy", "Redeploy Baselines", $"Redeploy {ComplianceText.Count(entries.Count, "Deployment")}", entries, isDestructive: true,
                 extraConfirmation: RemediationConfirmation(prepared)), null);
         }, Describe);
         if (run is { Outcome.Confirmed: true }) await Shared.AfterWriteAsync();
@@ -257,7 +258,7 @@ public sealed partial class ComplianceLiveViewModel : ComplianceTabViewModel
             if (collections is null || generation != Shared.Generation) return;
             var deployment = selected.Row;
             var picker = new CollectionPickerViewModel($"Reassign {deployment.BaselineName}", $"Select the collection that gets the deployment instead of {ComplianceText.Target(deployment.CollectionName, deployment.CollectionId)}.",
-                "Show plan", collections.Where(c => !c.IsBuiltIn), async p =>
+                "Show Plan", collections.Where(c => !c.IsBuiltIn), async p =>
                 {
                     if (p.CheckedCount != 1)
                     {
@@ -277,7 +278,7 @@ public sealed partial class ComplianceLiveViewModel : ComplianceTabViewModel
                         var detail = PlanDetail(
                             $"Moves the deployment from {ComplianceText.Target(now.CollectionName, now.CollectionId)} to {ComplianceText.Target(target.Name, target.CollectionId)} ({ComplianceText.Count(target.MemberCount, "member")} now). Mode stays {ComplianceText.Mode(now.RemediateNoncompliant)}. {ComplianceText.DeploymentSettings(now)}",
                             change, ReassignNote);
-                        return (new CompliancePlan("Reassign", $"Reassign {now.BaselineName}", "Reassign deployment",
+                        return (new CompliancePlan("Reassign", $"Reassign {now.BaselineName}", "Reassign Deployment",
                             [CompliancePlanEntry.Write(new ChangePlanItem("Reassign", Describe(change), detail), change)],
                             extraConfirmation: ComplianceWriter.NeedsRemediationConfirmation(change)
                                 ? $"I understand that remediation changes registry values on every device of {ComplianceText.Target(target.Name, target.CollectionId)} ({ComplianceText.Count(target.MemberCount, "device")} now)."
@@ -308,7 +309,7 @@ public sealed partial class ComplianceLiveViewModel : ComplianceTabViewModel
                     change, DeleteNote);
                 return CompliancePlanEntry.Write(new ChangePlanItem("Delete", Describe(change), detail), change);
             }).ToList();
-            return (new CompliancePlan("Delete deployments", "Delete baseline deployments", $"Delete {ComplianceText.Count(entries.Count, "deployment")}", entries, isDestructive: true), null);
+            return (new CompliancePlan("Delete deployments", "Delete Baseline Deployments", $"Delete {ComplianceText.Count(entries.Count, "Deployment")}", entries, isDestructive: true), null);
         }, Describe);
         if (run is { Outcome.Confirmed: true }) await Shared.AfterWriteAsync();
     }

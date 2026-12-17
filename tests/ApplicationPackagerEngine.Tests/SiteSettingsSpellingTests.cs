@@ -184,12 +184,12 @@ public sealed class SiteSettingsSpellingTests : IDisposable
         Assert.Contains("In use now:       Desktop DPG", list);
         Assert.Contains("ContentDistribution.DpGroupName of ConfigMgr site AB1", list);
         Assert.Contains("distribution point group", list);
-        Assert.DoesNotContain("DP group", list);
+        Assert.DoesNotContain("DP Group", list);
         Assert.Equal(1, CountOf(list, "PowerShell value: PowerShell DPG"));
         var notices = SiteDataNotices.Pending(SiteDataPaths.DataRoot).Where(n => n.Text.Contains("distribution point group", StringComparison.Ordinal)).ToList();
         var notice = Assert.Single(notices);
         Assert.Contains(KeptList, notice.Text);
-        Assert.DoesNotContain("DP group", notice.Text);
+        Assert.DoesNotContain("DP Group", notice.Text);
     }
 
     [Fact]

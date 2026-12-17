@@ -58,12 +58,12 @@
                     <ui:TextBox Text="{Binding Comment, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap" PlaceholderText="Optional"
                                 ToolTip="Enter an optional comment for the collection."
                                 AutomationProperties.Name="Comment" AutomationProperties.AutomationId="txtCollectionComment" />
-                    <TextBlock Text="Refresh type" Style="{StaticResource EditorLabel}" />
+                    <TextBlock Text="Refresh Type" Style="{StaticResource EditorLabel}" />
                     <ComboBox ItemsSource="{x:Static vm:CollectionEditorViewModel.RefreshTypes}" SelectedItem="{Binding RefreshType}"
                               ToolTip="Choose how Configuration Manager updates the membership of the collection."
-                              AutomationProperties.Name="Refresh type" AutomationProperties.AutomationId="cboRefreshType" />
+                              AutomationProperties.Name="Refresh Type" AutomationProperties.AutomationId="cboRefreshType" />
                     <StackPanel Visibility="{Binding IsRefreshIntervalVisible, Converter={StaticResource EditorVisibility}}">
-                        <TextBlock Text="Refresh every" Style="{StaticResource EditorLabel}" />
+                        <TextBlock Text="Refresh Every" Style="{StaticResource EditorLabel}" />
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="120" />
@@ -82,7 +82,7 @@
                                        Text="Empty: a new collection refreshes every 7 days; an existing one keeps its schedule." />
                         </Grid>
                     </StackPanel>
-                    <TextBlock Text="Limiting collection" Style="{StaticResource EditorLabel}" />
+                    <TextBlock Text="Limiting Collection" Style="{StaticResource EditorLabel}" />
                     <ui:TextBox Text="{Binding LimitingFilter, UpdateSourceTrigger=PropertyChanged, Delay=250}" PlaceholderText="Filter by name, ID or folder"
                                 ToolTip="Shows only the collections in the list whose name, ID or folder contains this text."
                                 Icon="{ui:SymbolIcon Search24}" Margin="0,0,0,4" AutomationProperties.Name="Limiting collection filter"
@@ -94,7 +94,7 @@
                            Text="{Binding SelectedLimitingText, Mode=OneWay, StringFormat='Selected: {0}'}" AutomationProperties.AutomationId="txtSelectedLimiting" />
                 <ListBox ToolTip="Select the limiting collection. The new collection can only contain members of the limiting collection." x:Name="lstLimiting" ItemsSource="{Binding LimitingChoices}" SelectedItem="{Binding SelectedLimiting, Mode=OneWay}"
                          SelectionChanged="OnLimitingSelectionChanged" MinHeight="100" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                         AutomationProperties.Name="Limiting collection" AutomationProperties.AutomationId="lstLimiting">
+                         AutomationProperties.Name="Limiting Collection" AutomationProperties.AutomationId="lstLimiting">
                     <ListBox.ItemContainerStyle>
                         <Style TargetType="ListBoxItem" BasedOn="{StaticResource SelectableListItem}">
                             <EventSetter Event="GotKeyboardFocus" Handler="OnLimitingItemFocused" />
@@ -117,7 +117,7 @@
         <Border x:Name="pnlEditorFooter" Grid.Row="2" AutomationProperties.AutomationId="pnlEditorFooter" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" Padding="16,8">
             <DockPanel>
                 <WrapPanel DockPanel.Dock="Right">
-                    <ui:Button Content="Show plan" Appearance="Primary" MinWidth="110" Margin="0,0,8,0" Command="{Binding SaveCommand}" IsDefault="True"
+                    <ui:Button Content="Show Plan" Appearance="Primary" MinWidth="110" Margin="0,0,8,0" Command="{Binding SaveCommand}" IsDefault="True"
                                ToolTip="Shows the plan for this collection. The app writes nothing until you confirm the plan."
                                AutomationProperties.AutomationId="btnCollectionSave" />
                     <ui:Button ToolTip="Closes the editor without saving the collection." Content="Cancel" MinWidth="100" IsCancel="True" Command="{Binding CancelCommand}" AutomationProperties.AutomationId="btnCollectionCancel" />

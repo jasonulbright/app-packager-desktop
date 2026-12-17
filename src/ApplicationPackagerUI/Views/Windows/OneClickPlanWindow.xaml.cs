@@ -161,7 +161,7 @@ public partial class OneClickPlanWindow : ApplicationPackagerUI.Services.IDialog
         static Visibility Show(bool value) => value ? Visibility.Visible : Visibility.Collapsed;
         colApplication.Visibility = Show(publish);
         colPlainApplication.Visibility = Show(!publish);
-        colVersion.Header = publish ? "Latest" : "Latest version";
+        colVersion.Header = publish ? "Latest" : "Latest Version";
         colMecm.Visibility = colWsus.Visibility = colIntune.Visibility = Show(!run && publish);
         colLast.Visibility = Show(!run);
         colPlanned.Visibility = Show(!run && publish);
@@ -197,7 +197,7 @@ public partial class OneClickPlanWindow : ApplicationPackagerUI.Services.IDialog
         var row = gridPlan.SelectedItem as Models.OneClickPlanItem;
         var details = new System.Windows.Controls.MenuItem
         {
-            Header = "Change details", IsCheckable = true, IsChecked = row?.ShowDetails ?? false, IsEnabled = row?.HasChangeDetails ?? false,
+            Header = "Change Details", IsCheckable = true, IsChecked = row?.ShowDetails ?? false, IsEnabled = row?.HasChangeDetails ?? false,
             ToolTip = "Shows what this run creates in each destination for the application."
         };
         System.Windows.Automation.AutomationProperties.SetAutomationId(details, "btnChangeDetails");

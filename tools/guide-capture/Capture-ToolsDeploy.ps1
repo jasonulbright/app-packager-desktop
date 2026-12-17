@@ -63,7 +63,7 @@ function Confirm-Plan([int]$Seconds = 180) {
     while ((Get-Date) -lt $deadline -and -not $close) {
         Start-Sleep 3
         # An undo asks once more before it removes a deployment: answer it with the button of the question.
-        $ask = Find-El $null $null 'Remove deployment' 'Button' -Timeout 1
+        $ask = Find-El $null $null 'Remove Deployment' 'Button' -Timeout 1
         if ($ask -and -not $ask.Current.IsOffscreen -and $ask.Current.IsEnabled) { Click-El $ask; Start-Sleep 2 }
         $c = Find-El $null 'btnChangePlanClose' -Timeout 1
         if ($c -and -not $c.Current.IsOffscreen -and $c.Current.IsEnabled) { $close = $c }

@@ -14,10 +14,10 @@ public sealed class ComplianceReportWriter(string? folder = null, Func<DateTimeO
     public const string LinkMessage =
         "The Collections reports folder is a junction or symbolic link. The report was not written.";
 
-    private static readonly string[] DriftColumns = ["Baseline", "Baseline ID", "Catalog entry", "Deployed version", "Catalog version", "State"];
+    private static readonly string[] DriftColumns = ["Baseline", "Baseline ID", "Catalog Entry", "Deployed Version", "Catalog Version", "State"];
 
     private static readonly string[] ComplianceColumns =
-        ["Baseline", "Collection", "Compliant", "Non-compliant", "Error", "Unknown", "Last evaluated (UTC)", "Stale"];
+        ["Baseline", "Collection", "Compliant", "Non-compliant", "Error", "Unknown", "Last Evaluated (UTC)", "Stale"];
 
     private readonly Func<DateTimeOffset> _clock = clock ?? (() => DateTimeOffset.Now);
 
@@ -28,9 +28,9 @@ public sealed class ComplianceReportWriter(string? folder = null, Func<DateTimeO
         ArgumentNullException.ThrowIfNull(drift);
         ArgumentNullException.ThrowIfNull(compliance);
         var text = new StringBuilder();
-        text.Append(ReportFile.Cell("Baseline drift")).Append("\r\n");
+        text.Append(ReportFile.Cell("Baseline Drift")).Append("\r\n");
         text.Append(Csv(DriftColumns, drift.Select(DriftValues)));
-        text.Append("\r\n").Append(ReportFile.Cell("Baseline compliance")).Append("\r\n");
+        text.Append("\r\n").Append(ReportFile.Cell("Baseline Compliance")).Append("\r\n");
         text.Append(Csv(ComplianceColumns, compliance.Select(ComplianceValues)));
         return Write("compliance", "csv", text.ToString());
     }
@@ -41,8 +41,8 @@ public sealed class ComplianceReportWriter(string? folder = null, Func<DateTimeO
         ArgumentNullException.ThrowIfNull(compliance);
         return Write("compliance", "html", Html(
         [
-            ("Baseline drift", "Baselines", DriftColumns, drift.Select(DriftValues).ToList()),
-            ("Baseline compliance", "Deployments", ComplianceColumns, compliance.Select(ComplianceValues).ToList())
+            ("Baseline Drift", "Baselines", DriftColumns, drift.Select(DriftValues).ToList()),
+            ("Baseline Compliance", "Deployments", ComplianceColumns, compliance.Select(ComplianceValues).ToList())
         ]));
     }
 
@@ -82,12 +82,12 @@ public sealed class ComplianceReportWriter(string? folder = null, Func<DateTimeO
         var html = new StringBuilder();
         html.Append("<!DOCTYPE html>\r\n<html lang=\"en\"><head><meta charset=\"utf-8\">")
             .Append("<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'\">")
-            .Append("<title>Compliance report</title><style>")
+            .Append("<title>Compliance Report</title><style>")
             .Append("body{font-family:\"Segoe UI\",Arial,sans-serif;margin:20px}")
             .Append("table{border-collapse:collapse;width:100%;margin-bottom:24px}")
             .Append("th,td{text-align:left;padding:6px 10px;border-bottom:1px solid #ccc;vertical-align:top}")
             .Append("th{border-bottom:2px solid #333}")
-            .Append("</style></head><body>\r\n<h1>Compliance report</h1>\r\n")
+            .Append("</style></head><body>\r\n<h1>Compliance Report</h1>\r\n")
             .Append("<p>Generated ").Append(Encode(generated)).Append(".</p>\r\n");
         foreach (var (title, noun, columns, rows) in sections)
         {

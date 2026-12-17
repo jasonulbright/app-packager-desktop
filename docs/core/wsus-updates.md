@@ -8,14 +8,14 @@ This page is the second part of [WSUS publishing](wsus-publishing.md). That page
 
 ## When to use
 
-- Approve an update after a publish, when **Approve for group** in Settings was empty. The WSUS console does not list locally published updates.
+- Approve an update after a publish, when **Approve for Group** in Settings was empty. The WSUS console does not list locally published updates.
 - Decline an update to stop WSUS from offering it. You can reverse a decline by approving the update again.
 - Expire or remove an update that you no longer need.
 - Import a Microsoft update that does not synchronize on its own.
 
 ## Requirements
 
-- WSUS selected under **Systems in Use** in Settings, and a **WSUS server** name. See [WSUS publishing](wsus-publishing.md).
+- WSUS selected under **Systems in Use** in Settings, and a **WSUS Server** name. See [WSUS publishing](wsus-publishing.md).
 - The WSUS administration API on this computer. The window opens without it, but the list then shows the error text.
 - An account in the WSUS Administrators group on the server.
 - For Catalog Import: the WSUS server needs internet access. The server downloads the update metadata itself.
@@ -24,7 +24,7 @@ This page is the second part of [WSUS publishing](wsus-publishing.md). That page
 
 ### Open the window
 
-1. Select **WSUS Updates** in the sidebar. It is under **Add from file**.
+1. Select **WSUS Updates** in the sidebar. It is under **Add From File**.
 2. View the summary line. It shows `<N> update(s) on <server>.`
 
 If no WSUS server is set, the entry shows the message `WSUS Server Required` and the window does not open.
@@ -34,16 +34,16 @@ If no WSUS server is set, the entry shows the message `WSUS Server Required` and
 ### Approve, decline, expire or remove
 
 1. Select one or more rows. The grid takes several rows with Ctrl or Shift.
-2. For **Approve for group**: enter or select a computer group in the box at the left of the buttons. The list loads from the server. The box starts with the group from Settings.
-3. Select **Approve for group**, **Decline**, **Expire** or **Remove**.
+2. For **Approve for Group**: enter or select a computer group in the box at the left of the buttons. The list loads from the server. The box starts with the group from Settings.
+3. Select **Approve for Group**, **Decline**, **Expire** or **Remove**.
 4. For **Expire** and **Remove**: read the question and confirm it. The dialogs are **Expire Updates** and **Remove Updates**.
 5. View the summary line. It shows `<Action>: <done> of <selected> update(s) done.` A failed update adds its title and the message of the server.
 
-**Approve for group** and **Decline** ask for no confirmation.
+**Approve for Group** and **Decline** ask for no confirmation.
 
 | Button | Effect |
 |---|---|
-| **Approve for group** | Approves the selected updates for the computer group. |
+| **Approve for Group** | Approves the selected updates for the computer group. |
 | **Decline** | The server does not offer a declined update to any client. Approve the update again to reverse it. |
 | **Expire** | Expires the update on the server. Expiry is permanent. Clients stop seeing the update. You cannot approve it again. |
 | **Remove** | Declines the update and deletes it from the WSUS database. You cannot undo it. Computers that installed the update keep the software. |
@@ -53,17 +53,17 @@ With ConfigMgr, expire the update first. Let the software update point synchroni
 
 ### Show updates of other publishers
 
-1. Select **Show updates from other publishers**.
+1. Select **Show Updates From Other Publishers**.
 
 The list then shows every locally published update on the server, not only the ones that App Packager Desktop published.
 
 ### Import from the Microsoft Update Catalog
 
 1. In **WSUS Updates**, select **Catalog Import**.
-2. Select **Open the catalog** to open `https://catalog.update.microsoft.com` in your browser.
+2. Select **Open the Catalog** to open `https://catalog.update.microsoft.com` in your browser.
 3. On the page of an update, select the Copy button. It copies the update ID.
 4. Paste the update IDs or the catalog links into the large box. Use one or more per line.
-5. Optional: select **Load IDs from file...** to read the IDs from a text file.
+5. Optional: select **Load IDs From File...** to read the IDs from a text file.
 6. Select **Import**.
 7. Review the result box. Each ID has one line: `<id>  imported` or `<id>  FAILED  <message>`.
 8. View the status line. It ends with the location of the server log.
@@ -75,20 +75,20 @@ The window finds the IDs in the text. It imports each distinct ID once, in the o
 
 ## Options and settings
 
-The windows have no saved settings of their own. The group box starts with **Approve for group** from **Settings**, **WSUS**. The server comes from the same page.
+The windows have no saved settings of their own. The group box starts with **Approve for Group** from **Settings**, **WSUS**. The server comes from the same page.
 
 | Control | Window | Effect |
 |---|---|---|
-| **Show updates from other publishers** | WSUS Updates | Lists every locally published update on the server. |
-| Computer group box | WSUS Updates | Group for **Approve for group**. |
-| **Load IDs from file...** | Catalog Import | Reads the box content from a text file. |
-| **Open the catalog** | Catalog Import | Opens the Microsoft Update Catalog in the browser. App Packager Desktop sends no request to the catalog. |
+| **Show Updates From Other Publishers** | WSUS Updates | Lists every locally published update on the server. |
+| Computer group box | WSUS Updates | Group for **Approve for Group**. |
+| **Load IDs From File...** | Catalog Import | Reads the box content from a text file. |
+| **Open the Catalog** | Catalog Import | Opens the Microsoft Update Catalog in the browser. App Packager Desktop sends no request to the catalog. |
 
 ## Limits
 
-- The list shows the columns **Title**, **Type**, **Created**, **Approved for**, **Declined**, **Superseded**, **Expired** and **Package ID**.
+- The list shows the columns **Title**, **Type**, **Created**, **Approved For**, **Declined**, **Superseded**, **Expired** and **Package ID**.
 - The lab verified Approve, Decline, Expire, Remove and Catalog Import on a ConfigMgr site with a WSUS server. The import of one valid update ID succeeded. The import of an ID that the catalog does not hold showed `FAILED` with the text of the server.
-- The lab found no other publisher's update on its server. **Show updates from other publishers** was therefore not verified with a result that differs from the default.
+- The lab found no other publisher's update on its server. **Show Updates From Other Publishers** was therefore not verified with a result that differs from the default.
 - Details of an import are in `SoftwareDistribution.log` in the `Update Services\LogFiles` folder on the WSUS server.
 
 ## Troubleshooting

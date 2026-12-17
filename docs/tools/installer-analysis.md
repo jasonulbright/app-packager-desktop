@@ -34,11 +34,11 @@ The Installer Analysis page reads a Windows installer file on this computer and 
 
 The **Overview** tab has these sections.
 
-- **Source**: **File name**, **Size**, **SHA-256**, **Type**, **Architecture**, **Requested execution level** (executables), **Detection hint**, **Signature**, **Signer**, **Issuer**, **Thumbprint**, **Timestamped**.
+- **Source**: **File Name**, **Size**, **SHA-256**, **Type**, **Architecture**, **Requested Execution Level** (executables), **Detection Hint**, **Signature**, **Signer**, **Issuer**, **Thumbprint**, **Timestamped**.
 - **Deployment**: the fields with the columns **Name**, **Value**, **Confidence** and **Source**. **Confirmed** means the page read the value from the installer. **Predicted** means the page worked it out, for example when the install folder is chosen at run time. Check a **Predicted** value before you use it in a detection method. This page shows only these two levels. [Add from file](../core/add-from-file.md#evidence-levels) adds **Manual** (you changed the value) and **No value**.
-- **Install modes**: one row for each mode with the columns **Mode**, **Default**, **Switch**, **Install command**, **Install folder**, **Uninstall command**, **ARP key**, **Hive**, **View** and **Context**.
-- **Detection after the patch file**: for a file that holds a base MSI and an MSP, the product code, version and registry key that the patched product writes. The page reads the version from the `UpdatedVersion` of the patch applicability XML (**Confirmed**). If the patch has no `UpdatedVersion`, the page reads a version in parentheses from the patch name, description, subject or title (**Predicted**). A patch with no `UpdatedVersion` can be a small update that keeps the `ProductVersion`. If no version is found, the note says so.
-- **Package metadata**: properties that depend on the installer type.
+- **Install Modes**: one row for each mode with the columns **Mode**, **Default**, **Switch**, **Install Command**, **Install Folder**, **Uninstall Command**, **ARP Key**, **Hive**, **View** and **Context**.
+- **Detection After the Patch File**: for a file that holds a base MSI and an MSP, the product code, version and registry key that the patched product writes. The page reads the version from the `UpdatedVersion` of the patch applicability XML (**Confirmed**). If the patch has no `UpdatedVersion`, the page reads a version in parentheses from the patch name, description, subject or title (**Predicted**). A patch with no `UpdatedVersion` can be a small update that keeps the `ProductVersion`. If no version is found, the note says so.
+- **Package Metadata**: properties that depend on the installer type.
 - Notes: plain sentences that say what the page could not read, for example an encrypted Inno Setup header.
 
 ### View the MSI properties
@@ -53,16 +53,16 @@ The **Overview** tab has these sections.
 1. Open the **Payload** tab. The page lists every file of the installer.
 2. Select a row.
 3. Select **SHA-256** to compute the hash of the row. Select **Copy** next to the hash to copy it. **Cancel** stops a long hash computation.
-4. Select **Extract to temp** to extract the row to the temporary analysis folder.
-5. Select **Extract payload** to write the files that the page can list and extract into a folder. The page does not write links or unsafe entries, and some payloads need 7-Zip (see Limits). Choose the target folder. The page writes the files into a new folder named `<file name> payload` inside it. If that name exists, the page adds a space and `(2)`, and so on.
-6. Select **Open extracted folder** to open the temporary analysis folder.
+4. Select **Extract to Temp** to extract the row to the temporary analysis folder.
+5. Select **Extract Payload** to write the files that the page can list and extract into a folder. The page does not write links or unsafe entries, and some payloads need 7-Zip (see Limits). Choose the target folder. The page writes the files into a new folder named `<file name> payload` inside it. If that name exists, the page adds a space and `(2)`, and so on.
+6. Select **Open Extracted Folder** to open the temporary analysis folder.
 
 ![The Payload tab with the SHA-256 box](../images/tools-installer-analysis-payload.png)
 
 ### Analyze an installer inside the installer
 
 1. Open the **Inner Installers** tab.
-2. Select a row and select **Analyze selected**.
+2. Select a row and select **Analyze Selected**.
 3. View the breadcrumb above the tabs. It shows the levels.
 4. Select **Back** to return to the installer that holds this one.
 5. To copy an inner installer to a folder of your choice, select **Extract** and choose a folder.
@@ -73,7 +73,7 @@ The **Overview** tab has these sections.
 
 1. Open the **File Browser** tab.
 2. Select a folder in the **Folder** list, or enter text in the file filter.
-3. Use **Extract to temp**, **Copy name**, **Copy full path** or **SHA-256** on a selected row.
+3. Use **Extract to Temp**, **Copy Name**, **Copy Full Path** or **SHA-256** on a selected row.
 
 ![The File Browser tab](../images/tools-installer-analysis-file-browser.png)
 
@@ -81,7 +81,7 @@ The **Overview** tab has these sections.
 
 1. Open the **Registry Settings** tab.
 2. Enter text in the filter box to filter by key, name, value, origin or condition.
-3. Select a row and select **Copy key** or **Copy value**. **Copy shown rows** copies every shown row as a tab-separated line.
+3. Select a row and select **Copy Key** or **Copy Value**. **Copy Shown Rows** copies every shown row as a tab-separated line.
 
 ![The Registry Settings tab for an NSIS installer](../images/tools-installer-analysis-registry.png)
 
@@ -89,21 +89,21 @@ The **Overview** tab has these sections.
 
 1. Open the **Strings** tab.
 2. Select a **Category** and enter filter text.
-3. Select **Copy string** or **Copy shown strings**.
+3. Select **Copy String** or **Copy Shown Strings**.
 
 ![The Strings tab](../images/tools-installer-analysis-strings.png)
 
 ### Copy or export the result
 
-1. Select **Copy summary** to copy a text summary.
+1. Select **Copy Summary** to copy a text summary.
 2. Select **Copy JSON** to copy the ConfigMgr digest.
 3. Select **Export CSV** or **Export HTML** to write a report.
-4. Select **Open folder** to open the folder of the last report.
+4. Select **Open Folder** to open the folder of the last report.
 
 ### Open an earlier file
 
 1. Select a path in the **Recent files** list.
-2. Select **Open recent**. Select **Clear recent** to remove every path from the list.
+2. Select **Open Recent**. Select **Clear Recent** to remove every path from the list.
 
 ## Options and settings of this page
 
@@ -115,10 +115,10 @@ The **Overview** tab has these sections.
 | **Open** | Chooses an installer and analyzes it. |
 | **Re-analyze** | Analyzes the opened installer again from the top level. |
 | **Cancel** | Stops the running operation. |
-| **Open recent**, **Clear recent** | Open a path from the list, or empty the list. |
-| **Copy summary**, **Copy JSON** | Copy the result. |
+| **Open Recent**, **Clear Recent** | Open a path from the list, or empty the list. |
+| **Copy Summary**, **Copy JSON** | Copy the result. |
 | **Export CSV**, **Export HTML** | Write a report. |
-| **Open folder** | Opens the folder of the last report. |
+| **Open Folder** | Opens the folder of the last report. |
 | **Back** | Returns to the installer that holds the current one. |
 
 ### Installer types
@@ -131,8 +131,8 @@ The page reads these types: NSIS, Inno Setup, InstallShield, WiX Burn, 7-Zip and
 |---|---|
 | **Overview** | See above. |
 | **MSI Properties** | **Property** and **Value**. Filter box. |
-| **Payload** | **Path**, **Size**, **Kind**, **Type**, **Description**. **Analyze selected**, **Extract to temp**, **Copy name**, **Copy full path**, **SHA-256**, **Extract payload**, **Open extracted folder**. |
-| **Inner Installers** | **Name**, **Type**, **Size**, **Folder**. **Analyze selected**, **Extract**, **Extract to temp**, **Copy name**, **SHA-256**, **Open extracted folder**. |
+| **Payload** | **Path**, **Size**, **Kind**, **Type**, **Description**. **Analyze Selected**, **Extract to Temp**, **Copy Name**, **Copy Full Path**, **SHA-256**, **Extract Payload**, **Open Extracted Folder**. |
+| **Inner Installers** | **Name**, **Type**, **Size**, **Folder**. **Analyze Selected**, **Extract**, **Extract to Temp**, **Copy Name**, **SHA-256**, **Open Extracted Folder**. |
 | **File Browser** | **Name**, **Folder**, **Size**, **Kind**, **Description**. **Folder** list and file filter. |
 | **Registry Settings** | **Origin**, **Action**, **Hive**, **Key**, **Name**, **Value**, **Type**, **View**, **Section**, **Condition**. The origin is the MSI Registry table, the NSIS script or the Inno Setup header. |
 | **Strings** | **Category**, **Encoding**, **Offset**, **Text**. Categories are Url, Path, Registry, Command, Guid, Version and Other. Encodings are ASCII and UTF-16. |

@@ -176,12 +176,12 @@ public sealed class DeploymentRingsLabFixTests : IDisposable
         var (rings, _) = await ExpandedAsync(Plan("Three Rings", required: false), h);
         await rings.ValidateCommand.ExecuteAsync(null);
         var failed = rings.Checks.Where(c => c.Result == DeploymentCheckResults.Fail).ToList();
-        Assert.Equal(("Wave 1", "Plan rules", Message), Assert.Single(failed) is var f ? (f.Ring, f.Check, f.Message) : default);
+        Assert.Equal(("Wave 1", "Plan Rules", Message), Assert.Single(failed) is var f ? (f.Ring, f.Check, f.Message) : default);
         Assert.Equal("1 check did not pass. The run is blocked.", rings.ValidationMessage);
         Assert.DoesNotContain(rings.Checks, c => c.Check == RingPlanRules.CheckName);
 
         await rings.CreateRunCommand.ExecuteAsync(null);
-        Assert.Equal($"The run cannot be created: Ring Wave 1: Plan rules: {Message}", rings.FormMessage);
+        Assert.Equal($"The run cannot be created: Ring Wave 1: Plan Rules: {Message}", rings.FormMessage);
     }
 
     [Fact]
@@ -197,10 +197,10 @@ public sealed class DeploymentRingsLabFixTests : IDisposable
         };
         var (rings, _) = await ExpandedAsync(Plan("Three Rings", required: false), h, hold: true);
         await rings.ValidateCommand.ExecuteAsync(null);
-        Assert.Equal(("Wave 2", "Plan rules"), Assert.Single(rings.Checks, c => c.Result == DeploymentCheckResults.Fail) is var f ? (f.Ring, f.Check) : default);
+        Assert.Equal(("Wave 2", "Plan Rules"), Assert.Single(rings.Checks, c => c.Result == DeploymentCheckResults.Fail) is var f ? (f.Ring, f.Check) : default);
 
         await rings.CreateRunCommand.ExecuteAsync(null);
-        Assert.Equal($"The run cannot be created: Plan rules: {Message}", rings.FormMessage);
+        Assert.Equal($"The run cannot be created: Plan Rules: {Message}", rings.FormMessage);
         Assert.Empty(h.Rings.Applied);
     }
 
@@ -247,7 +247,7 @@ public sealed class DeploymentRingsLabFixTests : IDisposable
         var none = counts with { State = RingLiveStates.Summarized, CountsKnown = true, Message = "" };
         row.Counts = none;
         Assert.Equal("0", row.Targeted);
-        Assert.Equal("Ring QA has no targeted clients yet; ring Pilot needs 90 % success. Select Refresh and reconcile later.",
+        Assert.Equal("Ring QA has no targeted clients yet; ring Pilot needs 90 % success. Select Refresh and Reconcile later.",
             RingText.PromoteState(run, new Dictionary<int, RingLiveCounts> { [1] = none }).Reason);
     }
 

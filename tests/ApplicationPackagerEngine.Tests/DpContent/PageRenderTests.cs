@@ -323,9 +323,9 @@ public sealed class PageRenderTests
     /// <summary>The longest values the columns hold on a real site, by grid and column header.</summary>
     private static readonly (string Grid, string Column, string Text)[] LongValues =
     [
-        ("dgIssues", "State", "Failed (content updating)"), ("dgIssues", "Type", "Software update package"), ("dgIssues", "Last status", "12/30/2026 11:59 PM"),
-        ("dgContentPairs", "State", "Failed (content updating)"), ("dgContentPairs", "Last status", "12/30/2026 11:59 PM"),
-        ("dgDpPairs", "State", "Failed (content updating)"), ("dgDpPairs", "Type", "Software update package"), ("dgDpPairs", "Last status", "12/30/2026 11:59 PM"),
+        ("dgIssues", "State", "Failed (content updating)"), ("dgIssues", "Type", "Software update package"), ("dgIssues", "Last Status", "12/30/2026 11:59 PM"),
+        ("dgContentPairs", "State", "Failed (content updating)"), ("dgContentPairs", "Last Status", "12/30/2026 11:59 PM"),
+        ("dgDpPairs", "State", "Failed (content updating)"), ("dgDpPairs", "Type", "Software update package"), ("dgDpPairs", "Last Status", "12/30/2026 11:59 PM"),
         ("dgContent", "Type", "Software update package"),
         ("dgDpHistory", "Time", "12/30/2026 11:59 PM"), ("dgDpHistory", "Action", "Distribute again"), ("dgDpHistory", "Result", "Succeeded"), ("dgDpHistory", "Result", "Requested"),
         ("dgDpHistory", "Result", "Unknown"), ("dgDpHistory", "Verified", "! Not verified"), ("dgDpHistory", "Verified", "✓ Verified"), ("dgDpHistory", "DPs", "CM01.CONTOSO.COM"),
@@ -485,7 +485,7 @@ public sealed class PageRenderTests
         WithApplication(theme, () =>
         {
             var h = DpContentPageHarness.Large(100, 5, LongText);
-            var picker = new DpContentPairsViewModel("Remove from DP", VM.PickIntro(DpContentChangeKind.Remove), h.Service.Pairs.ToList());
+            var picker = new DpContentPairsViewModel("Remove From DP", VM.PickIntro(DpContentChangeKind.Remove), h.Service.Pairs.ToList());
             var window = new DpContentPairsWindow(picker);
             Show(window);
             try
@@ -547,7 +547,7 @@ public sealed class PageRenderTests
         WithApplication(theme, () =>
         {
             var h = new DpContentPageHarness();
-            var picker = new DpContentPairsViewModel("Redistribute selected DPs", VM.PickIntro(DpContentChangeKind.Redistribute), [h.SevenZipOnDp02]);
+            var picker = new DpContentPairsViewModel("Redistribute Selected DPs", VM.PickIntro(DpContentChangeKind.Redistribute), [h.SevenZipOnDp02]);
             var window = new DpContentPairsWindow(picker);
             Show(window);
             try

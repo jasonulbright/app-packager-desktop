@@ -17,7 +17,7 @@ public sealed record OneClickSystemSignal(string Icon, string Kind, string Text)
 public partial class OneClickPlanViewModel
 {
     /// <summary>The names of the actions in the list, in the order publish, check, stage.</summary>
-    public IReadOnlyList<string> ActionChoices { get; } = ["Check, stage, package and publish", "Check only", "Check and stage"];
+    public IReadOnlyList<string> ActionChoices { get; } = ["Check, Stage, Package and Publish", "Check Only", "Check and Stage"];
 
     /// <summary>The name of the saved action in the list.</summary>
     public string ActionChoice => OneClickActionNames.Normalize(_context.Action) switch
@@ -37,7 +37,7 @@ public partial class OneClickPlanViewModel
     {
         get
         {
-            List<string> steps = ["Check latest version", "Check ConfigMgr", "Check CVEs"];
+            List<string> steps = ["Check Latest Version", "Check ConfigMgr", "Check CVEs"];
             if (!IsReportOnly) steps.Add("Stage");
             if (IsPublishRun) steps.AddRange(["Package", "Publish"]);
             return steps.Select((text, i) => new OneClickFlowStep(text, i > 0)).ToList();
@@ -93,11 +93,11 @@ public partial class OneClickPlanViewModel
 
     public string FootNote => IsPublishRun
         ? "Intune and WSUS must be enabled in Connections before a run can use them."
-        : "Inclusion applies to this run. Use One Click settings to edit tracking.";
+        : "Inclusion applies to this run. Use One Click Settings to edit tracking.";
 
-    public string ForceText => IsPublishRun ? "Force recheck and republish eligible applications" : "Force recheck and ignore cadence";
+    public string ForceText => IsPublishRun ? "Force Recheck and Republish Eligible Applications" : "Force Recheck and Ignore Cadence";
 
-    public string RunText => IsPublishRun ? "Run One Click" : IsReportOnly ? "Run checks" : "Run checks and stage";
+    public string RunText => IsPublishRun ? "Run One Click" : IsReportOnly ? "Run Checks" : "Run Checks and Stage";
 
     /// <summary>The whole of what the older window said above the grid: the saved action, its scope and the note on this run.</summary>
     public string PlanDetail => string.Join(Environment.NewLine + Environment.NewLine,

@@ -386,7 +386,7 @@ public sealed partial class PivotsScriptsViewModel
         return ResultTabIndex switch
         {
             ResultsView => new PivotsReport("Results", ["Device", .. ResultColumns], ResultRows.Select(r => (IReadOnlyList<string>)[r.Device, .. r.FullCells]).ToList(), IsPartial, Note(columns: true)) { Filter = filter },
-            DevicesView => new PivotsReport("Devices", ["Device", "ResourceID", "State", "Online", "Exit code", "Output", "Message"],
+            DevicesView => new PivotsReport("Devices", ["Device", "ResourceID", "State", "Online", "Exit Code", "Output", "Message"],
                 DeviceRows.Select(r => (IReadOnlyList<string>)[r.Device, r.ResourceId, r.State, r.Online, r.ExitCode, r.Result.Output, r.Message]).ToList(), IsPartial, Note(columns: false)) { Filter = filter },
             PipelineView => new PivotsReport("Pipeline", ["Run", "Action", "Started", "Targets", "State", "Results"],
                 PipelineRows.Select(r => (IReadOnlyList<string>)[r.Run, r.Action, r.Started, r.Targets, r.State, r.Results]).ToList(), false, null),

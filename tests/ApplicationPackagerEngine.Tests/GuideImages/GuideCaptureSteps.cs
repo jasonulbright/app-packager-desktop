@@ -19,8 +19,8 @@ public static class GuideCaptureSteps
     /// <summary>Guide image id to page name (the names of <c>PageHeaderRenderTests.PageNames</c>).</summary>
     public static readonly IReadOnlyDictionary<string, string> PageOfImage = new Dictionary<string, string>(StringComparer.Ordinal)
     {
-        ["core-add-app-step1"] = "Add from web",
-        ["core-add-file-pick"] = "Add from file",
+        ["core-add-app-step1"] = "Add From Web",
+        ["core-add-file-pick"] = "Add From File",
         ["core-settings-top"] = "Settings",
     };
 

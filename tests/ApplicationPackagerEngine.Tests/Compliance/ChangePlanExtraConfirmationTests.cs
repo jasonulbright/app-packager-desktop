@@ -6,7 +6,7 @@ namespace ApplicationPackagerEngine.Tests.Compliance;
 public sealed class ChangePlanExtraConfirmationTests
 {
     private static ChangePlan Plan(string? extra, bool destructive = false) =>
-        new("Enable remediation", "Enable remediation", [new ChangePlanItem("Enable", "Baseline A on Servers (LAB00010)", "Remediates.")], destructive)
+        new("Enable Remediation", "Enable Remediation", [new ChangePlanItem("Enable", "Baseline A on Servers (LAB00010)", "Remediates.")], destructive)
         {
             ExtraConfirmation = extra
         };

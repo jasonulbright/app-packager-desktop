@@ -8,7 +8,7 @@ public sealed partial class PivotsScriptsViewModel
 {
     public const string NotConfirmed = "Nothing was sent.";
     public const string WriteRunning = "An action is still running. Wait until it ends, then start the next one.";
-    public const string WaitRunning = "The page still waits for the results of the last run. Select Stop waiting or wait until it ends, then start the next run.";
+    public const string WaitRunning = "The page still waits for the results of the last run. Select Stop Waiting or wait until it ends, then start the next run.";
     public const string PrepareFailed = "The script and the targets could not be read again. Nothing was sent. The log has the details.";
     public const string FormChanged = "The form changed while the script and the targets were read again. Nothing was sent. Start the action again.";
     public const string QueryEmpty = "Type a CMPivot query first.";
@@ -250,7 +250,7 @@ public sealed partial class PivotsScriptsViewModel
                     _cleanup = outcome.CleanupChange;
                     LeftoverGuid = created;
                     StatusMessage = $"The site created the script {plan.Change.SubmitName} ({created}), but a later step failed: {SecretMask.Apply(outcome.Message)} "
-                        + "The script exists on the site and is not complete. Select Remove created script to remove only this script.";
+                        + "The script exists on the site and is not complete. Select Remove Created Script to remove only this script.";
                 }
             }
             else if (plan.Kind == PivotsChangeKind.RemoveScript && outcome.Succeeded && string.Equals(plan.Change.ScriptGuid, LeftoverGuid, StringComparison.OrdinalIgnoreCase))

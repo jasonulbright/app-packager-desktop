@@ -150,7 +150,7 @@ public sealed class DiscoveryWindowTests
     {
         RunSta(() =>
         {
-            var button = new Wpf.Ui.Controls.Button { Content = "_Enable selected" };
+            var button = new Wpf.Ui.Controls.Button { Content = "_Enable Selected" };
             button.Resources.MergedDictionaries.Add(new ThemesDictionary { Theme = ApplicationTheme.Dark });
             button.Resources.MergedDictionaries.Add(new ControlsDictionary());
             button.Measure(new Size(400, 100));

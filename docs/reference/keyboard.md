@@ -23,7 +23,7 @@ None. A shortcut works only in the context that the table names.
 | F5 | **App Packager** page, while the keyboard focus is on the page | Reloads the application list. |
 | Esc | **App Packager** page, while an operation runs | Cancels the operation. |
 | Left, Right | The line between the grid and the detail pane on the **App Packager** page, when it has focus | Changes the width of the detail pane. The width is saved. |
-| Ctrl+E | **App Packager** page | Exports the shown rows to a CSV file. The save dialog is titled **Export the App Packager grid to CSV**. The file name starts as `AppPackager-Export-yyyyMMdd.csv`. |
+| Ctrl+E | **App Packager** page | Exports the shown rows to a CSV file. The save dialog is titled **Export the App Packager Grid to CSV**. The file name starts as `AppPackager-Export-yyyyMMdd.csv`. |
 | Alt+Up, Alt+Down | A focused sidebar entry | Moves the entry one place among the shown entries of its group. |
 | Esc | During a sidebar drag | Cancels the drag. |
 | Ctrl+F | **Workbench** window | Shows the Find box. |
@@ -36,7 +36,7 @@ None. A shortcut works only in the context that the table names.
 | Ctrl+Space | Editors of **Pivots and Scripts** | Shows the starter list at the caret. |
 | Enter | **Collection ID** box on the **Collections** tab | Runs **Open by ID**. |
 | Enter | Path box of **Installer Analysis** | Analyzes the typed path. |
-| Space | Grid of the **Discover unmanaged software** window | Toggles the selected state of the selected row. |
+| Space | Grid of the **Discover Unmanaged Software** window | Toggles the selected state of the selected row. |
 | Space | Pairs grid of the DP Content Manager pair picker; objects grid of the Site Hygiene findings picker | Toggles the selected state of the selected row. |
 | Left, Up, Right, Down, Home, End | Trends chart of **Site Hygiene**, when it has focus | Moves the selected point. |
 
@@ -48,15 +48,15 @@ In a dialog, Enter selects the default button and Esc selects the cancel button.
 
 | Window | Enter | Esc |
 |---|---|---|
-| **Review publish** | **Publish N applications** | **Back** |
-| **Publish results** | **Done** | **Done** |
-| **One Click run history** | **Open report** | **Close** |
-| **Discover unmanaged software** | **Enable selected** | **Not now** |
-| Catalog deploy dialog of **Collection and Compliance** | **Show plan** | **Cancel** |
-| Collection editor of **Collection and Compliance** | **Show plan** | **Cancel** |
+| **Review Publish** | **Publish N applications** | **Back** |
+| **Publish Results** | **Done** | **Done** |
+| **One Click Run History** | **Open Report** | **Close** |
+| **Discover Unmanaged Software** | **Enable Selected** | **Not Now** |
+| Catalog deploy dialog of **Collection and Compliance** | **Show Plan** | **Cancel** |
+| Collection editor of **Collection and Compliance** | **Show Plan** | **Cancel** |
 | Parameters and comment dialogs of **Pivots and Scripts** | **OK** | **Cancel** |
 | **Certificate Password** | **OK** | **Cancel** |
-| **Remove deployment** | **Cancel** | **Cancel** |
+| **Remove Deployment** | **Cancel** | **Cancel** |
 | Import dialog of **Site Hygiene** | **Cancel** | **Cancel** |
 | **WSUS Updates**, **Catalog Import** | No default button | Closes the window. |
 
@@ -69,8 +69,8 @@ An access key is a letter that is underlined in a label. Press Alt and the lette
 | Window | Keys |
 |---|---|
 | Change plan window | **Undo** Alt+U, **Close without waiting** Alt+W, **Cancel** Alt+C, **Close** Alt+L |
-| **Discover unmanaged software** | **Enable selected** Alt+E, **Enable all** Alt+A, **Not now** Alt+N, **Don't ask again for selected** Alt+D |
-| **Remove deployment** | **Remove deployment** Alt+R, **Cancel** Alt+C |
+| **Discover Unmanaged Software** | **Enable Selected** Alt+E, **Enable all** Alt+A, **Not Now** Alt+N, **Don't Ask Again for Selected** Alt+D |
+| **Remove Deployment** | **Remove Deployment** Alt+R, **Cancel** Alt+C |
 | Pair picker, findings picker, Site Hygiene import dialog, comment dialog and parameters dialog | **Cancel** Alt+C |
 
 ## Limits

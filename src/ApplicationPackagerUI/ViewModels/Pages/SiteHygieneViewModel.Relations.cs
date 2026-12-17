@@ -5,7 +5,7 @@ namespace ApplicationPackagerUI.ViewModels.Pages;
 
 public sealed partial class SiteHygieneViewModel
 {
-    public const string RelationsNotRead = "The relationships were not read. Select Read relationships.";
+    public const string RelationsNotRead = "The relationships were not read. Select Read Relationships.";
     public const string RelationsCancelled = "The read of the relationships was cancelled.";
     public const string RelationsFailed = "The relationships could not be read. The log has the details.";
 

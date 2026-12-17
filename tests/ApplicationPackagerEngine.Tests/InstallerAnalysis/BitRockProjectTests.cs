@@ -241,7 +241,7 @@ public sealed class BitRockProjectTests : IDisposable
         Assert.Equal(@"""%ProgramW6432%\PostgreSQL\13\uninstall-postgresql.exe"" --mode unattended --unattendedmodeui none", F("UninstallCommand").Value);
         Assert.Equal("Predicted", F("UninstallCommand").Confidence);
         Assert.Contains(r.Notes, n => n.Contains("windowsARPRegistryPrefix", StringComparison.Ordinal));
-        Assert.Contains(r.Metadata, b => b.Title == "BitRock InstallBuilder project" && b.Facts.Any(f => f.Name == "windows64bitMode" && f.Value == "1"));
+        Assert.Contains(r.Metadata, b => b.Title == "BitRock InstallBuilder Project" && b.Facts.Any(f => f.Name == "windows64bitMode" && f.Value == "1"));
     }
 
     [Fact]
@@ -273,7 +273,7 @@ public sealed class BitRockProjectTests : IDisposable
         Assert.Equal(@"""%ProgramW6432%\PostgreSQL\13\uninstall-postgresql.exe"" --mode unattended --unattendedmodeui none", mode.UninstallCommand);
         Assert.Equal(@"HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\PostgreSQL 13", mode.ArpKey);
         Assert.Equal(("HKLM", "64", "PerMachine"), (mode.Hive, mode.View, mode.Context));
-        var unattended = r.Metadata.Single(b => b.Title == "BitRock InstallBuilder project").Facts.Single(f => f.Name == "Unattended mode");
+        var unattended = r.Metadata.Single(b => b.Title == "BitRock InstallBuilder Project").Facts.Single(f => f.Name == "Unattended Mode");
         Assert.Equal("Confirmed", unattended.Confidence);
     }
 
@@ -294,7 +294,7 @@ public sealed class BitRockProjectTests : IDisposable
         var r = await service.AnalyzeAsync(path, AnalysisLimits.Default, new Progress<string>(), CancellationToken.None);
 
         Assert.Equal("--mode unattended --unattendedmodeui none", Assert.Single(r.Modes).Switch);
-        var unattended = r.Metadata.Single(b => b.Title == "BitRock InstallBuilder project").Facts.Single(f => f.Name == "Unattended mode");
+        var unattended = r.Metadata.Single(b => b.Title == "BitRock InstallBuilder Project").Facts.Single(f => f.Name == "Unattended Mode");
         Assert.Equal("Predicted", unattended.Confidence);
     }
 
@@ -330,6 +330,6 @@ public sealed class BitRockProjectTests : IDisposable
         Assert.Equal(@"%ProgramW6432%\PostgreSQL\13", mode.InstallFolder);
         Assert.Equal("--mode unattended --unattendedmodeui none", mode.Switch);
         Assert.Equal("64", mode.View);
-        Assert.Equal("Confirmed", r.Metadata.Single(b => b.Title == "BitRock InstallBuilder project").Facts.Single(f => f.Name == "Unattended mode").Confidence);
+        Assert.Equal("Confirmed", r.Metadata.Single(b => b.Title == "BitRock InstallBuilder Project").Facts.Single(f => f.Name == "Unattended Mode").Confidence);
     }
 }

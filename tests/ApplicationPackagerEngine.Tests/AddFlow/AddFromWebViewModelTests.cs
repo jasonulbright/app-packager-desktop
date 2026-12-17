@@ -85,8 +85,8 @@ public sealed class AddFromWebViewModelTests : IDisposable
             titles.Add(h.ViewModel.StepTitle);
             h.ViewModel.NextStepCommand.Execute(null);
         }
-        Assert.Equal(["Step 1 of 7: Basic information", "Step 2 of 7: Version source", "Step 3 of 7: Download configuration",
-            "Step 4 of 7: Installer analysis", "Step 5 of 7: Install and uninstall", "Step 6 of 7: Detection", "Step 7 of 7: Review and save"], titles);
+        Assert.Equal(["Step 1 of 7: Basic Information", "Step 2 of 7: Version Source", "Step 3 of 7: Download Configuration",
+            "Step 4 of 7: Installer Analysis", "Step 5 of 7: Install and Uninstall", "Step 6 of 7: Detection", "Step 7 of 7: Review and Save"], titles);
         Assert.True(h.ViewModel.CanSave);
         Assert.Equal(["HttpRegex", "JsonQuery", "FileVersion"], h.ViewModel.ScraperTypeOptions);
     });
@@ -103,8 +103,8 @@ public sealed class AddFromWebViewModelTests : IDisposable
         Assert.Equal("contoso-1.2.3.0.msi", request.FileName);
         Assert.Equal(Path.Combine(_root, "downloads"), request.DownloadRoot);
         Assert.Equal(Path.Combine(_root, "downloads", "setup.msi"), Assert.Single(h.Service.Analyses).Path);
-        Assert.Equal(["Installer type", "Framework", "Install arguments", "Uninstall arguments", "Install context"], h.ViewModel.AnalysisRows.Select(r => r.Label));
-        Assert.Equal("Predicted, not verified", h.ViewModel.AnalysisRows.Single(r => r.Label == "Uninstall arguments").MarkerText);
+        Assert.Equal(["Installer Type", "Framework", "Install Arguments", "Uninstall Arguments", "Install Context"], h.ViewModel.AnalysisRows.Select(r => r.Label));
+        Assert.Equal("Predicted, not verified", h.ViewModel.AnalysisRows.Single(r => r.Label == "Uninstall Arguments").MarkerText);
     });
 
     [Fact]
@@ -165,7 +165,7 @@ public sealed class AddFromWebViewModelTests : IDisposable
     {
         h.Scrape();
         h.Analyze(FakeAddService.Result());
-        h.ViewModel.AnalysisRows.Single(r => r.Label == "Uninstall arguments").IsAccepted = false;
+        h.ViewModel.AnalysisRows.Single(r => r.Label == "Uninstall Arguments").IsAccepted = false;
         h.ViewModel.InstallerType = "EXE";
 
         h.ViewModel.AcceptProposalsCommand.Execute(null);
@@ -239,8 +239,8 @@ public sealed class AddFromWebViewModelTests : IDisposable
     {
         h.Scrape();
         h.Analyze(Analyzed(type));
-        Assert.Equal(type, h.ViewModel.AnalysisRows.Single(r => r.Label == "Installer type").Value);
-        Assert.True(h.ViewModel.AnalysisRows.Single(r => r.Label == "Installer type").IsChoice);
+        Assert.Equal(type, h.ViewModel.AnalysisRows.Single(r => r.Label == "Installer Type").Value);
+        Assert.True(h.ViewModel.AnalysisRows.Single(r => r.Label == "Installer Type").IsChoice);
         h.ViewModel.AcceptProposalsCommand.Execute(null);
 
         var (_, options) = SaveOnce(h);

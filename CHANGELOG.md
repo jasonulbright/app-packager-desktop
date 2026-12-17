@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- Change App Packager Desktop buttons, headers, field labels and check names to Title Case.
+- Show the site-hygiene check and area names in App Packager Desktop Site Hygiene.
+
 ## [2026.1215.79] - 2026-12-15
 
 ### Fixed

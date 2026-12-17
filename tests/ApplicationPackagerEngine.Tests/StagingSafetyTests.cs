@@ -287,7 +287,7 @@ public sealed class StagingSafetyTests : IDisposable
 
         Assert.Contains("StagingWarning", folders);
         Assert.Contains("CreateSafeStagingFolderCommand", folders);
-        Assert.Contains("Allow this folder anyway", folders);
+        Assert.Contains("Allow This Folder Anyway", folders);
         Assert.Contains("AllowStagingFolderCommand", folders);
         Assert.Contains("RemoveStagingAllowanceCommand", folders);
     }

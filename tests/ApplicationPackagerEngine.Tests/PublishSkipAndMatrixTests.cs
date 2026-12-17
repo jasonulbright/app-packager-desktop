@@ -238,14 +238,14 @@ public sealed class PublishSkipAndMatrixTests : IDisposable
     [Fact]
     public void AGridRunWritesAMarkdownAndAJsonReport()
     {
-        var path = PublishReportWriter.Write(_root, new DateTime(2026, 11, 26, 14, 0, 0), "Site MCM", "Publish completed with issues", false,
+        var path = PublishReportWriter.Write(_root, new DateTime(2026, 11, 26, 14, 0, 0), "Site MCM", "Publish Completed with Issues", false,
             Results(PublishDestinationKind.Failed));
 
         var text = File.ReadAllText(path);
-        Assert.Contains("# Publish report", text);
+        Assert.Contains("# Publish Report", text);
         Assert.Contains("| Notepad++ | 8.0 | Intune | Failed at content upload | message |", text);
         using var json = JsonDocument.Parse(File.ReadAllText(Path.ChangeExtension(path, ".json")));
-        Assert.Equal("Publish completed with issues", json.RootElement.GetProperty("Result").GetString());
+        Assert.Equal("Publish Completed with Issues", json.RootElement.GetProperty("Result").GetString());
     }
 
     private static void AssertFits(Window window, string where)
@@ -327,7 +327,7 @@ public sealed class PublishSkipAndMatrixTests : IDisposable
             try
             {
                 AssertFits(window, $"results, all failed, {theme}");
-                Assert.Equal("Publish completed with issues", RenderKit.ById<ApplicationPackagerUI.Controls.Mock.TrackedText>(window, "txtResultsHeadline").Text);
+                Assert.Equal("Publish Completed with Issues", RenderKit.ById<ApplicationPackagerUI.Controls.Mock.TrackedText>(window, "txtResultsHeadline").Text);
                 Assert.Equal("1 application \u00b7 0 destination publishes succeeded \u00b7 2 failed \u00b7 0 skipped", RenderKit.ById<TextBlock>(window, "txtResultsSite").Text);
                 // The columns are Application, Latest version, ConfigMgr and WSUS.
                 Assert.Equal("Notepad++, WSUS, Failed", CellName(RenderKit.ById<DataGrid>(window, "gridResultsMatrix"), 0, 3));
@@ -338,7 +338,7 @@ public sealed class PublishSkipAndMatrixTests : IDisposable
 
     [Theory]
     [InlineData(ApplicationTheme.Light, PublishDestinationKind.Published, "1 application published")]
-    [InlineData(ApplicationTheme.Dark, PublishDestinationKind.Failed, "Publish completed with issues")]
+    [InlineData(ApplicationTheme.Dark, PublishDestinationKind.Failed, "Publish Completed with Issues")]
     public void TheResultsFitWithTheirFooterAndEachCellHasAName(ApplicationTheme theme, PublishDestinationKind second, string headline)
     {
         RenderKit.WithApplication(theme, () =>

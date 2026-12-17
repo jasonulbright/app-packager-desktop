@@ -110,7 +110,7 @@ public sealed class ApplicationSettingsGridRenderTests
             Assert.True(Math.Abs(Column(header).ActualWidth - width) < 1, $"{header} should be {width:0} px: {Widths()}");
         }
         void Drag(string header, double change) => ColumnGripKit.Drag(window, grid, Column(header), change);
-        var scope = Column("Install scope").ActualWidth;
+        var scope = Column("Install Scope").ActualWidth;
 
         // The grid scrolls, so no other column has width to give.
         Drag("Vendor", 80);
@@ -118,10 +118,10 @@ public sealed class ApplicationSettingsGridRenderTests
         Drag("Vendor", -226);
         Shows("Vendor", 90);
         Assert.True(Column("Application").Width.IsStar, Widths());
-        Shows("Install scope", scope);
+        Shows("Install Scope", scope);
 
-        Drag("Install scope", -500);
-        Shows("Install scope", 40);
+        Drag("Install Scope", -500);
+        Shows("Install Scope", 40);
         Drag("Select", -30);
         Shows("Select", 56);
 
@@ -135,7 +135,7 @@ public sealed class ApplicationSettingsGridRenderTests
         var vendor = Column("Vendor");
         Assert.True(vendor.ActualWidth is > 40 and < 160, Widths());
         Assert.True(vendor.Width.IsAbsolute && Math.Abs(vendor.MinWidth - vendor.ActualWidth) < 0.5, Widths());
-        Shows("Install scope", 40);
+        Shows("Install Scope", 40);
     });
 
     [Fact]
@@ -209,7 +209,7 @@ public sealed class ApplicationSettingsGridRenderTests
                         "A click on a grip saved a layout. Before: " + shownBefore + ". After: " + string.Join("; ", grid.Columns.Select(c => $"{c.Header} {c.ActualWidth:0.##}")));
                     ColumnGripKit.Drag(window, grid, Column(grid, "Vendor"), 60);
                     Settle(window);
-                    Column(grid, "Install scope").DisplayIndex = 1;
+                    Column(grid, "Install Scope").DisplayIndex = 1;
                     Column(grid, "Application").SortDirection = System.ComponentModel.ListSortDirection.Descending;
                     typeof(SettingsPage).GetMethod("SaveApplicationLayout", instance)!.Invoke(first, null);
                 });
@@ -220,7 +220,7 @@ public sealed class ApplicationSettingsGridRenderTests
 
                 Show1(Open(), (_, grid) =>
                 {
-                    Assert.Equal(1, Column(grid, "Install scope").DisplayIndex);
+                    Assert.Equal(1, Column(grid, "Install Scope").DisplayIndex);
                     Assert.Equal(296, Column(grid, "Vendor").ActualWidth, 1.0);
                     Assert.Equal(System.ComponentModel.ListSortDirection.Descending, Column(grid, "Application").SortDirection);
                 });

@@ -279,7 +279,7 @@ public sealed class RingService : IRingService
                 if (counts.State == RingLiveStates.NotFound && unproven
                     && (DeploymentService.IsBuiltInCollection(created[k].CollectionId) || !here.Contains(created[k].CollectionId)))
                 {
-                    rings[i] = rings[i] with { Note = $"Site {ConnectedSite} does not hold deployment {counts.DeploymentId}. The run file records no site, and nothing shows that the run is of this site, so the ring stays Created. If the run is of this site, use Close run." };
+                    rings[i] = rings[i] with { Note = $"Site {ConnectedSite} does not hold deployment {counts.DeploymentId}. The run file records no site, and nothing shows that the run is of this site, so the ring stays Created. If the run is of this site, use Close Run." };
                 }
                 else if (counts.State == RingLiveStates.NotFound)
                 {

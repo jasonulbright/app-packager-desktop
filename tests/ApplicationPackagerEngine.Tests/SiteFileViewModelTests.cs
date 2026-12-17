@@ -39,7 +39,7 @@ public sealed class SiteFileViewModelTests : IDisposable
         Assert.Equal(["AB1", "AB1~2"], vm.Targets.Select(t => t.FolderName).ToArray());
         Assert.False(vm.SelectedTarget!.IsNew);
         Assert.Contains("Site file: AB1 - Production", vm.SourceText);
-        Assert.Equal("Copy from (site file)", vm.SourceLabel);
+        Assert.Equal("Copy From (site file)", vm.SourceLabel);
     }
 
     [Fact]
@@ -76,8 +76,8 @@ public sealed class SiteFileViewModelTests : IDisposable
     public void TheExportAndImportEntriesHaveIconsAndAutomationIds()
     {
         var source = File.ReadAllText(Path.Combine(CatalogServiceTests.RepositoryRoot(), "src", "ApplicationPackagerUI", "Views", "Windows", "MainWindow.xaml.cs"));
-        Assert.Contains("Header = \"Export site file...\", Icon = new SymbolIcon(SymbolRegular.DocumentArrowRight24)", source);
-        Assert.Contains("Header = \"Import site file...\", Icon = new SymbolIcon(SymbolRegular.DocumentArrowLeft24)", source);
+        Assert.Contains("Header = \"Export Site File...\", Icon = new SymbolIcon(SymbolRegular.DocumentArrowRight24)", source);
+        Assert.Contains("Header = \"Import Site File...\", Icon = new SymbolIcon(SymbolRegular.DocumentArrowLeft24)", source);
         Assert.Contains("miExportSiteFile", source);
         Assert.Contains("miImportSiteFile", source);
     }

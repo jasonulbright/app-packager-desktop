@@ -133,7 +133,7 @@ public sealed class DetectionTesterPageTests
             StaTestHelper.PumpUntil(() => Descendants(page).OfType<DataGrid>()
                 .SingleOrDefault(g => AutomationProperties.GetAutomationId(g) == "dgApplications")?.Items.Count == 1);
             var grid = ById<DataGrid>(page, "dgApplications");
-            Assert.Equal(["Name", "Publisher", "Version", "Install date", "Source"], grid.Columns.Select(c => (string)c.Header));
+            Assert.Equal(["Name", "Publisher", "Version", "Install Date", "Source"], grid.Columns.Select(c => (string)c.Header));
             Assert.True(ById<System.Windows.Controls.TextBox>(page, "txtApplicationFilter").IsVisible);
             Assert.False(ById<FrameworkElement>(page, "pnlApplicationDetails").IsVisible);
             viewModel.SelectedApplication = viewModel.Applications[0];
@@ -223,7 +223,7 @@ public sealed class DetectionTesterPageTests
             Assert.Equal("installed", stdout.Text);
             Assert.Equal("warning text", ById<System.Windows.Controls.TextBox>(page, "txtStderr").Text);
             Assert.Contains(Descendants(page).OfType<TextBlock>(), t => t.IsVisible && t.Text == DetectionTesterViewModel.ScriptSystemNote);
-            var exit = Descendants(page).OfType<TextBlock>().Single(t => t.Inlines.OfType<System.Windows.Documents.Run>().Any(r => r.Text == "Exit code:"));
+            var exit = Descendants(page).OfType<TextBlock>().Single(t => t.Inlines.OfType<System.Windows.Documents.Run>().Any(r => r.Text == "Exit Code:"));
             Assert.Equal("3", exit.Inlines.OfType<System.Windows.Documents.Run>().Last().Text);
         }, setup: h => h.Tests.Answer = _ => FakeDetectionTestService.Result(true, true, "Detected.", "installed", "warning text", 3));
     }
@@ -241,7 +241,7 @@ public sealed class DetectionTesterPageTests
             viewModel.KeyPath = "";
             var invalid = viewModel.RunCommand.ExecuteAsync(null);
             StaTestHelper.PumpUntil(() => invalid.IsCompleted);
-            Assert.Equal("Invalid clause", headline.Text);
+            Assert.Equal("Invalid Clause", headline.Text);
             Assert.True(headline.IsVisible);
             Assert.Same(caution, headline.Foreground);
 
@@ -398,7 +398,7 @@ public sealed class DetectionTesterPageTests
             var (grid, details) = OpenInstalledApplications(window, page);
             Assert.True(Column(grid, "Name").ActualWidth >= 120, $"Name is {Column(grid, "Name").ActualWidth} px.");
             Assert.True(Column(grid, "Publisher").ActualWidth >= 120, $"Publisher is {Column(grid, "Publisher").ActualWidth} px.");
-            foreach (var header in new[] { "Version", "Install date", "Source" })
+            foreach (var header in new[] { "Version", "Install Date", "Source" })
                 Assert.True(Column(grid, header).Width.IsAbsolute, $"{header} is not a fixed width.");
             Assert.Equal(System.Windows.Controls.ScrollBarVisibility.Auto, grid.HorizontalScrollBarVisibility);
             Assert.True(details.IsVisible && details.ActualWidth >= 300 && details.ActualHeight >= 120,

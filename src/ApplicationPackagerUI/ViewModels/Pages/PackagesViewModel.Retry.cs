@@ -141,7 +141,7 @@ public partial class PackagesViewModel
             if (build.ReadBuild?.Invoke().Failure is { } gone) return gone;
             var now = build.ReadBuild?.Invoke().Version ?? build.SealedVersion ?? VersionOf(p);
             return string.Equals(now, version, StringComparison.Ordinal) ? null
-                : $"The failed publish was of version {version}, and the version is now {(now.Length > 0 ? now : "unknown")}. Select Review publish to review it.";
+                : $"The failed publish was of version {version}, and the version is now {(now.Length > 0 ? now : "unknown")}. Select Review Publish to review it.";
         }
 
         IsOperationRunning = true;

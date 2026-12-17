@@ -109,10 +109,10 @@ public sealed partial class DeploymentPlanTextTests
             UtcBasis: false, UserNotification: "DisplayAll", OverrideServiceWindow: true, RebootOutsideServiceWindow: false, AllowMetered: true,
             NetworkBehavior: "", RerunBehavior: "", ShowProgress: false, AllowFallback: false, FallbackToDp: true, PostRebootScan: true, SuppressRestart: false, AllowMicrosoftUpdate: true);
         var line = DeploymentText.OptionsLine(DeploymentObjectType.SoftwareUpdateGroup, options);
-        Assert.Contains("Allow download on a metered connection: yes", line);
-        Assert.Contains("Allow fallback to the default site boundary group: yes", line);
-        Assert.Contains("Download from Microsoft Update when no distribution point has the content: yes", line);
-        Assert.Contains("Require a full scan after the restart: yes", line);
-        Assert.Contains("Suppress restarts on servers and workstations: no", line);
+        Assert.Contains("Allow Download on a Metered Connection: yes", line);
+        Assert.Contains("Allow Fallback to the Default Site Boundary Group: yes", line);
+        Assert.Contains("Download From Microsoft Update When No Distribution Point Has the Content: yes", line);
+        Assert.Contains("Require a Full Scan After the Restart: yes", line);
+        Assert.Contains("Suppress Restarts on Servers and Workstations: no", line);
     }
 }

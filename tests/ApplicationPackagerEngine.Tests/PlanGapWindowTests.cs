@@ -86,7 +86,7 @@ public sealed class PlanGapWindowTests
                     menu.IsOpen = true;
                     Settle(window);
                     var details = Assert.Single(menu.Items.OfType<System.Windows.Controls.MenuItem>(), i => AutomationProperties.GetAutomationId(i) == "btnChangeDetails");
-                    Assert.Equal("Change details", details.Header);
+                    Assert.Equal("Change Details", details.Header);
                     Assert.True(details.IsEnabled && !details.IsChecked);
                     details.IsChecked = true;
                     details.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.MenuItem.ClickEvent));
@@ -208,7 +208,7 @@ public sealed class PlanGapWindowTests
                 Assert.True(found.Any(f => f.Id == "PackagerGrid" && f.Type == "ControlType.DataGrid" && f.Name == "Applications"), "No grid: " + list);
                 Assert.True(found.Any(f => f.Id == "cboStatusFilter" && f.Type == "ControlType.ComboBox" && f.Name == "Application status"), "No status list: " + list);
                 Assert.True(found.Any(f => f.Id == "btnStage" && f.Type == "ControlType.Button" && f.Name == "Stage"), "No Stage button: " + list);
-                Assert.True(found.Any(f => f.Id == "btnPublishAll" && f.Type == "ControlType.Button" && f.Name == "Review publish"), "No Review publish button: " + list);
+                Assert.True(found.Any(f => f.Id == "btnPublishAll" && f.Type == "ControlType.Button" && f.Name == "Review Publish"), "No Review publish button: " + list);
             }
             finally { window.Close(); }
         });

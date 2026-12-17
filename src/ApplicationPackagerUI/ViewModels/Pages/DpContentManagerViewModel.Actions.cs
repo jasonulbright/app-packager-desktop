@@ -86,7 +86,7 @@ public sealed partial class DpContentManagerViewModel
         if (SelectedContent is not { } content) return Say(SelectContent);
         var failed = PairsOf(content).Where(p => p.IsFailed && !DpContentLabels.IsRemoval(p.State)).ToList();
         if (failed.Count == 0) return Say(NoFailedDp);
-        return RunActionAsync(DpContentChangeKind.Redistribute, "Redistribute failed", failed, null, ContentSelectionKey);
+        return RunActionAsync(DpContentChangeKind.Redistribute, "Redistribute Failed", failed, null, ContentSelectionKey);
     }
 
     [RelayCommand(CanExecute = nameof(CanAct))]
@@ -94,7 +94,7 @@ public sealed partial class DpContentManagerViewModel
     {
         if (SelectedContent is null) return Say(SelectContent);
         if (SelectedContentPairs.Count == 0) return Say(SelectContentDps);
-        return RunActionAsync(DpContentChangeKind.Redistribute, "Redistribute selected DPs", SelectedContentPairs.Select(r => r.Pair).ToList(), null, ContentSelectionKey);
+        return RunActionAsync(DpContentChangeKind.Redistribute, "Redistribute Selected DPs", SelectedContentPairs.Select(r => r.Pair).ToList(), null, ContentSelectionKey);
     }
 
     [RelayCommand(CanExecute = nameof(CanAct))]
@@ -121,7 +121,7 @@ public sealed partial class DpContentManagerViewModel
     private Task RedistributeIssues()
     {
         if (SelectedIssues.Count == 0) return Say(SelectIssues);
-        return RunActionAsync(DpContentChangeKind.Redistribute, "Redistribute selected", SelectedIssues.Select(r => r.Pair).ToList(), null, IssueSelectionKey);
+        return RunActionAsync(DpContentChangeKind.Redistribute, "Redistribute Selected", SelectedIssues.Select(r => r.Pair).ToList(), null, IssueSelectionKey);
     }
 
     [RelayCommand(CanExecute = nameof(CanAct))]
@@ -129,7 +129,7 @@ public sealed partial class DpContentManagerViewModel
     {
         var failed = SelectedIssues.Where(r => r.Pair.IsFailed).Select(r => r.Pair).ToList();
         if (failed.Count == 0) return Say(SelectedIssues.Count == 0 ? SelectIssues : SelectFailedIssues);
-        return RunActionAsync(DpContentChangeKind.Remove, "Remove failures", failed, null, IssueSelectionKey);
+        return RunActionAsync(DpContentChangeKind.Remove, "Remove Failures", failed, null, IssueSelectionKey);
     }
 
     private IReadOnlyList<PairRow> PairsOf(ContentGridRow content) => _index?.PairsOf(content.Content) ?? [];
@@ -336,7 +336,7 @@ public sealed partial class DpContentManagerViewModel
         if (SelectedTabIndex == HistoryTab)
         {
             if (!IsHistoryLoaded) return null;
-            return new DpContentReport("History", ["Time", "Action", "Result", "Pairs", "Requested or confirmed", "Failed", "Skipped", "Content", "DPs", "User", "Verified", "Message"],
+            return new DpContentReport("History", ["Time", "Action", "Result", "Pairs", "Requested or Confirmed", "Failed", "Skipped", "Content", "DPs", "User", "Verified", "Message"],
                 HistoryRows.Select(r => (IReadOnlyList<string>)[r.Record.Timestamp.ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture), r.Action, r.Result,
                     r.Record.PairCount.ToString(System.Globalization.CultureInfo.InvariantCulture), r.Record.Succeeded.ToString(System.Globalization.CultureInfo.InvariantCulture),
                     r.Record.Failed.ToString(System.Globalization.CultureInfo.InvariantCulture), r.Record.Skipped.ToString(System.Globalization.CultureInfo.InvariantCulture),
@@ -347,12 +347,12 @@ public sealed partial class DpContentManagerViewModel
         var note = TruncationNote;
         return SelectedTabIndex switch
         {
-            ContentTab => new DpContentReport("Content", ["Status", "Name", "Type", "PackageID", "Size", "DPs", "Installed", "In progress", "Failed", "Percent OK", "Deployments"],
+            ContentTab => new DpContentReport("Content", ["Status", "Name", "Type", "PackageID", "Size", "DPs", "Installed", "In Progress", "Failed", "Percent OK", "Deployments"],
                 ContentRows.Select(r => (IReadOnlyList<string>)[r.Status, r.Name, r.Type, r.PackageId, r.Size, r.Dps, r.Installed, r.InProgress, r.Failed, r.PercentOk, r.Deployments]).ToList(), note is not null, note) { Filter = FilterText((ContentText, "Text"), (ContentType == AllText ? "" : ContentType, "Type")) },
-            IssuesTab => new DpContentReport("Status issues", ["Status", "DP", "Content", "Type", "State", "State number", "PackageID", "Last status"],
+            IssuesTab => new DpContentReport("Status Issues", ["Status", "DP", "Content", "Type", "State", "State Number", "PackageID", "Last Status"],
                 IssueRows.Select(r => (IReadOnlyList<string>)[r.Status, r.DpName, r.ContentName, r.Type, r.StateName, r.State.ToString(System.Globalization.CultureInfo.InvariantCulture),
                     r.PackageId, r.LastStatus]).ToList(), note is not null, note) { Filter = FilterText((IssueText, "Text"), (IssueState == AllText ? "" : IssueState, "State")) },
-            _ => new DpContentReport("Distribution points", ["Status", "DP", "Site", "Total", "Installed", "In progress", "Failed", "Percent OK", "Pull DP", "Size (GB)"],
+            _ => new DpContentReport("Distribution Points", ["Status", "DP", "Site", "Total", "Installed", "In Progress", "Failed", "Percent OK", "Pull DP", "Size (GB)"],
                 DpRows.Select(r => (IReadOnlyList<string>)[r.Status, r.DpName, r.SiteCode, r.Total, r.Installed, r.InProgress, r.Failed, r.PercentOk, r.PullDp, r.SizeGb]).ToList(), note is not null, note) { Filter = FilterText((DpText, "Text"), (DpStatus == AllText ? "" : DpStatus, "Status")) }
         };
     }

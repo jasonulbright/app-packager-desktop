@@ -611,12 +611,12 @@ public partial class InstallerAnalysisViewModel : ObservableObject
         PostPatchRows = report.PostPatch is { } patch
             ?
             [
-                new("Product code", patch.ProductCode),
-                new("Display name", patch.DisplayName),
-                new("Display version", patch.DisplayVersion),
-                new("Base version", patch.BaseVersion.Length > 0 ? patch.BaseVersion : "Not read"),
-                new("Patch file", patch.PatchFile.Length > 0 ? patch.PatchFile : "Not named"),
-                new("ARP key", patch.ArpKey)
+                new("Product Code", patch.ProductCode),
+                new("Display Name", patch.DisplayName),
+                new("Display Version", patch.DisplayVersion),
+                new("Base Version", patch.BaseVersion.Length > 0 ? patch.BaseVersion : "Not read"),
+                new("Patch File", patch.PatchFile.Length > 0 ? patch.PatchFile : "Not named"),
+                new("ARP Key", patch.ArpKey)
             ]
             : [];
         PostPatchExplanation = report.PostPatch?.Explanation ?? "";
@@ -637,14 +637,14 @@ public partial class InstallerAnalysisViewModel : ObservableObject
     {
         var rows = new List<NameValueRow>
         {
-            new("File name", report.FileName),
+            new("File Name", report.FileName),
             new("Size", $"{InstallerAnalysisText.Size(report.Size)} ({report.Size.ToString("N0", CultureInfo.InvariantCulture)} bytes)"),
             new("SHA-256", report.Sha256),
             new("Type", report.TypeName.Length > 0 ? report.TypeName : report.Type),
             new("Architecture", report.Architecture)
         };
-        if (report.RequestedExecutionLevel.Length > 0) rows.Add(new("Requested execution level", report.RequestedExecutionLevel));
-        if (report.DetectionHint.Length > 0) rows.Add(new("Detection hint", report.DetectionHint));
+        if (report.RequestedExecutionLevel.Length > 0) rows.Add(new("Requested Execution Level", report.RequestedExecutionLevel));
+        if (report.DetectionHint.Length > 0) rows.Add(new("Detection Hint", report.DetectionHint));
         if (report.Signature is { } signature)
         {
             rows.Add(new("Signature", signature.Status));

@@ -247,7 +247,8 @@ public sealed partial class ComplianceEditorViewModel : ComplianceTabViewModel
                 detail = Lines($"Old: {Values(old)}", $"New: {Values(after)}", Notes(item, change, replaces, $"Undo sets the old values back{(replaces ? "; the restored setting has a new ID" : "")}."));
             }
             var action = before is null ? "Add setting" : "Edit setting";
-            return (new CompliancePlan(action, $"{action} {after.Name}", action,
+            var actionTitle = before is null ? "Add Setting" : "Edit Setting";
+            return (new CompliancePlan(action, $"{actionTitle} {after.Name}", actionTitle,
                 [CompliancePlanEntry.Write(new ChangePlanItem(before is null ? "Add" : "Edit", Describe(item, change), detail), change)],
                 extraConfirmation: ComplianceWriter.RemediatingSetting(change) && change.InRemediatingDeployment ? RemediationCheck : null), null);
         }, change => Describe(item, change), editor.ShowMessage);
@@ -265,7 +266,7 @@ public sealed partial class ComplianceEditorViewModel : ComplianceTabViewModel
             var change = prepared[0];
             var captured = change.SettingBefore ?? setting.Setting;
             var detail = Lines($"Removes: {Values(captured)}", Notes(item.Row, change, false, "Undo adds the setting again from these values; the recreated setting has a new ID."));
-            return (new CompliancePlan("Remove setting", $"Remove setting {captured.Name}", "Remove setting",
+            return (new CompliancePlan("Remove setting", $"Remove Setting {captured.Name}", "Remove Setting",
                 [CompliancePlanEntry.Write(new ChangePlanItem("Remove", Describe(item.Row, change), detail), change)], isDestructive: true), null);
         }, change => Describe(item.Row, change));
         if (run is { Outcome.Confirmed: true }) await Shared.AfterWriteAsync();

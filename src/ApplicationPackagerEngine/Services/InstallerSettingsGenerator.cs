@@ -30,17 +30,17 @@ public static class InstallerSettingsGenerator
     [
         new()
         {
-            Key = "Quiet", Label = "Silent install", Tooltip = "Runs the installer with no user interface. The switch is /qn.",
+            Key = "Quiet", Label = "Silent Install", Tooltip = "Runs the installer with no user interface. The switch is /qn.",
             ControlType = "Toggle", DefaultValue = "true", CommandFragment = "/qn", Group = "Install Behavior"
         },
         new()
         {
-            Key = "NoRestart", Label = "Suppress reboot", Tooltip = "Stops the installer from restarting the device after the install. The switch is /norestart.",
+            Key = "NoRestart", Label = "Suppress Reboot", Tooltip = "Stops the installer from restarting the device after the install. The switch is /norestart.",
             ControlType = "Toggle", DefaultValue = "true", CommandFragment = "/norestart", Group = "Install Behavior"
         },
         new()
         {
-            Key = "Logging", Label = "Enable MSI logging", Tooltip = "Writes a verbose install log to the %TEMP% folder. The switch is /l*v.",
+            Key = "Logging", Label = "Enable MSI Logging", Tooltip = "Writes a verbose install log to the %TEMP% folder. The switch is /l*v.",
             ControlType = "Toggle", DefaultValue = "false", CommandFragment = "/l*v \"%TEMP%\\msi_install.log\"", Group = "Diagnostics"
         }
     ];
@@ -49,27 +49,27 @@ public static class InstallerSettingsGenerator
     [
         new()
         {
-            Key = "VerySilent", Label = "Very silent", Tooltip = "Hides all user interface, also the progress bar. The switch is /VERYSILENT.",
+            Key = "VerySilent", Label = "Very Silent", Tooltip = "Hides all user interface, also the progress bar. The switch is /VERYSILENT.",
             ControlType = "Toggle", DefaultValue = "true", CommandFragment = "/VERYSILENT", Group = "Install Behavior"
         },
         new()
         {
-            Key = "SuppressMsgBoxes", Label = "Suppress message boxes", Tooltip = "Hides all message boxes during the install. The switch is /SUPPRESSMSGBOXES.",
+            Key = "SuppressMsgBoxes", Label = "Suppress Message Boxes", Tooltip = "Hides all message boxes during the install. The switch is /SUPPRESSMSGBOXES.",
             ControlType = "Toggle", DefaultValue = "true", CommandFragment = "/SUPPRESSMSGBOXES", Group = "Install Behavior"
         },
         new()
         {
-            Key = "NoRestart", Label = "Suppress reboot", Tooltip = "Stops the installer from restarting the device after the install. The switch is /NORESTART.",
+            Key = "NoRestart", Label = "Suppress Reboot", Tooltip = "Stops the installer from restarting the device after the install. The switch is /NORESTART.",
             ControlType = "Toggle", DefaultValue = "true", CommandFragment = "/NORESTART", Group = "Install Behavior"
         },
         new()
         {
-            Key = "SpDisable", Label = "Skip setup preparation", Tooltip = "Skips the 'Preparing to install' dialog. The switch is /SP-",
+            Key = "SpDisable", Label = "Skip Setup Preparation", Tooltip = "Skips the 'Preparing to install' dialog. The switch is /SP-",
             ControlType = "Toggle", DefaultValue = "true", CommandFragment = "/SP-", Group = "Install Behavior"
         },
         new()
         {
-            Key = "AllUsers", Label = "Install for all users", Tooltip = "Installs the application for all users of the device. The switch is /ALLUSERS.",
+            Key = "AllUsers", Label = "Install for All Users", Tooltip = "Installs the application for all users of the device. The switch is /ALLUSERS.",
             ControlType = "Toggle", DefaultValue = "true", CommandFragment = "/ALLUSERS", Group = "Scope"
         },
         new()
@@ -84,12 +84,12 @@ public static class InstallerSettingsGenerator
     [
         new()
         {
-            Key = "Silent", Label = "Silent install", Tooltip = "Installs silently. The switch is /S. NSIS is case-sensitive, so the S must be uppercase.",
+            Key = "Silent", Label = "Silent Install", Tooltip = "Installs silently. The switch is /S. NSIS is case-sensitive, so the S must be uppercase.",
             ControlType = "Toggle", DefaultValue = "true", CommandFragment = "/S", Group = "Install Behavior"
         },
         new()
         {
-            Key = "AllUsers", Label = "Install for all users", Tooltip = "Installs the application for all users. The switch is /allusers. Not every NSIS installer supports it.",
+            Key = "AllUsers", Label = "Install for All Users", Tooltip = "Installs the application for all users. The switch is /allusers. Not every NSIS installer supports it.",
             ControlType = "Toggle", DefaultValue = "true", CommandFragment = "/allusers", Group = "Scope"
         }
     ];
@@ -98,17 +98,17 @@ public static class InstallerSettingsGenerator
     [
         new()
         {
-            Key = "Quiet", Label = "Silent install", Tooltip = "Runs the installer silently. The switch is /quiet, or /install /quiet.",
+            Key = "Quiet", Label = "Silent Install", Tooltip = "Runs the installer silently. The switch is /quiet, or /install /quiet.",
             ControlType = "Toggle", DefaultValue = "true", CommandFragment = "/quiet", Group = "Install Behavior"
         },
         new()
         {
-            Key = "NoRestart", Label = "Suppress reboot", Tooltip = "Stops the installer from restarting the device. The switch is /norestart.",
+            Key = "NoRestart", Label = "Suppress Reboot", Tooltip = "Stops the installer from restarting the device. The switch is /norestart.",
             ControlType = "Toggle", DefaultValue = "true", CommandFragment = "/norestart", Group = "Install Behavior"
         },
         new()
         {
-            Key = "Logging", Label = "Enable logging", Tooltip = "Writes the install log to the %TEMP% folder, in the file burn_install.log. The switch is /log.",
+            Key = "Logging", Label = "Enable Logging", Tooltip = "Writes the install log to the %TEMP% folder, in the file burn_install.log. The switch is /log.",
             ControlType = "Toggle", DefaultValue = "false", CommandFragment = "/log \"%TEMP%\\burn_install.log\"", Group = "Diagnostics"
         }
     ];
@@ -117,7 +117,7 @@ public static class InstallerSettingsGenerator
     [
         new()
         {
-            Key = "Silent", Label = "Silent install", Tooltip = "Runs the setup silently. The switch is /s.",
+            Key = "Silent", Label = "Silent Install", Tooltip = "Runs the setup silently. The switch is /s.",
             ControlType = "Toggle", DefaultValue = "true", CommandFragment = "/s", Group = "Install Behavior"
         },
         new()

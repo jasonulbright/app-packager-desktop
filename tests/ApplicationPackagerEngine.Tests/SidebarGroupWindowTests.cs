@@ -221,8 +221,8 @@ public sealed class SidebarGroupWindowTests
     {
         WithSidebar(h =>
         {
-            Assert.Equal(["Hide Xray", "Show tool", "Reset sidebar"], Headers(h.Presenter.ItemFor("x").ContextMenu!));
-            Assert.Equal(["Show tool", "Reset sidebar"], Headers(h.Presenter.PaneMenu!));
+            Assert.Equal(["Hide Xray", "Show Tool", "Reset Sidebar"], Headers(h.Presenter.ItemFor("x").ContextMenu!));
+            Assert.Equal(["Show Tool", "Reset Sidebar"], Headers(h.Presenter.PaneMenu!));
             h.Service.Reset();
             Assert.Equal(["[main]", "home", "a", "b", "[more]", "w", "t", "x"], h.Menu());
         }, layout: new SidebarLayout { Order = [], Hidden = ["w"] });
@@ -271,18 +271,18 @@ public sealed class SidebarGroupWindowTests
             Assert.Equal(Description(SidebarIds.Packages), packager.ToolTip);
             Assert.Equal("App Packager", AutomationProperties.GetName(packager));
             Assert.Equal("nav-packages", AutomationProperties.GetAutomationId(packager));
-            Assert.Equal(["Reset sidebar"], Headers(packager.ContextMenu!));
+            Assert.Equal(["Reset Sidebar"], Headers(packager.ContextMenu!));
 
             var workbench = h.Presenter.ItemFor(SidebarIds.Workbench);
             Assert.Equal("Workbench", workbench.Content);
             Assert.Equal(Description(SidebarIds.Workbench), workbench.ToolTip);
             Assert.Equal("Workbench", AutomationProperties.GetName(workbench));
-            Assert.Equal(["Hide Workbench", "Reset sidebar"], Headers(workbench.ContextMenu!));
+            Assert.Equal(["Hide Workbench", "Reset Sidebar"], Headers(workbench.ContextMenu!));
 
             var web = h.Presenter.ItemFor(SidebarIds.AddApp);
-            Assert.Equal("Add from web", web.Content);
-            Assert.Equal("Add from web", AutomationProperties.GetName(web));
-            Assert.Equal(["Hide Add from web", "Reset sidebar"], Headers(web.ContextMenu!));
+            Assert.Equal("Add From Web", web.Content);
+            Assert.Equal("Add From Web", AutomationProperties.GetName(web));
+            Assert.Equal(["Hide Add From Web", "Reset Sidebar"], Headers(web.ContextMenu!));
             var file = h.Presenter.ItemFor(SidebarIds.AddFile);
             Assert.Equal(Description(SidebarIds.AddFile), file.ToolTip);
             Assert.Equal("nav-addfile", AutomationProperties.GetAutomationId(file));

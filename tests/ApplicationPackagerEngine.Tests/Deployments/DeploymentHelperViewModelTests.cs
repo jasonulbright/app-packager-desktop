@@ -136,12 +136,12 @@ public sealed class DeploymentHelperViewModelTests
         Assert.Equal("Application 7-Zip, version 26.04 (16777300) to Pilot Workstations (LAB00010)", item.Target);
         Assert.Contains("Collection: Pilot Workstations (LAB00010), 3 members now.", item.Detail);
         Assert.Contains("Purpose: Available. Available: 2026-10-20 09:05 local time.", item.Detail);
-        Assert.Contains("Check No duplicate deployment: Pass.", item.Detail);
+        Assert.Contains("Check No Duplicate Deployment: Pass.", item.Detail);
         Assert.DoesNotContain("The audit log can be written.", item.Detail);
         Assert.Single(item.Detail!.Split(Environment.NewLine), l => l == DeploymentText.UndoNote);
         Assert.True(plan.HasUndo);
         Assert.Null(plan.ExtraConfirmation);
-        Assert.Equal("Create deployment", plan.ActionName);
+        Assert.Equal("Create Deployment", plan.ActionName);
     }
 
     [Fact]
@@ -153,7 +153,7 @@ public sealed class DeploymentHelperViewModelTests
         _h.Plans.AcknowledgeExtra = false;
         await form.DeployCommand.ExecuteAsync(null);
         var plan = _h.Plans.Shown.Single();
-        Assert.Equal("Create Required deployment", plan.ActionName);
+        Assert.Equal("Create Required Deployment", plan.ActionName);
         Assert.StartsWith("I understand that this Required deployment installs 7-Zip on every device of Pilot Workstations (3 devices now) at the deadline 2026-10-21 18:00 local time",
             plan.ExtraConfirmation);
         Assert.Contains("restarts devices outside maintenance windows", plan.ExtraConfirmation);
@@ -230,7 +230,7 @@ public sealed class DeploymentHelperViewModelTests
         _h.Plans.Shown.Clear();
         await form.DeployCommand.ExecuteAsync(null);
         Assert.Empty(_h.Plans.Shown);
-        Assert.Equal("The deployment cannot be created: No duplicate deployment: The object already has a deployment to this collection. "
+        Assert.Equal("The deployment cannot be created: No Duplicate Deployment: The object already has a deployment to this collection. "
             + "ConfigMgr does not allow a second deployment of an application to the same collection.", form.FormMessage);
         Assert.Equal(form.FormMessage, form.Shared.StatusMessage);
         Assert.Contains(form.Checks, c => c.Name == DeploymentText.NoDuplicate && c.Result == DeploymentText.Fail);
@@ -242,7 +242,7 @@ public sealed class DeploymentHelperViewModelTests
         var form = await FormAsync(_h.Notepad);
         await form.DeployCommand.ExecuteAsync(null);
         Assert.Empty(_h.Plans.Shown);
-        Assert.Contains("Content distributed: No distribution point group has the content.", form.FormMessage);
+        Assert.Contains("Content Distributed: No distribution point group has the content.", form.FormMessage);
 
         form.DpGroups[0].IsChecked = true;
         await form.DeployCommand.ExecuteAsync(null);
@@ -255,8 +255,8 @@ public sealed class DeploymentHelperViewModelTests
         Assert.Equal(["Distribute and create deployment"], plan.Items.Select(i => i.Action));
         Assert.Contains("Distribution point groups: All DPs. The distribution is requested first.", plan.Items[0].Detail);
         Assert.Contains(DeploymentText.CreateNowHint, plan.Items[0].Detail);
-        Assert.Contains("Check Content distributed: Warn.", plan.Items[0].Detail);
-        Assert.Equal("Distribute and deploy", plan.ActionName);
+        Assert.Contains("Check Content Distributed: Warn.", plan.Items[0].Detail);
+        Assert.Equal("Distribute and Deploy", plan.ActionName);
         var applied = Assert.Single(Assert.Single(_h.Service.Applied));
         Assert.Equal(DeploymentChangeKind.Create, applied.Kind);
         Assert.Equal(["All DPs"], applied.DpGroups);
@@ -288,7 +288,7 @@ public sealed class DeploymentHelperViewModelTests
         await form.DistributeCommand.ExecuteAsync(null);
         var plan = _h.Plans.Shown.Single();
         Assert.False(plan.HasUndo);
-        Assert.Equal("Distribute content", plan.ActionName);
+        Assert.Equal("Distribute Content", plan.ActionName);
         Assert.Contains("Distribution point group All DPs: NotTargeted now.", plan.Items[0].Detail);
         Assert.Contains("No Undo", plan.Items[0].Detail);
         Assert.Equal(DeploymentChangeKind.Distribute, _h.Service.Applied.Single().Single().Kind);

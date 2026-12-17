@@ -99,9 +99,9 @@ public sealed partial class CollectionEditorViewModel : ObservableObject
 
     public string Title => Mode switch
     {
-        CollectionEditorMode.Edit => "Edit collection",
-        CollectionEditorMode.Copy => "Copy collection",
-        _ => "New collection"
+        CollectionEditorMode.Edit => "Edit Collection",
+        CollectionEditorMode.Copy => "Copy Collection",
+        _ => "New Collection"
     };
 
     public bool CanEditProperties => Mode != CollectionEditorMode.Copy;

@@ -123,7 +123,7 @@
                                     <ComboBox x:Name="cboTemplates" ItemsSource="{Binding Templates}" SelectedItem="{Binding SelectedTemplate}" DisplayMemberPath="Name" Height="35"
                                               AutomationProperties.Name="Template" ToolTip="Select a deployment template. Apply template fills the purpose, notification, time basis and options from it."
                                               AutomationProperties.AutomationId="cboTemplate" />
-                                    <TextBlock Text="Select template" IsHitTestVisible="False" VerticalAlignment="Center" Margin="15,1,24,0" Foreground="{DynamicResource MkTextBrush}">
+                                    <TextBlock Text="Select Template" IsHitTestVisible="False" VerticalAlignment="Center" Margin="15,1,24,0" Foreground="{DynamicResource MkTextBrush}">
                                         <TextBlock.Style>
                                             <Style TargetType="TextBlock">
                                                 <Setter Property="Visibility" Value="Collapsed" />
@@ -136,9 +136,9 @@
                                         </TextBlock.Style>
                                     </TextBlock>
                                 </Grid>
-                                <Button Style="{StaticResource Mk.Button}" Content="Apply template" Command="{Binding ApplyTemplateCommand}" Margin="0,2,8,2"
+                                <Button Style="{StaticResource Mk.Button}" Content="Apply Template" Command="{Binding ApplyTemplateCommand}" Margin="0,2,8,2"
                                         ToolTip="Fills the purpose, notification, time basis and options from the template." AutomationProperties.AutomationId="btnApplyTemplate" />
-                                <Button Style="{StaticResource Mk.Button}" mk:Mk.Icon="save" Content="Save as template" Command="{Binding SaveAsTemplateCommand}" Margin="0,2,8,2"
+                                <Button Style="{StaticResource Mk.Button}" mk:Mk.Icon="save" Content="Save As Template" Command="{Binding SaveAsTemplateCommand}" Margin="0,2,8,2"
                                         ToolTip="Saves the purpose, notification, time basis and options as a user template." AutomationProperties.AutomationId="btnSaveTemplate" />
                                 <Button Style="{StaticResource Mk.Button}" mk:Mk.Icon="arrow_sync" Content="Refresh" Command="{Binding RefreshCommand}" Margin="0,2,8,2"
                                         ToolTip="Reads the objects, the collections and the templates again."
@@ -146,7 +146,7 @@
                                 <Button Style="{StaticResource Mk.Button}" Content="Failed Devices" IsEnabled="{Binding IsApplication}" Click="FailedDevices_Click" Margin="0,2,8,2"
                                         ToolTip="Lists failed devices for application deployments and lets you export the selected deployment to CSV."
                                         AutomationProperties.Name="List failed application devices" AutomationProperties.AutomationId="btnFailedDevices" />
-                                <Button Style="{StaticResource Mk.Button}" mk:Mk.Icon="dismiss" Content="Cancel load" Command="{Binding CancelLoadCommand}" Margin="0,2,0,2"
+                                <Button Style="{StaticResource Mk.Button}" mk:Mk.Icon="dismiss" Content="Cancel Load" Command="{Binding CancelLoadCommand}" Margin="0,2,0,2"
                                         ToolTip="Stops the read of the objects and collections."
                                         AutomationProperties.Name="Cancel the read" AutomationProperties.AutomationId="btnDeployCancel" />
                             </WrapPanel>
@@ -204,7 +204,7 @@
                                     <StackPanel DockPanel.Dock="Top" Margin="16,16,16,14">
                                         <DockPanel Height="20" Margin="0,0,0,14">
                                             <TextBlock DockPanel.Dock="Right" Text="{Binding CollectionCount}" Style="{StaticResource Note}" VerticalAlignment="Center" Margin="8,2,0,0" AutomationProperties.AutomationId="txtCollectionCount" />
-                                            <TextBlock Text="Device collection" Style="{StaticResource Mk.H3}" />
+                                            <TextBlock Text="Device Collection" Style="{StaticResource Mk.H3}" />
                                         </DockPanel>
                                         <TextBox Style="{StaticResource Mk.Search}" mk:Mk.IconDrop="-1" HorizontalAlignment="Left" Text="{Binding CollectionFilter, UpdateSourceTrigger=PropertyChanged, Delay=250}"
                                                  mk:Mk.Placeholder="Filter by name, ID or folder" AutomationProperties.Name="Collection filter"
@@ -247,7 +247,7 @@
                             </Grid.RowDefinitions>
                             <Border x:Name="pnlSettings" Grid.Row="0" Grid.ColumnSpan="3" Style="{StaticResource Mk.Panel}" Padding="20" AutomationProperties.AutomationId="pnlSettings">
                                 <StackPanel>
-                                    <TextBlock Text="Schedule and options" Style="{StaticResource CardTitle}" />
+                                    <TextBlock Text="Schedule and Options" Style="{StaticResource CardTitle}" />
                                     <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*" />
@@ -264,9 +264,9 @@
                                             </WrapPanel>
                                         </StackPanel>
                                         <StackPanel Grid.Column="2">
-                                            <TextBlock Text="Time basis" Style="{StaticResource Mk.FieldName}" Height="19" Margin="2,0,0,6" />
+                                            <TextBlock Text="Time Basis" Style="{StaticResource Mk.FieldName}" Height="19" Margin="2,0,0,6" />
                                             <WrapPanel UseLayoutRounding="False">
-                                                <RadioButton Content="Client local time" GroupName="DeploymentTimeBasis" IsChecked="{Binding IsLocalTime}" Margin="0,0,8,0" Height="29"
+                                                <RadioButton Content="Client Local Time" GroupName="DeploymentTimeBasis" IsChecked="{Binding IsLocalTime}" Margin="0,0,8,0" Height="29"
                                                              ToolTip="Bases the available and deadline times on the local time of each device." AutomationProperties.AutomationId="rbLocalTime" />
                                                 <RadioButton Content="UTC" GroupName="DeploymentTimeBasis" IsChecked="{Binding UtcBasis}" Height="29"
                                                              ToolTip="Bases the available and deadline times on UTC, so every device uses the same moment." AutomationProperties.AutomationId="rbUtc" />
@@ -282,9 +282,9 @@
                                             <ColumnDefinition Width="*" />
                                         </Grid.ColumnDefinitions>
                                         <StackPanel>
-                                            <TextBlock Text="Available date" Style="{StaticResource FieldLabel}" />
+                                            <TextBlock Text="Available Date" Style="{StaticResource FieldLabel}" />
                                             <DatePicker Style="{StaticResource WD.DatePicker}" helpers:TemplatePartNames.FromOwner="True" SelectedDate="{Binding AvailableDate}" SelectedDateFormat="Short"
-                                                        ToolTip="{Binding AvailableDateTip, Converter={StaticResource TipText}, ConverterParameter='Date when the deployment becomes available: {0}|Sets the date when the deployment becomes available to devices.', FallbackValue='Sets the date when the deployment becomes available to devices.'}" AutomationProperties.Name="Available date" AutomationProperties.AutomationId="dpAvailableDate" />
+                                                        ToolTip="{Binding AvailableDateTip, Converter={StaticResource TipText}, ConverterParameter='Date when the deployment becomes available: {0}|Sets the date when the deployment becomes available to devices.', FallbackValue='Sets the date when the deployment becomes available to devices.'}" AutomationProperties.Name="Available Date" AutomationProperties.AutomationId="dpAvailableDate" />
                                         </StackPanel>
                                         <StackPanel Grid.Column="2">
                                             <TextBlock Text="Time" Style="{StaticResource FieldLabel}" />
@@ -292,9 +292,9 @@
                                                      AutomationProperties.Name="Available time" ToolTip="Enter the time of day the deployment becomes available, as hours and minutes, for example 08:30." AutomationProperties.AutomationId="txtAvailableTime" />
                                         </StackPanel>
                                         <StackPanel Grid.Column="4" Visibility="{Binding ShowNotification, Converter={StaticResource BoolToVisibility}}">
-                                            <TextBlock Text="User notification" Style="{StaticResource FieldLabel}" />
+                                            <TextBlock Text="User Notification" Style="{StaticResource FieldLabel}" />
                                             <ComboBox ItemsSource="{Binding Notifications}" SelectedItem="{Binding Notification}" DisplayMemberPath="Text" Height="35" mk:Mk.IconDrop="-1"
-                                                      AutomationProperties.Name="User notification" ToolTip="Select whether the deployment shows in Software Center and which notifications users see. An Available deployment cannot hide all notifications." AutomationProperties.AutomationId="cboNotification" />
+                                                      AutomationProperties.Name="User Notification" ToolTip="Select whether the deployment shows in Software Center and which notifications users see. An Available deployment cannot hide all notifications." AutomationProperties.AutomationId="cboNotification" />
                                         </StackPanel>
                                     </Grid>
 
@@ -307,19 +307,19 @@
                                         <CheckBox Content="{x:Static pages:DeploymentText.FullScanLabel}" IsChecked="{Binding PostRebootScan}" Style="{StaticResource Option}" Margin="0,14,16,0"
                                                   Visibility="{Binding IsUpdateGroup, Converter={StaticResource BoolToVisibility}}" ToolTip="Makes devices run a full scan for software updates after the restart that follows the installation." AutomationProperties.AutomationId="chkPostRebootScan" />
                                         <StackPanel Margin="0,14,14,0" Visibility="{Binding IsPackage, Converter={StaticResource BoolToVisibility}}">
-                                            <TextBlock Text="Fast network" Style="{StaticResource FieldLabel}" />
+                                            <TextBlock Text="Fast Network" Style="{StaticResource FieldLabel}" />
                                             <ComboBox ItemsSource="{Binding NetworkBehaviors}" SelectedItem="{Binding NetworkBehavior}" DisplayMemberPath="Text" Width="350"
-                                                      AutomationProperties.Name="Fast network" ToolTip="Chooses whether devices on a fast network download the content and then run it locally, or run the program from the distribution point." AutomationProperties.AutomationId="cboNetwork" />
+                                                      AutomationProperties.Name="Fast Network" ToolTip="Chooses whether devices on a fast network download the content and then run it locally, or run the program from the distribution point." AutomationProperties.AutomationId="cboNetwork" />
                                         </StackPanel>
                                         <StackPanel Margin="0,14,0,0" Visibility="{Binding IsPackage, Converter={StaticResource BoolToVisibility}}">
-                                            <TextBlock Text="Slow network" Style="{StaticResource FieldLabel}" />
+                                            <TextBlock Text="Slow Network" Style="{StaticResource FieldLabel}" />
                                             <ComboBox ItemsSource="{Binding SlowNetworkBehaviors}" SelectedItem="{Binding SlowNetworkBehavior}" DisplayMemberPath="Text" Width="350"
-                                                      AutomationProperties.Name="Slow network" ToolTip="Select how devices on a slow network get the content of the Package: do not run the program, or download the content and run locally." AutomationProperties.AutomationId="cboSlowNetwork" />
+                                                      AutomationProperties.Name="Slow Network" ToolTip="Select how devices on a slow network get the content of the Package: do not run the program, or download the content and run locally." AutomationProperties.AutomationId="cboSlowNetwork" />
                                         </StackPanel>
                                         <StackPanel Margin="0,14,14,0" Visibility="{Binding IsTaskSequence, Converter={StaticResource BoolToVisibility}}">
-                                            <TextBlock Text="Available to" Style="{StaticResource FieldLabel}" />
+                                            <TextBlock Text="Available To" Style="{StaticResource FieldLabel}" />
                                             <ComboBox ItemsSource="{Binding TaskSequenceAvailabilities}" SelectedItem="{Binding TaskSequenceAvailability}" DisplayMemberPath="Text" Width="300"
-                                                      AutomationProperties.Name="Available to" ToolTip="Select which devices and boot media can see the Task Sequence deployment." AutomationProperties.AutomationId="cboTaskSequenceAvailability" />
+                                                      AutomationProperties.Name="Available To" ToolTip="Select which devices and boot media can see the Task Sequence deployment." AutomationProperties.AutomationId="cboTaskSequenceAvailability" />
                                         </StackPanel>
                                         <StackPanel Margin="0,14,0,0" Visibility="{Binding IsTaskSequence, Converter={StaticResource BoolToVisibility}}">
                                             <TextBlock Text="Content" Style="{StaticResource FieldLabel}" />
@@ -358,7 +358,7 @@
                                             </Style>
                                         </Border.Style>
                                         <StackPanel>
-                                            <TextBlock Text="Required deployment options" Style="{StaticResource Mk.Strong}" Height="19" />
+                                            <TextBlock Text="Required Deployment Options" Style="{StaticResource Mk.Strong}" Height="19" />
                                             <TextBlock Text="{Binding RequiredOnlyNote}" Style="{StaticResource Mk.Help}" Margin="0,2.3,0,-1" AutomationProperties.AutomationId="txtRequiredOnlyNote" />
                                         </StackPanel>
                                     </Border>
@@ -373,9 +373,9 @@
                                                 <ColumnDefinition Width="*" />
                                             </Grid.ColumnDefinitions>
                                             <StackPanel>
-                                                <TextBlock Text="Deadline date" Style="{StaticResource FieldLabel}" />
+                                                <TextBlock Text="Deadline Date" Style="{StaticResource FieldLabel}" />
                                                 <DatePicker Style="{StaticResource WD.DatePicker}" helpers:TemplatePartNames.FromOwner="True" SelectedDate="{Binding DeadlineDate}" SelectedDateFormat="Short"
-                                                            ToolTip="{Binding DeadlineDateTip, Converter={StaticResource TipText}, ConverterParameter='Date of the deadline, when the deployment installs: {0}|Sets the date of the deadline, when the deployment installs on devices.', FallbackValue='Sets the date of the deadline, when the deployment installs on devices.'}" AutomationProperties.Name="Deadline date" AutomationProperties.AutomationId="dpDeadlineDate" />
+                                                            ToolTip="{Binding DeadlineDateTip, Converter={StaticResource TipText}, ConverterParameter='Date of the deadline, when the deployment installs: {0}|Sets the date of the deadline, when the deployment installs on devices.', FallbackValue='Sets the date of the deadline, when the deployment installs on devices.'}" AutomationProperties.Name="Deadline Date" AutomationProperties.AutomationId="dpDeadlineDate" />
                                             </StackPanel>
                                             <StackPanel Grid.Column="2">
                                                 <TextBlock Text="Time" Style="{StaticResource FieldLabel}" />
@@ -383,9 +383,9 @@
                                                          AutomationProperties.Name="Deadline time" ToolTip="Enter the time of day of the deadline, as hours and minutes, for example 18:00." AutomationProperties.AutomationId="txtDeadlineTime" />
                                             </StackPanel>
                                             <StackPanel Grid.Column="4" Visibility="{Binding ShowRerun, Converter={StaticResource BoolToVisibility}}">
-                                                <TextBlock Text="Rerun behavior" Style="{StaticResource FieldLabel}" />
+                                                <TextBlock Text="Rerun Behavior" Style="{StaticResource FieldLabel}" />
                                                 <ComboBox ItemsSource="{Binding RerunBehaviors}" SelectedItem="{Binding RerunBehavior}" DisplayMemberPath="Text" Height="35"
-                                                          AutomationProperties.Name="Rerun behavior" ToolTip="Select when Configuration Manager reruns the program on a device that ran it before." AutomationProperties.AutomationId="cboRerun" />
+                                                          AutomationProperties.Name="Rerun Behavior" ToolTip="Select when Configuration Manager reruns the program on a device that ran it before." AutomationProperties.AutomationId="cboRerun" />
                                             </StackPanel>
                                         </Grid>
                                         <WrapPanel Margin="0,14,0,0" IsEnabled="{Binding RequiredOnlyEnabled}" AutomationProperties.AutomationId="pnlRequiredOnly">
@@ -423,21 +423,21 @@
                                                     </DataTemplate>
                                                 </DataGridTemplateColumn.CellTemplate>
                                             </DataGridTemplateColumn>
-                                            <DataGridTextColumn Header="Distribution point group" Binding="{Binding Name}" Width="210.2*" MinWidth="160" ElementStyle="{StaticResource TrimmedCell}" />
+                                            <DataGridTextColumn Header="Distribution Point Group" Binding="{Binding Name}" Width="210.2*" MinWidth="160" ElementStyle="{StaticResource TrimmedCell}" />
                                             <DataGridTemplateColumn Header="Status" Width="133.3*" MinWidth="116" SortMemberPath="StatusText" CellTemplate="{StaticResource DpStatus}" CellStyle="{StaticResource BareCell}" />
                                             <DataGridTextColumn Header="Targeted" Binding="{Binding Targeted}" Width="95*" MinWidth="76" ElementStyle="{StaticResource TrimmedCell}" />
                                             <DataGridTextColumn Header="Success" Binding="{Binding Success}" Width="85.8*" MinWidth="70" ElementStyle="{StaticResource TrimmedCell}" />
-                                            <DataGridTextColumn Header="In progress" Binding="{Binding InProgress}" Width="112.3*" MinWidth="90" ElementStyle="{StaticResource TrimmedCell}" />
+                                            <DataGridTextColumn Header="In Progress" Binding="{Binding InProgress}" Width="112.3*" MinWidth="90" ElementStyle="{StaticResource TrimmedCell}" />
                                             <DataGridTextColumn Header="Error" Binding="{Binding Error}" Width="67.1*" MinWidth="60" ElementStyle="{StaticResource TrimmedCell}" />
                                         </DataGrid.Columns>
                                     </DataGrid>
-                                    <CheckBox Content="Distribute to selected groups when deploying" IsChecked="{Binding DistributeFirst}" Margin="0,15,0,-1" Height="29" HorizontalAlignment="Left"
+                                    <CheckBox Content="Distribute to Selected Groups When Deploying" IsChecked="{Binding DistributeFirst}" Margin="0,15,0,-1" Height="29" HorizontalAlignment="Left"
                                               ToolTip="Distributes the content to the selected groups first when you deploy. The plan offers to create the deployment while the content distributes."
                                               mk:Mk.IconDrop="-1" AutomationProperties.AutomationId="chkDistributeFirst" />
                                     <WrapPanel Margin="0,13,0,1" UseLayoutRounding="False">
-                                        <Button Style="{StaticResource Mk.Button}" mk:Mk.Icon="arrow_sync" mk:Mk.IconDrop="1" mk:Mk.FaceDrop="1" Content="Refresh status" Command="{Binding RefreshDpGroupsCommand}" Margin="0,0,8,0"
+                                        <Button Style="{StaticResource Mk.Button}" mk:Mk.Icon="arrow_sync" mk:Mk.IconDrop="1" mk:Mk.FaceDrop="1" Content="Refresh Status" Command="{Binding RefreshDpGroupsCommand}" Margin="0,0,8,0"
                                                 ToolTip="Reads the content status of the selected object again." AutomationProperties.AutomationId="btnRefreshDpGroups" />
-                                        <Button Style="{StaticResource Mk.Button}" mk:Mk.Icon="cloud_arrow_up" mk:Mk.IconDrop="1" mk:Mk.FaceDrop="1" Content="Distribute content" Command="{Binding DistributeCommand}"
+                                        <Button Style="{StaticResource Mk.Button}" mk:Mk.Icon="cloud_arrow_up" mk:Mk.IconDrop="1" mk:Mk.FaceDrop="1" Content="Distribute Content" Command="{Binding DistributeCommand}"
                                                 ToolTip="Shows a plan that sends the content to the selected groups." AutomationProperties.AutomationId="btnDistribute" />
                                     </WrapPanel>
                                     <TextBlock Text="{Binding DpMessage}" Style="{StaticResource QuietNote}" Margin="0,8,0,0" AutomationProperties.AutomationId="txtDpMessage" AutomationProperties.LiveSetting="Polite" />
@@ -483,10 +483,10 @@
                 </ScrollViewer>
                     <!-- What Deploy would create, beside the way to the checks. It stays in view at every scroll position. -->
                     <DockPanel Grid.Row="1" Margin="0,14,0,0" Height="42">
-                        <Button DockPanel.Dock="Right" Style="{StaticResource Mk.Button}" mk:Mk.Icon="checkmark_circle" mk:Mk.FaceDrop="-1" Content="View validation checks" Click="OnViewChecksClick"
+                        <Button DockPanel.Dock="Right" Style="{StaticResource Mk.Button}" mk:Mk.Icon="checkmark_circle" mk:Mk.FaceDrop="-1" Content="View Validation Checks" Click="OnViewChecksClick"
                                 Margin="12,2,0,0" VerticalAlignment="Center" ToolTip="Shows the Checks list. Select Validate to fill it." AutomationProperties.AutomationId="btnViewChecks" />
                         <StackPanel VerticalAlignment="Top">
-                            <TextBlock Text="Deployment to review" Style="{StaticResource Mk.Strong}" Height="19" />
+                            <TextBlock Text="Deployment to Review" Style="{StaticResource Mk.Strong}" Height="19" />
                             <TextBlock Style="{StaticResource Mk.Body}" Margin="0,4,0,0" TextTrimming="CharacterEllipsis" AutomationProperties.AutomationId="txtDeploymentReview">
                                 <TextBlock.Text>
                                     <MultiBinding Converter="{StaticResource ReviewSummary}">
@@ -509,7 +509,7 @@
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" AutomationProperties.AutomationId="pnlDeployActions">
                                 <Button x:Name="btnValidate" Style="{StaticResource Mk.Button}" mk:Mk.Icon="checkmark_circle" Content="Validate" Command="{Binding ValidateCommand}"
                                         ToolTip="Runs the checks and the schedule rules. Nothing is changed." AutomationProperties.AutomationId="btnValidate" />
-                                <Button Style="{StaticResource Mk.Button.Primary}" mk:Mk.Icon="arrow_right" Content="Review deployment" Command="{Binding DeployCommand}" Margin="8,0,0,0"
+                                <Button Style="{StaticResource Mk.Button.Primary}" mk:Mk.Icon="arrow_right" Content="Review Deployment" Command="{Binding DeployCommand}" Margin="8,0,0,0"
                                         ToolTip="Shows the plan of the deployment. Nothing is changed before you confirm it." AutomationProperties.AutomationId="btnDeploy" />
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -553,18 +553,18 @@
                                        ToolTip="Reads the audit log again." AutomationProperties.AutomationId="btnHistoryRefresh" />
                             <Button Style="{StaticResource ToolButton}" mk:Mk.Icon="dismiss" Content="Cancel" Command="{Binding CancelLoadCommand}"
                                        ToolTip="Stops the read of the audit log." AutomationProperties.Name="Cancel the read" AutomationProperties.AutomationId="btnHistoryCancel" />
-                            <Button Style="{StaticResource ToolButton.Danger}" Content="Remove deployment" Command="{Binding RemoveDeploymentCommand}"
+                            <Button Style="{StaticResource ToolButton.Danger}" Content="Remove Deployment" Command="{Binding RemoveDeploymentCommand}"
                                        ToolTip="Shows a plan that removes the deployment of the selected create record." AutomationProperties.AutomationId="btnRemoveDeployment" />
                             <Button Style="{StaticResource ToolButton}" mk:Mk.Icon="document" Content="Export CSV" Command="{Binding ExportCsvCommand}"
                                        ToolTip="Saves the rows the filters show as a CSV file." AutomationProperties.AutomationId="btnHistoryCsv" />
                             <Button Style="{StaticResource ToolButton}" mk:Mk.Icon="globe" Content="Export HTML" Command="{Binding ExportHtmlCommand}"
                                        ToolTip="Saves the rows the filters show as an HTML file." AutomationProperties.AutomationId="btnHistoryHtml" />
-                            <Button Style="{StaticResource ToolButton}" mk:Mk.Icon="folder_open" Content="Open folder" Command="{Binding OpenReportsFolderCommand}"
+                            <Button Style="{StaticResource ToolButton}" mk:Mk.Icon="folder_open" Content="Open Folder" Command="{Binding OpenReportsFolderCommand}"
                                        ToolTip="Opens the folder of the last report." AutomationProperties.AutomationId="btnHistoryFolder" />
                         </WrapPanel>
                         <StackPanel Grid.Row="2" Margin="0,0,0,8">
                             <TextBlock Style="{StaticResource Note}" AutomationProperties.AutomationId="txtHistoryPath">
-                                <Run Text="Audit log:" />
+                                <Run Text="Audit Log:" />
                                 <Run Text="{Binding LogPath, Mode=OneWay}" />
                             </TextBlock>
                             <TextBlock Text="{Binding CapNote}" Style="{StaticResource Warning}" Margin="0,4,0,0" Visibility="{Binding IsCapped, Converter={StaticResource BoolToVisibility}}"
@@ -621,7 +621,7 @@
                         </WrapPanel>
                         <Border Style="{StaticResource Card}" AutomationProperties.AutomationId="pnlAuditLog">
                             <StackPanel>
-                                <TextBlock Text="Audit log" Style="{StaticResource CardTitle}" />
+                                <TextBlock Text="Audit Log" Style="{StaticResource CardTitle}" />
                                 <TextBlock Text="Every create, distribution and removal writes one record. A deployment is created only when the audit log can be written. Leave the path empty for the default under the data root; a share path is allowed."
                                            Style="{StaticResource Note}" Margin="0,0,0,8" />
                                 <Grid>
@@ -632,13 +632,13 @@
                                     </Grid.ColumnDefinitions>
                                     <TextBox Grid.Column="0" Text="{Binding AuditLogPath, UpdateSourceTrigger=PropertyChanged}" mk:Mk.Placeholder="Default under the data root"
                                                 AutomationProperties.Name="Audit log path" ToolTip="Enter the path of the audit log file. Leave it empty for the default under the data root." AutomationProperties.AutomationId="txtAuditLogPath" />
-                                    <Button Style="{StaticResource Mk.Button}" mk:Mk.Icon="save" Grid.Column="1" Content="Save path" Command="{Binding SavePathCommand}" Margin="8,0,0,0"
+                                    <Button Style="{StaticResource Mk.Button}" mk:Mk.Icon="save" Grid.Column="1" Content="Save Path" Command="{Binding SavePathCommand}" Margin="8,0,0,0"
                                                ToolTip="Saves the audit log path after the page checks it." AutomationProperties.AutomationId="btnSaveAuditPath" />
                                     <Button Style="{StaticResource Mk.Button}" mk:Mk.Icon="checkmark_circle" Grid.Column="2" Content="Check" Command="{Binding CheckLogCommand}" Margin="8,0,0,0"
                                                ToolTip="Checks that the audit log can be written now." AutomationProperties.AutomationId="btnCheckAuditLog" />
                                 </Grid>
                                 <TextBlock Style="{StaticResource Note}" Margin="0,8,0,0" TextWrapping="Wrap" AutomationProperties.AutomationId="txtAuditLogInUse">
-                                    <Run Text="In use:" />
+                                    <Run Text="In Use:" />
                                     <Run Text="{Binding AuditLogInUse, Mode=OneWay}" />
                                 </TextBlock>
                                 <TextBlock Text="{Binding ProbeText}" Style="{StaticResource Warning}" Margin="0,4,0,0" AutomationProperties.AutomationId="txtAuditProbe"
@@ -648,7 +648,7 @@
 
                         <Border Style="{StaticResource Card}" DataContext="{Binding RingFolders}" AutomationProperties.AutomationId="pnlRingFolders">
                             <StackPanel>
-                                <TextBlock Text="Ring folders" Style="{StaticResource CardTitle}" />
+                                <TextBlock Text="Ring Folders" Style="{StaticResource CardTitle}" />
                                 <TextBlock Text="The rings folder holds the plan files; the runs folder holds one file for each run and the lock files. Leave a path empty for the default under the data root. A share path lets sessions on several computers share the runs and their locks."
                                            Style="{StaticResource Note}" Margin="0,0,0,8" />
                                 <Grid>
@@ -660,22 +660,22 @@
                                         <RowDefinition Height="Auto" />
                                         <RowDefinition Height="Auto" />
                                     </Grid.RowDefinitions>
-                                    <TextBlock Grid.Row="0" Grid.Column="0" Text="Rings folder" Style="{StaticResource FieldLabel}" VerticalAlignment="Center" Margin="0,0,12,8" />
+                                    <TextBlock Grid.Row="0" Grid.Column="0" Text="Rings Folder" Style="{StaticResource FieldLabel}" VerticalAlignment="Center" Margin="0,0,12,8" />
                                     <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding RingsFolder, UpdateSourceTrigger=PropertyChanged}" mk:Mk.Placeholder="Default under the data root"
-                                                Margin="0,0,0,8" AutomationProperties.Name="Rings folder" ToolTip="Enter the path of the folder that holds the ring plan files. Leave it empty for the default under the data root." AutomationProperties.AutomationId="txtRingsFolder" />
-                                    <TextBlock Grid.Row="1" Grid.Column="0" Text="Runs folder" Style="{StaticResource FieldLabel}" VerticalAlignment="Center" Margin="0,0,12,8" />
+                                                Margin="0,0,0,8" AutomationProperties.Name="Rings Folder" ToolTip="Enter the path of the folder that holds the ring plan files. Leave it empty for the default under the data root." AutomationProperties.AutomationId="txtRingsFolder" />
+                                    <TextBlock Grid.Row="1" Grid.Column="0" Text="Runs Folder" Style="{StaticResource FieldLabel}" VerticalAlignment="Center" Margin="0,0,12,8" />
                                     <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding RunsFolder, UpdateSourceTrigger=PropertyChanged}" mk:Mk.Placeholder="Default under the rings folder"
-                                                Margin="0,0,0,8" AutomationProperties.Name="Runs folder" ToolTip="Enter the path of the folder that holds the run files and the lock files. Leave it empty for the default under the rings folder." AutomationProperties.AutomationId="txtRunsFolder" />
+                                                Margin="0,0,0,8" AutomationProperties.Name="Runs Folder" ToolTip="Enter the path of the folder that holds the run files and the lock files. Leave it empty for the default under the rings folder." AutomationProperties.AutomationId="txtRunsFolder" />
                                 </Grid>
                                 <WrapPanel>
-                                    <Button Style="{StaticResource ToolButton}" mk:Mk.Icon="save" Content="Save paths" Command="{Binding SaveFoldersCommand}"
+                                    <Button Style="{StaticResource ToolButton}" mk:Mk.Icon="save" Content="Save Paths" Command="{Binding SaveFoldersCommand}"
                                                AutomationProperties.Name="Save the ring folders" ToolTip="Saves the rings folder and the runs folder paths." AutomationProperties.AutomationId="btnSaveRingFolders" />
                                     <Button Style="{StaticResource ToolButton}" mk:Mk.Icon="checkmark_circle" Content="Check" Command="{Binding CheckFoldersCommand}"
                                                ToolTip="Checks that the folders can be written and that a lock file can be made in the runs folder."
                                                AutomationProperties.Name="Check the ring folders" AutomationProperties.AutomationId="btnCheckRingFolders" />
                                 </WrapPanel>
                                 <TextBlock Style="{StaticResource Note}" TextWrapping="Wrap" AutomationProperties.AutomationId="txtRingFoldersInUse">
-                                    <Run Text="In use:" />
+                                    <Run Text="In Use:" />
                                     <Run Text="{Binding PlanFolderInUse, Mode=OneWay}" />
                                     <Run Text="and" />
                                     <Run Text="{Binding RunFolderInUse, Mode=OneWay}" />
@@ -734,7 +734,7 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <DockPanel Grid.Row="0" Margin="0,0,0,8">
-                    <Button Style="{StaticResource Mk.Button}" DockPanel.Dock="Right" Content="Undo last change" Command="{Binding Shared.UndoLastCommand}"
+                    <Button Style="{StaticResource Mk.Button}" DockPanel.Dock="Right" Content="Undo Last Change" Command="{Binding Shared.UndoLastCommand}"
                                AutomationProperties.AutomationId="btnDeploymentUndo" ToolTip="Shows a plan that removes the deployments of the last change."
                                Visibility="{Binding Shared.HasUndo, Converter={StaticResource BoolToVisibility}}" />
                     <CheckBox DockPanel.Dock="Right" Content="Rows" IsChecked="{Binding Shared.ShowResultRows}" Margin="12,0,12,0" VerticalAlignment="Center"
@@ -753,7 +753,7 @@
                     </DataGrid.Columns>
                 </DataGrid>
                 <DockPanel Grid.Row="2" Margin="0,8,0,0" Visibility="{Binding Shared.HasUnclearDeploymentIds, Converter={StaticResource BoolToVisibility}}">
-                    <TextBlock DockPanel.Dock="Left" Text="New deployments to check in the console:" Style="{StaticResource Warning}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <TextBlock DockPanel.Dock="Left" Text="New Deployments to Check in the Console:" Style="{StaticResource Warning}" VerticalAlignment="Center" Margin="0,0,8,0" />
                     <TextBox ToolTip="Lists the new deployment IDs that you must check in the console. You cannot edit the list here." Text="{Binding Shared.UnclearDeploymentIds, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap"
                              AutomationProperties.Name="New deployments to check in the console" AutomationProperties.AutomationId="txtUnclearDeploymentIds" />
                 </DockPanel>

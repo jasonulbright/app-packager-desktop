@@ -6,7 +6,7 @@ namespace ApplicationPackagerUI.ViewModels.Windows;
 /// <summary>The Add site window: a site code, the SMS Provider and an optional label.</summary>
 public partial class AddSiteViewModel : ObservableObject
 {
-    public const string Title = "Add site";
+    public const string Title = "Add Site";
 
     [ObservableProperty] private string _siteCode = "";
     [ObservableProperty] private string _provider = "";

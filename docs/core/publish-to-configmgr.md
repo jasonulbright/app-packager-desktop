@@ -15,8 +15,8 @@ A publish to ConfigMgr takes the staged content of each selected application to 
 - The Configuration Manager console on this computer. The app reads the module path from the `SMS_ADMIN_UI_PATH` environment variable.
 - Windows PowerShell 5.1.
 - **ConfigMgr** selected under **Systems in Use** in Settings.
-- **Site code** and **SMS Provider host** set in Settings, ConfigMgr.
-- **Content share root (UNC)** set in Settings, ConfigMgr. Your account needs write access to the share.
+- **Site Code** and **SMS Provider Host** set in Settings, ConfigMgr.
+- **Content Share Root (UNC)** set in Settings, ConfigMgr. Your account needs write access to the share.
 - A ConfigMgr security role for the site that can create applications and deployment types. For the optional steps, the role also needs the rights to distribute content and to create deployments. The minimum role is not verified with a custom role. See [Permissions](../reference/permissions.md).
 - Staged content for the application. See [Stage and publish](stage-and-publish.md).
 
@@ -25,23 +25,23 @@ A publish to ConfigMgr takes the staged content of each selected application to 
 1. Open the **App Packager** page.
 2. Optional: stage the applications that you want to publish. The publish stages an application first when it has no stage that the publish can use.
 3. Select the rows to publish.
-4. Optional: select **More**, **Show details**, and type a work order or a note in **Administrative comments**. The app stores it as the description of the ConfigMgr application.
-5. Select **Review publish**. It publishes to every system that is on in Settings, Systems in Use. To publish to ConfigMgr only, select **ConfigMgr** only there.
-6. Check the **Review publish** window. When the comment is not empty, you can change it there in **Administrative comment**. Select **Publish N applications**. The app reads ConfigMgr again, and it opens the review again when the plan changed. See [Review publish](stage-and-publish.md#review-publish).
+4. Optional: select **More**, **Show Details**, and type a work order or a note in **Administrative Comments**. The app stores it as the description of the ConfigMgr application.
+5. Select **Review Publish**. It publishes to every system that is on in Settings, Systems in Use. To publish to ConfigMgr only, select **ConfigMgr** only there.
+6. Check the **Review Publish** window. When the comment is not empty, you can change it there in **Administrative Comment**. Select **Publish N applications**. The app reads ConfigMgr again, and it opens the review again when the plan changed. See [Review Publish](stage-and-publish.md#review-publish).
 7. If the dialog **Application Already Exists** opens, choose an action:
    - **Overwrite** updates the content and the deployment types. The application and its deployments stay.
    - When the stage is an MSIX package and the application on the site detects no MSIX package, **Skip** writes a warning: an earlier installer type made that application. The share folder of that version can hold the installer file of that type, and the publish refuses a share folder with a file that the manifest does not list. Remove that file from the share folder and from the local stage folder first. For AxCrypt the file is `axcrypt-3-appsetup-win_x64.msi`. Then select **Overwrite**, or delete that application and publish again. A new MSIX stage also removes the installer that the earlier MSI or EXE stage of the same local folder recorded.
    - **Skip** leaves the application unchanged. The row shows `Skipped`.
-   - **Cancel remaining** stops the rest of the run.
-   - Select **Do this for all remaining conflicts in this run** to use the same answer for the next conflicts of this run.
+   - **Cancel Remaining** stops the rest of the run.
+   - Select **Do This for All Remaining Conflicts in This Run** to use the same answer for the next conflicts of this run.
 8. Watch the log. The row status changes from `Packaging...` to `Packaged`.
-9. Review the **Publish results** window. Select **Done**.
+9. Review the **Publish Results** window. Select **Done**.
 
 ![The Application Already Exists dialog](../images/core-packages-conflict-dialog.png)
 
 ![The App Packager log after Publish to ConfigMgr](../images/core-publish-configmgr-log.png)
 
-**Review publish** is disabled while a system in use is not set up. Point at the button to read the tooltip. The tooltip names each such system and the reason.
+**Review Publish** is disabled while a system in use is not set up. Point at the button to read the tooltip. The tooltip names each such system and the reason.
 
 ![A disabled publish button with its tooltip](../images/core-packages-buttons-disabled.png)
 
@@ -54,7 +54,7 @@ For each selected row, in this order:
 3. It checks the staged content against `stage-manifest.json`.
 4. It checks that the share folder holds no file that the manifest does not list.
 5. It copies the content to the share. The copy compares the length and the last write time of each file and overwrites a file that differs. The copy keeps the last write time of the source. The log shows `Content synchronized: <n> copied, <n> refreshed, <n> unchanged.`
-6. It checks the copy on the share against the manifest. Each file must be there with its length. With **Verify the content on the file share with SHA-256 after the copy** selected, the check also reads each file once and compares its SHA-256. The log shows one line for each file of 1 MiB or more, and a mismatch fails the publish with the path of the file.
+6. It checks the copy on the share against the manifest. Each file must be there with its length. With **Verify the Content on the File Share with SHA-256 After the Copy** selected, the check also reads each file once and compares its SHA-256. The log shows one line for each file of 1 MiB or more, and a mismatch fails the publish with the path of the file.
 7. It connects to the site (`Connecting to ConfigMgr...`) and creates the application and its deployment types. The log shows `Packaged: <application name>`.
 8. It runs the Post Packaging steps that Settings turns on.
 
@@ -67,7 +67,7 @@ The share folder depends on **Content Layout**:
 | `Nested - Applications\Vendor\App\Version` | `<Content share root>\Applications\<Vendor>\<App>\<Version>` |
 | `Flat - Applications\Vendor-App-Version` | `<Content share root>\Applications\<Vendor>-<App>-<Version>` |
 
-The requirements of the deployment type come from the Workbench profile (and from the saved conditions of an application without a profile). Each one is a global condition and a rule. The global conditions **Disk space** and **Total physical memory** are the built-in conditions of the site; the rules are `New-CMRequirementRuleFreeDiskSpaceValue` (system drive, at least the value in MB) and `New-CMRequirementRuleCommonValue` with the operator `GreaterEquals`. The requirement for the operating system build uses the global condition **APKG - Operating System Build**, a WQL condition on `Win32_OperatingSystem.Version` with the data type Version. The publish creates it when the site has none of that name, and the value is compared as `10.0.<build>`. The columns **Free disk space (MB)**, **Memory (MB)** and **OS build (minimum)** of Settings, Application Settings set these three requirements.
+The requirements of the deployment type come from the Workbench profile (and from the saved conditions of an application without a profile). Each one is a global condition and a rule. The global conditions **Disk space** and **Total physical memory** are the built-in conditions of the site; the rules are `New-CMRequirementRuleFreeDiskSpaceValue` (system drive, at least the value in MB) and `New-CMRequirementRuleCommonValue` with the operator `GreaterEquals`. The requirement for the operating system build uses the global condition **APKG - Operating System Build**, a WQL condition on `Win32_OperatingSystem.Version` with the data type Version. The publish creates it when the site has none of that name, and the value is compared as `10.0.<build>`. The columns **Free Disk Space (MB)**, **Memory (MB)** and **OS Build (minimum)** of Settings, Application Settings set these three requirements.
 
 Deployment types are created in the order of the definition. When the application changes version, the app creates the new deployment types under names that end in `(staging)` first.
 
@@ -75,7 +75,7 @@ Deployment types are created in the order of the definition. When the applicatio
 
 These steps are optional. Turn them on in Settings, Post Packaging.
 
-Supersedence is a setting of each application. It is **Off** for every application until you turn it on, for existing and new applications alike. Settings, Application Settings holds the default. The App Packager page has no Supersedence button. Settings, Application Settings has a grid of all applications with the **Supersedence** column, a **Bulk edit** row and the button **Reset all overrides**. See [Settings](settings-page.md). The version is part of the application title while supersedence is on for it: a run writes the version into the title whatever the title option says, because the new and the older version must be separate applications. Publishing into an existing application (a title without a version) is not changed.
+Supersedence is a setting of each application. It is **Off** for every application until you turn it on, for existing and new applications alike. Settings, Application Settings holds the default. The App Packager page has no Supersedence button. Settings, Application Settings has a grid of all applications with the **Supersedence** column, a **Bulk Edit** row and the button **Reset All Overrides**. See [Settings](settings-page.md). The version is part of the application title while supersedence is on for it: a run writes the version into the title whatever the title option says, because the new and the older version must be separate applications. Publishing into an existing application (a title without a version) is not changed.
 
 Settings, Application Settings holds the default for all applications:
 
@@ -109,10 +109,10 @@ The check reads the site once more, so a publish with the mode on takes a little
 
 The two steps run in one Windows PowerShell start, so the ConfigMgr module loads once for both. A distribution that fails ends the script, and the test deployment does not run.
 
-1. **Distribute content after Package** starts content distribution of the new application to the **Distribution point group**. A group that already holds the content counts as done.
-2. **Deploy to a test collection after distribution** creates an Available deployment, effective at once, to the **Test collection**. This step runs only after the distribution step. An existing deployment counts as done.
-3. The app finds the collection by its exact name. Wildcard matching is off. **Use a user collection** selects user collections. When it is cleared, the app uses device collections. This choice does not change the install context of the application.
-4. **Create the collection if it does not exist** creates an empty collection. A user collection is limited to All Users (`SMS00002`). A device collection is limited to All Systems (`SMS00001`). The app does not add members. Add them in ConfigMgr.
+1. **Distribute Content After Package** starts content distribution of the new application to the **Distribution Point Group**. A group that already holds the content counts as done.
+2. **Deploy to a Test Collection After Distribution** creates an Available deployment, effective at once, to the **Test Collection**. This step runs only after the distribution step. An existing deployment counts as done.
+3. The app finds the collection by its exact name. Wildcard matching is off. **Use a User Collection** selects user collections. When it is cleared, the app uses device collections. This choice does not change the install context of the application.
+4. **Create the Collection If It Does Not Exist** creates an empty collection. A user collection is limited to All Users (`SMS00002`). A device collection is limited to All Systems (`SMS00001`). The app does not add members. Add them in ConfigMgr.
 
 A duplicate collection name or a lookup error stops the test-deployment step. When collection creation is off, a missing collection is reported as skipped.
 
@@ -138,7 +138,7 @@ A successful distribution request means that ConfigMgr accepted the content. The
 | Use a user collection | off | Targets users instead of devices. |
 | Test collection | empty | Exact collection name. |
 | Create the collection if it does not exist | off | Creates an empty collection. |
-| Verify the content on the file share with SHA-256 after the copy | off | Reads each share file once and compares its SHA-256 with the manifest. Slower for large packages. |
+| Verify the Content on the File Share with SHA-256 After the Copy | off | Reads each share file once and compares its SHA-256 with the manifest. Slower for large packages. |
 
 A per-application choice in the [Workbench](workbench.md) overrides the application title settings. The app does not rename an existing application.
 
@@ -155,12 +155,12 @@ See [Settings reference](../reference/settings.md).
 
 | Message | Cause | Fix |
 |---|---|---|
-| Tooltip: `Needs setup before it publishes. Not ready: ConfigMgr. Open Settings to set it.` Line under the buttons: `Review publish is not ready. ConfigMgr: The Configuration Manager console is required. It is not detected on this workstation.` | The console module is not found. | Install the Configuration Manager console. |
-| Tooltip: `Needs setup before it publishes. Not ready: ConfigMgr. Open Settings to set it.` Line under the buttons: `Review publish is not ready. ConfigMgr: SiteCode is required. Open Settings to configure.` | The site code is empty. | Enter the site code. |
-| The review and the results have no **ConfigMgr** column. | **ConfigMgr** is not selected. | Select it under **Systems in Use**. Select **Save settings**. |
+| Tooltip: `Needs setup before it publishes. Not ready: ConfigMgr. Open Settings to set it.` Line under the buttons: `Review Publish is not ready. ConfigMgr: The Configuration Manager console is required. It is not detected on this workstation.` | The console module is not found. | Install the Configuration Manager console. |
+| Tooltip: `Needs setup before it publishes. Not ready: ConfigMgr. Open Settings to set it.` Line under the buttons: `Review Publish is not ready. ConfigMgr: SiteCode is required. Open Settings to configure.` | The site code is empty. | Enter the site code. |
+| The review and the results have no **ConfigMgr** column. | **ConfigMgr** is not selected. | Select it under **Systems in Use**. Select **Save Settings**. |
 | `This stage asks for the native MSIX deployment type of ConfigMgr, which App Packager no longer publishes. ...` | The manifest has the detection type `MSIX`: a stage from an older release, or a hand-written definition whose detection rule has the type `MSIX`. App Packager publishes an MSIX as a script deployment type. | Select **Stage** again. For a hand-written definition, change the detection rule to a registry key or a script rule first. |
 | `The application icon was not applied: <reason>` or `The application icon was not found: <path>` (in the detail of the ConfigMgr step in Operation History, and as `Application icon not applied` or `Application icon not found` in the log) | The application was created, but the site refused the icon or the icon file is not in the content folder. A missing icon does not stop the packaging, so the run counts as a success. | Check that the icon file is in the content folder and that the account can read it, then publish again with **Overwrite**, or set the icon in the console. |
-| `Content share root (UNC) is required. Open Settings to configure.` | The share root is empty. The tooltip of **Review publish** shows the reason, and the run checks it again. | Enter the share in Settings. |
+| `Content share root (UNC) is required. Open Settings to configure.` | The share root is empty. The tooltip of **Review Publish** shows the reason, and the run checks it again. | Enter the share in Settings. |
 | `Stage manifest not found: <path>. Run Stage for <application> <version> first.` | The application has no staged content for the version. | Select **Stage**. |
 | `Content share not accessible: <path>` | The share is missing or your account cannot reach it. | Check the share path and your access. |
 | `Staged content does not match its manifest: <list>` | A staged file changed after Stage. | Stage again. |

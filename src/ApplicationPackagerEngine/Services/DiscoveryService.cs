@@ -425,7 +425,7 @@ public sealed partial class DiscoveryService : IDiscoveryService
         // A script that sends no error text, such as the one of Site Hygiene Live, says so with a flag.
         var certificate = line.TryGetProperty("certificate", out var flag) && flag.ValueKind == JsonValueKind.True;
         if ((certificate || CertificateCause().IsMatch(cause)) && !Has(DatabaseErrors) && !Has(LoginErrors))
-            return $"The connection to SQL Server {server} was refused during the TLS handshake: the certificate of the SQL Server is not trusted by this computer, or its name does not match {server}. Select Trust server certificate in Settings, ConfigMgr, or install the certificate authority of the SQL Server on this computer, and use the name that the certificate has.";
+            return $"The connection to SQL Server {server} was refused during the TLS handshake: the certificate of the SQL Server is not trusted by this computer, or its name does not match {server}. Select Trust Server Certificate in Settings, ConfigMgr, or install the certificate authority of the SQL Server on this computer, and use the name that the certificate has.";
         if (target.SignIn is { } signIn && !Has(DatabaseErrors) && (Has(LoginErrors) || sspi))
             return signIn.Account == SiteDatabaseAccountKind.SqlLogin
                 ? $"SQL Server on {server} denied {signIn.Description}. Check the SQL Server login name and the password, and that SQL Server permits SQL Server authentication. The SQL Server login needs the db_datareader role on {database}."

@@ -44,7 +44,7 @@ public sealed class PublishWarningVisibilityTests : IDisposable
         return PublishPlanner.Plan([app], readiness.Systems, readiness, skips);
     }
 
-    private static string Existing(PublishReviewViewModel model) => model.OtherLines.Single(l => l.Label == "Existing application").Text;
+    private static string Existing(PublishReviewViewModel model) => model.OtherLines.Single(l => l.Label == "Existing Application").Text;
 
     [Fact]
     public void TheOneSystemReviewKeepsTheWarningsThatItsTableCuts()

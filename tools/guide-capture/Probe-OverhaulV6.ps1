@@ -116,7 +116,7 @@ foreach ($theme in $Themes) {
             Shot $theme 'deployment-helper'
         }
         Step $theme 'add-from-web' {
-            Open-Page 'Add from web'
+            Open-Page 'Add From Web'
             Move-MouseAway
             Shot $theme 'add-from-web'
         }

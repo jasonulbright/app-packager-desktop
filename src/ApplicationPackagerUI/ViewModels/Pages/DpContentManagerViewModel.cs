@@ -38,11 +38,11 @@ public sealed partial class DpContentManagerViewModel : ObservableObject
 
     public const string LogArea = DpContentWriter.LogArea;
     public const string AllText = "All";
-    public const string HealthyOnly = "Healthy only";
-    public const string HasFailures = "Has failures";
-    public const string HasInProgress = "Has in-progress";
-    public const string FailedOnly = "Failed only";
-    public const string InProgressOnly = "In progress only";
+    public const string HealthyOnly = "Healthy Only";
+    public const string HasFailures = "Has Failures";
+    public const string HasInProgress = "Has In-Progress";
+    public const string FailedOnly = "Failed Only";
+    public const string InProgressOnly = "In Progress Only";
     public const string ReadCancelled = "The read was cancelled.";
     public const string LoadFailed = "The distribution point content could not be read. The log has the details.";
     public const string AccessHint = " The Configuration Manager console role needs read rights on distribution points and their content.";

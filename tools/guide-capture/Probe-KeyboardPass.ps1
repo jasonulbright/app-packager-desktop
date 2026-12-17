@@ -24,9 +24,9 @@
 param(
     [Parameter(Mandatory)][string]$Run,
     [string]$AppFolder = (Join-Path $env:LOCALAPPDATA 'Programs\App Packager Desktop'),
-    [string[]]$Pages = @('App Packager', 'Add from web', 'Add from file', 'Installer Analysis', 'Detection Tester',
+    [string[]]$Pages = @('App Packager', 'Add From Web', 'Add From File', 'Installer Analysis', 'Detection Tester',
         'Deployment Helper', 'Pivots and Scripts', 'Collection and Compliance', 'Maintenance Windows', 'DP Content Manager', 'Site Hygiene', 'Settings'),
-    [string[]]$Windows = @('WSUS Updates', 'Workbench', 'One Click', 'Review publish', 'Setup', 'Log'),
+    [string[]]$Windows = @('WSUS Updates', 'Workbench', 'One Click', 'Review Publish', 'Setup', 'Log'),
     [int]$MaximumStops = 250,
     [string]$FileShareRoot = '\\cm01.contoso.com\ContentShare$',
     # The definition id of the one tracked application of the One Click plan (7-Zip: the plan only reads), and its name in the grid.
@@ -218,7 +218,7 @@ try {
                 'WSUS Updates' { if (-not (Click-Nav 'WSUS Updates' 20)) { throw 'the sidebar has no entry WSUS Updates' } }
                 'Workbench' { if (-not (Click-Nav 'Workbench' 20)) { throw 'the sidebar has no entry Workbench' } }
                 'One Click' { Click-El (Need-El 'btnOneClick') }
-                'Review publish' {
+                'Review Publish' {
                     Set-ElText (Need-El 'txtAppPackagerSearch') $ReviewApplication; Start-Sleep -Seconds 3
                     $box = Get-ApdRowBoxes (Need-El 'PackagerGrid') | Select-Object -First 1
                     if (-not $box) { throw "the grid shows no row for $ReviewApplication" }
@@ -238,7 +238,7 @@ try {
         catch { Issue "$title : $($_.Exception.Message)" }
         finally {
             # The review closes with Back only; every other window with Escape or its close. Nothing is confirmed.
-            if ($title -eq 'Review publish') {
+            if ($title -eq 'Review Publish') {
                 $back = Find-El $null 'btnReviewBack' -Timeout 3
                 if ($back) { Invoke-El $back; Start-Sleep -Seconds 2 }
                 Clear-ApdSelection (Main-Window)

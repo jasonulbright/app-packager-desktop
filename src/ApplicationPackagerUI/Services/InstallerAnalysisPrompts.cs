@@ -37,7 +37,7 @@ public sealed class InstallerAnalysisPrompts : IInstallerAnalysisPrompts
     {
         var dialog = new Microsoft.Win32.OpenFileDialog
         {
-            Title = "Open an installer",
+            Title = "Open an Installer",
             Filter = "Installers (*.exe;*.msi;*.msp;*.msix;*.msixbundle;*.appx;*.appxbundle;*.intunewin;*.nupkg;*.zip)|*.exe;*.msi;*.msp;*.msix;*.msixbundle;*.appx;*.appxbundle;*.intunewin;*.nupkg;*.zip|All files (*.*)|*.*",
             CheckFileExists = true,
             DereferenceLinks = false

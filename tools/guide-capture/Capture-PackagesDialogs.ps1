@@ -73,7 +73,7 @@ foreach ($theme in $Themes) {
             $item = Find-El $w -Name 'Detection Tester' -Timeout 5
             Click-El $item -Right
             Start-Sleep 1
-            $show = Find-El $null -Name 'Show tool' -Timeout 3
+            $show = Find-El $null -Name 'Show Tool' -Timeout 3
             if ($show) { [System.Windows.Forms.Cursor]::Position = Get-ElCenter $show; Start-Sleep -Seconds 2 }
             Shot $theme 'start-sidebar-context-menu'
             Send-ApdKeys '{ESC}{ESC}'

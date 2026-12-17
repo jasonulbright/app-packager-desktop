@@ -3,7 +3,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
-    Title="Operation history"
+    Title="Operation History"
     Width="1180"
     Height="760"
     MinWidth="900"
@@ -29,7 +29,7 @@
             <RowDefinition Height="3*" />
         </Grid.RowDefinitions>
 
-        <ui:TitleBar Grid.Row="0" Title="Operation history" ShowMinimize="False" />
+        <ui:TitleBar Grid.Row="0" Title="Operation History" ShowMinimize="False" />
         <TextBlock Grid.Row="1"
                    Text="Showing the latest 100 operations for this application. Times use your local time zone."
                    Margin="0,8,0,8"
@@ -65,7 +65,7 @@
         </Grid>
 
         <TextBlock Grid.Row="3"
-                   Text="Operation events"
+                   Text="Operation Events"
                    FontSize="16"
                   
                    Margin="0,12,0,8"

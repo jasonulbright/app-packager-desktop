@@ -167,11 +167,11 @@ public partial class PackagesPage
             menu.Items.Add(item);
         }
         menu.Items.Add(new System.Windows.Controls.Separator());
-        var compact = new System.Windows.Controls.MenuItem { Header = "Compact view", ToolTip = "Shows Vendor, ConfigMgr version, Latest version, Status and CVE check only." };
+        var compact = new System.Windows.Controls.MenuItem { Header = "Compact View", ToolTip = "Shows Vendor, ConfigMgr version, Latest version, Status and CVE check only." };
         System.Windows.Automation.AutomationProperties.SetAutomationId(compact, "miColumnsCompact");
         compact.Click += (_, _) => { viewModel.ShowCompactColumns(); ApplySavedColumns(); };
         menu.Items.Add(compact);
-        var reset = new System.Windows.Controls.MenuItem { Header = "Reset columns", ToolTip = "Shows the default columns again and resets their widths and order." };
+        var reset = new System.Windows.Controls.MenuItem { Header = "Reset Columns", ToolTip = "Shows the default columns again and resets their widths and order." };
         System.Windows.Automation.AutomationProperties.SetAutomationId(reset, "miColumnsReset");
         reset.Click += (_, _) => { viewModel.ResetColumns(); ApplySavedColumns(); ResetColumnLayout(); };
         menu.Items.Add(reset);
@@ -385,7 +385,7 @@ public partial class PackagesPage
     // The widths of the five text columns of the mock at the two widths of its table. A column that the operator sized keeps its width.
     private static readonly (string Header, double Wide, double Beside)[] ColumnWeights =
     [
-        ("Application", 420, 344), ("Vendor", 328, 268), ("ConfigMgr version", 208, 171), ("Latest version", 169, 134), ("Status", 313, 166), ("CVE check", 186, 134)
+        ("Application", 420, 344), ("Vendor", 328, 268), (Helpers.PackagesColumns.ConfigMgrVersion, 208, 171), (Helpers.PackagesColumns.LatestVersion, 169, 134), ("Status", 313, 166), (Helpers.PackagesColumns.CveCheck, 186, 134)
     ];
 
     private void FitChecklistColumns(bool beside)
@@ -501,7 +501,7 @@ public partial class PackagesPage
     {
         if (HistoryRow() is { } packager) OpenHistory(packager);
         else
-            System.Windows.MessageBox.Show(Window.GetWindow(this), "Select a row or the check box of an application first. Its operation history then opens.", "Operation history",
+            System.Windows.MessageBox.Show(Window.GetWindow(this), "Select a row or the check box of an application first. Its operation history then opens.", "Operation History",
                 System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
     }
 
@@ -565,7 +565,7 @@ public partial class PackagesPage
     // The row menu of the grid also opens the detail pane, which holds the run comment.
     private void AddDetailsEntry(System.Windows.Controls.ContextMenu menu, PackagerInfo? row)
     {
-        var details = Item("Show details", "miRowShowDetails", Wpf.Ui.Controls.SymbolRegular.PanelRight24, row is null ? "Needs a selected row. Select a row in the grid." : "Opens the details of the application beside the grid, with the comment of the next run.");
+        var details = Item("Show Details", "miRowShowDetails", Wpf.Ui.Controls.SymbolRegular.PanelRight24, row is null ? "Needs a selected row. Select a row in the grid." : "Opens the details of the application beside the grid, with the comment of the next run.");
         details.IsEnabled = row is not null;
         details.Click += (_, _) => ShowDetails();
         menu.Items.Insert(0, details);
