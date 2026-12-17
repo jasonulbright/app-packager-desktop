@@ -149,7 +149,7 @@ foreach ($theme in $Themes) {
             $cdBefore = Hash-Tree $cd2
             $abBefore = (Get-FileHash $abSettings -Algorithm SHA256).Hash
             # Tick the content share root (off by default) and import.
-            $box = Row-Check 'Content share root (UNC)'
+            $box = Row-Check 'Content Share Root (UNC)'
             Set-Check $box $true
             Start-Sleep 1
             Real-Click (Need-El 'btnImportSettings')
@@ -182,7 +182,7 @@ foreach ($theme in $Themes) {
 
             # ---- Replace for the conflict
             Open-ImportWindow
-            $combo = Need-Name 'Conflict choice for Content distribution (DP group, test collection)' 'ComboBox' 10
+            $combo = Need-Name 'Conflict choice for Content Distribution (DP group, test collection)' 'ComboBox' 10
             Select-Combo $combo '*Replace*'
             Start-Sleep 1
             $sum2 = [string](Need-El 'txtImportSummary').Current.Name

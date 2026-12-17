@@ -418,9 +418,9 @@ $steps['first-start'] = {
     $progress = Get-Text 'txtSetupProgress' 15
     Check 'the setup checklist shows' ($progress -ceq '1 of 3 complete') "txtSetupProgress='$progress'"
     $expected = [ordered]@{
-        txtSetupStepSystems = 'Step 1 of 3, Choose systems: Complete'
-        txtSetupStepSite    = 'Step 2 of 3, Connect to your site: To do'
-        txtSetupStepFolders = 'Step 3 of 3, Set content folders: To do'
+        txtSetupStepSystems = 'Step 1 of 3, Choose Systems: Complete'
+        txtSetupStepSite    = 'Step 2 of 3, Connect to Your Site: To do'
+        txtSetupStepFolders = 'Step 3 of 3, Set Content Folders: To do'
     }
     foreach ($id in $expected.Keys) { $read = Get-Text $id; Check "checklist step $id" ($read -ceq $expected[$id]) "read '$read'" }
     Check 'the checklist lists no discovery step and no scan before the setup is done' (-not (Find-El $null 'txtSetupStepDiscovery' -Timeout 1) -and -not (Find-El $null 'btnSetupOpenDiscovery' -Timeout 1)) 'no txtSetupStepDiscovery, no scan button'
@@ -451,7 +451,7 @@ $steps['first-scan'] = {
     $connected = Wait-Until { (Get-Text 'txtSetupProgress' 2) -ceq '3 of 4 complete' } 180 'the connection test of the site'
     Require 'the site and the folders are done and the checklist lists the discovery step' $connected "txtSetupProgress='$(Get-Text 'txtSetupProgress')'"
     $read = Get-Text 'txtSetupStepDiscovery'
-    Check 'checklist step txtSetupStepDiscovery' ($read -ceq 'Step 4 of 4, Discover unmanaged software: To do') "read '$read'"
+    Check 'checklist step txtSetupStepDiscovery' ($read -ceq 'Step 4 of 4, Discover Unmanaged Software: To do') "read '$read'"
     Snap 'checklist'
 
     # The first scan: the checklist offers it. A scan that works logs "Discovered <n> apps." and opens the prompt when n is above 0. A failed scan logs its

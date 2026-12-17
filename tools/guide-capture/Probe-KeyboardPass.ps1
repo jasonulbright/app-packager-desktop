@@ -218,7 +218,7 @@ try {
                 'WSUS Updates' { if (-not (Click-Nav 'WSUS Updates' 20)) { throw 'the sidebar has no entry WSUS Updates' } }
                 'Workbench' { if (-not (Click-Nav 'Workbench' 20)) { throw 'the sidebar has no entry Workbench' } }
                 'One Click' { Click-El (Need-El 'btnOneClick') }
-                'Review publish' {
+                'Review Publish' {
                     Set-ElText (Need-El 'txtAppPackagerSearch') $ReviewApplication; Start-Sleep -Seconds 3
                     $box = Get-ApdRowBoxes (Need-El 'PackagerGrid') | Select-Object -First 1
                     if (-not $box) { throw "the grid shows no row for $ReviewApplication" }
@@ -238,7 +238,7 @@ try {
         catch { Issue "$title : $($_.Exception.Message)" }
         finally {
             # The review closes with Back only; every other window with Escape or its close. Nothing is confirmed.
-            if ($title -eq 'Review publish') {
+            if ($title -eq 'Review Publish') {
                 $back = Find-El $null 'btnReviewBack' -Timeout 3
                 if ($back) { Invoke-El $back; Start-Sleep -Seconds 2 }
                 Clear-ApdSelection (Main-Window)
