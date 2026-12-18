@@ -264,6 +264,21 @@ public sealed class InstalledVersionFormTests
             Assert.Equal("b", SupersedenceLookup.Choose(applications, "Python - packaged", "3.15.3").Old!.CiId);
     }
 
+    [Theory]
+    [InlineData("3.15.3", "C:\\Program Files\\Python315")]
+    [InlineData("3.14.11", "C:\\Program Files\\Python314")]
+    [InlineData("3.13.18", "C:\\Program Files\\Python313")]
+    public void ThePythonDetectionLooksInTheFolderOfTheStagedRelease(string version, string folder)
+    {
+        // Measured on CLIENT01 (2026-12-18): the all-users installer puts Python 3.15.3 in C:\Program Files\Python315, and
+        // python.exe there reports the file version 3.15.3.
+        var detection = StageTokens.ApplyVersionParts(DefinitionFixture.Load("python.json").Detection, version);
+
+        Assert.Equal(folder, detection.FilePath);
+        Assert.Equal("python.exe", detection.FileName);
+        Assert.True(detection.Is64Bit);
+    }
+
     [Fact]
     public void TheWindowsPowerShellReadingEqualsTheComparison()
     {

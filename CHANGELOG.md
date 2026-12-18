@@ -5,6 +5,7 @@
 ### Fixed
 
 - Read a Python installer version such as 3.15.3150.0 as Python 3.15.3 when it is compared with the vendor version, in Discover, in the supersedence choice and in the publish history.
+- Detect Python in the folder of the packaged release (Python315 for 3.15.3) and no longer in Python314.
 
 ### Changed
 
