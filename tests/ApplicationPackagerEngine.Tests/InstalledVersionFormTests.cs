@@ -250,6 +250,7 @@ public sealed class InstalledVersionFormTests
     [InlineData("3.15.3122.0", "3.15.3", "3.15.3122.0")]
     [InlineData("3.15.3150.1", "3.15.3", "3.15.3150.1")]
     [InlineData("1.2.3150.0", "1.3.3", "1.2.3150.0")]
+    [InlineData("3.15.100150.0", "3.15.3", "3.15.100150.0")]
     public void APythonInstallerVersionChangesOnlyAgainstTheThreeNumbersOfTheSameRelease(string value, string other, string expected)
     {
         Assert.Equal(expected, EarlierVersionForms.Canonical(value, [other]));

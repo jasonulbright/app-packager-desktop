@@ -23,8 +23,10 @@ public static partial class EarlierVersionForms
     /// <summary>
     /// The version of the Python installer and of its Add or Remove Programs entries: the third number is micro * 1000 + 150
     /// (the release level of a final release times 10, plus the serial 0), and the fourth number is 0. python.exe reports "3.15.3".
+    /// A micro number has one or two digits. The text of another product with the same shape ("10.0.150.0" and a vendor "10.0.9") reads as the
+    /// Python form too, because the compare does not know the product; this is the one known limit of the rule.
     /// </summary>
-    private const string PythonInstallerPattern = @"^(\d+\.\d+)\.(\d*)150\.0$";
+    private const string PythonInstallerPattern = @"^(\d+\.\d+)\.(\d{0,2})150\.0$";
     private const string ThreePartsPattern = @"^(\d+\.\d+)\.\d+$";
     private const string BuildNumberPattern = @"^\d{4,9}$";
     private const string FullWithBuildPattern = @"^(\d{1,3}\.\d+)\.(\d{4,9})\.(\d+)$";
