@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Compare a Python installer version such as 3.15.3150.0 as Python 3.15.3.
+- Detect Python in the folder of the packaged release, such as Python315.
+
 ### Changed
 
 - Change App Packager Desktop buttons, headers, field labels and check names to Title Case.

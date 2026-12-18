@@ -28,7 +28,7 @@
     "UninstallArgs":  "/uninstall /quiet",
     "Detection":  {
                       "Type":  "File",
-                      "FilePath":  "C:\\Program Files\\Python314",
+                      "FilePath":  "C:\\Program Files\\Python{version_parts_joined:2}",
                       "FileName":  "python.exe",
                       "PropertyType":  "Version",
                       "Operator":  "GreaterEquals",
