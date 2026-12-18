@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Read a Python installer version such as 3.15.3150.0 as Python 3.15.3 when it is compared with the vendor version, in Discover, in the supersedence choice and in the publish history.
+
 ### Changed
 
 - Change App Packager Desktop buttons, headers, field labels and check names to Title Case.

@@ -225,12 +225,51 @@ public sealed class InstalledVersionFormTests
         Assert.Equal(expected, ApplicationPackagerEngine.Services.Wsus.WsusIdentity.CompareVersion(published, packaged));
     }
 
+    [Theory]
+    [InlineData("3.15.2150.0", "3.15.3", -1)]
+    [InlineData("3.15.3150.0", "3.15.3", 0)]
+    [InlineData("3.15.4150.0", "3.15.3", 1)]
+    [InlineData("3.15.3", "3.15.3150.0", 0)]
+    [InlineData("3.15.2", "3.15.3150.0", -1)]
+    [InlineData("3.15.150.0", "3.15.0", 0)]
+    [InlineData("3.15.150.0", "3.15.1", -1)]
+    [InlineData("3.13.10150.0", "3.13.10", 0)]
+    [InlineData("3.13.9150.0", "3.13.10", -1)]
+    [InlineData("3.14.11150.0", "3.15.3", -1)]
+    public void APythonInstallerVersionComparesAsThePythonRelease(string site, string vendor, int expected)
+    {
+        Assert.Equal(expected, VersionCompare.Compare(site, vendor));
+        Assert.Equal(expected, VersionCompare.CompareStrict(site, vendor));
+    }
+
+    [Theory]
+    [InlineData("3.15.2150.0", "3.15.3", "3.15.2")]
+    [InlineData("3.15.150.0", "3.15.0", "3.15.0")]
+    [InlineData("3.15.3150.0", "3.14.3", "3.15.3150.0")]
+    [InlineData("3.15.3150.0", "3.15.3.1", "3.15.3150.0")]
+    [InlineData("3.15.3122.0", "3.15.3", "3.15.3122.0")]
+    [InlineData("3.15.3150.1", "3.15.3", "3.15.3150.1")]
+    [InlineData("1.2.3150.0", "1.3.3", "1.2.3150.0")]
+    public void APythonInstallerVersionChangesOnlyAgainstTheThreeNumbersOfTheSameRelease(string value, string other, string expected)
+    {
+        Assert.Equal(expected, EarlierVersionForms.Canonical(value, [other]));
+    }
+
+    [Fact]
+    public void SupersedencePicksTheNewestPythonInstallerVersionBelowThePackagedRelease()
+    {
+        LineApplication App(string id, string version) => new(id, "Python - " + id, version, false, []);
+
+        foreach (var applications in new[] { new[] { App("a", "3.15.1150.0"), App("b", "3.15.2150.0") }, [App("b", "3.15.2150.0"), App("a", "3.15.1150.0")] })
+            Assert.Equal("b", SupersedenceLookup.Choose(applications, "Python - packaged", "3.15.3").Old!.CiId);
+    }
+
     [Fact]
     public void TheWindowsPowerShellReadingEqualsTheComparison()
     {
         string[] values = ["20527.20194", "16.0.20600.20000", "3569", "3700", "9.3.3569.1", "9.4.3600.1", "2026.9.4083.0", "26.10.1200.0",
             "2025.12.900.0", "2022.1.0.0", "2026.7.0", "21.0.13+100000002", "21.0.13+10", "21.0.13.1+5", "21.0.13.0.3+5", "21.0.13.10",
-            "8.0.514+1", "8.0.514.1", "31", "20.2.30.0", "v1.2.3", "unknown", ""];
+            "8.0.514+1", "8.0.514.1", "3.15.3150.0", "3.15.3", "3.15.2150.0", "3.15.150.0", "3.15.0", "3.13.10150.0", "3.13.10", "3.15.3122.0", "31", "20.2.30.0", "v1.2.3", "unknown", ""];
         var script = Path.Combine(Path.GetTempPath(), "apkg-forms-" + Guid.NewGuid().ToString("N") + ".ps1");
         var list = "@(" + string.Join(",", values.Select(x => $"'{x}'")) + ")";
         File.WriteAllText(script, EarlierVersionForms.PowerShellFunction + Environment.NewLine
