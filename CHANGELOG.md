@@ -2,8 +2,19 @@
 
 ## [Unreleased]
 
+### Added
+
+- Add Clean Up Server to WSUS Updates to delete package folders that no update owns.
+- Add Expire Superseded to WSUS Updates to expire all replaced versions at once.
+- Add a Revision column and Export CSV to WSUS Updates.
+- Add a UTC deadline and Approve for Removal to WSUS Updates.
+- Add WSUS update commands to the command line: list, approve, decline, expire, remove, clean-up.
+
 ### Fixed
 
+- Delete the package folder of a removed WSUS update, also under the older folder name.
+- Retry a failed folder delete and say that Clean Up Server deletes it later.
+- Revise the title and description of a published WSUS update when only they changed.
 - Compare a Python installer version such as 3.15.3150.0 as Python 3.15.3.
 - Detect Python in the folder of the packaged release, such as Python315.
 

@@ -23,11 +23,13 @@ public sealed class WsusUpdatesBusyTests
             if (ListGate is { } gate) await gate.Task;
             return result;
         }
-        public async Task<IReadOnlyList<WsusItemResult>> SetStateAsync(WsusSettings s, IEnumerable<Guid> ids, string action, string? group = null, Action<string>? p = null, CancellationToken ct = default)
+        public async Task<IReadOnlyList<WsusItemResult>> SetStateAsync(WsusSettings s, IEnumerable<Guid> ids, string action, string? group = null, DateTimeOffset? deadline = null, Action<string>? p = null, CancellationToken ct = default)
         {
             await Gate.Task;
-            return await inner.SetStateAsync(s, ids, action, group, p, ct);
+            return await inner.SetStateAsync(s, ids, action, group, deadline, p, ct);
         }
+        public Task<WsusReviseResult> ReviseAsync(WsusSettings s, Guid id, string title, string description, Action<string>? p = null, CancellationToken ct = default) => inner.ReviseAsync(s, id, title, description, p, ct);
+        public Task<WsusCleanupResult> CleanUpServerAsync(WsusSettings s, int minimumAge = WsusAdminClient.DefaultCleanupMinimumAgeMinutes, Action<string>? p = null, CancellationToken ct = default) => inner.CleanUpServerAsync(s, minimumAge, p, ct);
         public Task<IReadOnlyList<WsusItemResult>> ImportCatalogUpdatesAsync(WsusSettings s, IEnumerable<Guid> ids, Action<string>? p = null, CancellationToken ct = default) => inner.ImportCatalogUpdatesAsync(s, ids, p, ct);
     }
 

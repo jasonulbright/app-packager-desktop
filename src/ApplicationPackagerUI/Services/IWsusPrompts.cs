@@ -15,6 +15,9 @@ public interface IWsusPrompts
     /// <summary>Where to save the public certificate, or null on cancel.</summary>
     string? PickCertificateSavePath(string defaultFileName);
 
+    /// <summary>Where to save the list of updates as CSV, or null on cancel.</summary>
+    string? PickCsvSavePath(string defaultFileName);
+
     /// <summary>A text file of update ids to load, or null on cancel.</summary>
     string? PickIdFile();
 

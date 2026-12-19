@@ -34,7 +34,32 @@ public sealed record WsusServerStatus(
 /// <summary>One locally published update as the server lists it.</summary>
 public sealed record WsusPublishedUpdate(
     string PackageId, string Title, string PackageType, string IdentityTag, string Version,
-    DateTimeOffset? Created, string CreatedText, string ApprovedGroups, bool Declined, bool Superseded, bool Expired);
+    DateTimeOffset? Created, string CreatedText, string ApprovedGroups, bool Declined, bool Superseded, bool Expired,
+    int Revision = 0, string ApprovalText = "", string Description = "")
+{
+    /// <summary>
+    /// What the Approved For column shows: each approval with its group, "remove" for an approval for removal and the deadline in UTC.
+    /// Without that text, the install groups.
+    /// </summary>
+    public string ApprovedFor => ApprovalText.Length > 0 ? ApprovalText : ApprovedGroups;
+}
+
+/// <summary>The outcome of one revision: the revision numbers before and after.</summary>
+public sealed record WsusReviseResult(string Id, string Title, bool Ok, string Message, int OldRevision, int NewRevision);
+
+/// <summary>One package folder that the server cleanup looked at.</summary>
+public sealed record WsusCleanupFolder(string Name, bool Deleted, bool Skipped, string Message);
+
+/// <summary>What Clean Up Server did: the WSUS cleanup, then the package folders without an update.</summary>
+public sealed record WsusCleanupResult(
+    string ServerName, bool CleanupOk, string CleanupMessage, long DiskSpaceFreed, int ExpiredUpdatesDeclined,
+    bool FoldersRead, string FoldersError, IReadOnlyList<WsusCleanupFolder> Folders)
+{
+    public int FoldersDeleted => Folders.Count(f => f.Deleted);
+    public int FoldersSkipped => Folders.Count(f => f.Skipped);
+    public int FoldersFailed => Folders.Count(f => !f.Deleted && !f.Skipped);
+    public bool Ok => CleanupOk && FoldersRead && FoldersFailed == 0;
+}
 
 /// <summary>The outcome of one state change or one catalog import.</summary>
 public sealed record WsusItemResult(string Id, string Title, bool Ok, string Message);
@@ -42,11 +67,15 @@ public sealed record WsusItemResult(string Id, string Title, bool Ok, string Mes
 public static class WsusUpdateActions
 {
     public const string Approve = "Approve";
+    public const string ApproveRemoval = "ApproveRemoval";
     public const string Decline = "Decline";
     public const string Expire = "Expire";
     public const string Remove = "Remove";
 
-    public static readonly IReadOnlyList<string> All = [Approve, Decline, Expire, Remove];
+    public static readonly IReadOnlyList<string> All = [Approve, ApproveRemoval, Decline, Expire, Remove];
+
+    /// <summary>True for the two actions that name a computer group and can carry a deadline.</summary>
+    public static bool IsApproval(string action) => action is Approve or ApproveRemoval;
 }
 
 /// <summary>An update the publish scan found under this identity, as the server reported it.</summary>
@@ -169,26 +198,31 @@ public sealed class WsusAdminClient(IWsusAdapterRunner? runner = null, Func<Date
                 Str(row, "PackageId"), Str(row, "Title"), identity?.PackageType ?? "", identity?.IdentityTag ?? "", identity?.Version ?? "",
                 created, created?.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) ?? "",
                 groups, Bool(row, "Declined"), Bool(row, "Superseded"),
-                Str(row, "PublicationState").Equals("Expired", StringComparison.OrdinalIgnoreCase)));
+                Str(row, "PublicationState").Equals("Expired", StringComparison.OrdinalIgnoreCase),
+                row["Revision"] is JsonValue revision && revision.TryGetValue<int>(out var number) ? number : 0,
+                Bool(row, "ApprovalsRead") ? Str(row, "ApprovedFor") : "", Str(row, "Description")));
         }
         return updates.OrderByDescending(u => u.Created ?? DateTimeOffset.MinValue).ToList();
     }
 
     /// <summary>
-    /// Approves for a group, declines, expires, or removes updates. Each id
+    /// Approves for a group (to install, or for removal), declines, expires, or removes updates. Each id
     /// succeeds or fails on its own; only a connection or permission failure
-    /// throws.
+    /// throws. The deadline is a UTC time that only an approval takes; a deadline in the past applies at the next client scan.
     /// </summary>
     public async Task<IReadOnlyList<WsusItemResult>> SetStateAsync(WsusSettings settings, IEnumerable<Guid> packageIds, string action,
-        string? groupName = null, Action<string>? onProgress = null, CancellationToken ct = default)
+        string? groupName = null, DateTimeOffset? deadlineUtc = null, Action<string>? onProgress = null, CancellationToken ct = default)
     {
-        if (!WsusUpdateActions.All.Contains(action)) throw new ArgumentException($"Action '{action}' is not Approve, Decline, Expire or Remove.", nameof(action));
-        if (action == WsusUpdateActions.Approve && string.IsNullOrWhiteSpace(groupName))
+        if (!WsusUpdateActions.All.Contains(action)) throw new ArgumentException($"Action '{action}' is not Approve, ApproveRemoval, Decline, Expire or Remove.", nameof(action));
+        if (WsusUpdateActions.IsApproval(action) && string.IsNullOrWhiteSpace(groupName))
             throw new WsusOperationException(WsusErrorKinds.Input, "Approve needs a computer group.");
+        if (deadlineUtc is not null && !WsusUpdateActions.IsApproval(action))
+            throw new WsusOperationException(WsusErrorKinds.Input, "Only an approval takes a deadline.");
         var normalized = Configured(settings);
         var request = Request(normalized);
         request["Action"] = action;
         request["GroupName"] = groupName ?? "";
+        request["DeadlineUtc"] = deadlineUtc is { } deadline ? deadline.UtcDateTime.ToString("o", CultureInfo.InvariantCulture) : "";
         request["PackageIds"] = new JsonArray(packageIds.Distinct().Select(id => (JsonNode)JsonValue.Create(id.ToString())!).ToArray());
         var data = Data(await _runner.RunAsync("SetState", request, null, onProgress, ct), normalized);
         var results = ReadStateResults(data["Results"] as JsonArray, action);
@@ -215,6 +249,75 @@ public sealed class WsusAdminClient(IWsusAdapterRunner? runner = null, Func<Date
             results.Add(new WsusItemResult(id, Str(row, "Title"), ok, message));
         }
         return results;
+    }
+
+    /// <summary>
+    /// Cleans up the server in two steps, each reported on its own: the WSUS cleanup (deletes unneeded local published
+    /// files, declines expired updates), then the package folders whose update no longer exists. A folder that changed in the last
+    /// <paramref name="minimumAgeMinutes"/> minutes is left alone, because a publish that is still running owns it.
+    /// </summary>
+    public async Task<WsusCleanupResult> CleanUpServerAsync(WsusSettings settings, int minimumAgeMinutes = DefaultCleanupMinimumAgeMinutes,
+        Action<string>? onProgress = null, CancellationToken ct = default)
+    {
+        var normalized = Configured(settings);
+        var request = Request(normalized);
+        request["MinimumAgeMinutes"] = Math.Max(0, minimumAgeMinutes);
+        var data = Data(await _runner.RunAsync("Cleanup", request, null, onProgress, ct), normalized);
+        var result = ReadCleanup(data);
+        onProgress?.Invoke($"WSUS server cleanup           : {WsusMessages.CleanupSummary(result)}");
+        return result;
+    }
+
+    /// <summary>
+    /// Revises the title and the description of one update, the only parts of a published update that can change: the files, the
+    /// rules and the command are fixed, and a new binary is a new, superseding update. The description must be complete: it keeps
+    /// the identity line and the plan digest line (<see cref="WsusLifecycle.ReviseDescription"/>).
+    /// </summary>
+    public async Task<WsusReviseResult> ReviseAsync(WsusSettings settings, Guid packageId, string title, string description,
+        Action<string>? onProgress = null, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(title)) throw new WsusOperationException(WsusErrorKinds.Input, "The title cannot be empty.");
+        var normalized = Configured(settings);
+        var request = Request(normalized);
+        request["PackageId"] = packageId.ToString();
+        request["Title"] = title.Trim();
+        request["Description"] = description;
+        var data = Data(await _runner.RunAsync("Revise", request, null, onProgress, ct), normalized);
+        var result = ReadRevision(data);
+        if (result.Ok) onProgress?.Invoke($"WSUS update revise            : {result.Title} ({result.Id}) revision {result.OldRevision} to {result.NewRevision}");
+        return result;
+    }
+
+    public static WsusReviseResult ReadRevision(JsonObject data)
+    {
+        var id = Str(data, "PackageId");
+        int Number(string name) => data[name] is JsonValue v && v.TryGetValue<int>(out var n) ? n : 0;
+        if (data["Found"]?.GetValue<bool>() == false)
+            return new WsusReviseResult(id, "", false, $"WSUS has no update with id {id}.", 0, 0);
+        var ok = Bool(data, "Ok");
+        return new WsusReviseResult(id, Str(data, "Title"), ok, ok ? "" : WsusMessages.ReviseFailure(Str(data, "Message")), Number("OldRevision"), Number("NewRevision"));
+    }
+
+    /// <summary>The folder age (minutes) under which a package folder is not an orphan yet.</summary>
+    public const int DefaultCleanupMinimumAgeMinutes = 10;
+
+    /// <summary>A whole number of the adapter result; 0 when it is missing. A parsed document holds it as a long, a built one can hold an int.</summary>
+    private static long Whole(JsonNode? node)
+    {
+        if (node is not JsonValue value) return 0;
+        if (value.TryGetValue<long>(out var wide)) return wide;
+        return value.TryGetValue<int>(out var narrow) ? narrow : 0;
+    }
+
+    public static WsusCleanupResult ReadCleanup(JsonObject data)
+    {
+        var cleanup = data["Cleanup"] as JsonObject;
+        var folders = (data["Folders"] as JsonArray ?? []).OfType<JsonObject>()
+            .Select(f => new WsusCleanupFolder(Str(f, "Name"), Bool(f, "Deleted"), Bool(f, "Skipped"), Str(f, "Message")))
+            .ToList();
+        return new WsusCleanupResult(Str(data, "ServerName"), Bool(cleanup, "Ok"), Str(cleanup, "Message"),
+            Whole(cleanup?["DiskSpaceFreed"]), (int)Whole(cleanup?["ExpiredUpdatesDeclined"]),
+            Bool(data, "FoldersRead"), Str(data, "FoldersError"), folders);
     }
 
     /// <summary>

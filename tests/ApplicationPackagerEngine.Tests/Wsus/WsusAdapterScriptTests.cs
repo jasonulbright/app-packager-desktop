@@ -325,6 +325,264 @@ public class WsusAdapterScriptTests : IDisposable
         Assert.Equal(@"The staged file path '..\outside.txt' points outside the content folder.", result.Error);
     }
 
+    private const string Tool2 = "bbbbbbbb-0000-0000-0000-000000000002";
+
+    [Fact]
+    public async Task ApprovesWithADeadlineAsUtcAndLeavesAnApprovalWithoutOneAlone()
+    {
+        var request = AddTo(Request(), "Action", "Approve", "PackageIds", new JsonArray(Tool2));
+        request["GroupName"] = "Pilot";
+        request["DeadlineUtc"] = "2027-03-04T05:06:07.0000000Z";
+
+        var (result, log) = await StandIn("Default", "SetState", request);
+
+        Assert.True(result.Ok, result.Error);
+        Assert.Equal(["approve Tool 2 Pilot Install 2027-03-04T05:06:07.0000000Z"], log);
+        Assert.True(WsusAdminClient.ReadStateResults(result.Data!["Results"] as JsonArray, WsusUpdateActions.Approve).Single().Ok);
+    }
+
+    [Fact]
+    public async Task ReadsADeadlineWithNoZoneAsUtc()
+    {
+        var request = AddTo(Request(), "Action", "Approve", "PackageIds", new JsonArray(Tool2));
+        request["GroupName"] = "Pilot";
+        request["DeadlineUtc"] = "2027-03-04 05:06";
+
+        var (_, log) = await StandIn("Default", "SetState", request);
+
+        Assert.Equal(["approve Tool 2 Pilot Install 2027-03-04T05:06:00.0000000Z"], log);
+    }
+
+    [Fact]
+    public async Task RefusesADeadlineThatIsNotADateBeforeItTouchesAnUpdate()
+    {
+        var request = AddTo(Request(), "Action", "Approve", "PackageIds", new JsonArray(Tool2));
+        request["GroupName"] = "Pilot";
+        request["DeadlineUtc"] = "next Friday-ish";
+
+        var (result, log) = await StandIn("Default", "SetState", request);
+
+        Assert.False(result.Ok);
+        Assert.Equal(WsusErrorKinds.Input, result.ErrorKind);
+        Assert.Equal("The deadline 'next Friday-ish' is not a date and time.", result.Error);
+        Assert.Empty(log);
+    }
+
+    [Fact]
+    public async Task ApprovesTheRemovalOfAnUpdateThatSupportsIt()
+    {
+        var request = AddTo(Request(), "Action", "ApproveRemoval", "PackageIds", new JsonArray(Tool2));
+        request["GroupName"] = "Pilot";
+
+        var (result, log) = await StandIn("RemovalSupported", "SetState", request);
+
+        Assert.True(result.Ok, result.Error);
+        Assert.Equal(["approve Tool 2 Pilot Uninstall no deadline"], log);
+    }
+
+    [Fact]
+    public async Task RefusesTheRemovalOfAnUpdateThatDoesNotSupportItWithTheReasonAndTheWayOut()
+    {
+        var request = AddTo(Request(), "Action", "ApproveRemoval", "PackageIds", new JsonArray(Tool2));
+        request["GroupName"] = "Pilot";
+
+        var (result, log) = await StandIn("Default", "SetState", request);
+
+        Assert.True(result.Ok, result.Error);
+        var row = WsusAdminClient.ReadStateResults(result.Data!["Results"] as JsonArray, WsusUpdateActions.ApproveRemoval).Single();
+        Assert.False(row.Ok);
+        Assert.Contains("does not support removal", row.Message);
+        Assert.Contains("ConfigMgr, Intune or a script", row.Message);
+        Assert.Empty(log);
+    }
+
+    [Fact]
+    public async Task DoesNotApproveAnExpiredUpdateForInstall()
+    {
+        var request = AddTo(Request(), "Action", "Approve", "PackageIds", new JsonArray("bbbbbbbb-0000-0000-0000-000000000005"));
+        request["GroupName"] = "Pilot";
+
+        var (result, log) = await StandIn("Default", "SetState", request);
+
+        var row = WsusAdminClient.ReadStateResults(result.Data!["Results"] as JsonArray, WsusUpdateActions.Approve).Single();
+        Assert.False(row.Ok);
+        Assert.Contains("expired", row.Message);
+        Assert.Empty(log);
+    }
+
+    [Fact]
+    public async Task RemoveDeletesTheFolderNamedByTheIdAndTheFolderNamedByTitleAndId()
+    {
+        var request = AddTo(Request(), "Action", "Remove", "PackageIds", new JsonArray(Tool2));
+
+        var (result, log) = await StandIn("RemoveFolders", "SetState", request);
+
+        Assert.True(result.Ok, result.Error);
+        Assert.Equal(["decline Tool 2", "delete " + Tool2, "folder " + Tool2, "folder Tool 2_BBBBBBBB-0000-0000-0000-000000000002"], log);
+        var row = WsusAdminClient.ReadStateResults(result.Data!["Results"] as JsonArray, WsusUpdateActions.Remove).Single();
+        Assert.True(row.Ok);
+        Assert.DoesNotContain("not deleted", row.Message);
+    }
+
+    [Fact]
+    public async Task ListsTheRevisionAndTheApprovalTextOfEachUpdate()
+    {
+        var (result, _) = await StandIn("Default", "List", Request());
+
+        var row = Assert.Single(WsusAdminClient.ReadPublishedUpdates(result.Data!["Rows"] as JsonArray, false));
+        Assert.Equal(1, row.Revision);
+        Assert.Equal(row.ApprovedGroups, row.ApprovedFor);
+    }
+
+    [Fact]
+    public async Task CleanupRunsTheServerCleanupThenDeletesOnlyTheOldOrphanFolders()
+    {
+        var (result, log) = await StandIn("Cleanup", "Cleanup", Request());
+
+        Assert.True(result.Ok, result.Error);
+        var cleanup = WsusAdminClient.ReadCleanup(result.Data!);
+        Assert.True(cleanup.CleanupOk);
+        Assert.Equal(2048, cleanup.DiskSpaceFreed);
+        Assert.Equal(3, cleanup.ExpiredUpdatesDeclined);
+        Assert.True(cleanup.FoldersRead);
+        // The id folder and the Title_Id folder go. The folder of a live update, a young folder and a folder without an id stay.
+        Assert.Equal(["cleanup", "folder cccccccc-0000-0000-0000-000000000001", "folder Old Tool_cccccccc-0000-0000-0000-000000000002"], log);
+        Assert.Equal(2, cleanup.FoldersDeleted);
+        Assert.Equal(1, cleanup.FoldersSkipped);
+        Assert.Equal(1, cleanup.FoldersFailed);
+        Assert.Contains("in use by another process", cleanup.Folders.Single(f => f.Name.EndsWith("0004")).Message);
+        Assert.DoesNotContain(cleanup.Folders, f => f.Name == "Notes" || f.Name.StartsWith("aaaaaaaa"));
+    }
+
+    [Fact]
+    public async Task CleanupDeletesNoFolderWhenTheFoldersCannotBeRead()
+    {
+        var (result, log) = await StandIn("FoldersFail", "Cleanup", Request());
+
+        Assert.True(result.Ok, result.Error);
+        var cleanup = WsusAdminClient.ReadCleanup(result.Data!);
+        Assert.False(cleanup.FoldersRead);
+        Assert.Equal("Access to the share is denied.", cleanup.FoldersError);
+        Assert.Empty(cleanup.Folders);
+        Assert.Equal(["cleanup"], log);
+    }
+
+    [Fact]
+    public async Task CleanupStillDeletesOrphanFoldersWhenTheServerCleanupFails()
+    {
+        var (result, log) = await StandIn("CleanupFails", "Cleanup", Request());
+
+        Assert.True(result.Ok, result.Error);
+        var cleanup = WsusAdminClient.ReadCleanup(result.Data!);
+        Assert.False(cleanup.CleanupOk);
+        Assert.Equal("The cleanup service is busy.", cleanup.CleanupMessage);
+        Assert.Equal(2, cleanup.FoldersDeleted);
+        Assert.DoesNotContain("cleanup", log);
+    }
+
+    [Fact]
+    public async Task CleanupWithNoMinimumAgeAlsoDeletesTheYoungOrphanFolder()
+    {
+        var request = Request();
+        request["MinimumAgeMinutes"] = 0;
+
+        var (result, log) = await StandIn("Cleanup", "Cleanup", request);
+
+        var cleanup = WsusAdminClient.ReadCleanup(result.Data!);
+        Assert.Equal(3, cleanup.FoldersDeleted);
+        Assert.Equal(0, cleanup.FoldersSkipped);
+        Assert.Contains("folder cccccccc-0000-0000-0000-000000000003", log);
+    }
+
+    [Fact]
+    public async Task ReviseChangesTheTitleAndDescriptionOfOneUpdateAndReportsBothRevisions()
+    {
+        var request = Request();
+        request["PackageId"] = Tool2;
+        request["Title"] = "Tool 2 (new title)";
+        request["Description"] = "New text";
+
+        var (result, log) = await StandIn("Default", "Revise", request);
+
+        Assert.True(result.Ok, result.Error);
+        var revision = WsusAdminClient.ReadRevision(result.Data!);
+        Assert.True(revision.Ok);
+        Assert.Equal(1, revision.OldRevision);
+        Assert.Equal(2, revision.NewRevision);
+        Assert.Equal(["revise Tool 2 (new title) | New text"], log);
+    }
+
+    [Fact]
+    public async Task ReviseRefusesAnExpiredUpdateAndAnUnknownUpdateAndAnEmptyTitle()
+    {
+        var expired = Request(); expired["PackageId"] = "bbbbbbbb-0000-0000-0000-000000000005"; expired["Title"] = "T";
+        var unknown = Request(); unknown["PackageId"] = "bbbbbbbb-0000-0000-0000-0000000000ff"; unknown["Title"] = "T";
+        var empty = Request(); empty["PackageId"] = Tool2; empty["Title"] = " ";
+
+        var (expiredResult, log) = await StandIn("Default", "Revise", expired);
+        var (unknownResult, _) = await StandIn("Default", "Revise", unknown);
+        var (emptyResult, _) = await StandIn("Default", "Revise", empty);
+
+        Assert.True(expiredResult.Ok, expiredResult.Error);
+        Assert.True(unknownResult.Ok, unknownResult.Error);
+        Assert.Contains("expired", WsusAdminClient.ReadRevision(expiredResult.Data!).Message);
+        Assert.Empty(log);
+        Assert.Contains("no update with id", WsusAdminClient.ReadRevision(unknownResult.Data!).Message);
+        Assert.Equal(WsusErrorKinds.Input, emptyResult.ErrorKind);
+        Assert.Equal("The title cannot be empty.", emptyResult.Error);
+    }
+
+    [Fact]
+    public async Task PublishWithReviseRevisesTheExistingUpdateInsteadOfPublishingAgain()
+    {
+        var request = Request();
+        request["ExistingPackageId"] = Tool2;
+        request["Revise"] = true;
+        request["ReviseTitle"] = "Tool 2 (new title)";
+        request["ReviseDescription"] = "New text";
+        request["ApprovalGroup"] = "Pilot";
+
+        var (result, log) = await StandIn("Default", "Publish", request);
+
+        Assert.True(result.Ok, result.Error);
+        Assert.False(WsusAdminClient.Bool(result.Data, "Published"));
+        Assert.True(WsusAdminClient.Bool(result.Data, "Revised"));
+        Assert.Equal("", WsusAdminClient.Str(result.Data, "ReviseError"));
+        Assert.Equal(["revise Tool 2 (new title) | New text"], log);
+        Assert.True(WsusAdminClient.Bool(result.Data!["Approval"]!.AsObject(), "Ok"));
+    }
+
+    [Fact]
+    public async Task AFailedRevisionIsReportedAndTheApprovalStillRuns()
+    {
+        var request = Request();
+        request["ExistingPackageId"] = Tool2;
+        request["Revise"] = true;
+        request["ReviseTitle"] = "Tool 2 (new title)";
+        request["ReviseDescription"] = "New text";
+        request["ApprovalGroup"] = "Pilot";
+
+        var (result, _) = await StandIn("ReviseFails", "Publish", request);
+
+        Assert.True(result.Ok, result.Error);
+        Assert.False(WsusAdminClient.Bool(result.Data, "Revised"));
+        Assert.Contains("Verification of file signature failed", WsusAdminClient.Str(result.Data, "ReviseError"));
+        Assert.True(WsusAdminClient.Bool(result.Data!["Approval"]!.AsObject(), "Ok"));
+    }
+
+    [Fact]
+    public async Task ARevisionWithoutAnExistingUpdateIsRefused()
+    {
+        var request = Request();
+        request["Revise"] = true;
+        request["Plan"] = new JsonObject { ["PackageId"] = Guid.NewGuid().ToString() };
+
+        var (result, _) = await StandIn("Default", "Publish", request);
+
+        Assert.Equal(WsusErrorKinds.Input, result.ErrorKind);
+        Assert.Equal("A revision needs the id of the update to revise.", result.Error);
+    }
+
     [Fact]
     public async Task PrepareReturnsTheUpdatesUnderAFormerIdentityTagAsCandidates()
     {

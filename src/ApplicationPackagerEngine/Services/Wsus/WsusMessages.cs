@@ -94,12 +94,47 @@ public static partial class WsusMessages
             message += " Another update on the server still references this update. Expire this update instead, or remove the update that references it first.";
         else if (action == WsusUpdateActions.Expire && Regex.IsMatch(message, "already (been )?expired|not imported|SDP", RegexOptions.IgnoreCase))
             message += " Only a locally published update that is not already expired can be expired on this server.";
+        else if (action == WsusUpdateActions.ApproveRemoval && Regex.IsMatch(message, "does not support uninstall", RegexOptions.IgnoreCase))
+            message += " A locally published update that runs an EXE installer carries no uninstall command; remove that software with ConfigMgr, Intune or a script.";
         if (declinedNow) message += " The update is now declined.";
         return message;
     }
 
     public static string PackageFolderNotDeleted(string message) =>
-        "The update is removed; its package folder on the server was not deleted: " + message;
+        "The update is removed; its package folder on the server was not deleted: " + message + " Clean Up Server deletes the folder later.";
+
+    /// <summary>The message of a failed revision, with the fix when the server's text names a known cause.</summary>
+    public static string ReviseFailure(string message) =>
+        "WSUS did not revise the update: " + message
+        + (Regex.IsMatch(message, "Verification of file signature failed", RegexOptions.IgnoreCase) ? " " + PublishFailureHint(message) : "");
+
+    /// <summary>One line for the result of Clean Up Server.</summary>
+    public static string CleanupSummary(WsusCleanupResult result)
+    {
+        var parts = new List<string>();
+        parts.Add(result.CleanupOk
+            ? $"WSUS cleanup done: {result.ExpiredUpdatesDeclined} expired update(s) declined, {FormatBytes(result.DiskSpaceFreed)} freed"
+            : $"WSUS cleanup failed: {result.CleanupMessage}");
+        if (!result.FoldersRead)
+            parts.Add($"package folders not checked: {result.FoldersError}");
+        else
+        {
+            var folders = $"package folders without an update: {result.FoldersDeleted} deleted";
+            if (result.FoldersSkipped > 0) folders += $", {result.FoldersSkipped} left alone because they changed in the last {WsusAdminClient.DefaultCleanupMinimumAgeMinutes} minutes";
+            if (result.FoldersFailed > 0)
+                folders += $", {result.FoldersFailed} not deleted ({string.Join(" | ", result.Folders.Where(f => !f.Deleted && !f.Skipped).Select(f => $"{f.Name}: {f.Message}"))})";
+            parts.Add(folders);
+        }
+        return string.Join("; ", parts) + ".";
+    }
+
+    internal static string FormatBytes(long bytes) => bytes switch
+    {
+        < 1024 => $"{bytes} bytes",
+        < 1024 * 1024 => $"{bytes / 1024.0:0.#} KB",
+        < 1024L * 1024 * 1024 => $"{bytes / 1024.0 / 1024:0.#} MB",
+        _ => $"{bytes / 1024.0 / 1024 / 1024:0.#} GB"
+    };
 
     /// <summary>The import runs on the WSUS server, which downloads the metadata itself; this computer's TLS settings play no part.</summary>
     public static string CatalogImportFailure(string message) =>

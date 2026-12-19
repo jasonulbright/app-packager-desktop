@@ -28,10 +28,18 @@ public sealed class BuildResult
     public string DownloadRoot { get; set; } = "";
     public List<BuildPhase> Phases { get; } = [];
     public BuildWsusOutcome? Wsus { get; set; }
+    /// <summary>The verb of a run that managed the updates on the WSUS server; empty for a build.</summary>
+    public string WsusVerb { get; set; } = "";
     public int ExitCode { get; set; }
 
     public IEnumerable<string> SummaryLines()
     {
+        if (WsusVerb.Length > 0)
+        {
+            yield return $"WsusVerb      : {WsusVerb}";
+            yield return $"ExitCode      : {ExitCode}";
+            yield break;
+        }
         yield return $"ApplicationId : {ApplicationId}";
         yield return $"ProfileId     : {ProfileId}";
         yield return $"BuildId       : {BuildId}";
@@ -64,7 +72,8 @@ public sealed class BuildRunner(
     PublishRunService publishRuns,
     StagingService stagingService,
     DroppedInstallerAnalysisService dropAnalysisService,
-    IBuildOutput output)
+    IBuildOutput output,
+    IWsusAdminClient? wsusClient = null)
 {
     private const string ConfigMgr = "ConfigMgr";
     private const string Intune = "Intune";
@@ -127,7 +136,8 @@ public sealed class BuildRunner(
                 _options = options with { Target = DeploymentTargets.Normalize(loaded.Intune.DeploymentTarget) };
                 result.Target = _options.Target;
             }
-            await RunCoreAsync(result, ct);
+            if (options.WsusVerb is not null) await RunWsusVerbAsync(result, ct);
+            else await RunCoreAsync(result, ct);
         }
         catch (BuildRefusal ex)
         {
@@ -140,6 +150,67 @@ public sealed class BuildRunner(
             result.ExitCode = 1;
         }
         return result;
+    }
+
+    /// <summary>
+    /// A run of --wsus: one verb on the updates of the WSUS server. Nothing prompts. A verb that cannot be undone ran only with --yes,
+    /// which the arguments check. Each update succeeds or fails on its own, and a failure sets the exit code to 1.
+    /// </summary>
+    private async Task RunWsusVerbAsync(BuildResult result, CancellationToken ct)
+    {
+        var o = _options;
+        var verb = o.WsusVerb!;
+        result.WsusVerb = verb;
+        var settings = settingsService.Load();
+        if (GateRefusal([Wsus], settings, WsusProbe) is { } refusal) throw new BuildRefusal(refusal);
+        var client = wsusClient ?? throw new BuildRefusal("No WSUS client is available.");
+        var server = settings.Wsus;
+        output.Info($"WSUS {verb}: {server.ServerName}:{server.Normalize().PortNumber}");
+        try
+        {
+            switch (verb)
+            {
+                case WsusVerbs.List:
+                    var rows = await client.ListAsync(server, o.AllPublishers, output.Info, ct);
+                    foreach (var line in WsusVerbLines.ListLines(rows)) output.Info(line);
+                    if (o.CsvPath is { } csv)
+                    {
+                        File.WriteAllText(Path.GetFullPath(csv), WsusLifecycle.ToCsv(rows), new System.Text.UTF8Encoding(true));
+                        output.Info($"List written to {Path.GetFullPath(csv)}");
+                    }
+                    break;
+                case WsusVerbs.CleanUp:
+                    var cleanup = await client.CleanUpServerAsync(server, WsusAdminClient.DefaultCleanupMinimumAgeMinutes, output.Info, ct);
+                    output.Info(WsusMessages.CleanupSummary(cleanup));
+                    if (!cleanup.Ok) result.ExitCode = 1;
+                    break;
+                case WsusVerbs.ExpireSuperseded:
+                    var listed = await client.ListAsync(server, o.AllPublishers, output.Info, ct);
+                    var picked = WsusLifecycle.SupersededToExpire(listed);
+                    if (picked.Count == 0) { output.Info("No superseded update is left to expire."); break; }
+                    await ApplyStateAsync(client, server, picked.Select(u => Guid.Parse(u.PackageId)).ToList(), WsusUpdateActions.Expire, result, ct);
+                    break;
+                default:
+                    await ApplyStateAsync(client, server, o.PackageIds, WsusVerbLines.ActionOf(verb), result, ct);
+                    break;
+            }
+        }
+        catch (Exception ex) when (ex is WsusOperationException or IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
+        {
+            output.Error($"WSUS {verb} failed: {ex.Message}");
+            result.ExitCode = 1;
+        }
+    }
+
+    private async Task ApplyStateAsync(IWsusAdminClient client, WsusSettings server, IReadOnlyList<Guid> ids, string action, BuildResult result, CancellationToken ct)
+    {
+        var group = server.ApprovalGroup?.Trim() ?? "";
+        if (WsusUpdateActions.IsApproval(action) && group.Length == 0)
+            throw new BuildRefusal("Approve needs a computer group: pass --wsus-approval-group or set the approval group in Settings, WSUS.");
+        var outcomes = await client.SetStateAsync(server, ids, action, group, _options.Deadline, output.Info, ct);
+        foreach (var line in WsusVerbLines.ResultLines(action, outcomes)) output.Info(line);
+        foreach (var failed in outcomes.Where(r => !r.Ok)) output.Error($"{(failed.Title.Length > 0 ? failed.Title : failed.Id)}: {failed.Message}");
+        if (outcomes.Any(r => !r.Ok)) result.ExitCode = 1;
     }
 
     private async Task RunCoreAsync(BuildResult result, CancellationToken ct)
@@ -500,5 +571,42 @@ public sealed class BuildRunner(
         {
             throw new BuildRefusal(prefix + ex.Message);
         }
+    }
+}
+
+/// <summary>The lines a WSUS verb prints.</summary>
+public static class WsusVerbLines
+{
+    /// <summary>The service action of a verb.</summary>
+    public static string ActionOf(string verb) => verb switch
+    {
+        WsusVerbs.Approve => WsusUpdateActions.Approve,
+        WsusVerbs.ApproveRemoval => WsusUpdateActions.ApproveRemoval,
+        WsusVerbs.Decline => WsusUpdateActions.Decline,
+        WsusVerbs.Expire or WsusVerbs.ExpireSuperseded => WsusUpdateActions.Expire,
+        WsusVerbs.Remove => WsusUpdateActions.Remove,
+        _ => throw new ArgumentException($"The verb '{verb}' does not change updates.", nameof(verb))
+    };
+
+    /// <summary>One line per update: the title, then the facts of the row.</summary>
+    public static IEnumerable<string> ListLines(IReadOnlyList<WsusPublishedUpdate> rows)
+    {
+        yield return $"{rows.Count} update(s).";
+        foreach (var row in rows)
+        {
+            var state = new List<string>();
+            if (row.Declined) state.Add("declined");
+            if (row.Superseded) state.Add("superseded");
+            if (row.Expired) state.Add("expired");
+            yield return $"{row.PackageId} | revision {row.Revision} | {row.Title} | approved for: {(row.ApprovedFor.Length == 0 ? "none" : row.ApprovedFor)} | {(state.Count == 0 ? "current" : string.Join(", ", state))}";
+        }
+    }
+
+    /// <summary>"Expire: 2 of 3 update(s) done." and the failures are the caller's.</summary>
+    public static IEnumerable<string> ResultLines(string action, IReadOnlyList<WsusItemResult> outcomes)
+    {
+        var verb = action == WsusUpdateActions.ApproveRemoval ? "Approve for removal" : action;
+        yield return $"{verb}: {outcomes.Count(o => o.Ok)} of {outcomes.Count} update(s) done.";
+        foreach (var done in outcomes.Where(o => o.Ok && o.Message.Length > 0)) yield return $"{(done.Title.Length > 0 ? done.Title : done.Id)}: {done.Message}";
     }
 }

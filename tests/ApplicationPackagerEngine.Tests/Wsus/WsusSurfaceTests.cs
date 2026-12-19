@@ -18,6 +18,8 @@ internal sealed class FakeWsusAdminClient : IWsusAdminClient
     public IReadOnlyList<string> GroupNames { get; set; } = ["All Computers", "Pilot"];
     public Func<Guid, WsusItemResult>? ImportResult { get; set; }
     public Func<Guid, WsusItemResult>? StateResult { get; set; }
+    public DateTimeOffset? LastDeadline { get; private set; }
+    public WsusCleanupResult? Cleanup { get; set; }
 
     private Task<T> Answer<T>(string call, WsusSettings settings, Func<T> value)
     {
@@ -39,8 +41,16 @@ internal sealed class FakeWsusAdminClient : IWsusAdminClient
     public Task<IReadOnlyList<WsusPublishedUpdate>> ListAsync(WsusSettings settings, bool includeOtherPublishers = false, Action<string>? onProgress = null, CancellationToken ct = default) =>
         Answer("List:" + includeOtherPublishers, settings, () => Updates);
     public Task<IReadOnlyList<WsusItemResult>> SetStateAsync(WsusSettings settings, IEnumerable<Guid> packageIds, string action, string? groupName = null,
-        Action<string>? onProgress = null, CancellationToken ct = default) =>
-        Answer($"SetState:{action}:{groupName}", settings, () => (IReadOnlyList<WsusItemResult>)packageIds.Select(id => StateResult?.Invoke(id) ?? new WsusItemResult(id.ToString(), "T " + id.ToString()[..4], true, "")).ToList());
+        DateTimeOffset? deadlineUtc = null, Action<string>? onProgress = null, CancellationToken ct = default)
+    {
+        LastDeadline = deadlineUtc;
+        return Answer($"SetState:{action}:{groupName}", settings, () => (IReadOnlyList<WsusItemResult>)packageIds.Select(id => StateResult?.Invoke(id) ?? new WsusItemResult(id.ToString(), "T " + id.ToString()[..4], true, "")).ToList());
+    }
+    public WsusReviseResult? Revision { get; set; }
+    public Task<WsusReviseResult> ReviseAsync(WsusSettings settings, Guid packageId, string title, string description, Action<string>? onProgress = null, CancellationToken ct = default) =>
+        Answer($"Revise:{packageId}:{title}", settings, () => Revision ?? new WsusReviseResult(packageId.ToString(), title, true, "", 1, 2));
+    public Task<WsusCleanupResult> CleanUpServerAsync(WsusSettings settings, int minimumAgeMinutes = WsusAdminClient.DefaultCleanupMinimumAgeMinutes, Action<string>? onProgress = null, CancellationToken ct = default) =>
+        Answer("CleanUp", settings, () => Cleanup ?? new WsusCleanupResult("wsus01", true, "", 0, 0, true, "", []));
     public Task<IReadOnlyList<WsusItemResult>> ImportCatalogUpdatesAsync(WsusSettings settings, IEnumerable<Guid> updateIds, Action<string>? onProgress = null, CancellationToken ct = default) =>
         Answer("Import", settings, () => (IReadOnlyList<WsusItemResult>)updateIds.Select(id => ImportResult?.Invoke(id) ?? new WsusItemResult(id.ToString(), "", true, "")).ToList());
 }
@@ -60,6 +70,8 @@ internal sealed class FakeWsusPrompts : IWsusPrompts
     public string? PickPfxFile() => Pfx;
     public Task<string?> AskPasswordAsync(string prompt) { Questions.Add(prompt); return Task.FromResult(Password); }
     public string? PickCertificateSavePath(string defaultFileName) { Questions.Add(defaultFileName); return SavePath; }
+    public string? CsvPath { get; set; }
+    public string? PickCsvSavePath(string defaultFileName) { Questions.Add(defaultFileName); return CsvPath; }
     public string? PickIdFile() => IdFile;
     public void OpenUrl(string url) => Opened.Add(url);
 }

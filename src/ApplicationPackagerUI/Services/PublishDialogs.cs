@@ -83,6 +83,12 @@ public sealed class PublishDialogs(IWsusAdminClient wsusClient, IChangePlanDialo
         return dialog.ShowDialog(Owner()) == true ? dialog.FileName : null;
     }
 
+    public string? PickCsvSavePath(string defaultFileName)
+    {
+        var dialog = new Microsoft.Win32.SaveFileDialog { Title = "Export the WSUS Updates", Filter = "CSV (*.csv)|*.csv", FileName = defaultFileName };
+        return dialog.ShowDialog(Owner()) == true ? dialog.FileName : null;
+    }
+
     public string? PickIdFile()
     {
         var dialog = new Microsoft.Win32.OpenFileDialog { Title = "Select a Text File of Update IDs", Filter = "Text files (*.txt)|*.txt|All files (*.*)|*.*" };

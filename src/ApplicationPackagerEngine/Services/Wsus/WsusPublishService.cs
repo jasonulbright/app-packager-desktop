@@ -9,7 +9,9 @@ public enum WsusPublishOutcome
     /// <summary>A new update with a new package id.</summary>
     Published,
     /// <summary>The update of this identity, type and version was already on the server.</summary>
-    AlreadyPublished
+    AlreadyPublished,
+    /// <summary>The update was already on the server; its title and description were revised to the stage's.</summary>
+    Revised
 }
 
 /// <summary>
@@ -186,6 +188,10 @@ public sealed class WsusPublishService(IWsusAdapterRunner? runner = null, WsusRu
         }
         var packageId = existing is not null ? Guid.Parse(existing.PackageId) : Guid.NewGuid();
         var skipFollowUp = existing?.Declined == true;
+        // The digest is equal, so only the title or the description differs: that is a revision of the same update (RevisePackage). An update
+        // from an earlier release has no digest to compare, and a declined update is left as it is.
+        var revise = existing is not null && !existingFromEarlierRelease && !skipFollowUp
+            && WsusLifecycle.NeedsRevision(existing, title, WsusIdentity.Description(manifest) + "\r\n" + WsusPlanDigest.Line(planDigest));
         var declineTargets = normalized.DeclineSuperseded && !skipFollowUp
             ? decision.Earlier.Where(u => !u.Declined).ToList()
             : [];
@@ -197,7 +203,13 @@ public sealed class WsusPublishService(IWsusAdapterRunner? runner = null, WsusRu
         if (existing is not null)
         {
             commit["ExistingPackageId"] = existing.PackageId;
-            onProgress?.Invoke($"WSUS update exists            : {title} ({packageId})");
+            commit["Revise"] = revise;
+            if (revise)
+            {
+                commit["ReviseTitle"] = title;
+                commit["ReviseDescription"] = WsusIdentity.Description(manifest) + "\r\n" + WsusPlanDigest.Line(planDigest);
+            }
+            onProgress?.Invoke($"WSUS update exists            : {title} ({packageId}){(revise ? "; its title or description differs, so it is revised" : "")}");
         }
         else
         {
@@ -220,6 +232,9 @@ public sealed class WsusPublishService(IWsusAdapterRunner? runner = null, WsusRu
         var data = committed.Data ?? new JsonObject();
 
         var warnings = new List<string>();
+        var revised = WsusAdminClient.Bool(data, "Revised");
+        if (revise && !revised)
+            warnings.Add($"the title and description of the update could not be revised: {WsusAdminClient.Str(data, "ReviseError")}");
         var approved = "";
         var declined = new List<Guid>();
         if (skipFollowUp)
@@ -250,7 +265,7 @@ public sealed class WsusPublishService(IWsusAdapterRunner? runner = null, WsusRu
 
         if (existingFromEarlierRelease)
             onProgress?.Invoke("WSUS update comparison       : the update on the server was published by an earlier release, so its install command, rules, return codes and files were not compared with this stage");
-        var outcome = existing is null ? WsusPublishOutcome.Published : WsusPublishOutcome.AlreadyPublished;
+        var outcome = existing is null ? WsusPublishOutcome.Published : revised ? WsusPublishOutcome.Revised : WsusPublishOutcome.AlreadyPublished;
         IReadOnlyList<Guid> superseded = outcome == WsusPublishOutcome.Published ? decision.Earlier.Select(u => Guid.Parse(u.PackageId)).ToList() : [];
         var message = ComposeMessage(outcome, packageId, rules, approved, superseded.Count, declined.Count, decision.RetiredCount, warnings);
         onProgress?.Invoke($"WSUS publish                  : {title} - {message}");
@@ -266,7 +281,11 @@ public sealed class WsusPublishService(IWsusAdapterRunner? runner = null, WsusRu
     public static string ComposeMessage(WsusPublishOutcome outcome, Guid packageId, WsusApplicabilityRules rules, string approved,
         int supersededCount, int declinedCount, int retiredCount, IEnumerable<string> warnings)
     {
-        var parts = new List<string> { $"{(outcome == WsusPublishOutcome.Published ? "published" : "already on the server")} {packageId}", UpdatesOnlyNote };
+        var parts = new List<string>
+        {
+            $"{outcome switch { WsusPublishOutcome.Published => "published", WsusPublishOutcome.Revised => "already on the server, title and description revised", _ => "already on the server" }} {packageId}",
+            UpdatesOnlyNote
+        };
         if (rules.Source == WsusRuleSource.MsiEntry && rules.Entry is not null)
             parts.Add($"rules read the Add/Remove Programs entry that the MSI registers: {rules.Entry.Describe()}");
         if (approved.Length > 0) parts.Add($"approved for {approved}");

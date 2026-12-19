@@ -11,7 +11,9 @@ public interface IWsusAdminClient
     Task<string> ExportCertificateAsync(WsusSettings settings, string cerPath, Action<string>? onProgress = null, CancellationToken ct = default);
     Task<IReadOnlyList<string>> GetComputerGroupNamesAsync(WsusSettings settings, Action<string>? onProgress = null, CancellationToken ct = default);
     Task<IReadOnlyList<WsusPublishedUpdate>> ListAsync(WsusSettings settings, bool includeOtherPublishers = false, Action<string>? onProgress = null, CancellationToken ct = default);
-    Task<IReadOnlyList<WsusItemResult>> SetStateAsync(WsusSettings settings, IEnumerable<Guid> packageIds, string action, string? groupName = null, Action<string>? onProgress = null, CancellationToken ct = default);
+    Task<IReadOnlyList<WsusItemResult>> SetStateAsync(WsusSettings settings, IEnumerable<Guid> packageIds, string action, string? groupName = null, DateTimeOffset? deadlineUtc = null, Action<string>? onProgress = null, CancellationToken ct = default);
+    Task<WsusReviseResult> ReviseAsync(WsusSettings settings, Guid packageId, string title, string description, Action<string>? onProgress = null, CancellationToken ct = default);
+    Task<WsusCleanupResult> CleanUpServerAsync(WsusSettings settings, int minimumAgeMinutes = WsusAdminClient.DefaultCleanupMinimumAgeMinutes, Action<string>? onProgress = null, CancellationToken ct = default);
     Task<IReadOnlyList<WsusItemResult>> ImportCatalogUpdatesAsync(WsusSettings settings, IEnumerable<Guid> updateIds, Action<string>? onProgress = null, CancellationToken ct = default);
 }
 
