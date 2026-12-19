@@ -81,7 +81,7 @@ The lab refused it for an update that App Packager Desktop published for an EXE 
 ### Expire superseded updates
 
 1. Select **Expire Superseded**.
-2. Read the question in **Expire Superseded Updates**. It gives the number of updates. Confirm it.
+2. Review the question in **Expire Superseded Updates**. It gives the number of updates. Confirm it.
 3. View the summary line.
 
 The button takes the rows of the list that have **Superseded** set and **Expired** not set. It does not use the selection. When the list has no such row, the summary line shows `No superseded update is left to expire.` and nothing is asked. Expiry is permanent.
@@ -89,7 +89,7 @@ The button takes the rows of the list that have **Superseded** set and **Expired
 ### Clean up the server
 
 1. Select **Clean Up Server**.
-2. Read the question in **Clean Up Server**. Confirm it.
+2. Review the question in **Clean Up Server**. Confirm it.
 3. View the summary line. It names both steps.
 
 The cleanup has two steps. First, the WSUS cleanup runs with the options to delete unneeded local published content files and to decline expired updates. Second, the window deletes each package folder in the `UpdateServicesPackages` share whose update is no longer on the server. Removing an update deletes the folder of that update. A folder stays when a delete failed, for example when a process holds a file in it, and this step deletes it later. The step also deletes the old folders that an earlier release named `<Title>_<PackageId>`.
