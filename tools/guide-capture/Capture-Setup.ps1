@@ -41,6 +41,7 @@ foreach ($theme in $Themes) {
             $server = Wait-El 'txtSetupWsusServer' 10
             if ($server) { Set-ElText $server 'cm01.contoso.com' }
             Start-Sleep 2
+            Scroll-ApdAncestorToEnd $server
             Shot 'start-setup-connection'
         }
         Close-OtherWindows

@@ -333,6 +333,29 @@ function Click-Nav([string]$Name, [double]$Timeout = 10) {
     $false
 }
 
+# Scrolls every vertical scroll area below $Root to its end, so that the last controls of a long page show whole.
+function Scroll-ApdToEnd($Root) {
+    $c = New-Object System.Windows.Automation.PropertyCondition ([System.Windows.Automation.AutomationElement]::IsScrollPatternAvailableProperty), $true
+    foreach ($e in $Root.FindAll($script:TS::Descendants, $c)) {
+        $p = $e.GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern)
+        if ($p.Current.VerticallyScrollable) { $p.SetScrollPercent([System.Windows.Automation.ScrollPattern]::NoScroll, 100) }
+    }
+    Start-Sleep -Milliseconds 800
+}
+
+# Scrolls the nearest vertical scroll area around $El to its end.
+function Scroll-ApdAncestorToEnd($El) {
+    $walker = [System.Windows.Automation.TreeWalker]::ControlViewWalker
+    for ($e = $walker.GetParent($El); $e -and $e -ne $script:AE::RootElement; $e = $walker.GetParent($e)) {
+        $p = $null
+        if ($e.TryGetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern, [ref]$p) -and $p.Current.VerticallyScrollable) {
+            $p.SetScrollPercent([System.Windows.Automation.ScrollPattern]::NoScroll, 100)
+            break
+        }
+    }
+    Start-Sleep -Milliseconds 800
+}
+
 function Invoke-El($El) { $El.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() }
 
 function Set-ElText($El, [string]$Text) { $El.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($Text) }
