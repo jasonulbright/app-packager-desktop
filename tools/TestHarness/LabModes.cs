@@ -70,7 +70,7 @@ internal static class LabModes
             {
                 var ids = (Value(args, "--package") ?? throw new ArgumentException("setstate needs --package <id>[,<id>].")).Split(',').Select(Guid.Parse);
                 var action = Value(args, "--action") ?? throw new ArgumentException("setstate needs --action Approve|Decline|Expire|Remove.");
-                var results = await client.SetStateAsync(settings, ids, action, Value(args, "--group"), Log);
+                var results = await client.SetStateAsync(settings, ids, action, Value(args, "--group"), onProgress: Log);
                 Print(results);
                 return results.All(r => r.Ok) ? 0 : 1;
             }

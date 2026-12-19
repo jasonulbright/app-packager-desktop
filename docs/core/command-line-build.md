@@ -23,6 +23,7 @@
 ```
 AppPackagerBuild --application <id> [--profile <name or id>] (--stage | --package | --stage --package) [options]
 AppPackagerBuild --cve-report [options]
+AppPackagerBuild --wsus <verb> [options]
 AppPackagerBuild --help
 ```
 
@@ -125,10 +126,41 @@ The first line of the output names the run log: `Run log: <path>`. The file is `
 | Exit code | Meaning |
 |---|---|
 | 0 | Success |
-| 1 | Failure or refusal. Also a WSUS approval or decline that failed after a successful publish. For `--cve-report`: a vendor query, a ConfigMgr query or a CVE lookup that failed. |
+| 1 | Failure or refusal. Also a WSUS approval or decline that failed after a successful publish, and an update that a `--wsus` verb could not change. For `--cve-report`: a vendor query, a ConfigMgr query or a CVE lookup that failed. |
 | n | The non-zero exit code of a PS1 packager. |
 
 When WSUS accepted the package and a later lookup, approval or decline gave a warning, the update is published and the exit code is 1. View the `Wsus` line and the package id before you try again.
+
+## WSUS update commands
+
+`AppPackagerBuild --wsus <verb>` manages the locally published updates on the WSUS server of the settings. It does not stage or publish. The server comes from Settings or from `--wsus-server`, `--wsus-port` and `--wsus-use-ssl`. The run needs the WSUS administration API on this computer, as a publish to WSUS does.
+
+| Verb | Effect |
+|---|---|
+| `list` | Prints one line per update: the package ID, the revision, the title, the approvals and the state. `--csv <file>` also writes the list to a CSV file. |
+| `approve` | Approves the updates of `--package-id` for install on the group of `--wsus-approval-group`. `--deadline` is optional. |
+| `approve-removal` | Approves the updates of `--package-id` for removal on the group of `--wsus-approval-group`. `--deadline` is optional. WSUS accepts it only for an update that supports removal. |
+| `decline` | Declines the updates of `--package-id`. |
+| `expire` | Expires the updates of `--package-id`. Expiry is permanent. Needs `--yes`. |
+| `expire-superseded` | Expires every listed update that is superseded and not expired. Needs `--yes`. |
+| `remove` | Declines the updates of `--package-id`, deletes them from the WSUS database and deletes their package folders. Needs `--yes`. |
+| `clean-up` | Runs the WSUS cleanup and deletes the package folders that no update owns. Needs `--yes`. |
+
+| Option | Meaning |
+|---|---|
+| `--package-id <id,id,...>` | The update IDs of the verbs that name updates. Separate them with commas. |
+| `--deadline <time>` | The deadline of an approval in UTC, for example `2026-12-31 18:00`. A time without a zone is UTC. |
+| `--csv <file>` | The file that `list` writes. |
+| `--all-publishers` | Applies to `list` and `expire-superseded`. They take the updates of other publishers too. Without it, only the updates that App Packager Desktop published. A verb with `--package-id` acts on the IDs you name, whoever published them. |
+| `--yes` | Confirms a verb that cannot be undone. |
+
+The run asks no question. A verb that cannot be undone runs only with `--yes`. A build option does not apply to a `--wsus` run, and the run refuses it. Each update succeeds or fails on its own. The run prints one result line per verb, and one error line for each update that failed. The exit code is 1 when an update failed or a step failed, and 0 otherwise. The run ends with the lines `WsusVerb` and `ExitCode`.
+
+```
+AppPackagerBuild --wsus list --csv C:\Reports\wsus.csv
+AppPackagerBuild --wsus approve --package-id 3f0c...,9a1b... --wsus-approval-group Pilot --deadline "2026-12-31 18:00"
+AppPackagerBuild --wsus expire-superseded --yes
+```
 
 ## CVE report run
 

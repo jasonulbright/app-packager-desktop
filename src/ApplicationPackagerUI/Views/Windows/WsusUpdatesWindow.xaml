@@ -36,8 +36,9 @@
             <DataGrid.Columns>
                 <DataGridTextColumn Header="Title" Binding="{Binding Title}" Width="*" MinWidth="280" />
                 <DataGridTextColumn Header="Type" Binding="{Binding PackageType}" Width="80" />
+                <DataGridTextColumn Header="Revision" Binding="{Binding Revision}" Width="85" />
                 <DataGridTextColumn Header="Created" Binding="{Binding CreatedText}" Width="SizeToCells" MinWidth="140" />
-                <DataGridTextColumn Header="Approved For" Binding="{Binding ApprovedGroups}" Width="150" />
+                <DataGridTextColumn Header="Approved For" Binding="{Binding ApprovedFor}" Width="170" />
                 <DataGridTextColumn Header="Declined" Binding="{Binding Declined}" Width="95" />
                 <DataGridTextColumn Header="Superseded" Binding="{Binding Superseded}" Width="115" />
                 <DataGridTextColumn Header="Expired" Binding="{Binding Expired}" Width="85" />
@@ -52,34 +53,54 @@
         </DataGrid>
 
         <Border Grid.Row="3" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" Padding="16,8">
-            <DockPanel>
-                <ui:Button ToolTip="Closes the list of WSUS updates and returns to the page." x:Name="btnClose" DockPanel.Dock="Right" Content="Close" MinWidth="90" IsCancel="True" Click="Close_Click"
-                           AutomationProperties.AutomationId="btnClose" />
-                <ui:Button x:Name="btnCatalog" DockPanel.Dock="Right" Content="Catalog Import" Icon="{ui:SymbolIcon ArrowImport24}" MinWidth="120" Margin="0,0,8,0"
-                           Command="{Binding CatalogImportCommand}" AutomationProperties.AutomationId="btnCatalog"
-                           ToolTip="Imports Microsoft updates that do not synchronize automatically, by catalog update ID or link." />
-                <StackPanel Orientation="Horizontal">
+            <StackPanel>
+                <WrapPanel Orientation="Horizontal" Margin="0,0,0,8">
                     <ComboBox helpers:TemplatePartNames.FromOwner="True" x:Name="cboGroup" IsEditable="True" Width="200" Margin="0,0,8,0" VerticalAlignment="Center"
                               ItemsSource="{Binding Groups}" Text="{Binding GroupText, UpdateSourceTrigger=PropertyChanged}"
                               AutomationProperties.Name="Computer group" AutomationProperties.AutomationId="cboGroup"
                               ToolTip="Computer group for Approve. The list loads from the server." />
+                    <TextBox x:Name="txtDeadline" Width="170" Margin="0,0,8,0" VerticalAlignment="Center"
+                             Text="{Binding DeadlineText, UpdateSourceTrigger=PropertyChanged}"
+                             AutomationProperties.Name="Deadline (UTC)" AutomationProperties.AutomationId="txtDeadline"
+                             ToolTip="Optional UTC deadline of the approval, for example 2026-12-31 18:00. Leave it empty for no deadline." />
                     <ui:Button x:Name="btnApprove" Content="Approve for Group" Icon="{ui:SymbolIcon CheckmarkCircle24}" Appearance="Primary" MinWidth="130" Margin="0,0,8,0"
                                Command="{Binding ApproveCommand}" AutomationProperties.AutomationId="btnApprove"
                                ToolTip="Approves the selected updates for install on the computer group in the box." />
+                    <ui:Button x:Name="btnApproveRemoval" Content="Approve for Removal" MinWidth="140" Margin="0,0,8,0"
+                               Command="{Binding ApproveRemovalCommand}" AutomationProperties.AutomationId="btnApproveRemoval"
+                               ToolTip="Approves the selected updates for removal on the computer group in the box. WSUS accepts it only for an update that supports removal." />
                     <ui:Button x:Name="btnDecline" Content="Decline" Icon="{ui:SymbolIcon DismissCircle24}" MinWidth="90" Margin="0,0,8,0" Command="{Binding DeclineCommand}"
                                AutomationProperties.AutomationId="btnDecline"
                                ToolTip="Declined updates are not offered to any client. Approving again reverses it." />
                     <ui:Button x:Name="btnExpire" Content="Expire" MinWidth="90" Margin="0,0,8,0" Command="{Binding ExpireCommand}"
                                AutomationProperties.AutomationId="btnExpire"
                                ToolTip="Expires the update on the server permanently. Clients stop seeing it; it cannot be approved again." />
-                    <ui:Button x:Name="btnRemove" Content="Remove" Icon="{ui:SymbolIcon Delete24}" MinWidth="90" Margin="0,0,8,0" Command="{Binding RemoveCommand}"
+                    <ui:Button x:Name="btnExpireSuperseded" Content="Expire Superseded" MinWidth="130" Margin="0,0,8,0" Command="{Binding ExpireSupersededCommand}"
+                               AutomationProperties.AutomationId="btnExpireSuperseded"
+                               ToolTip="Expires every listed update that a newer version replaced and that is not expired yet. Expiry is permanent." />
+                    <ui:Button x:Name="btnRemove" Content="Remove" Icon="{ui:SymbolIcon Delete24}" MinWidth="90" Command="{Binding RemoveCommand}"
                                AutomationProperties.AutomationId="btnRemove"
                                ToolTip="Declines the update and deletes it from the WSUS database. It cannot be undone." />
-                    <ui:Button x:Name="btnRefresh" Content="Refresh" Icon="{ui:SymbolIcon ArrowSync24}" MinWidth="90" Command="{Binding RefreshCommand}"
-                               AutomationProperties.AutomationId="btnRefresh"
-                               ToolTip="Reads the list of updates from the WSUS server again." />
-                </StackPanel>
-            </DockPanel>
+                </WrapPanel>
+                <DockPanel>
+                    <ui:Button ToolTip="Closes the list of WSUS updates and returns to the page." x:Name="btnClose" DockPanel.Dock="Right" Content="Close" MinWidth="90" IsCancel="True" Click="Close_Click"
+                               AutomationProperties.AutomationId="btnClose" />
+                    <ui:Button x:Name="btnCatalog" DockPanel.Dock="Right" Content="Catalog Import" Icon="{ui:SymbolIcon ArrowImport24}" MinWidth="120" Margin="0,0,8,0"
+                               Command="{Binding CatalogImportCommand}" AutomationProperties.AutomationId="btnCatalog"
+                               ToolTip="Imports Microsoft updates that do not synchronize automatically, by catalog update ID or link." />
+                    <StackPanel Orientation="Horizontal">
+                        <ui:Button x:Name="btnRefresh" Content="Refresh" Icon="{ui:SymbolIcon ArrowSync24}" MinWidth="90" Margin="0,0,8,0" Command="{Binding RefreshCommand}"
+                                   AutomationProperties.AutomationId="btnRefresh"
+                                   ToolTip="Reads the list of updates from the WSUS server again." />
+                        <ui:Button x:Name="btnCleanUp" Content="Clean Up Server" MinWidth="130" Margin="0,0,8,0" Command="{Binding CleanUpServerCommand}"
+                                   AutomationProperties.AutomationId="btnCleanUp"
+                                   ToolTip="Runs the WSUS server cleanup, then deletes the package folders on the server whose update is gone." />
+                        <ui:Button x:Name="btnExportCsv" Content="Export CSV" MinWidth="100" Command="{Binding ExportCsvCommand}"
+                                   AutomationProperties.AutomationId="btnExportCsv"
+                                   ToolTip="Saves the list of updates as a CSV file." />
+                    </StackPanel>
+                </DockPanel>
+            </StackPanel>
         </Border>
 
         <ui:ContentDialogHost x:Name="PromptHost" Grid.Row="0" Grid.RowSpan="4" />

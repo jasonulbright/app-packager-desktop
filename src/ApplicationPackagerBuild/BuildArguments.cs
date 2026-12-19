@@ -49,6 +49,39 @@ public sealed record BuildOptions
     public bool Help { get; init; }
     /// <summary>The CVE report run; null for a build.</summary>
     public CveReportOptions? CveReport { get; init; }
+    /// <summary>--wsus: the verb of a run that manages the updates on the WSUS server (list, approve, approve-removal, decline, expire, expire-superseded, remove, clean-up); null for a build.</summary>
+    public string? WsusVerb { get; init; }
+    /// <summary>--package-id: the updates a WSUS verb acts on.</summary>
+    public IReadOnlyList<Guid> PackageIds { get; init; } = [];
+    /// <summary>--deadline: the UTC deadline of an approval.</summary>
+    public DateTimeOffset? Deadline { get; init; }
+    /// <summary>--csv: the file that a list writes.</summary>
+    public string? CsvPath { get; init; }
+    /// <summary>--all-publishers: list and expire-superseded also take the updates that AppPackager did not publish. A verb with --package-id acts on the named IDs.</summary>
+    public bool AllPublishers { get; init; }
+}
+
+/// <summary>The WSUS verbs of the command line.</summary>
+public static class WsusVerbs
+{
+    public const string List = "list";
+    public const string Approve = "approve";
+    public const string ApproveRemoval = "approve-removal";
+    public const string Decline = "decline";
+    public const string Expire = "expire";
+    public const string ExpireSuperseded = "expire-superseded";
+    public const string Remove = "remove";
+    public const string CleanUp = "clean-up";
+
+    public static readonly IReadOnlyList<string> All = [List, Approve, ApproveRemoval, Decline, Expire, ExpireSuperseded, Remove, CleanUp];
+
+    /// <summary>The verbs that act on updates named by --package-id.</summary>
+    public static bool NeedsPackageIds(string verb) => verb is Approve or ApproveRemoval or Decline or Expire or Remove;
+
+    /// <summary>The verbs that cannot be undone; they run only with --yes.</summary>
+    public static bool NeedsConfirmation(string verb) => verb is Expire or ExpireSuperseded or Remove or CleanUp;
+
+    public static bool IsApproval(string verb) => verb is Approve or ApproveRemoval;
 }
 
 /// <summary>The parsed options, or the reason the arguments were refused.</summary>
@@ -69,7 +102,7 @@ public static class BuildArguments
     private static readonly HashSet<string> Switches = new(StringComparer.OrdinalIgnoreCase)
     {
         "stage", "package", "yes", "accept-exact-block", "wsus-use-ssl", "wsus-decline-superseded", "help",
-        "cve-report", "skip-latest", "skip-mecm", "skip-cve", "notify-always"
+        "cve-report", "skip-latest", "skip-mecm", "skip-cve", "notify-always", "all-publishers"
     };
 
     private static readonly HashSet<string> Valued = new(StringComparer.OrdinalIgnoreCase)
@@ -78,7 +111,8 @@ public static class BuildArguments
         "packagers-root", "log-folder", "site-code", "provider-machine-name", "file-server-path", "comment",
         "wsus-server", "wsus-port", "wsus-classification", "wsus-approval-group", "on-existing",
         "local-source-folder", "data-root", "version-rule", "supersedence", "record-installed-value",
-        "apps", "report-folder", "report-formats", "webhook-url", "drop-folder", "keep-report-days", "config"
+        "apps", "report-folder", "report-formats", "webhook-url", "drop-folder", "keep-report-days", "config",
+        "wsus", "package-id", "deadline", "csv"
     };
 
     /// <summary>
@@ -90,7 +124,7 @@ public static class BuildArguments
     [
         "data-root", "download-root", "packagers-root", "log-folder", "local-source-folder", "file-server-path",
         "site-code", "provider-machine-name", "wsus-server", "record-installed-value",
-        "report-folder", "drop-folder", "webhook-url", "config", "apps", "report-formats"
+        "report-folder", "drop-folder", "webhook-url", "config", "apps", "report-formats", "package-id", "csv"
     ];
 
     public static ParsedArguments Parse(IReadOnlyList<string> args)
@@ -135,6 +169,10 @@ public static class BuildArguments
             if (values.TryGetValue(name, out var given) && string.IsNullOrWhiteSpace(given))
                 return Fail($"Option '--{name}' was given an empty value; pass a value or leave the option out.");
         }
+
+        if (values.ContainsKey("wsus")) return WsusVerbArguments(values);
+        if (WsusVerbOnlyOptions.FirstOrDefault(values.ContainsKey) is { } verbOnly)
+            return Fail($"Option '--{verbOnly}' applies to --wsus only.");
 
         if (Flag(values, "cve-report") == true) return CveReportArguments.Parse(values);
         if (CveReportArguments.OnlyOptions.FirstOrDefault(values.ContainsKey) is { } cveOnly)
@@ -244,6 +282,75 @@ public static class BuildArguments
         return new ParsedArguments(options, null);
     }
 
+    private static readonly string[] WsusVerbOnlyOptions = ["package-id", "deadline", "csv", "all-publishers"];
+
+    /// <summary>The options that belong to a build and cannot be used with --wsus.</summary>
+    private static readonly string[] BuildOnlyOptions =
+    [
+        "application", "profile", "version", "target", "stage", "package", "on-existing", "version-rule", "supersedence", "record-installed-value",
+        "accept-exact-block", "local-source-folder", "estimated-minutes", "maximum-minutes", "comment", "cve-report",
+        "download-root", "packagers-root", "site-code", "provider-machine-name", "file-server-path", "wsus-classification", "wsus-decline-superseded"
+    ];
+
+    /// <summary>A run that manages the updates on the WSUS server: one verb, the updates it acts on, and the WSUS options.</summary>
+    private static ParsedArguments WsusVerbArguments(Dictionary<string, string> values)
+    {
+        var verb = values["wsus"].Trim().ToLowerInvariant();
+        if (!WsusVerbs.All.Contains(verb))
+            return Fail($"Unknown --wsus verb '{values["wsus"]}'; expected {string.Join(", ", WsusVerbs.All)}.");
+        if (BuildOnlyOptions.Concat(CveReportArguments.OnlyOptions).FirstOrDefault(values.ContainsKey) is { } buildOnly)
+            return Fail($"Option '--{buildOnly}' does not apply to --wsus {verb}: it belongs to a build.");
+
+        var ids = new List<Guid>();
+        if (values.TryGetValue("package-id", out var idText))
+        {
+            foreach (var part in idText.Split([',', ';', ' '], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                if (!Guid.TryParse(part, out var id)) return Fail($"Option '--package-id' takes update IDs (GUIDs) separated by commas; '{part}' is not one.");
+                if (!ids.Contains(id)) ids.Add(id);
+            }
+        }
+        if (WsusVerbs.NeedsPackageIds(verb) && ids.Count == 0) return Fail($"--wsus {verb} needs --package-id <id[,id...]>.");
+        if (!WsusVerbs.NeedsPackageIds(verb) && values.ContainsKey("package-id"))
+            return Fail($"Option '--package-id' does not apply to --wsus {verb}.");
+
+        DateTimeOffset? deadline = null;
+        if (values.TryGetValue("deadline", out var deadlineText))
+        {
+            if (!WsusVerbs.IsApproval(verb)) return Fail($"Option '--deadline' applies to --wsus approve and --wsus approve-removal only.");
+            if (!ApplicationPackagerEngine.Services.Wsus.WsusLifecycle.TryParseDeadline(deadlineText, out deadline, out var deadlineError)) return Fail(deadlineError);
+            if (deadline is null) return Fail("Option '--deadline' was given an empty value; pass a UTC date and time or leave the option out.");
+        }
+        if (values.ContainsKey("csv") && verb != WsusVerbs.List) return Fail("Option '--csv' applies to --wsus list only.");
+        var yes = Flag(values, "yes") == true;
+        if (WsusVerbs.NeedsConfirmation(verb) && !yes)
+            return Fail($"--wsus {verb} cannot be undone: add --yes to run it.");
+
+        int? port = null;
+        if (values.TryGetValue("wsus-port", out var portText))
+        {
+            if (!int.TryParse(portText, NumberStyles.None, CultureInfo.InvariantCulture, out var parsed) || parsed is < 1 or > 65535)
+                return Fail("Option '--wsus-port' takes a port number from 1 to 65535.");
+            port = parsed;
+        }
+        var options = new BuildOptions
+        {
+            WsusVerb = verb,
+            PackageIds = ids,
+            Deadline = deadline,
+            CsvPath = Text(values, "csv"),
+            AllPublishers = Flag(values, "all-publishers") == true,
+            Yes = yes,
+            LogFolder = Text(values, "log-folder"),
+            DataRoot = Text(values, "data-root"),
+            WsusServer = values.TryGetValue("wsus-server", out var server) ? server.Trim() : null,
+            WsusPort = port,
+            WsusUseSsl = Flag(values, "wsus-use-ssl"),
+            WsusApprovalGroup = values.TryGetValue("wsus-approval-group", out var group) ? group.Trim() : null
+        };
+        return new ParsedArguments(options, null);
+    }
+
     internal static ParsedArguments Fail(string error) => new(null, error);
 
     internal static string? Text(Dictionary<string, string> values, string name) =>
@@ -272,6 +379,7 @@ public static class BuildArguments
         Usage:
           AppPackagerBuild --application <id> [--profile <name or id>] (--stage | --package | --stage --package) [options]
           AppPackagerBuild --cve-report [CVE report options]
+          AppPackagerBuild --wsus <verb> [WSUS verb options]
 
         Application and profile:
           --application <id>          catalog:<id>, custom:<id>, byo:<id>, or a bare definition id, definition
@@ -336,6 +444,22 @@ public static class BuildArguments
           --config <file>             Monitor configuration; monitor-config.json under the data root when omitted.
                                       A missing file is written with default values
           --site-code, --provider-machine-name, --packagers-root, --data-root and --log-folder apply as above
+
+        WSUS updates (--wsus): manage the locally published updates on the WSUS server, without the window. The WSUS console
+        never shows them, so these verbs are the way to approve, expire and remove them from a script:
+          --wsus list                 List the updates with revision, approvals and state. Add --csv <file> to save the list
+          --wsus approve              Approve for install on the group of --wsus-approval-group. Needs --package-id; --deadline optional
+          --wsus approve-removal      Approve for removal on that group; WSUS accepts it only for an update that supports removal
+          --wsus decline              Decline the updates of --package-id
+          --wsus expire               Expire the updates of --package-id (permanent). Needs --yes
+          --wsus expire-superseded    Expire every listed update that a newer version replaced. Needs --yes
+          --wsus remove               Decline and delete the updates of --package-id and their package folders. Needs --yes
+          --wsus clean-up             Run the WSUS cleanup and delete the package folders that have no update. Needs --yes
+          --package-id <id[,id...]>   The updates a verb acts on (GUIDs)
+          --deadline <utc>            Deadline of an approval in UTC, for example "2026-12-31 18:00"; a past time applies at once
+          --csv <file>                File of the list
+          --all-publishers            list and expire-superseded also take the updates that AppPackager did not publish
+          --wsus-server, --wsus-port, --wsus-use-ssl, --wsus-approval-group, --data-root and --log-folder apply as above
 
         Locations:
           --data-root <folder>        Settings and workbench data root (sets APP_PACKAGER_DATA_ROOT for this run)

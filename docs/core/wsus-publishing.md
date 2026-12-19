@@ -6,7 +6,21 @@ A publish to WSUS sends the installer of each selected application to a WSUS ser
 
 App Packager Desktop refuses an application that WSUS cannot carry. The refusal shows a code and a reason. Nothing reaches the server when it refuses.
 
-The page [WSUS Updates](wsus-updates.md) describes the window that approves, declines, expires and removes the published updates, and the Catalog Import window.
+The page [WSUS Updates](wsus-updates.md) describes the window that approves, declines, expires and removes the published updates, cleans up the server, and the Catalog Import window.
+
+## A standalone WSUS server
+
+A standalone WSUS server is a WSUS server with no ConfigMgr site. It works as a destination, and the app manages the update from its first publish to its removal:
+
+1. **Set up the server.** Enter the server and test the connection. The server needs a signing certificate. See [Connect to the server](#connect-to-the-server) and [Prepare the signing certificate](#prepare-the-signing-certificate).
+2. **Trust the certificate on the clients.** See the client requirements below. A client that does not trust the certificate does not install the update.
+3. **Publish.** Set **Approve for Group** in Settings to approve the update right after a publish. Without a group, the update stays unapproved.
+4. **Manage the update in the app.** The WSUS console does not list locally published updates. Use the [WSUS Updates](wsus-updates.md) window to see the update and its revision, to approve it with a deadline, to decline, to expire and to remove it.
+5. **Clean up.** A removed update can leave a package folder on the server. **Clean Up Server** in the WSUS Updates window deletes it. See [Clean up the server](wsus-updates.md#clean-up-the-server).
+
+The same steps work with ConfigMgr. There, ConfigMgr synchronizes the update through its software update point.
+
+An update that App Packager Desktop published for an EXE installer cannot be approved for removal. It carries no uninstall command. See [Approve for removal](wsus-updates.md#approve-for-removal).
 
 ## When to use
 
@@ -127,7 +141,13 @@ A refusal code with the severity Blocking stops the publish. The codes are in th
 
 The update carries the return codes 0, 1707, 3010 and 1641 for an EXE. When the definition lists exit codes of its own (`RebootExitCodes`, `SuccessExitCodes`), they are added: a reboot code is a success with a restart, a success code is a success. A code that the fixed list has keeps its meaning. The return codes belong to an update when it is created: an update that is already on the server keeps its old return codes, so expire it in the [WSUS Updates](wsus-updates.md) window and publish again.
 
-A WSUS update cannot change after it is published. Each update that App Packager creates carries a digest of its install command, rules, return codes and files in its description. When you publish a version again and its update is on the server (not expired), App Packager compares the digest with your stage. If they are the same, the result is `already on the server`. If they differ, the publish fails and changes nothing on the server; expire the update in [WSUS Updates](wsus-updates.md), then publish again. An update that an earlier release published has no digest: the result is `already on the server` and the log says that it was not compared. A PowerShell script in the payload is compared without its signature, so signing it again does not make the update differ, and correcting it does. A change of only the signature, such as turning script signing on for a version that is already on the server, is not noticed; expire the update and publish again for that.
+### Repeat a publish
+
+A WSUS update cannot change after it is published, except for its title and its description. Each update that App Packager creates carries a digest of its install command, rules, return codes and files in its description. When you publish a version again and its update is on the server (not expired), App Packager compares the digest with your stage. If they are the same, the result is `already on the server`. If they differ, the publish fails and changes nothing on the server; expire the update in [WSUS Updates](wsus-updates.md), then publish again.
+
+When the digest is the same and only the title or the description differs, the app revises the update. The package ID stays, the revision number rises by one, and the approvals move to the new revision. The result is `already on the server, title and description revised`. The revision keeps the identity line and the digest line of the description. A revision does not change the files, the rules or the command. A new binary is a new update.
+
+The server checks the signature of the package when it revises the update. This computer must trust the signing certificate of the server, as for a publish. When the revision fails, the publish keeps the update as it was and adds a warning that starts `the title and description of the update could not be revised`. The approval and the decline of earlier versions still run. An update that an earlier release published has no digest, and a declined update is left as it is, so neither one is revised. An update that an earlier release published has no digest: the result is `already on the server` and the log says that it was not compared. A PowerShell script in the payload is compared without its signature, so signing it again does not make the update differ, and correcting it does. A change of only the signature, such as turning script signing on for a version that is already on the server, is not noticed; expire the update and publish again for that.
 
 Two findings do not stop the publish. `RequirementsNotTranslated` means the app does not translate ConfigMgr requirement rules into WSUS rules. Approve the update only for computer groups that meet them. `RunningProcessNotClosed` means WSUS cannot close a running process before the install.
 
@@ -152,13 +172,15 @@ All settings are in **Settings**, **WSUS**. The settings are stored in `settings
 | **Approve for Group** | empty | Group for the approval right after a publish. |
 | **Decline Earlier Versions of the Same Application After Publishing** | off | Declines the AppPackager updates of the same application with a lower version. Approving one again reverses it. |
 
-The command line publishes to WSUS with `--target WSUSOnly`, `--target IntuneAndWSUS`, `--target ConfigMgrAndWSUS` or `--target ConfigMgrAndIntuneAndWSUS`. See [Command-line build](command-line-build.md#targets). The exit code is 1 when a publish succeeded and a follow-up step, such as the approval, failed. View the WSUS result and the package ID in the output before you try again.
+The command line manages the published updates with `--wsus <verb>`. See [WSUS update commands](command-line-build.md#wsus-update-commands). The command line publishes to WSUS with `--target WSUSOnly`, `--target IntuneAndWSUS`, `--target ConfigMgrAndWSUS` or `--target ConfigMgrAndIntuneAndWSUS`. See [Command-line build](command-line-build.md#targets). The exit code is 1 when a publish succeeded and a follow-up step, such as the approval, failed. View the WSUS result and the package ID in the output before you try again.
 
 ## Limits
 
 - A published update is not proof of approval or of installation on a client. The client must trust the certificate. The WSUS client policy must allow locally published updates.
 - Validated on a lab site with client computers: WSUS publishing with a client update. A lab pass published and refused applications, repeated a publish, and approved, declined, expired and removed the update.
 - The lab refused five definitions whose detection reads the product key of an MSI with `DetectionNotMappable`.
+- The lab verified on a standalone WSUS server (WID database, port 8530): a publish, a revision of the title and the description, an approval with a deadline, Expire, Remove and Clean Up Server. The revision needs the trust of the signing certificate on the computer that runs the app.
+- WSUS does not delete a superseded update while the update that replaced it is on the server. The window then shows `Another update on the server still references this update.` Expire the older update, or remove the newer one first.
 - Automated tests cover the generated PowerShell against stand-in WSUS operations. These tests do not replace acceptance tests on live servers.
 
 ## Troubleshooting
@@ -179,6 +201,8 @@ The command line publishes to WSUS with `--target WSUSOnly`, `--target IntuneAnd
 | `The WSUS signing certificate <thumbprint> expired on <date>.` | The certificate expired. | Import a new certificate. Clients must then trust it. |
 | `WSUS did not create a self-signed certificate: ...` | The server does not create one without the registry value `EnableSelfSignedCertificates` = 1. | Import a code-signing certificate from your PKI with **Import PFX...**. |
 | `The update is declined on the server, so its approval and the decline of earlier versions were skipped` | The update on the server is declined. | Approve the update in [WSUS Updates](wsus-updates.md). |
+| `the title and description of the update could not be revised: <message>` | The server refused the revision. The message `Verification of file signature failed` means that this computer does not trust the signing certificate. | Trust the certificate as the row for `This computer must trust the WSUS signing certificate...` shows. Publish again. |
+| `The update is removed; its package folder on the server was not deleted: <message> Clean Up Server deletes the folder later.` | The folder in `UpdateServicesPackages` could not be deleted. | Select **Clean Up Server** in [WSUS Updates](wsus-updates.md). |
 
 ## Links
 

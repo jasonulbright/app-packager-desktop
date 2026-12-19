@@ -27,6 +27,7 @@ public class WsusPublishServiceTests : IDisposable
     private string? _publishError;
     private string? _approvalError;
     private string? _visibilityError;
+    private string? _reviseError;
     private readonly Dictionary<string, string> _declineErrors = [];
     private readonly List<JsonObject> _plans = [];
     private readonly List<string> _approvals = [];
@@ -86,6 +87,11 @@ public class WsusPublishServiceTests : IDisposable
             }
             var data = new JsonObject { ["PackageId"] = id, ["Published"] = existing is null, ["UpdateVisible"] = true };
             data["UpdateVisibilityError"] = _visibilityError;
+            if (request["Revise"]?.GetValue<bool>() == true)
+            {
+                data["Revised"] = _reviseError is null;
+                data["ReviseError"] = _reviseError ?? "";
+            }
             if (request["SkipFollowUp"]?.GetValue<bool>() == true) return FakeAdapterRunner.Ok(data);
             var group = request["ApprovalGroup"]?.GetValue<string>() ?? "";
             if (group.Length > 0)
@@ -235,6 +241,89 @@ public class WsusPublishServiceTests : IDisposable
         var description = Assert.Single(_plans)["Description"]!.GetValue<string>();
         Assert.Matches(@"\r\nAppPackager plan: [0-9a-f]{16}$", description);
         Assert.NotNull(WsusIdentity.ParseIdentity(description));
+    }
+
+    [Fact]
+    public async Task ARepeatPublishWithANewTitleRevisesTheUpdateInPlaceAndPublishesNothing()
+    {
+        var id = await PublishedOnTheServerAsync(Hashed());
+        var renamed = Hashed(m => m.AppName = "Contoso Tool Pro 5.4");
+        var progress = new List<string>();
+
+        var result = await Service(out _).PublishAsync(renamed, _content, _settings, progress.Add);
+
+        Assert.Equal(WsusPublishOutcome.Revised, result.Outcome);
+        Assert.Equal(id, result.PackageId);
+        Assert.Empty(_plans);
+        var request = Assert.Single(_publishRequests);
+        Assert.True(request["Revise"]!.GetValue<bool>());
+        Assert.Equal(id.ToString(), request["ExistingPackageId"]!.GetValue<string>());
+        Assert.Equal(WsusIdentity.Title(renamed), request["ReviseTitle"]!.GetValue<string>());
+        Assert.Matches(@"\r\nAppPackager plan: [0-9a-f]{16}$", request["ReviseDescription"]!.GetValue<string>());
+        Assert.NotNull(WsusIdentity.ParseIdentity(request["ReviseDescription"]!.GetValue<string>()));
+        Assert.Null(request["Plan"]);
+        Assert.Empty(result.Warnings);
+        Assert.Contains(progress, line => line.Contains("so it is revised"));
+        Assert.StartsWith($"already on the server, title and description revised {id}", result.Message);
+    }
+
+    [Fact]
+    public async Task ARepeatPublishWithANewDescriptionRevisesTheUpdate()
+    {
+        await PublishedOnTheServerAsync(Hashed());
+        var changed = Hashed(m => m.Publisher = "Contoso Ltd");
+
+        var result = await Service(out _).PublishAsync(changed, _content, _settings);
+
+        Assert.Equal(WsusPublishOutcome.Revised, result.Outcome);
+    }
+
+    [Fact]
+    public async Task ARepeatPublishOfTheSameStageSendsNoRevision()
+    {
+        await PublishedOnTheServerAsync(Hashed());
+
+        await Service(out _).PublishAsync(Hashed(), _content, _settings);
+
+        var request = Assert.Single(_publishRequests);
+        Assert.False(request["Revise"]!.GetValue<bool>());
+        Assert.Null(request["ReviseTitle"]);
+    }
+
+    [Fact]
+    public async Task AFailedRevisionIsAWarningAndTheApprovalStillRuns()
+    {
+        await PublishedOnTheServerAsync(Hashed());
+        _reviseError = "Verification of file signature failed";
+        _settings.ApprovalGroup = "Pilot";
+
+        var result = await Service(out _).PublishAsync(Hashed(m => m.AppName = "Contoso Tool Pro 5.4"), _content, _settings);
+
+        Assert.Equal(WsusPublishOutcome.AlreadyPublished, result.Outcome);
+        Assert.Contains("could not be revised: Verification of file signature failed", Assert.Single(result.Warnings));
+        Assert.Equal(["Pilot"], _approvals);
+    }
+
+    [Fact]
+    public async Task AnUpdateFromAnEarlierReleaseIsNotRevisedAndADeclinedUpdateIsNotRevised()
+    {
+        var older = Guid.Parse("00000000-0000-0000-0000-000000000542");
+        _serverUpdates.Add(Update(older, "Old title", Line("5.4.2")));
+
+        var earlier = await Service(out _).PublishAsync(Hashed(), _content, _settings);
+
+        Assert.Equal(WsusPublishOutcome.AlreadyPublished, earlier.Outcome);
+        Assert.False(_publishRequests.Single()["Revise"]!.GetValue<bool>());
+
+        _serverUpdates.Clear();
+        _publishRequests.Clear();
+        var id = await PublishedOnTheServerAsync(Hashed());
+        _serverUpdates.Single(u => u["PackageId"]!.GetValue<string>() == id.ToString())["Declined"] = true;
+
+        var declined = await Service(out _).PublishAsync(Hashed(m => m.AppName = "Contoso Tool Pro 5.4"), _content, _settings);
+
+        Assert.Equal(WsusPublishOutcome.AlreadyPublished, declined.Outcome);
+        Assert.False(_publishRequests.Single()["Revise"]!.GetValue<bool>());
     }
 
     [Fact]

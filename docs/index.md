@@ -23,8 +23,8 @@ The core is the packaging function of the application.
 - [Workbench](core/workbench.md): sections, profiles, bundles and builds.
 - [Bring your own installer](core/bring-your-own-installer.md): existing bring-your-own applications, installer revisions and the Installer drop dialog.
 - [Script Signing](core/script-signing.md): sign and require signatures for generated scripts.
-- [WSUS publishing](core/wsus-publishing.md): a publish to WSUS, refusal codes, WSUS Updates and Catalog Import.
-- [WSUS Updates and Catalog Import](core/wsus-updates.md): the update list, the catalog import and the certificate trust.
+- [WSUS publishing](core/wsus-publishing.md): the server setup, the certificate trust, a publish to WSUS, a repeat publish and the refusal codes.
+- [WSUS Updates and Catalog Import](core/wsus-updates.md): the update list, approval with a deadline, expiry, removal, clean up, the CSV export and the catalog import.
 - [One Click](core/one-click.md): settings, the plan window, the run, the run history and the report.
 - [Discover Unmanaged Software](core/discover-unmanaged-software.md): the prompt, the matching and the SQL access.
 - [Convert From ConfigMgr](core/convert-from-configmgr.md): turn a ConfigMgr application into Intune Win32 apps, with a preview, a content copy, a build and a publish.

@@ -202,11 +202,37 @@ function Get-WsusComputerGroupObjects {
     return @($Server.GetComputerTargetGroups())
 }
 
+function ConvertTo-WsusDeadline {
+    # The API takes the deadline of an approval as a UTC time. $null means no deadline.
+    param($Text)
+    if ($null -eq $Text -or [string]::IsNullOrWhiteSpace([string]$Text)) { return $null }
+    # ConvertFrom-Json in Windows PowerShell 5.1 turns an ISO text into a local DateTime already.
+    if ($Text -is [datetime]) { return [datetime]::SpecifyKind($Text.ToUniversalTime(), [System.DateTimeKind]::Utc) }
+    $parsed = [datetime]::MinValue
+    if (-not [datetime]::TryParse([string]$Text, [System.Globalization.CultureInfo]::InvariantCulture, [System.Globalization.DateTimeStyles]'AssumeUniversal,AdjustToUniversal', [ref]$parsed)) {
+        throw [WsusAdapterError]::new('Input', ("The deadline '{0}' is not a date and time." -f [string]$Text))
+    }
+    return [datetime]::SpecifyKind($parsed, [System.DateTimeKind]::Utc)
+}
+
 function Invoke-WsusUpdateApproval {
-    param([Parameter(Mandatory)]$Server, [Parameter(Mandatory)]$Update, [Parameter(Mandatory)][string]$GroupName)
+    # Action is Install or Uninstall. A past deadline applies at the next client scan.
+    param([Parameter(Mandatory)]$Server, [Parameter(Mandatory)]$Update, [Parameter(Mandatory)][string]$GroupName,
+        [ValidateSet('Install', 'Uninstall')][string]$Action = 'Install', $DeadlineUtc = $null)
     $group = @(Get-WsusComputerGroupObjects -Server $Server | Where-Object { [string]$_.Name -eq $GroupName }) | Select-Object -First 1
     if (-not $group) { throw ("WSUS has no computer group named '{0}'." -f $GroupName) }
-    [void]$Update.Approve([Microsoft.UpdateServices.Administration.UpdateApprovalAction]::Install, $group)
+    $approvalAction = [Microsoft.UpdateServices.Administration.UpdateApprovalAction]$Action
+    if ($null -ne $DeadlineUtc) { [void]$Update.Approve($approvalAction, $group, [datetime]$DeadlineUtc) }
+    else { [void]$Update.Approve($approvalAction, $group) }
+}
+
+function Get-WsusUninstallSupported {
+    # WSUS accepts an approval for removal only when the update says it
+    # supports removal. The API can return no behavior object.
+    param([Parameter(Mandatory)]$Update)
+    $behavior = Get-InputValue $Update 'UninstallationBehavior'
+    if ($null -eq $behavior) { return $false }
+    return [bool](Get-InputValue $behavior 'IsSupported' $false)
 }
 
 function Invoke-WsusUpdateDecline { param([Parameter(Mandatory)]$Update) $Update.Decline() }
@@ -218,15 +244,85 @@ function Invoke-WsusUpdateDeletion {
     $Server.DeleteUpdate($UpdateId)
 }
 
+function Get-WsusPackageShareRoot {
+    param([Parameter(Mandatory)]$Server)
+    return ('\\{0}\UpdateServicesPackages' -f [string]$Server.Name)
+}
+
+function Get-WsusPackageFolderId {
+    # The package id in a folder name: the whole name, or the text after the
+    # last underscore (folders from older builds are named Title_PackageId).
+    # $null for a folder that carries no package id.
+    param([Parameter(Mandatory)][AllowEmptyString()][string]$FolderName)
+    $match = [regex]::Match($FolderName, '(?i)(?:^|_)([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$')
+    if ($match.Success) { return $match.Groups[1].Value.ToLowerInvariant() }
+    return $null
+}
+
+function Get-WsusPackageFolderObjects {
+    # The package folders on the server share, as name and last write time (UTC).
+    param([Parameter(Mandatory)]$Server)
+    $root = Get-WsusPackageShareRoot -Server $Server
+    if (-not (Test-Path -LiteralPath $root -PathType Container)) { return @() }
+    return @(Get-ChildItem -LiteralPath $root -Directory -ErrorAction Stop | ForEach-Object { [pscustomobject]@{ Name = [string]$_.Name; LastWriteUtc = $_.LastWriteTimeUtc } })
+}
+
+function Remove-WsusPackageFolderByName {
+    # A share can hold a file open for a moment after the update is deleted;
+    # the delete is tried three times.
+    param([Parameter(Mandatory)]$Server, [Parameter(Mandatory)][string]$FolderName)
+    $folder = Join-Path (Get-WsusPackageShareRoot -Server $Server) $FolderName
+    for ($attempt = 1; $attempt -le 3; $attempt++) {
+        try { Remove-Item -LiteralPath $folder -Recurse -Force -ErrorAction Stop; return }
+        catch { if ($attempt -eq 3) { throw }; Start-Sleep -Milliseconds 700 }
+    }
+}
+
 function Remove-WsusPackageFolder {
     # Deleting an update leaves its signed cab in the server's
     # UpdateServicesPackages share. The folder is named by the package id
-    # and belongs to that one update.
+    # (older builds: Title_PackageId) and belongs to that one update. Returns
+    # the number of folders deleted.
     param([Parameter(Mandatory)]$Server, [Parameter(Mandatory)][guid]$PackageId)
-    $folder = '\\{0}\UpdateServicesPackages\{1}' -f [string]$Server.Name, $PackageId.ToString()
-    if (-not (Test-Path -LiteralPath $folder -PathType Container)) { return $false }
-    Remove-Item -LiteralPath $folder -Recurse -Force -ErrorAction Stop
-    return $true
+    $id = $PackageId.ToString().ToLowerInvariant()
+    $deleted = 0
+    foreach ($folder in @(Get-WsusPackageFolderObjects -Server $Server | Where-Object { (Get-WsusPackageFolderId -FolderName $_.Name) -eq $id })) {
+        Remove-WsusPackageFolderByName -Server $Server -FolderName $folder.Name
+        $deleted++
+    }
+    return $deleted
+}
+
+function Select-WsusOrphanFolders {
+    # A folder is an orphan when its name carries a package id and no update
+    # on the server has that id, and it has not changed in the last
+    # MinimumAgeMinutes (a publish that is still running owns its new folder).
+    param([Parameter(Mandatory)]$Folders, [Parameter(Mandatory)][AllowEmptyCollection()][string[]]$UpdateIds, [int]$MinimumAgeMinutes = 10, [datetime]$NowUtc = [datetime]::UtcNow)
+    $known = @{}
+    foreach ($id in $UpdateIds) { $known[([string]$id).ToLowerInvariant()] = $true }
+    $orphans = New-Object System.Collections.Generic.List[object]
+    foreach ($folder in @($Folders)) {
+        $id = Get-WsusPackageFolderId -FolderName ([string]$folder.Name)
+        if (-not $id -or $known.ContainsKey($id)) { continue }
+        $young = ($NowUtc - ([datetime]$folder.LastWriteUtc)).TotalMinutes -lt $MinimumAgeMinutes
+        $orphans.Add([pscustomobject]@{ Name = [string]$folder.Name; Young = $young })
+    }
+    return @($orphans.ToArray())
+}
+
+function Invoke-WsusServerCleanup {
+    # The server cleanup of the WSUS console, limited to the two steps that
+    # matter for local publishing: delete local published content files that
+    # no update needs, and decline expired updates.
+    param([Parameter(Mandatory)]$Server)
+    $scope = New-Object Microsoft.UpdateServices.Administration.CleanupScope
+    $scope.CleanupLocalPublishedContentFiles = $true
+    $scope.DeclineExpiredUpdates = $true
+    $results = $Server.GetCleanupManager().PerformCleanup($scope)
+    return [ordered]@{
+        DiskSpaceFreed         = [long](Get-InputValue $results 'DiskSpaceFreed' 0)
+        ExpiredUpdatesDeclined = [int](Get-InputValue $results 'ExpiredUpdatesDeclined' 0)
+    }
 }
 
 function Invoke-WsusCatalogImport {
@@ -326,6 +422,51 @@ function Invoke-WsusPublisher {
     $publisher.PublishPackage($SourceFolder, $PackageId.ToString())
 }
 
+function Invoke-WsusPackageRevision {
+    # Revises an update in place: the server exports the package metadata, the
+    # title and the description change, and the publisher revises the package
+    # with the same package id. RevisePackage performs no file operation, and
+    # the approvals move to the new revision. A binary or rule change is a new
+    # update instead.
+    param([Parameter(Mandatory)]$Server, [Parameter(Mandatory)]$Update, [Parameter(Mandatory)][string]$Title, [Parameter(Mandatory)][AllowEmptyString()][string]$Description)
+    $path = [System.IO.Path]::Combine([System.IO.Path]::GetTempPath(), ('apwsus-revise-' + [guid]::NewGuid().ToString('N') + '.xml'))
+    try {
+        $Server.ExportPackageMetadata($Update.Id, $path)
+        $sdp = New-Object Microsoft.UpdateServices.Administration.SoftwareDistributionPackage($path)
+        $sdp.Title = $Title
+        $sdp.Description = $Description
+        $sdp.Save($path)
+        $Server.GetPublisher($path).RevisePackage()
+    }
+    finally { Remove-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue }
+}
+
+function Get-WsusUpdateRevisionNumber {
+    param($Update)
+    try { return [int]$Update.Id.RevisionNumber } catch { return 0 }
+}
+
+function Invoke-WsusRevision {
+    # One revision with its own result. WSUS refuses a revision of an expired
+    # update, so that is reported before the call.
+    param([Parameter(Mandatory)]$Server, [Parameter(Mandatory)][guid]$PackageId, [Parameter(Mandatory)][string]$Title, [Parameter(Mandatory)][AllowEmptyString()][string]$Description)
+    $entry = [ordered]@{ PackageId = $PackageId.ToString(); Title = ''; Found = $true; Ok = $false; Message = ''; OldRevision = 0; NewRevision = 0 }
+    try {
+        $update = Get-WsusUpdateObject -Server $Server -PackageId $PackageId
+        if (-not $update) { $entry.Found = $false; return $entry }
+        $entry.Title = [string]$update.Title
+        $entry.OldRevision = Get-WsusUpdateRevisionNumber -Update $update
+        $entry.NewRevision = $entry.OldRevision
+        if ([string](Get-InputValue $update 'PublicationState' '') -eq 'Expired') { $entry.Message = 'The update is expired. WSUS cannot revise an expired update.'; return $entry }
+        Invoke-WsusPackageRevision -Server $Server -Update $update -Title $Title -Description $Description
+        $revised = Get-WsusUpdateObject -Server $Server -PackageId $PackageId
+        if ($revised) { $entry.NewRevision = Get-WsusUpdateRevisionNumber -Update $revised; $entry.Title = [string]$revised.Title }
+        $entry.Ok = $true
+    }
+    catch { $entry.Message = Get-WsusErrorMessage -ErrorRecord $_ }
+    return $entry
+}
+
 function Read-WsusPfxPassword {
     # The password is the first line of standard input; it is never written
     # to the request file or the command line. The parent writes UTF-8, and
@@ -338,18 +479,42 @@ function Read-WsusPfxPassword {
     return $secure
 }
 
+function Get-WsusApprovalText {
+    # One approval as the Approved For column shows it: the group, then
+    # "remove" for an approval for removal, then the deadline in UTC.
+    param([Parameter(Mandatory)][string]$GroupName, [string]$Action, $Deadline)
+    $notes = New-Object System.Collections.Generic.List[string]
+    if ($Action -eq 'Uninstall') { $notes.Add('remove') }
+    if ($null -ne $Deadline) {
+        try {
+            $utc = ([datetime]$Deadline).ToUniversalTime()
+            # A date at the end of time means the approval has no deadline.
+            if ($utc.Year -lt 9999) { $notes.Add(('deadline {0:yyyy-MM-dd HH:mm} UTC' -f $utc)) }
+        }
+        catch { $null = $_ }
+    }
+    if ($notes.Count -gt 0) { return ('{0} ({1})' -f $GroupName, ($notes.ToArray() -join ', ')) }
+    return $GroupName
+}
+
 function Get-WsusUpdateRow {
     param([Parameter(Mandatory)]$Update, [hashtable]$GroupNames = @{})
     $approved = New-Object System.Collections.Generic.List[string]
+    $removal = New-Object System.Collections.Generic.List[string]
+    $approvedFor = New-Object System.Collections.Generic.List[string]
     $approvalsRead = $true
     try {
         foreach ($approval in @($Update.GetUpdateApprovals())) {
-            if ([string]$approval.Action -ne 'Install') { continue }
+            $action = [string]$approval.Action
+            if ($action -notin @('Install', 'Uninstall')) { continue }
             $groupId = [string]$approval.ComputerTargetGroupId
-            $approved.Add($(if ($GroupNames.ContainsKey($groupId)) { $GroupNames[$groupId] } else { $groupId }))
+            $name = $(if ($GroupNames.ContainsKey($groupId)) { $GroupNames[$groupId] } else { $groupId })
+            if ($action -eq 'Install') { $approved.Add($name) } else { $removal.Add($name) }
+            $approvedFor.Add((Get-WsusApprovalText -GroupName $name -Action $action -Deadline (Get-InputValue $approval 'Deadline')))
         }
     }
     catch { $approvalsRead = $false }
+    $revision = Get-WsusUpdateRevisionNumber -Update $Update
     $created = ''
     try { $created = ([datetime]$Update.CreationDate).ToUniversalTime().ToString('o') } catch { $created = '' }
     return [ordered]@{
@@ -357,7 +522,10 @@ function Get-WsusUpdateRow {
         Title            = [string]$Update.Title
         Description      = [string]$Update.Description
         Created          = $created
+        Revision         = $revision
         ApprovedGroups   = @($approved.ToArray())
+        RemovalGroups    = @($removal.ToArray())
+        ApprovedFor      = ($approvedFor.ToArray() -join '; ')
         ApprovalsRead    = $approvalsRead
         Declined         = [bool]$Update.IsDeclined
         Superseded       = [bool]$Update.IsSuperseded
@@ -487,7 +655,9 @@ function Invoke-WsusPublishCommit {
     $server = Get-WsusServerConnection -Settings (Get-InputValue $Request 'Settings')
     Assert-WsusAdministrator -Server $server
     $packageId = if ($existingId) { [guid]$existingId } else { [guid][string]$plan.PackageId }
-    $data = [ordered]@{ ServerName = [string]$server.Name; PackageId = $packageId.ToString(); Published = $false; UpdateVisible = $false; UpdateVisibilityError = ''; Approval = $null; Declines = @() }
+    $revise = [bool](Get-InputValue $Request 'Revise' $false)
+    if ($revise -and -not $existingId) { throw [WsusAdapterError]::new('Input', 'A revision needs the id of the update to revise.') }
+    $data = [ordered]@{ ServerName = [string]$server.Name; PackageId = $packageId.ToString(); Published = $false; Revised = $false; ReviseError = ''; UpdateVisible = $false; UpdateVisibilityError = ''; Approval = $null; Declines = @() }
 
     if (-not $existingId) {
         $contentFolder = [string](Get-InputValue $Request 'ContentFolder' '')
@@ -521,6 +691,12 @@ function Invoke-WsusPublishCommit {
         finally { Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue }
     }
 
+    if ($revise) {
+        # The update is published and current; a failed revision is reported, and the approval and the declines still run.
+        $revision = Invoke-WsusRevision -Server $server -PackageId $packageId -Title ([string](Get-InputValue $Request 'ReviseTitle' '')) -Description ([string](Get-InputValue $Request 'ReviseDescription' ''))
+        $data.Revised = [bool]$revision.Ok
+        if (-not $revision.Ok) { $data.ReviseError = if ($revision.Found) { [string]$revision.Message } else { ('WSUS has no update with id {0}.' -f $packageId) } }
+    }
     if ([bool](Get-InputValue $Request 'SkipFollowUp' $false)) { return $data }
     $update = $null
     try { $update = Get-WsusUpdateObject -Server $server -PackageId $packageId }
@@ -567,9 +743,10 @@ function Invoke-WsusSetStateOperation {
     # package folder on the server.
     param([Parameter(Mandatory)]$Request)
     $action = [string](Get-InputValue $Request 'Action' '')
-    if ($action -notin @('Approve', 'Decline', 'Expire', 'Remove')) { throw [WsusAdapterError]::new('Input', ("Action '{0}' is not Approve, Decline, Expire or Remove." -f $action)) }
+    if ($action -notin @('Approve', 'ApproveRemoval', 'Decline', 'Expire', 'Remove')) { throw [WsusAdapterError]::new('Input', ("Action '{0}' is not Approve, ApproveRemoval, Decline, Expire or Remove." -f $action)) }
     $group = [string](Get-InputValue $Request 'GroupName' '')
-    if ($action -eq 'Approve' -and [string]::IsNullOrWhiteSpace($group)) { throw [WsusAdapterError]::new('Input', 'Approve needs a computer group.') }
+    if ($action -in @('Approve', 'ApproveRemoval') -and [string]::IsNullOrWhiteSpace($group)) { throw [WsusAdapterError]::new('Input', 'Approve needs a computer group.') }
+    $deadline = ConvertTo-WsusDeadline -Text (Get-InputValue $Request 'DeadlineUtc' '')
     $server = Get-WsusServerConnection -Settings (Get-InputValue $Request 'Settings')
     Assert-WsusAdministrator -Server $server
 
@@ -581,7 +758,18 @@ function Invoke-WsusSetStateOperation {
             if (-not $update) { $entry.Found = $false; $results.Add($entry); continue }
             $entry.Title = [string]$update.Title
             switch ($action) {
-                'Approve' { Invoke-WsusUpdateApproval -Server $server -Update $update -GroupName $group }
+                'Approve' {
+                    if ([string](Get-InputValue $update 'PublicationState' '') -eq 'Expired') {
+                        throw 'The update is expired. An expired update cannot be approved for install; publish the new version instead.'
+                    }
+                    Invoke-WsusUpdateApproval -Server $server -Update $update -GroupName $group -Action 'Install' -DeadlineUtc $deadline
+                }
+                'ApproveRemoval' {
+                    if (-not (Get-WsusUninstallSupported -Update $update)) {
+                        throw 'The update does not support removal, so WSUS refuses to approve it for removal. A locally published update that runs an EXE installer carries no uninstall command; remove that software with ConfigMgr, Intune or a script.'
+                    }
+                    Invoke-WsusUpdateApproval -Server $server -Update $update -GroupName $group -Action 'Uninstall' -DeadlineUtc $deadline
+                }
                 'Decline' { Invoke-WsusUpdateDecline -Update $update }
                 'Expire' { Invoke-WsusUpdateExpiry -Update $update }
                 'Remove' {
@@ -600,6 +788,66 @@ function Invoke-WsusSetStateOperation {
         $results.Add($entry)
     }
     return [ordered]@{ Results = @($results.ToArray()) }
+}
+
+function Invoke-WsusReviseOperation {
+    # Revises the title and the description of one update. The caller sends the
+    # complete description, with the identity line and the plan digest line.
+    param([Parameter(Mandatory)]$Request)
+    $title = ([string](Get-InputValue $Request 'Title' '')).Trim()
+    if ([string]::IsNullOrWhiteSpace($title)) { throw [WsusAdapterError]::new('Input', 'The title cannot be empty.') }
+    $packageId = [string](Get-InputValue $Request 'PackageId' '')
+    $parsed = [guid]::Empty
+    if (-not [guid]::TryParse($packageId, [ref]$parsed)) { throw [WsusAdapterError]::new('Input', ("'{0}' is not an update id." -f $packageId)) }
+    $server = Get-WsusServerConnection -Settings (Get-InputValue $Request 'Settings')
+    Assert-WsusAdministrator -Server $server
+    return (Invoke-WsusRevision -Server $server -PackageId $parsed -Title $title -Description ([string](Get-InputValue $Request 'Description' '')))
+}
+
+function Invoke-WsusCleanupOperation {
+    # Two steps, each reported on its own. The WSUS cleanup deletes unneeded
+    # local published files and declines expired updates. Then every package
+    # folder whose update is gone from the server is deleted: folders that a
+    # failed delete left behind, and folders of older builds (Title_PackageId).
+    # Nothing is deleted when the update list cannot be read.
+    param([Parameter(Mandatory)]$Request)
+    $server = Get-WsusServerConnection -Settings (Get-InputValue $Request 'Settings')
+    Assert-WsusAdministrator -Server $server
+    $minimumAge = [int](Get-InputValue $Request 'MinimumAgeMinutes' 10)
+    $data = [ordered]@{
+        ServerName = [string]$server.Name
+        Cleanup = [ordered]@{ Ok = $false; Message = ''; DiskSpaceFreed = 0; ExpiredUpdatesDeclined = 0 }
+        FoldersRead = $false; FoldersError = ''; Folders = @()
+    }
+    try {
+        $freed = Invoke-WsusServerCleanup -Server $server
+        $data.Cleanup.DiskSpaceFreed = [long]$freed.DiskSpaceFreed
+        $data.Cleanup.ExpiredUpdatesDeclined = [int]$freed.ExpiredUpdatesDeclined
+        $data.Cleanup.Ok = $true
+    }
+    catch { $data.Cleanup.Message = Get-WsusErrorMessage -ErrorRecord $_ }
+
+    $folders = @()
+    $ids = @()
+    try {
+        $ids = @(Get-WsusLocallyPublishedUpdateObjects -Server $server | ForEach-Object { [string]$_.Id.UpdateId })
+        $folders = @(Get-WsusPackageFolderObjects -Server $server)
+        $data.FoldersRead = $true
+    }
+    catch { $data.FoldersError = Get-WsusErrorMessage -ErrorRecord $_ }
+    if ($data.FoldersRead) {
+        $entries = New-Object System.Collections.Generic.List[object]
+        foreach ($orphan in @(Select-WsusOrphanFolders -Folders $folders -UpdateIds $ids -MinimumAgeMinutes $minimumAge)) {
+            $entry = [ordered]@{ Name = $orphan.Name; Deleted = $false; Skipped = [bool]$orphan.Young; Message = '' }
+            if (-not $orphan.Young) {
+                try { Remove-WsusPackageFolderByName -Server $server -FolderName $orphan.Name; $entry.Deleted = $true }
+                catch { $entry.Message = Get-WsusErrorMessage -ErrorRecord $_ }
+            }
+            $entries.Add($entry)
+        }
+        $data.Folders = @($entries.ToArray())
+    }
+    return $data
 }
 
 function Invoke-WsusCatalogImportOperation {
@@ -643,6 +891,8 @@ function Invoke-WsusAdapter {
             'Publish' { Invoke-WsusPublishCommit -Request $request }
             'List' { Invoke-WsusListOperation -Request $request }
             'SetState' { Invoke-WsusSetStateOperation -Request $request }
+            'Cleanup' { Invoke-WsusCleanupOperation -Request $request }
+            'Revise' { Invoke-WsusReviseOperation -Request $request }
             'CatalogImport' { Invoke-WsusCatalogImportOperation -Request $request }
             default { throw [WsusAdapterError]::new('Input', ("Operation '{0}' is not known." -f $operation)) }
         }
