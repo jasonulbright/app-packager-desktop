@@ -48,7 +48,7 @@ internal static class ExceptionTextAllowlist
         BitRockProjectReader.cs | FromProject | 1 | ApplicationPackagerEngine/Services/InstallerAnalysis | && (Value(e, "default").Length > 0 || Value(e, "value").Length > 0));
         BitRockProjectReader.cs | FromProject | 1 | ApplicationPackagerEngine/Services/InstallerAnalysis | && Value(e, "text") == "${installer_ui}" && Value(e, "value") == "unattended"),
         BitRockProjectReader.cs | FromProject | 1 | ApplicationPackagerEngine/Services/InstallerAnalysis | var parameter = root.Descendants().FirstOrDefault(e => e.Name.LocalName == "directoryParameter" && Value(e, "name") == "installdir"
-        BuildArguments.cs | Parse | 1 | ApplicationPackagerBuild | internal static ParsedArguments Fail(string error) => new(null, error);
+        BuildArguments.cs | WsusVerbArguments | 1 | ApplicationPackagerBuild | internal static ParsedArguments Fail(string error) => new(null, error);
         BuildOutput.cs | OpenLog | 1 | ApplicationPackagerBuild | Console.Error.WriteLine($"Run log not written: {ex.Message}");
         BuildRunner.cs | GateRefusal | 1 | ApplicationPackagerBuild | catch (WsusSettingsException ex) { return ex.Message; }
         BuildRunner.cs | PublishWsusAsync | 1 | ApplicationPackagerBuild | output.Error($"ERROR: {ex.Message}");
@@ -56,6 +56,7 @@ internal static class ExceptionTextAllowlist
         BuildRunner.cs | Refuse | 1 | ApplicationPackagerBuild | throw new BuildRefusal(prefix + ex.Message);
         BuildRunner.cs | RefuseAsync | 1 | ApplicationPackagerBuild | throw new BuildRefusal(prefix + ex.Message);
         BuildRunner.cs | RunAsync | 1 | ApplicationPackagerBuild | output.Error(ex.Message);
+        BuildRunner.cs | RunWsusVerbAsync | 1 | ApplicationPackagerBuild | output.Error($"WSUS {verb} failed: {ex.Message}");
         CancellableStageRun.cs | RunAsync | 1 | ApplicationPackagerUI/Services | return new Outcome(null, tally, tally.Cancelled ? null : ex.Message);
         CatalogDeployWindow.xaml.cs | OnClosing | 1 | ApplicationPackagerUI/Views/Windows | base.OnClosing(e);
         ChainedJsonlFile.cs | Append | 1 | ApplicationPackagerEngine/Services/AuditLogs | log?.Warning(logArea, $"An audit record could not be written ({ex.GetType().Name}).", ex);
@@ -963,6 +964,8 @@ internal static class ExceptionTextAllowlist
         WsusPublishingEditor.cs | ExportCertificateAsync | 1 | ApplicationPackagerUI/ViewModels/Pages | catch (WsusSettingsException ex) { StatusText = Cross + ex.Message; return; }
         WsusPublishingEditor.cs | ImportPfxAsync | 1 | ApplicationPackagerUI/ViewModels/Pages | catch (WsusSettingsException ex) { StatusText = Cross + ex.Message; return; }
         WsusPublishingEditor.cs | RunOnServerAsync | 2 | ApplicationPackagerUI/ViewModels/Pages | StatusText = Cross + ex.Message;
+        WsusUpdatesViewModel.cs | CleanUpCoreAsync | 1 | ApplicationPackagerUI/ViewModels/Windows | SummaryText = "Clean Up Server failed: " + ex.Message;
+        WsusUpdatesViewModel.cs | ExportCsv | 1 | ApplicationPackagerUI/ViewModels/Windows | SummaryText = "The export failed: " + ex.Message;
         WsusUpdatesViewModel.cs | ApplyCoreAsync | 1 | ApplicationPackagerUI/ViewModels/Windows | outcomes = [new WsusItemResult("", "", false, ex.Message)];
         WsusUpdatesViewModel.cs | LoadCoreAsync | 1 | ApplicationPackagerUI/ViewModels/Windows | SummaryText += " Computer groups could not be listed: " + ex.Message;
         WsusUpdatesViewModel.cs | LoadCoreAsync | 1 | ApplicationPackagerUI/ViewModels/Windows | SummaryText = "Listing failed: " + ex.Message;
