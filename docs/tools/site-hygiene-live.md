@@ -19,7 +19,7 @@ The scan, the findings and the fixes are in [Site Hygiene: scan the site and fix
 |---|---|
 | Settings | In Settings, under **Systems in Use**, select **ConfigMgr**. Set **Site Code**. |
 | SMS Provider | **Deployments**, **Content**, **Distribution Points** and **Site Health** read through the SMS Provider. They need read rights on the objects. |
-| Site database | **Client Health** and **Inactive Devices** read the site database over SQL, also when the **Discovery Source** of Discover is the administration service. The page uses the [site database account](../core/discover-unmanaged-software.md#site-database-account) of Settings (default: the signed-in Windows account) and a read-only connection. That account needs read rights on the database (`db_datareader`). A stored password fits one SQL Server: after you change the **SQL server** box, enter the password again in Settings. **Encrypt the Connection** of Settings applies to these two views and to **Test SQL**. |
+| Site database | **Client Health** and **Inactive Devices** read the site database over SQL, also when the **Discovery Source** of Discover is the administration service. The page uses the [site database account](../core/discover-unmanaged-software.md#site-database-account) of Settings (default: the signed-in Windows account) and a read-only connection. That account needs read rights on the database (`db_datareader`). A stored password fits one SQL Server: after you change the **SQL Server** box, enter the password again in Settings. **Encrypt the Connection** of Settings applies to these two views and to **Test SQL**. |
 | SQL server | **Discovery SQL Server** and **Discovery Database** in Settings, or the SQL server and database boxes on the **Options** tab. If both are empty, the page finds them from the site definition on the SMS Provider. |
 
 If no SQL server is found, the two database views show: "SQL is not set up. Enter the SQL Server of the site database in Options, or set the site code and SMS Provider so the SQL Server can be found." The four provider views still work.
@@ -47,11 +47,11 @@ The status of a row shows a symbol and a word: a check mark for OK, a triangle f
 | View | Source | Columns |
 |---|---|---|
 | **Deployments** | SMS Provider | **Name**, **Type**, **Collection**, **Purpose**, **Targeted**, **Success**, **Errors**, **In Progress**, **Compliance (%)** |
-| **Content** | SMS Provider | **Name**, **Content type**, **Package ID**, **Distribution points**, **Installed**, **In Progress**, **Failed**, **Installed (%)** |
+| **Content** | SMS Provider | **Name**, **Content Type**, **Package ID**, **Distribution Points**, **Installed**, **In Progress**, **Failed**, **Installed (%)** |
 | **Distribution Points** | SMS Provider | **Name**, **Site**, **Pull DP**, **PXE**, **Kind** |
-| **Client Health** | Site database | **Device**, **Health**, **Active**, **Last active**, **Last DDR**, **Last policy**, **Last inventory**, **Client version** |
-| **Inactive Devices** | Site database | **Device**, **Last active**, **Last DDR**, **Days since contact**, **Operating system**, **Client version** |
-| **Site Health** | SMS Provider | **Name**, **Item**, **Server**, **State**, **Last started** |
+| **Client Health** | Site database | **Device**, **Health**, **Active**, **Last Active**, **Last DDR**, **Last Policy**, **Last Inventory**, **Client Version** |
+| **Inactive Devices** | Site database | **Device**, **Last Active**, **Last DDR**, **Days Since Contact**, **Operating System**, **Client Version** |
+| **Site Health** | SMS Provider | **Name**, **Item**, **Server**, **State**, **Last Started** |
 
 Every grid also has a **Status** column.
 
@@ -90,7 +90,7 @@ On the **Live** tab, select **Export Inventory**. The page reads applications, p
 4. View the chart. To read one value, select a point with the pointer, or use the arrow keys, Home and End on the focused chart. The line under the chart shows the value and the time.
 5. The table below the chart lists the same points with the columns **Time**, **Value** and **Note**.
 
-The metrics are: **Deployments**, **Deployments with Errors**, **Deployment Compliance (%)**, **Content with Issues**, **Failed DP-Content Pairs**, **Distribution points**, **Distribution Points Critical**, **Distribution Points Warning**, **Healthy Clients**, **Unhealthy Clients**, **Inactive Clients**, **Devices Past the Inactivity Threshold**, **Site Items OK**, **Site Items Warning** and **Site Items Critical**.
+The metrics are: **Deployments**, **Deployments with Errors**, **Deployment Compliance (%)**, **Content with Issues**, **Failed DP-Content Pairs**, **Distribution Points**, **Distribution Points Critical**, **Distribution Points Warning**, **Healthy Clients**, **Unhealthy Clients**, **Inactive Clients**, **Devices Past the Inactivity Threshold**, **Site Items OK**, **Site Items Warning** and **Site Items Critical**.
 
 A missing point stays visible as a gap. The note **Not known before this point** marks a point after a gap. The chart shows at most 400 points. If the history holds more lines, the chart shows the mean of each time bucket.
 
@@ -106,10 +106,10 @@ An alert fires when a completed refresh shows a value in breach, and the value w
 
 | Alert | Fires when |
 |---|---|
-| A site component or site system is critical | Site health shows at least one critical item. |
-| A distribution point is critical | At least one distribution point is critical. |
+| A Site Component or Site System Is Critical | Site health shows at least one critical item. |
+| A Distribution Point Is Critical | At least one distribution point is critical. |
 | A DP-content pair failed | At least one DP-content pair failed. |
-| Overall deployment compliance is below the floor | Overall compliance is below the floor you set. |
+| Overall Deployment Compliance Is Below the floor | Overall compliance is below the floor you set. |
 
 - The first complete read of a value after the app starts sets the starting state. It raises no alert, also when the value is in breach.
 - A view that failed neither raises nor clears an alert.
@@ -130,10 +130,10 @@ Select the **Options** tab of the page. The sections **Live Views**, **Alerts**,
 
 | Setting | Effect | Default |
 |---|---|---|
-| **SQL server** box | The SQL server of the site database. Empty finds it from the site. The box is the same setting as **Discovery SQL Server** in Settings. | Empty |
+| **SQL Server** box | The SQL server of the site database. Empty finds it from the site. The box is the same setting as **Discovery SQL Server** in Settings. | Empty |
 | **Database** box | The database name. Empty uses `CM_` and the site code. Same setting as **Discovery Database**. | Empty |
 | **Test SQL** | Connects to the site database and runs one read. The result shows under the boxes. | |
-| Trust the SQL server certificate without a check | Use it only for a known self-signed certificate on a trusted network. It turns on SSL but disables the check of the server certificate, so it is unsafe on an untrusted network. | Off |
+| Trust the SQL Server Certificate without a check | Use it only for a known self-signed certificate on a trusted network. It turns on SSL but disables the check of the server certificate, so it is unsafe on an untrusted network. | Off |
 | **Auto-Refresh Every** | 5, 10, 15, 30, 60, 120, 240, 480, 720 or 1440 minutes. | 15 minutes |
 | **A Device Is Inactive After** | 7, 14, 21, 30, 45, 60, 90, 180 or 365 days. | 14 days |
 | **Raise Alerts** | Turns all alerts on or off. | On |
@@ -145,7 +145,7 @@ Select the **Options** tab of the page. The sections **Live Views**, **Alerts**,
 
 ![The Site Hygiene Options tab with the Live settings](../images/tools-site-hygiene-live-options.png)
 
-The auto-refresh runs only while the page shows. It never starts a refresh while another one runs. From two failed refreshes in a row, the wait is 2 times the interval. It doubles with each further failure, up to 8 times the interval and at most 24 hours. The line next to the buttons states the wait. Each refresh reads every source once, in bulk. The status line states the query count. When Windows or SQL Server refuses the sign-in with another site database account, the auto-refresh does not read the two database views again until you change the account, the password or the **SQL server** box, select **Refresh All**, or **Test SQL** connects. The same holds after a failure of the Windows sign-in handshake, whose cause can be a locked or expired account. The other views refresh as before.
+The auto-refresh runs only while the page shows. It never starts a refresh while another one runs. From two failed refreshes in a row, the wait is 2 times the interval. It doubles with each further failure, up to 8 times the interval and at most 24 hours. The line next to the buttons states the wait. Each refresh reads every source once, in bulk. The status line states the query count. When Windows or SQL Server refuses the sign-in with another site database account, the auto-refresh does not read the two database views again until you change the account, the password or the **SQL Server** box, select **Refresh All**, or **Test SQL** connects. The same holds after a failure of the Windows sign-in handshake, whose cause can be a locked or expired account. The other views refresh as before.
 
 The page saves these settings in `settings.json` under the keys `SiteHygieneLive` and `SiteHygiene`. The page shows the nearest value of the lists if a stored value is not in a list.
 
@@ -177,9 +177,9 @@ The import reads the files `SiteHygiene.prefs.json` and `MECMHealthDash.prefs.js
 
 | Message | Cause | Fix |
 |---|---|---|
-| No Live refresh yet. Select Refresh all to read the site. | No refresh ran in this session. | Select **Refresh All**. |
-| This view was not read yet. Select Refresh all. | You selected a view that the last refresh did not read. | Select **Refresh All**. |
-| A refresh is running. Wait until it ends, or select Cancel refresh. | A refresh runs. | Wait, or select **Cancel Refresh**. |
+| No Live refresh yet. Select Refresh All to read the site. | No refresh ran in this session. | Select **Refresh All**. |
+| This view was not read yet. Select Refresh All. | You selected a view that the last refresh did not read. | Select **Refresh All**. |
+| A refresh is running. Wait until it ends, or select Cancel Refresh. | A refresh runs. | Wait, or select **Cancel Refresh**. |
 | The refresh could not read the site. The earlier result stays. | A read failed. | Review the application log. |
 | The settings changed during the refresh, so its result was discarded. | You changed the site or the provider during a refresh. | Select **Refresh All**. |
 | SQL is not set up. Enter the SQL Server of the site database in Options, or set the site code and SMS Provider so the SQL Server can be found. | No SQL server is known. | Enter the SQL server on the **Options** tab. |

@@ -34,14 +34,14 @@ The Maintenance Windows page shows, creates, edits, enables, disables and remove
 2. In **Collection**, select one device collection. Use the filter box above the list if you need it.
 3. In **Name**, enter the name of the window.
 4. In **Description**, enter a description, if you need one.
-5. In **Type**, select **All Deployments**, **Software updates** or **Task sequences**.
+5. In **Type**, select **All Deployments**, **Software Updates** or **Task Sequences**.
 6. In **Recurrence**, select the schedule kind. Fill the boxes that the editor shows for this kind (see [Schedule kinds](#schedule-kinds)).
 7. Set **Start Date**, **Hour** and **Minute**.
 8. Set **Duration Hours** and **Minutes**.
 9. Select **UTC** if the window must start at the same moment on every client. Leave **UTC** off if the window follows the local time of each client.
 10. View the **Schedule** text and **Next 5 Occurrences** in the editor.
 11. Select **Save**. The plan window opens.
-12. Review the plan. Select **Create window**.
+12. Review the plan. Select **Create Window**.
 
 The page creates the window enabled.
 
@@ -53,7 +53,7 @@ The page creates the window enabled.
 2. Select **Edit**.
 3. Change the values. To rename the window, change **Name**.
 4. Select **Save**.
-5. Review the plan. Select **Save changes** for an edit, or **Rename window** for a rename.
+5. Review the plan. Select **Save Changes** for an edit, or **Rename Window** for a rename.
 
 A rename creates the window with the new name first. The page removes the old window only after the new window exists. A renamed window has a new ID.
 
@@ -103,7 +103,7 @@ Undo of a removal creates the window again with the same values and a new ID.
 
 The page gives the new windows the effective date of today and enables them.
 
-![The Apply template dialog with two collections selected](../images/tools-maintenance-windows-apply-template.png)
+![The Apply Template dialog with two collections selected](../images/tools-maintenance-windows-apply-template.png)
 
 ### Create, change or delete your own template
 
@@ -125,7 +125,7 @@ The page gives the new windows the effective date of today and enables them.
 | Control | Effect |
 |---|---|
 | Filter box | Filters by collection, window or schedule text. |
-| **Type** | **All Types**, **All Deployments**, **Software updates**, **Task sequences**. |
+| **Type** | **All Types**, **All Deployments**, **Software Updates**, **Task Sequences**. |
 | **Status** | **All**, **Enabled**, **Disabled**. |
 | **Folder** | **All Folders** or one collection folder. |
 | **Only Collections with Windows** | Hides the collections that have no window. The default is on. |

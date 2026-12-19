@@ -73,7 +73,7 @@ Open the window with **Open Setup** in the menu of a checklist step, or with **M
 
 ![The first page of the Setup window with the Systems in Use check boxes](images/start-setup-systems.png)
 
-![The Connection details page of the Setup window with ConfigMgr and WSUS values](images/start-setup-connection.png)
+![The Connection Details page of the Setup window with ConfigMgr and WSUS values](images/start-setup-connection.png)
 
 Notes about the Setup window:
 
@@ -126,8 +126,8 @@ To stop an operation, select **Cancel** in the line under the grid, or press Esc
 
 The sidebar has two entries for an application that is not in the catalog. The menu **Add or Import** of the **App Packager** page also opens them.
 
-- **Add From Web** is a wizard for an application with a download address and a version source. See [Add from web](core/add-app.md).
-- **Add From File** analyzes an installer file on this computer. Drop the file on the page, or on the **App Packager** page. See [Add from file](core/add-from-file.md).
+- **Add From Web** is a wizard for an application with a download address and a version source. See [Add From Web](core/add-app.md).
+- **Add From File** analyzes an installer file on this computer. Drop the file on the page, or on the **App Packager** page. See [Add From File](core/add-from-file.md).
 
 Both end on a result panel with the buttons **Open in Workbench**, **Stage Now** and **Done**. Nothing is staged until you select **Stage Now**.
 
@@ -142,7 +142,7 @@ The footer at the lower right of the window shows the site code and the site ser
 
 ![The sidebar with the first group, the TOOLS group and the Settings entry](images/start-sidebar-default.png)
 
-![The context menu of an entry with Hide Detection Tester, Show tool and Reset sidebar](images/start-sidebar-context-menu.png)
+![The context menu of an entry with Hide Detection Tester, Show Tool and Reset Sidebar](images/start-sidebar-context-menu.png)
 
 See [Keyboard](reference/keyboard.md) for the keys that move an entry. See [Settings page](core/settings-page.md) for the Sidebar section.
 

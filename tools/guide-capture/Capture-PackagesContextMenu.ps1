@@ -44,7 +44,8 @@ foreach ($theme in $Themes) {
             $item = Find-El $null -Name 'Open Network Share' -Timeout 5
             if (-not $item) { throw 'The context menu did not open.' }
             [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point ([int]$item.Current.BoundingRectangle.X + 20), ([int]$item.Current.BoundingRectangle.Y + 5)
-            Start-Sleep 1
+            # The tooltip of the item shows after about half a second and covers the next item: the image is taken before it shows.
+            Start-Sleep -Milliseconds 150
             Shot $theme 'core-packages-context-menu'
             Send-ApdKeys '{ESC}{ESC}'
             Start-Sleep 1

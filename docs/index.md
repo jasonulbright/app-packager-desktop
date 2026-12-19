@@ -16,18 +16,18 @@ The core is the packaging function of the application.
 - [Publish to ConfigMgr](core/publish-to-configmgr.md): the steps, the content layout and the refusals.
 - [Publish to Intune](core/publish-to-intune.md): the steps, the targets and the outcomes.
 - [Catalog](core/applications.md): the window that shows or hides applications in the App Packager grid.
-- [Add from web](core/add-app.md): the seven-step wizard that writes a new definition, with Test Scrape, an installer analysis and the result panel.
-- [Add from file](core/add-from-file.md): analyze an installer file, review the proposed values and their evidence, and save a definition.
+- [Add From Web](core/add-app.md): the seven-step wizard that writes a new definition, with Test Scrape, an installer analysis and the result panel.
+- [Add From File](core/add-from-file.md): analyze an installer file, review the proposed values and their evidence, and save a definition.
 - [Import vendor definitions](core/import-vendor-definitions.md): fetch a feed of a vendor from an HTTPS address, read the preview, and import after the confirmation.
 - [Definitions](core/definitions.md): shipped and user definitions, scrapers and detection types.
 - [Workbench](core/workbench.md): sections, profiles, bundles and builds.
 - [Bring your own installer](core/bring-your-own-installer.md): existing bring-your-own applications, installer revisions and the Installer drop dialog.
-- [Script signing](core/script-signing.md): sign and require signatures for generated scripts.
+- [Script Signing](core/script-signing.md): sign and require signatures for generated scripts.
 - [WSUS publishing](core/wsus-publishing.md): a publish to WSUS, refusal codes, WSUS Updates and Catalog Import.
 - [WSUS Updates and Catalog Import](core/wsus-updates.md): the update list, the catalog import and the certificate trust.
 - [One Click](core/one-click.md): settings, the plan window, the run, the run history and the report.
-- [Discover unmanaged software](core/discover-unmanaged-software.md): the prompt, the matching and the SQL access.
-- [Convert from ConfigMgr](core/convert-from-configmgr.md): turn a ConfigMgr application into Intune Win32 apps, with a preview, a content copy, a build and a publish.
+- [Discover Unmanaged Software](core/discover-unmanaged-software.md): the prompt, the matching and the SQL access.
+- [Convert From ConfigMgr](core/convert-from-configmgr.md): turn a ConfigMgr application into Intune Win32 apps, with a preview, a content copy, a build and a publish.
 - [CVE lookup](core/cve-lookup.md): Check CVEs, the CVE window, CVE Report and the NVD key.
 - [Command-line build](core/command-line-build.md): `AppPackagerBuild`, the CVE report run and the exit codes.
 - [Settings page](core/settings-page.md): every section of the Settings page.

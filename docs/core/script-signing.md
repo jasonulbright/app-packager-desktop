@@ -80,11 +80,11 @@ The staged `stage-manifest.json` records the signing result for each category. T
 | Setting | Default | Effect |
 |---|---|---|
 | Sign detection scripts | off | Signs detection scripts. |
-| Sign requirement scripts and script global conditions | off | Signs requirement scripts. |
-| Sign install and uninstall PowerShell scripts | off | Signs deployment scripts and removes the execution-policy argument from the launchers. |
-| Require valid detection signatures | off | Stops the build if detection scripts have no valid signature. |
-| Require valid requirement signatures | off | Stops the build if requirement scripts have no valid signature. |
-| Require valid deployment script signatures | off | Stops the build or the publish if deployment scripts have no valid signature. |
+| Sign Requirement Scripts and Script Global Conditions | off | Signs requirement scripts. |
+| Sign Install and Uninstall PowerShell Scripts | off | Signs deployment scripts and removes the execution-policy argument from the launchers. |
+| Require Valid Detection Signatures | off | Stops the build if detection scripts have no valid signature. |
+| Require Valid Requirement Signatures | off | Stops the build if requirement scripts have no valid signature. |
+| Require Valid Deployment Script Signatures | off | Stops the build or the publish if deployment scripts have no valid signature. |
 | Certificate store | `CurrentUser` | `CurrentUser\My` or `LocalMachine\My`. |
 | Certificate | none selected | The certificate, selected by thumbprint. A renewed certificate has a new thumbprint. Select it again. |
 | Timestamp server | empty (placeholder `none`) | Address of the timestamp service. |

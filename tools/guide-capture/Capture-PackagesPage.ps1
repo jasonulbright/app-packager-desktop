@@ -111,7 +111,8 @@ foreach ($theme in $Themes) {
             $b = Find-El $w 'btnPublishAll'
             [System.Windows.Forms.Cursor]::Position = Get-ElCenter $b
             Start-Sleep -Milliseconds 400
-            [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point ((Get-ElCenter $b).X + 2), ((Get-ElCenter $b).Y + 2)
+            $r = $b.Current.BoundingRectangle
+            [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point ([int]($r.Right - 3)), ([int]($r.Top + 3))
             Start-Sleep -Seconds 2
             Shot $theme 'core-packages-buttons-disabled'
             Move-MouseAway
