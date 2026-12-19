@@ -290,7 +290,7 @@ public sealed class SettingsSearchTests : IDisposable
     [InlineData("not offered", "configmgr", "Applications Hidden From Discover", "Connections > ConfigMgr")]
     [InlineData("company", "general", "Company Name", "General")]
     [InlineData("timestamp server", "signing", "Timestamp Server", "Security > Script Signing")]
-    [InlineData("citrix store url", "citrix", "Store URL (passed as typed)", "Applications > Citrix Workspace App")]
+    [InlineData("citrix store url", "citrix", "Store URL (Passed As Typed)", "Applications > Citrix Workspace App")]
     [InlineData("win32 content", "tools", "Win32 Content Prep Tool", "Tools")]
     public void AFieldIsFoundByItsNameWithThePathOfItsPage(string query, string id, string title, string path) => WithPage(ApplicationTheme.Light, host =>
     {

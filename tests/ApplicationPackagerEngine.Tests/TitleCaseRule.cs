@@ -24,6 +24,8 @@ internal static class TitleCaseRule
             var word = words[i].Trim(',', ':', ';', '(', ')', '?', '!', '.', '"', '\'');
             if (word.Length == 0 || word == "-" || !char.IsLetter(word[0])) continue;
             if (word.Contains('.') || word.Contains('_') || word.Contains('\\') || word.Contains('%') || word.Contains('{')) continue;
+            // The product term "Configuration Manager console" keeps its spelling (TooltipReview6Tests).
+            if (word == "console" && i > 0 && words[i - 1].TrimEnd(',', ':') == "Manager") continue;
             if (SwitchNames.Contains(word, StringComparer.Ordinal) || IsNameWithInnerCapital(word) || IsArchitecture(word)) continue;
 
             var parts = word.Split('-', '/');

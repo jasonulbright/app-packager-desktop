@@ -1572,7 +1572,7 @@
                 <StackPanel Margin="0,0,0,8" MaxWidth="960" HorizontalAlignment="Left">
                                 <mk:TrackedText Text="Tools" Style="{StaticResource SectionHeader}" />
 
-                                <TextBlock Text="Configuration Manager Console" Style="{StaticResource FieldLabel}" helpers:SettingsSearchHints.Keywords="configmgr adminui" />
+                                <TextBlock Text="Configuration Manager console" Style="{StaticResource FieldLabel}" helpers:SettingsSearchHints.Keywords="configmgr adminui" />
                                 <TextBlock Text="{Binding ConsoleStatus}" Foreground="{DynamicResource MkMutedBrush}"
                                            TextWrapping="Wrap" Margin="0,0,0,8" />
 

@@ -59,7 +59,8 @@ public sealed class TitleCaseLabelGuardTests
                 var style = (string?)element.Attribute("Style") ?? "";
                 var text = (string?)element.Attribute("Text");
                 if (!IsText(text)) continue;
-                if (LabelStyle.IsMatch(style)) yield return ($"{name} {style}", text!);
+                // A text of a label style that ends with a full stop is a sentence of body text.
+                if (LabelStyle.IsMatch(style)) { if (!text!.TrimEnd().EndsWith('.') || text.TrimEnd().EndsWith("...")) yield return ($"{name} {style}", text!); }
                 // A short text without a sentence mark and without a style is a label, for example "Label (Optional)".
                 else if (style.Length == 0 && !element.Ancestors().Any(a => ContentHosts.Contains(a.Name.LocalName, StringComparer.Ordinal)) && Regex.Replace(text!, @"\([^)]*\)", "").Split(' ', StringSplitOptions.RemoveEmptyEntries).Length <= 3 && !Regex.IsMatch(text!, @"[.!?;]"))
                     yield return ($"{name} short text", text!);

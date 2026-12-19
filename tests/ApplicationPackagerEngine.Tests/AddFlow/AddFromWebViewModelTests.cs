@@ -263,7 +263,7 @@ public sealed class AddFromWebViewModelTests : IDisposable
         Assert.Contains("Installer Type:      EXE", h.ViewModel.ReviewSummary);
         Assert.Contains("Install Context:     User", h.ViewModel.ReviewSummary);
         Assert.Contains($"Install Arguments:   {reviewed.InstallArguments.Value}", h.ViewModel.ReviewSummary);
-        Assert.Contains($"Uninstall arguments: {reviewed.UninstallArguments.Value}", h.ViewModel.ReviewSummary);
+        Assert.Contains($"Uninstall Arguments: {reviewed.UninstallArguments.Value}", h.ViewModel.ReviewSummary);
     });
 
     [Theory]
