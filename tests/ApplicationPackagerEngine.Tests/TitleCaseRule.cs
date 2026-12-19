@@ -22,6 +22,7 @@ internal static class TitleCaseRule
         for (var i = 0; i < words.Length; i++)
         {
             var word = words[i].Trim(',', ':', ';', '(', ')', '?', '!', '.', '"', '\'');
+            if (words[i].StartsWith('.') && words[i].Length > 1 && char.IsLetter(words[i][1])) continue; // a file extension such as .intunewin
             if (word.Length == 0 || word == "-" || !char.IsLetter(word[0])) continue;
             if (word.Contains('.') || word.Contains('_') || word.Contains('\\') || word.Contains('%') || word.Contains('{')) continue;
             // The product term "Configuration Manager console" keeps its spelling (TooltipReview6Tests).
