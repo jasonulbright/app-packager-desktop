@@ -455,6 +455,19 @@ public class WsusAdapterScriptTests : IDisposable
     }
 
     [Fact]
+    public async Task CleanupWithNoUpdateOnTheServerTreatsEveryOldFolderWithAnIdAsAnOrphan()
+    {
+        var (result, log) = await StandIn("CleanupNoUpdates", "Cleanup", Request());
+
+        Assert.True(result.Ok, result.Error);
+        var cleanup = WsusAdminClient.ReadCleanup(result.Data!);
+        Assert.True(cleanup.FoldersRead);
+        Assert.Equal(["cleanup", "folder aaaaaaaa-0000-0000-0000-000000000001", "folder cccccccc-0000-0000-0000-000000000001", "folder Old Tool_cccccccc-0000-0000-0000-000000000002"], log);
+        Assert.Equal(3, cleanup.FoldersDeleted);
+        Assert.DoesNotContain(cleanup.Folders, f => f.Name == "Notes");
+    }
+
+    [Fact]
     public async Task CleanupDeletesNoFolderWhenTheFoldersCannotBeRead()
     {
         var (result, log) = await StandIn("FoldersFail", "Cleanup", Request());
@@ -567,6 +580,24 @@ public class WsusAdapterScriptTests : IDisposable
         Assert.True(result.Ok, result.Error);
         Assert.False(WsusAdminClient.Bool(result.Data, "Revised"));
         Assert.Contains("Verification of file signature failed", WsusAdminClient.Str(result.Data, "ReviseError"));
+        Assert.True(WsusAdminClient.Bool(result.Data!["Approval"]!.AsObject(), "Ok"));
+    }
+
+    [Fact]
+    public async Task AFailedLookupBeforeTheRevisionIsReportedAndTheApprovalStillRuns()
+    {
+        var request = Request();
+        request["ExistingPackageId"] = Tool2;
+        request["Revise"] = true;
+        request["ReviseTitle"] = "Tool 2 (new title)";
+        request["ReviseDescription"] = "New text";
+        request["ApprovalGroup"] = "Pilot";
+
+        var (result, _) = await StandIn("RevisionLookupFails", "Publish", request);
+
+        Assert.True(result.Ok, result.Error);
+        Assert.False(WsusAdminClient.Bool(result.Data, "Revised"));
+        Assert.Contains("lookup timed out", WsusAdminClient.Str(result.Data, "ReviseError"));
         Assert.True(WsusAdminClient.Bool(result.Data!["Approval"]!.AsObject(), "Ok"));
     }
 

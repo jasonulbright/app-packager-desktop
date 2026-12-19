@@ -964,7 +964,7 @@ internal static class ExceptionTextAllowlist
         WsusPublishingEditor.cs | ExportCertificateAsync | 1 | ApplicationPackagerUI/ViewModels/Pages | catch (WsusSettingsException ex) { StatusText = Cross + ex.Message; return; }
         WsusPublishingEditor.cs | ImportPfxAsync | 1 | ApplicationPackagerUI/ViewModels/Pages | catch (WsusSettingsException ex) { StatusText = Cross + ex.Message; return; }
         WsusPublishingEditor.cs | RunOnServerAsync | 2 | ApplicationPackagerUI/ViewModels/Pages | StatusText = Cross + ex.Message;
-        WsusUpdatesViewModel.cs | CleanUpCoreAsync | 1 | ApplicationPackagerUI/ViewModels/Windows | SummaryText = "Clean Up Server failed: " + ex.Message;
+        WsusUpdatesViewModel.cs | CleanUpCoreAsync | 1 | ApplicationPackagerUI/ViewModels/Windows | failure = ex.Message;
         WsusUpdatesViewModel.cs | ExportCsv | 1 | ApplicationPackagerUI/ViewModels/Windows | SummaryText = "The export failed: " + ex.Message;
         WsusUpdatesViewModel.cs | ApplyCoreAsync | 1 | ApplicationPackagerUI/ViewModels/Windows | outcomes = [new WsusItemResult("", "", false, ex.Message)];
         WsusUpdatesViewModel.cs | LoadCoreAsync | 1 | ApplicationPackagerUI/ViewModels/Windows | SummaryText += " Computer groups could not be listed: " + ex.Message;

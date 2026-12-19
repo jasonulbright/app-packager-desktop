@@ -17,6 +17,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $script:StandInScenario = $Scenario
+$script:StandInLookups = 0
 $script:StandInRequest = $RequestPath
 . $AdapterPath
 
@@ -65,10 +66,13 @@ function New-WsusServerObject {
 function Get-WsusSigningCertificateObject { param($Server) return $null }
 function Get-WsusLocallyPublishedUpdateObjects {
     param($Server)
+    if ($script:StandInScenario -eq 'CleanupNoUpdates') { return @() }
     return @(New-StandInUpdate -Id 'aaaaaaaa-0000-0000-0000-000000000001' -Title 'Tool 2' -Description "Tool 2`r`n`r`nAppPackager identity: AppPackager:catalog:package-tool/default; type Update; version 2")
 }
 function Get-WsusUpdateObject {
     param($Server, $PackageId)
+    # The first lookup of the scenario is the one of the revision; the lookups of the approval after it work.
+    if ($script:StandInScenario -eq 'RevisionLookupFails') { $script:StandInLookups = 1 + [int]$script:StandInLookups; if ($script:StandInLookups -eq 1) { throw 'Update lookup timed out' } }
     if ($script:StandInScenario -eq 'LookupFails' -and [string]$PackageId -eq 'bbbbbbbb-0000-0000-0000-000000000002') { throw 'Update lookup timed out' }
     switch ([string]$PackageId) {
         'bbbbbbbb-0000-0000-0000-000000000001' { return (New-StandInUpdate -Id $PackageId -Title 'Tool 1' -Declined $true) }
@@ -107,7 +111,7 @@ function Get-WsusPackageFolderObjects {
         [pscustomobject]@{ Name = 'Tool 2_BBBBBBBB-0000-0000-0000-000000000002'; LastWriteUtc = $old },
         [pscustomobject]@{ Name = 'bbbbbbbb-0000-0000-0000-000000000003'; LastWriteUtc = $old }
     )
-    if ($script:StandInScenario -in @('Cleanup', 'CleanupFails', 'FoldersFail')) {
+    if ($script:StandInScenario -in @('Cleanup', 'CleanupFails', 'FoldersFail', 'CleanupNoUpdates')) {
         $folders = @(
             [pscustomobject]@{ Name = 'aaaaaaaa-0000-0000-0000-000000000001'; LastWriteUtc = $old },
             [pscustomobject]@{ Name = 'cccccccc-0000-0000-0000-000000000001'; LastWriteUtc = $old },

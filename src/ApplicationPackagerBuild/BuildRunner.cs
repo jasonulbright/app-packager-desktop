@@ -209,8 +209,9 @@ public sealed class BuildRunner(
             throw new BuildRefusal("Approve needs a computer group: pass --wsus-approval-group or set the approval group in Settings, WSUS.");
         var outcomes = await client.SetStateAsync(server, ids, action, group, _options.Deadline, output.Info, ct);
         foreach (var line in WsusVerbLines.ResultLines(action, outcomes)) output.Info(line);
+        foreach (var folder in outcomes.Where(r => r.Ok && r.FolderNotDeleted)) output.Error($"{(folder.Title.Length > 0 ? folder.Title : folder.Id)}: {folder.Message}");
         foreach (var failed in outcomes.Where(r => !r.Ok)) output.Error($"{(failed.Title.Length > 0 ? failed.Title : failed.Id)}: {failed.Message}");
-        if (outcomes.Any(r => !r.Ok)) result.ExitCode = 1;
+        if (outcomes.Any(r => !r.Ok || r.FolderNotDeleted)) result.ExitCode = 1;
     }
 
     private async Task RunCoreAsync(BuildResult result, CancellationToken ct)
@@ -607,6 +608,6 @@ public static class WsusVerbLines
     {
         var verb = action == WsusUpdateActions.ApproveRemoval ? "Approve for removal" : action;
         yield return $"{verb}: {outcomes.Count(o => o.Ok)} of {outcomes.Count} update(s) done.";
-        foreach (var done in outcomes.Where(o => o.Ok && o.Message.Length > 0)) yield return $"{(done.Title.Length > 0 ? done.Title : done.Id)}: {done.Message}";
+        foreach (var done in outcomes.Where(o => o.Ok && !o.FolderNotDeleted && o.Message.Length > 0)) yield return $"{(done.Title.Length > 0 ? done.Title : done.Id)}: {done.Message}";
     }
 }

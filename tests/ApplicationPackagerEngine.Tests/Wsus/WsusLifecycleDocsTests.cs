@@ -108,9 +108,10 @@ public sealed class WsusLifecycleDocsTests
     public void TheUnreleasedSectionOfTheChangelogHasOneShortSentenceForEachChangeOfTheUpdateLife()
     {
         var text = File.ReadAllText(Repo("CHANGELOG.md")).Replace("\r\n", "\n");
-        var start = text.IndexOf("## [Unreleased]", StringComparison.Ordinal);
-        var end = text.IndexOf("\n## [", start + 1, StringComparison.Ordinal);
-        var bullets = text[start..end].Split('\n').Where(l => l.StartsWith("- ", StringComparison.Ordinal)).Select(l => l[2..].Trim()).ToList();
+        // The release workflow renames Unreleased to the version, so the section is the first one that has the lifecycle entries.
+        var sections = text.Split("\n## [", StringSplitOptions.None).Skip(1).ToList();
+        var section = sections.First(s => s.Contains("Clean Up Server", StringComparison.Ordinal));
+        var bullets = section.Split('\n').Where(l => l.StartsWith("- ", StringComparison.Ordinal)).Select(l => l[2..].Trim()).ToList();
 
         foreach (var key in new[] { "Clean Up Server", "Expire Superseded", "Revision", "deadline", "command line", "folder", "Revise" })
             Assert.Contains(bullets, l => l.Contains(key, StringComparison.Ordinal));

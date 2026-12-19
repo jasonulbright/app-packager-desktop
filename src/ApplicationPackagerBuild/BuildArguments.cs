@@ -57,7 +57,7 @@ public sealed record BuildOptions
     public DateTimeOffset? Deadline { get; init; }
     /// <summary>--csv: the file that a list writes.</summary>
     public string? CsvPath { get; init; }
-    /// <summary>--all-publishers: a WSUS verb also takes the updates that AppPackager did not publish.</summary>
+    /// <summary>--all-publishers: list and expire-superseded also take the updates that AppPackager did not publish. A verb with --package-id acts on the named IDs.</summary>
     public bool AllPublishers { get; init; }
 }
 
@@ -458,7 +458,7 @@ public static class BuildArguments
           --package-id <id[,id...]>   The updates a verb acts on (GUIDs)
           --deadline <utc>            Deadline of an approval in UTC, for example "2026-12-31 18:00"; a past time applies at once
           --csv <file>                File of the list
-          --all-publishers            Also take the updates that AppPackager did not publish
+          --all-publishers            list and expire-superseded also take the updates that AppPackager did not publish
           --wsus-server, --wsus-port, --wsus-use-ssl, --wsus-approval-group, --data-root and --log-folder apply as above
 
         Locations:

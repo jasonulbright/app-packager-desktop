@@ -120,7 +120,7 @@ public static partial class WsusMessages
         else
         {
             var folders = $"package folders without an update: {result.FoldersDeleted} deleted";
-            if (result.FoldersSkipped > 0) folders += $", {result.FoldersSkipped} left alone because they changed in the last {WsusAdminClient.DefaultCleanupMinimumAgeMinutes} minutes";
+            if (result.FoldersSkipped > 0) folders += $", {result.FoldersSkipped} left alone because they changed in the last {result.MinimumAgeMinutes} minutes";
             if (result.FoldersFailed > 0)
                 folders += $", {result.FoldersFailed} not deleted ({string.Join(" | ", result.Folders.Where(f => !f.Deleted && !f.Skipped).Select(f => $"{f.Name}: {f.Message}"))})";
             parts.Add(folders);

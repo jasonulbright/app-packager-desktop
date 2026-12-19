@@ -166,7 +166,8 @@ public partial class WsusUpdatesViewModel : ObservableObject
     private async Task CleanUpCoreAsync()
     {
         if (_prompts is null || !await _prompts.ConfirmAsync("Clean Up Server", CleanUpConfirmation(_settings.ServerName))) return;
-        WsusCleanupResult result;
+        WsusCleanupResult? result = null;
+        string? failure = null;
         Busy = true;
         _cts = new CancellationTokenSource();
         try
@@ -174,20 +175,18 @@ public partial class WsusUpdatesViewModel : ObservableObject
             var token = _cts.Token;
             result = await Task.Run(() => _client.CleanUpServerAsync(_settings, WsusAdminClient.DefaultCleanupMinimumAgeMinutes, null, token), token);
         }
-        catch (Exception ex) when (ex is WsusOperationException or InvalidOperationException or ArgumentException or IOException or OperationCanceledException)
+        catch (Exception ex) when (ex is WsusOperationException or InvalidOperationException or ArgumentException or IOException or UnauthorizedAccessException or OperationCanceledException)
         {
-            _cts.Dispose();
+            failure = ex.Message;
+        }
+        finally
+        {
+            _cts?.Dispose();
             _cts = null;
             Busy = false;
-            await LoadAsync();
-            SummaryText = "Clean Up Server failed: " + ex.Message;
-            return;
         }
-        _cts.Dispose();
-        _cts = null;
-        Busy = false;
         await LoadAsync();
-        SummaryText = WsusMessages.CleanupSummary(result);
+        SummaryText = result is not null ? WsusMessages.CleanupSummary(result) : "Clean Up Server failed: " + failure;
     }
 
     /// <summary>The confirmation text of Expire or Remove; empty for the reversible actions.</summary>

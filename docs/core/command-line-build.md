@@ -151,7 +151,7 @@ When WSUS accepted the package and a later lookup, approval or decline gave a wa
 | `--package-id <id,id,...>` | The update IDs of the verbs that name updates. Separate them with commas. |
 | `--deadline <time>` | The deadline of an approval in UTC, for example `2026-12-31 18:00`. A time without a zone is UTC. |
 | `--csv <file>` | The file that `list` writes. |
-| `--all-publishers` | Takes the updates of other publishers too. Without it, only the updates that App Packager Desktop published. |
+| `--all-publishers` | Applies to `list` and `expire-superseded`. They take the updates of other publishers too. Without it, only the updates that App Packager Desktop published. A verb with `--package-id` acts on the IDs you name, whoever published them. |
 | `--yes` | Confirms a verb that cannot be undone. |
 
 The run asks no question. A verb that cannot be undone runs only with `--yes`. A build option does not apply to a `--wsus` run, and the run refuses it. Each update succeeds or fails on its own. The run prints one result line per verb, and one error line for each update that failed. The exit code is 1 when an update failed or a step failed, and 0 otherwise. The run ends with the lines `WsusVerb` and `ExitCode`.

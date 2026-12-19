@@ -297,7 +297,7 @@ function Select-WsusOrphanFolders {
     # A folder is an orphan when its name carries a package id and no update
     # on the server has that id, and it has not changed in the last
     # MinimumAgeMinutes (a publish that is still running owns its new folder).
-    param([Parameter(Mandatory)]$Folders, [Parameter(Mandatory)][string[]]$UpdateIds, [int]$MinimumAgeMinutes = 10, [datetime]$NowUtc = [datetime]::UtcNow)
+    param([Parameter(Mandatory)]$Folders, [Parameter(Mandatory)][AllowEmptyCollection()][string[]]$UpdateIds, [int]$MinimumAgeMinutes = 10, [datetime]$NowUtc = [datetime]::UtcNow)
     $known = @{}
     foreach ($id in $UpdateIds) { $known[([string]$id).ToLowerInvariant()] = $true }
     $orphans = New-Object System.Collections.Generic.List[object]
@@ -451,13 +451,13 @@ function Invoke-WsusRevision {
     # update, so that is reported before the call.
     param([Parameter(Mandatory)]$Server, [Parameter(Mandatory)][guid]$PackageId, [Parameter(Mandatory)][string]$Title, [Parameter(Mandatory)][AllowEmptyString()][string]$Description)
     $entry = [ordered]@{ PackageId = $PackageId.ToString(); Title = ''; Found = $true; Ok = $false; Message = ''; OldRevision = 0; NewRevision = 0 }
-    $update = Get-WsusUpdateObject -Server $Server -PackageId $PackageId
-    if (-not $update) { $entry.Found = $false; return $entry }
-    $entry.Title = [string]$update.Title
-    $entry.OldRevision = Get-WsusUpdateRevisionNumber -Update $update
-    $entry.NewRevision = $entry.OldRevision
-    if ([string](Get-InputValue $update 'PublicationState' '') -eq 'Expired') { $entry.Message = 'The update is expired. WSUS cannot revise an expired update.'; return $entry }
     try {
+        $update = Get-WsusUpdateObject -Server $Server -PackageId $PackageId
+        if (-not $update) { $entry.Found = $false; return $entry }
+        $entry.Title = [string]$update.Title
+        $entry.OldRevision = Get-WsusUpdateRevisionNumber -Update $update
+        $entry.NewRevision = $entry.OldRevision
+        if ([string](Get-InputValue $update 'PublicationState' '') -eq 'Expired') { $entry.Message = 'The update is expired. WSUS cannot revise an expired update.'; return $entry }
         Invoke-WsusPackageRevision -Server $Server -Update $update -Title $Title -Description $Description
         $revised = Get-WsusUpdateObject -Server $Server -PackageId $PackageId
         if ($revised) { $entry.NewRevision = Get-WsusUpdateRevisionNumber -Update $revised; $entry.Title = [string]$revised.Title }

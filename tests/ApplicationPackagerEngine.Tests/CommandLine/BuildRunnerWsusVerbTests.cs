@@ -143,6 +143,18 @@ public sealed class BuildRunnerWsusVerbTests : IDisposable
     }
 
     [Fact]
+    public async Task ARemovedUpdateWithAFolderThatStaysSetsTheExitCodeAndSaysSo()
+    {
+        var client = new FakeWsusAdminClient { StateResult = id => new WsusItemResult(id.ToString(), "Tool 2", true, WsusMessages.PackageFolderNotDeleted("Access is denied."), true) };
+
+        var result = await RunAsync(client, null, "--wsus", "remove", "--package-id", First.ToString(), "--yes", "--wsus-server", "wsus01.contoso.com");
+
+        Assert.Equal(1, result.ExitCode);
+        Assert.Contains("Remove: 1 of 1 update(s) done.", _info);
+        Assert.Contains("package folder on the server was not deleted", Assert.Single(_errors));
+    }
+
+    [Fact]
     public async Task AFailedUpdateSetsTheExitCodeAndNamesTheUpdate()
     {
         var client = new FakeWsusAdminClient { StateResult = id => new WsusItemResult(id.ToString(), "Tool 2", id == First, id == First ? "" : "still referenced") };

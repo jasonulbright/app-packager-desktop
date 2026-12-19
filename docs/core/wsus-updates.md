@@ -74,7 +74,7 @@ A time without a zone is UTC. A time with a zone is converted to UTC. A deadline
 2. Select the computer group.
 3. Select **Approve for Removal**.
 
-WSUS accepts an approval for removal only for an update that supports removal. Removal works only on a computer where the update is installed. An approval for install in the same group has priority over an approval for removal. The column **Approved For** shows `(remove)` after the group.
+WSUS accepts an approval for removal only for an update that supports removal. Removal works only on a computer where the update is installed. In the same group, a new approval replaces the earlier one, so an approval for removal replaces an approval for install. For different groups, an approval for install has priority over an approval for removal. The column **Approved For** shows `(remove)` after the group.
 
 The lab refused it for an update that App Packager Desktop published for an EXE installer: the update has no uninstall command. WSUS answers `Can not create an uninstall deployment to an update that does not support uninstall`, and the window adds that you remove such software with ConfigMgr, Intune or a script. The window does not approve such an update for removal.
 

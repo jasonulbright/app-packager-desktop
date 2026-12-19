@@ -241,6 +241,8 @@ public class WsusLifecycleTests
 
         Assert.Equal("Cleanup", runner.Calls[0].Operation);
         Assert.Equal(30, runner.Calls[0].Request["MinimumAgeMinutes"]!.GetValue<int>());
+        Assert.Equal(30, result.MinimumAgeMinutes);
+        Assert.Contains("left alone because they changed in the last 30 minutes", progress[0]);
         Assert.True(result.CleanupOk);
         Assert.Equal(5 * 1024 * 1024, result.DiskSpaceFreed);
         Assert.Equal(2, result.ExpiredUpdatesDeclined);
@@ -294,7 +296,22 @@ public class WsusLifecycleTests
     [InlineData(1536, "1.5 KB")]
     [InlineData(5L * 1024 * 1024, "5 MB")]
     [InlineData(3L * 1024 * 1024 * 1024, "3 GB")]
-    public void FormatsByteCounts(long bytes, string expected) => Assert.Equal(expected, WsusMessages.FormatBytes(bytes));
+    public void FormatsByteCounts(long bytes, string expected)
+    {
+        var saved = System.Globalization.CultureInfo.CurrentCulture;
+        System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
+        try { Assert.Equal(expected, WsusMessages.FormatBytes(bytes)); }
+        finally { System.Globalization.CultureInfo.CurrentCulture = saved; }
+    }
+
+    [Fact]
+    public void TheSummaryNamesTheMinimumAgeThatTheCleanupApplied()
+    {
+        var folders = new[] { new WsusCleanupFolder("a", false, true, "") };
+        var result = new WsusCleanupResult("wsus01", true, "", 0, 0, true, "", folders) { MinimumAgeMinutes = 30 };
+
+        Assert.Contains("changed in the last 30 minutes", WsusMessages.CleanupSummary(result));
+    }
 
     [Fact]
     public void TheFolderMessageNamesTheLaterCleanup()

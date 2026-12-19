@@ -55,6 +55,8 @@ public sealed record WsusCleanupResult(
     string ServerName, bool CleanupOk, string CleanupMessage, long DiskSpaceFreed, int ExpiredUpdatesDeclined,
     bool FoldersRead, string FoldersError, IReadOnlyList<WsusCleanupFolder> Folders)
 {
+    /// <summary>The minimum age in minutes that the cleanup applied to the folders.</summary>
+    public int MinimumAgeMinutes { get; init; } = WsusAdminClient.DefaultCleanupMinimumAgeMinutes;
     public int FoldersDeleted => Folders.Count(f => f.Deleted);
     public int FoldersSkipped => Folders.Count(f => f.Skipped);
     public int FoldersFailed => Folders.Count(f => !f.Deleted && !f.Skipped);
@@ -62,7 +64,7 @@ public sealed record WsusCleanupResult(
 }
 
 /// <summary>The outcome of one state change or one catalog import.</summary>
-public sealed record WsusItemResult(string Id, string Title, bool Ok, string Message);
+public sealed record WsusItemResult(string Id, string Title, bool Ok, string Message, bool FolderNotDeleted = false);
 
 public static class WsusUpdateActions
 {
@@ -243,10 +245,11 @@ public sealed class WsusAdminClient(IWsusAdapterRunner? runner = null, Func<Date
                 continue;
             }
             var ok = Bool(row, "Ok");
+            var folderFailed = ok && Str(row, "FolderError").Length > 0;
             var message = ok
-                ? (Str(row, "FolderError") is { Length: > 0 } folderError ? WsusMessages.PackageFolderNotDeleted(folderError) : "")
+                ? (folderFailed ? WsusMessages.PackageFolderNotDeleted(Str(row, "FolderError")) : "")
                 : WsusMessages.StateChangeFailure(action, Str(row, "Message"), Bool(row, "DeclinedNow"));
-            results.Add(new WsusItemResult(id, Str(row, "Title"), ok, message));
+            results.Add(new WsusItemResult(id, Str(row, "Title"), ok, message, folderFailed));
         }
         return results;
     }
@@ -261,9 +264,10 @@ public sealed class WsusAdminClient(IWsusAdapterRunner? runner = null, Func<Date
     {
         var normalized = Configured(settings);
         var request = Request(normalized);
-        request["MinimumAgeMinutes"] = Math.Max(0, minimumAgeMinutes);
+        var applied = Math.Max(0, minimumAgeMinutes);
+        request["MinimumAgeMinutes"] = applied;
         var data = Data(await _runner.RunAsync("Cleanup", request, null, onProgress, ct), normalized);
-        var result = ReadCleanup(data);
+        var result = ReadCleanup(data) with { MinimumAgeMinutes = applied };
         onProgress?.Invoke($"WSUS server cleanup           : {WsusMessages.CleanupSummary(result)}");
         return result;
     }
