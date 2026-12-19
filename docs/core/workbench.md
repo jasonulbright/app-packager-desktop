@@ -17,7 +17,7 @@ Stage and publish runs of the Workbench use a saved profile. A run writes a buil
 
 - No site, tenant or server is needed to edit a profile.
 - A run from the Workbench needs the settings of its target. See [Publish to ConfigMgr](publish-to-configmgr.md), [Publish to Intune](publish-to-intune.md) and [WSUS publishing](wsus-publishing.md).
-- A **Stage** run needs **Download Root (local staging)** in Settings, Folders.
+- A **Stage** run needs **Download Root (Local Staging)** in Settings, Folders.
 
 ## Steps: change an application and stage it
 
@@ -179,7 +179,7 @@ Finding codes that **Validate** can show:
 
 | Setting | Effect on the Workbench |
 |---|---|
-| Estimated Runtime (mins), Maximum Runtime (mins) | Inherited timing values. |
+| Estimated Runtime (Mins), Maximum Runtime (Mins) | Inherited timing values. |
 | Include version in application name, Remove version from application name | Inherited title mode. |
 | Script Signing | Policy that a build applies. See [Script signing](script-signing.md). |
 

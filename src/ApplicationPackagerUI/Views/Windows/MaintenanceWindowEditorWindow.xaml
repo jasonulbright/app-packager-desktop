@@ -196,7 +196,7 @@
                                   AutomationProperties.Name="Days After That Weekday" AutomationProperties.AutomationId="cboWeekdayOffset" />
                     </StackPanel>
                     <StackPanel Visibility="{Binding ShowPatchOffset, Converter={StaticResource EditorVisibility}}">
-                        <TextBlock Text="Days After Patch Tuesday (the second Tuesday)" Style="{StaticResource EditorLabel}" />
+                        <TextBlock Text="Days After Patch Tuesday (the Second Tuesday)" Style="{StaticResource EditorLabel}" />
                         <ComboBox ItemsSource="{Binding PatchTuesdayOffsets}" SelectedItem="{Binding PatchTuesdayOffsetDays}"
                                   ToolTip="Choose how many days after Patch Tuesday the window runs. A negative number runs the window before Patch Tuesday."
                                   AutomationProperties.Name="Days after Patch Tuesday" AutomationProperties.AutomationId="cboPatchOffset" />

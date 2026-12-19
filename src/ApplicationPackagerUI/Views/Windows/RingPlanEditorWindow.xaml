@@ -91,7 +91,7 @@
                                AutomationProperties.AutomationId="btnRingDuplicate" />
                     <ui:Button Content="Add Rings From Collections" Icon="{ui:SymbolIcon Organization24}" Command="{Binding AddRingsFromCollectionsCommand}" Style="{StaticResource ToolButton}"
                                ToolTip="Adds one ring for each collection you select, named after the collection, with the offsets below." AutomationProperties.AutomationId="btnRingsFromCollections" />
-                    <CheckBox Content="Sort the New Rings by Collection Name (Zone 2 before Zone 10); clear it to keep the order the picker shows"
+                    <CheckBox Content="Sort the New Rings by Collection Name (Zone 2 Before Zone 10); Clear It to Keep the Order the Picker Shows"
                               IsChecked="{Binding SortNewRingsByName}" Style="{StaticResource Option}" VerticalAlignment="Center"
                               ToolTip="Sorts the rings that Add rings from collections creates by Device Collection name. Clear it to keep the order the picker shows."
                               AutomationProperties.AutomationId="chkRingSortByName" />
@@ -179,7 +179,7 @@
                                         AutomationProperties.Name="Deadline offset in days" AutomationProperties.AutomationId="txtRingDeadlineOffset" />
                         </StackPanel>
                         <StackPanel Margin="0,0,24,0">
-                            <TextBlock Text="Success Threshold, % (empty for none)" Style="{StaticResource FieldLabel}" />
+                            <TextBlock Text="Success Threshold, % (Empty for None)" Style="{StaticResource FieldLabel}" />
                             <ui:TextBox Text="{Binding ThresholdText, UpdateSourceTrigger=PropertyChanged}" Width="120" HorizontalAlignment="Left"
                                         ToolTip="Enter the success rate of this ring, from 0 to 100 percent, that opens Promote for the next ring. Leave it empty for no gate."
                                         AutomationProperties.Name="Success threshold in percent" AutomationProperties.AutomationId="txtRingThreshold" />
@@ -189,7 +189,7 @@
                     <ComboBox ItemsSource="{Binding DataContext.Notifications, RelativeSource={RelativeSource AncestorType=Window}}" SelectedItem="{Binding Notification}" DisplayMemberPath="Text"
                               ToolTip="Select whether the deployment of this ring shows in Software Center and which notifications users see. An Available ring cannot hide all notifications."
                               AutomationProperties.Name="User notification of the ring" AutomationProperties.AutomationId="cboRingNotification" />
-                    <TextBlock Text="Distribution Point Group (empty for none)" Style="{StaticResource FieldLabel}" />
+                    <TextBlock Text="Distribution Point Group (Empty for None)" Style="{StaticResource FieldLabel}" />
                     <ui:TextBox Text="{Binding DpGroup, UpdateSourceTrigger=PropertyChanged}" ToolTip="Enter the name of the distribution point group the run distributes the content to before it creates this ring. Leave it empty for none."
                                 AutomationProperties.Name="Distribution point group of the ring"
                                 AutomationProperties.AutomationId="txtRingDpGroup" />
@@ -202,7 +202,7 @@
                         <CheckBox ToolTip="Lets devices on a metered Internet connection download the content after the installation deadline." Content="Allow Download on a Metered Connection" IsChecked="{Binding AllowMetered}" Style="{StaticResource Option}"
                                   AutomationProperties.AutomationId="chkRingMetered" />
                     </WrapPanel>
-                    <TextBlock Text="Package Options (a run of another type ignores them)" Style="{StaticResource FieldLabel}" />
+                    <TextBlock Text="Package Options (A Run of Another Type Ignores Them)" Style="{StaticResource FieldLabel}" />
                     <WrapPanel>
                         <StackPanel Margin="0,0,16,8">
                             <TextBlock Text="Fast Network" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
@@ -223,7 +223,7 @@
                     <Expander Header="Advanced Options: Task Sequence and Software Update Group" ToolTip="Shows or hides the task sequence and software update group options of the ring." Margin="0,8,0,0" AutomationProperties.Name="Advanced options of the ring"
                               AutomationProperties.AutomationId="expRingAdvanced">
                         <StackPanel Margin="0,4,0,0">
-                            <TextBlock Text="Task Sequence Options (a run of another type ignores them)" Style="{StaticResource FieldLabel}" />
+                            <TextBlock Text="Task Sequence Options (A Run of Another Type Ignores Them)" Style="{StaticResource FieldLabel}" />
                             <WrapPanel>
                                 <StackPanel Margin="0,0,16,8">
                                     <TextBlock Text="Make Available To" Style="{StaticResource FieldLabel}" Margin="0,0,0,4" />
@@ -243,7 +243,7 @@
                             <CheckBox Content="Show Task Sequence Progress" IsChecked="{Binding ShowTaskSequenceProgress}" Style="{StaticResource Option}"
                                       ToolTip="Shows the progress of the Task Sequence on the device while it runs."
                                       AutomationProperties.AutomationId="chkRingTsProgress" />
-                            <TextBlock Text="Software Update Group Options (a run of another type ignores them)" Style="{StaticResource FieldLabel}" />
+                            <TextBlock Text="Software Update Group Options (A Run of Another Type Ignores Them)" Style="{StaticResource FieldLabel}" />
                             <CheckBox ToolTip="Lets devices use distribution points of the default site boundary group when no other distribution point has the content." Content="Allow Fallback to the Default Site Boundary Group" IsChecked="{Binding AllowBoundaryFallback}" Style="{StaticResource Option}"
                                       AutomationProperties.AutomationId="chkRingSugFallback" />
                             <CheckBox ToolTip="Lets devices download from Microsoft Update when no distribution point in the current, neighbor or default site boundary group has the content." Content="Download From Microsoft Update When No Distribution Point Has the Content" IsChecked="{Binding AllowMicrosoftUpdate}" Style="{StaticResource Option}"

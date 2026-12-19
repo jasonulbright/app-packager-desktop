@@ -17,7 +17,7 @@ This page describes the bring-your-own applications that already exist, for exam
 
 ## Requirements
 
-- For **Stage**: **Download Root (local staging)** in Settings.
+- For **Stage**: **Download Root (Local Staging)** in Settings.
 - For publishing: the settings of the target. See [Stage and publish](stage-and-publish.md).
 - For **Replace Installer...**: a file with the extension `.msi` or `.exe`.
 
@@ -69,7 +69,7 @@ The start argument `--analyze-drop <path>` opens the dialog **Installer Drop** f
 
 | Item | Effect |
 |---|---|
-| Download Root (local staging) | Folder for staged content. |
+| Download Root (Local Staging) | Folder for staged content. |
 | Workbench data folder | The app stores installer revisions in `Workbench\applications\<key>\sources\<revision>`. The variable `APP_PACKAGER_WORKBENCH_ROOT` replaces the Workbench folder. |
 | Bundle export | Includes the installer files only if you answer `Yes` to `Include the installer binaries?`. See [Workbench](workbench.md). |
 
@@ -91,7 +91,7 @@ The identifier of a bring-your-own application starts with `byo:`. Use it as `--
 | `Application name is required.` | The row **Application** is empty. | Enter a name. |
 | `Version is required.` | The row **Version** is empty. | Enter a version. |
 | `Install args are required for a non-MSI installer.` | The row **Install Args** is empty for an EXE. | Enter the silent switches. |
-| `Stage: DownloadRoot is not configured. Open Settings.` | **Download Root (local staging)** is empty. | Set the folder in Settings. |
+| `Stage: DownloadRoot is not configured. Open Settings.` | **Download Root (Local Staging)** is empty. | Set the folder in Settings. |
 | `Save as definition refused: <file> already exists. Existing definitions are never overwritten.` | A definition with that file name exists. | Change the application name. |
 | `Save as Application failed: <reason>` | The app could not write the application. | Review the reason. |
 | `Stage refused: <reason>` | The stage plan of the application failed. The reason follows the message. | Review the reason. If the installer revision is missing, select **Replace Installer...** and add a revision. |

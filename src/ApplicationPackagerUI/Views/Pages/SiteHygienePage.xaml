@@ -629,9 +629,10 @@
                         <TextBlock Text="Content Source Probe" Style="{StaticResource CardTitle}" Margin="0,16,0,8" />
                         <CheckBox ToolTip="Connects to the file servers of the content source paths, for a limited number of paths and time. Off by default." IsChecked="{Binding ProbeContentSources}" Margin="0,0,0,8" AutomationProperties.Name="Probe the content source paths of the deployment types"
                                   AutomationProperties.AutomationId="chkProbeSources">
-                            <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                                       Text="Probe the content source paths of the deployment types. The scan then connects to the file servers of the paths, for a limited number of paths and with a time limit. Off by default." />
+                            <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Text="Probe the Content Source Paths of the Deployment Types" />
                         </CheckBox>
+                        <TextBlock Style="{StaticResource Note}" Margin="24,0,0,8" TextWrapping="Wrap"
+                                   Text="The scan then connects to the file servers of the paths, for a limited number of paths and with a time limit. Off by default." />
 
                         <TextBlock Text="Live Views" Style="{StaticResource CardTitle}" Margin="0,16,0,8" />
                         <TextBlock Style="{StaticResource Note}" Margin="0,0,0,8" AutomationProperties.AutomationId="txtLiveOptionsIntro"
@@ -646,9 +647,10 @@
                         </WrapPanel>
                         <TextBlock Text="{Binding SqlTestResult}" Style="{StaticResource Note}" Margin="0,0,0,8" AutomationProperties.AutomationId="txtSqlTestResult" AutomationProperties.LiveSetting="Polite" />
                         <CheckBox ToolTip="When selected, the SQL connection accepts the server certificate without a check. Use it only for a server with a self-signed certificate. Off by default." IsChecked="{Binding TrustSqlCertificate}" Margin="0,0,0,8" AutomationProperties.Name="Trust the SQL server certificate" AutomationProperties.AutomationId="chkTrustSqlCertificate">
-                            <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}"
-                                       Text="Trust the SQL server certificate without a check. Use this only for a server with a self-signed certificate. Off by default." />
+                            <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorPrimaryBrush}" Text="Trust the SQL Server Certificate" />
                         </CheckBox>
+                        <TextBlock Style="{StaticResource Note}" Margin="24,0,0,8" TextWrapping="Wrap"
+                                   Text="Trust the SQL server certificate without a check. Use this only for a server with a self-signed certificate. Off by default." />
                         <WrapPanel>
                             <TextBlock Text="Auto-Refresh Every" Style="{StaticResource Note}" VerticalAlignment="Center" Margin="0,0,8,8" />
                             <ComboBox ToolTip="Select how often the live views refresh while this page shows." ItemsSource="{Binding RefreshIntervals}" SelectedItem="{Binding RefreshMinutes}" ItemStringFormat="{}{0} minutes" MinWidth="150" Margin="0,0,16,8"

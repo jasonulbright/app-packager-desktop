@@ -97,13 +97,13 @@ The page has the groups **Site** and **Discover Unmanaged Software**. Below them
 
 ### Folders
 
-Every destination uses **Download Root (local staging)** and **Packagers Folder**. They are not ConfigMgr settings.
+Every destination uses **Download Root (Local Staging)** and **Packagers Folder**. They are not ConfigMgr settings.
 
 | Control | Default | Effect |
 |---|---|---|
 | **Content Layout** | **Nested - Applications\Vendor\App\Version** | The folder shape on the content share. The other choice is **Flat - Applications\Vendor-App-Version**. |
-| **Download Root (local staging)**, **Browse** | `Staging` in the data folder | The local staging folder. The application refuses a folder that other accounts can write to. |
-| **Packagers Folder (leave empty for auto-detect)**, **Browse** | Empty | The folder of PS1 packagers. Empty means the `Packagers` folder next to the executable. |
+| **Download Root (Local Staging)**, **Browse** | `Staging` in the data folder | The local staging folder. The application refuses a folder that other accounts can write to. |
+| **Packagers Folder (Leave Empty for Auto-Detect)**, **Browse** | Empty | The folder of PS1 packagers. Empty means the `Packagers` folder next to the executable. |
 
 ### Post Packaging
 
@@ -147,14 +147,14 @@ The grid has one row for each application. **Columns** lists every setting that 
 | **Network** | **Any network**, **VPN only**, **On site only** | A requirement of the deployment type: the computer is on the VPN, or is not. |
 | **Network split** | **No split**, **VPN and managed** | One deployment type for computers on the VPN and one for the others. Offered only for an application that supports it. |
 | **Install Command**, **Uninstall Command** | Text | Replaces the command line of the deployment type. Empty keeps the command of the definition. |
-| **Estimated runtime (min)**, **Maximum runtime (min)** | Number | The runtime of the deployment type in minutes. Empty inherits the default runtime. The value is a field of the Workbench profile of the application (see below). |
+| **Estimated Runtime (Min)**, **Maximum Runtime (Min)** | Number | The runtime of the deployment type in minutes. Empty inherits the default runtime. The value is a field of the Workbench profile of the application (see below). |
 | **Reboot after install** | **Inherit**, **No reboot**, **Soft reboot**, **Hard reboot**, **Force restart** | What the deployment type does after the install. **Inherit** uses the behavior of the definition. The value is a field of the Workbench profile of the application. |
 | **Free Disk Space (MB)**, **Memory (MB)**, **OS Build (minimum)** | Number | A requirement of the deployment type with a minimum. **Free Disk Space (MB)** is the free space of the system drive in MB (the global condition **Disk space**, at least this value). **Memory (MB)** is the physical memory in MB (the global condition **Total physical memory**, at least this value). **OS Build (minimum)** is the lowest operating system build, for example 19045 or 22631 (a global condition on the version of the operating system, at least 10.0 and the build; it accepts a build from 10240). Empty adds no requirement. A value that is not a whole number above zero is refused. The value is a requirement operation of the Workbench profile of the application (see below). |
 | **Distribution Point Group** | Text | The distribution point group that receives the content of this application after Package. Empty uses the group of the Post Packaging page. A group here also turns the distribution on for this application. |
 | **Test Collection** | Text | The collection that receives the test deployment of this application. Empty uses the collection of the Post Packaging page. A collection here also turns the test deployment on for this application. |
 | **Detection** | **Inherit**, **Custom in Workbench** | Read only. It shows whether the Workbench profile of the application holds its own detection rule. A detection rule is a list of rules, so you edit it in the Workbench. |
 | **In One Click** | **No**, **Yes** | Includes the application in a One Click run. |
-| **Check interval (days)** | Number | How many days a fresh check stays valid. Empty uses the default interval. |
+| **Check Interval (Days)** | Number | How many days a fresh check stays valid. Empty uses the default interval. |
 | **Publish to ConfigMgr**, **Publish to Intune**, **Publish to WSUS** | **Follow the default**, **Yes**, **No** | The destinations of the application in One Click. **Follow the default** uses the One Click default destinations. WSUS is greyed out for an application that WSUS cannot publish. |
 
 **Bulk Edit** sets one column for several applications. Choose the column, the value and the applications, then select **Apply**. The applications are the **Selected Applications**, the **Filtered applications** (the rows that the search box shows: type part of a name or of a vendor) or **All Applications**. The first value of a column returns the application to its default. **Reset All Overrides** returns every column of every application to its default. The box **Search applications** filters the grid. **Select All**, **Clear All** and **Refresh List** manage the list. `<N> selected` gives the number of selected rows. An application that a setting does not apply to keeps its value when **Bulk Edit** sets that column.
@@ -163,7 +163,7 @@ The overrides and the defaults of this page are written on **Save Settings**. A 
 
 ### One Click
 
-See [One Click](one-click.md). The page has **Action on Update** (**Report only**, **Stage**, **Stage and Publish**; default **Report only**), **Default Cadence (days)** (default 7), **Force on Launch (ignore cadence)** (default cleared), **Default Destinations** (**ConfigMgr**, **WSUS**, **Intune**), **Existing ConfigMgr App** (**Skip the application** or **Overwrite it**; default **Skip the application**), the buttons **Track None**, **Track All** and **Refresh List**, and a grid with the columns **Track**, **Application**, **Vendor**, **ConfigMgr**, **WSUS**, **Intune** and **Cadence (days)**.
+See [One Click](one-click.md). The page has **Action on Update** (**Report only**, **Stage**, **Stage and Publish**; default **Report only**), **Default Cadence (Days)** (default 7), **Force on Launch (Ignore Cadence)** (default cleared), **Default Destinations** (**ConfigMgr**, **WSUS**, **Intune**), **Existing ConfigMgr App** (**Skip the application** or **Overwrite it**; default **Skip the application**), the buttons **Track None**, **Track All** and **Refresh List**, and a grid with the columns **Track**, **Application**, **Vendor**, **ConfigMgr**, **WSUS**, **Intune** and **Cadence (Days)**.
 
 ### Tools
 
@@ -225,10 +225,10 @@ The section has three **Sign** check boxes and three **Require valid ... signatu
 
 | Control | Default | Effect |
 |---|---|---|
-| **Estimated Runtime (mins)** | 15 | Range 1 to 120. |
-| **Maximum Runtime (mins)** | 30 | Range 15 to 720. The site refuses other values. |
+| **Estimated Runtime (Mins)** | 15 | Range 1 to 120. |
+| **Maximum Runtime (Mins)** | 30 | Range 15 to 720. The site refuses other values. |
 | **Fallback DPs** | **Allow - use the site default boundary group** | The other choice is **Deny - current and neighbor groups only**. |
-| **Neighbor/default DP** | **Download content and install** | The other choice is **Do not download content**. |
+| **Neighbor/Default DP** | **Download content and install** | The other choice is **Do not download content**. |
 | **Include Version in Application Name** | Cleared | One ConfigMgr application for each release. Existing applications are not renamed. This box and the next one are on the page **Application Title**. |
 | **Remove Version From Application Name** | Cleared | Available while the first box is cleared. |
 

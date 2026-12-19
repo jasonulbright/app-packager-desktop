@@ -28,9 +28,9 @@ Every change shows a plan first. Nothing changes until you read the plan, select
 1. Select a configuration item.
 2. Select `Add`.
 3. In the dialog `Add Setting`, select the `Kind`: `Registry` or `Script`.
-4. Enter the `Name` and, if you want, the `Description (optional)`.
+4. Enter the `Name` and, if you want, the `Description (Optional)`.
 5. For a registry setting, set `Hive`, `Key Path` and `Value Name (empty for the default value)`. Select `Use the 64-bit Registry View` for the 64-bit view.
-6. For a script setting, set `Discovery Script Language` and `Discovery Script`. Optionally set `Remediation Script Language` and `Remediation Script (optional)`. Select `Run the Scripts As a 64-bit Process` for a 64-bit process. The languages are PowerShell, VBScript and JScript.
+6. For a script setting, set `Discovery Script Language` and `Discovery Script`. Optionally set `Remediation Script Language` and `Remediation Script (Optional)`. Select `Run the Scripts As a 64-bit Process` for a 64-bit process. The languages are PowerShell, VBScript and JScript.
 7. Set the rule: `Data Type`, `Rule Name (empty: the setting name and rule)`, `Operator`, `Expected Value` and `Noncompliance Severity`. For a list operator or a string array, enter one value on each line.
 8. Select the boxes you need: `Remediate Noncompliant Values`, `Remediate the Value As a DWORD` (registry settings), `Report Noncompliance When the Value Is Not Found`.
 9. Select `Show Plan`.
@@ -71,7 +71,7 @@ Rules of the dialog (messages from the code):
 2. Use the filter ("Filter by baseline, collection or catalog ID"). On the `Drift` sub-tab, use the list of drift states. On the `Compliance` sub-tab, select `Only Stale`.
 3. Select `Refresh` to read again.
 4. View the sub-tab `Drift`. Its columns are `Baseline`, `ID`, `Catalog ID`, `Deployed Version`, `Catalog Version` and `State`.
-5. View the sub-tab `Compliance`. Its columns are `Baseline`, `Collection`, `Compliant`, `Non-compliant`, `Error`, `Unknown`, `Last Evaluated` and `Freshness`.
+5. View the sub-tab `Compliance`. Its columns are `Baseline`, `Collection`, `Compliant`, `Non-Compliant`, `Error`, `Unknown`, `Last Evaluated` and `Freshness`.
 6. Select `Export CSV` or `Export HTML` to write a report. Select `Open Folder` to open the folder of the last report.
 
 ![The Drift list with the states Current, Behind and Untagged](../images/tools-compliance-drift.png)

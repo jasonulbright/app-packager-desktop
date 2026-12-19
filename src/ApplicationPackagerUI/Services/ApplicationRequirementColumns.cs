@@ -24,7 +24,7 @@ public static class RequirementColumns
             "The free space in MB that the system drive needs for the install. The deployment type gets a requirement with the Disk space global condition (at least this value). Intune gets it as the minimum free disk space of the app."),
         Column("memory", "Memory (MB)", GridRequirementFields.Memory,
             "The physical memory in MB that the computer needs. The deployment type gets a requirement with the Total physical memory global condition (at least this value). Intune gets it as the minimum memory of the app."),
-        Column("osBuild", "OS Build (minimum)", GridRequirementFields.OsBuild,
+        Column("osBuild", "OS Build (Minimum)", GridRequirementFields.OsBuild,
             "The lowest operating system build that the deployment type accepts, for example 19045 or 22631. The deployment type gets a requirement with a global condition on the version of the operating system (at least 10.0.build). Intune gets it as the minimum Windows release, or as a requirement script when the build is not the build of a release.")
     ];
 }

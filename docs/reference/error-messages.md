@@ -252,7 +252,7 @@ See [Installer Analysis](../tools/installer-analysis.md).
 | A definition file named <file> already exists. Change the application name and save again. | Add from web (with step 4 values) and Add from file, save | The file name collides. | Change the application name. |
 | Type the scraper URL and the pattern. | Add from web, `Test Scrape` | The fields are empty. | Fill them. |
 | No version was found. Check the URL and the pattern. | Add from web, `Test Scrape` | The scrape returned nothing. | Do as the message says. |
-| Set the download root in Settings. The installer is downloaded to the download root. | Add from web, step 4 | **Download Root (local staging)** is empty. | Set the folder in Settings. |
+| Set the download root in Settings. The installer is downloaded to the download root. | Add from web, step 4 | **Download Root (Local Staging)** is empty. | Set the folder in Settings. |
 | Type the download URL on step 3. | Add from web, step 4 | The download URL is empty. | Fill the field. |
 | Select Test Scrape on step 2 first. The download URL needs the version. | Add from web, step 4 | The address or the file name has a version token and no test ran. | Select **Test Scrape**. |
 | The download is larger than the limit of <n> bytes. | Add from web, step 4 | The file is over 8 GiB. | The code names no fix. |

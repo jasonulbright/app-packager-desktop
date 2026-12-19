@@ -95,7 +95,7 @@ foreach ($theme in $Themes) {
         $grid = Find-El $w 'dgSupersedenceApps' -Timeout 10
         if (-not $grid) { Save-Shot (Join-Path $OutDir 'debug.png'); Get-ElList $w 60; throw 'Settings, Application Settings has no grid of applications.' }
 
-        foreach ($header in 'Free Disk Space (MB)', 'Memory (MB)', 'OS Build (minimum)') { Show-Column $w $header }
+        foreach ($header in 'Free Disk Space (MB)', 'Memory (MB)', 'OS Build (Minimum)') { Show-Column $w $header }
         $disk = 'Free disk space (MB) of the application'
         $memory = 'Memory (MB) of the application'
         $build = 'OS build (minimum) of the application'
@@ -117,7 +117,7 @@ foreach ($theme in $Themes) {
         Check ($text -eq '19045') "$theme the cell OS build (minimum) takes 19045 (shows '$text')"
 
         # The image must show the three columns readable. A grid that squeezes its columns instead of scrolling sideways fails here.
-        foreach ($header in 'Free Disk Space (MB)', 'Memory (MB)', 'OS Build (minimum)') {
+        foreach ($header in 'Free Disk Space (MB)', 'Memory (MB)', 'OS Build (Minimum)') {
             $head = Find-El $grid -Name $header -ControlType 'HeaderItem' -Timeout 3
             $width = if ($head -and -not $head.Current.BoundingRectangle.IsEmpty) { [int]$head.Current.BoundingRectangle.Width } else { 0 }
             Check ($width -ge 80) "$theme the column $header is wide enough to read (header width $width px)"

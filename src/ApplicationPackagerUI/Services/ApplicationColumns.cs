@@ -125,14 +125,15 @@ public static class ApplicationColumns
         "Network Split" => "Network split",
         "Install Command" => "Install command",
         "Uninstall Command" => "Uninstall command",
-        "Estimated Runtime (min)" => "Estimated runtime (min)",
-        "Maximum Runtime (min)" => "Maximum runtime (min)",
+        "Estimated Runtime (Min)" => "Estimated runtime (min)",
+        "Maximum Runtime (Min)" => "Maximum runtime (min)",
         "Reboot After Install" => "Reboot after install",
         "Distribution Point Group" => "Distribution point group",
         "Test Collection" => "Test collection",
-        "Check Interval (days)" => "Check interval (days)",
+        "Check Interval (Days)" => "Check interval (days)",
+        "Cadence (Days)" => "Cadence (days)",
         "Free Disk Space (MB)" => "Free disk space (MB)",
-        "OS Build (minimum)" => "OS build (minimum)",
+        "OS Build (Minimum)" => "OS build (minimum)",
         _ => header
     };
 
@@ -302,7 +303,7 @@ public static class ApplicationColumns
         },
         new ApplicationColumn
         {
-            Id = "estimated", Header = "Estimated Runtime (min)", AutomationName = "Estimated runtime of the application", Width = 190,
+            Id = "estimated", Header = "Estimated Runtime (Min)", AutomationName = "Estimated runtime of the application", Width = 190,
             Tooltip = "Estimated installation time in minutes that the deployment type shows. Leave it empty to inherit the default. The Workbench profile stores it.",
             Get = (w, r) => w.ProfileValue(r, GridProfileFields.EstimatedMinutes),
             Set = (w, r, v) => w.SetProfileValue(r, GridProfileFields.EstimatedMinutes, v.Trim()),
@@ -310,7 +311,7 @@ public static class ApplicationColumns
         },
         new ApplicationColumn
         {
-            Id = "maximum", Header = "Maximum Runtime (min)", AutomationName = "Maximum runtime of the application", Width = 190,
+            Id = "maximum", Header = "Maximum Runtime (Min)", AutomationName = "Maximum runtime of the application", Width = 190,
             Tooltip = "Maximum run time in minutes that the deployment type allows. Leave it empty to inherit the default. The Workbench profile stores it.",
             Get = (w, r) => w.ProfileValue(r, GridProfileFields.MaximumMinutes),
             Set = (w, r, v) => w.SetProfileValue(r, GridProfileFields.MaximumMinutes, v.Trim()),
@@ -362,7 +363,7 @@ public static class ApplicationColumns
         },
         new ApplicationColumn
         {
-            Id = "cadence", Header = "Check Interval (days)", AutomationName = "Check interval of the application", Width = 170,
+            Id = "cadence", Header = "Check Interval (Days)", AutomationName = "Check interval of the application", Width = 170,
             Tooltip = "The number of days that a fresh check stays valid in a One Click Report run. Leave it empty for the default interval.",
             Get = (w, r) => w.OneClickRowOf(r.Uid)?.CadenceDisplay ?? "",
             Set = (w, r, v) =>

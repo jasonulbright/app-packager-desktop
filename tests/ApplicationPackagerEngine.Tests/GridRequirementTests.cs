@@ -123,7 +123,7 @@ public sealed class GridRequirementTests : IDisposable
     [Fact]
     public void TheThreeColumnsAreRegisteredWithNumberCellsAndAConfigMgrTooltip()
     {
-        foreach (var (id, header) in new[] { ("diskSpace", "Free Disk Space (MB)"), ("memory", "Memory (MB)"), ("osBuild", "OS Build (minimum)") })
+        foreach (var (id, header) in new[] { ("diskSpace", "Free Disk Space (MB)"), ("memory", "Memory (MB)"), ("osBuild", "OS Build (Minimum)") })
         {
             var column = ApplicationColumns.Find(id)!;
             Assert.Equal(header, column.Header);

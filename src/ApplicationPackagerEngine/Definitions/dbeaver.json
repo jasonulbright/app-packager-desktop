@@ -26,7 +26,7 @@
   "InstallerSettings": [
     {
       "Key": "InstallScope",
-      "Label": "Install scope",
+      "Label": "Install Scope",
       "Tooltip": "System installs machine-wide to C:\\Program Files\\DBeaver via /allusers. User installs to %LOCALAPPDATA%\\DBeaver via /currentuser and needs no elevation.",
       "ControlType": "Dropdown",
       "DefaultValue": "System",
@@ -61,7 +61,7 @@
     },
     {
       "Key": "DisableAI",
-      "Label": "Disable AI features",
+      "Label": "Disable AI Features",
       "Tooltip": "Sets DBeaver's documented DBEAVER_AI_DISABLED=true environment variable (Machine scope for a system install, User scope for a user install). Survives upgrades; per vendor documentation the permanent disable cannot be re-enabled from Preferences.",
       "ControlType": "Toggle",
       "DefaultValue": "false",

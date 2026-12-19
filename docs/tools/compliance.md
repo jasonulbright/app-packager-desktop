@@ -49,7 +49,7 @@ The grid has the columns `Name`, `Subcategory`, `Severity`, `Status` and `Versio
 5. Select `Show Plan`.
 6. Review the plan. See "The plan of a deploy" below.
 7. Select the confirmation box if the plan shows one.
-8. Select the action button `Deploy detect only` or `Deploy with remediation`.
+8. Select the action button `Deploy detect only` or `Deploy with Remediation`.
 9. Watch the steps in the plan window while the builder runs. Select `_Cancel` to end the builder and every process that it started.
 10. Review the result. Select `C_lose`, or `_Undo` to reverse the run.
 
@@ -103,7 +103,7 @@ The page shows "The selected deployments already have this mode." when a remedia
 
 `_Undo` of `Enable Remediation` and `Disable Remediation` sets the old mode back. `_Undo` of `Delete` creates the deployments again with new IDs. `_Undo` of `Reassign` moves the deployment back. Undo is not offered after a full `Redeploy`, because the deployment holds the same values. When both deployments stay, Undo removes the new one.
 
-Grids of the tab: configuration items (`Name`, `ID`, `Revision`, `Settings`, `Baselines`), baselines (`Name`, `ID`, `Catalog`, `Compliance`, `Items`, `Deployments`), deployments (`Baseline`, `Collection`, `Mode`, `Compliant`, `Non-compliant`, `Error`, `Unknown`, `Last Evaluated`). A count that ConfigMgr did not report shows `unknown`, not 0.
+Grids of the tab: configuration items (`Name`, `ID`, `Revision`, `Settings`, `Baselines`), baselines (`Name`, `ID`, `Catalog`, `Compliance`, `Items`, `Deployments`), deployments (`Baseline`, `Collection`, `Mode`, `Compliant`, `Non-Compliant`, `Error`, `Unknown`, `Last Evaluated`). A count that ConfigMgr did not report shows `unknown`, not 0.
 
 ## Options and settings
 

@@ -47,10 +47,10 @@
                             ToolTip="Enter the name of the deployment template."
                             AutomationProperties.AutomationId="txtTemplateName" />
                 <TextBlock Text="Purpose" Style="{StaticResource FieldLabel}" />
-                <CheckBox ToolTip="Sets the purpose to Required, so devices install it at the deadline. Clear it to make the deployment Available." Content="Required (installs at the deadline)" IsChecked="{Binding IsRequired}" Style="{StaticResource Option}"
+                <CheckBox ToolTip="Sets the purpose to Required, so devices install it at the deadline. Clear it to make the deployment Available." Content="Required (Installs at the Deadline)" IsChecked="{Binding IsRequired}" Style="{StaticResource Option}"
                           AutomationProperties.AutomationId="chkTemplateRequired" />
                 <StackPanel Visibility="{Binding IsRequired, Converter={StaticResource EditorVisibility}}">
-                    <TextBlock Text="Deadline, Hours After the Available Time (0 for none)" Style="{StaticResource FieldLabel}" />
+                    <TextBlock Text="Deadline, Hours After the Available Time (0 for None)" Style="{StaticResource FieldLabel}" />
                     <ui:TextBox Text="{Binding DeadlineOffsetText, UpdateSourceTrigger=PropertyChanged}" Width="120" HorizontalAlignment="Left"
                                 ToolTip="Enter the whole hours after the available time when the deployment installs the software. Enter 0 for no deadline." AutomationProperties.Name="Deadline offset in hours" AutomationProperties.AutomationId="txtTemplateOffset" />
                 </StackPanel>

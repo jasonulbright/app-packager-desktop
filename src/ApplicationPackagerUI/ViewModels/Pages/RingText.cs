@@ -263,8 +263,8 @@ public static class RingText
             : null;
         if (string.IsNullOrEmpty(extra)) extra = null;
         var distributes = Distributes(prepared, now, obj.Type);
-        var actionName = requiredRings > 0 ? $"Create Run With {DeploymentText.Count(requiredRings, "Required Ring")}" : "Create Run";
-        return (new RingRunPlan("Create ring run", $"Ring Run of {obj.Name} With {plan.Name}", actionName, prepared, entries,
+        var actionName = requiredRings > 0 ? $"Create Run with {DeploymentText.Count(requiredRings, "Required Ring")}" : "Create Run";
+        return (new RingRunPlan("Create ring run", $"Ring Run of {obj.Name} with {plan.Name}", actionName, prepared, entries,
             extraConfirmation: extra, optionalChoice: distributes ? DeploymentText.CreateNowChoice : null)
         {
             NeedsRequiredConfirmation = requiredRings > 0 || prepared.NeedsRequiredConfirmation,

@@ -25,7 +25,7 @@ A publish never creates assignments or approvals on its own. An approval group f
 
 ## Requirements
 
-- A folder in **Download Root (local staging)** (Settings, Folders). Every destination uses it. Only your account and administrators can write to it.
+- A folder in **Download Root (Local Staging)** (Settings, Folders). Every destination uses it. Only your account and administrators can write to it.
 - Windows PowerShell 5.1.
 - Internet access to the vendor download hosts of the selected applications.
 - The settings that each destination you use needs, and no others. The destination pages list them. A publish to Intune or WSUS needs no ConfigMgr site.
@@ -188,7 +188,7 @@ A download that fails is tried a second time after 5 seconds. The log shows `Dow
 
 | Setting (Settings page) | Effect on Stage |
 |---|---|
-| Download Root (local staging) | Folder for staged content. |
+| Download Root (Local Staging) | Folder for staged content. |
 | Skip the review dialog before staging and use the saved values | Stage uses the saved Install Parameters and does not show **Configure**. An application with `ReviewBeforeStage` in its definition still shows the dialog. |
 | Install Parameters | Values for each installer switch, saved per application. |
 | Local Installer Sources | Folder that holds the installer of an application that a script cannot download. Stage takes the highest file version in the folder. |

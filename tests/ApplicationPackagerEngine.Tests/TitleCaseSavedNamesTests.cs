@@ -44,7 +44,7 @@ public sealed class TitleCaseSavedNamesTests
     {
         Assert.Equal("Install scope", ApplicationColumns.LayoutName("Install Scope"));
         Assert.Equal("Free disk space (MB)", ApplicationColumns.LayoutName("Free Disk Space (MB)"));
-        Assert.Equal("OS build (minimum)", ApplicationColumns.LayoutName("OS Build (minimum)"));
+        Assert.Equal("OS build (minimum)", ApplicationColumns.LayoutName("OS Build (Minimum)"));
         foreach (var column in ApplicationColumns.All)
             Assert.Equal(column.Header.ToLowerInvariant(), ApplicationColumns.LayoutName(column.Header).ToLowerInvariant());
     }

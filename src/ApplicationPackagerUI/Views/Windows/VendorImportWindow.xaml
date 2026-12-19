@@ -74,7 +74,7 @@
                                      AutomationProperties.AutomationId="txtImportVendor" ToolTip="Enter the vendor name to store with the feed." />
                         </StackPanel>
                         <StackPanel Grid.Column="2">
-                            <TextBlock Text="Feed Id (names the folder of the definitions)" FontWeight="SemiBold" Margin="0,0,0,4" />
+                            <TextBlock Text="Feed Id (Names the Folder of the Definitions)" FontWeight="SemiBold" Margin="0,0,0,4" />
                             <TextBox Text="{Binding FeedId, UpdateSourceTrigger=PropertyChanged}" VerticalContentAlignment="Center"
                                      AutomationProperties.AutomationId="txtImportFeedId" ToolTip="Enter the identifier of the feed. It names the folder that holds the imported definitions." />
                         </StackPanel>
@@ -104,7 +104,7 @@
                         </DataGrid.Columns>
                     </DataGrid>
 
-                    <TextBlock Text="The Definition (read only)" Margin="0,0,0,4" />
+                    <TextBlock Text="The Definition (Read Only)" Margin="0,0,0,4" />
                     <TextBox ToolTip="Shows the text of the selected definition. You cannot edit it here." x:Name="txtImportDetails" Text="{Binding SelectedRow.Details, Mode=OneWay}" Style="{StaticResource DetailBox}" FontFamily="Consolas"
                              MinHeight="100" MaxHeight="200" Margin="0,0,0,8"
                              AutomationProperties.Name="The selected definition, read only" AutomationProperties.AutomationId="txtImportDetails" />
@@ -123,7 +123,7 @@
 
                     <CheckBox ToolTip="Confirms that you accept the state of this document before you import it." x:Name="chkConfirmNotVerified" IsChecked="{Binding ConfirmedNotVerified}" Margin="0,0,0,8"
                               Visibility="{Binding NeedsNotVerifiedConfirmation, Converter={StaticResource BooleanToVisibilityConverter}}"
-                              Content="I confirm the state of this document: Definition document NOT verified. Nothing proves where it came from."
+                              Content="I Confirm the State of This Document: Definition Document NOT Verified. Nothing Proves Where It Came From."
                               AutomationProperties.AutomationId="chkConfirmNotVerified" />
                 </StackPanel>
 
@@ -170,7 +170,7 @@
                         <TextBox Width="160" Text="{Binding AccessId, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.AutomationId="txtAccessId" ToolTip="Enter a name for this access entry." />
                     </StackPanel>
                     <StackPanel Margin="0,0,8,8">
-                        <TextBlock Text="Address of the Feed (binds the host)" FontWeight="SemiBold" Margin="0,0,0,4" />
+                        <TextBlock Text="Address of the Feed (Binds the Host)" FontWeight="SemiBold" Margin="0,0,0,4" />
                         <TextBox Width="320" Text="{Binding AccessAddress, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.AutomationId="txtAccessAddress" ToolTip="Enter the HTTPS address of the authenticated feed. The entry is bound to its host." />
                     </StackPanel>
                     <StackPanel Margin="0,0,8,8">
@@ -197,7 +197,7 @@
                         <TextBox Width="320" Text="{Binding AccessThumbprint, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.AutomationId="txtAccessThumbprint" ToolTip="Enter the thumbprint of the client certificate in the CurrentUser\My store." />
                     </StackPanel>
                     <StackPanel Margin="0,0,8,8" Visibility="{Binding AccessIsOAuth, Converter={StaticResource BooleanToVisibilityConverter}}">
-                        <TextBlock Text="Token Address (second bound host)" FontWeight="SemiBold" Margin="0,0,0,4" />
+                        <TextBlock Text="Token Address (Second Bound Host)" FontWeight="SemiBold" Margin="0,0,0,4" />
                         <TextBox Width="320" Text="{Binding AccessTokenAddress, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.AutomationId="txtAccessTokenAddress" ToolTip="Enter the HTTPS address of the OAuth 2 token endpoint. The entry is also bound to this host." />
                     </StackPanel>
                     <StackPanel Margin="0,0,8,8" Visibility="{Binding AccessIsOAuth, Converter={StaticResource BooleanToVisibilityConverter}}">
@@ -221,16 +221,16 @@
                                AutomationProperties.AutomationId="btnRemoveAccess" ToolTip="Removes the selected access entry and its secret from the Windows Credential Manager after a confirmation. Imported definitions stay." />
                 </WrapPanel>
                 <StackPanel Visibility="{Binding HasUpdate, Converter={StaticResource BooleanToVisibilityConverter}}">
-                    <TextBlock Text="Update of the Selected Feed (read only)" Margin="0,0,0,4" />
+                    <TextBlock Text="Update of the Selected Feed (Read Only)" Margin="0,0,0,4" />
                     <TextBox ToolTip="Shows the changes that the update makes to the stored document. You cannot edit it here." x:Name="txtUpdateDiff" Text="{Binding UpdateText, Mode=OneWay}" Style="{StaticResource DetailBox}" FontFamily="Consolas" MinHeight="100" MaxHeight="240"
                              Margin="0,0,0,8" AutomationProperties.Name="Changes of the update, read only" AutomationProperties.AutomationId="txtUpdateDiff" />
                     <CheckBox ToolTip="Confirms that you accept the state of the updated document before you apply it." x:Name="chkConfirmUpdateNotVerified" IsChecked="{Binding ConfirmedUpdateNotVerified}" Margin="0,0,0,8"
                               Visibility="{Binding NeedsUpdateNotVerifiedConfirmation, Converter={StaticResource BooleanToVisibilityConverter}}"
-                              Content="I confirm the state of this document: Definition document NOT verified. Nothing proves where it came from."
+                              Content="I Confirm the State of This Document: Definition Document NOT Verified. Nothing Proves Where It Came From."
                               AutomationProperties.AutomationId="chkConfirmUpdateNotVerified" />
                     <CheckBox ToolTip="Confirms that you want the older document, whose Updated date is earlier than the stored one." x:Name="chkConfirmOlder" IsChecked="{Binding ConfirmedOlder}" Margin="0,0,0,8"
                               Visibility="{Binding NeedsOlderConfirmation, Converter={StaticResource BooleanToVisibilityConverter}}"
-                              Content="I want the older document: its Updated is earlier than the stored one."
+                              Content="I Want the Older Document: Its Updated Is Earlier Than the Stored One."
                               AutomationProperties.AutomationId="chkConfirmOlder" />
                 </StackPanel>
             </StackPanel>

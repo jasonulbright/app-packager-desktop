@@ -772,12 +772,12 @@
                                     <ComboBoxItem Content="Flat - Applications\Vendor-App-Version" Tag="Flat" />
                                 </ComboBox>
 
-                                <TextBlock Text="Download Root (local staging)" Style="{StaticResource FieldLabel}" />
+                                <TextBlock Text="Download Root (Local Staging)" Style="{StaticResource FieldLabel}" />
                                 <DockPanel Margin="0,0,0,8" Width="480" HorizontalAlignment="Left">
                                     <ui:Button DockPanel.Dock="Right" Content="Browse"
                                                Command="{Binding BrowseDownloadRootCommand}" helpers:SettingsSearchHints.Exclude="True" Margin="8,0,0,0"
                                                ToolTip="Opens the folder picker for the Download Root folder." />
-                                    <ui:TextBox AutomationProperties.Name="Download Root (local staging)" Text="{Binding DownloadRoot, UpdateSourceTrigger=PropertyChanged}" ToolTip="{Binding DownloadRoot, Converter={StaticResource TipText}, ConverterParameter='Local folder where installers are downloaded and staged. Current value: {0}|Local folder where installers are downloaded and staged. No folder is set.', FallbackValue='Local folder where installers are downloaded and staged. No folder is set.'}" helpers:SettingsSearchHints.Keywords="stage download folder browse"
+                                    <ui:TextBox AutomationProperties.Name="Download Root (Local Staging)" Text="{Binding DownloadRoot, UpdateSourceTrigger=PropertyChanged}" ToolTip="{Binding DownloadRoot, Converter={StaticResource TipText}, ConverterParameter='Local folder where installers are downloaded and staged. Current value: {0}|Local folder where installers are downloaded and staged. No folder is set.', FallbackValue='Local folder where installers are downloaded and staged. No folder is set.'}" helpers:SettingsSearchHints.Keywords="stage download folder browse"
                                                 PlaceholderText="C:\temp\ap" />
                                 </DockPanel>
                     <TextBlock Text="{Binding StagingWarning}" TextWrapping="Wrap" Margin="0,0,0,8"
@@ -800,12 +800,12 @@
                                    Foreground="{DynamicResource MkMutedBrush}" AutomationProperties.AutomationId="txtStagingAllowed" />
                     </DockPanel>
 
-                                <TextBlock Text="Packagers Folder (leave empty for auto-detect)" Style="{StaticResource FieldLabel}" />
+                                <TextBlock Text="Packagers Folder (Leave Empty for Auto-Detect)" Style="{StaticResource FieldLabel}" />
                                 <DockPanel Margin="0,0,0,8" Width="480" HorizontalAlignment="Left">
                                     <ui:Button DockPanel.Dock="Right" Content="Browse"
                                                Command="{Binding BrowsePackagersRootCommand}" helpers:SettingsSearchHints.Exclude="True" Margin="8,0,0,0"
                                                ToolTip="Opens a folder picker to select the Packagers folder." />
-                                    <ui:TextBox AutomationProperties.Name="Packagers Folder (leave empty for auto-detect)" ToolTip="{Binding PackagersRoot, Converter={StaticResource TipText}, ConverterParameter='Folder that holds the Packagers definitions. Current value: {0}|Folder that holds the Packagers definitions. It is detected when empty.', FallbackValue='Folder that holds the Packagers definitions. It is detected when empty.'}" Text="{Binding PackagersRoot, UpdateSourceTrigger=PropertyChanged}" helpers:SettingsSearchHints.Keywords="catalog browse"
+                                    <ui:TextBox AutomationProperties.Name="Packagers Folder (Leave Empty for Auto-Detect)" ToolTip="{Binding PackagersRoot, Converter={StaticResource TipText}, ConverterParameter='Folder that holds the Packagers definitions. Current value: {0}|Folder that holds the Packagers definitions. It is detected when empty.', FallbackValue='Folder that holds the Packagers definitions. It is detected when empty.'}" Text="{Binding PackagersRoot, UpdateSourceTrigger=PropertyChanged}" helpers:SettingsSearchHints.Keywords="catalog browse"
                                                 PlaceholderText="Auto-detect" />
                                 </DockPanel>
                 </StackPanel>
@@ -821,16 +821,16 @@
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0">
-                                        <TextBlock Text="Estimated Runtime (mins)" Style="{StaticResource FieldLabel}" />
-                                        <ui:NumberBox AutomationProperties.Name="Estimated Runtime (mins)" Value="{Binding EstimatedRuntimeMins, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                        <TextBlock Text="Estimated Runtime (Mins)" Style="{StaticResource FieldLabel}" />
+                                        <ui:NumberBox AutomationProperties.Name="Estimated Runtime (Mins)" Value="{Binding EstimatedRuntimeMins, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                                       Minimum="1" Maximum="120" SmallChange="5" LargeChange="15"
                                                       SpinButtonPlacementMode="Compact"
                                                       Width="140" HorizontalAlignment="Left"
                                                       ToolTip="Estimated time for the installer to complete. Used by ConfigMgr for deployment scheduling." />
                                     </StackPanel>
                                     <StackPanel Grid.Column="2">
-                                        <TextBlock Text="Maximum Runtime (mins)" Style="{StaticResource FieldLabel}" />
-                                        <ui:NumberBox AutomationProperties.Name="Maximum Runtime (mins)" Value="{Binding MaximumRuntimeMins, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                        <TextBlock Text="Maximum Runtime (Mins)" Style="{StaticResource FieldLabel}" />
+                                        <ui:NumberBox AutomationProperties.Name="Maximum Runtime (Mins)" Value="{Binding MaximumRuntimeMins, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                                       Minimum="15" Maximum="720" SmallChange="5" LargeChange="30"
                                                       SpinButtonPlacementMode="Compact"
                                                       Width="140" HorizontalAlignment="Left"
@@ -848,10 +848,10 @@
                                     <ComboBoxItem Content="Deny - current and neighbor groups only" Tag="Deny" />
                                 </ComboBox>
 
-                                <TextBlock Text="Neighbor/default DP" Style="{StaticResource FieldLabel}"
+                                <TextBlock Text="Neighbor/Default DP" Style="{StaticResource FieldLabel}"
                                            ToolTip="Deployment type content option. Applies to deployment types created by future Package runs." />
                                 <ComboBox SelectedValue="{Binding SlowNetworkDeploymentMode}" SelectedValuePath="Tag"
-                                          AutomationProperties.Name="Neighbor/default DP" AutomationProperties.AutomationId="SlowNetworkDeploymentMode"
+                                          AutomationProperties.Name="Neighbor/Default DP" AutomationProperties.AutomationId="SlowNetworkDeploymentMode"
                                           Width="360" HorizontalAlignment="Left" Margin="0,0,0,8"
                                           ToolTip="Deployment option when the client uses a distribution point in a neighbor boundary group or the site default boundary group.">
                                     <ComboBoxItem Content="Download content and install" Tag="Download" />
@@ -1083,8 +1083,8 @@
                                                     ToolTip="Enter the name of the Citrix store that the installer adds. The installer needs the store URL too." />
                                     </StackPanel>
                                     <StackPanel Grid.Column="2">
-                                        <TextBlock Text="Store URL (passed as typed)" Style="{StaticResource FieldLabel}" />
-                                        <ui:TextBox AutomationProperties.Name="Store URL (passed as typed)" Text="{Binding CwaSwitches.Store.Url, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="https://storefront.contoso.com/Citrix/Store/discovery"
+                                        <TextBlock Text="Store URL (Passed As Typed)" Style="{StaticResource FieldLabel}" />
+                                        <ui:TextBox AutomationProperties.Name="Store URL (Passed As Typed)" Text="{Binding CwaSwitches.Store.Url, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="https://storefront.contoso.com/Citrix/Store/discovery"
                                                     ToolTip="Enter the URL of the Citrix store. The app passes it as typed. The installer needs the store name too." />
                                     </StackPanel>
                                 </Grid>
@@ -1113,8 +1113,8 @@
                                                   ToolTip="Selected passes SELFSERVICEMODE=True and cleared passes SELFSERVICEMODE=False. Shaded passes nothing." />
                                         <CheckBox Content="forceinstall" IsThreeState="True" IsChecked="{Binding CwaSwitches.Installation.ForceInstall}" Margin="0,0,0,4"
                                                   ToolTip="Cleans old Citrix data when an install or an upgrade of an unsupported version fails. Use it as a retry package. It replaces rcu." />
-                                        <TextBlock Text="Device Name (fixed)" Style="{StaticResource FieldLabel}" />
-                                        <ui:TextBox AutomationProperties.Name="Device Name (fixed)" Text="{Binding CwaSwitches.Installation.ClientName, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="computer name"
+                                        <TextBlock Text="Device Name (Fixed)" Style="{StaticResource FieldLabel}" />
+                                        <ui:TextBox AutomationProperties.Name="Device Name (Fixed)" Text="{Binding CwaSwitches.Installation.ClientName, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="computer name"
                                                     ToolTip="Sets a fixed client device name (ENABLE_DYNAMIC_CLIENT_NAME=No and CLIENT_NAME). Up to 20 letters, digits, dots, hyphens or underscores. Empty keeps the computer name." />
                                     </StackPanel>
                                     <StackPanel Grid.Column="2">
@@ -1379,15 +1379,15 @@
                                         </ComboBox>
                                     </StackPanel>
                                     <StackPanel Grid.Column="2">
-                                        <TextBlock Text="Default Cadence (days)" Style="{StaticResource FieldLabel}" />
-                                        <ui:NumberBox AutomationProperties.Name="Default Cadence (days)" Value="{Binding OneClickCadenceDays, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" helpers:SettingsSearchHints.Keywords="days check fresh"
+                                        <TextBlock Text="Default Cadence (Days)" Style="{StaticResource FieldLabel}" />
+                                        <ui:NumberBox AutomationProperties.Name="Default Cadence (Days)" Value="{Binding OneClickCadenceDays, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" helpers:SettingsSearchHints.Keywords="days check fresh"
                                                       Minimum="1" Maximum="365" SmallChange="1" LargeChange="7"
                                                       SpinButtonPlacementMode="Compact" Width="140" HorizontalAlignment="Left"
                                                       ToolTip="Days a version check stays fresh. A Report only run skips a tracked application that a check looked up more recently than this." />
                                     </StackPanel>
                                 </Grid>
 
-                                <CheckBox Content="Force on Launch (ignore cadence)" IsChecked="{Binding OneClickForce}" Margin="0,0,0,8"
+                                <CheckBox Content="Force on Launch (Ignore Cadence)" IsChecked="{Binding OneClickForce}" Margin="0,0,0,8"
                                           AutomationProperties.AutomationId="chkOneClickForce"
                                           ToolTip="The plan opens with Force set: the cadence, the refusal memory and the already-published guard are ignored." />
 
@@ -1470,10 +1470,10 @@
                                                 </DataTemplate>
                                             </DataGridTemplateColumn.CellTemplate>
                                         </DataGridTemplateColumn>
-                                        <DataGridTemplateColumn Header="Cadence (days)" Width="122">
+                                        <DataGridTemplateColumn Header="Cadence (Days)" Width="122">
                                             <DataGridTemplateColumn.CellTemplate>
                                                 <DataTemplate>
-                                                    <TextBox AutomationProperties.Name="Cadence (days)" Text="{Binding CadenceDisplay, UpdateSourceTrigger=LostFocus, Mode=TwoWay}"
+                                                    <TextBox AutomationProperties.Name="Cadence (Days)" Text="{Binding CadenceDisplay, UpdateSourceTrigger=LostFocus, Mode=TwoWay}"
                                                              Style="{StaticResource Mk.Settings.CellTextBox}"
                                                              ToolTip="Days for this application only. Empty uses the default cadence." />
                                                 </DataTemplate>
@@ -1572,7 +1572,7 @@
                 <StackPanel Margin="0,0,0,8" MaxWidth="960" HorizontalAlignment="Left">
                                 <mk:TrackedText Text="Tools" Style="{StaticResource SectionHeader}" />
 
-                                <TextBlock Text="Configuration Manager console" Style="{StaticResource FieldLabel}" helpers:SettingsSearchHints.Keywords="configmgr adminui" />
+                                <TextBlock Text="Configuration Manager Console" Style="{StaticResource FieldLabel}" helpers:SettingsSearchHints.Keywords="configmgr adminui" />
                                 <TextBlock Text="{Binding ConsoleStatus}" Foreground="{DynamicResource MkMutedBrush}"
                                            TextWrapping="Wrap" Margin="0,0,0,8" />
 

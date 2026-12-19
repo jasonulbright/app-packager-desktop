@@ -148,7 +148,7 @@ public static class SiteSettingsImport
 
     public const string GroupNames = "Names and Options of the Site";
     internal const string DiscoverySourceId = "apd.discovery-source";
-    public const string GroupEnvironment = "Values of One Environment (off by default)";
+    public const string GroupEnvironment = "Values of One Environment (Off by Default)";
 
     /// <summary>Scope manifest entries that describe the source site or are secrets. The import never copies them.</summary>
     public static readonly IReadOnlyList<SiteImportNever> NeverCopied =

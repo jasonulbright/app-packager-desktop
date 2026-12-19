@@ -881,7 +881,7 @@
                         <ui:TextBox Grid.Row="1" Grid.Column="1" x:Name="txtEstimatedMinutes" AutomationProperties.Name="Estimated install duration in minutes" Style="{StaticResource WbField}"
                                     IsEnabled="{Binding EstimatedUseDefault, Converter={StaticResource InverseBool}}"
                                     Text="{Binding EstimatedMinutes, UpdateSourceTrigger=PropertyChanged}" ToolTip="Enter the estimated install duration in minutes." />
-                        <TextBlock Grid.Row="1" Grid.Column="2" Text="minutes" Style="{StaticResource WbLabel}" Margin="8,0,12,8" />
+                        <TextBlock Grid.Row="1" Grid.Column="2" Text="Minutes" Style="{StaticResource WbLabel}" Margin="8,0,12,8" />
                         <TextBlock Grid.Row="1" Grid.Column="3" x:Name="lblEstimatedEffective" Text="{Binding EstimatedEffective}" Style="{StaticResource WbSource}" HorizontalAlignment="Left" />
 
                         <CheckBox Grid.Row="2" Grid.Column="0" x:Name="chkMaximumDefault" Margin="0,0,12,8" VerticalAlignment="Center"
@@ -889,7 +889,7 @@
                         <ui:TextBox Grid.Row="2" Grid.Column="1" x:Name="txtMaximumMinutes" AutomationProperties.Name="Maximum allowed runtime in minutes" Style="{StaticResource WbField}"
                                     IsEnabled="{Binding MaximumUseDefault, Converter={StaticResource InverseBool}}"
                                     Text="{Binding MaximumMinutes, UpdateSourceTrigger=PropertyChanged}" ToolTip="Enter the maximum allowed runtime in minutes." />
-                        <TextBlock Grid.Row="2" Grid.Column="2" Text="minutes" Style="{StaticResource WbLabel}" Margin="8,0,12,8" />
+                        <TextBlock Grid.Row="2" Grid.Column="2" Text="Minutes" Style="{StaticResource WbLabel}" Margin="8,0,12,8" />
                         <TextBlock Grid.Row="2" Grid.Column="3" x:Name="lblMaximumEffective" Text="{Binding MaximumEffective}" Style="{StaticResource WbSource}" HorizontalAlignment="Left" />
 
                         <TextBlock Grid.Row="3" Grid.ColumnSpan="4" x:Name="txtTimingTargets" Style="{StaticResource WbNote}" Margin="0,4,0,8"

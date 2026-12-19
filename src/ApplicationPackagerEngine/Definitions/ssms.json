@@ -29,46 +29,46 @@
   "InstallerSettings": [
     {
       "Key": "UIMode",
-      "Label": "UI mode",
+      "Label": "UI Mode",
       "ControlType": "Dropdown",
       "DefaultValue": "Quiet",
       "Options": ["Quiet", "Passive"],
       "CommandFragment": "{value}",
       "ValueMap": { "Quiet": "--quiet", "Passive": "--passive" },
-      "Group": "Install behavior",
+      "Group": "Install Behavior",
       "Tooltip": "Quiet hides the installer. Passive shows progress only and suits Available deployments better than Required ones."
     },
     {
       "Key": "InstallPath",
-      "Label": "Install path",
+      "Label": "Install Path",
       "ControlType": "Text",
       "DefaultValue": "",
       "CommandFragment": "--installPath \"{value}\"",
       "ValueMaps": { "Detect": { "(empty)": "C:\\Program Files\\Microsoft SQL Server Management Studio 22\\Release" } },
-      "Group": "Install behavior",
+      "Group": "Install Behavior",
       "Tooltip": "Leave empty for the default SSMS 22 path. A path set here is also used for detection and uninstall."
     },
     {
       "Key": "DownloadThenInstall",
-      "Label": "Download all packages before installing",
+      "Label": "Download All Packages Before Installing",
       "ControlType": "Toggle",
       "DefaultValue": "true",
       "CommandFragment": "--downloadThenInstall",
-      "Group": "Install behavior",
+      "Group": "Install Behavior",
       "Tooltip": "Setup downloads every package before it starts installing instead of installing while downloading."
     },
     {
       "Key": "NoUpdateInstaller",
-      "Label": "Do not update the Visual Studio Installer",
+      "Label": "Do Not Update the Visual Studio Installer",
       "ControlType": "Toggle",
       "DefaultValue": "false",
       "CommandFragment": "--noUpdateInstaller",
-      "Group": "Install behavior",
+      "Group": "Install Behavior",
       "Tooltip": "Skips the installer self-update. Setup can fail when an installer update is required."
     },
     {
       "Key": "Workload_AI",
-      "Label": "AI assistance workload",
+      "Label": "AI Assistance Workload",
       "ControlType": "Toggle",
       "DefaultValue": "false",
       "CommandFragment": "--add Microsoft.SqlServer.Workload.SSMS.AI",
@@ -77,7 +77,7 @@
     },
     {
       "Key": "Workload_BI",
-      "Label": "Business intelligence workload",
+      "Label": "Business Intelligence Workload",
       "ControlType": "Toggle",
       "DefaultValue": "false",
       "CommandFragment": "--add Microsoft.SqlServer.Workload.SSMS.BI",
@@ -86,7 +86,7 @@
     },
     {
       "Key": "Workload_CodeTools",
-      "Label": "Code tools workload",
+      "Label": "Code Tools Workload",
       "ControlType": "Toggle",
       "DefaultValue": "false",
       "CommandFragment": "--add Microsoft.SqlServer.Workload.SSMS.CodeTools",
@@ -95,7 +95,7 @@
     },
     {
       "Key": "Workload_DevOps",
-      "Label": "DevOps workload",
+      "Label": "DevOps Workload",
       "ControlType": "Toggle",
       "DefaultValue": "false",
       "CommandFragment": "--add Microsoft.SqlServer.Workload.SSMS.DevOps",
@@ -104,7 +104,7 @@
     },
     {
       "Key": "Workload_HybridAndMigration",
-      "Label": "Hybrid and migration workload",
+      "Label": "Hybrid and Migration Workload",
       "ControlType": "Toggle",
       "DefaultValue": "false",
       "CommandFragment": "--add Microsoft.SqlServer.Workload.SSMS.HybridAndMigration",
@@ -112,7 +112,7 @@
       "Tooltip": "Adds the hybrid and migration workload. Each workload is one --add switch. With none on, setup installs the core editor only."
     },    {
       "Key": "ProductLanguage",
-      "Label": "Product language",
+      "Label": "Product Language",
       "ControlType": "Text",
       "DefaultValue": "",
       "ValuePattern": "^[a-z]{2}-[a-z]{2}$",
@@ -122,16 +122,16 @@
     },
     {
       "Key": "NoCache",
-      "Label": "Delete the package cache after the install",
+      "Label": "Delete the Package Cache After the Install",
       "ControlType": "Toggle",
       "DefaultValue": "false",
       "CommandFragment": "--nocache",
-      "Group": "Install behavior",
+      "Group": "Install Behavior",
       "Tooltip": "Deletes the setup package cache after the install. This saves disk space; a repair downloads the packages again."
     },
     {
       "Key": "IncludeRecommended",
-      "Label": "Include recommended components",
+      "Label": "Include Recommended Components",
       "ControlType": "Toggle",
       "DefaultValue": "false",
       "CommandFragment": "--includeRecommended",
@@ -141,7 +141,7 @@
     },
     {
       "Key": "IncludeOptional",
-      "Label": "Include optional components",
+      "Label": "Include Optional Components",
       "ControlType": "Toggle",
       "DefaultValue": "false",
       "CommandFragment": "--includeOptional",
@@ -151,7 +151,7 @@
     },
     {
       "Key": "RemoveOos",
-      "Label": "Remove out-of-support components",
+      "Label": "Remove Out-of-Support Components",
       "ControlType": "Toggle",
       "DefaultValue": "true",
       "CommandFragment": "--removeOos true",
@@ -160,12 +160,12 @@
     },
     {
       "Key": "ForceClose",
-      "Label": "Close SSMS if it is running",
+      "Label": "Close SSMS If It Is Running",
       "ControlType": "Toggle",
       "DefaultValue": "false",
       "CommandFragment": "--force",
       "ValueMaps": { "Uninstall": { "true": "--force", "false": "" } },
-      "Group": "Install behavior",
+      "Group": "Install Behavior",
       "Tooltip": "Lets setup close running SSMS processes; unsaved query windows are lost."
     }
   ],

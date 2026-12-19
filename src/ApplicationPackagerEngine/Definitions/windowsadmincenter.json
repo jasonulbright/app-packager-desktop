@@ -29,7 +29,7 @@
   "InstallerSettings": [
     {
       "Key": "HttpsPortNumber",
-      "Label": "HTTPS port",
+      "Label": "HTTPS Port",
       "Tooltip": "Port the Windows Admin Center gateway listens on.",
       "ControlType": "Number",
       "DefaultValue": "443",

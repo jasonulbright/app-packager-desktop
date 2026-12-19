@@ -139,7 +139,7 @@
                            ToolTip="Analyzes the file in the path box." AutomationProperties.AutomationId="btnAnalyze" />
                 <ui:Button Content="Open" Icon="{ui:SymbolIcon FolderOpen24}" Command="{Binding BrowseCommand}" Margin="0,0,8,0"
                            ToolTip="Chooses an installer and analyzes it." AutomationProperties.AutomationId="btnOpenInstaller" />
-                <ui:Button Content="Re-analyze" Icon="{ui:SymbolIcon ArrowSync24}" Command="{Binding ReanalyzeCommand}" Margin="0,0,8,0"
+                <ui:Button Content="Re-Analyze" Icon="{ui:SymbolIcon ArrowSync24}" Command="{Binding ReanalyzeCommand}" Margin="0,0,8,0"
                            ToolTip="Analyzes the opened installer again from the top level." AutomationProperties.AutomationId="btnReanalyze" />
                 <ui:Button ToolTip="Stops the installer analysis that is running now." Content="Cancel" Icon="{ui:SymbolIcon Dismiss24}" Command="{Binding CancelCommand}"
                            Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" AutomationProperties.AutomationId="btnCancelAnalysis" />
