@@ -21,7 +21,9 @@ public static class WsusLifecycle
         !string.Equals(existing.Title, title, StringComparison.Ordinal)
         || !string.Equals(NormalizeLines(existing.Description), NormalizeLines(description), StringComparison.Ordinal);
 
-    private static string NormalizeLines(string text) => text.Replace("\r\n", "\n").TrimEnd();
+    // The build id is not part of the comparison: staging the same version from a new build must not revise the update.
+    private static string NormalizeLines(string text) =>
+        System.Text.RegularExpressions.Regex.Replace(text.Replace("\r\n", "\n").TrimEnd(), @" from build [^\n]*?\.(?=\n|$)", ".", System.Text.RegularExpressions.RegexOptions.Multiline);
 
     private static readonly string[] KeptMarkers = ["AppPackager identity:", "AppPackager plan:"];
 

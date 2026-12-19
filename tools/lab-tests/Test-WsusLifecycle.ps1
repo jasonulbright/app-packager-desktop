@@ -101,6 +101,29 @@ try {
     try { [void](Set-State 'Approve' @($idNew) 'All Computers' 'not a date') } catch { $badDeadline = $_.Exception.Message }
     "RESULT bad deadline: $badDeadline"
 
+    # An MSI update carries an uninstall command, so WSUS accepts an approval for removal: the removal approval must work for it.
+    $msiFile = Get-ChildItem (Join-Path $env:ProgramData 'Package Cache'), (Join-Path $env:SystemRoot 'Installer') -Recurse -Filter *.msi -ErrorAction SilentlyContinue | Sort-Object Length | Select-Object -First 1
+    if ($msiFile) {
+        $msiSource = Join-Path $work 'msi'
+        $null = New-Item -ItemType Directory -Force $msiSource
+        Copy-Item $msiFile.FullName (Join-Path $msiSource 'probe.msi')
+        $idMsi = [guid]::NewGuid()
+        $msiPlan = New-Plan $idMsi 'Lab Lifecycle Test MSI 1.0' "Lab Lifecycle Test MSI 1.0`r`n$tag; type Update; version 1.0"
+        $msiPlan.InstallerType = 'MSI'; $msiPlan.InstallerFile = 'probe.msi'; $msiPlan.CommandLine = '/qn'
+        $msiHash = Get-WsusFileSha256 -Path (Join-Path $msiSource 'probe.msi')
+        [void](Invoke-WsusPublishCommit -Request ([pscustomobject]@{ Settings = $settings; Plan = $msiPlan; ContentFolder = $msiSource; PayloadFiles = @('probe.msi'); PayloadSha256 = @($msiHash); SkipFollowUp = $true }))
+        $created.Add($idMsi.ToString())
+        $msiUpdate = Get-WsusUpdateObject -Server (Get-WsusServerConnection -Settings $settings) -PackageId $idMsi
+        $supported = Get-WsusUninstallSupported -Update $msiUpdate
+        "RESULT the MSI update reports UninstallationBehavior.IsSupported = $supported"
+        Assert-True ($supported -eq [bool]$msiUpdate.UninstallationBehavior.IsSupported) 'the check reads UninstallationBehavior.IsSupported'
+        $msiRemoval = @(Set-State 'ApproveRemoval' @($idMsi) 'All Computers')
+        "RESULT approval for removal of the MSI update: ok=$($msiRemoval[0].Ok) message=$($msiRemoval[0].Message)"
+        Assert-True ($msiRemoval[0].Ok -eq $supported) 'the removal approval works exactly when the update supports removal'
+        if ($supported) { Assert-True ((Get-Row $idMsi.ToString()).RemovalGroups -contains 'All Computers') 'the list shows the removal approval' }
+    }
+    else { 'RESULT no MSI file on this server: the removal step for an MSI update was skipped' }
+
     # Revision of title and description.
     $revision = Publish $idNew 'Lab Lifecycle Test 2.0 (revised)' "Lab Lifecycle Test 2.0 revised`r`n$tag; type Update; version 2.0" @($idOld) -Revise
     Assert-True ($revision.Revised -and -not $revision.ReviseError) "RevisePackage revised the update ($($revision.ReviseError))"

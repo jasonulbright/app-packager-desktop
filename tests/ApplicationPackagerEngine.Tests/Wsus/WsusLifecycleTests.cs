@@ -22,6 +22,16 @@ public class WsusLifecycleTests
     }
 
     [Fact]
+    public void ANewBuildIdWithTheSameTitleAndTextIsNoRevision()
+    {
+        var existing = new WsusUpdateCandidate("id", "Contoso Tool 1.0", "Contoso Tool 1.0, published by AppPackager from build 20261201-1.\r\n\r\nAppPackager identity: x\r\nAppPackager plan: 0123456789abcdef", null, false, "Published");
+
+        Assert.False(WsusLifecycle.NeedsRevision(existing, "Contoso Tool 1.0", "Contoso Tool 1.0, published by AppPackager from build 20261219-7.\r\n\r\nAppPackager identity: x\r\nAppPackager plan: 0123456789abcdef"));
+        Assert.False(WsusLifecycle.NeedsRevision(existing, "Contoso Tool 1.0", "Contoso Tool 1.0, published by AppPackager.\r\n\r\nAppPackager identity: x\r\nAppPackager plan: 0123456789abcdef"));
+        Assert.True(WsusLifecycle.NeedsRevision(existing, "Contoso Tool 1.0", "Contoso Tool 1.1, published by AppPackager from build 20261219-7.\r\n\r\nAppPackager identity: x\r\nAppPackager plan: 0123456789abcdef"));
+    }
+
+    [Fact]
     public void ARevisionIsNeededWhenOnlyTheTitleOrTheDescriptionDiffers()
     {
         var existing = new WsusUpdateCandidate("id", "Contoso Tool 1.0", "Text\r\nAppPackager plan: 0123456789abcdef", null, false, "Published");

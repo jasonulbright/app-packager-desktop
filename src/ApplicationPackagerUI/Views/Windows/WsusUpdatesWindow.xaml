@@ -54,7 +54,7 @@
 
         <Border Grid.Row="3" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" Padding="16,8">
             <StackPanel>
-                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                <WrapPanel Orientation="Horizontal" Margin="0,0,0,8">
                     <ComboBox helpers:TemplatePartNames.FromOwner="True" x:Name="cboGroup" IsEditable="True" Width="200" Margin="0,0,8,0" VerticalAlignment="Center"
                               ItemsSource="{Binding Groups}" Text="{Binding GroupText, UpdateSourceTrigger=PropertyChanged}"
                               AutomationProperties.Name="Computer group" AutomationProperties.AutomationId="cboGroup"
@@ -81,7 +81,7 @@
                     <ui:Button x:Name="btnRemove" Content="Remove" Icon="{ui:SymbolIcon Delete24}" MinWidth="90" Command="{Binding RemoveCommand}"
                                AutomationProperties.AutomationId="btnRemove"
                                ToolTip="Declines the update and deletes it from the WSUS database. It cannot be undone." />
-                </StackPanel>
+                </WrapPanel>
                 <DockPanel>
                     <ui:Button ToolTip="Closes the list of WSUS updates and returns to the page." x:Name="btnClose" DockPanel.Dock="Right" Content="Close" MinWidth="90" IsCancel="True" Click="Close_Click"
                                AutomationProperties.AutomationId="btnClose" />
