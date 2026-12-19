@@ -422,22 +422,22 @@ public partial class AddAppViewModel : ObservableObject
         ReviewSummary = $"""
             Vendor:              {Vendor}
             Application:         {ApplicationName}
-            CM name:             {(string.IsNullOrWhiteSpace(CmName) ? ApplicationName : CmName)}
+            CM Name:             {(string.IsNullOrWhiteSpace(CmName) ? ApplicationName : CmName)}
             Architecture:        {saved.Architecture}
             Vendor URL:          {VendorUrl}
 
-            Scraper type:        {ScraperType}
+            Scraper Type:        {ScraperType}
             Scraper URL:         {ScraperUrl}
             Pattern:             {ScraperPattern}
-            Version transform:   {(string.IsNullOrWhiteSpace(VersionTransform) ? "(none)" : VersionTransform)}
+            Version Transform:   {(string.IsNullOrWhiteSpace(VersionTransform) ? "(none)" : VersionTransform)}
 
             Download URL:        {DownloadUrl}
-            Installer type:      {saved.InstallerType}
-            Installer framework: {InstallerFramework}
-            Install context:     {saved.InstallContext}
+            Installer Type:      {saved.InstallerType}
+            Installer Framework: {InstallerFramework}
+            Install Context:     {saved.InstallContext}
 
-            Install arguments:   {saved.InstallArgs}
-            Uninstall arguments: {saved.UninstallArgs}
+            Install Arguments:   {saved.InstallArgs}
+            Uninstall Arguments: {saved.UninstallArgs}
             Detection:           {detectionText}
             """;
     }

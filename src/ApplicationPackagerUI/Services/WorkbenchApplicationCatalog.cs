@@ -32,10 +32,10 @@ public sealed class WorkbenchApplicationItem
 
     public string SourceType => Origin switch
     {
-        ApplicationOrigin.Catalog => "Catalog packager",
-        ApplicationOrigin.Custom => "User-authored packager",
-        ApplicationOrigin.Imported => "Imported from a vendor feed",
-        _ => "Bring your own installer"
+        ApplicationOrigin.Catalog => "Catalog Packager",
+        ApplicationOrigin.Custom => "User-Authored Packager",
+        ApplicationOrigin.Imported => "Imported from a Vendor Feed",
+        _ => "Bring Your Own Installer"
     };
 
     public override string ToString() => DisplayLabel;

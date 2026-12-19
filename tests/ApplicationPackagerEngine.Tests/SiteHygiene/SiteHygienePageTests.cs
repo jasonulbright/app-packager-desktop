@@ -292,7 +292,7 @@ public sealed class SiteHygienePageTests
         Assert.Equal("Done", Assert.Single(vm.LastResults).OutcomeText);
         Assert.DoesNotContain(vm.FindingRows, r => r.CheckId == "COL-01");
         Assert.Contains("1 finding fixed since the scan.", vm.SummaryLine);
-        Assert.StartsWith("Site Hygiene: Delete Collection (cannot be undone): 1 done.", vm.StatusMessage);
+        Assert.StartsWith("Site Hygiene: Delete Collection (Cannot Be Undone): 1 done.", vm.StatusMessage);
         var entry = h.History.Entries.Single();
         Assert.Equal(SiteHygieneWriter.ToolName, entry.Tool);
         Assert.Equal(1, entry.Counts!["changed"]);

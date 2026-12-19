@@ -72,10 +72,10 @@ public sealed partial class VendorImportRow(ImportCandidate candidate) : Observa
             var text = new StringBuilder();
             text.AppendLine($"{d.Vendor} - {d.Application} ({d.Architecture}), {d.InstallerType}");
             text.AppendLine("Hosts: " + Hosts);
-            text.AppendLine("Payload hash: " + PayloadHash);
+            text.AppendLine("Payload Hash: " + PayloadHash);
             text.AppendLine("Detection: " + d.Detection.Type);
-            if (!string.IsNullOrWhiteSpace(d.InstallArgs)) text.AppendLine("Install arguments: " + d.InstallArgs);
-            if (!string.IsNullOrWhiteSpace(d.UninstallCommand)) text.AppendLine("Uninstall command: " + d.UninstallCommand);
+            if (!string.IsNullOrWhiteSpace(d.InstallArgs)) text.AppendLine("Install Arguments: " + d.InstallArgs);
+            if (!string.IsNullOrWhiteSpace(d.UninstallCommand)) text.AppendLine("Uninstall Command: " + d.UninstallCommand);
             foreach (var finding in Candidate.Definition.Findings) text.AppendLine($"[{finding.Severity}] {finding.Message}");
             if (Candidate.CanUnblock || Unblocked)
             {
@@ -413,7 +413,7 @@ public sealed partial class VendorImportViewModel : ObservableObject
         text.AppendLine($"Fetched from: {preview.Document.SafeAddress} (stored address: {update.Old.FinalAddress})");
         text.AppendLine($"SHA-256 of the new document: {preview.Document.Sha256}");
         if (update.PinNote is not null) text.AppendLine("[Pin] " + update.PinNote);
-        if (preview.Signer is not null) text.AppendLine("Signed by: " + preview.Signer);
+        if (preview.Signer is not null) text.AppendLine("Signed By: " + preview.Signer);
         if (preview.Refusal is not null) text.AppendLine("[Blocking] " + preview.Refusal);
         foreach (var finding in preview.Feed.Findings) text.AppendLine($"[{finding.Severity}] {finding.Message}");
         if (update.OlderThanStored) text.AppendLine("The document is OLDER than the stored one (its Updated is earlier).");

@@ -260,9 +260,9 @@ public sealed class AddFromWebViewModelTests : IDisposable
 
         Assert.Null(options.Architecture);
         Assert.Contains("Architecture:        ARM64", h.ViewModel.ReviewSummary);
-        Assert.Contains("Installer type:      EXE", h.ViewModel.ReviewSummary);
-        Assert.Contains("Install context:     User", h.ViewModel.ReviewSummary);
-        Assert.Contains($"Install arguments:   {reviewed.InstallArguments.Value}", h.ViewModel.ReviewSummary);
+        Assert.Contains("Installer Type:      EXE", h.ViewModel.ReviewSummary);
+        Assert.Contains("Install Context:     User", h.ViewModel.ReviewSummary);
+        Assert.Contains($"Install Arguments:   {reviewed.InstallArguments.Value}", h.ViewModel.ReviewSummary);
         Assert.Contains($"Uninstall arguments: {reviewed.UninstallArguments.Value}", h.ViewModel.ReviewSummary);
     });
 
@@ -281,9 +281,9 @@ public sealed class AddFromWebViewModelTests : IDisposable
         var definition = service.BuildDefinition(AddFromInstallerService.WithWizardValues(reviewed, options), options, []);
 
         Assert.Contains($"Architecture:        {definition.Architecture}", h.ViewModel.ReviewSummary);
-        Assert.Contains($"Installer type:      {definition.InstallerType}", h.ViewModel.ReviewSummary);
-        Assert.Contains($"Install context:     {definition.InstallContext}", h.ViewModel.ReviewSummary);
-        Assert.Contains($"Install arguments:   {definition.InstallArgs}", h.ViewModel.ReviewSummary);
+        Assert.Contains($"Installer Type:      {definition.InstallerType}", h.ViewModel.ReviewSummary);
+        Assert.Contains($"Install Context:     {definition.InstallContext}", h.ViewModel.ReviewSummary);
+        Assert.Contains($"Install Arguments:   {definition.InstallArgs}", h.ViewModel.ReviewSummary);
     });
 
     [Theory]
