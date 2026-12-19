@@ -97,7 +97,7 @@ To remove an older deployment, use **Remove Deployment** on the **History** tab.
 | **Allow Restart Outside Maintenance Windows** | Check box | Under **Required Only**. |
 | **Allow Download on a Metered Connection** | Check box | Under **Required Only**. Shown for every object type. |
 | **Rerun Behavior** | Never rerun the deployed program; Always rerun the program; Rerun if the previous attempt failed; Rerun if the previous attempt succeeded | Package and task sequence. Under **Required Only**. |
-| Software update group options | **Allow Fallback to the Default Site Boundary Group**, **Download From Microsoft Update When No Distribution Point Has the Content**, **Suppress restarts on servers and workstations (devices do not restart after the installation)** | Under **Required Only**. |
+| Software update group options | **Allow Fallback to the Default Site Boundary Group**, **Download From Microsoft Update When No Distribution Point Has the Content**, **Suppress Restarts on Servers and Workstations (devices do not restart after the installation)** | Under **Required Only**. |
 
 For an Available deployment, ConfigMgr ignores the settings under **Required Only**. The page turns these inputs off and shows a note.
 
@@ -111,16 +111,16 @@ The page saves the selected tab, object type and template for the current Window
 
 | Check | What it tests |
 |---|---|
-| **Object exists** | The object exists. |
-| **Content distributed** | The content is on the distribution points. |
-| **Collection is a device collection** | The collection is a device collection. |
-| **Collection is not built in** | The collection ID does not start with `SMS`. |
-| **No duplicate deployment** | No deployment of this object to this collection exists. |
+| **Object Exists** | The object exists. |
+| **Content Distributed** | The content is on the distribution points. |
+| **Collection Is a Device Collection** | The collection is a device collection. |
+| **Collection Is Not Built In** | The collection ID does not start with `SMS`. |
+| **No Duplicate Deployment** | No deployment of this object to this collection exists. |
 | **Schedule and Options** | The schedule and the options are valid. |
 | **Audit Log** | The audit log can be written. |
-| **Script signing** | The script-signing rule of the product. |
+| **Script Signing** | The script-signing rule of the product. |
 
-ConfigMgr refuses a second application deployment to the same collection. It allows a second package, task sequence or software update group deployment. The page blocks it in the **No duplicate deployment** check.
+ConfigMgr refuses a second application deployment to the same collection. It allows a second package, task sequence or software update group deployment. The page blocks it in the **No Duplicate Deployment** check.
 
 The schedule rules are:
 

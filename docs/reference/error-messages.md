@@ -259,7 +259,7 @@ See [Installer Analysis](../tools/installer-analysis.md).
 | The download is not an installer: <reason> | Add from web, step 4 | The file content does not match its extension. | Check the download URL. |
 | The analysis was cancelled. / The analysis failed: <reason> | Add from web, step 4, and Add from file | You cancelled, or the reader failed. | Review the reason. |
 | <n> files were dropped. Drop one installer at a time. | Add from file | You dropped several files. | Drop one file. |
-| The path is a folder. Add from file takes one installer file. | Add from file | You dropped a folder. | Drop a file. |
+| The path is a folder. Add From File takes one installer file. | Add from file | You dropped a folder. | Drop a file. |
 | Add from file does not take <ext> files. Use an .msi, .exe, .msp, .msix, .appx, .msixbundle or .appxbundle file. | Add from file | The extension is not supported. | Use a supported file. |
 | The result of the last added file is open. Select Done, then add the next file. | Add from file | A file was dropped while the result panel is open. | Select **Done**. |
 | Type the application name. / Enter the application name. / Enter the version. | Add from file, `Save` | A required row is empty. | Fill the row. |
@@ -267,9 +267,9 @@ See [Installer Analysis](../tools/installer-analysis.md).
 | The installer file changed after the analysis: <path>. Open the installer file again. | Add from file, `Save` | The file changed after the analysis. | Open the file again. |
 | The definition was not saved: <reason> | Add from file, `Save` | The write failed. | Review the reason. |
 | The new row is not in the App Packager. Press F5 on the App Packager to load it. | Result panel, `Stage Now` | The grid does not list the new definition. | Select the grid, then press F5. |
-| Another operation is running. Select Stage now again when it ends. | Result panel, `Stage Now` | An operation runs on the App Packager page. | Wait, then select **Stage Now** again. |
+| Another operation is running. Select Stage Now again when it ends. | Result panel, `Stage Now` | An operation runs on the App Packager page. | Wait, then select **Stage Now** again. |
 | <name> has no download source and no saved installer. Add the installer again with Add from file, or set a version source and a download URL in the Workbench. | Stage | The definition has no saved installer record. | Do as the message says. |
-| The installer that Add from file saved for <name> is not found: <path>. Put the file back in that folder, or add the installer again with Add from file. | Stage | The saved file moved or was deleted. | Do as the message says. |
+| The installer that Add from file saved for <name> is not found: <path>. Put the file back in that folder, or add the installer again with Add From File. | Stage | The saved file moved or was deleted. | Do as the message says. |
 | The installer <path> changed after Add from file saved it: its SHA-256 is <a>, the saved SHA-256 is <b>. <outcome> Add the installer again with Add from file. | Stage | The saved file has another hash. | Do as the message says. |
 | No applications were found. Load packagers or save a bring-your-own installer first. | Workbench | The Workbench opened with an empty list. | Do as the message says. |
 | A replacement installer must be an .msi or an .exe file. Add other installer types with Add from file. | Workbench, `Replace Installer...` | The file has another extension. | Choose an `.msi` or `.exe` file. |

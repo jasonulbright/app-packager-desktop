@@ -60,7 +60,7 @@ The rights of each destination are in [Permissions](../reference/permissions.md)
 14. Select **Open Report** to open the report of this window. Select **Run History** to see the earlier runs.
 15. Select **Close**. The window cannot close while a run is active.
 
-![The One Click plan window with three tracked applications](../images/core-one-click-plan.png)
+![The One Click Plan window with three tracked applications](../images/core-one-click-plan.png)
 
 After a run, the run button, **Plan Only**, the **Action** list, the **Include** boxes and the Force box stay disabled in that window. Close the window and open it again for the next run.
 
@@ -81,7 +81,7 @@ The heading is **Review One Click Plan**. The line under it gives the number of 
 | Not ready line | A line that starts with `Not ready:` names a destination that cannot take a publish. |
 | Warnings | When the action publishes: a distribution, a test deployment or an approval of the run, the saved setting that overwrites an existing ConfigMgr application, and the applications with supersedence on. For more than three such applications, the warning gives the count, and **Show the Application Names** lists them. |
 | Saved action line | The saved action and its scope. It shows when the plan has a warning, a Not ready line, a comment or a status line, after **Plan Only** or the run button, and for **Check and Stage**. |
-| Foot of the table | When the action publishes: `Intune and WSUS must be enabled in Connections before a run can use them.` Else: `Inclusion applies to this run. Use One Click settings to edit tracking.` At the right, the Force box: **Force Recheck and Republish Eligible Applications** when the action publishes, else **Force Recheck and Ignore Cadence**. |
+| Foot of the table | When the action publishes: `Intune and WSUS must be enabled in Connections before a run can use them.` Else: `Inclusion applies to this run. Use One Click Settings to edit tracking.` At the right, the Force box: **Force Recheck and Republish Eligible Applications** when the action publishes, else **Force Recheck and Ignore Cadence**. |
 
 The tooltip of the notice, of the line under the heading and of the **Action** list gives the whole summary: the counts, the saved action, the scope and the systems.
 

@@ -39,7 +39,7 @@ The page needs no ConfigMgr site, no Intune tenant and no WSUS server.
 
 Select **Choose Another File** to leave the review without a save.
 
-![The Add from file page with the drop zone](../images/core-add-file-pick.png)
+![The Add From File page with the drop zone](../images/core-add-file-pick.png)
 
 The page takes one file at a time. After a save, the result panel stays open until you select **Done**. A drop while the panel is open gives the status `The result of the last added file is open. Select Done, then add the next file.`
 
@@ -147,7 +147,7 @@ The panel **Added** is the same on [Add from web](add-app.md#the-result-panel).
 
 The page selects the new row of the App Packager grid and clears the search box. The default button is **Open in Workbench** when the definition needs review. Otherwise it is **Done**.
 
-![The result panel with Open in Workbench, Stage now and Done](../images/core-add-result-panel.png)
+![The result panel with Open in Workbench, Stage Now and Done](../images/core-add-result-panel.png)
 
 ## Limits
 
@@ -163,7 +163,7 @@ The page selects the new row of the App Packager grid and clears the search box.
 | Message | Cause | Fix |
 |---|---|---|
 | `<n>` files were dropped. Drop one installer at a time. | You dropped several files. | Drop one file. |
-| The path is a folder. Add from file takes one installer file. | You dropped a folder. | Drop a file. |
+| The path is a folder. Add From File takes one installer file. | You dropped a folder. | Drop a file. |
 | Add from file does not take `<ext>` files. Use an .msi, .exe, .msp, .msix, .appx, .msixbundle or .appxbundle file. | The extension is not supported. | Use a supported file. For other types, use [Installer Analysis](../tools/installer-analysis.md). |
 | The analysis failed: `<message>` | The reader could not read the file. | Review the message. Check that the file is an installer. |
 | The analysis was cancelled. | You selected **Cancel**. | Open the file again. |
@@ -173,7 +173,7 @@ The page selects the new row of the App Packager grid and clears the search box.
 | A definition file named `<file>` already exists. Change the application name and save again. | Another definition has this file name. | Change the **Name**. |
 | The installer file changed after the analysis: `<path>`. Open the installer file again. | The file changed between the analysis and the save. | Open the file again. |
 | The definition was not saved: `<message>` | The write failed. | Review the message. |
-| The installer that Add from file saved for `<name>` is not found: `<path>`. Put the file back in that folder, or add the installer again with Add from file. | The file moved or was deleted. | Do as the message says. |
+| The installer that Add from file saved for `<name>` is not found: `<path>`. Put the file back in that folder, or add the installer again with Add From File. | The file moved or was deleted. | Do as the message says. |
 | The installer `<path>` changed after Add from file saved it: its SHA-256 is `<a>`, the saved SHA-256 is `<b>`. Nothing was staged. Add the installer again with Add from file. | The file changed. | Do as the message says. |
 | `<name>` has no download source and no saved installer. Add the installer again with Add from file, or set a version source and a download URL in the Workbench. | The definition has no saved installer record. | Do as the message says. |
 | The installer file name has characters other than ASCII. Rename the file, then add it again with Add from file. | The file name has a non-ASCII character. | Rename the file. |

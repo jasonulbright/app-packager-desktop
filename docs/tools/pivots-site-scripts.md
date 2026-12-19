@@ -35,7 +35,7 @@ The lab runs used a Full Administrator account. The page was not tested with a c
 
 If the site creates the script and a later step fails, a message shows the GUID of the script and a banner appears. Select **Remove Created Script** to remove only that script.
 
-![The Site scripts tab](../images/tools-pivots-site-scripts.png)
+![The Site Scripts tab](../images/tools-pivots-site-scripts.png)
 
 ## Steps: approve, deny or remove a script
 

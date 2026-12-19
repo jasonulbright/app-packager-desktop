@@ -189,7 +189,7 @@ A download that fails is tried a second time after 5 seconds. The log shows `Dow
 | Setting (Settings page) | Effect on Stage |
 |---|---|
 | Download Root (local staging) | Folder for staged content. |
-| Skip the review dialog before staging and use the saved values | Stage uses the saved Install Parameters and does not show **Configure**. An application with `ReviewBeforeStage` in its definition still shows the dialog. |
+| Skip the Review Dialog Before Staging and Use the Saved Values | Stage uses the saved Install Parameters and does not show **Configure**. An application with `ReviewBeforeStage` in its definition still shows the dialog. |
 | Install Parameters | Values for each installer switch, saved per application. |
 | Local Installer Sources | Folder that holds the installer of an application that a script cannot download. Stage takes the highest file version in the folder. |
 | Packager Files | Files that Stage copies beside the installer. The app never reads them. |
