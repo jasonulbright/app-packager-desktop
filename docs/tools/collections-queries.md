@@ -29,7 +29,7 @@ Every change shows a plan first. Nothing changes until you read the plan and sel
 7. Select `Preview`. The page shows the match count and the first rows in the order of the select list. The message reads "<n> matches." or "<n> matches. The first <m> are shown." Select `Cancel Preview` to stop a preview.
 8. Select `Add Rule`.
 9. Review the plan. The plan shows the rule name, the query and the line about the last preview. If you did not run `Preview` for this query, the plan states "Preview was not run for this query."
-10. Select the action button `Add rule`.
+10. Select the action button `Add Rule`.
 
 The image shows this query. It selects one device by name:
 
@@ -44,8 +44,8 @@ select SMS_R_System.ResourceId, SMS_R_System.ResourceType, SMS_R_System.Name, SM
 1. Select the collection in the tree.
 2. Select the rule in the list `Query Rule of the Collection`. The editor shows its name and its query.
 3. Change the query or the `Rule Name`.
-4. Select `Update Rule`. Review the plan. Select the action button `Update rule`.
-5. To remove the rule, select `Remove Rule`, read the plan and select the action button `Remove rule`.
+4. Select `Update Rule`. Review the plan. Select the action button `Update Rule`.
+5. To remove the rule, select `Remove Rule`, read the plan and select the action button `Remove Rule`.
 
 You can also select the rule on the `Query Rules` detail tab of the Collections tab and select `Edit in WQL Editor`.
 

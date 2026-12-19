@@ -118,7 +118,7 @@ The CSV is UTF-8 with a byte order mark. Every field is in quotes. The columns:
 
 ## Line under the grid
 
-The line starts with `Last check`, `Running` or `Run complete`. `Run complete` shows after a publish. The text after it is the progress, for example `Latest check: 2 of 10 — <application>`, or the result of the run. While an operation runs, **Cancel** shows in this line. A progress bar shows for some operations. The button **Operation History** opens the history of the selected row, or of the first selected row. The button **Logs** opens the window **Log**.
+The line starts with `Last Check`, `Running` or `Run Complete`. `Run Complete` shows after a publish. The text after it is the progress, for example `Latest check: 2 of 10 — <application>`, or the result of the run. While an operation runs, **Cancel** shows in this line. A progress bar shows for some operations. The button **Operation History** opens the history of the selected row, or of the first selected row. The button **Logs** opens the window **Log**.
 
 The status bar at the bottom of the main window reads `Running` while an operation of this page runs, and else `Ready`.
 
@@ -155,7 +155,7 @@ The grid **Operation Events** lists the events of the selected operation: **Time
 
 App Packager Desktop stores the history in the SQLite file `history.db` in the legacy data folder.
 
-![The Operation history window with an operation selected and its events](../images/core-packages-operation-history.png)
+![The Operation History window with an operation selected and its events](../images/core-packages-operation-history.png)
 
 ## Dialogs that the page opens
 

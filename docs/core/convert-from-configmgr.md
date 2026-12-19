@@ -42,7 +42,7 @@ BLUF: **Convert From ConfigMgr** reads one ConfigMgr application from the site a
 8. Select **Convert**. The log shows each step. Select **Cancel** to stop. Closing the window also stops the run. The content copy does not stop at once: the copy of the deployment type that is running can finish before the run stops.
 9. View the status line. It shows `Done: <N> app(s) staged in <folder>`, with the number of packages built and published when you asked for them.
 
-![The Convert from ConfigMgr window after a preview](../images/core-convert-window.png)
+![The Convert From ConfigMgr window after a preview](../images/core-convert-window.png)
 
 ## Options
 

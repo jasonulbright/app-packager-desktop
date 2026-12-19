@@ -42,7 +42,7 @@ Every change shows a plan first. Nothing changes until you read the plan, select
 
 1. Select the configuration item and the setting in the grid.
 2. Select `Edit`. Change the values. Select `Show Plan`. Review the plan, which shows the old and the new values. Select the action button `Edit setting`.
-3. Or select `Remove`. Review the plan. Select the confirmation box. Select the action button `Remove setting`.
+3. Or select `Remove`. Review the plan. Select the confirmation box. Select the action button `Remove Setting`.
 
 What the plan tells you:
 

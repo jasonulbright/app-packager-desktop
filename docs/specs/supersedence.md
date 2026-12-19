@@ -10,7 +10,7 @@ A new version of an application can replace an older application on ConfigMgr. F
 
 This specification adds two settings:
 
-- **Version rule**: `Exact` or `Minimum`. It sets the operator of the version clause in the detection that is published.
+- **Version Rule**: `Exact` or `Minimum`. It sets the operator of the version clause in the detection that is published.
 - **Supersedence mode**: `Off`, `Replace`, or `Replace and uninstall`. It sets how the new application relates to the old application.
 
 `Replace and uninstall` needs `Exact`. The program blocks `Minimum` with `Replace and uninstall` and tells the administrator why.

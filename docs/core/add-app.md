@@ -25,8 +25,8 @@ The page needs no ConfigMgr site, no Intune tenant and no WSUS server.
 
 ## Steps
 
-1. Select **Add From Web** in the sidebar, or select **Add or Import**, then **Add From Web**, on the App Packager page. The page header shows the step, for example `Step 1 of 7: Basic information`. A list at the left shows `Step 1 of 7` and the seven step names, and it marks the current step. You cannot select a step in the list. Use **Back** and the forward button.
-2. Complete step 1, **Basic Information**. Select the forward button. Its label names the next step, for example `Next · Version source`. The steps below call it **Next**.
+1. Select **Add From Web** in the sidebar, or select **Add or Import**, then **Add From Web**, on the App Packager page. The page header shows the step, for example `Step 1 of 7: Basic Information`. A list at the left shows `Step 1 of 7` and the seven step names, and it marks the current step. You cannot select a step in the list. Use **Back** and the forward button.
+2. Complete step 1, **Basic Information**. Select the forward button. Its label names the next step, for example `Next · Version Source`. The steps below call it **Next**.
 3. Complete step 2, **Version Source**. Select **Test Scrape**. Select **Next**.
 4. Complete step 3, **Download Configuration**. Select **Next**.
 5. Do step 4, **Installer Analysis**, or skip it. Select **Next**.
@@ -184,7 +184,7 @@ After a good save, the page shows the panel **Added**. The panel is the same on 
 | **Stage Now** | Runs Stage on the new row of the App Packager grid. The status shows the result. |
 | **Done** | Closes the panel and starts a new wizard. |
 
-The panel also reads: "The new row is selected in the App Packager. Nothing is staged until you select Stage now." The default button is **Open in Workbench** when the definition needs review. Otherwise it is **Done**.
+The panel also reads: "The new row is selected in the App Packager. Nothing is staged until you select Stage Now." The default button is **Open in Workbench** when the definition needs review. Otherwise it is **Done**.
 
 ## Limits
 

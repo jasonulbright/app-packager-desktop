@@ -11,7 +11,7 @@ The footer at the lower right of the main window shows the active site: "Site AB
 1. Select the footer. The list shows each known site with its label and its SMS Provider. A check mark shows the active site.
 2. Select a site to make it active. The Settings page, the App Packager grid and every tool then show the settings and the data of that site.
 3. To add a site, select **Add Site...**.
-4. To copy the settings of another site into the active site, select **Import Settings From Another Site...**. See [Import settings from another site](#import-settings-from-another-site).
+4. To copy the settings of another site into the active site, select **Import Settings From Another Site...**. See [Import Settings From Another Site](#import-settings-from-another-site).
 5. To move the settings of the active site to another computer, select **Export Site File...**. To read such a file, select **Import Site File...**. The two entries are at the end of the list, and each has an icon. See [Export a site file and import it on another computer](#export-a-site-file-and-import-it-on-another-computer).
 
 The tooltip of the footer says what it does. The footer is the only control that changes the site, and **Settings** shows the site code of the active site.
@@ -26,7 +26,7 @@ A switch clears the selected rows and the line under the grid of the App Package
 
 ## Add a site
 
-![The Add site window](../images/core-site-add.png)
+![The Add Site window](../images/core-site-add.png)
 
 1. Select the footer, then **Add Site...**.
 2. Enter the **Site Code**: exactly three letters or digits, for example `AB1`. The code `SMS` and the names that Windows reserves are refused.
@@ -95,7 +95,7 @@ The **Site Code** box of **Settings** is also a switch. When you enter another c
 | Per site | Global |
 |---|---|
 | Site code, SMS Provider, Discovery source, Discovery SQL Server and database, Site database account and user name, Content share root (UNC) | Theme, window size, sidebar, page filters |
-| Content distribution (DP group, test collection) and the per-application overrides | Packaging options and the per-application settings (installer values, conditions, command overrides, hidden applications) |
+| Content Distribution (DP group, test collection) and the per-application overrides | Packaging options and the per-application settings (installer values, conditions, command overrides, hidden applications) |
 | The destination flags of One Click | One Click tracked applications, cadence and action |
 | WSUS server and the Site Hygiene options | The Intune tenant and client ID |
 | ConfigMgr versions and published versions of each application | The latest vendor version |

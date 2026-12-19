@@ -33,7 +33,7 @@ This page covers the page layout, the version checks, the menus and the buttons.
 | Action row | **Check Latest**, **Check ConfigMgr** and **Check CVEs**, then **Stage**, **Review Publish** and **One Click**. At the right, the number of selected applications. |
 | Filter row | The **Search applications** box, the status list and **Select Updates**. At the right, **Columns** and **More**. |
 | Grid and detail pane | The applications. When the detail pane is open, it shows the selected row at the right of the grid. |
-| Line under the grid | `Last check`, `Running` or `Run complete`, then the progress or the result of a run, and the buttons **Operation History** and **Logs**. While an operation runs, **Cancel** shows here. See [App Packager grid reference](packages-grid.md#line-under-the-grid). |
+| Line under the grid | `Last Check`, `Running` or `Run Complete`, then the progress or the result of a run, and the buttons **Operation History** and **Logs**. While an operation runs, **Cancel** shows here. See [App Packager grid reference](packages-grid.md#line-under-the-grid). |
 
 While the [setup checklist](../getting-started.md#the-setup-checklist) is open, it stands beside the filter row and the grid. The heading **All Applications** shows over the grid. The action row and the status list do not show. The line under the grid shows only while an operation runs. In the header, **Skip for Now** takes the place of **Catalog** and **Add or Import**.
 

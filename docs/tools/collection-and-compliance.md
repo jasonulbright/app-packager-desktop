@@ -42,7 +42,7 @@ To open one collection without reading the list, enter the ID in the `Collection
 4. For `Periodic` and `Both`, set `Refresh Every` with a count and a unit (Minutes, Hours or Days). Leave the count empty to use the default.
 5. Select the `Limiting Collection` in the list. Use the filter box above the list to find it. A new collection starts with the collection with the ID `SMS00001` selected, when the list holds it.
 6. Select `Show Plan`.
-7. Review the plan. Select the action button (`Create collection`, `Copy Collection` or `Save changes`).
+7. Review the plan. Select the action button (`Create Collection`, `Copy Collection` or `Save Changes`).
 
 ![The Edit dialog with the refresh interval and the limiting collection](../images/tools-collections-editor.png)
 
@@ -88,7 +88,7 @@ To remove a rule, select it in the list and select `Remove`. The `Query Rules` t
 2. Select `Remove`.
 3. Review the plan. The plan shows the member count, the deployments, the maintenance windows and the references. The page reads them from the site when the plan opens.
 4. Select the confirmation box "I understand that this change removes or replaces data in ConfigMgr."
-5. Select `Remove collection`.
+5. Select `Remove Collection`.
 
 ![The plan dialog for removing a collection with its impact](../images/tools-collections-remove-plan.png)
 

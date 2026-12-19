@@ -28,13 +28,13 @@ Every change shows a plan first. Nothing changes until you read the plan, select
 ## Steps: find a catalog entry
 
 1. Open the `Catalog` tab.
-2. Use the filters. The text filter ("Filter by name, ID, description or registry value") searches the display name, the ID, the description and the registry key paths and value names. The box `CVE or plugin ID` finds entries that name a CVE or a scanner plugin ID. The lists `Subcategory`, `Severity`, `Status` and `Operating system` hold the values of the shipped entries, and `All`.
+2. Use the filters. The text filter ("Filter by name, ID, description or registry value") searches the display name, the ID, the description and the registry key paths and value names. The box `CVE or plugin ID` finds entries that name a CVE or a scanner plugin ID. The lists `Subcategory`, `Severity`, `Status` and `Operating System` hold the values of the shipped entries, and `All`.
 3. View the count, for example "16 entries" or "3 of 16 entries".
 4. Select a row. Select `Details` to show or hide the details beside the list.
 
 ![The Catalog tab filtered to two of its 16 entries, with the details of one entry](../images/tools-compliance-catalog.png)
 
-The grid has the columns `Name`, `Subcategory`, `Severity`, `Status` and `Version`. The details show: Description; ID and version; Severity and status; Operating systems; Remediation ("Supported" or "Not supported; detection only"); "Restart needed for settings to take effect"; Registry values; Creates configuration items; Creates baselines; Needs; CVEs; Plugin IDs; References; Parameters.
+The grid has the columns `Name`, `Subcategory`, `Severity`, `Status` and `Version`. The details show: Description; ID and Version; Severity and Status; Operating Systems; Remediation ("Supported" or "Not supported; detection only"); "Restart Needed for Settings to Take Effect"; Registry Values; Creates Configuration Items; Creates Baselines; Needs; CVEs; Plugin IDs; References; Parameters.
 
 ## Steps: deploy a catalog entry
 

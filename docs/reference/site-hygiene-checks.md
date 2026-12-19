@@ -170,7 +170,7 @@ The **Options** tab lists the areas. Each area is selected by default. A check r
 | MaintenanceWindows | Maintenance Windows | COL-10 |
 | Site | Site Maintenance | MNT-01, MNT-02 |
 
-COL-07 and COL-08 run when either **Collections** or **Collection evaluation schedules** is selected.
+COL-07 and COL-08 run when either **Collections** or **Collection Evaluation Schedules** is selected.
 
 ## States of a check
 

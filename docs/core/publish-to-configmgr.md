@@ -134,10 +134,10 @@ A successful distribution request means that ConfigMgr accepted the content. The
 | Remove version from application name | off | Removes the release version from a vendor product name. Available while the version is not added to the name. |
 | Distribute content after Package | off | Distribution step. |
 | Distribution point group | empty (placeholder `All DPs`) | Target group for distribution. |
-| Deploy to a test collection after distribution | off | Test deployment step. |
+| Deploy to a Test Collection After Distribution | off | Test deployment step. |
 | Use a user collection | off | Targets users instead of devices. |
 | Test collection | empty | Exact collection name. |
-| Create the collection if it does not exist | off | Creates an empty collection. |
+| Create the Collection If It Does Not Exist | off | Creates an empty collection. |
 | Verify the Content on the File Share with SHA-256 After the Copy | off | Reads each share file once and compares its SHA-256 with the manifest. Slower for large packages. |
 
 A per-application choice in the [Workbench](workbench.md) overrides the application title settings. The app does not rename an existing application.

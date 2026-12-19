@@ -78,7 +78,7 @@ The server signs each update with its signing certificate. Use one of these butt
 
 The run stages an application first when it has no stage that the publish can use. See [Stage during a publish](stage-and-publish.md#stage-during-a-publish). The run then checks the staged build against the rules of WSUS and publishes it.
 
-![The App Packager grid with the WSUS result of a publish in the Status column](../images/core-publish-wsus-row.png)
+![The App Packager grid with the WSUS Result of a publish in the Status column](../images/core-publish-wsus-row.png)
 
 ## Results in the Status column
 

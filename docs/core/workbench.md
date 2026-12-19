@@ -88,7 +88,7 @@ Fields: **Display Name**, **Publisher**, **Description**, **Application Title**,
 
 ### Install and uninstall
 
-![The Install and uninstall section](../images/core-workbench-install.png)
+![The Install and Uninstall section](../images/core-workbench-install.png)
 
 - **Editing** selects `Install` or `Uninstall`. The two are set apart.
 - **Mode** offers `Generated`, `Extend generated` and `Custom`.
@@ -117,7 +117,7 @@ Fields: **Display Name**, **Publisher**, **Description**, **Application Title**,
 
 ### Requirements and variants
 
-![The Requirements and variants section](../images/core-workbench-requirements.png)
+![The Requirements and Variants section](../images/core-workbench-requirements.png)
 
 - **Requirement Operations** list: columns **Operation**, **Rule ID**, **Rule**, **Value**, **Applies To**. Choose a condition in the list above the grid and select **Add**, **Replace** or **Remove**. The conditions `min-disk-space` (free disk space in MB), `min-memory` (memory in MB) and `min-os-build` (lowest operating system build) take a whole number as the value and mean at least that value. The columns **Free Disk Space (MB)**, **Memory (MB)** and **OS Build (minimum)** of Settings, Application Settings write the same operations.
 - **Variant Split** stages one application with several deployment types. The list offers `None` and the splits that the packager declares.
@@ -127,7 +127,7 @@ Fields: **Display Name**, **Publisher**, **Description**, **Application Title**,
 
 ### Timing and execution
 
-![The Timing and execution section](../images/core-workbench-timing.png)
+![The Timing and Execution section](../images/core-workbench-timing.png)
 
 - **Use Default Estimated Install Duration** and **Use Default Maximum Runtime** inherit the Settings values. Clear a check box to enter minutes.
 - ConfigMgr receives both values on the deployment type. The Intune publisher sends neither.
@@ -135,14 +135,14 @@ Fields: **Display Name**, **Publisher**, **Description**, **Application Title**,
 
 ### Source files
 
-![The Source files section](../images/core-workbench-source-files.png)
+![The Source Files section](../images/core-workbench-source-files.png)
 
 - **Custom Source Files** list: **Source**, **Destination**, **Size**, **SHA-256**, **Linked**. Buttons: **Add File...**, **Add Folder...**, **Replace...**, **Remove**.
 - A bundled file travels inside the package content. It reaches the endpoint only when the install script copies it. Destinations are relative to the content root. A destination that leaves the content root is a Blocking finding.
 
 ### Review and build
 
-![The Review and build section](../images/core-workbench-review.png)
+![The Review and Build section](../images/core-workbench-review.png)
 
 - **Default Versus Custom** lists each field that differs: **Field**, **Default**, **Custom**.
 - **Compatibility Findings** lists **Severity** (`Blocking`, `Review`, `Info`), **Code** and **Message**.

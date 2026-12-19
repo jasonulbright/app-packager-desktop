@@ -123,7 +123,7 @@ The **Discovery SQL Server** box takes `name`, `name,port` or `name\instance`. T
 6. If Discover found applications, read the prompt. The prompt title is **Discover Unmanaged Software**. The text is `Discovered <N> apps. Enable console view?`. After **Discover All**, the text is `Found <N> supported apps installed on devices. Enable console view?`.
 7. Select the applications in the list. The columns are **Application** and **Vendor**, with a check box in front. After **Discover All**, the columns **In Grid** and **In ConfigMgr** also show. The list is sorted by the ConfigMgr name of the application. Press Space to select or clear the row that has the focus.
 
-![The Discover unmanaged software prompt with the list of applications](../images/core-discover-prompt.png)
+![The Discover Unmanaged Software prompt with the list of applications](../images/core-discover-prompt.png)
 
 8. Select one of the four buttons.
 

@@ -44,7 +44,7 @@ The run creates the rings in order. If a ring is not fully created, the run stop
 2. Select the run. The grid **Rings of the Selected Run** shows each ring with **Status** and the live counts.
 3. Select **Promote**. If **Promote** is off, the page shows the reason.
 4. Review the plan. A Required ring needs its own extra box.
-5. Select the action button. It is named **Promote ring** or **Promote Required ring**.
+5. Select the action button. It is named **Promote Ring** or **Promote Required Ring**.
 
 The page checks these conditions for Promote:
 

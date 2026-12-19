@@ -90,6 +90,7 @@ foreach ($theme in $Themes) {
             Start-Sleep 3
             $accept = Find-El $null 'chkAddFileAcceptPredicted' -Timeout 2
             if ($accept -and -not $accept.Current.IsOffscreen) { Set-Check $accept $true }
+            Scroll-ApdToEnd (Main-Window)
             Shot 'core-add-file-review'
         }
         Step 'core-add-result-panel' {
