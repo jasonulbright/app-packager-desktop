@@ -19,7 +19,7 @@ If you have the installer file already, use [Add from file](add-from-file.md). T
 
 - Write access to the user definitions folder. By default it is `%LOCALAPPDATA%\AppPackager\Workbench\definitions`.
 - Network access from this computer to the version source, for **Test Scrape**, and to the download address, for step 4.
-- For step 4: **Download Root (local staging)** in [Settings](settings-page.md). The page downloads the installer to a folder under it.
+- For step 4: **Download Root (Local Staging)** in [Settings](settings-page.md). The page downloads the installer to a folder under it.
 
 The page needs no ConfigMgr site, no Intune tenant and no WSUS server.
 
@@ -44,7 +44,7 @@ The wizard does not check a step when you select **Next**. It checks the require
 |---|---|---|
 | **Vendor** | The publisher name, for example `Mozilla`. The name is used for the folder structure of the content share and for the Publisher field of the ConfigMgr application. Required. | Empty |
 | **Application Name** | The full name with the bitness, for example `Mozilla Firefox (x64)`. The name is the main identifier in the UI and in the file name. Required. | Empty |
-| **ConfigMgr Display Name (optional)** | The name in the Configuration Manager console and in Software Center. The text under the field says: `Leave this field empty to use the application name in ConfigMgr.` | Empty. An empty field uses the **Application Name**. |
+| **ConfigMgr Display Name (Optional)** | The name in the Configuration Manager console and in Software Center. The text under the field says: `Leave this field empty to use the application name in ConfigMgr.` | Empty. An empty field uses the **Application Name**. |
 | **Architecture** | `x64` or `x86`. | `x64` |
 | **Vendor URL** | The web site of the vendor. For reference only. The scraper does not use it. The context menu entry **Open Vendor URL** on the [App Packager page](packages.md) opens it. | Empty |
 
@@ -59,7 +59,7 @@ A scraper reads the current version from the vendor.
 | **Scraper Type** | `HttpRegex`, `JsonQuery` or `FileVersion`. | `HttpRegex` |
 | **Scraper URL** | The address to read. Example: `https://api.github.com/repos/owner/repo/releases/latest`. | Empty |
 | **Pattern** | See the table below. | Empty |
-| **Version Transform (optional)** | A change to the version after the scraper read it. Chain steps with `\|`. Steps: `strip_prefix:X`, `insert_dot:N`, `replace:X:Y`, `regex_replace:pattern:replacement`. | Empty |
+| **Version Transform (Optional)** | A change to the version after the scraper read it. Chain steps with `\|`. Steps: `strip_prefix:X`, `insert_dot:N`, `replace:X:Y`, `regex_replace:pattern:replacement`. | Empty |
 
 | Scraper type | Pattern |
 |---|---|
@@ -83,7 +83,7 @@ The scrapers are explained in [Definitions](definitions.md#version-sources-scrap
 | Field | What to enter | Default |
 |---|---|---|
 | **Download URL Template** | The address of the installer. `{version}` is the version as the scraper read it. `{display_version}` is the version after the transform. Example: `https://example.com/download/app-{version}-x64.msi`. | Empty |
-| **Installer File Name (optional)** | A file name for the downloaded installer. Use it when the address has no usable file name, for example a redirect. The field accepts `{version}`. | Empty. An empty field uses the file name in the address. |
+| **Installer File Name (Optional)** | A file name for the downloaded installer. Use it when the address has no usable file name, for example a redirect. The field accepts `{version}`. | Empty. An empty field uses the file name in the address. |
 | **Installer Type** | `MSI`, `EXE`, `ZIP`, `MSIX`, `MSP` or `ODT`. | `EXE` |
 | **Installer Framework** | The installer technology: `NativeMSI`, `NSIS`, `InnoSetup`, `WixBurn`, `InstallShield`, `Squirrel`, `Velopack`, `MSIX` or `ZIP`. Leave the field empty when you do not know it. The analysis on step 4 proposes it. | Empty |
 
@@ -107,7 +107,7 @@ The page downloads the installer to a folder `AddFromWeb\<8 characters>` under t
 
 | Message | Cause |
 |---|---|
-| Set the download root in Settings. The installer is downloaded to the download root. | **Download Root (local staging)** is empty. |
+| Set the download root in Settings. The installer is downloaded to the download root. | **Download Root (Local Staging)** is empty. |
 | Type the download URL on step 3. | The **Download URL Template** is empty. |
 | Select Test Scrape on step 2 first. The download URL needs the version. | The address or the file name has `{version}` or `{display_version}` and no test ran. |
 | The analysis was cancelled. | You selected **Cancel**. |
@@ -164,7 +164,7 @@ The tooltip of a marker names the source of the value.
 
 - A file in the user definitions folder. The file name is the **Application Name** reduced to its letters and digits in lowercase, plus `.json`. For `Contoso Tool (x64)` the file name is `contosotoolx64.json`. A name that Windows reserves, such as `con`, `nul`, `com1` or `lpt1`, gets the prefix `app-`.
 - A new `Id` of 16 characters.
-- `Schema` 1, and the values of the steps. `CMName` takes the **ConfigMgr Display Name (optional)**, or the **Application Name** when that field is empty.
+- `Schema` 1, and the values of the steps. `CMName` takes the **ConfigMgr Display Name (Optional)**, or the **Application Name** when that field is empty.
 - The detection rule of step 6, or an empty default rule.
 - When you selected values on step 4: the analysis result is the base of the definition. A wizard value that you set wins over the same analysis value.
 

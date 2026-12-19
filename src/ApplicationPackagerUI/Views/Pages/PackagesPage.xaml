@@ -185,7 +185,7 @@
                 <Rectangle Style="{StaticResource Mk.Divider}" Margin="12,0,12,8" />
                 <Button x:Name="btnStage" Style="{StaticResource Mk.Button}" mk:Mk.Icon="box" Content="Stage" Command="{Binding StageCommand}" Margin="0,0,8,8"
                         AutomationProperties.AutomationId="btnStage" ToolTip="{Binding StageToolTip, Converter={StaticResource TipText}, ConverterParameter='Stages the installer content of each selected application.', FallbackValue='Stages the installer content of each selected application.'}" />
-                <Button x:Name="btnPublishAll" Style="{StaticResource Mk.Button.Primary}" mk:Mk.Icon="arrow_right" Content="Review Publish" Command="{Binding PublishAllCommand}" Margin="0,0,8,8"
+                <Button x:Name="btnPublishAll" Style="{StaticResource Mk.Button.Primary}" mk:Mk.Icon="arrow_right" Content="Review Publish" Command="{Binding PublishAllCommand}" Margin="0,0,8,8" ToolTipService.Placement="Bottom" ToolTipService.HorizontalOffset="0"
                         ToolTip="{Binding PublishAllToolTip, Converter={StaticResource TipText}, ConverterParameter='Shows the plan to publish the selected applications to the systems in use.', FallbackValue='Shows the plan to publish the selected applications to the systems in use.'}" ToolTipService.ShowOnDisabled="True" AutomationProperties.AutomationId="btnPublishAll" />
                 <Button x:Name="btnOneClick" Style="{StaticResource Mk.Button}" mk:Mk.Icon="play" Content="One Click" Command="{Binding OneClickCommand}" Margin="0,0,0,8"
                         AutomationProperties.AutomationId="btnOneClick"

@@ -33,7 +33,7 @@
   "InstallerSettings": [
     {
       "Key": "InstanceName",
-      "Label": "Instance name",
+      "Label": "Instance Name",
       "Tooltip": "Database Engine instance name. Also selects the detection key (MSSQL16.<instance>) and the uninstall instance, both of which follow this value.",
       "ControlType": "Text",
       "DefaultValue": "SQLEXPRESS",
@@ -42,7 +42,7 @@
     },
     {
       "Key": "SysAdminAccounts",
-      "Label": "Sysadmin accounts",
+      "Label": "Sysadmin Accounts",
       "Tooltip": "Principal added to the sysadmin server role at install time.",
       "ControlType": "Text",
       "DefaultValue": "BUILTIN\\Administrators",

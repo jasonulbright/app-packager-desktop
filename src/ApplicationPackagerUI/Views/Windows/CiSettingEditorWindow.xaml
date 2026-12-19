@@ -64,7 +64,7 @@
                 <TextBlock Text="{Binding NameWarning}" Style="{StaticResource SettingNote}" Foreground="{DynamicResource SystemFillColorCautionBrush}"
                            Visibility="{Binding HasNameWarning, Converter={StaticResource SettingVisibility}}"
                            AutomationProperties.AutomationId="txtSettingNameWarning" AutomationProperties.LiveSetting="Polite" />
-                <TextBlock Text="Description (optional)" Style="{StaticResource SettingLabel}" />
+                <TextBlock Text="Description (Optional)" Style="{StaticResource SettingLabel}" />
                 <ui:TextBox Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Description"
                             ToolTip="Enter a description of the setting."
                             AutomationProperties.AutomationId="txtSettingDescription" />
@@ -78,7 +78,7 @@
                     <ui:TextBox Text="{Binding KeyPath, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="For example SOFTWARE\Policies\Example"
                                 ToolTip="Enter the path of the registry key under the hive."
                                 AutomationProperties.Name="Key Path" AutomationProperties.AutomationId="txtSettingKey" />
-                    <TextBlock Text="Value Name (empty for the default value)" Style="{StaticResource SettingLabel}" />
+                    <TextBlock Text="Value Name (Empty for the Default Value)" Style="{StaticResource SettingLabel}" />
                     <ui:TextBox Text="{Binding ValueName, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Value name"
                                 ToolTip="Enter the name of the registry value to read."
                                 AutomationProperties.AutomationId="txtSettingValueName" />
@@ -100,7 +100,7 @@
                     <ComboBox ItemsSource="{x:Static vm:CiSettingEditorViewModel.Languages}" SelectedItem="{Binding RemediationLanguage}"
                               ToolTip="Choose the language of the remediation script."
                               AutomationProperties.Name="Remediation Script Language" AutomationProperties.AutomationId="cboSettingRemediationLanguage" />
-                    <TextBlock Text="Remediation Script (optional)" Style="{StaticResource SettingLabel}" />
+                    <TextBlock Text="Remediation Script (Optional)" Style="{StaticResource SettingLabel}" />
                     <TextBox Text="{Binding RemediationScript, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource ScriptBox}"
                              ToolTip="Enter the script that sets the value of the setting. Leave it empty when the setting has no remediation script."
                              AutomationProperties.Name="Remediation script" AutomationProperties.AutomationId="txtSettingRemediation" />
@@ -113,7 +113,7 @@
                           ToolTip="Choose the data type of the value that the setting returns."
                           AutomationProperties.Name="Data Type" AutomationProperties.AutomationId="cboSettingDataType" />
 
-                <TextBlock Text="Rule Name (empty: the setting name and rule)" Style="{StaticResource SettingLabel}" />
+                <TextBlock Text="Rule Name (Empty: The Setting Name and Rule)" Style="{StaticResource SettingLabel}" />
                 <ui:TextBox Text="{Binding RuleName, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Rule name"
                             ToolTip="Enter the name of the compliance rule that checks the value."
                             AutomationProperties.AutomationId="txtSettingRuleName" />

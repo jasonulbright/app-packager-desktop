@@ -245,7 +245,7 @@ All keys of the product are in [Keyboard](../reference/keyboard.md).
 |---|---|---|
 | Systems in Use | Settings | Sets the systems of **Review Publish**, enables **Check ConfigMgr** and sets the states of the context strip. Shows the **Intune** column when **Intune** is in use. |
 | Site code, SMS Provider host | Settings, ConfigMgr | Target of **Check ConfigMgr** and of the connection test. |
-| Download Root (local staging) | Settings, Folders | Folder for staged content and for the logs of Stage and Publish runs. |
+| Download Root (Local Staging) | Settings, Folders | Folder for staged content and for the logs of Stage and Publish runs. |
 | Content share root (UNC) | Settings, ConfigMgr | Content share of a ConfigMgr publish run. |
 | Show or hide per application | [Catalog](applications.md) | Rows that the grid does not list. |
 

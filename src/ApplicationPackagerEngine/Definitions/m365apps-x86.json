@@ -25,7 +25,7 @@
   "InstallerSettings": [
     {
       "Key": "DeployMode",
-      "Label": "Deploy mode",
+      "Label": "Deploy Mode",
       "ControlType": "Dropdown",
       "DefaultValue": "Managed",
       "Options": [
@@ -37,7 +37,7 @@
     },
     {
       "Key": "MigrateArch",
-      "Label": "Migrate architecture",
+      "Label": "Migrate Architecture",
       "ControlType": "Toggle",
       "DefaultValue": "false",
       "Group": "Deployment",
@@ -45,7 +45,7 @@
     },
     {
       "Key": "SharedComputerLicensing",
-      "Label": "Shared computer activation",
+      "Label": "Shared Computer Activation",
       "ControlType": "Toggle",
       "DefaultValue": "false",
       "Group": "Deployment",
@@ -61,49 +61,49 @@
     },
     {
       "Key": "OfficeMgmtCOM",
-      "Label": "Let ConfigMgr manage Office updates",
+      "Label": "Let ConfigMgr Manage Office Updates",
       "ControlType": "Toggle",
       "DefaultValue": "true",
-      "Group": "Office behavior",
+      "Group": "Office Behavior",
       "Tooltip": "OfficeMgmtCOM: lets ConfigMgr manage and deploy Office updates through COM. Turn it off when another tool updates Office."
     },
     {
       "Key": "EnableUpdates",
-      "Label": "Office updates",
+      "Label": "Office Updates",
       "ControlType": "Toggle",
       "DefaultValue": "true",
-      "Group": "Office behavior",
+      "Group": "Office Behavior",
       "Tooltip": "Leaves Office updates on, as Office does by default. Off writes Updates Enabled=FALSE."
     },
     {
       "Key": "ForceAppShutdown",
-      "Label": "Close running Office apps",
+      "Label": "Close Running Office Apps",
       "ControlType": "Toggle",
       "DefaultValue": "true",
-      "Group": "Office behavior",
+      "Group": "Office Behavior",
       "Tooltip": "FORCEAPPSHUTDOWN: closes open Office apps so that the install can finish. Unsaved work in them is lost."
     },
     {
       "Key": "RemoveMSI",
-      "Label": "Remove installed Office MSI versions",
+      "Label": "Remove Installed Office MSI Versions",
       "ControlType": "Toggle",
       "DefaultValue": "true",
-      "Group": "Office behavior",
+      "Group": "Office Behavior",
       "Tooltip": "RemoveMSI: removes an Office version that was installed with Windows Installer before this one installs."
     },
     {
       "Key": "DeviceBasedLicensing",
-      "Label": "Device-based licensing",
+      "Label": "Device-Based Licensing",
       "ControlType": "Toggle",
       "DefaultValue": "false",
-      "Group": "Office behavior",
+      "Group": "Office Behavior",
       "Tooltip": "Licenses the device and not the user (DeviceBasedLicensing 1). Needs a plan that supports it. Leave it off for user-licensed PCs."
     },    {
       "Key": "Exclude_Access",
       "Label": "Access",
       "ControlType": "Toggle",
       "DefaultValue": "false",
-      "Group": "Excluded apps",
+      "Group": "Excluded Apps",
       "Tooltip": "Leaves Microsoft Access out of the install."
     },
     {
@@ -111,7 +111,7 @@
       "Label": "Excel",
       "ControlType": "Toggle",
       "DefaultValue": "false",
-      "Group": "Excluded apps",
+      "Group": "Excluded Apps",
       "Tooltip": "Leaves Excel out of the install."
     },
     {
@@ -119,7 +119,7 @@
       "Label": "OneDrive for Business (Groove)",
       "ControlType": "Toggle",
       "DefaultValue": "true",
-      "Group": "Excluded apps",
+      "Group": "Excluded Apps",
       "Tooltip": "Leaves the legacy OneDrive for Business sync client out; the modern OneDrive client is a separate install."
     },
     {
@@ -127,15 +127,15 @@
       "Label": "Skype for Business (Lync)",
       "ControlType": "Toggle",
       "DefaultValue": "true",
-      "Group": "Excluded apps",
+      "Group": "Excluded Apps",
       "Tooltip": "Leaves Skype for Business out."
     },
     {
       "Key": "Exclude_OneDrive",
-      "Label": "OneDrive (modern)",
+      "Label": "OneDrive (Modern)",
       "ControlType": "Toggle",
       "DefaultValue": "true",
-      "Group": "Excluded apps",
+      "Group": "Excluded Apps",
       "Tooltip": "Leaves the per-user OneDrive client Office would install out; deploy OneDrive separately."
     },
     {
@@ -143,23 +143,23 @@
       "Label": "OneNote",
       "ControlType": "Toggle",
       "DefaultValue": "false",
-      "Group": "Excluded apps",
+      "Group": "Excluded Apps",
       "Tooltip": "Leaves OneNote out of the install."
     },
     {
       "Key": "Exclude_Outlook",
-      "Label": "Outlook (classic)",
+      "Label": "Outlook (Classic)",
       "ControlType": "Toggle",
       "DefaultValue": "false",
-      "Group": "Excluded apps",
+      "Group": "Excluded Apps",
       "Tooltip": "Leaves classic Outlook out of the install."
     },
     {
       "Key": "Exclude_OutlookForWindows",
-      "Label": "Outlook for Windows (new)",
+      "Label": "Outlook for Windows (New)",
       "ControlType": "Toggle",
       "DefaultValue": "false",
-      "Group": "Excluded apps",
+      "Group": "Excluded Apps",
       "Tooltip": "Leaves the new Outlook for Windows out of the install."
     },
     {
@@ -167,7 +167,7 @@
       "Label": "PowerPoint",
       "ControlType": "Toggle",
       "DefaultValue": "false",
-      "Group": "Excluded apps",
+      "Group": "Excluded Apps",
       "Tooltip": "Leaves PowerPoint out of the install."
     },
     {
@@ -175,7 +175,7 @@
       "Label": "Publisher",
       "ControlType": "Toggle",
       "DefaultValue": "false",
-      "Group": "Excluded apps",
+      "Group": "Excluded Apps",
       "Tooltip": "Leaves Publisher out of the install."
     },
     {
@@ -183,7 +183,7 @@
       "Label": "Teams",
       "ControlType": "Toggle",
       "DefaultValue": "true",
-      "Group": "Excluded apps",
+      "Group": "Excluded Apps",
       "Tooltip": "Leaves the bundled Teams installer out; deploy Teams separately."
     },
     {
@@ -191,7 +191,7 @@
       "Label": "Word",
       "ControlType": "Toggle",
       "DefaultValue": "false",
-      "Group": "Excluded apps",
+      "Group": "Excluded Apps",
       "Tooltip": "Leaves Word out of the install."
     }
   ],

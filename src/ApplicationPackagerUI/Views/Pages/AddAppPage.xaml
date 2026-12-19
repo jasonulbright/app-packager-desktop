@@ -153,7 +153,7 @@
                                     </StackPanel>
                                 </Grid>
                                 <StackPanel Style="{StaticResource Field}">
-                                    <TextBlock Text="ConfigMgr Display Name (optional)" Style="{StaticResource FieldLabel}" />
+                                    <TextBlock Text="ConfigMgr Display Name (Optional)" Style="{StaticResource FieldLabel}" />
                                     <TextBox Text="{Binding CmName, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource WizardField}"
                                              mk:Mk.Placeholder="Use the application name"
                                              ToolTip="The name in the Configuration Manager console and Software Center. Empty uses the application name."
@@ -207,7 +207,7 @@
                                              AutomationProperties.Name="Pattern" AutomationProperties.AutomationId="txtAddWebPattern" />
                                 </StackPanel>
                                 <StackPanel Style="{StaticResource Field}">
-                                    <TextBlock Text="Version Transform (optional)" Style="{StaticResource FieldLabel}" />
+                                    <TextBlock Text="Version Transform (Optional)" Style="{StaticResource FieldLabel}" />
                                     <TextBox Text="{Binding VersionTransform, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource WizardField}"
                                              mk:Mk.Placeholder="For example strip_prefix:v, insert_dot:2 or replace:+:-"
                                              ToolTip="A transform after the capture. Join transforms with |. Options: strip_prefix:X, insert_dot:N, replace:X:Y, regex_replace:pattern:replacement."
@@ -235,7 +235,7 @@
                                              AutomationProperties.Name="Download URL Template" AutomationProperties.AutomationId="txtAddWebDownloadUrl" />
                                 </StackPanel>
                                 <StackPanel Style="{StaticResource Field}">
-                                    <TextBlock Text="Installer File Name (optional)" Style="{StaticResource FieldLabel}" />
+                                    <TextBlock Text="Installer File Name (Optional)" Style="{StaticResource FieldLabel}" />
                                     <TextBox Text="{Binding InstallerFileName, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource WizardField}"
                                              mk:Mk.Placeholder="Empty: the file name in the URL"
                                              ToolTip="The file name to use when the download URL has none, for example a redirect link. {version} is allowed."

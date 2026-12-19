@@ -37,7 +37,7 @@ The rights of each destination are in [Permissions](../reference/permissions.md)
 5. Select **Existing ConfigMgr App**: **Skip the application** or **Overwrite it**.
 6. In the grid, check **Track** for each application to track. Use **Track All** or **Track None** to change all rows. Use **Refresh List** to rebuild the list from the applications that the App Packager page shows.
 7. Optional: change the check boxes **ConfigMgr**, **WSUS** and **Intune** of one row. A row with its own choice does not follow the default. A row with no box selected is skipped.
-8. Optional: enter **Cadence (days)** for one row.
+8. Optional: enter **Cadence (Days)** for one row.
 9. Select **Save Settings**.
 
 ![The One Click page of Settings with the Track and destination boxes of the applications](../images/core-one-click-settings.png)
@@ -166,12 +166,12 @@ All settings are in **Settings**, **One Click**. See [Settings](../reference/set
 | Control | Default | Effect |
 |---|---|---|
 | **Action on Update** | **Report only** | **Report only** lists newer versions. **Stage** downloads and prepares them. **Stage and Publish** also publishes to the destinations. |
-| **Default Cadence (days)** | 7 | The days a version check stays fresh. The control accepts 1 to 365. A **Report only** run skips a tracked application whose version the run looked up more recently. |
-| **Force on Launch (ignore cadence)** | off | The plan opens with Force set. |
+| **Default Cadence (Days)** | 7 | The days a version check stays fresh. The control accepts 1 to 365. A **Report only** run skips a tracked application whose version the run looked up more recently. |
+| **Force on Launch (Ignore Cadence)** | off | The plan opens with Force set. |
 | **Default Destinations** | **ConfigMgr** | The destinations of every tracked application that has no choice of its own. Rows that keep the default follow it when the default changes. ConfigMgr is selected at first. Each destination is optional. |
 | **Existing ConfigMgr App** | **Skip the application** | What a run does when the ConfigMgr application exists with another version. |
 | **Track** grid | no application | The tracked applications. |
-| **Cadence (days)** (row) | empty | Days for this application only. Empty uses the default cadence. |
+| **Cadence (Days)** (row) | empty | Days for this application only. Empty uses the default cadence. |
 
 In the plan window, **Include**, the destination boxes, **Administrative Comment** and the Force box apply to this run only.
 

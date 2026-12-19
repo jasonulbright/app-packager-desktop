@@ -102,8 +102,8 @@ public partial class ImportSiteSettingsViewModel : ObservableObject
     public bool IsFileMode => _file is not null;
     public bool IsSiteMode => _file is null;
     public string WindowTitle => IsFileMode ? "Import a Site File" : Title;
-    public string SourceLabel => IsFileMode ? "Copy From (site file)" : "Copy From (source site)";
-    public string TargetLabel => IsFileMode ? "Copy Into (target site)" : "Copy Into (active site)";
+    public string SourceLabel => IsFileMode ? "Copy From (Site File)" : "Copy From (Source Site)";
+    public string TargetLabel => IsFileMode ? "Copy Into (Target Site)" : "Copy Into (Active Site)";
     public string SourceText { get; } = "";
     public ObservableCollection<SiteFileTarget> Targets { get; } = [];
     [ObservableProperty] private SiteFileTarget? _selectedTarget;

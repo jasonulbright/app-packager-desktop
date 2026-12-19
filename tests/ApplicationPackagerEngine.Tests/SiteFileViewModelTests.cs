@@ -39,7 +39,7 @@ public sealed class SiteFileViewModelTests : IDisposable
         Assert.Equal(["AB1", "AB1~2"], vm.Targets.Select(t => t.FolderName).ToArray());
         Assert.False(vm.SelectedTarget!.IsNew);
         Assert.Contains("Site file: AB1 - Production", vm.SourceText);
-        Assert.Equal("Copy From (site file)", vm.SourceLabel);
+        Assert.Equal("Copy From (Site File)", vm.SourceLabel);
     }
 
     [Fact]

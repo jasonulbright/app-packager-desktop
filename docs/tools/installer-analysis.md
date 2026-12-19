@@ -113,7 +113,7 @@ The **Overview** tab has these sections.
 |---|---|
 | **Analyze** | Analyzes the file in the path box. |
 | **Open** | Chooses an installer and analyzes it. |
-| **Re-analyze** | Analyzes the opened installer again from the top level. |
+| **Re-Analyze** | Analyzes the opened installer again from the top level. |
 | **Cancel** | Stops the running operation. |
 | **Open Recent**, **Clear Recent** | Open a path from the list, or empty the list. |
 | **Copy Summary**, **Copy JSON** | Copy the result. |

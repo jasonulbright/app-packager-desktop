@@ -13,9 +13,6 @@ public sealed class SettingsHeadingsAndGitHubTokenTests
     private static readonly XNamespace Presentation = "http://schemas.microsoft.com/winfx/2006/xaml/presentation";
     private static readonly XNamespace WpfUi = "http://schemas.lepo.co/wpfui/2022/xaml";
 
-    // Small words stay lowercase inside a name (D-12); product names keep their own spelling.
-    private static readonly string[] SmallWords = ["and", "or", "in", "of", "to", "the", "a", "for", "on", "at", "with"];
-
     private static XDocument Page() => XDocument.Load(Path.Combine(CatalogServiceTests.RepositoryRoot(), "src", "ApplicationPackagerUI", "Views", "Pages", "SettingsPage.xaml"));
 
     private static readonly XNamespace Mock = "clr-namespace:ApplicationPackagerUI.Controls.Mock";
@@ -29,19 +26,7 @@ public sealed class SettingsHeadingsAndGitHubTokenTests
         .Where(text => text.Length > 0 && !text.StartsWith('{') && !MockHeadings.Contains(text))
         .ToList();
 
-    internal static string? TitleCaseProblem(string heading)
-    {
-        var words = heading.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        for (var i = 0; i < words.Length; i++)
-        {
-            var word = words[i].TrimEnd(',', ':');
-            if (word.Length == 0 || word == "-") continue;
-            if (i > 0 && SmallWords.Contains(word, StringComparer.Ordinal)) continue;
-            if (i > 0 && SmallWords.Contains(word, StringComparer.OrdinalIgnoreCase)) return $"'{word}' is a small word and stays lowercase";
-            if (char.IsLetter(word[0]) && !char.IsUpper(word[0])) return $"'{word}' starts with a lowercase letter";
-        }
-        return null;
-    }
+    internal static string? TitleCaseProblem(string heading) => TitleCaseRule.Problem(heading);
 
     [Fact]
     public void EveryHeadingOfTheSettingsPageIsInTitleCase()

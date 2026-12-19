@@ -210,7 +210,7 @@ public sealed class DeploymentRingsViewModelTests
         Assert.Equal(3, Dialog.ResultRows.Count(r => r.Succeeded));
         Assert.Single(rings.Runs);
         Assert.Equal("3 created", rings.Runs[0].Rings);
-        Assert.StartsWith("Ring Run of 7-Zip With Pilot-Rings: 3 changed, 0 failed.", rings.Shared.ResultSummary);
+        Assert.StartsWith("Ring Run of 7-Zip with Pilot-Rings: 3 changed, 0 failed.", rings.Shared.ResultSummary);
     }
 
     [Fact]

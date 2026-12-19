@@ -67,7 +67,7 @@ public sealed class CompliancePageReviewTests
         Assert.True(form!.CanEditFields);
         var plan = Assert.Single(harness.Plans.Shown);
         Assert.Equal(ComplianceCatalogViewModel.RemediationCheck(1, 4, false), plan.ExtraConfirmation);
-        Assert.Equal("Deploy With Remediation", plan.ActionName);
+        Assert.Equal("Deploy with Remediation", plan.ActionName);
         var change = Assert.Single(Assert.Single(harness.Service.Applied));
         Assert.True(change.RemediateAfter);
         Assert.True(change.RemediationConfirmed);

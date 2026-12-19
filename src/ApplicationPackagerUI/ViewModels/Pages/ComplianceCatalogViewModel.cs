@@ -295,7 +295,7 @@ public sealed partial class ComplianceCatalogViewModel(ComplianceShared shared) 
         var extra = !remediate ? null
             : distinct.Count > 0 ? RemediationCheck(distinct.Count, devices, entry.RebootRequired)
             : NoTargetRemediationCheck;
-        return (new CompliancePlan("Catalog deploy", $"Deploy {entry.DisplayName}", remediate ? "Deploy With Remediation" : "Deploy Detect Only",
+        return (new CompliancePlan("Catalog deploy", $"Deploy {entry.DisplayName}", remediate ? "Deploy with Remediation" : "Deploy Detect Only",
             [CompliancePlanEntry.Write(item, change)], extraConfirmation: extra), null);
     }
 

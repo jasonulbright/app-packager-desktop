@@ -89,7 +89,7 @@
                                       ToolTip="Select the type of detection clause to test: a registry key or value, a file, or a script."
                                       AutomationProperties.AutomationId="cboClauseType" AutomationProperties.Name="Clause Type" />
                         </StackPanel>
-                        <CheckBox ToolTip="Reverses the test: a clause that is not detected counts as passed." Content="Negative Test (a clause that is not detected passes)" IsChecked="{Binding Negative}"
+                        <CheckBox ToolTip="Reverses the test: a clause that is not detected counts as passed." Content="Negative Test (A Clause That Is Not Detected Passes)" IsChecked="{Binding Negative}"
                                   VerticalAlignment="Bottom" Margin="0,0,12,4" AutomationProperties.AutomationId="chkNegative" />
                         <ui:Button Content="Run" Appearance="Primary" Icon="{ui:SymbolIcon Play24}" Command="{Binding RunCommand}"
                                    VerticalAlignment="Bottom" Margin="0,0,8,0" MinWidth="90" AutomationProperties.AutomationId="btnRun"
@@ -132,7 +132,7 @@
                                                       AutomationProperties.AutomationId="cboRegistryView" />
                                         </StackPanel>
                                     </Grid>
-                                    <TextBlock Text="Key Path (below the hive)" Style="{StaticResource FieldLabel}" />
+                                    <TextBlock Text="Key Path (Below the Hive)" Style="{StaticResource FieldLabel}" />
                                     <ui:TextBox Text="{Binding KeyPath, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{product code}"
                                                 ToolTip="Enter the path of the registry key below the hive. A registry key clause passes when the key exists."
                                                 AutomationProperties.Name="Key path" AutomationProperties.AutomationId="txtKeyPath" />
@@ -163,7 +163,7 @@
                                                       AutomationProperties.Name="Operator" AutomationProperties.AutomationId="cboRegistryOperator" />
                                         </StackPanel>
                                     </Grid>
-                                    <TextBlock Text="Expected Value (empty: the value exists)" Style="{StaticResource FieldLabel}" />
+                                    <TextBlock Text="Expected Value (Empty: The Value Exists)" Style="{StaticResource FieldLabel}" />
                                     <ui:TextBox Text="{Binding ExpectedValue, UpdateSourceTrigger=PropertyChanged}"
                                                 ToolTip="Enter the value to compare with the registry value. Leave it empty to test only that the value exists."
                                                 AutomationProperties.Name="Expected value" AutomationProperties.AutomationId="txtExpectedValue" />

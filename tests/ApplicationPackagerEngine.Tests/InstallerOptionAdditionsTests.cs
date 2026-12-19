@@ -84,7 +84,7 @@ public sealed class InstallerOptionAdditionsTests
     {
         var error = Assert.Throws<InvalidOperationException>(() => Args("ssms.json", new Dictionary<string, string> { ["ProductLanguage"] = value }));
 
-        Assert.Contains("Product language", error.Message);
+        Assert.Contains("Product Language", error.Message);
     }
 
     [Theory]

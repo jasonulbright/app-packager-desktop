@@ -79,9 +79,9 @@ The site and Discover fields are on the page `ConfigMgr`. `Content Layout`, `Dow
 | (none; set by Discover) | `DiscoveryEnabled` | empty list | Definition IDs that Discover made visible. The first-run import of the hidden list never hides them again. |
 | `Content Share Root (UNC)` | `FileShareRoot` | `\\fileserver\ContentShare$` | The root of the content share. Content goes under `Applications\...`. |
 | `Content Layout` | `ContentLayout` | `Nested` | `Nested` writes `Applications\Vendor\App\Version`. `Flat` writes `Applications\Vendor-App-Version`. |
-| `Download Root (local staging)` | `DownloadRoot` | `%LOCALAPPDATA%\AppPackager\Staging` | The local staging folder. The app refuses a folder that other accounts can write. A root that is still the old default `C:\temp\ap` moves once to the per-user folder, with a notice. When the data root is refused, the default is empty. |
+| `Download Root (Local Staging)` | `DownloadRoot` | `%LOCALAPPDATA%\AppPackager\Staging` | The local staging folder. The app refuses a folder that other accounts can write. A root that is still the old default `C:\temp\ap` moves once to the per-user folder, with a notice. When the data root is refused, the default is empty. |
 | (none) | `StagingRootMigrated` | null | Internal flag of that move. |
-| `Packagers Folder (leave empty for auto-detect)` | `PackagersRoot` | empty | The folder of PS1 packagers. Empty uses the `Packagers` folder beside the executable. |
+| `Packagers Folder (Leave Empty for Auto-Detect)` | `PackagersRoot` | empty | The folder of PS1 packagers. Empty uses the `Packagers` folder beside the executable. |
 
 Used by: [Stage and publish](../core/stage-and-publish.md), [Discover unmanaged software](../core/discover-unmanaged-software.md), [Site Hygiene Live](../tools/site-hygiene-live.md).
 
@@ -108,13 +108,13 @@ See [One Click](../core/one-click.md).
 | UI label | Property | Default | Effect |
 |---|---|---|---|
 | `Action on Update` | `OneClick.Action` | `Report` | Choices: `Report only` (`Report`), `Stage` (`Stage`), `Stage and Publish` (`StageAndPackage`). |
-| `Force on Launch (ignore cadence)` | `OneClick.ForceOnLaunch` | off | The plan opens with Force set. |
-| `Default Cadence (days)` | `OneClick.DefaultCadenceDays` | 7 | The number of days that a version check stays fresh. A Report run skips an application whose version the run looked up within its cadence unless Force is set. |
+| `Force on Launch (Ignore Cadence)` | `OneClick.ForceOnLaunch` | off | The plan opens with Force set. |
+| `Default Cadence (Days)` | `OneClick.DefaultCadenceDays` | 7 | The number of days that a version check stays fresh. A Report run skips an application whose version the run looked up within its cadence unless Force is set. |
 | `Default Destinations` (`ConfigMgr`, `WSUS`, `Intune`) | `OneClick.DefaultDestinations` | null | The destinations of a tracked application that has no choice of its own. The three destinations are independent, and each is optional. When null, the planner reads the saved deployment target (see the next row). |
 | (none) | `Intune.DeploymentTarget` | `ConfigMgr` | Not an editable setting. On save, the app writes the name of the target that matches the default destinations: `ConfigMgr`, `IntuneOnly`, `WSUSOnly`, `ConfigMgrAndIntune`, `ConfigMgrAndWSUS`, `IntuneAndWSUS` or `ConfigMgrAndIntuneAndWSUS` (the [Targets](../core/command-line-build.md#targets) table). If no default destination is selected, it keeps `ConfigMgr`, and the saved default destinations decide what a run publishes to. Grid Stage for PS1 packagers reads it. An empty value takes the saved default destinations. If none are saved, the app uses `ConfigMgr`, the default of this setting, and shows a notice. A value that is not a valid name publishes to no destination, and the log lists the valid names. The earlier names `MECM`, `MECMAndIntune` and `MECMAndWSUS` still load. |
 | `Existing ConfigMgr App` | `OneClick.OnExisting` | `Skip` | Choices: `Skip the application` (`Skip`), `Overwrite it` (`Overwrite`). A run does not ask. |
 | `Track` (grid) | `OneClick.TrackedApplications` | empty list | The tracked definition or packager IDs. `Track All`, `Track None` and `Refresh List` change the grid. |
-| `Cadence (days)` (grid) | `OneClick.CadenceOverrides` | empty | The cadence per application. |
+| `Cadence (Days)` (grid) | `OneClick.CadenceOverrides` | empty | The cadence per application. |
 | `ConfigMgr` / `WSUS` / `Intune` (grid) | `OneClick.Destinations` | empty | The destinations per application. Rows without an entry follow the default. A row with no box selected is skipped. |
 
 ## Tools
@@ -215,10 +215,10 @@ These values go to the ConfigMgr deployment type at a publish to ConfigMgr. See 
 
 | UI label | Property | Default | Effect |
 |---|---|---|---|
-| `Estimated Runtime (mins)` | `EstimatedRuntimeMins` | 15 | The estimated install time. |
-| `Maximum Runtime (mins)` | `MaximumRuntimeMins` | 30 | The maximum run time. |
+| `Estimated Runtime (Mins)` | `EstimatedRuntimeMins` | 15 | The estimated install time. |
+| `Maximum Runtime (Mins)` | `MaximumRuntimeMins` | 30 | The maximum run time. |
 | `Fallback DPs` | `ContentFallback` | `Allow` | `Allow - use the site default boundary group` or `Deny - current and neighbor groups only`. |
-| `Neighbor/default DP` | `SlowNetworkDeploymentMode` | `Download` | `Download content and install` (`Download`) or `Do not download content` (`DoNothing`). |
+| `Neighbor/Default DP` | `SlowNetworkDeploymentMode` | `Download` | `Download content and install` (`Download`) or `Do not download content` (`DoNothing`). |
 | `Include Version in Application Name` | `IncludeVersionInTitle` | off | Creates one ConfigMgr application for each release. A per-application Workbench choice overrides it. It applies to a definition and also to a dropped installer or a bring-your-own installer that is published from its stage. The app does not rename existing applications. |
 | `Remove Version From Application Name` | `RemoveVersionFromTitle` | off | Strips the release version from a vendor product name. It applies only while `Include Version in Application Name` is off. It applies to a definition and also to a dropped installer or a bring-your-own installer that is published from its stage. |
 | `Add the Architecture to Application Names` | `AppendArchitectureToTitle` | on | When a name that the program builds has no architecture yet, it adds (x64), (x86) or (ARM64). Clear the box to keep the name without it. A name that already has the architecture never gets a second one, and an application with a deployment type for each architecture (7-Zip) has none. Existing applications are not renamed. |
@@ -271,8 +271,8 @@ The definitions Current Release and LTSR use these choices. A shaded box or an e
 
 | Group | Controls |
 |---|---|
-| Store | `Store Name`, `Store URL (passed as typed)` |
-| Installation | `Clean Install`, `Include SSON`, `Enable SSON`, `startAppProtection`, `Session Pre-Launch`, `Self-Service Mode`, `forceinstall` (`/forceinstall`: cleans old Citrix data after a failed install or upgrade), `Device Name (fixed)` (`ENABLE_DYNAMIC_CLIENT_NAME=No` and `CLIENT_NAME`; up to 20 letters, digits, dots, hyphens or underscores) |
+| Store | `Store Name`, `Store URL (Passed As Typed)` |
+| Installation | `Clean Install`, `Include SSON`, `Enable SSON`, `startAppProtection`, `Session Pre-Launch`, `Self-Service Mode`, `forceinstall` (`/forceinstall`: cleans old Citrix data after a failed install or upgrade), `Device Name (Fixed)` (`ENABLE_DYNAMIC_CLIENT_NAME=No` and `CLIENT_NAME`; up to 20 letters, digits, dots, hyphens or underscores) |
 | Plugins | `Microsoft Teams`, `Zoom`, `Webex`, `uberAgent`, `Skip uberAgent Upgrade`, `EPA Client`, `Session Recording`, `Skip Session Recording Agent Upgrade` (`/SkipSRAgentUpgrade`, Current Release, with `Session Recording`) |
 | Components | `Customize (ADDLOCAL)`, `ReceiverInside`, `ICA_Client`, `AM`, `SelfService`, `DesktopViewer`, `WebHelper`, `BCR_Client`, `USB`, `SSON`, `CitrixEnterpriseBrowser` (LTSR only). The page shows the check boxes of `ICA_Client` and `BCR_Client` as `ICAClient` and `BCRClient`, because WPF reads the underscore as an access key. The component names are `ICA_Client` and `BCR_Client`. |
 | Updates, Telemetry and Store Policy | `AutoUpdateCheck` (`(not set)`, `auto`, `manual`, `disabled`); `EnableCEIP`; `EnableTracing`; `ALLOWADDSTORE` (`(not set)`, `S`, `A`, `N`); `ALLOWSAVEPWD` (`(not set)`, `S`, `A`, `N`); `AutoUpdateStream` (`(not set)`, `LTSR`, `Current`) and `AURolloutPriority` (`(not set)`, `Auto`, `Fast`, `Medium`, `Slow`), both only with `AutoUpdateCheck` |

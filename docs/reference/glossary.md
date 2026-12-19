@@ -28,7 +28,7 @@ None.
 
 **Build.** The record of one stage run of an application and profile. The **Review and Build** section of the Workbench lists earlier builds as **Prior Builds**.
 
-**Cadence.** The number of days that a version check stays fresh in One Click. **Default Cadence (days)** in **Settings** sets the default.
+**Cadence.** The number of days that a version check stays fresh in One Click. **Default Cadence (Days)** in **Settings** sets the default.
 
 **Catalog.** The window that shows or hides applications in the **App Packager** grid. The **Catalog** button on the **App Packager** page opens it. See [Catalog](../core/applications.md).
 

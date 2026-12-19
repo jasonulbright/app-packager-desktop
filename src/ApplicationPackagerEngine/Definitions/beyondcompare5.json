@@ -28,7 +28,7 @@
   "InstallerSettings": [
     {
       "Key": "DisableRemoteProfiles",
-      "Label": "Turn off remote profiles",
+      "Label": "Turn Off Remote Profiles",
       "ControlType": "Toggle",
       "DefaultValue": "false",
       "CommandFragment": "/DisableRemoteProfiles",
@@ -37,7 +37,7 @@
     },
     {
       "Key": "DisableSavedPasswords",
-      "Label": "Do not save passwords",
+      "Label": "Do Not Save Passwords",
       "ControlType": "Toggle",
       "DefaultValue": "false",
       "CommandFragment": "/DisableSavedPasswords",

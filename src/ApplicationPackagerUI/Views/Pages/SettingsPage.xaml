@@ -772,7 +772,7 @@
                                     <ComboBoxItem Content="Flat - Applications\Vendor-App-Version" Tag="Flat" />
                                 </ComboBox>
 
-                                <TextBlock Text="Download Root (local staging)" Style="{StaticResource FieldLabel}" />
+                                <TextBlock Text="Download Root (Local Staging)" Style="{StaticResource FieldLabel}" />
                                 <DockPanel Margin="0,0,0,8" Width="480" HorizontalAlignment="Left">
                                     <ui:Button DockPanel.Dock="Right" Content="Browse"
                                                Command="{Binding BrowseDownloadRootCommand}" helpers:SettingsSearchHints.Exclude="True" Margin="8,0,0,0"
@@ -800,7 +800,7 @@
                                    Foreground="{DynamicResource MkMutedBrush}" AutomationProperties.AutomationId="txtStagingAllowed" />
                     </DockPanel>
 
-                                <TextBlock Text="Packagers Folder (leave empty for auto-detect)" Style="{StaticResource FieldLabel}" />
+                                <TextBlock Text="Packagers Folder (Leave Empty for Auto-Detect)" Style="{StaticResource FieldLabel}" />
                                 <DockPanel Margin="0,0,0,8" Width="480" HorizontalAlignment="Left">
                                     <ui:Button DockPanel.Dock="Right" Content="Browse"
                                                Command="{Binding BrowsePackagersRootCommand}" helpers:SettingsSearchHints.Exclude="True" Margin="8,0,0,0"
@@ -821,7 +821,7 @@
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0">
-                                        <TextBlock Text="Estimated Runtime (mins)" Style="{StaticResource FieldLabel}" />
+                                        <TextBlock Text="Estimated Runtime (Mins)" Style="{StaticResource FieldLabel}" />
                                         <ui:NumberBox AutomationProperties.Name="Estimated Runtime (mins)" Value="{Binding EstimatedRuntimeMins, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                                       Minimum="1" Maximum="120" SmallChange="5" LargeChange="15"
                                                       SpinButtonPlacementMode="Compact"
@@ -829,7 +829,7 @@
                                                       ToolTip="Estimated time for the installer to complete. Used by ConfigMgr for deployment scheduling." />
                                     </StackPanel>
                                     <StackPanel Grid.Column="2">
-                                        <TextBlock Text="Maximum Runtime (mins)" Style="{StaticResource FieldLabel}" />
+                                        <TextBlock Text="Maximum Runtime (Mins)" Style="{StaticResource FieldLabel}" />
                                         <ui:NumberBox AutomationProperties.Name="Maximum Runtime (mins)" Value="{Binding MaximumRuntimeMins, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                                       Minimum="15" Maximum="720" SmallChange="5" LargeChange="30"
                                                       SpinButtonPlacementMode="Compact"
@@ -848,7 +848,7 @@
                                     <ComboBoxItem Content="Deny - current and neighbor groups only" Tag="Deny" />
                                 </ComboBox>
 
-                                <TextBlock Text="Neighbor/default DP" Style="{StaticResource FieldLabel}"
+                                <TextBlock Text="Neighbor/Default DP" Style="{StaticResource FieldLabel}"
                                            ToolTip="Deployment type content option. Applies to deployment types created by future Package runs." />
                                 <ComboBox SelectedValue="{Binding SlowNetworkDeploymentMode}" SelectedValuePath="Tag"
                                           AutomationProperties.Name="Neighbor/default DP" AutomationProperties.AutomationId="SlowNetworkDeploymentMode"
@@ -1083,7 +1083,7 @@
                                                     ToolTip="Enter the name of the Citrix store that the installer adds. The installer needs the store URL too." />
                                     </StackPanel>
                                     <StackPanel Grid.Column="2">
-                                        <TextBlock Text="Store URL (passed as typed)" Style="{StaticResource FieldLabel}" />
+                                        <TextBlock Text="Store URL (Passed As Typed)" Style="{StaticResource FieldLabel}" />
                                         <ui:TextBox AutomationProperties.Name="Store URL (passed as typed)" Text="{Binding CwaSwitches.Store.Url, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="https://storefront.contoso.com/Citrix/Store/discovery"
                                                     ToolTip="Enter the URL of the Citrix store. The app passes it as typed. The installer needs the store name too." />
                                     </StackPanel>
@@ -1113,7 +1113,7 @@
                                                   ToolTip="Selected passes SELFSERVICEMODE=True and cleared passes SELFSERVICEMODE=False. Shaded passes nothing." />
                                         <CheckBox Content="forceinstall" IsThreeState="True" IsChecked="{Binding CwaSwitches.Installation.ForceInstall}" Margin="0,0,0,4"
                                                   ToolTip="Cleans old Citrix data when an install or an upgrade of an unsupported version fails. Use it as a retry package. It replaces rcu." />
-                                        <TextBlock Text="Device Name (fixed)" Style="{StaticResource FieldLabel}" />
+                                        <TextBlock Text="Device Name (Fixed)" Style="{StaticResource FieldLabel}" />
                                         <ui:TextBox AutomationProperties.Name="Device Name (fixed)" Text="{Binding CwaSwitches.Installation.ClientName, UpdateSourceTrigger=PropertyChanged}" PlaceholderText="computer name"
                                                     ToolTip="Sets a fixed client device name (ENABLE_DYNAMIC_CLIENT_NAME=No and CLIENT_NAME). Up to 20 letters, digits, dots, hyphens or underscores. Empty keeps the computer name." />
                                     </StackPanel>
@@ -1379,7 +1379,7 @@
                                         </ComboBox>
                                     </StackPanel>
                                     <StackPanel Grid.Column="2">
-                                        <TextBlock Text="Default Cadence (days)" Style="{StaticResource FieldLabel}" />
+                                        <TextBlock Text="Default Cadence (Days)" Style="{StaticResource FieldLabel}" />
                                         <ui:NumberBox AutomationProperties.Name="Default Cadence (days)" Value="{Binding OneClickCadenceDays, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" helpers:SettingsSearchHints.Keywords="days check fresh"
                                                       Minimum="1" Maximum="365" SmallChange="1" LargeChange="7"
                                                       SpinButtonPlacementMode="Compact" Width="140" HorizontalAlignment="Left"
@@ -1387,7 +1387,7 @@
                                     </StackPanel>
                                 </Grid>
 
-                                <CheckBox Content="Force on Launch (ignore cadence)" IsChecked="{Binding OneClickForce}" Margin="0,0,0,8"
+                                <CheckBox Content="Force on Launch (Ignore Cadence)" IsChecked="{Binding OneClickForce}" Margin="0,0,0,8"
                                           AutomationProperties.AutomationId="chkOneClickForce"
                                           ToolTip="The plan opens with Force set: the cadence, the refusal memory and the already-published guard are ignored." />
 
@@ -1470,7 +1470,7 @@
                                                 </DataTemplate>
                                             </DataGridTemplateColumn.CellTemplate>
                                         </DataGridTemplateColumn>
-                                        <DataGridTemplateColumn Header="Cadence (days)" Width="122">
+                                        <DataGridTemplateColumn Header="Cadence (Days)" Width="122">
                                             <DataGridTemplateColumn.CellTemplate>
                                                 <DataTemplate>
                                                     <TextBox AutomationProperties.Name="Cadence (days)" Text="{Binding CadenceDisplay, UpdateSourceTrigger=LostFocus, Mode=TwoWay}"

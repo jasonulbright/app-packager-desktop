@@ -126,13 +126,13 @@ A successful distribution request means that ConfigMgr accepted the content. The
 | SMS Provider host | empty | Host of the SMS Provider. Empty means this computer. |
 | Content share root (UNC) | `\\fileserver\ContentShare$` | Root of the content share. |
 | Content Layout | `Nested` | Folder shape under the share. |
-| Estimated Runtime (mins) | 15 | Estimated install time on the deployment type. |
-| Maximum Runtime (mins) | 30 | Maximum run time on the deployment type. |
+| Estimated Runtime (Mins) | 15 | Estimated install time on the deployment type. |
+| Maximum Runtime (Mins) | 30 | Maximum run time on the deployment type. |
 | Fallback DPs | `Allow` | `Allow` or `Deny`: the client can use the site default boundary group. |
-| Neighbor/default DP | `Download` | `Download` or `DoNothing` when the client uses a neighbor or default boundary group. |
-| Include Version in Application Name | off | One ConfigMgr application for each release. |
-| Remove Version From Application Name | off | Removes the release version from a vendor product name. Available while the version is not added to the name. |
-| Distribute Content After Package | off | Distribution step. |
+| Neighbor/Default DP | `Download` | `Download` or `DoNothing` when the client uses a neighbor or default boundary group. |
+| Include version in application name | off | One ConfigMgr application for each release. |
+| Remove version from application name | off | Removes the release version from a vendor product name. Available while the version is not added to the name. |
+| Distribute content after Package | off | Distribution step. |
 | Distribution point group | empty (placeholder `All DPs`) | Target group for distribution. |
 | Deploy to a Test Collection After Distribution | off | Test deployment step. |
 | Use a user collection | off | Targets users instead of devices. |

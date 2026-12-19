@@ -36,7 +36,7 @@
   "InstallerSettings": [
     {
       "Key": "ServiceName",
-      "Label": "Service name",
+      "Label": "Service Name",
       "Tooltip": "The MSI registers no Windows service when SERVICENAME is absent or empty; an empty value stages a tools-only install.",
       "ControlType": "Text",
       "DefaultValue": "MariaDB",
@@ -45,7 +45,7 @@
     },
     {
       "Key": "Port",
-      "Label": "TCP port",
+      "Label": "TCP Port",
       "ControlType": "Number",
       "DefaultValue": "3306",
       "Minimum": 1,

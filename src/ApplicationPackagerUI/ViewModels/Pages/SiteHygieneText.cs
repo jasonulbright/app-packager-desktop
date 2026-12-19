@@ -32,7 +32,7 @@ public static class SiteHygieneText
     public static string Target(HygieneFinding finding) => $"{finding.ObjectType} {finding.ObjectName} ({finding.ObjectKey})";
 
     public static string Title(HygieneFixKind kind) => SiteHygieneLabels.IsDelete(kind)
-        ? $"Site Hygiene: {SiteHygieneLabels.FixTitle(kind)} (cannot be undone)"
+        ? $"Site Hygiene: {SiteHygieneLabels.FixTitle(kind)} (Cannot Be Undone)"
         : $"Site Hygiene: {SiteHygieneLabels.FixTitle(kind)}";
 
     /// <summary>

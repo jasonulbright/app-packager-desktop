@@ -356,7 +356,7 @@ public sealed class SettingsUnsavedChangesTests : IDisposable
                      ("Version Rule", "Exact", "Follow the default"),
                      ("Install Command", "setup.exe /s", ""),
                      ("Distribution Point Group", "Pilot DPs", ""),
-                     ("Estimated Runtime (min)", "30", "")
+                     ("Estimated Runtime (Min)", "30", "")
                  })
         {
             Bulk(column, value);

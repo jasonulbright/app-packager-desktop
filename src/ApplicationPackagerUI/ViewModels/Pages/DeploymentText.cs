@@ -48,7 +48,7 @@ public static class DeploymentText
     public const string CreateNowHint =
         "Create the deployment now: with the box selected, the deployment is created at once, while the content distributes. "
         + "Without it, the deployment is created only when the content check passes; when the check does not pass, the create is skipped and can run again later.";
-    public const string SuppressRestartLabel = "Suppress Restarts on Servers and Workstations (devices do not restart after the installation)";
+    public const string SuppressRestartLabel = "Suppress Restarts on Servers and Workstations (Devices Do Not Restart After the Installation)";
 
     public static IReadOnlyList<DeploymentChoice> Notifications { get; } =
     [
