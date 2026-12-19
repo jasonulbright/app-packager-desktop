@@ -27,15 +27,17 @@ internal static class TitleCaseRule
             if (word.Contains('.') || word.Contains('_') || word.Contains('\\') || word.Contains('%') || word.Contains('{')) continue;
             // The product term "Configuration Manager console" keeps its spelling (TooltipReview6Tests).
             if (word == "console" && i > 0 && words[i - 1].TrimEnd(',', ':') == "Manager") continue;
-            if (SwitchNames.Contains(word, StringComparer.Ordinal) || IsNameWithInnerCapital(word) || IsArchitecture(word)) continue;
+            if (SwitchNames.Contains(word, StringComparer.Ordinal) || IsArchitecture(word)) continue;
 
+            // A compound is checked part by part before the whole-token exemption, so "neighbor/Default DP" is rejected.
             var parts = word.Split('-', '/');
             if (parts.Length > 1)
             {
                 foreach (var part in parts)
-                    if (part.Length > 0 && char.IsLetter(part[0]) && !IsSmall(part) && !char.IsUpper(part[0])) return $"'{part}' starts with a lowercase letter";
+                    if (part.Length > 0 && char.IsLetter(part[0]) && !IsSmall(part) && !IsNameWithInnerCapital(part) && !char.IsUpper(part[0])) return $"'{part}' starts with a lowercase letter";
                 continue;
             }
+            if (IsNameWithInnerCapital(word)) continue;
 
             if (IsSmall(word))
             {

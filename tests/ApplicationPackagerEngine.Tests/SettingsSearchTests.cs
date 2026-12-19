@@ -270,7 +270,7 @@ public sealed class SettingsSearchTests : IDisposable
         Assert.All(new[] { "sidebar", "installparams", "localsources", "packagerfiles", "oneclick", "supersedence" },
             id => Assert.True(walked[id] > 0, id + " showed no input"));
         Assert.Contains("Company Name", names);
-        Assert.Contains("Cadence (Days)", names);
+        Assert.Contains("Cadence (days)", names);
         Assert.Contains("Architecture of the application", names);
     });
 

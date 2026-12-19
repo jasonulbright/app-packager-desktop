@@ -101,6 +101,7 @@ public sealed class TitleCaseLabelGuardTests
     [InlineData("Estimated Runtime (A Number of Minutes)", null)]
     [InlineData("Default Cadence (days)", "lowercase letter")]
     [InlineData("Neighbor/default DP", "lowercase letter")]
+    [InlineData("neighbor/Default DP", "lowercase letter")]
     [InlineData("Non-compliant", "lowercase letter")]
     [InlineData("Connect to the Configuration Manager console", null)]
     [InlineData("Configuration Manager Console", null)]
