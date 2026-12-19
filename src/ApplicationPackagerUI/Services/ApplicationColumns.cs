@@ -217,7 +217,7 @@ public static class ApplicationColumns
         },
         new ApplicationColumn
         {
-            Id = "installertype", Header = "Installer Type", AutomationName = "Installer type of the application", Width = 150,
+            Id = "installertype", Header = "Installer Type", AutomationName = "Installer type of the application", Width = 176,
             Choices = ApplicationGridSettings.InstallerTypeChoices,
             Tooltip = "Sets the installer type: EXE or MSI. The application stages and installs with that type. Packager default uses the type that the definition ships.",
             Get = (w, r) => r.InstallerTypes.Count >= 2 ? ApplicationGridSettings.InstallerTypeOf(ApplicationGridSettings.Find(w.Conditions, r.DefinitionId)) : ApplicationGridSettings.PackagerDefault,

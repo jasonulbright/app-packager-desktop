@@ -21,6 +21,14 @@ public class ApplicationColumnsTests
     private static OneClickRow OneClick() => new() { Uid = "u1", Application = "App", Vendor = "Vendor" };
 
     [Fact]
+    public void TheInstallerTypeColumnIsWideEnoughForPackagerDefault()
+    {
+        // The value "Packager default" was cut off at width 150 (Q-237). The Supersedence column shows a longer value at 208.
+        var column = ApplicationColumns.All.Single(c => c.Id == "installertype");
+        Assert.True(column.Width >= 170, "Width " + column.Width);
+    }
+
+    [Fact]
     public void EveryColumnHasAnIdAHeaderATooltipAndAResetValueThatItAccepts()
     {
         Assert.Equal(ApplicationColumns.All.Count, ApplicationColumns.All.Select(c => c.Id).Distinct().Count());
