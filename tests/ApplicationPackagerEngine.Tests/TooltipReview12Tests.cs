@@ -531,6 +531,26 @@ public class TooltipReview12Tests
     }
 
     [Theory]
+    [InlineData("false", "The program pwsh (PowerShell 7) is not on this computer.")]
+    [InlineData("true", "")]
+    public async Task ASkippedGitFixtureNamesPwshWhenPwshIsTheMissingProgram(string pwshOnComputer, string expectedNote)
+    {
+        var folder = Directory.CreateTempSubdirectory("apd-runinfo-").FullName;
+        try
+        {
+            var results = Path.Combine(folder, "results");
+            Directory.CreateDirectory(results);
+            File.WriteAllText(Path.Combine(results, "slice-001.trx"), Trx(("ABeta", "NotExecuted", FixtureClass)));
+            var (exit, output) = await Ps($". '{LabTools("Assert-FreshBuild.ps1")}'; $i = Write-LabRunInfo -Root '{folder}' -Results '{results}' -RequireGitFixtures -GitProgram $true -PowerShell7 ${pwshOnComputer}; $i.Failures");
+            Assert.Equal(0, exit);
+            Assert.Contains("The git fixture ABeta did not pass: NotExecuted.", output, StringComparison.Ordinal);
+            if (expectedNote.Length > 0) Assert.Contains(expectedNote, output, StringComparison.Ordinal);
+            else Assert.DoesNotContain("pwsh", output, StringComparison.Ordinal);
+        }
+        finally { Directory.Delete(folder, recursive: true); }
+    }
+
+    [Theory]
     [InlineData("Skipped", true, "did not pass")]
     [InlineData("Failed", true, "did not pass")]
     [InlineData("NotExecuted", true, "did not pass")]
