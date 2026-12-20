@@ -1,6 +1,6 @@
 # Changelog
 
-## [2026.1219.80] - 2026-12-19
+## [2026.1219.81] - 2026-12-19
 
 ### Added
 
@@ -15,6 +15,11 @@
 - Delete the package folder of a removed WSUS update, also under the older folder name.
 - Retry a failed folder delete and say that Clean Up Server deletes it later.
 - Revise the title and description of a published WSUS update when only they changed.
+
+## [2026.1219.80] - 2026-12-19
+
+### Fixed
+
 - Compare a Python installer version such as 3.15.3150.0 as Python 3.15.3.
 - Detect Python in the folder of the packaged release, such as Python315.
 
