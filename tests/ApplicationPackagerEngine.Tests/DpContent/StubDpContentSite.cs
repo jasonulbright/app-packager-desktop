@@ -36,6 +36,17 @@ internal sealed class StubDpContentSite : IConfigMgrSession
 
     private const string Harness = """
         param([string]$StatePath, [string]$ScriptPath, [string]$ParametersPath, [string]$OutPath)
+        # A generated summary row (a load of 30,000 of them). A typed object holds its seven values in a few hundred bytes; the same row as a [pscustomobject] needs about 4.5 KB
+        # in Windows PowerShell, and a copy of each row for each query doubled that, which made the child process of one test class use over 400 MB (Q-248).
+        class GeneratedSummary {
+            [string]$PackageID
+            [string]$ServerNALPath
+            [int]$State
+            [int]$SourceVersion
+            [datetime]$SummaryDate
+            [int]$PackageType
+            [string]$SiteCode
+        }
         $ErrorActionPreference = 'Stop'
         $state = Get-Content -LiteralPath $StatePath -Raw | ConvertFrom-Json
         function global:V([object]$Object, [string]$Name, [object]$Default) { if ($null -eq $Object) { return $Default }; $p = $Object.PSObject.Properties[$Name]; if ($null -eq $p -or $null -eq $p.Value) { return $Default }; return $p.Value }
@@ -60,15 +71,13 @@ internal sealed class StubDpContentSite : IConfigMgrSession
         function global:Now([int]$At) { (Dt '2026-10-23T23:00:00').AddSeconds(10 * $At).ToString($global:Fmt, [Globalization.CultureInfo]::InvariantCulture) }
 
         $gen = V $state 'Generate' $null
+        $global:GenPairs = 0; $global:GenDpCount = 0; $global:GenPackageCount = 0
         if ($null -ne $gen) {
             $dpCount = [int]$gen.Dps; $pkgCount = [int]$gen.Packages; $pairCount = [int]$gen.Pairs
             for ($d = 0; $d -lt $dpCount; $d++) { $name = 'DP{0:D3}.contoso.com' -f $d; $global:S.Dps.Add([pscustomobject]@{ NALPath = ('["Display=\\{0}\"]MSWNET:["SMS_SITE=MCM"]\\{0}\' -f $name); ServerName = $name.ToUpperInvariant(); SiteCode = 'MCM'; IsPullDP = $false; ResourceType = 'Windows NT Server' }) }
             for ($c = 0; $c -lt $pkgCount; $c++) { $global:S.Packages.Add([pscustomobject]@{ Class = 'SMS_Package'; PackageID = ('G{0:D7}' -f $c); Name = ('Generated {0}' -f $c); PackageSize = 1024; PackageType = 0 }) }
-            for ($i = 0; $i -lt $pairCount; $i++) {
-                $dp = $global:S.Dps[$i % $dpCount]; $pkg = ('G{0:D7}' -f ([int][Math]::Floor($i / $dpCount) % $pkgCount))
-                $st = if ($i % 97 -eq 0) { 3 } elseif ($i % 89 -eq 0) { 7 } else { 0 }
-                $global:S.Summaries.Add([pscustomobject]@{ PackageID = $pkg; ServerNALPath = $dp.NALPath; State = $st; SourceVersion = 1; SummaryDate = '2026-10-01T10:00:00'; PackageType = 0; SiteCode = 'MCM' })
-            }
+            # The pairs are made when a query reads them (New-GeneratedSummaries) and are never kept in S.Summaries, so one copy of the rows exists at a time.
+            $global:GenPairs = $pairCount; $global:GenDpCount = $dpCount; $global:GenPackageCount = $pkgCount
         }
 
         $due = @($global:S.Pending | Where-Object { [int]$_.At -le $global:Tick })
@@ -140,6 +149,17 @@ internal sealed class StubDpContentSite : IConfigMgrSession
             }
             return $o
         }
+        function global:New-GeneratedSummaries {
+            $date = Dt '2026-10-01T10:00:00'
+            for ($i = 0; $i -lt $global:GenPairs; $i++) {
+                $row = [GeneratedSummary]::new()
+                $row.PackageID = 'G{0:D7}' -f ([int][Math]::Floor($i / $global:GenDpCount) % $global:GenPackageCount)
+                $row.ServerNALPath = $global:S.Dps[$i % $global:GenDpCount].NALPath
+                $row.State = if ($i % 97 -eq 0) { 3 } elseif ($i % 89 -eq 0) { 7 } else { 0 }
+                $row.SourceVersion = 1; $row.SummaryDate = $date; $row.PackageType = 0; $row.SiteCode = 'MCM'
+                $row
+            }
+        }
         function global:Invoke-CMWmiQuery {
             [CmdletBinding()] param([string]$Query, [string]$Option)
             if ($Query -notmatch '^SELECT (.+?) FROM (\w+)(?: WHERE (.+))?$') { throw "Unknown query: $Query" }
@@ -163,7 +183,13 @@ internal sealed class StubDpContentSite : IConfigMgrSession
                     if ($where) { $ids = Ids $where 'BootImageID'; $rows = @($rows | Where-Object { $ids -contains ([string](V $_ 'BootImageID' '')).ToUpperInvariant() }) }
                     return @($rows | ForEach-Object { Wmi $_ $columns $false })
                 }
-                'SMS_PackageStatusDistPointsSummarizer' { $rows = @($global:S.Summaries); if ($where) { $ids = Ids $where 'PackageID'; $rows = @($rows | Where-Object { $ids -contains ([string]$_.PackageID).ToUpperInvariant() }) }; return @($rows | ForEach-Object { Wmi $_ $columns $false }) }
+                'SMS_PackageStatusDistPointsSummarizer' {
+                    $rows = @($global:S.Summaries)
+                    if ($global:GenPairs -gt 0) { $rows = @(New-GeneratedSummaries) + $rows }
+                    if ($where) { $ids = Ids $where 'PackageID'; $rows = @($rows | Where-Object { $ids -contains ([string]$_.PackageID).ToUpperInvariant() }) }
+                    # A generated row has the shape and the types that the query returns; it needs no copy.
+                    return @($rows | ForEach-Object { if ($_ -is [GeneratedSummary]) { $_ } else { Wmi $_ $columns $false } })
+                }
                 'SMS_DistributionDPStatus' { $rows = @($global:S.Messages); if ($where) { $ids = Ids $where 'PackageID'; $rows = @($rows | Where-Object { $ids -contains ([string]$_.PackageID).ToUpperInvariant() }) }; return @($rows | ForEach-Object { Wmi $_ $columns $false }) }
                 'SMS_DistributionPoint' { $ids = Ids $where 'PackageID'; return @($global:S.Instances | Where-Object { $ids -contains ([string]$_.PackageID).ToUpperInvariant() } | ForEach-Object { Wmi $_ $columns $writable }) }
                 default {

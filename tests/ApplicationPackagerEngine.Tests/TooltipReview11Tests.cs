@@ -148,38 +148,80 @@ public class TooltipReview11Tests
         finally { Directory.Delete(folder, recursive: true); }
     }
 
-    [RequiresOwnerNamesFact]
-    public void TheOwnerNamesOfThisRunAreKnownSoTheOwnerCheckOfTheRecordedTextsRuns()
+    /// <summary>
+    /// Writes the rows as JSON, runs the identifier scan over them in Windows PowerShell and returns the lines that start with FOUND, the kinds of pattern that ran and the number of rows checked.
+    /// <paramref name="setup"/> is PowerShell text that runs before the scan (a test sets a variable of the scan there).
+    /// </summary>
+    private static async Task<(int Exit, string Output, List<string> Found, string[] Kinds, int Checked, int OwnerNames)> ScanTexts(IReadOnlyCollection<(string Name, string Text)> texts, string setup = "")
     {
-        var names = OwnerNames.Read();
-        Assert.True(names.Length > 0, "No owner name is known here (GUIDE_OWNER_NAMES, or the names file " + OwnerNames.FilePath() + "). The check of the recorded image texts for the owner's names would check nothing. "
-            + "The harness writes the file to the lab machine (Publish-OwnerNames); on the development computer the profile and computer names are used.");
-        // The publisher name of the product is public (LICENSE, the signature of the installer): the scan script holds that list, and this test reads the same list.
-        var publicStrings = Regex.Matches(Regex.Match(Read("tools/guide-capture/IdentifierScan.ps1"), @"\$script:PublicStrings = @\((?<l>[^)]*)\)").Groups["l"].Value, "'([^']+)'").Select(m => m.Groups[1].Value).ToList();
-        Assert.NotEmpty(publicStrings);
-        var found = new List<string>();
+        var folder = Directory.CreateTempSubdirectory("apd-texts-").FullName;
+        try
+        {
+            var rows = new JsonArray();
+            foreach (var (name, text) in texts) rows.Add(new JsonObject { ["Name"] = name, ["Text"] = text });
+            var file = Path.Combine(folder, "texts.json");
+            File.WriteAllText(file, rows.ToJsonString());
+            var (exit, output) = await Ps($"$ErrorActionPreference = 'Stop'; {setup} . '{Capture("IdentifierScan.ps1")}'; $patterns = Get-IdentifierPatterns; "
+                + $"$parsed = Get-Content -LiteralPath '{file}' -Raw -Encoding UTF8 | ConvertFrom-Json; $rows = @($parsed | ForEach-Object {{ $_ }}); "
+                + "foreach ($r in $rows) { $kinds = @(Find-IdentifierKinds ([string]$r.Text) $patterns); if ($kinds.Count -gt 0) { 'FOUND ' + $r.Name + ': ' + ($kinds -join ',') + ' in a text of ' + ([string]$r.Text).Length + ' characters' } }; "
+                + "'KINDS ' + (@($patterns | ForEach-Object { $_.Kind }) -join ','); 'OWNERNAMES ' + @(Get-OwnerNames).Count; 'CHECKED ' + $rows.Count");
+            var lines = output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            var kinds = lines.Where(l => l.StartsWith("KINDS ", StringComparison.Ordinal)).Select(l => l["KINDS ".Length..]).SingleOrDefault() ?? "";
+            var count = lines.Where(l => l.StartsWith("CHECKED ", StringComparison.Ordinal)).Select(l => int.Parse(l["CHECKED ".Length..], System.Globalization.CultureInfo.InvariantCulture)).SingleOrDefault(-1);
+            // Only the number of the owner names that the scan uses is printed, never a name: the scan drops the public names of the builder (CM01), so the raw variable says nothing.
+            var owners = lines.Where(l => l.StartsWith("OWNERNAMES ", StringComparison.Ordinal)).Select(l => int.Parse(l["OWNERNAMES ".Length..], System.Globalization.CultureInfo.InvariantCulture)).SingleOrDefault(-1);
+            return (exit, output, lines.Where(l => l.StartsWith("FOUND ", StringComparison.Ordinal)).Distinct().ToList(), kinds.Split(',', StringSplitOptions.RemoveEmptyEntries), count, owners);
+        }
+        finally { Directory.Delete(folder, recursive: true); }
+    }
+
+    /// <summary>
+    /// The recorded image texts hold no identifier, and this test needs no owner name and no names file. The scan reads the names of the owner from the variable GUIDE_OWNER_NAMES, from the names file of the
+    /// run, and (on a computer that is no lab machine) from the local profile and computer name. A lab machine that holds none of them, such as CLIENT01 in a run that did not come from the harness
+    /// Run-InSession.ps1, still scans for the other kinds (a SID, a machine name that the public builder does not ship, the pattern of GUIDE_DENY_NAMES); with names, the owner kind runs too.
+    /// A finding names the entry and the kind and the length of the text, never the text.
+    /// </summary>
+    [Fact]
+    public async Task TheRecordedImageTextsHoldNoIdentifierWhetherOrNotThisRunKnowsTheOwnerNames()
+    {
+        var texts = new List<(string, string)>();
         foreach (var entry in JsonDocument.Parse(Read("docs/images/text-manifest.json")).RootElement.EnumerateObject())
-            foreach (var text in entry.Value.GetProperty("Texts").EnumerateArray().Select(t => publicStrings.Aggregate(t.GetString() ?? "", (s, p) => s.Replace(p, " ", StringComparison.Ordinal))))
-                if (names.Any(n => Regex.IsMatch(text, "(?<![A-Za-z0-9])" + Regex.Escape(n) + "(?![A-Za-z0-9])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)))
-                    found.Add($"{entry.Name}: an owner name in a text of {text.Length} characters");
-        Assert.True(found.Count == 0, string.Join(Environment.NewLine, found.Distinct()));
+            foreach (var text in entry.Value.GetProperty("Texts").EnumerateArray())
+                texts.Add((entry.Name, text.GetString() ?? ""));
+        Assert.NotEmpty(texts);
+        var (exit, output, found, kinds, count, ownerNames) = await ScanTexts(texts);
+        Assert.Equal(0, exit);
+        Assert.Equal(texts.Count, count);
+        // The kinds that ran are in the output, so a reader sees what the scan covered; the two kinds that need no name always run.
+        Assert.Contains("Sid", kinds);
+        Assert.Contains("NonBuilderName", kinds);
+        // The owner kind runs exactly when the scan holds at least one owner name (a run from the harness, or a computer that is no lab machine).
+        Assert.True(ownerNames >= 0);
+        Assert.Equal(ownerNames > 0, kinds.Contains("Owner"));
+        if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("GUIDE_DENY_NAMES"))) Assert.Contains("Deny", kinds);
+        Assert.True(found.Count == 0, string.Join(Environment.NewLine, found) + Environment.NewLine + "Kinds that ran: " + string.Join(",", kinds));
     }
 
     [Fact]
-    public void ARunOnAHostedCiRunnerSkipsTheOwnerCheckWithTheReasonAndNoWhereElse()
+    public async Task TheSameScanFindsAPlantedSidAMachineNameThatTheBuilderDoesNotShipAndAnOwnerNameInSyntheticRows()
     {
-        // The attribute skips only for GITHUB_ACTIONS=true, and the test that uses it is the one above.
-        var attribute = typeof(TooltipReview11Tests).GetMethod(nameof(TheOwnerNamesOfThisRunAreKnownSoTheOwnerCheckOfTheRecordedTextsRuns))!.GetCustomAttributes(typeof(RequiresOwnerNamesFactAttribute), false);
-        Assert.Single(attribute);
-        var old = Environment.GetEnvironmentVariable("GITHUB_ACTIONS");
-        try
+        var planted = new List<(string, string)>
         {
-            Environment.SetEnvironmentVariable("GITHUB_ACTIONS", "true");
-            Assert.Equal(RequiresOwnerNamesFactAttribute.Reason, new RequiresOwnerNamesFactAttribute().Skip);
-            Environment.SetEnvironmentVariable("GITHUB_ACTIONS", null);
-            Assert.Null(new RequiresOwnerNamesFactAttribute().Skip);
-        }
-        finally { Environment.SetEnvironmentVariable("GITHUB_ACTIONS", old); }
+            ("planted-sid.png", "Profile S-1-5-21-1-2-3-4 loaded"),
+            ("planted-machine.png", "Connected to CLIENT02 now"),
+            ("planted-owner.png", "Signed in as zzPlantedOwner today"),
+            ("clean.png", "Connected to CM01 as CONTOSO\\labadmin"),
+        };
+        var (exit, output, found, kinds, count, _) = await ScanTexts(planted, "$env:GUIDE_OWNER_NAMES = 'zzPlantedOwner'; $env:GUIDE_DENY_NAMES = '';");
+        Assert.Equal(0, exit);
+        Assert.Equal(planted.Count, count);
+        Assert.Contains("Owner", kinds);
+        Assert.Single(found, f => f.StartsWith("FOUND planted-sid.png: Sid ", StringComparison.Ordinal));
+        Assert.Single(found, f => f.StartsWith("FOUND planted-machine.png: NonBuilderName ", StringComparison.Ordinal));
+        Assert.Single(found, f => f.StartsWith("FOUND planted-owner.png: Owner ", StringComparison.Ordinal));
+        Assert.DoesNotContain(found, f => f.Contains("clean.png", StringComparison.Ordinal));
+        // The finding shows the length of the text and never the text.
+        Assert.DoesNotContain("zzPlantedOwner", string.Join("\n", found), StringComparison.Ordinal);
     }
 
     // ----------------------------------------------------------------------------------------------------------------- R2
@@ -759,6 +801,29 @@ public class TooltipReview11Tests
         var method = typeof(GuideImages.GuideImageStalenessTests).GetMethod("TheStaleImagesOfTheRepositoryAreReported")!;
         Assert.Single(method.GetCustomAttributes(typeof(RequiresGitHistoryFactAttribute), false));
         Assert.Empty(method.GetCustomAttributes(typeof(FactAttribute), false).Where(a => a.GetType() == typeof(FactAttribute)));
+    }
+
+    [Fact]
+    public void ATestOfTheStaleImageScriptIsSkippedWithTheReasonOfTheMissingProgramWhereGitOrPwshIsMissing()
+    {
+        var folder = Directory.CreateTempSubdirectory("apd-pwsh-").FullName;
+        try
+        {
+            var path = folder + Path.PathSeparator + @"C:\no\such\folder";
+            Assert.Equal(GitProgram.Reason, GitProgram.SkipReasonWithPowerShell7(path));
+            File.WriteAllText(Path.Combine(folder, "git.exe"), "x");
+            Assert.Equal(GitProgram.PowerShell7Reason, GitProgram.SkipReasonWithPowerShell7(path));
+            Assert.Null(GitProgram.SkipReason(path));
+            File.WriteAllText(Path.Combine(folder, "pwsh.exe"), "x");
+            Assert.Null(GitProgram.SkipReasonWithPowerShell7(path));
+            Assert.Equal(GitProgram.Reason, GitProgram.SkipReasonWithPowerShell7(null));
+        }
+        finally { Directory.Delete(folder, recursive: true); }
+        // Each of the nine tests of the stale-image script asks for pwsh as well as git.
+        var fixtures = typeof(GuideImages.GuideImageStalenessTests).GetMethods()
+            .Select(m => m.GetCustomAttributes(typeof(RequiresGitProgramFactAttribute), false).Cast<RequiresGitProgramFactAttribute>().SingleOrDefault()).Where(a => a is not null).ToList();
+        Assert.Equal(9, fixtures.Count);
+        Assert.All(fixtures, a => Assert.True(a!.NeedsPowerShell7));
     }
 
     [Fact]

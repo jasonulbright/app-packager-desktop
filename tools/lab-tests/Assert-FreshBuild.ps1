@@ -127,6 +127,8 @@ function Write-LabRunInfo {
         [switch]$RequireGitFixtures,
         # Whether the program git is on this computer (a test names it to prove each case).
         [bool]$GitProgram = [bool](Get-Command git -ErrorAction SilentlyContinue),
+        # Whether the program pwsh is on this computer (the git fixtures run the stale-image script with it).
+        [bool]$PowerShell7 = [bool](Get-Command pwsh -ErrorAction SilentlyContinue),
         [string]$Name = 'run-info.json'
     )
     $manifestFile = Join-Path $Root $script:BuildManifestName
@@ -149,7 +151,12 @@ function Write-LabRunInfo {
     $failures = New-Object System.Collections.Generic.List[string]
     if ($RequireGitFixtures -and $GitProgram) {
         if ($fixtures.Count -eq 0) { $failures.Add('No git fixture is in the result, and git is on this computer.') }
-        foreach ($f in $fixtures) { if ($f.Outcome -ne 'Passed') { $failures.Add("The git fixture $($f.Name) did not pass: $($f.Outcome).") } }
+        foreach ($f in $fixtures) {
+            if ($f.Outcome -eq 'Passed') { continue }
+            # A fixture that was skipped (NotExecuted) names the program that it needs and that this computer lacks.
+            $why = if ($f.Outcome -eq 'NotExecuted' -and -not $PowerShell7) { ' The program pwsh (PowerShell 7) is not on this computer.' } else { '' }
+            $failures.Add("The git fixture $($f.Name) did not pass: $($f.Outcome).$why")
+        }
     }
     $info = [ordered]@{
         Computer = $env:COMPUTERNAME
