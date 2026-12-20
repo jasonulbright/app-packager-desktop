@@ -149,16 +149,10 @@ public class TooltipReview11Tests
     }
 
     /// <summary>
-    /// The recorded image texts hold no identifier, and this test needs no owner name and no names file. The scan reads the names of the owner from the variable GUIDE_OWNER_NAMES, from the names file of the
-    /// run, and (on a computer that is no lab machine) from the local profile and computer name. A lab machine that holds none of them, such as CLIENT01 in a run that did not come from the harness
-    /// Run-InSession.ps1, still scans for the other kinds (a SID, a machine name that the public builder does not ship, the pattern of GUIDE_DENY_NAMES); with names, the owner kind runs too.
-    /// A finding names the entry and the kind and the length of the text, never the text.
-    /// </summary>
-    /// <summary>
     /// Writes the rows as JSON, runs the identifier scan over them in Windows PowerShell and returns the lines that start with FOUND, the kinds of pattern that ran and the number of rows checked.
     /// <paramref name="setup"/> is PowerShell text that runs before the scan (a test sets a variable of the scan there).
     /// </summary>
-    private static async Task<(int Exit, string Output, List<string> Found, string[] Kinds, int Checked)> ScanTexts(IReadOnlyCollection<(string Name, string Text)> texts, string setup = "")
+    private static async Task<(int Exit, string Output, List<string> Found, string[] Kinds, int Checked, int OwnerNames)> ScanTexts(IReadOnlyCollection<(string Name, string Text)> texts, string setup = "")
     {
         var folder = Directory.CreateTempSubdirectory("apd-texts-").FullName;
         try
@@ -170,11 +164,13 @@ public class TooltipReview11Tests
             var (exit, output) = await Ps($"$ErrorActionPreference = 'Stop'; {setup} . '{Capture("IdentifierScan.ps1")}'; $patterns = Get-IdentifierPatterns; "
                 + $"$parsed = Get-Content -LiteralPath '{file}' -Raw -Encoding UTF8 | ConvertFrom-Json; $rows = @($parsed | ForEach-Object {{ $_ }}); "
                 + "foreach ($r in $rows) { $kinds = @(Find-IdentifierKinds ([string]$r.Text) $patterns); if ($kinds.Count -gt 0) { 'FOUND ' + $r.Name + ': ' + ($kinds -join ',') + ' in a text of ' + ([string]$r.Text).Length + ' characters' } }; "
-                + "'KINDS ' + (@($patterns | ForEach-Object { $_.Kind }) -join ','); 'CHECKED ' + $rows.Count");
+                + "'KINDS ' + (@($patterns | ForEach-Object { $_.Kind }) -join ','); 'OWNERNAMES ' + @(Get-OwnerNames).Count; 'CHECKED ' + $rows.Count");
             var lines = output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
             var kinds = lines.Where(l => l.StartsWith("KINDS ", StringComparison.Ordinal)).Select(l => l["KINDS ".Length..]).SingleOrDefault() ?? "";
             var count = lines.Where(l => l.StartsWith("CHECKED ", StringComparison.Ordinal)).Select(l => int.Parse(l["CHECKED ".Length..], System.Globalization.CultureInfo.InvariantCulture)).SingleOrDefault(-1);
-            return (exit, output, lines.Where(l => l.StartsWith("FOUND ", StringComparison.Ordinal)).Distinct().ToList(), kinds.Split(',', StringSplitOptions.RemoveEmptyEntries), count);
+            // Only the number of the owner names that the scan uses is printed, never a name: the scan drops the public names of the builder (CM01), so the raw variable says nothing.
+            var owners = lines.Where(l => l.StartsWith("OWNERNAMES ", StringComparison.Ordinal)).Select(l => int.Parse(l["OWNERNAMES ".Length..], System.Globalization.CultureInfo.InvariantCulture)).SingleOrDefault(-1);
+            return (exit, output, lines.Where(l => l.StartsWith("FOUND ", StringComparison.Ordinal)).Distinct().ToList(), kinds.Split(',', StringSplitOptions.RemoveEmptyEntries), count, owners);
         }
         finally { Directory.Delete(folder, recursive: true); }
     }
@@ -193,14 +189,16 @@ public class TooltipReview11Tests
             foreach (var text in entry.Value.GetProperty("Texts").EnumerateArray())
                 texts.Add((entry.Name, text.GetString() ?? ""));
         Assert.NotEmpty(texts);
-        var (exit, output, found, kinds, count) = await ScanTexts(texts);
+        var (exit, output, found, kinds, count, ownerNames) = await ScanTexts(texts);
         Assert.Equal(0, exit);
         Assert.Equal(texts.Count, count);
         // The kinds that ran are in the output, so a reader sees what the scan covered; the two kinds that need no name always run.
         Assert.Contains("Sid", kinds);
         Assert.Contains("NonBuilderName", kinds);
-        if (!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("GUIDE_OWNER_NAMES"))) Assert.Contains("Owner", kinds);
-        if (!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("GUIDE_DENY_NAMES"))) Assert.Contains("Deny", kinds);
+        // The owner kind runs exactly when the scan holds at least one owner name (a run from the harness, or a computer that is no lab machine).
+        Assert.True(ownerNames >= 0);
+        Assert.Equal(ownerNames > 0, kinds.Contains("Owner"));
+        if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("GUIDE_DENY_NAMES"))) Assert.Contains("Deny", kinds);
         Assert.True(found.Count == 0, string.Join(Environment.NewLine, found) + Environment.NewLine + "Kinds that ran: " + string.Join(",", kinds));
     }
 
@@ -214,7 +212,7 @@ public class TooltipReview11Tests
             ("planted-owner.png", "Signed in as zzPlantedOwner today"),
             ("clean.png", "Connected to CM01 as CONTOSO\\labadmin"),
         };
-        var (exit, output, found, kinds, count) = await ScanTexts(planted, "$env:GUIDE_OWNER_NAMES = 'zzPlantedOwner';");
+        var (exit, output, found, kinds, count, _) = await ScanTexts(planted, "$env:GUIDE_OWNER_NAMES = 'zzPlantedOwner'; $env:GUIDE_DENY_NAMES = '';");
         Assert.Equal(0, exit);
         Assert.Equal(planted.Count, count);
         Assert.Contains("Owner", kinds);
