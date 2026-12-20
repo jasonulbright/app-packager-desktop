@@ -141,7 +141,7 @@ public sealed class GuideImageStalenessTests(ITestOutputHelper output)
 
     private static Row Of(Report report, string id) => report.Images.Single(i => i.Id == id);
 
-    [RequiresGitProgramFact]
+    [RequiresGitProgramFact(NeedsPowerShell7 = true)]
     public void AnImageThatIsNewerThanItsSourcesIsFresh()
     {
         using var repo = NewRepo();
@@ -152,7 +152,7 @@ public sealed class GuideImageStalenessTests(ITestOutputHelper output)
         Assert.All(report.Images, i => Assert.Equal("Fresh", i.Status));
     }
 
-    [RequiresGitProgramFact]
+    [RequiresGitProgramFact(NeedsPowerShell7 = true)]
     public void WithoutAllARepositoryOfCurrentImagesReportsAnEmptyList()
     {
         using var repo = NewRepo();
@@ -165,7 +165,7 @@ public sealed class GuideImageStalenessTests(ITestOutputHelper output)
         Assert.Empty(report.Images);
     }
 
-    [RequiresGitProgramFact]
+    [RequiresGitProgramFact(NeedsPowerShell7 = true)]
     public void ASourceChangeAfterTheImageMakesItStale()
     {
         using var repo = NewRepo();
@@ -181,7 +181,7 @@ public sealed class GuideImageStalenessTests(ITestOutputHelper output)
         Assert.Equal("Fresh", Of(report, "tools-beta").Status);
     }
 
-    [RequiresGitProgramFact]
+    [RequiresGitProgramFact(NeedsPowerShell7 = true)]
     public void AnImageAndItsSourcesInTheSameCommitAreFresh()
     {
         using var repo = NewRepo();
@@ -190,7 +190,7 @@ public sealed class GuideImageStalenessTests(ITestOutputHelper output)
         Assert.All(RunScript(repo.Path, MapPathOf(repo)).Images, i => Assert.Equal("Fresh", i.Status));
     }
 
-    [RequiresGitProgramFact]
+    [RequiresGitProgramFact(NeedsPowerShell7 = true)]
     public void ARetakeAfterTheSourceChangeMakesTheImageFreshAgain()
     {
         using var repo = NewRepo();
@@ -201,7 +201,7 @@ public sealed class GuideImageStalenessTests(ITestOutputHelper output)
         Assert.Equal("Fresh", Of(RunScript(repo.Path, MapPathOf(repo)), "tools-alpha-one").Status);
     }
 
-    [RequiresGitProgramFact]
+    [RequiresGitProgramFact(NeedsPowerShell7 = true)]
     public void ASharedSourceMakesEveryImageStaleAndAFileOfAnotherScreenDoesNot()
     {
         using var repo = NewRepo();
@@ -214,7 +214,7 @@ public sealed class GuideImageStalenessTests(ITestOutputHelper output)
         Assert.All(RunScript(repo.Path, MapPathOf(repo)).Images, i => Assert.Equal("Stale", i.Status));
     }
 
-    [RequiresGitProgramFact]
+    [RequiresGitProgramFact(NeedsPowerShell7 = true)]
     public void AnImageWithNoRuleIsUnmappedAndAnUncommittedImageIsUnknown()
     {
         using var repo = NewRepo();
@@ -227,7 +227,7 @@ public sealed class GuideImageStalenessTests(ITestOutputHelper output)
         Assert.Equal("Unknown", Of(report, "tools-beta").Status);
     }
 
-    [RequiresGitProgramFact]
+    [RequiresGitProgramFact(NeedsPowerShell7 = true)]
     public void AShallowCloneReportsUnknownAndNotStale()
     {
         using var repo = NewRepo();
@@ -253,7 +253,7 @@ public sealed class GuideImageStalenessTests(ITestOutputHelper output)
         }
     }
 
-    [RequiresGitProgramFact]
+    [RequiresGitProgramFact(NeedsPowerShell7 = true)]
     public void TheFailSwitchOfTheScriptExitsWithOneOnlyForAStaleOrUnmappedImage()
     {
         using var repo = NewRepo();

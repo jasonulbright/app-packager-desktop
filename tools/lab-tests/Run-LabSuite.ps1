@@ -62,6 +62,8 @@ for ($i = 0; $i -lt $classes.Count; $i += $ClassesPerSlice) {
 
 $n = 0; $passed = 0; $failed = 0; $skipped = 0; $total = 0
 $failures = New-Object System.Collections.Generic.List[string]
+# The tests that did not run (skipped with a reason, outcome NotExecuted): one line each at the end, so the reader knows which tests they are and why (Q-247).
+$notExecuted = New-Object System.Collections.Generic.List[string]
 $notRun = New-Object System.Collections.Generic.List[string]
 $lowestFree = [int]::MaxValue
 $emptyInARow = 0
@@ -128,6 +130,12 @@ while ($queue.Count -gt 0) {
         $message = ([string]$r.Output.ErrorInfo.Message -replace '\s+', ' ')
         $failures.Add("$($r.testName) :: $($message.Substring(0, [math]::Min(300, $message.Length)))")
     }
+    foreach ($r in @($x.TestRun.Results.UnitTestResult | Where-Object { $_.outcome -eq 'NotExecuted' })) {
+        $why = ([string]$r.Output.ErrorInfo.Message -replace '\s+', ' ').Trim()
+        if (-not $why) { $why = ([string]$r.Output.StdOut -replace '\s+', ' ').Trim() }
+        $name = (([string]$r.testName) -split '\(')[0]
+        $notExecuted.Add("$name :: $($why.Substring(0, [math]::Min(400, $why.Length)))")
+    }
     "slice $n done: $($counters.passed) passed, $($counters.failed) failed of $($counters.total)"
 }
 "SUITE total=$total passed=$passed failed=$failed other=$skipped classes=$($classes.Count) classesWithoutResult=$($notRun.Count) lowestFreeMB=$lowestFree"
@@ -137,4 +145,5 @@ $info = Write-LabRunInfo -Root $Root -Results $Results -RequireGitFixtures
 foreach ($g in $info.GitFixtures) { "GITFIXTURE $($g.Outcome) $($g.Name)" }
 foreach ($m in $info.Failures) { $failures.Add("run-info :: $m") }
 foreach ($f in $failures) { "FAILED $f" }
+foreach ($e in ($notExecuted | Sort-Object -Unique)) { "NOTEXECUTED $e" }
 foreach ($c in $notRun) { "NORESULT $c" }

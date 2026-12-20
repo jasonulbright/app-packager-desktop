@@ -148,38 +148,35 @@ public class TooltipReview11Tests
         finally { Directory.Delete(folder, recursive: true); }
     }
 
-    [RequiresOwnerNamesFact]
-    public void TheOwnerNamesOfThisRunAreKnownSoTheOwnerCheckOfTheRecordedTextsRuns()
-    {
-        var names = OwnerNames.Read();
-        Assert.True(names.Length > 0, "No owner name is known here (GUIDE_OWNER_NAMES, or the names file " + OwnerNames.FilePath() + "). The check of the recorded image texts for the owner's names would check nothing. "
-            + "The harness writes the file to the lab machine (Publish-OwnerNames); on the development computer the profile and computer names are used.");
-        // The publisher name of the product is public (LICENSE, the signature of the installer): the scan script holds that list, and this test reads the same list.
-        var publicStrings = Regex.Matches(Regex.Match(Read("tools/guide-capture/IdentifierScan.ps1"), @"\$script:PublicStrings = @\((?<l>[^)]*)\)").Groups["l"].Value, "'([^']+)'").Select(m => m.Groups[1].Value).ToList();
-        Assert.NotEmpty(publicStrings);
-        var found = new List<string>();
-        foreach (var entry in JsonDocument.Parse(Read("docs/images/text-manifest.json")).RootElement.EnumerateObject())
-            foreach (var text in entry.Value.GetProperty("Texts").EnumerateArray().Select(t => publicStrings.Aggregate(t.GetString() ?? "", (s, p) => s.Replace(p, " ", StringComparison.Ordinal))))
-                if (names.Any(n => Regex.IsMatch(text, "(?<![A-Za-z0-9])" + Regex.Escape(n) + "(?![A-Za-z0-9])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)))
-                    found.Add($"{entry.Name}: an owner name in a text of {text.Length} characters");
-        Assert.True(found.Count == 0, string.Join(Environment.NewLine, found.Distinct()));
-    }
-
+    /// <summary>
+    /// The recorded image texts hold no identifier, and this test needs no owner name and no names file. The scan reads the names of the owner from the variable GUIDE_OWNER_NAMES, from the names file of the
+    /// run, and (on a computer that is no lab machine) from the local profile and computer name. A lab machine that holds none of them, such as CLIENT01 in a run that did not come from the harness
+    /// Run-InSession.ps1, still scans for the other kinds (a SID, a machine name that the public builder does not ship, the pattern of GUIDE_DENY_NAMES); with names, the owner kind runs too.
+    /// A finding names the entry and the kind and the length of the text, never the text.
+    /// </summary>
     [Fact]
-    public void ARunOnAHostedCiRunnerSkipsTheOwnerCheckWithTheReasonAndNoWhereElse()
+    public async Task TheRecordedImageTextsHoldNoIdentifierWhetherOrNotThisRunKnowsTheOwnerNames()
     {
-        // The attribute skips only for GITHUB_ACTIONS=true, and the test that uses it is the one above.
-        var attribute = typeof(TooltipReview11Tests).GetMethod(nameof(TheOwnerNamesOfThisRunAreKnownSoTheOwnerCheckOfTheRecordedTextsRuns))!.GetCustomAttributes(typeof(RequiresOwnerNamesFactAttribute), false);
-        Assert.Single(attribute);
-        var old = Environment.GetEnvironmentVariable("GITHUB_ACTIONS");
+        var folder = Directory.CreateTempSubdirectory("apd-texts-").FullName;
         try
         {
-            Environment.SetEnvironmentVariable("GITHUB_ACTIONS", "true");
-            Assert.Equal(RequiresOwnerNamesFactAttribute.Reason, new RequiresOwnerNamesFactAttribute().Skip);
-            Environment.SetEnvironmentVariable("GITHUB_ACTIONS", null);
-            Assert.Null(new RequiresOwnerNamesFactAttribute().Skip);
+            var rows = new JsonArray();
+            foreach (var entry in JsonDocument.Parse(Read("docs/images/text-manifest.json")).RootElement.EnumerateObject())
+                foreach (var text in entry.Value.GetProperty("Texts").EnumerateArray())
+                    rows.Add(new JsonObject { ["Name"] = entry.Name, ["Text"] = text.GetString() ?? "" });
+            Assert.NotEmpty(rows);
+            var file = Path.Combine(folder, "texts.json");
+            File.WriteAllText(file, rows.ToJsonString());
+            var (exit, output) = await Ps($"$ErrorActionPreference = 'Stop'; . '{Capture("IdentifierScan.ps1")}'; $patterns = Get-IdentifierPatterns; "
+                + $"$parsed = Get-Content -LiteralPath '{file}' -Raw -Encoding UTF8 | ConvertFrom-Json; $rows = @($parsed | ForEach-Object {{ $_ }}); "
+                + "foreach ($r in $rows) { $kinds = @(Find-IdentifierKinds ([string]$r.Text) $patterns); if ($kinds.Count -gt 0) { 'FOUND ' + $r.Name + ': ' + ($kinds -join ',') + ' in a text of ' + ([string]$r.Text).Length + ' characters' } }; "
+                + "'CHECKED ' + $rows.Count + ' with ' + $patterns.Count + ' patterns'");
+            Assert.Equal(0, exit);
+            Assert.Contains($"CHECKED {rows.Count} with ", output, StringComparison.Ordinal);
+            var found = output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Where(l => l.StartsWith("FOUND ", StringComparison.Ordinal)).Distinct().ToList();
+            Assert.True(found.Count == 0, string.Join(Environment.NewLine, found));
         }
-        finally { Environment.SetEnvironmentVariable("GITHUB_ACTIONS", old); }
+        finally { Directory.Delete(folder, recursive: true); }
     }
 
     // ----------------------------------------------------------------------------------------------------------------- R2

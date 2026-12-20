@@ -11,6 +11,7 @@ namespace ApplicationPackagerEngine.Tests.DetectionTester;
 /// Runs on a computer that has the standalone Detection Tester module. The module is read from the folder in the
 /// environment variable APD_DETECTION_TESTER_DIR (the CI job checks out a released tag there), else from the
 /// development folder. The test is skipped only when neither holds the module; the CI job fails when it is missing.
+/// The lab clients hold no copy of the standalone module, so a full lab run lists this test as not run (Q-247): it runs only in CI, where the job checks out a released tag.
 /// </summary>
 public sealed class ParityFactAttribute : FactAttribute
 {
@@ -33,7 +34,7 @@ public sealed class ParityFactAttribute : FactAttribute
             // CI sets the variable. A set variable with no module there is a broken checkout, not a missing optional tool.
             if (!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(FolderVariable)))
                 throw new InvalidOperationException($"{FolderVariable} is set but {ModulePath} does not exist.");
-            Skip = "The standalone Detection Tester module is not on this computer.";
+            Skip = "The standalone Detection Tester module is not on this computer (" + ModulePath + "). The lab clients hold no copy; the test runs only in CI, which checks out a released tag and sets " + FolderVariable + ".";
         }
     }
 }
