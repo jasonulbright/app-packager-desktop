@@ -443,7 +443,7 @@ public sealed class SettingsSearchTests : IDisposable
             var entry = index.SingleOrDefault(e => e.PageId == "citrix" && e.Title == title);
             Assert.True(entry is not null, $"'{title}' is not a result of the Citrix page");
             Assert.Equal("Applications > Citrix Workspace App", entry!.Path);
-            host.Search(title);
+            Assert.Contains(host.Search(title), i => i.Tag is SettingsSearchEntry found && found.PageId == "citrix" && found.Title == title);
             host.Page.OpenSearchResult(entry);
             AssertOpenedAndFocused(host, entry);
         }
