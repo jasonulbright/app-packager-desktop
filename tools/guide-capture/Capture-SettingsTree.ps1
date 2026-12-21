@@ -24,8 +24,8 @@ $ErrorActionPreference = 'Stop'
 # Guide image id and the tree page that it shows (the automation id of the tree item).
 $images = [ordered]@{
     'core-settings-configmgr'   = 'nav_configmgr'
-    # Preview stands at the end of the second Citrix page (Citrix Updates and Policy).
-    'core-settings-citrix'      = 'nav_citrixpolicy'
+    # Preview stands at the end of the one Citrix page (Citrix Workspace App).
+    'core-settings-citrix'      = 'nav_citrix'
     'core-settings-intune-cve'  = 'nav_intune'
     'core-settings-top'         = 'nav_general'
     'core-settings-wsus'        = 'nav_wsus'

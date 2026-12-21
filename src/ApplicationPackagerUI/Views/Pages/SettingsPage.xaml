@@ -202,8 +202,7 @@
                     <TreeViewItem Header="Application Settings" ToolTip="Holds the version rules, the supersedence mode and the architecture, install scope and version in the title of each Application." Tag="supersedence" AutomationProperties.AutomationId="nav_supersedence" />
                 </TreeViewItem>
                 <TreeViewItem Header="Applications" ToolTip="Holds the settings of individual applications and installers." IsExpanded="True" AutomationProperties.AutomationId="nav_applications" Style="{StaticResource Mk.Settings.TreeGroup}">
-                    <TreeViewItem Header="Citrix Workspace App" ToolTip="Holds the store, installation, plugin and component switches for the Citrix Workspace app installer." Tag="citrix" AutomationProperties.AutomationId="nav_citrix" helpers:SettingsSearchHints.Keywords="store installation plugins components addlocal" />
-                    <TreeViewItem Header="Citrix Updates and Policy" ToolTip="Holds the update, telemetry, store policy and HDX switches for the Citrix Workspace app installer." Tag="citrixpolicy" AutomationProperties.AutomationId="nav_citrixpolicy" helpers:SettingsSearchHints.Keywords="citrix workspace update telemetry store policy hdx" />
+                    <TreeViewItem Header="Citrix Workspace App" ToolTip="Holds the store, installation, plugin, component, update, telemetry, store policy and HDX switches for the Citrix Workspace app installer." Tag="citrix" AutomationProperties.AutomationId="nav_citrix" helpers:SettingsSearchHints.Keywords="store installation plugins components addlocal update telemetry policy hdx" />
                     <TreeViewItem Header="M365 Apps" ToolTip="Holds the update channel for the M365 Apps, Project and Visio packagers." Tag="m365" AutomationProperties.AutomationId="nav_m365" />
                     <TreeViewItem Header="Install Parameters" ToolTip="Holds the installer switches and choices that are saved for each application." Tag="installparams" AutomationProperties.AutomationId="nav_installparams" />
                     <TreeViewItem Header="Local Installer Sources" ToolTip="Holds the folders that supply installers that a script cannot download." Tag="localsources" AutomationProperties.AutomationId="nav_localsources" />
@@ -1162,13 +1161,7 @@
                                                   ToolTip="LTSR only. Installs the Citrix Enterprise Browser. Current releases do not carry it." />
                                     </StackPanel>
                                 </Grid>
-                </StackPanel>
-            </ScrollViewer>
-            <ScrollViewer x:Name="page_citrixpolicy" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
-                <StackPanel Margin="0,0,0,8" MaxWidth="960" HorizontalAlignment="Left">
-                    <mk:TrackedText Text="Citrix Updates and Policy" Style="{StaticResource SectionHeader}" />
-                                <TextBlock Text="Updates, Telemetry and Store Policy" Style="{StaticResource SubHeader}" />
-                                <Grid Margin="0,0,0,8">
+                                <Grid Margin="0,0,0,12">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="24" />
@@ -1177,6 +1170,7 @@
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0">
+                                        <TextBlock Text="Updates and Telemetry" Style="{StaticResource SubHeader}" />
                                         <TextBlock Text="AutoUpdateCheck" Style="{StaticResource FieldLabel}" />
                                         <ComboBox AutomationProperties.Name="AutoUpdateCheck" SelectedValue="{Binding CwaSwitches.UpdateAndTelemetry.AutoUpdateCheck}" SelectedValuePath="Tag" HorizontalAlignment="Stretch"
                                                   ToolTip="Passes AutoUpdateCheck=auto, manual or disabled. (not set) passes nothing.">
@@ -1207,6 +1201,7 @@
                                         </ComboBox>
                                     </StackPanel>
                                     <StackPanel Grid.Column="2">
+                                        <TextBlock Text="Store Policy" Style="{StaticResource SubHeader}" />
                                         <TextBlock Text="ALLOWADDSTORE" Style="{StaticResource FieldLabel}" />
                                         <ComboBox AutomationProperties.Name="ALLOWADDSTORE" SelectedValue="{Binding CwaSwitches.StorePolicy.AllowAddStore}" SelectedValuePath="Tag" HorizontalAlignment="Stretch"
                                                   ToolTip="Passes ALLOWADDSTORE=S, A or N. (not set) passes nothing.">
@@ -1215,9 +1210,7 @@
                                             <ComboBoxItem Content="A - secure and non-secure stores" Tag="A" />
                                             <ComboBoxItem Content="N - never" Tag="N" />
                                         </ComboBox>
-                                    </StackPanel>
-                                    <StackPanel Grid.Column="4">
-                                        <TextBlock Text="ALLOWSAVEPWD" Style="{StaticResource FieldLabel}" />
+                                        <TextBlock Text="ALLOWSAVEPWD" Style="{StaticResource FieldLabel}" Margin="0,8,0,0" />
                                         <ComboBox AutomationProperties.Name="ALLOWSAVEPWD" SelectedValue="{Binding CwaSwitches.StorePolicy.AllowSavePwd}" SelectedValuePath="Tag" HorizontalAlignment="Stretch"
                                                   ToolTip="Passes ALLOWSAVEPWD=S, A or N. (not set) passes nothing.">
                                             <ComboBoxItem Content="(not set)" Tag="" />
@@ -1226,24 +1219,14 @@
                                             <ComboBoxItem Content="N - never" Tag="N" />
                                         </ComboBox>
                                     </StackPanel>
-                                </Grid>
-
-                                <TextBlock Text="HDX Features and Display" Style="{StaticResource SubHeader}" />
-                                <Grid Margin="0,0,0,8">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="24" />
-                                        <ColumnDefinition Width="*" />
-                                    </Grid.ColumnDefinitions>
-                                    <StackPanel Grid.Column="0">
+                                    <StackPanel Grid.Column="4">
+                                        <TextBlock Text="HDX Features and Display" Style="{StaticResource SubHeader}" />
                                         <CheckBox Content="Bidirectional Content Redirection" IsThreeState="True" IsChecked="{Binding CwaSwitches.Hdx.BidirectionalContentRedirection}" Margin="0,0,0,4"
                                                   ToolTip="The parameter ALLOW_BIDIRCONTENTREDIRECTION allows content redirection between the client and the host in both directions. Selected passes 1, cleared passes 0." />
                                         <CheckBox Content="Local App Access" IsThreeState="True" IsChecked="{Binding CwaSwitches.Hdx.LocalAppAccess}" Margin="0,0,0,4"
                                                   ToolTip="The parameter FORCE_LAA installs the Local App Access component. Needs an admin install." />
                                         <CheckBox Content="URL Redirection" IsThreeState="True" IsChecked="{Binding CwaSwitches.Hdx.ClientHostedAppsUrl}" Margin="0,0,0,4"
                                                   ToolTip="The parameter ALLOW_CLIENTHOSTEDAPPSURL turns on URL redirection on the device." />
-                                    </StackPanel>
-                                    <StackPanel Grid.Column="2">
                                         <CheckBox Content="Hide File-Type Icons" IsThreeState="True" IsChecked="{Binding CwaSwitches.Hdx.LegacyFileTypeIcons}" Margin="0,0,0,4"
                                                   ToolTip="LEGACYFTAICONS: True hides the file-type icons of subscribed apps." />
                                         <TextBlock Text="DisableSetting" Style="{StaticResource FieldLabel}" />

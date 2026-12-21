@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- Move all Citrix Workspace App settings to one page in Options. The page Citrix Updates and Policy is gone, and the update, telemetry, store policy and HDX settings are on the page Citrix Workspace App. Saved settings do not change.
+
 ## [2026.1221.83] - 2026-12-21
 
 ### Changed
