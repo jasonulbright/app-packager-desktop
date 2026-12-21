@@ -216,22 +216,47 @@ public sealed class PackagesGridRowDensityTests(ITestOutputHelper output)
     }
 }
 
-/// <summary>Q-253: no XAML file of the app sets a row height of a grid or a list above the density of decision D-20 (32 px).</summary>
+/// <summary>Q-253: no XAML file or code-behind file of the app sets a row height of a grid or a list above the density of decision D-20 (32 px).</summary>
 public sealed class RowHeightSettingsTests
 {
-    private static readonly System.Text.RegularExpressions.Regex RowSize = new(
+    // In XAML: RowHeight="35" or <Setter Property="MinRowHeight" Value="34" />. In code: grid.MinRowHeight = 33; const double LeastRowHeight = 34; e.Row.Height = 37.
+    private static readonly System.Text.RegularExpressions.Regex XamlRowSize = new(
         @"(?<name>RowHeight|MinRowHeight)(=""|"" Value="")(?<value>[0-9.]+)""", System.Text.RegularExpressions.RegexOptions.Compiled);
 
-    [Fact]
-    public void NoGridSetsARowHeightAbove32Px()
+    private static readonly System.Text.RegularExpressions.Regex CodeRowSize = new(
+        @"(?<name>(Min|Least)?RowHeight|\.Row\.Height)\s*=\s*(?<value>[0-9]+(\.[0-9]+)?)\b", System.Text.RegularExpressions.RegexOptions.Compiled);
+
+    private static IEnumerable<string> Offenders(string pattern, System.Text.RegularExpressions.Regex rule)
     {
         var root = Path.Combine(Compliance.CatalogServiceTests.RepositoryRoot(), "src", "ApplicationPackagerUI");
-        var offenders = new List<string>();
-        foreach (var file in Directory.EnumerateFiles(root, "*.xaml", SearchOption.AllDirectories).Where(f => !f.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar)))
+        var skip = Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar;
+        foreach (var file in Directory.EnumerateFiles(root, pattern, SearchOption.AllDirectories).Where(f => !f.Contains(skip)))
             foreach (var line in File.ReadLines(file).Select((text, i) => (text, i)))
-                foreach (System.Text.RegularExpressions.Match m in RowSize.Matches(line.text))
+                foreach (System.Text.RegularExpressions.Match m in rule.Matches(line.text))
                     if (double.Parse(m.Groups["value"].Value, CultureInfo.InvariantCulture) > ProductFiltersDensityTests.MostRowPitch)
-                        offenders.Add($"{Path.GetRelativePath(root, file)}:{line.i + 1} {m.Value}");
+                        yield return $"{Path.GetRelativePath(root, file)}:{line.i + 1} {m.Value}";
+    }
+
+    [Fact]
+    public void NoGridSetsARowHeightAbove32PxInXaml()
+    {
+        var offenders = Offenders("*.xaml", XamlRowSize).ToList();
         Assert.True(offenders.Count == 0, "A row height above 32 px: " + string.Join("; ", offenders));
     }
+
+    [Fact]
+    public void NoCodeBehindFileSetsARowHeightAbove32Px()
+    {
+        var offenders = Offenders("*.cs", CodeRowSize).ToList();
+        Assert.True(offenders.Count == 0, "A row height above 32 px in code: " + string.Join("; ", offenders));
+    }
+
+    [Theory]
+    [InlineData("grid.MinRowHeight = 33;", true)]
+    [InlineData("private const double LeastRowHeight = 34, LeastTableFrame = 95;", true)]
+    [InlineData("e.Row.Height = 37;", true)]
+    [InlineData("Matrix.MinRowHeight = 32;", false)]
+    [InlineData("gridPlan.MinRowHeight = publish ? 30 : 32;", false)]
+    public void TheCodeRuleFindsARowHeightAbove32Px(string line, bool found) =>
+        Assert.Equal(found, CodeRowSize.Matches(line).Any(m => double.Parse(m.Groups["value"].Value, CultureInfo.InvariantCulture) > ProductFiltersDensityTests.MostRowPitch));
 }

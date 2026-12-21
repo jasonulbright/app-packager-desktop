@@ -60,6 +60,12 @@ public sealed class ListItemDensityTests(ITestOutputHelper output)
         "DataGridRow of DataGrid", "DataGridRow of ui:DataGrid"
     };
 
+    private static readonly Dictionary<string, double> Expected = new()
+    {
+        ["ListBoxItem of the theme"] = 29, ["ListBoxItem, SelectableListItem"] = 28, ["TreeViewItem of the theme"] = 27, ["ComboBoxItem of the theme"] = 31,
+        ["DataGridRow of DataGrid"] = 28, ["DataGridRow of ui:DataGrid"] = 28
+    };
+
     private static List<double> Measure(string kind) => kind switch
     {
         "ListBoxItem of the theme" => Heights(new ListBox { ItemsSource = Lines }, l => Containers((ItemsControl)l)),
@@ -109,10 +115,11 @@ public sealed class ListItemDensityTests(ITestOutputHelper output)
                 var heights = Measure(kind);
                 var line = string.Create(CultureInfo.InvariantCulture, $"Row of a list, {kind}, {theme}: {string.Join(", ", heights.Select(h => h.ToString("0.#", CultureInfo.InvariantCulture)))} px.");
                 Record(line);
-                if (heights.Count != Lines.Length || heights.Any(h => h < ProductFiltersDensityTests.LeastRowPitch || h > ProductFiltersDensityTests.MostRowPitch)) failures.Add(line);
+                // The height that the style gives: the item containers that the app styles give a row of one line.
+                if (heights.Count != Lines.Length || heights.Any(h => Math.Abs(h - Expected[kind]) > 0.5)) failures.Add(line);
             });
         }
-        Assert.True(failures.Count == 0, "A row is not 24 to 32 px high: " + string.Join(" ", failures));
+        Assert.True(failures.Count == 0, "A row is not the height of its style: " + string.Join(" ", failures));
     }
 
     [Theory]

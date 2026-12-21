@@ -45,7 +45,7 @@
                 <ItemsControl ItemsSource="{Binding VendorGroups}" Focusable="False" AutomationProperties.AutomationId="lstCatalogVendors">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Expander x:Name="vendorGroup" Style="{StaticResource CompactExpander}" IsExpanded="{Binding IsExpanded}" ToolTip="Shows or hides the applications of this vendor. A vendor with one application is one row."
+                            <Expander x:Name="vendorGroup" Style="{StaticResource CompactExpander}" IsExpanded="{Binding IsExpanded}" ToolTip="Shows or hides the applications of this vendor."
                                       Visibility="{Binding MatchesSearch, Converter={StaticResource CatalogBoolToVisibility}}"
                                       AutomationProperties.Name="{Binding Vendor}">
                                 <Expander.Header>

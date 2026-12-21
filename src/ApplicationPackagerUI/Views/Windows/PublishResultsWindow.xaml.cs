@@ -18,8 +18,8 @@ public partial class PublishResultsWindow
         InitializeComponent();
         Controls.Mock.DialogFrame.Attach(this);
         BuildColumns(viewModel);
-        // The rows of the two tables with several lines are half a unit higher in the mock.
-        if (viewModel.IsOneClick || viewModel.IsMatrix) Matrix.MinRowHeight = 35;
+        // A row of a window table is 32 px high at most (decision D-20, Q-253): 31 px for the cells and 1 px for the line under the row.
+        if (viewModel.IsOneClick || viewModel.IsMatrix) Matrix.MinRowHeight = 31;
         // The sizes of the three windows of the mock. A longer list makes the window taller, up to the height of the work area.
         var (width, height, rows) = viewModel.IsOneClick ? (1290d, 550d, 3) : viewModel.IsMatrix ? (1350d, 495d, 2) : (1190d, 440d, 1);
         Width = width;
@@ -38,12 +38,12 @@ public partial class PublishResultsWindow
             e.Row.Resources["DashShift"] = Down(several && index == 0 ? 0 : 1);
             // A message of the Result column can wrap in a row of any state, so such a table has no fixed row height: its first row has a
             // least height, which the content of its first cell gives it, because the grid sets the least height of a row itself.
-            e.Row.Resources["RowContent"] = !viewModel.IsMatrix && index == 0 ? (viewModel.IsOneClick ? 37d : 36d) - RowEdges : 0d;
+            e.Row.Resources["RowContent"] = !viewModel.IsMatrix && index == 0 ? 31d - RowEdges : 0d;
             // A row that the grid uses again keeps no height of its last place. No cell of several systems wraps, so those rows have the
             // heights of the mock.
             e.Row.ClearValue(FrameworkElement.HeightProperty);
-            if (viewModel.IsMatrix && index == 0) e.Row.Height = 37;
-            else if (viewModel.IsMatrix && index == 1) e.Row.Height = 35;
+            if (viewModel.IsMatrix && index == 0) e.Row.Height = 32;
+            else if (viewModel.IsMatrix && index == 1) e.Row.Height = 32;
         };
         if (viewModel.IsMatrix)
         {
@@ -54,7 +54,7 @@ public partial class PublishResultsWindow
             btnResultsReport.Padding = new Thickness(11, 0, 12, 0);
             btnResultsLogs.Padding = new Thickness(10, 0, 11, 0);
         }
-        Height = Math.Min(height + Math.Max(0, viewModel.Rows.Count - rows) * 36, Math.Max(height, SystemParameters.WorkArea.Height - 40));
+        Height = Math.Min(height + Math.Max(0, viewModel.Rows.Count - rows) * 32, Math.Max(height, SystemParameters.WorkArea.Height - 40));
         Controls.Mock.DialogFrame.KeepInWorkArea(this, BodyScroll);
         // The mock draws the window of several systems without these lines: the amber notice and the cells name the failure. The row menu shows them.
         if (viewModel.IsMatrix) lstFailures.Visibility = Visibility.Collapsed;

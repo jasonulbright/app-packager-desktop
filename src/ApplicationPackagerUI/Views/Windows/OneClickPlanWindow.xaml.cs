@@ -17,7 +17,7 @@ public partial class OneClickPlanWindow : ApplicationPackagerUI.Services.IDialog
     /// <summary>The rows whose height the table keeps, whatever stands above it.</summary>
     public const int LeastRows = 5;
 
-    private const double LeastRowHeight = 34, LeastTableFrame = 95;
+    private const double LeastRowHeight = 32, LeastTableFrame = 95;
 
     public OneClickPlanWindow(OneClickPlanViewModel viewModel, string reportFolder)
     {
@@ -179,7 +179,7 @@ public partial class OneClickPlanWindow : ApplicationPackagerUI.Services.IDialog
         colPlainApplication.Width = Star(301.8);
         colWord.Width = Star(156.7);
         colReason.Width = Star(run ? 320 : 342.7);
-        gridPlan.MinRowHeight = publish ? 30 : 33;
+        gridPlan.MinRowHeight = publish ? 30 : 31;
     }
 
     /// <summary>Choosing another action opens the page that saves it: the action of a run is the saved one.</summary>
