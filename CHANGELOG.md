@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- Move the Citrix update, telemetry, store policy and HDX settings to the page Citrix Workspace App.
+
 ## [2026.1221.83] - 2026-12-21
 
 ### Changed

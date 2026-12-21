@@ -429,11 +429,36 @@ public sealed class SettingsSearchTests : IDisposable
     });
 
     [Fact]
+    public void EveryCitrixSettingIsAResultOfTheOneCitrixPage() => WithPage(ApplicationTheme.Light, host =>
+    {
+        var index = host.Page.BuildSearchIndex();
+        Assert.DoesNotContain(index, e => e.PageId == "citrix" + "policy");
+        Assert.Single(PageIds(host), id => id.StartsWith("citrix", StringComparison.Ordinal));
+
+        // The settings of the former second page (updates, telemetry, store policy, HDX and the preview) are found on the one page.
+        foreach (var title in new[] { "AutoUpdateCheck", "EnableCEIP", "EnableTracing", "AutoUpdateStream", "AURolloutPriority", "ALLOWADDSTORE", "ALLOWSAVEPWD",
+                     "Bidirectional Content Redirection", "Local App Access", "URL Redirection", "Hide File-Type Icons", "DisableSetting", "Preview",
+                     "Store Name", "Clean Install", "Microsoft Teams", "Customize (ADDLOCAL)" })
+        {
+            var entry = index.SingleOrDefault(e => e.PageId == "citrix" && e.Title == title);
+            Assert.True(entry is not null, $"'{title}' is not a result of the Citrix page");
+            Assert.Equal("Applications > Citrix Workspace App", entry!.Path);
+            Assert.Contains(host.Search(title), i => i.Tag is SettingsSearchEntry found && found.PageId == "citrix" && found.Title == title);
+            host.Page.OpenSearchResult(entry);
+            AssertOpenedAndFocused(host, entry);
+        }
+
+        // A word of the former page name finds the one page.
+        foreach (var query in new[] { "citrix update", "citrix telemetry", "citrix hdx", "citrix store policy" })
+            Assert.Contains(host.Search(query), i => i.Tag is SettingsSearchEntry { PageId: "citrix" });
+    });
+
+    [Fact]
     public void ASearchAndTheOpeningOfItsResultsChangeNoSetting() => WithPage(ApplicationTheme.Light, host =>
     {
         Assert.False(host.ViewModel.HasUnsavedChanges, string.Join(", ", host.ViewModel.ChangedEntries()));
         var index = host.Page.BuildSearchIndex();
-        foreach (var id in new[] { "dtdefaults", "installparams", "oneclick", "supersedence", "citrixpolicy", "m365", "intune" })
+        foreach (var id in new[] { "dtdefaults", "installparams", "oneclick", "supersedence", "citrix", "m365", "intune" })
         {
             var entry = index.First(e => e.PageId == id && e.Locate is not null);
             host.Search(entry.Title);
