@@ -96,9 +96,9 @@ foreach ($theme in $Themes) {
         if (-not $grid) { Save-Shot (Join-Path $OutDir 'debug.png'); Get-ElList $w 60; throw 'Settings, Application Settings has no grid of applications.' }
 
         foreach ($header in 'Free Disk Space (MB)', 'Memory (MB)', 'OS Build (Minimum)') { Show-Column $w $header }
-        $disk = 'Free disk space (MB) of the application'
+        $disk = 'Free Disk Space (MB) of the application'
         $memory = 'Memory (MB) of the application'
-        $build = 'OS build (minimum) of the application'
+        $build = 'OS Build (minimum) of the application'
 
         # Invalid numbers are refused: the cell goes back to its stored value (empty).
         $text = Type-Cell $grid '7-Zip' $memory 'plenty'
