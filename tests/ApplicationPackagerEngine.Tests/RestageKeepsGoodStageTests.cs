@@ -73,16 +73,16 @@ public sealed class RestageKeepsGoodStageTests : IDisposable
     public void ACompletedRunOverAGoodStage_KeepsTheNewFilesAndLeavesNoBackup()
     {
         var version = GoodStage();
-        var before = BackupFolders();
         var partial = new StagingService.PartialStage();
         partial.Track(_root, version);
+        var backup = OwnBackup();
 
         ChangeLikeARun(version);
         File.WriteAllText(Path.Combine(version, "install.ps1"), "new install");
         partial.Completed = true;
         partial.RemoveUnlessCompleted(null);
 
-        Assert.Equal(before, BackupFolders());
+        Assert.False(Directory.Exists(backup));
 
         Assert.Equal("new install", File.ReadAllText(Path.Combine(version, "install.ps1")));
         Assert.Equal("half written", File.ReadAllText(Path.Combine(version, "stage-manifest.json")));
@@ -98,14 +98,14 @@ public sealed class RestageKeepsGoodStageTests : IDisposable
     {
         var version = GoodStage();
         File.SetAttributes(Path.Combine(version, "install.ps1"), FileAttributes.ReadOnly);
-        var before = BackupFolders();
         var partial = new StagingService.PartialStage();
         partial.Track(_root, version);
+        var backup = OwnBackup();
 
         partial.Completed = completed;
         partial.RemoveUnlessCompleted(null);
 
-        Assert.Equal(before, BackupFolders());
+        Assert.False(Directory.Exists(backup));
     }
 
     [Theory]
@@ -190,9 +190,9 @@ public sealed class RestageKeepsGoodStageTests : IDisposable
         var detect = Small(Path.Combine(version, "scripts", "detect.ps1"), "old detect");
         var requirement = Small(Path.Combine(version, "scripts", "requirements", "rule1.ps1"), "old rule");
         var notes = Small(Path.Combine(version, "files", "notes.txt"), "old notes");
-        var before = BackupFolders();
         var messages = new List<string>();
         var partial = Tracked(version);
+        var backup = OwnBackup();
 
         Remove(variantInstaller);
         Remove(variantScript);
@@ -207,7 +207,7 @@ public sealed class RestageKeepsGoodStageTests : IDisposable
         Assert.Equal("old detect", File.ReadAllText(detect));
         Assert.Equal("old rule", File.ReadAllText(requirement));
         Assert.Equal("old notes", File.ReadAllText(notes));
-        Assert.Equal(before, BackupFolders());
+        Assert.False(Directory.Exists(backup));
         Assert.Empty(HoldFolders());
     }
 
@@ -281,14 +281,14 @@ public sealed class RestageKeepsGoodStageTests : IDisposable
     {
         var version = GoodStage();
         var installer = Large(Path.Combine(version, "ARM64", "tool.exe"), 5);
-        var before = BackupFolders();
         var messages = new List<string>();
         var partial = Tracked(version, hardLinks: false);
+        var backup = OwnBackup();
 
         Remove(installer);
         Remove(Path.Combine(version, "install.ps1"));
         partial.RemoveUnlessCompleted(messages.Add);
-        var kept = BackupFolders().Except(before).ToArray();
+        var kept = new[] { backup }.Where(Directory.Exists).ToArray();
 
         var message = Assert.Single(messages, m => m.Contains("could not be restored"));
         Assert.Contains(@"ARM64\tool.exe", message);
@@ -303,9 +303,9 @@ public sealed class RestageKeepsGoodStageTests : IDisposable
     {
         var version = GoodStage();
         var installer = Large(Path.Combine(version, "tool.msi"), 3);
-        var before = BackupFolders();
         var messages = new List<string>();
         var partial = Tracked(version);
+        var backup = OwnBackup();
 
         using (var stream = new FileStream(installer, FileMode.Open, FileAccess.Write))
             stream.SetLength(10);
@@ -313,7 +313,7 @@ public sealed class RestageKeepsGoodStageTests : IDisposable
 
         Assert.Contains(messages, m => m.Contains("could not be restored") && m.Contains("tool.msi"));
         Assert.DoesNotContain(messages, m => m.Contains("are back"));
-        RemoveBackups(BackupFolders().Except(before).Concat(HoldFolders()).ToArray());
+        RemoveBackups(new[] { backup }.Where(Directory.Exists).Concat(HoldFolders()).ToArray());
     }
 
     [Fact]
@@ -321,9 +321,9 @@ public sealed class RestageKeepsGoodStageTests : IDisposable
     {
         var version = GoodStage();
         var launcher = Path.Combine(version, "install.bat");
-        var before = BackupFolders();
         var messages = new List<string>();
         var partial = Tracked(version);
+        var backup = OwnBackup();
 
         File.WriteAllText(launcher, "new bat");
         File.SetAttributes(launcher, FileAttributes.ReadOnly);
@@ -332,12 +332,12 @@ public sealed class RestageKeepsGoodStageTests : IDisposable
         // A reader that denies writing: the file can be read and its attributes changed, and the copy onto it fails.
         using (new FileStream(launcher, FileMode.Open, FileAccess.Read, FileShare.Read))
             partial.RemoveUnlessCompleted(messages.Add);
-        var kept = BackupFolders().Except(before).ToArray();
+        var kept = new[] { backup }.Where(Directory.Exists).ToArray();
 
         Assert.Equal("old uninstall", File.ReadAllText(Path.Combine(version, "uninstall.ps1")));
         Assert.Equal("old manifest", File.ReadAllText(Path.Combine(version, "stage-manifest.json")));
         Assert.True(File.GetAttributes(launcher).HasFlag(FileAttributes.ReadOnly));
-        var backup = Assert.Single(kept);
+        Assert.Equal(backup, Assert.Single(kept));
         Assert.Contains(messages, m => m.Contains("install.bat") && m.Contains(backup));
         Assert.Equal("old bat", File.ReadAllText(Path.Combine(backup, "install.bat")));
         RemoveBackups(kept.Concat(HoldFolders()).ToArray());
@@ -489,9 +489,9 @@ public sealed class RestageKeepsGoodStageTests : IDisposable
         Assert.False(File.GetAttributes(launcher).HasFlag(FileAttributes.ReadOnly));
     }
 
-    // The backup folders of the temp path, sorted, so a test sees only what its own run adds.
-    private static string[] BackupFolders() =>
-        Directory.GetDirectories(Path.GetTempPath(), "apd-restage-*").Order().ToArray();
+    // The backup folder of this test's own run. The snapshot names it in the owner file that it writes into this test's root.
+    // The temp path is not listed: other test classes run at the same time and make and remove their own backup folders there.
+    private string OwnBackup() => File.ReadAllLines(Assert.Single(Directory.GetFiles(_root, ".apd-restage-*" + ".owner")))[1];
 
     [Fact]
     public void AFailedRunWhoseSnapshotCouldNotBeMade_SaysThatTheEarlierStageIsNotKept()

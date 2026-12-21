@@ -238,14 +238,14 @@ public sealed class ScriptSigningServiceTests(SigningCertificateFixture fixture)
     [Fact]
     public void TestConfiguration_SignsAndVerifiesATemporaryFileWithoutLeavingItBehind()
     {
-        var before = Directory.GetFiles(Path.GetTempPath(), "appackager-sign-*.ps1").Length;
+        var before = SigningTempFiles.Snapshot();
         var result = _service.TestConfiguration(fixture.Policy(sd: true, sr: true, sp: true), TimeSpan.FromSeconds(120));
         Assert.True(result.Ok, result.Reason);
         Assert.True(result.SignatureIntact);
         Assert.Equal(fixture.Thumbprint, result.Thumbprint);
         Assert.False(result.TimestampVerified);
         Assert.False(result.TimedOut);
-        Assert.Equal(before, Directory.GetFiles(Path.GetTempPath(), "appackager-sign-*.ps1").Length);
+        SigningTempFiles.AssertNoneAddedSince(before);
     }
 
     [Fact]
@@ -345,11 +345,11 @@ public sealed class ScriptSignatureVerifierTests(SigningCertificateFixture fixtu
         var path = Path.Combine(fixture.NewDirectory("bytes"), "bytes.ps1");
         File.WriteAllText(path, "Write-Output 'Detected'\r\nexit 0");
         ScriptSigningService.SignFile(path, fixture.Signer, "SHA256", null);
-        var before = Directory.GetFiles(Path.GetTempPath(), "appackager-sign-*.ps1").Length;
+        var before = SigningTempFiles.Snapshot();
         var result = ScriptSignatureVerifier.VerifyBytes(File.ReadAllBytes(path));
         Assert.True(result.SignatureIntact);
         Assert.Equal(64, result.Sha256.Length);
-        Assert.Equal(before, Directory.GetFiles(Path.GetTempPath(), "appackager-sign-*.ps1").Length);
+        SigningTempFiles.AssertNoneAddedSince(before);
     }
 
     [Fact]
@@ -420,4 +420,28 @@ public sealed class ScriptSignatureVerifierTests(SigningCertificateFixture fixtu
     [InlineData(new byte[] { 0x63, 0xE9, 0x41 }, "ANSI")]
     public void DetectsTheScriptEncoding(byte[] bytes, string expected) =>
         Assert.Equal(expected, ScriptSignatureVerifier.DetectEncoding(bytes).Name);
+}
+
+/// <summary>
+/// The temp folder is shared by every test class of the run, and other classes sign and verify at the same moment.
+/// A file of another class is gone within moments. A file that the call under test leaked stays. So a new file counts only when it stays.
+/// </summary>
+internal static class SigningTempFiles
+{
+    public static HashSet<string> Snapshot() =>
+        Directory.GetFiles(Path.GetTempPath(), "appackager-sign-*.ps1").ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+    public static void AssertNoneAddedSince(HashSet<string> before)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(15);
+        string[] added;
+        do
+        {
+            added = Snapshot().Except(before).ToArray();
+            if (added.Length == 0) return;
+            Thread.Sleep(200);
+        }
+        while (DateTime.UtcNow < deadline);
+        Assert.Empty(added);
+    }
 }

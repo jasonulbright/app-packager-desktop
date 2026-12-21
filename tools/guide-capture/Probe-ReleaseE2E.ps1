@@ -688,7 +688,7 @@ $steps['columns'] = {
     Start-StepApp $data (New-Settings $data $false)
     $before = Get-HeaderNames
     Require 'the grid shows the compact columns at the start' ($before -ccontains 'CVE Check' -and $before -ccontains 'Vendor' -and $before -cnotcontains 'KEV') ($before -join ', ')
-    foreach ($id in 'miColumnKEV', 'miColumnCVEcheck') {
+    foreach ($id in 'miColumnKEV', 'miColumnCVECheck') {
         Click-Id 'btnColumns'
         Start-Sleep -Seconds 1
         Click-Id $id 5
