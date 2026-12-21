@@ -1024,7 +1024,7 @@
                                 </DockPanel>
                             </StackPanel>
                             <DataGrid AutomationProperties.Name="Application Overrides" x:Name="dgApplications" helpers:SettingsSearchHints.Title="Application Overrides" helpers:SettingsSearchHints.Keywords="overrides by application grid bulk edit check all none reset all overrides refresh list" ItemsSource="{Binding SupersedenceRows}"
-                                      Style="{StaticResource Mk.Grid}" CellStyle="{StaticResource SettingsCell}" ColumnHeaderStyle="{StaticResource SettingsHeader}" RowStyle="{StaticResource SettingsRow}" RowHeight="35" ColumnHeaderHeight="38"
+                                      Style="{StaticResource Mk.Grid}" CellStyle="{StaticResource SettingsCell}" ColumnHeaderStyle="{StaticResource SettingsHeader}" RowStyle="{StaticResource SettingsRow}" RowHeight="32" ColumnHeaderHeight="38"
                                       Height="240" GotKeyboardFocus="Applications_GotKeyboardFocus" IsTextSearchEnabled="True" TextSearch.TextPath="Application"
                                       HorizontalScrollBarVisibility="Auto"
                                       AutomationProperties.AutomationId="dgSupersedenceApps">
@@ -1406,7 +1406,7 @@
                                     </TextBlock>
                                 </DockPanel>
 
-                                <DataGrid AutomationProperties.Name="Tracked Applications" Style="{StaticResource Mk.Grid}" RowHeight="35" ItemsSource="{Binding OneClickRows}" helpers:SettingsSearchHints.Title="Tracked Applications" helpers:SettingsSearchHints.Keywords="track all none refresh list cadence grid" AutoGenerateColumns="False" CanUserAddRows="False"
+                                <DataGrid AutomationProperties.Name="Tracked Applications" Style="{StaticResource Mk.Grid}" RowHeight="32" ItemsSource="{Binding OneClickRows}" helpers:SettingsSearchHints.Title="Tracked Applications" helpers:SettingsSearchHints.Keywords="track all none refresh list cadence grid" AutoGenerateColumns="False" CanUserAddRows="False"
                                           CanUserDeleteRows="False" BorderThickness="1" BorderBrush="{DynamicResource MkLineBrush}"
                                           Height="280" Margin="0,0,0,8" IsTextSearchEnabled="True" TextSearch.TextPath="Application"
                                           AutomationProperties.AutomationId="dgOneClickApps">

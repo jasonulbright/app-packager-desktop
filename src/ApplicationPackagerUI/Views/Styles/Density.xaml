@@ -16,6 +16,11 @@
     <Style x:Key="DensityCell" TargetType="DataGridCell" BasedOn="{StaticResource DefaultDataGridCellStyle}">
         <Setter Property="MinHeight" Value="28" />
     </Style>
+    <!-- An item of a list box is 28 px high with one line of text (Q-253): the theme gives it 45 px. A list that holds more text lines grows with them. -->
+    <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+        <Setter Property="MinHeight" Value="28" />
+        <Setter Property="Padding" Value="8,4" />
+    </Style>
     <Style TargetType="DataGrid" BasedOn="{StaticResource {x:Type DataGrid}}">
         <Setter Property="CellStyle" Value="{StaticResource DensityCell}" />
     </Style>
@@ -23,5 +28,99 @@
         <Setter Property="CellStyle" Value="{StaticResource DensityCell}" />
         <!-- The grid of the theme gives the text of its columns 18 px of padding above and below; it takes this style instead. -->
         <Setter Property="TextColumnElementStyle" Value="{StaticResource DensityTextCell}" />
+    </Style>
+
+    <!-- A check box in a list row (Q-253). The check box of the theme is 32 px high at least and 120 px wide at least; a row of a list is 28 px. The box and its text
+         stay at the size of the theme; the control takes no room above and below them. The focus visual of the theme stays. -->
+    <Style x:Key="CompactCheckBox" TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
+        <Setter Property="MinHeight" Value="28" />
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="FontWeight" Value="Normal" />
+        <Setter Property="Padding" Value="8,0,0,0" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+
+    <!-- The header of a group in a list (Q-253): one row of 28 px with a chevron and the content, a pointer target of 28 px, a fill under the pointer, and a 2 px outline
+         for the keyboard focus. The group of the theme (Expander) has a header of 54 px and a body with its own frame. -->
+    <Style x:Key="CompactExpanderHeader" TargetType="ToggleButton">
+        <Setter Property="MinHeight" Value="28" />
+        <Setter Property="FontWeight" Value="Normal" />
+        <Setter Property="Padding" Value="4,0,8,0" />
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="HorizontalContentAlignment" Value="Left" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ToggleButton">
+                    <Grid MinHeight="{TemplateBinding MinHeight}" SnapsToDevicePixels="True">
+                        <Border x:Name="Face" Background="{TemplateBinding Background}" CornerRadius="4" />
+                        <DockPanel Margin="{TemplateBinding Padding}" LastChildFill="True">
+                            <Path x:Name="Chevron" DockPanel.Dock="Left" Width="12" Height="12" Margin="4,0,8,0" VerticalAlignment="Center" Stretch="None"
+                                  Data="M 2,3 L 6,7 L 10,3" Stroke="{DynamicResource TextFillColorSecondaryBrush}" StrokeThickness="1.6" RenderTransformOrigin="0.5,0.5">
+                                <Path.RenderTransform><RotateTransform Angle="-90" /></Path.RenderTransform>
+                            </Path>
+                            <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" RecognizesAccessKey="True" />
+                        </DockPanel>
+                        <!-- The outline of the keyboard focus lies over the row and adds no height. -->
+                        <Border x:Name="FocusRing" BorderBrush="Transparent" BorderThickness="2" CornerRadius="4" IsHitTestVisible="False" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Chevron" Property="RenderTransform"><Setter.Value><RotateTransform Angle="0" /></Setter.Value></Setter>
+                        </Trigger>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Face" Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="FocusRing" Property="BorderBrush" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <!-- The row of a group that has one member: no chevron and no body, so the group is one row of 28 px. -->
+    <Style x:Key="CompactExpanderRowHeader" TargetType="ToggleButton" BasedOn="{StaticResource CompactExpanderHeader}">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="IsHitTestVisible" Value="True" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ToggleButton">
+                    <Border x:Name="Face" MinHeight="{TemplateBinding MinHeight}" Background="{TemplateBinding Background}" CornerRadius="4" SnapsToDevicePixels="True">
+                        <DockPanel Margin="{TemplateBinding Padding}" LastChildFill="True">
+                            <Rectangle DockPanel.Dock="Left" Width="24" Height="1" Fill="Transparent" />
+                            <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" RecognizesAccessKey="True" />
+                        </DockPanel>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Face" Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <ControlTemplate x:Key="CompactExpanderTemplate" TargetType="Expander">
+        <DockPanel>
+            <ToggleButton x:Name="Header" DockPanel.Dock="Top" Style="{StaticResource CompactExpanderHeader}" Content="{TemplateBinding Header}"
+                          IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
+                          AutomationProperties.Name="{Binding (AutomationProperties.Name), RelativeSource={RelativeSource TemplatedParent}, StringFormat=Expand or collapse {0}}" />
+            <ContentPresenter x:Name="Body" Visibility="Collapsed" Margin="{TemplateBinding Padding}" />
+        </DockPanel>
+        <ControlTemplate.Triggers>
+            <Trigger Property="IsExpanded" Value="True">
+                <Setter TargetName="Body" Property="Visibility" Value="Visible" />
+            </Trigger>
+        </ControlTemplate.Triggers>
+    </ControlTemplate>
+    <ControlTemplate x:Key="CompactExpanderRowTemplate" TargetType="Expander">
+        <ToggleButton x:Name="Header" Style="{StaticResource CompactExpanderRowHeader}" Content="{TemplateBinding Header}" />
+    </ControlTemplate>
+    <Style x:Key="CompactExpander" TargetType="Expander">
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Template" Value="{StaticResource CompactExpanderTemplate}" />
     </Style>
 </ResourceDictionary>

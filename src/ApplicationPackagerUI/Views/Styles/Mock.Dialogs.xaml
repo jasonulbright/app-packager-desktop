@@ -92,13 +92,13 @@
         <Setter Property="Foreground" Value="{DynamicResource MkTextBrush}" />
     </Style>
 
-    <!-- A table in a window: 38 px header, rows of 34.5 px, columns as wide as the mock's. The last row has no line under it. -->
+    <!-- A table in a window: 38 px header, rows of 32 px, columns as wide as the mock's. The last row has no line under it. -->
     <Style x:Key="Mk.PlainRow" TargetType="DataGridRow" BasedOn="{StaticResource Mk.GridRow}">
-        <Setter Property="MinHeight" Value="35" />
+        <Setter Property="MinHeight" Value="32" />
     </Style>
     <Style x:Key="Mk.PlainGrid" TargetType="DataGrid" BasedOn="{StaticResource Mk.Grid}">
         <Setter Property="RowStyle" Value="{StaticResource Mk.PlainRow}" />
-        <Setter Property="MinRowHeight" Value="34" />
+        <Setter Property="MinRowHeight" Value="32" />
         <Setter Property="IsReadOnly" Value="True" />
         <Setter Property="SelectionMode" Value="Single" />
         <Setter Property="Background" Value="Transparent" />

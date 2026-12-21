@@ -23,6 +23,15 @@ public partial class VendorGroup : ObservableObject
 
     [ObservableProperty] private bool _isExpanded = true;
 
+    /// <summary>True for a vendor with one application: the list shows that vendor as one row and not as a header over one row (Q-253).</summary>
+    public bool IsSingle => Apps.Count == 1;
+
+    /// <summary>The application of a vendor with one application; empty otherwise.</summary>
+    public string SingleApplication => Apps.Count == 1 ? Apps[0].Application : "";
+
+    /// <summary>The kind label of the application of a vendor with one application.</summary>
+    public string SingleTypeLabel => Apps.Count == 1 ? Apps[0].TypeLabel : "";
+
     [ObservableProperty] private bool? _isAllVisible = true;
 
     [ObservableProperty] private bool _matchesSearch = true;

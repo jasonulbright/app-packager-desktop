@@ -36,9 +36,9 @@
             <helpers:PackagesCellConverter x:Key="Cell" />
             <Style x:Key="TrimCell" TargetType="TextBlock" BasedOn="{StaticResource Mk.CellText}" />
 
-            <!-- A row is 32.5 px high in the mock: the rows are 33 and 32 px in turn. A checked row has the tint and the accent bar at its left. -->
+            <!-- A row is 28 px high (decision D-108). A checked row has the tint and the accent bar at its left. -->
             <Style x:Key="PackageRow" TargetType="DataGridRow" BasedOn="{StaticResource Mk.GridRow}">
-                <Setter Property="Height" Value="33" />
+                <Setter Property="Height" Value="28" />
                 <!-- The name of the row for a screen reader. -->
                 <Setter Property="AutomationProperties.Name" Value="{Binding Application}" />
                 <Setter Property="Template">
@@ -90,11 +90,6 @@
                         </ControlTemplate>
                     </Setter.Value>
                 </Setter>
-                <Style.Triggers>
-                    <Trigger Property="AlternationIndex" Value="1">
-                        <Setter Property="Height" Value="32" />
-                    </Trigger>
-                </Style.Triggers>
             </Style>
 
             <!-- The class of a status gives the color of its glyph and its text. -->
@@ -332,22 +327,9 @@
                                 <Border DockPanel.Dock="Left" Width="22" Height="22" CornerRadius="3.5" BorderThickness="1" VerticalAlignment="Center" Margin="0,0,9,0"
                                         Background="{DynamicResource MkSubBrush}" BorderBrush="{DynamicResource MkEdgeBrush}" ToolTip="{Binding IconTooltip}"
                                         AutomationProperties.AutomationId="PackagerIcon">
-                                    <Border.Style>
-                                        <Style TargetType="Border">
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding AlternationIndex, RelativeSource={RelativeSource AncestorType=DataGridRow}}" Value="1">
-                                                    <Setter Property="RenderTransform">
-                                                        <Setter.Value>
-                                                            <TranslateTransform Y="1" />
-                                                        </Setter.Value>
-                                                    </Setter>
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </Border.Style>
                                     <mk:MarkContent Mark="{Binding AppMark}" TextStyle="{StaticResource GridMarkText}" />
                                 </Border>
-                                <TextBlock Text="{Binding Application}" FontWeight="Bold" VerticalAlignment="Center" Margin="0,-3,0,0" TextTrimming="CharacterEllipsis"
+                                <TextBlock Text="{Binding Application}" FontWeight="Normal" VerticalAlignment="Center" Margin="0,-1,0,0" TextTrimming="CharacterEllipsis"
                                            ToolTip="{Binding Application}" />
                             </DockPanel>
                         </DataTemplate>
@@ -368,10 +350,8 @@
                             <DockPanel Background="Transparent" Margin="0,-4,0,0" ToolTip="{Binding StatusDetail}">
                                 <mk:Ico DockPanel.Dock="Left" Margin="0,0,6,0" Glyph="{Binding Status, Converter={StaticResource Cell}, ConverterParameter=StatusIcon}"
                                         Foreground="{Binding Foreground, ElementName=StatusLabel}" />
-                                <!-- The text of every second row stands 1 px lower. A transform cannot bind to the row, so the element takes the value. -->
                                 <TextBlock x:Name="StatusLabel" Text="{Binding Status, Converter={StaticResource Cell}, ConverterParameter=StatusLabel}"
-                                           Style="{StaticResource StatusText}" VerticalAlignment="Center" Margin="0,-1,0,0"
-                                           mk:Mk.Drop="{Binding AlternationIndex, RelativeSource={RelativeSource AncestorType=DataGridRow}}" />
+                                           Style="{StaticResource StatusText}" VerticalAlignment="Center" Margin="0,-1,0,0" />
                             </DockPanel>
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>

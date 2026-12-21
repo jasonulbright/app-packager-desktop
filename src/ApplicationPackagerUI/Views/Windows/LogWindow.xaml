@@ -35,7 +35,15 @@
         <ListBox ToolTip="Lists the log lines of this session. Select lines to copy them." Grid.Row="2" x:Name="lstLog" Margin="16,0,16,8" SelectionMode="Extended" FontFamily="Consolas" FontSize="12"
                  VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
                  ScrollViewer.HorizontalScrollBarVisibility="Auto"
-                 AutomationProperties.AutomationId="lstLog" AutomationProperties.Name="Log lines" />
+                 AutomationProperties.AutomationId="lstLog" AutomationProperties.Name="Log lines">
+            <!-- A log line is one line of 12 pt text: a row of 24 px, the least size of a pointer target. -->
+            <ListBox.ItemContainerStyle>
+                <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+                    <Setter Property="MinHeight" Value="24" />
+                    <Setter Property="Padding" Value="8,0" />
+                </Style>
+            </ListBox.ItemContainerStyle>
+        </ListBox>
 
         <Border Grid.Row="3" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" Padding="16,8">
             <DockPanel LastChildFill="False">

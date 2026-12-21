@@ -5,6 +5,9 @@
 ### Changed
 
 - Move the Citrix update, telemetry, store policy and HDX settings to the page Citrix Workspace App.
+- Show two or more times as many applications in the Catalog window: each row is 28 px, a vendor with one application is one row, and the text is regular weight.
+- Make the rows of the application grid 28 px high and show the application names in regular weight.
+- Make the rows of the list boxes, the drop-down lists and the window tables 32 px or less.
 
 ## [2026.1221.83] - 2026-12-21
 
