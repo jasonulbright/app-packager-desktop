@@ -27,8 +27,8 @@ public sealed class AppPackagerFitTests
     /// <summary>The least number of complete data rows that the grid shows at every size in <see cref="Sizes"/>.</summary>
     internal const int MinimumWholeRows = 10;
 
-    /// <summary>A row of a grid is 28 to 33 px high at 14 pt (decision D-20); the rows of this page are 33 and 32 px in turn, as in the mock.</summary>
-    internal const double MinimumRowHeight = 28, MaximumRowHeight = 33;
+    /// <summary>A row of a grid is 28 to 33 px high at 14 pt (decision D-20); the rows of this page are 28 px (decision D-108).</summary>
+    internal const double MinimumRowHeight = 28, MaximumRowHeight = 28;
 
     public static TheoryData<ApplicationTheme, int, int> Sizes => new()
     {

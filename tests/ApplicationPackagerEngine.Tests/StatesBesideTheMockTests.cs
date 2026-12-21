@@ -522,7 +522,8 @@ public sealed class StatesBesideTheMockTests : IDisposable
                         Assert.True(System.Windows.Controls.Primitives.LayoutInformation.GetLayoutClip(words) is null && words.ActualHeight <= row.ActualHeight,
                             $"{when}: the message of {line.Application} is {words.ActualHeight:0} px high in a row of {row.ActualHeight:0} px.");
                         if (line.Application != "Echo") Assert.True(row.ActualHeight > 40, $"{when}: the row of {line.Application} is {row.ActualHeight:0} px high.");
-                        if (i == 0) Assert.True(row.ActualHeight >= 36 - 0.5, $"{when}: the first row is {row.ActualHeight:0} px high.");
+                        if (i == 0) Assert.True(row.ActualHeight >= 32 - 0.5, $"{when}: the first row is {row.ActualHeight:0} px high; a row of a window table is 32 px at least.");
+                        if (line.Application == "Echo") Assert.True(row.ActualHeight <= 32 + 0.5, $"{when}: the row of Echo has no message and is {row.ActualHeight:0} px high; a row of a window table is 32 px.");
                     }
                 }
                 AssertWhole("as opened");

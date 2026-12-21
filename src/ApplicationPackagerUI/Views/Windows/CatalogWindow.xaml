@@ -45,33 +45,40 @@
                 <ItemsControl ItemsSource="{Binding VendorGroups}" Focusable="False" AutomationProperties.AutomationId="lstCatalogVendors">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Expander IsExpanded="{Binding IsExpanded}" ToolTip="Shows or hides the applications of this vendor." Margin="0,0,0,2"
+                            <Expander x:Name="vendorGroup" Style="{StaticResource CompactExpander}" IsExpanded="{Binding IsExpanded}" ToolTip="Shows or hides the applications of this vendor."
                                       Visibility="{Binding MatchesSearch, Converter={StaticResource CatalogBoolToVisibility}}"
                                       AutomationProperties.Name="{Binding Vendor}">
-                                <Expander.Resources>
-                                    <Style TargetType="ToggleButton" BasedOn="{StaticResource {x:Type ToggleButton}}">
-                                        <Setter Property="AutomationProperties.Name" Value="{Binding Vendor, StringFormat=Expand or collapse {0}}" />
-                                    </Style>
-                                </Expander.Resources>
                                 <Expander.Header>
                                     <StackPanel Orientation="Horizontal">
-                                        <CheckBox IsThreeState="True"
+                                        <CheckBox Style="{StaticResource CompactCheckBox}" IsThreeState="True"
                                                   IsChecked="{Binding IsAllVisible}"
                                                   Click="VendorCheckBox_Click"
                                                   Tag="{Binding}"
                                                   AutomationProperties.Name="{Binding Vendor, StringFormat=Show every application of {0}}"
-                                                  VerticalAlignment="Center" Margin="0,0,8,0" ToolTip="Shows or hides every application of this vendor. Select Save to apply." />
-                                        <TextBlock Text="{Binding Vendor}" FontSize="14"
+                                                  AutomationProperties.HelpText="{Binding SingleApplication}"
+                                                  VerticalAlignment="Center" ToolTip="Shows or hides every application of this vendor. Select Save to apply." />
+                                        <TextBlock Text="{Binding Vendor}" FontSize="14" FontWeight="Normal" Margin="4,0,0,0"
                                                    VerticalAlignment="Center"
                                                    Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                        <!-- A vendor with one application is one row: the application and its kind stand beside the vendor. -->
+                                        <StackPanel Orientation="Horizontal" Background="Transparent" Tag="{Binding}" MouseLeftButtonUp="SingleRow_MouseLeftButtonUp"
+                                                    Visibility="{Binding IsSingle, Converter={StaticResource CatalogBoolToVisibility}}">
+                                            <TextBlock Text="{Binding SingleApplication}" FontSize="14" FontWeight="Normal" Margin="12,0,0,0" VerticalAlignment="Center"
+                                                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                            <Border CornerRadius="4" Padding="4,0" Margin="8,0,0,0" BorderThickness="1" VerticalAlignment="Center"
+                                                    BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                                                    Background="{DynamicResource ControlFillColorSecondaryBrush}">
+                                                <TextBlock Text="{Binding SingleTypeLabel}" FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                            </Border>
+                                        </StackPanel>
                                     </StackPanel>
                                 </Expander.Header>
-                                <ItemsControl ItemsSource="{Binding Apps}" Margin="28,4,0,4" Focusable="False">
+                                <ItemsControl ItemsSource="{Binding Apps}" Margin="28,0,0,0" Focusable="False">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <StackPanel Orientation="Horizontal" Margin="0,2,0,2"
+                                            <StackPanel Orientation="Horizontal" MinHeight="28"
                                                         Visibility="{Binding MatchesSearch, Converter={StaticResource CatalogBoolToVisibility}}">
-                                                <CheckBox IsChecked="{Binding IsVisible}"
+                                                <CheckBox Style="{StaticResource CompactCheckBox}" IsChecked="{Binding IsVisible}"
                                                           Content="{Binding Application}"
                                                           VerticalAlignment="Center" ToolTip="Shows this application in the App Packager grid. Select Save to apply." />
                                                 <Border CornerRadius="4" Padding="4,0" Margin="8,0,0,0" BorderThickness="1"
@@ -87,6 +94,11 @@
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
                             </Expander>
+                            <DataTemplate.Triggers>
+                                <DataTrigger Binding="{Binding IsSingle}" Value="True">
+                                    <Setter TargetName="vendorGroup" Property="Template" Value="{StaticResource CompactExpanderRowTemplate}" />
+                                </DataTrigger>
+                            </DataTemplate.Triggers>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>

@@ -25,5 +25,15 @@ public partial class CatalogWindow
         }
     }
 
+    /// <summary>A click on the application name of a vendor with one application toggles its check box, as a click on the name of an application does.</summary>
+    private void SingleRow_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: VendorGroup group })
+        {
+            ViewModel.SetVendor(group, group.IsAllVisible != true);
+            e.Handled = true;
+        }
+    }
+
     private void Close_Click(object sender, RoutedEventArgs e) => Close();
 }
