@@ -105,15 +105,19 @@ public sealed class OptionsOnePagePerProductTests
     }
 
     [Fact]
-    public void EveryInputOfTheCitrixPageHasATooltip()
+    public void EveryInputOfTheCitrixPageHasATooltipAndAName()
     {
         var page = PageOf("citrix");
-        var without = page.Descendants().Where(e => e.Name.LocalName is "CheckBox" or "ComboBox" or "Button")
-            .Where(e => e.Attribute("ToolTip") is null)
-            .Select(e => e.Name.LocalName + " " + ((string?)e.Attribute("Content") ?? (string?)e.Attribute("AutomationProperties.Name"))).ToList();
+        var inputs = page.Descendants().Where(e => e.Name.LocalName is "CheckBox" or "ComboBox" or "Button" or "TextBox").ToList();
+        Assert.True(inputs.Count >= 42, "The page lost inputs: " + inputs.Count);
+        var without = inputs.Where(e => e.Attribute("ToolTip") is null).Select(Describe).ToList();
+        var unnamed = inputs.Where(e => e.Attribute("AutomationProperties.Name") is null && e.Attribute("Content") is null).Select(Describe).ToList();
 
         Assert.True(without.Count == 0, "These inputs have no tooltip: " + string.Join(", ", without));
+        Assert.True(unnamed.Count == 0, "These inputs have no automation name: " + string.Join(", ", unnamed));
     }
+
+    private static string Describe(XElement e) => e.Name.LocalName + " " + ((string?)e.Attribute("Content") ?? (string?)e.Attribute("AutomationProperties.Name") ?? (string?)e.Attribute("Text"));
 
     [Fact]
     public void NoProductHasTwoPagesInOptions()
