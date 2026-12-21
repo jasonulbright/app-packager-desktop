@@ -1,5 +1,13 @@
 # Changelog
 
+## [2026.1220.82] - 2026-12-20
+
+### Changed
+
+- Run the tests that need git on the lab computer.
+- Use less memory in the DP content tests.
+- Change the tests and the lab test runner only. The application does not change.
+
 ## [2026.1219.81] - 2026-12-19
 
 ### Added
