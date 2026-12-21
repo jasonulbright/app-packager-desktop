@@ -1,5 +1,13 @@
 # Changelog
 
+## [2026.1221.83] - 2026-12-21
+
+### Changed
+
+- Make the restage and signing tests read only their own temporary files.
+- Correct a stale menu item name in the lab test scripts.
+- Change the tests and the lab test scripts only. The application does not change.
+
 ## [2026.1220.82] - 2026-12-20
 
 ### Changed
