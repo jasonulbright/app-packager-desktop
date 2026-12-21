@@ -45,7 +45,7 @@
                 <ItemsControl ItemsSource="{Binding VendorGroups}" Focusable="False" AutomationProperties.AutomationId="lstCatalogVendors">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Expander x:Name="vendorGroup" Style="{StaticResource CompactExpander}" IsExpanded="{Binding IsExpanded}" ToolTip="Shows or hides the applications of this vendor."
+                            <Expander x:Name="vendorGroup" Style="{StaticResource CompactExpander}" IsExpanded="{Binding IsExpanded}" ToolTip="Shows or hides the applications of this vendor. A vendor with one application is one row."
                                       Visibility="{Binding MatchesSearch, Converter={StaticResource CatalogBoolToVisibility}}"
                                       AutomationProperties.Name="{Binding Vendor}">
                                 <Expander.Header>
@@ -55,12 +55,14 @@
                                                   Click="VendorCheckBox_Click"
                                                   Tag="{Binding}"
                                                   AutomationProperties.Name="{Binding Vendor, StringFormat=Show every application of {0}}"
+                                                  AutomationProperties.HelpText="{Binding SingleApplication}"
                                                   VerticalAlignment="Center" ToolTip="Shows or hides every application of this vendor. Select Save to apply." />
                                         <TextBlock Text="{Binding Vendor}" FontSize="14" FontWeight="Normal" Margin="4,0,0,0"
                                                    VerticalAlignment="Center"
                                                    Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
                                         <!-- A vendor with one application is one row: the application and its kind stand beside the vendor. -->
-                                        <StackPanel Orientation="Horizontal" Visibility="{Binding IsSingle, Converter={StaticResource CatalogBoolToVisibility}}">
+                                        <StackPanel Orientation="Horizontal" Background="Transparent" Tag="{Binding}" MouseLeftButtonUp="SingleRow_MouseLeftButtonUp"
+                                                    Visibility="{Binding IsSingle, Converter={StaticResource CatalogBoolToVisibility}}">
                                             <TextBlock Text="{Binding SingleApplication}" FontSize="14" FontWeight="Normal" Margin="12,0,0,0" VerticalAlignment="Center"
                                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                                             <Border CornerRadius="4" Padding="4,0" Margin="8,0,0,0" BorderThickness="1" VerticalAlignment="Center"
@@ -95,7 +97,6 @@
                             <DataTemplate.Triggers>
                                 <DataTrigger Binding="{Binding IsSingle}" Value="True">
                                     <Setter TargetName="vendorGroup" Property="Template" Value="{StaticResource CompactExpanderRowTemplate}" />
-                                    <Setter TargetName="vendorGroup" Property="ToolTip" Value="Shows or hides this application in the App Packager grid. Select Save to apply." />
                                 </DataTrigger>
                             </DataTemplate.Triggers>
                         </DataTemplate>

@@ -8,6 +8,6 @@
         <Setter Property="RenderOptions.ClearTypeHint" Value="Enabled" />
         <!-- An item of a drop-down list is 28 px high, as a row of every list (Q-253, decision D-20); the theme makes it 39 px. -->
         <Setter Property="MinHeight" Value="28" />
-        <Setter Property="Padding" Value="11,4" />
+        <Setter Property="Padding" Value="12,4" />
     </Style>
 </ResourceDictionary>

@@ -69,7 +69,6 @@ public sealed class BoldTextRuleTests
         ("ContextStrip.xaml", "{Binding SiteText}"),
         ("PackagesPage.xaml", "{Binding SelectionText}"),
         ("PackagesPage.xaml", "{Binding RunSummaryTitle}"),
-        ("PackagesPage.xaml", "{Binding Application}"),
         ("SettingsPage.xaml", "Replace and uninstall needs Exact in ConfigMgr."),
         ("SettingsPage.xaml", "Bulk Edit"),
         ("Mock.Dialogs.xaml", "{TemplateBinding Title}"),

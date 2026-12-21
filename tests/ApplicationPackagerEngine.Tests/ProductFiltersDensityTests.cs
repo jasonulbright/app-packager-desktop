@@ -138,12 +138,40 @@ public sealed class ProductFiltersDensityTests(ITestOutputHelper output)
             finally { window.Close(); }
         });
     }
+
+    [Fact]
+    public void AClickOnTheNameOfAVendorWithOneApplicationToggles()
+    {
+        WithApplication(ApplicationTheme.Light, () =>
+        {
+            var window = Open(ApplicationTheme.Light, WorkAreaHeight);
+            try
+            {
+                var viewModel = (CatalogViewModel)window.DataContext;
+                var single = viewModel.VendorGroups.First(g => g.IsSingle);
+                var row = Descendants(window).OfType<StackPanel>().First(p => ReferenceEquals(p.Tag, single) && p.IsVisible);
+                var app = single.Apps[0];
+                Assert.True(app.IsVisible);
+                row.RaiseEvent(new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice, Environment.TickCount, System.Windows.Input.MouseButton.Left)
+                { RoutedEvent = UIElement.MouseLeftButtonUpEvent, Source = row });
+                Settle(window);
+                Assert.False(app.IsVisible);
+            }
+            finally { window.Close(); }
+        });
+    }
 }
 
 /// <summary>Q-253, decision D-108: the rows of the application grid of the Packages page are 28 px high and their titles are regular weight.</summary>
 [Collection(ProcessEnvironmentCollection.Name)]
 public sealed class PackagesGridRowDensityTests(ITestOutputHelper output)
 {
+    private static System.Windows.Controls.DataGridRow FindRow(DependencyObject element)
+    {
+        while (element is not System.Windows.Controls.DataGridRow) element = System.Windows.Media.VisualTreeHelper.GetParent(element);
+        return (System.Windows.Controls.DataGridRow)element;
+    }
+
     [Theory]
     [InlineData(ApplicationTheme.Light)]
     [InlineData(ApplicationTheme.Dark)]
@@ -170,7 +198,15 @@ public sealed class PackagesGridRowDensityTests(ITestOutputHelper output)
                 Assert.NotEmpty(titles);
                 Assert.All(titles, t => Assert.Equal(FontWeights.Normal, t.FontWeight));
                 // The text of a title fits in its row, and no text of a cell is bold.
-                Assert.All(titles, t => Assert.True(t.ActualHeight <= ProductFiltersDensityTests.CompactRow, $"A title is {t.ActualHeight:0.#} px high."));
+                foreach (var cell in Descendants(grid).OfType<System.Windows.Controls.DataGridCell>().Where(c => c.IsVisible))
+                {
+                    var row = FindRow(cell);
+                    foreach (var text in Descendants(cell).OfType<TextBlock>().Where(x => x.IsVisible && !string.IsNullOrEmpty(x.Text) && !ProductFiltersDensityTests.IsGlyph(x.Text) && x.ActualHeight > 0))
+                    {
+                        var at = text.TransformToAncestor(row).TransformBounds(new Rect(text.RenderSize));
+                        Assert.True(at.Top >= -0.5 && at.Bottom <= row.ActualHeight + 0.5, $"'{text.Text}' lies at {at.Top:0.#} to {at.Bottom:0.#} px of a row of {row.ActualHeight:0.#} px.");
+                    }
+                }
                 var bold = Descendants(grid).OfType<System.Windows.Controls.DataGridCell>().SelectMany(c => Descendants(c).OfType<TextBlock>())
                     .Where(t => t.IsVisible && !string.IsNullOrEmpty(t.Text) && !ProductFiltersDensityTests.IsGlyph(t.Text) && t.FontWeight.ToOpenTypeWeight() > FontWeights.SemiBold.ToOpenTypeWeight() && t.FontSize > 10).Select(t => t.Text).Distinct().ToList();
                 Assert.True(bold.Count == 0, "Bold text in a row: " + string.Join(", ", bold));
