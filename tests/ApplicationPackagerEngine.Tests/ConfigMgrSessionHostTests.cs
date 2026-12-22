@@ -713,7 +713,7 @@ public sealed class ConfigMgrSessionHostTests
     public void TheRealProcessStartsWindowsPowerShellWithRedirectedUtf8Pipes()
     {
         var info = PowerShellSessionProcess.BuildStartInfo(@"C:\Temp\host.ps1");
-        Assert.Equal("powershell.exe", info.FileName);
+        Assert.Equal(Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe"), info.FileName);
         Assert.Contains("-NonInteractive", info.ArgumentList);
         Assert.Contains("-NoProfile", info.ArgumentList);
         Assert.Equal(@"C:\Temp\host.ps1", info.ArgumentList[info.ArgumentList.IndexOf("-File") + 1]);

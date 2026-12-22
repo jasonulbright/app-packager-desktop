@@ -805,7 +805,8 @@ public sealed partial class MecmTarget
     /// </summary>
     private static string BuildDetectionScriptPs(StageDetection det, int index)
     {
-        var text = (det.ScriptText ?? "").Replace("\r\n", "\n").TrimEnd('\n');
+        // The tokenizer ends a line at a single carriage return too, so each form is one line break before the terminator check.
+        var text = (det.ScriptText ?? "").Replace("\r\n", "\n").Replace('\r', '\n').TrimEnd('\n');
         if (text.Split('\n').Any(l => l.Length >= 2 && PowerShellLiteral.IsSingleQuote(l[0]) && l[1] == '@'))
             throw new InvalidOperationException(
                 "Detection script contains a here-string terminator line and cannot be embedded.");

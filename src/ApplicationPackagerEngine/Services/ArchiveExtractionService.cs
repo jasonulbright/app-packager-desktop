@@ -70,7 +70,11 @@ public sealed class ArchiveExtractionService
         if (SevenZipPathOrNull is null)
             return new ArchiveListResult { Success = false, ErrorMessage = MissingSevenZipMessage };
 
-        var (exitCode, stdout, _) = await RunAsync($"l \"{archivePath}\"", ct);
+        var run = await RunAsync(ListStartInfo(_sevenZipPath, archivePath), ListTimeout, ct).ConfigureAwait(false);
+        if (run.TimedOut)
+            return new ArchiveListResult { Success = false, ErrorMessage = $"7z did not finish listing within {(int)ListTimeout.TotalSeconds} seconds." };
+
+        var (exitCode, stdout) = (run.ExitCode, run.StdOut);
 
         if (exitCode != 0)
             return new ArchiveListResult { Success = false, ErrorMessage = $"7z exit code {exitCode}" };
@@ -166,27 +170,26 @@ public sealed class ArchiveExtractionService
         return null;
     }
 
-    private async Task<(int ExitCode, string StdOut, string StdErr)> RunAsync(string arguments, CancellationToken ct)
+    /// <summary>The longest a listing may run. A listing of a vendor installer that does not end is stopped and fails.</summary>
+    internal TimeSpan ListTimeout { get; init; } = TimeSpan.FromMinutes(2);
+
+    /// <summary>
+    /// The start info of a listing. The archive path is its own argument after <c>--</c>, so a name that starts with a hyphen
+    /// is never read as a switch. Standard input is redirected and closed, so a password prompt gets end of input.
+    /// </summary>
+    internal static ProcessStartInfo ListStartInfo(string sevenZipPath, string archivePath)
     {
-        using var process = new Process();
-        process.StartInfo = new ProcessStartInfo
-        {
-            FileName = _sevenZipPath,
-            Arguments = arguments,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-            CreateNoWindow = true
-        };
-
-        process.Start();
-
-        var stdout = await process.StandardOutput.ReadToEndAsync(ct);
-        var stderr = await process.StandardError.ReadToEndAsync(ct);
-        await process.WaitForExitAsync(ct);
-
-        return (process.ExitCode, stdout, stderr);
+        var startInfo = new ProcessStartInfo(sevenZipPath) { RedirectStandardInput = true };
+        foreach (var argument in new[] { "l", "--", archivePath }) startInfo.ArgumentList.Add(argument);
+        return startInfo;
     }
+
+    /// <summary>
+    /// Runs 7-Zip with both streams drained, a time limit, and the child tracked. A cancel and the time limit
+    /// end the child and its tree.
+    /// </summary>
+    private static Task<ProcessRunResult> RunAsync(ProcessStartInfo startInfo, TimeSpan timeout, CancellationToken ct) =>
+        BoundedProcessRunner.RunAsync(startInfo, timeout, ct);
 
     public static string? FindSevenZip()
     {

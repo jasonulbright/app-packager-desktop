@@ -96,7 +96,8 @@ public sealed class ScriptSigningService
         }
 
         var existing = ScriptSignatureVerifier.Verify(path);
-        if (existing.SignatureIntact && (preserveExisting || !sign))
+        var existingAccepted = ExistingSignerAccepted(existing, normalized, certificate);
+        if (existing.SignatureIntact && (preserveExisting || !sign) && existingAccepted)
         {
             // A preserved signature meets the same timestamp rule as one made here.
             if (normalized.TimestampRequired && !existing.Timestamped)
@@ -123,7 +124,9 @@ public sealed class ScriptSigningService
         {
             result.Status = SigningStatus.Failed;
             result.Sha256 = ScriptSignatureVerifier.FileSha256Hex(path);
-            result.Reason = $"A valid signature is required for {category} but the file verifies as {existing.Status}. {existing.Reason}";
+            result.Reason = existing.SignatureIntact && !existingAccepted
+                ? $"A valid signature is required for {category}, but the existing signature is by {existing.Thumbprint}, which this host does not trust and the signing policy does not name."
+                : $"A valid signature is required for {category} but the file verifies as {existing.Status}. {existing.Reason}";
             return result;
         }
 
@@ -204,6 +207,20 @@ public sealed class ScriptSigningService
         result.Status = status;
         result.Reason = reason;
         return result;
+    }
+
+    /// <summary>
+    /// The rule for a signature that is already on a script and is kept: the signer chain is trusted on this host, or the
+    /// signer is the certificate that the signing policy names (or the one the caller signs with). A signature that is intact only
+    /// because the chain check ignores trust, such as one by a self-signed certificate of a third party, is not kept.
+    /// </summary>
+    internal static bool ExistingSignerAccepted(ScriptSignatureVerification existing, SigningPolicy normalizedPolicy, X509Certificate2? certificate = null)
+    {
+        if (!existing.SignatureIntact) return false;
+        if (existing.TrustedOnThisHost) return true;
+        if (string.IsNullOrEmpty(existing.Thumbprint)) return false;
+        return string.Equals(existing.Thumbprint, normalizedPolicy.CertificateThumbprint, StringComparison.OrdinalIgnoreCase)
+            || (certificate is not null && string.Equals(existing.Thumbprint, certificate.Thumbprint, StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>True for a WinINet network error (12000 to 12175 as an HRESULT): no connection, a reset, a timeout.</summary>

@@ -1,5 +1,20 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- Stop the Windows PowerShell child when it asks for input. It now fails at once.
+- End IntuneWinAppUtil, 7-Zip and the content copy of a ConfigMgr import when the operator cancels.
+- End the Windows PowerShell, 7-Zip and robocopy children when the window closes.
+- Stop a 7-Zip listing that fills its error pipe or does not end.
+- Start PowerShell, curl and robocopy from the System32 folder, not by name.
+- Keep text in a detection script, an Intune requirement or an extract argument from ending a script string.
+- Keep a signature on a script only when the host trusts the signer or the signing policy names it.
+- Keep non-ASCII characters in the output of the Windows PowerShell child.
+- Refuse a secret folder that a standard user created before the install script.
+- Remove the PsExec runner from the test runner. Machine-wide test installs run in the account of the caller.
+
 ## [2026.1222.84] - 2026-12-22
 
 ### Changed

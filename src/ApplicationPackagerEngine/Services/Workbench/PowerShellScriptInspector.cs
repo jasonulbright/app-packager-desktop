@@ -87,7 +87,7 @@ public static class PowerShellScriptInspector
             var encoded = Convert.ToBase64String(Encoding.Unicode.GetBytes(InspectorCommand(path)));
             var startInfo = new ProcessStartInfo
             {
-                FileName = "powershell.exe",
+                FileName = WindowsPowerShellHost.ExecutableName,
                 Arguments = "-NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand " + encoded,
                 StandardOutputEncoding = Encoding.UTF8
             };

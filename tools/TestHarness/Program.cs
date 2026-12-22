@@ -98,6 +98,7 @@ Console.WriteLine($"Definitions: {defsDir}");
 Console.WriteLine($"Download root: {downloadRoot}");
 Console.WriteLine($"Mode: {(stageOnly ? "stage-only" : testOnly ? "test-only" : "full")}");
 Console.WriteLine($"Per-app timeout: {timeoutSec}s");
+Console.WriteLine("Install context: the account that runs this tool; machine-wide installs need an elevated run.");
 if (appFilter != null) Console.WriteLine($"Filter: {appFilter}");
 Console.WriteLine();
 
