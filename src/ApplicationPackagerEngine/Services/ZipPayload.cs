@@ -83,8 +83,10 @@ public static class ZipPayload
                 continue;
             }
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-            using var output = new FileStream(target, FileMode.Create, FileAccess.Write, FileShare.None);
-            used += BoundedZip.Copy(entry, output, maxBytes - used, MaxExtractRatio, CancellationToken.None);
+            using (var output = new FileStream(target, FileMode.Create, FileAccess.Write, FileShare.None))
+                used += BoundedZip.Copy(entry, output, maxBytes - used, MaxExtractRatio, CancellationToken.None);
+            // The time of the entry stays on the file, as with ZipFile.ExtractToDirectory.
+            File.SetLastWriteTimeUtc(target, entry.LastWriteTime.UtcDateTime);
         }
     }
 

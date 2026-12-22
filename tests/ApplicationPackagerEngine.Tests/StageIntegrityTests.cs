@@ -527,7 +527,7 @@ public sealed class StageIntegrityTests : IDisposable
             await SharedDownloadCache.RefetchAsync(new DownloadService(), url, target, cacheRoot, path =>
             {
                 // Another stage changes a side file in the shared folder while the check runs.
-                foreach (var side in Directory.GetFiles(cacheRoot)) File.WriteAllText(side, "changed by another stage");
+                foreach (var side in Directory.GetFiles(cacheRoot, "*.refetch")) File.WriteAllText(side, "changed by another stage");
             });
         }
         finally
