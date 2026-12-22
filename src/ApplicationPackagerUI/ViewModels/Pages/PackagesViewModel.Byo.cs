@@ -79,8 +79,11 @@ public partial class PackagesViewModel
             return;
         }
 
-        IsOperationRunning = true;
-        _operationCts = new CancellationTokenSource();
+        if (!TryBeginOperation())
+        {
+            AddLogLine($"Workbench run skipped: another operation is running. {applicationId} was not staged.");
+            return;
+        }
         try
         {
             var profileName = WorkbenchJson.AsText(snapshot.Profile["Name"]) ?? snapshot.ProfileId;
@@ -116,8 +119,11 @@ public partial class PackagesViewModel
 
         PackagerInfo? row = null;
         RunSnapshot? snapshot = buildSnapshot;
-        IsOperationRunning = true;
-        _operationCts = new CancellationTokenSource();
+        if (!TryBeginOperation())
+        {
+            AddLogLine($"Workbench run skipped: another operation is running. {applicationId} was not packaged.");
+            return;
+        }
         try
         {
             var store = WorkbenchStore.Open();

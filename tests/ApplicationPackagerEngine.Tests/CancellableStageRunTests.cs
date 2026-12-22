@@ -25,6 +25,27 @@ public class CancellableStageRunTests
     }
 
     [Fact]
+    public async Task TheStageRunsOffTheThreadOfTheCallerAndTheCallerContinuesOnIt()
+    {
+        using var pump = new PumpContext();
+
+        var run = await pump.RunAsync(async () =>
+        {
+            var stageThread = 0;
+            var outcome = await CancellableStageRun.RunAsync(_ =>
+            {
+                stageThread = Environment.CurrentManagedThreadId;
+                return Task.FromResult(Staged());
+            }, CancellationToken.None);
+            return (StageThread: stageThread, After: Environment.CurrentManagedThreadId, Outcome: outcome);
+        });
+
+        Assert.NotEqual(pump.ThreadId, run.StageThread);
+        Assert.Equal(pump.ThreadId, run.After);
+        Assert.True(run.Outcome.Result!.Success);
+    }
+
+    [Fact]
     public async Task AFailedStageIsAFailureAndNotCancelled()
     {
         using var cts = new CancellationTokenSource();

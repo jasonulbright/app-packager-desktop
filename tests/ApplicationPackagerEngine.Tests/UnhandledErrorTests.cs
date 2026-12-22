@@ -52,6 +52,27 @@ public sealed class UnhandledErrorTests : IDisposable
         Assert.Contains("The log could not be written.", UnhandledError.Text(new IOException("The disk is full."), null));
 
     [Fact]
+    public void AnErrorOutsideTheDispatcherGoesToTheLogWithItsStackAndOpensNoBox()
+    {
+        var log = new AppLog(_folder);
+
+        UnhandledError.ReportToLog(Thrown(Fail), "task", log);
+        UnhandledError.ReportToLog("not an exception", "thread", log);
+
+        var written = File.ReadAllText(log.SessionFile!);
+        Assert.Contains("Unhandled error (task). System.UnauthorizedAccessException: Access to the path is denied.", written);
+        Assert.Contains(nameof(UnhandledErrorTests) + "." + nameof(Fail), written);
+        Assert.Contains("Unhandled error (thread). An object of type String was thrown.", written);
+    }
+
+    [Theory]
+    [InlineData(false, false, true)]
+    [InlineData(true, false, true)]
+    [InlineData(true, true, false)]
+    public void AStartThatFailedBeforeTheWindowOpenedEndsTheApp(bool hostBuilt, bool windowOpened, bool ends) =>
+        Assert.Equal(ends, UnhandledError.EndsTheApp(hostBuilt, windowOpened));
+
+    [Fact]
     public void NoOtherErrorBoxOfTheAppPutsAStackTraceOnScreen()
     {
         var source = Path.Combine(Compliance.CatalogServiceTests.RepositoryRoot(), "src", "ApplicationPackagerUI");

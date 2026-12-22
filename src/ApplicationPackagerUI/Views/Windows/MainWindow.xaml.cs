@@ -347,9 +347,17 @@ public partial class MainWindow : IDialogHostWindow
         }
         ContentRendered += StartUpdateCheck;
 
-        Closing += (_, _) =>
+        Closing += (_, closing) =>
         {
-            _serviceProvider.GetRequiredService<ViewModels.Pages.PackagesViewModel>().StopRun();
+            var packages = _serviceProvider.GetRequiredService<ViewModels.Pages.PackagesViewModel>();
+            // A close during a run stops the run in the middle of a step, so the operator confirms it first.
+            if (!RunCloseGuard.MayClose(packages.IsOperationRunning,
+                    (title, message) => System.Windows.MessageBox.Show(this, message, title, System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Warning, System.Windows.MessageBoxResult.No) == System.Windows.MessageBoxResult.Yes))
+            {
+                closing.Cancel = true;
+                return;
+            }
+            packages.StopRun();
             _sitePages.Existing<ViewModels.Pages.PivotsScriptsViewModel>()?.OnAppClosing();
             _sitePages.Existing<ViewModels.Pages.SiteHygieneViewModel>()?.OnAppClosing();
             var s = settingsService.Load();

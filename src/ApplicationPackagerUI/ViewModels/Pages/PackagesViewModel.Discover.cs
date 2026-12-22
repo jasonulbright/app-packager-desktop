@@ -110,9 +110,12 @@ public partial class PackagesViewModel
     private async Task DiscoverAsync(bool allProducts, bool preselect = false)
     {
         if (_discoveryRunner is null || _discoveryPrompt is null) return;
+        if (!TryBeginOperation())
+        {
+            AddLogLine(DiscoveryRunner.LogPrefix + "skipped: another operation is running.");
+            return;
+        }
         DiscoverStatus = "";
-        IsOperationRunning = true;
-        _operationCts = new CancellationTokenSource();
         _discoveryCts = _operationCts;
         try
         {

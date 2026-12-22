@@ -19,6 +19,19 @@ public static class UnhandledError
         return Text(ex, log.SessionFile);
     }
 
+    /// <summary>
+    /// Writes an error that came outside the dispatcher (a pool thread, or a task that nobody awaited) to the log. No box opens: the thread has
+    /// no window, and the process can end at once.
+    /// </summary>
+    public static void ReportToLog(object? error, string source, IAppLog log)
+    {
+        var text = error is Exception ex ? ex.ToString() : $"An object of type {error?.GetType().Name ?? "none"} was thrown.";
+        log.Write(AppLogLevel.Error, LogArea, $"Unhandled error ({source}). " + SecretMask.Apply(text));
+    }
+
+    /// <summary>True when the app cannot go on after an error on the dispatcher: the host was not built, or no window opened.</summary>
+    public static bool EndsTheApp(bool hostBuilt, bool windowOpened) => !hostBuilt || !windowOpened;
+
     public static string Text(Exception ex, string? logFile)
     {
         var where = string.IsNullOrWhiteSpace(logFile) ? "The log could not be written." : "The log has the details: " + logFile;

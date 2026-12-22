@@ -84,6 +84,29 @@ public sealed class LocalFileGridStageTests : IDisposable
     }
 
     [Fact]
+    public async Task AGridStageRunsTheEngineOffTheThreadOfTheCaller_AndReturnsToItForTheRow()
+    {
+        var (row, _) = await SavedRowAsync();
+        var service = Service();
+        using var pump = new PumpContext();
+
+        var run = await pump.RunAsync(async () =>
+        {
+            var lineThreads = new List<int>();
+            var result = await service.StageAsync(row, _ => lineThreads.Add(Environment.CurrentManagedThreadId));
+            return (Result: result, LineThreads: lineThreads, ThreadAfter: Environment.CurrentManagedThreadId, Version: row.StagedVersion);
+        });
+
+        Assert.True(run.Result.ExitCode == 0, run.Result.StdErr);
+        // The hash, the signature check and the copy of the stage never run on the thread of the window.
+        Assert.NotEmpty(run.LineThreads);
+        Assert.DoesNotContain(pump.ThreadId, run.LineThreads);
+        // The row is written after the await, on the thread of the caller.
+        Assert.Equal(pump.ThreadId, run.ThreadAfter);
+        Assert.Equal("4.5.6", run.Version);
+    }
+
+    [Fact]
     public async Task AnActiveWorkbenchProfile_StagesTheSavedInstallerFromItsRunSnapshot()
     {
         var (row, definitionId) = await SavedRowAsync();
