@@ -151,6 +151,9 @@ public partial class App : Application
     {
         base.OnExit(e);
 
+        // A shutdown that the window cannot cancel (an update, a host stop) must not leave a child of a run behind.
+        ApplicationPackagerEngine.Services.RunChildProcesses.KillAll();
+
         // The background writer of the session log ends its queue before the process ends.
         ViewModels.Pages.PackagesViewModel.FlushLog(LogFlushTimeout);
         AppShutdown.Complete(_host, ExitStopTimeout, () => Environment.Exit(e.ApplicationExitCode));

@@ -130,8 +130,8 @@ public sealed class HeadProbeScraper : IVersionScraper
 
     private static async Task<bool> IsUrlPublishedAsync(string url, CancellationToken ct)
     {
-        using var process = CurlProcess.Start(
-            ["-L", "--silent", "--show-error", "--head", "--max-time", "20", "-o", "NUL", "-w", "%{http_code}"], url);
+        using var process = await CurlProcess.StartAsync(
+            ["-L", "--silent", "--show-error", "--head", "--max-time", "20", "-o", "NUL", "-w", "%{http_code}"], url, ct);
 
         var stdoutTask = process.StandardOutput.ReadToEndAsync(ct);
         if (!await RunChildProcesses.WaitOrKillAsync(process, TimeSpan.FromSeconds(25), ct))

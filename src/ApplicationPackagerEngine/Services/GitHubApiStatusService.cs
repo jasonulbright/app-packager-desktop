@@ -143,8 +143,8 @@ public static class GitHubApiStatusService
 
     private static async Task<string?> FetchAsync(string url, CancellationToken ct)
     {
-        using var process = CurlProcess.Start(
-            ["-L", "--silent", "--show-error", "--max-time", "20", "-A", "app-packager-desktop"], url);
+        using var process = await CurlProcess.StartAsync(
+            ["-L", "--silent", "--show-error", "--max-time", "20", "-A", "app-packager-desktop"], url, ct);
         var stdoutTask = process.StandardOutput.ReadToEndAsync(ct);
         var stderrTask = process.StandardError.ReadToEndAsync(ct);
         if (!await RunChildProcesses.WaitOrKillAsync(process, TimeSpan.FromSeconds(25), ct))

@@ -83,8 +83,8 @@ public sealed class DownloadService
 
             try
             {
-                using var process = CurlProcess.Start(
-                    ["-L", "--fail", "--silent", "--show-error", .. StallOptions, .. headerArguments, "-o", partFile], url);
+                using var process = await CurlProcess.StartAsync(
+                    ["-L", "--fail", "--silent", "--show-error", .. StallOptions, .. headerArguments, "-o", partFile], url, ct);
 
                 // Read without the caller's token: an abandoned read leaves the child
                 // blocked on a full pipe, and terminating it is what ends the stream.
@@ -170,7 +170,7 @@ public sealed class DownloadService
                 List<string> options = ["--fail-with-body", "--silent", "--show-error", "--max-redirs", "0", "--write-out", "%{http_code}|%header{location}", .. StallOptions, .. headerArguments, "-o", partFile];
                 using var process = sendCredential && credential.Entry.Matches(current)
                     ? CurlProcess.StartWithConfig(options, current.AbsoluteUri, FeedPayloadCredentials.ConfigFor(credential))
-                    : CurlProcess.Start(options, current.AbsoluteUri);
+                    : await CurlProcess.StartAsync(options, current.AbsoluteUri, ct);
                 var stdoutTask = process.StandardOutput.ReadToEndAsync(CancellationToken.None);
                 var stderrTask = process.StandardError.ReadToEndAsync(CancellationToken.None);
                 try { await WaitForExitAsync(process, partFile, maxBytes, ct).ConfigureAwait(false); }

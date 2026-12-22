@@ -6,6 +6,16 @@ namespace ApplicationPackagerEngine.Tests;
 public sealed class RunCloseGuardTests
 {
     [Fact]
+    public void TheAppEndsTheChildrenOfARunWhenItExitsAfterAShutdownThatCannotBeCancelled()
+    {
+        var root = ApplicationPackagerEngine.Tests.Compliance.CatalogServiceTests.RepositoryRoot();
+        var app = File.ReadAllText(Path.Combine(root, "src", "ApplicationPackagerUI", "App.xaml.cs"));
+        var exit = app[app.IndexOf("protected override void OnExit", StringComparison.Ordinal)..];
+
+        Assert.Contains("RunChildProcesses.KillAll();", exit);
+    }
+
+    [Fact]
     public void WithNoRunTheWindowClosesAndNothingIsAsked()
     {
         var asked = 0;
