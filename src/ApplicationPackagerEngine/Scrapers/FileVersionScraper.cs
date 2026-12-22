@@ -396,7 +396,7 @@ public sealed class FileVersionScraper : IVersionScraper
 
     private static async Task<bool> RunCurlAsync(IReadOnlyList<string> arguments, string url, CancellationToken ct)
     {
-        using var process = CurlProcess.Start(arguments, url);
+        using var process = await CurlProcess.StartAsync(arguments, url, ct);
 
         // A cancel or a time limit ends curl at once; otherwise it keeps writing its file.
         try

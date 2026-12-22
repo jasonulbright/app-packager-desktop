@@ -66,7 +66,7 @@ public static class CurlFetch
     private static async Task<(Result Answer, string? Refusal)> RunAsync(IEnumerable<string> options, string url, TimeSpan bound, CancellationToken ct)
     {
         var headerFile = GitHubRateLimit.NewHeaderFile();
-        using var process = CurlProcess.Start([.. options, .. GitHubRateLimit.HeaderArguments(headerFile)], url);
+        using var process = await CurlProcess.StartAsync([.. options, .. GitHubRateLimit.HeaderArguments(headerFile)], url, ct);
         var proxy = FetchFailure.ProxyUsed(process.StartInfo.ArgumentList.ToList(), url);
 
         var stdoutTask = ReadBoundedAsync(process, ct);

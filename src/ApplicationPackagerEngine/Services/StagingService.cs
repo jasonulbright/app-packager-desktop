@@ -2070,9 +2070,9 @@ public sealed class StagingService
         onProgress?.Invoke($"Checksum file                : {SecretRedactor.WithoutQueries(url)}");
 
         // A checksum file is small; the size limit stops a vendor answer that is not one. A cancel ends curl at once.
-        using var process = Scrapers.CurlProcess.Start(
+        using var process = await Scrapers.CurlProcess.StartAsync(
             ["-L", "--fail", "--silent", "--show-error", "--max-time", "60", "--max-filesize", MaxChecksumFileBytes.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                .. Scrapers.CurlHeaders.Arguments(def.VersionScraper.RequestHeaders)], url);
+                .. Scrapers.CurlHeaders.Arguments(def.VersionScraper.RequestHeaders)], url, ct);
         var stdout = process.StandardOutput.ReadToEndAsync(CancellationToken.None);
         var stderr = process.StandardError.ReadToEndAsync(CancellationToken.None);
         if (!await RunChildProcesses.WaitOrKillAsync(process, TimeSpan.FromSeconds(65), ct))

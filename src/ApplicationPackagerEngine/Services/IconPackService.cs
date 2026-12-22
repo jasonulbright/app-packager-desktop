@@ -498,8 +498,8 @@ public sealed class IconPackService
     private static async Task<string?> FetchReleaseAsync(CancellationToken ct)
     {
         var url = $"https://api.github.com/repos/{Repository}/releases/latest";
-        using var process = CurlProcess.Start(
-            ["-L", "--silent", "--show-error", "--max-time", "25", "-A", UserAgent], url);
+        using var process = await CurlProcess.StartAsync(
+            ["-L", "--silent", "--show-error", "--max-time", "25", "-A", UserAgent], url, ct);
 
         return await ReadReleaseAsync(process, ct).ConfigureAwait(false);
     }

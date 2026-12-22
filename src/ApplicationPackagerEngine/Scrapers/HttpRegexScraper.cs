@@ -132,8 +132,8 @@ public class HttpRegexScraper : IVersionScraper
     /// </summary>
     private static async Task<string?> FetchRedirectUrlAsync(string url, CancellationToken ct, string? userAgent = null, IReadOnlyList<string>? headers = null)
     {
-        using var process = CurlProcess.Start(
-            ["-L", "--silent", "--max-time", "60", "--max-redirs", "10", "--max-filesize", "1", "-w", "%{url_effective}", .. UserAgentArguments(userAgent), .. headers ?? []], url);
+        using var process = await CurlProcess.StartAsync(
+            ["-L", "--silent", "--max-time", "60", "--max-redirs", "10", "--max-filesize", "1", "-w", "%{url_effective}", .. UserAgentArguments(userAgent), .. headers ?? []], url, ct);
 
         var stdoutTask = process.StandardOutput.ReadToEndAsync(ct);
         if (!await RunChildProcesses.WaitOrKillAsync(process, TimeSpan.FromSeconds(65), ct))
@@ -200,9 +200,9 @@ public class HttpRegexScraper : IVersionScraper
     private static async Task<string> ServedStatusAsync(string url, CancellationToken ct, string? userAgent, IReadOnlyList<string> headers)
     {
         var sink = OperatingSystem.IsWindows() ? "NUL" : "/dev/null";
-        using var process = CurlProcess.Start(
+        using var process = await CurlProcess.StartAsync(
             ["-L", "--silent", "--range", "0-0", "--output", sink, "--write-out", "%{http_code}", "--max-time", "60",
-             .. UserAgentArguments(userAgent), .. headers], url);
+             .. UserAgentArguments(userAgent), .. headers], url, ct);
 
         var stdoutTask = process.StandardOutput.ReadToEndAsync(ct);
         if (!await RunChildProcesses.WaitOrKillAsync(process, TimeSpan.FromSeconds(65), ct))
@@ -237,7 +237,7 @@ public class HttpRegexScraper : IVersionScraper
     /// </summary>
     private static async Task<string?> FetchLastModifiedVersionAsync(string url, CancellationToken ct)
     {
-        using var process = CurlProcess.Start(["--head", "-L", "--silent", "--max-time", "15"], url);
+        using var process = await CurlProcess.StartAsync(["--head", "-L", "--silent", "--max-time", "15"], url, ct);
 
         var stdoutTask = process.StandardOutput.ReadToEndAsync(ct);
         if (!await RunChildProcesses.WaitOrKillAsync(process, TimeSpan.FromSeconds(20), ct))

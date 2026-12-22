@@ -253,7 +253,7 @@ public static class SharedDownloadCache
     private static async Task<(bool Succeeded, string Error, int ExitCode)> RunCurlAsync(
         IReadOnlyList<string> arguments, string url, CancellationToken ct, string? outputFile = null, long? maxBytes = null)
     {
-        using var process = CurlProcess.Start(arguments, url);
+        using var process = await CurlProcess.StartAsync(arguments, url, ct);
         var stderr = process.StandardError.ReadToEndAsync(CancellationToken.None);
         try
         {
