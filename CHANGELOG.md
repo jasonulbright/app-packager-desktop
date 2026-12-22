@@ -1,14 +1,14 @@
 # Changelog
 
-## [Unreleased]
+## [2026.1222.84] - 2026-12-22
 
 ### Changed
 
-- Move the Citrix update, telemetry, store policy and HDX settings to the page Citrix Workspace App.
+- Put all Citrix Workspace App settings on one page in Options.
 - Show at least twice as many applications in the Catalog window.
-- Make each row of the Catalog window 28 px high and use regular weight for its text.
+- Make the Catalog window rows 28 px high with regular-weight text.
 - Show a vendor with one application as one row in the Catalog window.
-- Make the rows of the application grid 28 px high and show the application names in regular weight.
+- Make the application grid rows 28 px high with regular-weight names.
 - Make the rows of lists, drop-down lists and window tables 32 px or less.
 
 ## [2026.1221.83] - 2026-12-21
