@@ -57,7 +57,7 @@ public sealed class ExtractSetupWrapperTests : IDisposable
         var (install, _) = Generate();
 
         Assert.Contains(
-            "$box = Start-Process -FilePath $mediaPath -ArgumentList @('/Q', (\"/X:\" + $extractRoot)) -Wait -PassThru -NoNewWindow",
+            "$box = Start-Process -FilePath $mediaPath -ArgumentList @('/Q', ('/X:' + $extractRoot)) -Wait -PassThru -NoNewWindow",
             install);
         Assert.DoesNotContain("{extractdir}", install);
     }

@@ -215,7 +215,7 @@ public static class IntuneRequirementRules
         "$name = [System.Globalization.CultureInfo]::InstalledUICulture.Name",
         "Write-Output ($cultures -contains $name)");
 
-    private static string Quote(string value) => "'" + value.Replace("'", "''") + "'";
+    private static string Quote(string value) => PowerShellLiteral.SingleQuoted(value);
 
     /// <summary>A WMI property name goes into the script as code, so it must be a plain name.</summary>
     private static string Identifier(string name) =>

@@ -1726,7 +1726,7 @@ public class PackagerExecutionService(
     {
         var startInfo = new ProcessStartInfo
         {
-            FileName = "powershell.exe",
+            FileName = WindowsPowerShellHost.ExecutableName,
             RedirectStandardInput = true,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
@@ -1770,10 +1770,11 @@ public class PackagerExecutionService(
             await process.WaitForExitAsync(ct);
             stderr = await stderrTask;
         }
-        catch (OperationCanceledException)
+        catch (Exception)
         {
             // Disposing the handle ends the wait, not the script. A stage or package run
             // left behind would go on writing to the share long after the operator stopped.
+            // A failure of the output callback leaves the child with no reader, so it ends too.
             BoundedProcessRunner.Terminate(process);
             try { _ = await stderrTask; } catch (Exception) { }
             throw;

@@ -5,8 +5,7 @@ namespace ApplicationPackagerEngine.Services;
 
 /// <summary>
 /// Runs install → detect → uninstall → verify-clean locally on bare metal.
-/// User apps: direct launch (standard user context).
-/// Machine apps: psexec -s (SYSTEM context).
+/// Every phase runs in the account of the caller. A machine-wide install needs the caller to be elevated.
 /// No CM dependency — tests the install scripts and detection rules directly.
 /// </summary>
 public sealed class DefinitionTestRunner
@@ -48,7 +47,7 @@ public sealed class DefinitionTestRunner
         var sw = Stopwatch.StartNew();
 
         onProgress?.Invoke($"Testing: {manifest.AppName}");
-        onProgress?.Invoke($"Context: {(isUserInstall ? "User (standard)" : "SYSTEM (psexec -s)")}");
+        onProgress?.Invoke($"Context: {(isUserInstall ? "User (standard)" : "Machine (current account, elevated)")}");
 
         onProgress?.Invoke("Phase 1: Installing...");
         var installScript = Path.Combine(stagedContentPath, "install.bat");
@@ -65,9 +64,7 @@ public sealed class DefinitionTestRunner
         var maxRetries = 3;
         for (var attempt = 0; attempt <= maxRetries; attempt++)
         {
-            (installExit, installOut, installErr) = isUserInstall
-                ? await RunDirectAsync(installScript, stagedContentPath, ct)
-                : await RunAsSystemAsync(installScript, stagedContentPath, ct);
+            (installExit, installOut, installErr) = await RunDirectAsync(installScript, stagedContentPath, ct);
 
             if (installExit != 1618 || attempt == maxRetries)
                 break;
@@ -127,9 +124,7 @@ public sealed class DefinitionTestRunner
             return result;
         }
 
-        var (uninstallExit, _, _) = isUserInstall
-            ? await RunDirectAsync(uninstallScript, stagedContentPath, ct)
-            : await RunAsSystemAsync(uninstallScript, stagedContentPath, ct);
+        var (uninstallExit, _, _) = await RunDirectAsync(uninstallScript, stagedContentPath, ct);
 
         result.UninstallExitCode = uninstallExit;
         result.UninstallResult = uninstallExit == 0 ? "PASS" : $"FAIL (exit {uninstallExit})";
@@ -171,12 +166,12 @@ public sealed class DefinitionTestRunner
 
         if (File.Exists(ps1Path))
         {
-            fileName = "powershell.exe";
+            fileName = WindowsPowerShellHost.ExecutableName;
             arguments = $"-NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"{ps1Path}\"";
         }
         else
         {
-            fileName = "cmd.exe";
+            fileName = SystemPrograms.Cmd;
             arguments = $"/c \"{batPath}\"";
         }
 
@@ -204,49 +199,6 @@ public sealed class DefinitionTestRunner
 
         return (process.ExitCode, "", "");
     }
-
-    private static async Task<(int ExitCode, string StdOut, string StdErr)> RunAsSystemAsync(
-        string batPath, string workingDir, CancellationToken ct)
-    {
-        var currentUser = System.Security.Principal.WindowsIdentity.GetCurrent().Name;
-        if (currentUser.Equals("NT AUTHORITY\\SYSTEM", StringComparison.OrdinalIgnoreCase))
-            return await RunDirectAsync(batPath, workingDir, ct);
-
-        // psexec -s -accepteula -w <workingDir> cmd /c <batPath>
-        var psexecPath = FindPsExec();
-        if (psexecPath is null)
-            return await RunDirectAsync(batPath, workingDir, ct);
-
-        using var process = new Process();
-        process.StartInfo = new ProcessStartInfo
-        {
-            FileName = psexecPath,
-            Arguments = $"-s -accepteula -w \"{workingDir}\" cmd.exe /c \"{batPath}\"",
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-            CreateNoWindow = true
-        };
-
-        process.Start();
-        var stdout = await process.StandardOutput.ReadToEndAsync(ct);
-        var stderr = await process.StandardError.ReadToEndAsync(ct);
-        await process.WaitForExitAsync(ct);
-        return (process.ExitCode, stdout, stderr);
-    }
-
-    private static string? FindPsExec()
-    {
-        var candidates = new[]
-        {
-            @"C:\Program Files\Sysinternals\PsExec.exe",
-            @"C:\Sysinternals\PsExec.exe",
-            @"C:\Windows\PsExec.exe",
-            @"C:\Tools\PsExec.exe"
-        };
-        return candidates.FirstOrDefault(File.Exists);
-    }
-
 
     private void LogResult(AppDefinition def, StageManifest manifest, TestResult result, long durationMs)
     {

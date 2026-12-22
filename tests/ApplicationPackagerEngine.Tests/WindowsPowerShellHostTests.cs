@@ -8,8 +8,8 @@ public class WindowsPowerShellHostTests
     public void RunsTheScriptFileUnderWindowsPowerShellWithoutAProfile()
     {
         var info = WindowsPowerShellHost.BuildStartInfo(@"C:\Temp\ap-mecm-1.ps1");
-        Assert.Equal("powershell.exe", info.FileName);
-        Assert.Equal("-NoProfile -ExecutionPolicy Bypass -File \"C:\\Temp\\ap-mecm-1.ps1\"", info.Arguments);
+        Assert.Equal(Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe"), info.FileName);
+        Assert.Equal("-NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"C:\\Temp\\ap-mecm-1.ps1\"", info.Arguments);
         Assert.True(info.RedirectStandardOutput);
         Assert.True(info.RedirectStandardError);
         Assert.False(info.RedirectStandardInput);
@@ -21,7 +21,7 @@ public class WindowsPowerShellHostTests
     public void QuotesEachScriptArgumentAfterTheScriptPath()
     {
         var info = WindowsPowerShellHost.BuildStartInfo(@"C:\Temp\a.ps1", ["-InputPath", @"C:\Temp\req dir\request.json", "-Name", "say \"hi\"", @"C:\trail\"], redirectStandardInput: true);
-        Assert.Equal("-NoProfile -ExecutionPolicy Bypass -File \"C:\\Temp\\a.ps1\" -InputPath \"C:\\Temp\\req dir\\request.json\" -Name \"say \\\"hi\\\"\" C:\\trail\\", info.Arguments);
+        Assert.Equal("-NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"C:\\Temp\\a.ps1\" -InputPath \"C:\\Temp\\req dir\\request.json\" -Name \"say \\\"hi\\\"\" C:\\trail\\", info.Arguments);
         Assert.True(info.RedirectStandardInput);
     }
 

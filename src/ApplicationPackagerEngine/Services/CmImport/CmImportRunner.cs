@@ -78,7 +78,7 @@ public sealed class CmImportRunner(
         var (model, plan) = await PlanAsync(request, log, ct).ConfigureAwait(false);
         // The tool may need a download. A failure must leave the output folder untouched.
         var toolPath = request.Package ? await resolveToolPath(ct).ConfigureAwait(false) : null;
-        var stage = CmImportStage.Export(plan, request.OutputRoot.Trim(), request.SkipContent, model.IconBase64);
+        var stage = CmImportStage.Export(plan, request.OutputRoot.Trim(), request.SkipContent, model.IconBase64, ct);
         log?.Invoke($"Staged {stage.Staged.Count} app(s) in {stage.ApplicationFolder}");
 
         IReadOnlyList<CmPackagedApp> packages = [];

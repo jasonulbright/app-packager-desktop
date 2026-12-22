@@ -35,7 +35,7 @@ public static class CurlProcess
     /// credential, in short probes; the real request then goes to the last address of the bound host with no <c>-L</c> (a redirect that appears now
     /// is not followed), or, when the chain left the bound host, to the first address outside it with no credential.
     /// </summary>
-    private static Process StartCredentialed(List<string> options, Uri start, FeedCredential credential)
+    private static async Task<Process> StartCredentialedAsync(List<string> options, Uri start, FeedCredential credential, CancellationToken ct)
     {
         var current = start;
         // The limit of the caller (--max-redirs) bounds the chain; a chain that is longer is an error, not a request to an address that was never probed.
@@ -43,7 +43,7 @@ public static class CurlProcess
         var hops = 0;
         for (; credential.Entry.Matches(current); hops++)
         {
-            var (status, location) = Probe(current, credential, options);
+            var (status, location) = await ProbeAsync(current, credential, options, ct).ConfigureAwait(false);
             if (status is not (301 or 302 or 303 or 307 or 308)) break;
             // An empty or unusable Location ends the chain at this address: it is never probed again.
             if (string.IsNullOrWhiteSpace(location) || !Uri.TryCreate(current, location, out var next)
@@ -65,7 +65,7 @@ public static class CurlProcess
     }
 
     /// <summary>One request with the credential and no redirect: the status and the Location header. The body is not read.</summary>
-    private static (int Status, string? Redirect) Probe(Uri address, FeedCredential credential, IReadOnlyList<string> options)
+    private static async Task<(int Status, string? Redirect)> ProbeAsync(Uri address, FeedCredential credential, IReadOnlyList<string> options, CancellationToken ct)
     {
         // Only the user agent and the headers of the caller go along; the output options of the real request do not.
         var kept = new List<string>();
@@ -75,17 +75,35 @@ public static class CurlProcess
             // %header{location}: with --max-filesize a redirect that has a body stops with exit 63 and %{redirect_url} stays empty, the header does not.
             "--write-out", "%{http_code}|%header{location}", .. kept];
         using var process = StartWithConfig(probe, address.AbsoluteUri, FeedPayloadCredentials.ConfigFor(credential));
-        var outputTask = process.StandardOutput.ReadToEndAsync();
-        if (!process.WaitForExit(12000)) { try { process.Kill(true); } catch (InvalidOperationException) { } return (0, null); }
-        var output = outputTask.GetAwaiter().GetResult().Trim();
+        return await ReadProbeAsync(process, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Reads the answer of a probe process. A probe that runs longer than 12 seconds is ended and has no answer; a cancel
+    /// of the caller ends it and throws, so no thread waits for a probe that nobody needs.
+    /// </summary>
+    internal static async Task<(int Status, string? Redirect)> ReadProbeAsync(Process process, CancellationToken ct)
+    {
+        var outputTask = process.StandardOutput.ReadToEndAsync(CancellationToken.None);
+        var errorTask = process.StandardError.ReadToEndAsync(CancellationToken.None);
+        if (!await RunChildProcesses.WaitOrKillAsync(process, TimeSpan.FromSeconds(12), ct).ConfigureAwait(false)) return (0, null);
+        await errorTask.ConfigureAwait(false);
+        var output = (await outputTask.ConfigureAwait(false)).Trim();
         var parts = output.Split('|', 2);
         return (int.TryParse(parts[0], out var code) ? code : 0, parts.Length > 1 ? parts[1] : null);
     }
 
-    public static Process Start(IEnumerable<string> options, string url)
+    public static Process Start(IEnumerable<string> options, string url) =>
+        StartAsync(options, url, CancellationToken.None).GetAwaiter().GetResult();
+
+    /// <summary>
+    /// <see cref="Start"/> for a caller that has a token. A request of an imported definition probes its redirects first;
+    /// the probes wait without a thread and end when the token is cancelled.
+    /// </summary>
+    public static async Task<Process> StartAsync(IEnumerable<string> options, string url, CancellationToken ct = default)
     {
         if (ImportedRunScope.Active && Uri.TryCreate(url, UriKind.Absolute, out var credentialed) && FeedPayloadCredentials.For(credentialed) is { } feedCredential)
-            return StartCredentialed(options.ToList(), credentialed, feedCredential);
+            return await StartCredentialedAsync(options.ToList(), credentialed, feedCredential, ct).ConfigureAwait(false);
         return StartPlain(options, url);
     }
 
@@ -117,7 +135,7 @@ public static class CurlProcess
         ValidateUrl(url);
         var startInfo = new ProcessStartInfo
         {
-            FileName = "curl.exe",
+            FileName = SystemPrograms.Curl,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             RedirectStandardInput = readConfigFromStdin,
