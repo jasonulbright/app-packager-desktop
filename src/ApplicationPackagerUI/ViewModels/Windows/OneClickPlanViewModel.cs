@@ -14,6 +14,12 @@ public interface IOneClickRunner
 {
     /// <returns>True when the run was canceled before every row finished.</returns>
     Task<bool> RunAsync(IReadOnlyList<OneClickPlanItem> rows, OneClickRunOptions options, CancellationToken ct);
+
+    /// <summary>
+    /// The sentence that says why a run cannot start now, for example because another operation runs; null when it can start. The plan
+    /// window asks before it enters the run view, so a refused run leaves the window ready for another try.
+    /// </summary>
+    string? NotStartedReason => null;
 }
 
 /// <summary>Everything the plan window reads when it opens.</summary>
@@ -404,12 +410,32 @@ public partial class OneClickPlanViewModel : ObservableObject
         return paths;
     }
 
+    /// <summary>
+    /// Writes the report as <see cref="WriteReport"/> does. A report folder that is full, locked or read-only gives null and a failure line, so the
+    /// result of the run stays visible.
+    /// </summary>
+    private (string MarkdownPath, string JsonPath)? TryWriteReport(DateTime ended, bool canceled, out string failure, string label = "One Click Report")
+    {
+        failure = "";
+        try
+        {
+            return WriteReport(ended, canceled, label);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            failure = SiteQueryFailure.SafeFailureLine(ex);
+            ReportPath = "";
+            _context.Log?.Invoke($"{label}: the report was not written. {failure}");
+            return null;
+        }
+    }
+
     [RelayCommand(CanExecute = nameof(CanPlanOnly))]
     private void PlanOnly()
     {
         _started = _context.Clock();
-        var paths = WriteReport(_context.Clock(), false, "One Click Plan");
-        SummaryText = StatusLine = "Plan written: " + paths.MarkdownPath;
+        var paths = TryWriteReport(_context.Clock(), false, out var failure, "One Click Plan");
+        SummaryText = StatusLine = paths is { } written ? "Plan written: " + written.MarkdownPath : "The plan was not written. " + failure;
     }
 
     [RelayCommand(CanExecute = nameof(CanRun))]
@@ -425,6 +451,12 @@ public partial class OneClickPlanViewModel : ObservableObject
         }
         var included = Rows.Where(r => r.Include).ToList();
         if (included.Count == 0) return;
+        if (_runner.NotStartedReason is { Length: > 0 } busy)
+        {
+            SummaryText = StatusLine = busy;
+            _context.Log?.Invoke("One Click: " + busy);
+            return;
+        }
 
         if (OneClickActionNames.Normalize(_context.Action) != OneClickActionNames.Report && _context.ConfirmLocalSources is { } confirm)
         {
@@ -507,13 +539,15 @@ public partial class OneClickPlanViewModel : ObservableObject
                 foreach (var d in OneClickDestinations.All.Where(d => r.Destinations.Has(d) && r.Cells.All(c => c.Destination != d)))
                     r.Cells.Add(new(d, PublishDestinationKind.Failed, "", "Not published: " + r.Reason));
 
-        var paths = WriteReport(_context.Clock(), canceled);
+        var paths = TryWriteReport(_context.Clock(), canceled, out var reportFailure);
         var published = Rows.Count(r => r.Outcome == OneClickOutcomes.Published);
         var failed = Rows.Count(r => r.Outcome == OneClickOutcomes.Failed);
         var superseded = Rows.Count(r => r.Outcome == OneClickOutcomes.Superseded);
         var label = stopped is not null ? $"Failed: {stopped}."
             : $"{(canceled ? "Canceled" : "Complete")}: {published} published, {failed} failed{(superseded > 0 ? $", {superseded} superseded" : "")}.";
-        SummaryText = StatusLine = $"{label} Report: {Path.GetFileName(paths.MarkdownPath)}";
+        SummaryText = StatusLine = paths is { } report
+            ? $"{label} Report: {Path.GetFileName(report.MarkdownPath)}"
+            : $"{label} The report was not written. {reportFailure}";
         _runCanceled = canceled;
         HasFailure = FirstFailed is not null;
         HasResults = included.Any(r => r.Cells.Count > 0);

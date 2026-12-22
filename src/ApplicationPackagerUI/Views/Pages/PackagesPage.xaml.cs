@@ -595,7 +595,7 @@ public partial class PackagesPage
                 if (!string.IsNullOrEmpty(row.LatestVersion)) Clipboard.SetText(row.LatestVersion);
                 break;
             case Helpers.RowActionKind.OpenVendorUrl:
-                if (!string.IsNullOrEmpty(row.VendorUrl)) Process.Start(new ProcessStartInfo(row.VendorUrl) { UseShellExecute = true });
+                if (DataContext is PackagesViewModel packages) packages.OpenVendorUrl(row);
                 break;
             case Helpers.RowActionKind.ShowCves: await OpenCveWindowAsync(row); break;
             case Helpers.RowActionKind.CopyCveIds: await CopyCveIdsAsync(row); break;

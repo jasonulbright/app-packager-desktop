@@ -14,6 +14,22 @@ public static class OutputLineDispatch
         else sink(line);
     }
 
+    /// <summary>
+    /// A sink that is safe to call from any thread. A call from the thread that made the sink reaches <paramref name="sink"/> at once.
+    /// A call from another thread, such as engine work off the dispatcher, is posted in order to the dispatcher of the thread that made the sink.
+    /// A thread with no dispatcher gets the sink back as it is. Call it on the dispatcher thread, before the work that reports starts.
+    /// </summary>
+    public static Action<string>? OnDispatcher(Action<string>? sink)
+    {
+        if (sink is null) return null;
+        if (System.Windows.Threading.Dispatcher.FromThread(Thread.CurrentThread) is not { } dispatcher) return sink;
+        return line =>
+        {
+            if (dispatcher.CheckAccess()) sink(line);
+            else dispatcher.InvokeAsync(() => sink(line));
+        };
+    }
+
     public static async Task SendAsync(Action<string>? sink, string line)
     {
         if (sink is null) return;

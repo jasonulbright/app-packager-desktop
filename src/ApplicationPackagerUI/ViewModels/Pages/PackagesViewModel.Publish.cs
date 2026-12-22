@@ -159,6 +159,11 @@ public partial class PackagesViewModel : IOneClickRunner, IPublishActionHost
         return "In use: " + (on.Length > 0 ? on : "none") + "." + (off.Length > 0 ? " Not in use: " + off + "." : "");
     }
 
+    /// <summary>The reason a One Click run cannot start now, or null. An operation that runs blocks it.</summary>
+    string? IOneClickRunner.NotStartedReason => !IsOperationRunning ? null
+        : "Not started. Another operation is running" + (string.IsNullOrWhiteSpace(StatusText) ? "" : " (" + StatusText.Trim() + ")")
+            + ". Wait for it to end, then select Run again.";
+
     /// <summary>
     /// The One Click run over the rows the plan window includes. Each row is checked,
     /// decided against the per-destination history, staged with one run snapshot, and
@@ -168,19 +173,17 @@ public partial class PackagesViewModel : IOneClickRunner, IPublishActionHost
     /// </summary>
     async Task<bool> IOneClickRunner.RunAsync(IReadOnlyList<OneClickPlanItem> items, OneClickRunOptions options, CancellationToken ct)
     {
-        if (IsOperationRunning)
+        if (!TryBeginOperationWithoutToken())
         {
             AddLogLine("One Click skipped: another operation is running.");
             foreach (var item in items) { item.Outcome = OneClickOutcomes.Skipped; item.Reason = "another operation was running"; item.Step = item.Outcome; }
             return false;
         }
-
-        IsOperationRunning = true;
         ShowProgress = true;
         ProgressCurrent = 0;
         ProgressTotal = items.Count;
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        _operationCts = linked;
+        UseNewOperationToken(linked);
         var token = linked.Token;
         _executionService.SupersedenceConfirmation = new ApplicationPackagerEngine.Services.Supersedence.SupersedenceConfirmer(
             Views.Windows.SupersedenceConfirmDialog.AskAsync, () => _operationCts?.Cancel());

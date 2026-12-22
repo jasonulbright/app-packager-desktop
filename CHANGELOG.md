@@ -25,6 +25,18 @@
 - Limit the size of a vendor page, a catalog and a checksum file that a check reads.
 - Read all output of the child programs that a check starts, so a long output does not stop them.
 - Check the downloaded file before it enters the shared download cache.
+- Keep the window responsive while a stage hashes, verifies, extracts and copies a large installer.
+- Copy the Intune package to the ConfigMgr share without freezing the window.
+- Show the result of a One Click run when its report cannot be written.
+- Write the session log on a background thread so a busy log does not slow the window.
+- Ask before the main window closes during a run.
+- Turn Cancel on again for a publish run after an earlier Cancel in the same publish.
+- Refuse a second operation that starts while another one runs.
+- Open a vendor address only when it is an https address.
+- Show a failed application list load in the log and the status line.
+- Write an error that happens outside the window to the log, and end the app when it cannot start.
+- Read the settings file again only when it changes, and read stored application state in one background call.
+- Keep the One Click plan window ready to run again when another operation blocks the run.
 
 ## [2026.1222.84] - 2026-12-22
 
