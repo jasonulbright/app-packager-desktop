@@ -99,7 +99,7 @@ public static class SharedDownloadCache
     /// Replaces the cache entry for <paramref name="url"/> with a fresh full download, then copies it
     /// to <paramref name="outFile"/> and runs <paramref name="verify"/> on that copy. The purge, the
     /// download and the check run under one entry lock, so no other stage reads or refills the entry
-    /// in between. The replacement is published to the shared cache only after the copy passes the check.
+    /// in between. The replacement is published to the shared cache only after the copy passes the check, and the entry is made from that copy.
     /// </summary>
     public static async Task<string> RefetchAsync(
         DownloadService downloads, string url, string outFile, string cacheRoot, Action<string> verify,
@@ -124,6 +124,9 @@ public static class SharedDownloadCache
             CopyWithTimestamp(fresh, outFile);
             verify(outFile);
 
+            // The shared cache folder is writable by other stages, so the side file can have changed after the download.
+            // The entry is made from the file that passed the check.
+            CopyWithTimestamp(outFile, fresh);
             File.Move(fresh, cached, overwrite: true);
         }
         catch

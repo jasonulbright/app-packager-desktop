@@ -14,6 +14,17 @@
 - Keep non-ASCII characters in the output of the Windows PowerShell child.
 - Refuse a secret folder that a standard user created before the install script.
 - Remove the PsExec runner from the test runner. Machine-wide test installs run in the account of the caller.
+- Refuse an installer whose signature shows a change after signing, a distrusted signer or a revoked certificate.
+- Check the signature of the Office setup file and the layout bootstrapper before each run, also when cached.
+- Check the installer inside a ZIP file the same way as a direct download.
+- Record the hash of a signed installer, so a change before the manifest write stops the stage.
+- Limit the number and size of the files that a ZIP payload extracts.
+- Hold each stage with a lock file in the download folder, so two computers do not stage one app together.
+- Keep two vendor downloads with the same file name in two separate cache files.
+- Stop a vendor page check that runs more than 5 seconds in one pattern.
+- Limit the size of a vendor page, a catalog and a checksum file that a check reads.
+- Read all output of the child programs that a check starts, so a long output does not stop them.
+- Check the downloaded file before it enters the shared download cache.
 
 ## [2026.1222.84] - 2026-12-22
 
