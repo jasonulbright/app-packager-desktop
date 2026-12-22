@@ -43,13 +43,49 @@ public static class ZipPayload
             string? value = null;
             foreach (var entry in names)
             {
-                var m = Regex.Match(entry, pattern);
+                var m = Scrapers.VendorLimits.Match(entry, pattern);
                 if (m.Success && m.Groups.Count > 1) value = m.Groups[1].Value;
             }
             tokens[name] = value ?? throw new InvalidOperationException(
                 $"No ZIP entry matches the {name} pattern '{pattern}': {Path.GetFileName(zipPath)}");
         }
         return tokens;
+    }
+
+    /// <summary>The most entries that the stage extracts from a vendor ZIP.</summary>
+    public const int MaxExtractEntries = 20_000;
+
+    /// <summary>The most expanded bytes that the stage extracts from a vendor ZIP: 4 GiB.</summary>
+    public const long MaxExtractBytes = 4L * 1024 * 1024 * 1024;
+
+    private const int MaxExtractRatio = 1000;
+
+    /// <summary>
+    /// Extracts a vendor ZIP into <paramref name="destination"/> with every read bounded: the entry count, the expanded size of
+    /// all entries, and the ratio of expanded to compressed bytes. The bytes that the stream produces are counted, not the sizes
+    /// that the ZIP declares. An entry whose path leaves the folder, names a stream or is a link refuses the extraction. A ZIP
+    /// that passes a limit throws <see cref="InstallerAnalysisException"/>; the files written so far stay for the caller to delete.
+    /// </summary>
+    public static void ExtractBounded(string zipPath, string destination, int maxEntries = MaxExtractEntries, long maxBytes = MaxExtractBytes)
+    {
+        var root = Path.GetFullPath(destination).TrimEnd('\\') + "\\";
+        Directory.CreateDirectory(root);
+        using var zip = BoundedZip.Open(zipPath, maxEntries, "extracted");
+        long used = 0;
+        foreach (var entry in zip.Entries(maxEntries))
+        {
+            var target = Path.GetFullPath(Path.Combine(root, entry.FullName.Replace('/', '\\')));
+            if (entry.FullName.Contains(':') || !target.StartsWith(root, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException($"ZIP entry '{entry.FullName}' is outside the extract folder: {Path.GetFileName(zipPath)}");
+            if (BoundedZip.IsDirectory(entry))
+            {
+                Directory.CreateDirectory(target);
+                continue;
+            }
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            using var output = new FileStream(target, FileMode.Create, FileAccess.Write, FileShare.None);
+            used += BoundedZip.Copy(entry, output, maxBytes - used, MaxExtractRatio, CancellationToken.None);
+        }
     }
 
     /// <summary>Extracts one entry to <paramref name="destination"/>; false when the ZIP lacks it.</summary>

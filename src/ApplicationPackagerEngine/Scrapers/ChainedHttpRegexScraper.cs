@@ -105,7 +105,7 @@ public sealed class ChainedHttpRegexScraper : HttpRegexScraper
         var selected = SelectMatch(content, hop);
         if (selected is null) return [];
         if (!hop.SelectHighestVersion || !hop.FallBackToLowerMatch) return [selected];
-        return Regex.Matches(content, hop.Pattern, RegexOptions.Multiline)
+        return VendorLimits.Matches(content, hop.Pattern, RegexOptions.Multiline)
             .Select(m => (Match: m, Version: LooseVersion.TryParse(VersionKey(m))))
             .Where(c => c.Version is not null)
             .OrderByDescending(c => c.Version!)
@@ -144,7 +144,7 @@ public sealed class ChainedHttpRegexScraper : HttpRegexScraper
     {
         if (string.IsNullOrWhiteSpace(hop.Pattern)) return null;
 
-        var matches = Regex.Matches(content, hop.Pattern, RegexOptions.Multiline);
+        var matches = VendorLimits.Matches(content, hop.Pattern, RegexOptions.Multiline);
         if (matches.Count == 0) return null;
         if (!hop.SelectHighestVersion) return matches[0];
 

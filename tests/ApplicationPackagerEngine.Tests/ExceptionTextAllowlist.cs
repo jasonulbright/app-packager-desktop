@@ -848,7 +848,7 @@ internal static class ExceptionTextAllowlist
         SiteSettingsImport.cs | Execute | 1 | ApplicationPackagerEngine/Services | warning += $"The log {LogFileName} could not be written ({FailureText(ex)}). ";
         SiteQueryFailure.cs | RefusalLine | 1 | ApplicationPackagerEngine/Models | exception is AppRefusalException or Services.InstallerAnalysisException ? exception.Message : SafeFailureLine(exception);
         SiteSettingsImport.cs | TryReadObject | 1 | ApplicationPackagerEngine/Services | private static string FailureText(Exception ex) => ex is ImportCheckException ? ex.Message : SiteQueryFailure.SafeFailureLine(ex);
-        StageLock.cs | AcquireAsync | 2 | ApplicationPackagerEngine/Services | onProgress?.Invoke($"The stage lock folder is not usable, so this stage runs without a lock: {ex.Message}");
+        StageLock.cs | AcquireLocalAsync | 2 | ApplicationPackagerEngine/Services | onProgress?.Invoke($"The stage lock folder is not usable, so this stage runs without a lock: {ex.Message}");
         StagingRootGuard.cs | Check | 1 | ApplicationPackagerEngine/Services | catch (UnauthorizedAccessException ex) { return new FolderStatus(full, FolderState.Unreadable, [], ex.Message, null); }
         StagingRootGuard.cs | Check | 1 | ApplicationPackagerEngine/Services | return new FolderStatus(folder, FolderState.Unreadable, [], $"The folder '{folder}' is not a valid path: {ex.Message}", null);
         StagingRootGuard.cs | OtherWriters | 1 | ApplicationPackagerEngine/Services | throw new UnauthorizedAccessException($"The access list of staging folder '{folder}' could not be read: {ex.Message}", ex);

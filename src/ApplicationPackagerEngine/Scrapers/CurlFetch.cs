@@ -40,6 +40,28 @@ public static class CurlFetch
         return refusal is null ? result : throw new InvalidOperationException(refusal);
     }
 
+    /// <summary>The most characters of an answer that a scraper holds in memory: 16 Mi characters.</summary>
+    public const int MaxAnswerChars = 16 * 1024 * 1024;
+
+    /// <summary>
+    /// Reads the answer of curl up to <see cref="MaxAnswerChars"/>. A longer answer ends curl at once and is not returned,
+    /// because a page of that size is not a version page and would fill the memory.
+    /// </summary>
+    private static async Task<(string Text, bool TooLarge)> ReadBoundedAsync(System.Diagnostics.Process process, CancellationToken ct)
+    {
+        var text = new System.Text.StringBuilder();
+        var buffer = new char[8192];
+        while (true)
+        {
+            var read = await process.StandardOutput.ReadAsync(buffer.AsMemory(), ct);
+            if (read == 0) return (text.ToString(), false);
+            text.Append(buffer, 0, read);
+            if (text.Length <= MaxAnswerChars) continue;
+            BoundedProcessRunner.Terminate(process);
+            return ("", true);
+        }
+    }
+
     /// <summary>One curl run, and the text of a GitHub rate-limit refusal when the answer is one.</summary>
     private static async Task<(Result Answer, string? Refusal)> RunAsync(IEnumerable<string> options, string url, TimeSpan bound, CancellationToken ct)
     {
@@ -47,7 +69,7 @@ public static class CurlFetch
         using var process = CurlProcess.Start([.. options, .. GitHubRateLimit.HeaderArguments(headerFile)], url);
         var proxy = FetchFailure.ProxyUsed(process.StartInfo.ArgumentList.ToList(), url);
 
-        var stdoutTask = process.StandardOutput.ReadToEndAsync(ct);
+        var stdoutTask = ReadBoundedAsync(process, ct);
         var stderrTask = process.StandardError.ReadToEndAsync(ct);
         if (!await RunChildProcesses.WaitOrKillAsync(process, bound, ct))
         {
@@ -56,9 +78,14 @@ public static class CurlFetch
             return (new Result(null, FetchFailure.Describe(timeout), 28, FetchFailure.StatusOf(partial)), null);
         }
 
-        var stdout = await stdoutTask;
+        var (stdout, tooLarge) = await stdoutTask;
         var stderr = await stderrTask;
         var headerText = GitHubRateLimit.ReadHeaders(headerFile);
+        if (tooLarge)
+        {
+            var oversize = new FetchFailure.Response(url, 63, $"the answer is larger than {MaxAnswerChars / (1024 * 1024)} MiB", headerText, null, proxy);
+            return (new Result(null, FetchFailure.Describe(oversize), 63, FetchFailure.StatusOf(headerText)), null);
+        }
         var refused = GitHubRateLimit.Refusal(url, headerText, stdout);
         var response = new FetchFailure.Response(url, process.ExitCode, stderr, headerText, stdout, proxy);
         var content = process.ExitCode == 0 && !string.IsNullOrWhiteSpace(stdout) ? stdout : null;

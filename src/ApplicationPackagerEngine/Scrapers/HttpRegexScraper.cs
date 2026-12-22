@@ -90,7 +90,7 @@ public class HttpRegexScraper : IVersionScraper
             var urlPattern = version is not null
                 ? config.DownloadUrlQuery.Replace("{version}", Regex.Escape(version))
                 : config.DownloadUrlQuery;
-            var urlMatch = Regex.Match(content, urlPattern, RegexOptions.Multiline);
+            var urlMatch = VendorLimits.Match(content, urlPattern, RegexOptions.Multiline);
             if (urlMatch.Success && urlMatch.Groups.Count > 1)
                 downloadUrl = urlMatch.Groups[1].Value;
         }
@@ -104,7 +104,7 @@ public class HttpRegexScraper : IVersionScraper
     /// </summary>
     public static string? ExtractVersion(string content, string pattern, bool selectHighest)
     {
-        var matches = Regex.Matches(content, pattern, RegexOptions.Multiline);
+        var matches = VendorLimits.Matches(content, pattern, RegexOptions.Multiline);
         if (matches.Count == 0) return null;
 
         if (!selectHighest)
@@ -177,7 +177,7 @@ public class HttpRegexScraper : IVersionScraper
     private static async Task<string?> NewestServedVersionAsync(string content, string pattern, string urlTemplate,
         CancellationToken ct, string? userAgent, IReadOnlyList<string> headers)
     {
-        var candidates = Regex.Matches(content, pattern, RegexOptions.Multiline)
+        var candidates = VendorLimits.Matches(content, pattern, RegexOptions.Multiline)
             .Where(m => m.Groups.Count > 1)
             .Select(m => m.Groups[1].Value)
             .Distinct(StringComparer.Ordinal)

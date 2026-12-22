@@ -97,7 +97,7 @@ public sealed class ScraperRegistry
                 if (parts.Length >= 1)
                 {
                     var replacement = parts.Length == 2 ? parts[1] : "";
-                    version = System.Text.RegularExpressions.Regex.Replace(version, parts[0], replacement);
+                    version = VendorLimits.Replace(version, parts[0], replacement);
                 }
             }
         }
