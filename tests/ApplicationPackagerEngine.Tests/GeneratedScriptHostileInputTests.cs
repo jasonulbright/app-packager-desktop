@@ -178,6 +178,12 @@ public sealed class GeneratedScriptHostileInputTests : IDisposable
     [InlineData("param($A = (Get-Date))\r\nWrite-Output $A")]
     [InlineData("param(\r\n  # 1) the name\r\n  $A)\r\nWrite-Output $A")]
     [InlineData("using namespace System.Text\r\nWrite-Output 'a'")]
+    [InlineData("param($A = \u2018a)b\u2019)\r\nWrite-Output $A")]
+    [InlineData("param($A = \u201Ca)b\u201D)\r\nWrite-Output $A")]
+    [InlineData("begin { Write-Output 'ok' }")]
+    [InlineData("# first\r\nprocess { Write-Output $_ }")]
+    [InlineData("param($A)\r\nbegin { Write-Output 'ok' }")]
+    [InlineData("param($A)\r\ndynamicparam { }\r\nend { }")]
     public void AScriptThatStartsWithABlockIsLeftAsItIs(string script)
     {
         var text = WindowsPowerShellHost.WithUtf8Output(script, out var applied);

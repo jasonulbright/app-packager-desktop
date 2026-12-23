@@ -542,6 +542,11 @@ public sealed class StagingService
                     ValidateInstallerMagic(installerPath, zipInstallerType);
                     VerifyPayloadSignature(def.RequireValidSignature, installerPath, zipInstallerType, null, finalizer, onProgress);
                 }
+                else if (def.RequireValidSignature)
+                {
+                    // The ZIP itself has no signature, so a ZIP with no installer inside has nothing to check. The definition needs a valid signature.
+                    throw new InvalidOperationException($"The ZIP {installerFileName} holds no .msi or .exe file, so its signature cannot be checked, and this definition needs a valid signature.");
+                }
 
                 try { Directory.Delete(extractDir, true); } catch { }
                 var originalZip = Path.Combine(contentPath, ResolveInstallerFileName(def, downloadUrl, displayVersion));

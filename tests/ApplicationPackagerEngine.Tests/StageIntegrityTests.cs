@@ -273,6 +273,34 @@ public sealed class StageIntegrityTests : IDisposable
     }
 
     [Fact]
+    public async Task AZipWithNoInstallerInsideIsRefusedWhenTheDefinitionNeedsAValidSignature()
+    {
+        var def = Definition("Widget.zip");
+        def.RequireValidSignature = true;
+        var root = Folder("root");
+        var zip = Path.Combine(ContentFolder(root, def, "1.0.0"), "Widget.zip");
+        File.Copy(ZipOf(("readme.txt", [1, 2, 3])), zip);
+
+        var result = await Service().StageAsync(def, root, knownVersion: "1.0.0");
+
+        Assert.False(result.Success);
+        Assert.Contains("holds no .msi or .exe file", result.ErrorMessage);
+    }
+
+    [Fact]
+    public async Task AZipWithNoInstallerInsideStagesWhenTheDefinitionDoesNotNeedASignature()
+    {
+        var def = Definition("Widget.zip");
+        var root = Folder("root");
+        var zip = Path.Combine(ContentFolder(root, def, "1.0.0"), "Widget.zip");
+        File.Copy(ZipOf(("readme.txt", [1, 2, 3])), zip);
+
+        var result = await Service().StageAsync(def, root, knownVersion: "1.0.0");
+
+        Assert.DoesNotContain("holds no .msi or .exe file", result.ErrorMessage ?? "");
+    }
+
+    [Fact]
     public async Task TheInstallerOfAZipReplacesAFileOfTheSameNameInTheContentFolder()
     {
         var def = Definition("Widget.zip");

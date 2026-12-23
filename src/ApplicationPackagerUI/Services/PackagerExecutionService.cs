@@ -688,7 +688,8 @@ public class PackagerExecutionService(
     }
 
     private static async Task<string?> CopyIntuneArtifactToShare(IntuneRunOutcome outcome, PackagingResult? mecmResult,
-        AppSettings settings, StageManifest intuneManifest, StageManifest configMgrManifest, string target, Action<string> report)
+        AppSettings settings, StageManifest intuneManifest, StageManifest configMgrManifest, string target, Action<string> report,
+        Func<string, string, string?, string>? copy = null)
     {
         if (string.IsNullOrWhiteSpace(outcome.ArtifactPath) || DeploymentTargets.SkipsMecm(target)
             || mecmResult is not { Success: true }) return null;
@@ -702,7 +703,7 @@ public class PackagerExecutionService(
                 : mecmResult.NetworkContentPath;
             var shareName = IntuneWinArtifact.ShareFileName(intuneManifest, settings.ContentLayout, contentPath);
             // The copy to the share runs off the dispatcher; the report line is written after it, on the caller's thread.
-            var destination = await Task.Run(() => IntuneWinArtifact.CopyToNetwork(outcome.ArtifactPath, contentPath, shareName));
+            var destination = await Task.Run(() => (copy ?? IntuneWinArtifact.CopyToNetwork)(outcome.ArtifactPath, contentPath, shareName));
             report($"Intune package copied to ConfigMgr share: {destination}");
             return null;
         }

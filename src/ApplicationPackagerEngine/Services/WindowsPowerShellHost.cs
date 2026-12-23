@@ -34,8 +34,17 @@ public static class WindowsPowerShellHost
     /// <summary>A script that starts with an attribute, a param block or a using statement: a statement before it ends the block.</summary>
     private static readonly Regex StartsWithBlock = new(Lead + @"(?:\[|param\b|using\b)", ScanOptions, ScanLimit);
 
-    /// <summary>A param block with no nested parenthesis, quote or comment: the statement can follow it on the same line.</summary>
-    private static readonly Regex SimpleParamBlock = new(Lead + @"param\s*\([^()'""`#<]*\)", ScanOptions, ScanLimit);
+    /// <summary>A script that starts with a named block. A statement before such a block turns the block into a command.</summary>
+    private static readonly Regex StartsWithNamedBlock = new(Lead + @"(?:begin|process|end|dynamicparam)\b", ScanOptions, ScanLimit);
+
+    /// <summary>The text after a param block starts with a named block.</summary>
+    private static readonly Regex StartsWithNamedBlockAfterParam = new(Lead + @"(?:begin|process|end|dynamicparam)\b", ScanOptions, ScanLimit);
+
+    /// <summary>
+    /// A param block with no nested parenthesis, quote or comment: the statement can follow it on the same line. Every quote character of PowerShell
+    /// counts, the typographic single and double quotes too (U+2018 to U+201B, U+201C to U+201E), because a default value in them can hold a parenthesis.
+    /// </summary>
+    private static readonly Regex SimpleParamBlock = new(Lead + @"param\s*\([^()'""`#<\u2018-\u201E]*\)", ScanOptions, ScanLimit);
 
     /// <summary>
     /// Puts <see cref="Utf8OutputPrefix"/> in front of <paramref name="script"/>, or after its simple param block. A script with
@@ -48,9 +57,16 @@ public static class WindowsPowerShellHost
         applied = true;
         try
         {
+            // A statement in front of a named block (begin, process, end, dynamicparam) makes the block a command that does not run.
+            if (StartsWithNamedBlock.IsMatch(script)) { applied = false; return script; }
             if (!StartsWithBlock.IsMatch(script)) return Utf8OutputPrefix + script;
             var param = SimpleParamBlock.Match(script);
-            if (param.Success) return script[..(param.Index + param.Length)] + "; " + Utf8OutputPrefix + script[(param.Index + param.Length)..];
+            if (param.Success)
+            {
+                var rest = script[(param.Index + param.Length)..];
+                if (!StartsWithNamedBlockAfterParam.IsMatch(rest))
+                    return script[..(param.Index + param.Length)] + "; " + Utf8OutputPrefix + rest;
+            }
         }
         catch (RegexMatchTimeoutException) { }
         applied = false;

@@ -351,7 +351,7 @@ public partial class MainWindow : IDialogHostWindow
         {
             var packages = _serviceProvider.GetRequiredService<ViewModels.Pages.PackagesViewModel>();
             // A close during a run stops the run in the middle of a step, so the operator confirms it first.
-            if (!RunCloseGuard.MayClose(packages.IsOperationRunning,
+            if (!RunCloseGuard.MayClose(packages.IsOperationRunning, RunCloseGuard.ShutdownForced,
                     (title, message) => System.Windows.MessageBox.Show(this, message, title, System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Warning, System.Windows.MessageBoxResult.No) == System.Windows.MessageBoxResult.Yes))
             {
                 closing.Cancel = true;

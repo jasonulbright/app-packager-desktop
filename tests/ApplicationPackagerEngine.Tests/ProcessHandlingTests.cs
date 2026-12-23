@@ -367,4 +367,37 @@ public sealed class ProcessHandlingTests : IDisposable
         Assert.Equal("PASS", result.OverallResult);
         Assert.DoesNotContain(progress, line => line.Contains("psexec", StringComparison.OrdinalIgnoreCase));
     }
+
+    // A descendant that inherited the output pipes and outlives the root process must not hold the caller (review of the pull request).
+    private static ProcessStartInfo RootWithLingeringDescendant() => new()
+    {
+        FileName = System32("cmd.exe"),
+        // "start /b" starts ping in the same console and with the same pipes; the root prints and ends at once.
+        Arguments = "/c \"start /b ping -n 20 127.0.0.1 > nul & echo root-done\""
+    };
+
+    [Fact]
+    public async Task ARootThatEndsWhileADescendantHoldsThePipesReturnsAfterTheGraceNotAfterTheDescendant()
+    {
+        var watch = Stopwatch.StartNew();
+
+        var run = await BoundedProcessRunner.RunAsync(RootWithLingeringDescendant(), TimeSpan.FromMinutes(5)).WaitAsync(Limit);
+
+        Assert.False(run.TimedOut);
+        Assert.Equal(0, run.ExitCode);
+        Assert.Contains("root-done", run.StdOut);
+        Assert.True(watch.Elapsed < BoundedProcessRunner.ReaderGrace + TimeSpan.FromSeconds(4), $"The call took {watch.Elapsed}.");
+    }
+
+    [Fact]
+    public async Task ACancelWhileADescendantHoldsThePipesEndsTheWaitAtOnce()
+    {
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+        var watch = Stopwatch.StartNew();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => BoundedProcessRunner.RunAsync(RootWithLingeringDescendant(), TimeSpan.FromMinutes(5), cts.Token).WaitAsync(Limit));
+
+        Assert.True(watch.Elapsed < BoundedProcessRunner.ReaderGrace, $"The cancel took {watch.Elapsed}.");
+    }
 }

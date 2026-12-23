@@ -13,12 +13,16 @@ public static class RunChildProcesses
 {
     private static readonly ConcurrentDictionary<int, Process> Live = new();
 
+    private static volatile bool _refuseNew;
+
     /// <summary>Process ids of the children that are still being tracked.</summary>
     public static IReadOnlyCollection<int> Ids => [.. Live.Keys];
 
     /// <summary>Tracks a process this run just started; it is dropped when it exits. Returns the same process.</summary>
     public static Process Track(Process process)
     {
+        // The app is ending: a child that a background step starts now is ended at once, so the exit sweep leaves none behind.
+        if (_refuseNew) { try { if (!process.HasExited) process.Kill(entireProcessTree: true); } catch (Exception) { } return process; }
         try
         {
             var id = process.Id;
@@ -40,6 +44,13 @@ public static class RunChildProcesses
             try { if (!process.HasExited) process.Kill(entireProcessTree: true); }
             catch (Exception) { }
         }
+    }
+
+    /// <summary>Ends every tracked child, and ends each child that is tracked later. Only the exit of the app calls it.</summary>
+    public static void KillAllAndRefuseNew()
+    {
+        _refuseNew = true;
+        KillAll();
     }
 
     /// <summary>

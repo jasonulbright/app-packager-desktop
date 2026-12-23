@@ -980,6 +980,12 @@ public partial class PackagesViewModel : ObservableObject
         }
     }
 
+    private int _packagersLoadGeneration;
+
+    /// <summary>True when a later load started or the active site changed since the load began: its rows belong to the old state and are dropped.</summary>
+    internal static bool LoadIsStale(int startedGeneration, int currentGeneration, string? startedSite, string? currentSite) =>
+        startedGeneration != currentGeneration || !string.Equals(startedSite, currentSite, StringComparison.Ordinal);
+
     private async Task LoadPackagersCoreAsync()
     {
         var root = _discoveryService.ResolvePackagersRoot();
@@ -989,24 +995,31 @@ public partial class PackagesViewModel : ObservableObject
         AddLogLine(root is null
             ? "Loading the shipped definitions (no PS1 packagers folder configured)."
             : $"Loading packagers from: {root}");
+        // A load that a later load or a site switch passes is dropped before it replaces the grid.
+        var generation = Interlocked.Increment(ref _packagersLoadGeneration);
+        var site = SiteContext.ActiveFolderName;
         var load = await ReadGridAsync(() => _discoveryService.DiscoverAsync(), () => _discoveryService.DiscoverAllAsync());
         var results = load.Rows;
-        var gone = SelectionKeeper.Restore(Packagers ?? [], results);
         if (results.Count == 0)
         {
+            if (LoadIsStale(generation, Volatile.Read(ref _packagersLoadGeneration), site, SiteContext.ActiveFolderName)) return;
+            var goneNone = SelectionKeeper.Restore(Packagers ?? [], results);
             Packagers = [];
             WatchRows();
             SearchText = "";
             ApplyFilter(replace: true);
             StatusText = load.StatusText ?? "";
             if (load.LogLine is not null) AddLogLine(load.LogLine);
-            if (gone.Count > 0) AddLogLine(SelectionKeeper.GoneLine(gone));
+            if (goneNone.Count > 0) AddLogLine(SelectionKeeper.GoneLine(goneNone));
             return;
         }
 
         var settings = _settingsService.Load();
         // One background call reads the stored state of every row. The window does not wait for the database once for each row.
         var stored = await Task.Run(() => results.Select(p => ReadStoredState(p, settings)).ToList());
+        if (LoadIsStale(generation, Volatile.Read(ref _packagersLoadGeneration), site, SiteContext.ActiveFolderName)) return;
+        // The selection is read now, after the last wait, so a row that the operator unchecked during the read stays unchecked.
+        var gone = SelectionKeeper.Restore(Packagers ?? [], results);
         for (var i = 0; i < results.Count; i++)
         {
             var (p, (vendor, observed, cve)) = (results[i], stored[i]);

@@ -28,6 +28,15 @@ public sealed class IntuneShareCopyThreadTests : IDisposable
         var mecm = new PackagingResult { Success = true, NetworkContentPath = content };
         var method = typeof(PackagerExecutionService).GetMethod("CopyIntuneArtifactToShare", BindingFlags.NonPublic | BindingFlags.Static)!;
         using var pump = new PumpContext();
+        // The copy waits for the test, so "the caller is free" is read while the copy is certain to run.
+        using var release = new ManualResetEventSlim();
+        var copyThread = 0;
+        Func<string, string, string?, string> copy = (from, to, name) =>
+        {
+            copyThread = Environment.CurrentManagedThreadId;
+            release.Wait(TimeSpan.FromSeconds(30));
+            return IntuneWinArtifact.CopyToNetwork(from, to, name);
+        };
 
         var run = await pump.RunAsync(async () =>
         {
@@ -35,13 +44,16 @@ public sealed class IntuneShareCopyThreadTests : IDisposable
             var lines = new List<string>();
             var task = (Task<string?>)method.Invoke(null,
                 [outcome, mecm, new AppSettings(), manifest, manifest, PublishRunTargets.ConfigMgrAndIntune,
-                    (Action<string>)(line => { lines.Add(line); reportThreads.Add(Environment.CurrentManagedThreadId); })])!;
+                    (Action<string>)(line => { lines.Add(line); reportThreads.Add(Environment.CurrentManagedThreadId); }), copy])!;
             var stillRunning = !task.IsCompleted;
+            release.Set();
             var failure = await task;
             return (StillRunning: stillRunning, Failure: failure, Lines: lines, ReportThreads: reportThreads);
         });
 
         Assert.True(run.StillRunning, "The copy ran to its end on the thread of the caller.");
+        Assert.NotEqual(0, copyThread);
+        Assert.NotEqual(pump.ThreadId, copyThread);
         Assert.Null(run.Failure);
         Assert.Contains(run.Lines, l => l.StartsWith("Intune package copied to ConfigMgr share:", StringComparison.Ordinal));
         Assert.All(run.ReportThreads, id => Assert.Equal(pump.ThreadId, id));
