@@ -82,9 +82,9 @@ public class CancellableStageRunTests
     public async Task TheRunnerReceivesTheCallersToken()
     {
         using var cts = new CancellationTokenSource();
-        cts.Cancel();
         CancellationToken seen = default;
-        var outcome = await CancellableStageRun.RunAsync(ct => { seen = ct; ct.ThrowIfCancellationRequested(); return Task.FromResult(Staged()); }, cts.Token);
+        // The run goes off the dispatcher, so a token that is cancelled before the start never reaches the runner. The runner cancels the token itself.
+        var outcome = await CancellableStageRun.RunAsync(ct => { seen = ct; cts.Cancel(); ct.ThrowIfCancellationRequested(); return Task.FromResult(Staged()); }, cts.Token);
 
         Assert.Equal(cts.Token, seen);
         Assert.True(outcome.Cancelled);

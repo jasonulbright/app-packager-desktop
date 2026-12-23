@@ -212,6 +212,8 @@ public sealed class OneClickPlanViewModelTests : IDisposable
         {
             var alpha = rows.Single(r => r.Key == "package-alpha");
             alpha.SetResult("ConfigMgr", "published Alpha");
+            // The result view shows the cells of the run, so the fake writes one.
+            alpha.Cells.Add(new(OneClickDestinations.ConfigMgr, PublishDestinationKind.Published, "", "published Alpha"));
             alpha.Outcome = OneClickOutcomes.Published;
         });
         var vm = Window(runner, reportFolder: UnwritableReportFolder());

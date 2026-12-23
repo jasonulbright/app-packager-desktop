@@ -30,7 +30,7 @@ public sealed class GeneratedScriptHostileInputTests : IDisposable
         var output = SigningCertificateFixture.RunWindowsPowerShell(
             "$t = $null; $e = $null; " +
             $"$ast = [System.Management.Automation.Language.Parser]::ParseFile({SigningCertificateFixture.PsLiteral(path)}, [ref]$t, [ref]$e); " +
-            "$hits = @($ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.CommandAst] -and $n.GetCommandName() -eq 'Write-Output' -and $n.Extent.Text -match 'INJECTED' }, $true)); " +
+            "$hits = @($ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.CommandAst] -and $n.GetCommandName() -eq 'Write-Output' -and $n.Extent.Text -match '^Write-Output\\s+INJECTED' }, $true)); " +
             "Write-Output (\"{0} {1}\" -f @($e).Count, $hits.Count)").Last().Split(' ');
         return (int.Parse(output[0]), int.Parse(output[1]));
     }

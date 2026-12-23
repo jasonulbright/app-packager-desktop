@@ -227,6 +227,8 @@ public sealed class StageIntegrityTests : IDisposable
         {
             BootstrapperUrl = "http://127.0.0.1:9/adksetup.exe",
             BootstrapperFileName = "adksetup.exe",
+            // The folder of a lab run is deep. The path limit of the bundle is not what this test checks.
+            MaxLayoutPathLength = 400,
             VersionSourceMsi = "Installers\\Component-x86*.msi",
             InstallPath = @"C:\Program Files (x86)\Windows Kits\10",
             Features = ["OptionId.DeploymentTools"]
@@ -460,6 +462,8 @@ public sealed class StageIntegrityTests : IDisposable
         var config = new ZipPayloadConfig
         {
             InstallDir = @"C:\Program Files\Widget",
+            // A flat ZIP keeps the entry name as it is, so the anchored pattern reads the whole name.
+            FlatExtract = true,
             EntryTokens = new Dictionary<string, string> { ["token"] = HeavyPattern }
         };
 
