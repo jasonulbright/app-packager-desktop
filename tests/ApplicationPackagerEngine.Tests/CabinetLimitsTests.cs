@@ -124,6 +124,64 @@ public sealed class CabinetLimitsTests : IDisposable
         Assert.Contains("cannot be read", ex.Message);
     }
 
+    /// <summary>A stream that returns at most the given number of bytes for each Read, as a network or filter stream may.</summary>
+    private sealed class ShortReadStream(byte[] data, int perRead, bool seekable = true, long? reportedLength = null) : Stream
+    {
+        private readonly MemoryStream _inner = new(data);
+        public override bool CanRead => true;
+        public override bool CanSeek => seekable;
+        public override bool CanWrite => false;
+        public override long Length => seekable ? reportedLength ?? _inner.Length : throw new NotSupportedException();
+        public override long Position { get => _inner.Position; set => _inner.Position = value; }
+        public override int Read(byte[] buffer, int offset, int count) => _inner.Read(buffer, offset, Math.Min(count, perRead));
+        public override int Read(Span<byte> buffer) => _inner.Read(buffer[..Math.Min(buffer.Length, perRead)]);
+        public override void Flush() { }
+        public override long Seek(long offset, SeekOrigin origin) => _inner.Seek(offset, origin);
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+    }
+
+    [Fact]
+    public void AStartThatArrivesOneByteForEachReadIsStillReadAsACabinet()
+    {
+        using var stream = new ShortReadStream(File.ReadAllBytes(Cabinet((100, "a.xml"))), perRead: 1);
+
+        Assert.True(CabinetLimits.HasSignature(stream));
+    }
+
+    [Fact]
+    public void AStartThatArrivesOneByteForEachReadIsStillReadAsAnotherFile()
+    {
+        using var stream = new ShortReadStream(Encoding.ASCII.GetBytes("<?xml version=\"1.0\"?>"), perRead: 1);
+
+        Assert.False(CabinetLimits.HasSignature(stream));
+    }
+
+    [Fact]
+    public void AFileShorterThanFourBytesIsNotACabinet()
+    {
+        using var stream = new ShortReadStream(new byte[] { 0x4D, 0x53 }, perRead: 1);
+
+        Assert.False(CabinetLimits.HasSignature(stream));
+    }
+
+    [Fact]
+    public void AStreamThatEndsBeforeFourBytesWithoutAKnownLengthIsNotPassed()
+    {
+        using var stream = new ShortReadStream(new byte[] { 0x4D, 0x53 }, perRead: 1, seekable: false);
+
+        Assert.Null(CabinetLimits.HasSignature(stream));
+    }
+
+    [Fact]
+    public void AStreamThatEndsBeforeFourBytesOnALongerFileIsNotPassed()
+    {
+        // Reads that return 0 while the length says more data exists: the start was not read in full.
+        using var stream = new ShortReadStream(new byte[] { 0x4D, 0x53, 0x43 }, perRead: 1, reportedLength: 100);
+
+        Assert.Null(CabinetLimits.HasSignature(stream));
+    }
+
     [Fact]
     public async Task TheSizeOfARealCabinetIsTheSizeOfItsFile()
     {

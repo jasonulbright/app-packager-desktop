@@ -76,13 +76,24 @@ public static class CabinetLimits
         try
         {
             using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-            Span<byte> start = stackalloc byte[4];
-            return stream.Read(start) == 4 && BitConverter.ToUInt32(start) == Signature;
+            return HasSignature(stream);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             System.Diagnostics.Trace.WriteLine($"The start of a cabinet could not be read ({ex.GetType().Name}): {path}");
             return null;
         }
+    }
+
+    /// <summary>
+    /// Reads until it has four bytes or the stream ends, because one Read may return fewer. The end of the stream before four bytes is
+    /// "not a cabinet" only for a stream that is shorter than four bytes; any other short read is "cannot be read" (null).
+    /// </summary>
+    internal static bool? HasSignature(Stream stream)
+    {
+        Span<byte> start = stackalloc byte[4];
+        var read = stream.ReadAtLeast(start, start.Length, throwOnEndOfStream: false);
+        if (read == start.Length) return BitConverter.ToUInt32(start) == Signature;
+        return stream.CanSeek && stream.Length < start.Length ? false : null;
     }
 }
