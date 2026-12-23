@@ -20,7 +20,8 @@ public sealed class CabinetLimitsTests : IDisposable
 
     public void Dispose()
     {
-        try { Directory.Delete(_root, true); } catch (IOException) { }
+        try { Directory.Delete(_root, true); }
+        catch (IOException ex) { System.Diagnostics.Trace.WriteLine($"The test folder was not deleted ({ex.GetType().Name}): {_root}"); }
     }
 
     /// <summary>A cabinet header with no folder and one file entry for each given size, as the format lays it out.</summary>

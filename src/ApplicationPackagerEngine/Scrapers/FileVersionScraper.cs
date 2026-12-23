@@ -76,6 +76,11 @@ public sealed class FileVersionScraper : IVersionScraper
     private static readonly System.Text.RegularExpressions.Regex CurrentEntryName =
         new(@"^(?:[0-9a-f]{16}-|download-[0-9a-f]{32}\.tmp)", System.Text.RegularExpressions.RegexOptions.Compiled);
 
+    // What earlier versions wrote: the file of a download named by the last segment of its address, and the side files of a download and a refresh.
+    private static readonly System.Text.RegularExpressions.Regex LegacyEntryName =
+        new(@"\.(?:exe|msi|msp|msix|msixbundle|appx|appxbundle|zip|cab|7z|tmp|part|refresh)$",
+            System.Text.RegularExpressions.RegexOptions.Compiled | System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
     private static readonly object LegacyEntriesGate = new();
     private static string? _legacyEntriesCheckedFor;
 
@@ -94,13 +99,26 @@ public sealed class FileVersionScraper : IVersionScraper
         var deleted = 0;
         try
         {
-            foreach (var file in new DirectoryInfo(dir).EnumerateFiles().Where(f => !CurrentEntryName.IsMatch(f.Name)).ToList())
+            // A junction here would point the sweep at a folder that is not the cache.
+            if (Services.AppDataPaths.IsReparsePointDirectory(dir))
+            {
+                System.Diagnostics.Trace.WriteLine($"The FileVersion cache folder is a junction or symbolic link, so the earlier cache files are not deleted: {dir}");
+                return 0;
+            }
+            foreach (var file in new DirectoryInfo(dir).EnumerateFiles()
+                         .Where(f => LegacyEntryName.IsMatch(f.Name) && !CurrentEntryName.IsMatch(f.Name) && (f.Attributes & FileAttributes.ReparsePoint) == 0).ToList())
             {
                 try { file.Delete(); deleted++; }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    System.Diagnostics.Trace.WriteLine($"An earlier cache file was not deleted ({ex.GetType().Name}): {file.FullName}");
+                }
             }
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            System.Diagnostics.Trace.WriteLine($"The earlier cache files could not be listed ({ex.GetType().Name}): {dir}");
+        }
         return deleted;
     }
 

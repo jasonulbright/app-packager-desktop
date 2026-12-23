@@ -44,7 +44,8 @@ public sealed class PackagesGridLoadViewModelTests : IDisposable
 
     public void Dispose()
     {
-        try { System.Data.SQLite.SQLiteConnection.ClearAllPools(); } catch (Exception) { }
+        try { System.Data.SQLite.SQLiteConnection.ClearAllPools(); }
+        catch (Exception ex) { System.Diagnostics.Trace.WriteLine($"The database pools were not cleared ({ex.GetType().Name})."); }
         TestCleanup.DeleteDirectory(_folder);
     }
 

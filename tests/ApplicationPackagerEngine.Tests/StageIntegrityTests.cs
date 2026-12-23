@@ -216,6 +216,27 @@ public sealed class StageIntegrityTests : IDisposable
     }
 
     [Fact]
+    public async Task ARestageWithASavedInstallerThatIsRefusedLeavesThePreviousPayloadAndManifest()
+    {
+        var installer = Path.Combine(Folder("saved"), "Widget.exe");
+        File.Copy(SignedFile, installer);
+        var root = Folder("root");
+        var first = await Service().StageAsync(SavedDefinition(installer), root);
+        Assert.True(first.Success, first.ErrorMessage);
+        var staged = Path.Combine(first.ContentPath, "Widget.exe");
+        var before = StagingService.ComputeSha256(staged);
+        var manifestBefore = File.ReadAllBytes(first.ManifestPath);
+
+        File.Copy(Tampered("Widget.exe"), installer, overwrite: true);
+        var second = await Service().StageAsync(SavedDefinition(installer), root);
+
+        Assert.False(second.Success);
+        Assert.Contains("HashMismatch", second.ErrorMessage);
+        Assert.Equal(before, StagingService.ComputeSha256(staged));
+        Assert.Equal(manifestBefore, File.ReadAllBytes(first.ManifestPath));
+    }
+
+    [Fact]
     public async Task ASavedInstallerWithAValidSignatureHasItsHashRecordedAfterTheCheck()
     {
         var installer = Path.Combine(Folder("saved"), "Widget.exe");

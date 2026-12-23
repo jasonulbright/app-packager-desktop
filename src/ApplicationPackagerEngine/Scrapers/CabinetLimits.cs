@@ -47,6 +47,7 @@ public static class CabinetLimits
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
+            System.Diagnostics.Trace.WriteLine($"The file list of a cabinet could not be read ({ex.GetType().Name}): {path}");
             return null;
         }
     }
@@ -78,6 +79,7 @@ public static class CabinetLimits
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
+            System.Diagnostics.Trace.WriteLine($"The start of a cabinet could not be read ({ex.GetType().Name}): {path}");
             return false;
         }
     }
