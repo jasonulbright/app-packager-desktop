@@ -226,7 +226,7 @@ public sealed class OneClickRowRunner(IOneClickExecution execution, ISettingsRea
                 if (string.IsNullOrWhiteSpace(sourcePath) || string.IsNullOrWhiteSpace(destinationPath)
                     || !IsUnderRoot(settings.FileShareRoot, destinationPath))
                     throw new InvalidOperationException("The saved ConfigMgr artifact destination is invalid.");
-                var copied = IntuneWinArtifact.CopyToPath(sourcePath, destinationPath);
+                var copied = await Task.Run(() => IntuneWinArtifact.CopyToPath(sourcePath, destinationPath), ct);
                 RecordArtifactCopy(p, copyIdentity, configMgrEnvironment, pendingArtifactCopy.LastAttemptVersion ?? toPublish,
                     InventoryOutcome.Succeeded, sourcePath, copied, pendingCopy.BuildId, operationId);
                 log($"Retried Intune package copy to ConfigMgr share: {copied}");
@@ -417,7 +417,8 @@ public sealed class OneClickRowRunner(IOneClickExecution execution, ISettingsRea
                             var destinationPath = IntuneWinArtifact.NetworkPathFor(configMgrContentPath, shareFileName);
                             try
                             {
-                                IntuneWinArtifact.CopyToPath(result.IntuneArtifactPath, destinationPath);
+                                var artifactPath = result.IntuneArtifactPath;
+                                await Task.Run(() => IntuneWinArtifact.CopyToPath(artifactPath, destinationPath));
                                 RecordArtifactCopy(p, identity, configMgrEnvironment, toPublish, InventoryOutcome.Succeeded,
                                     result.IntuneArtifactPath, destinationPath, snapshot.BuildId, operationId);
                                 log($"Intune package copied to ConfigMgr share: {destinationPath}");

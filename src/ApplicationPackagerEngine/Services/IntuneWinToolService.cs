@@ -156,30 +156,11 @@ public sealed class IntuneWinToolService
         };
 
         var sw = Stopwatch.StartNew();
-        int exitCode;
-        string stdOut, stdErr;
-
-        using (var proc = Process.Start(psi) ?? throw new InvalidOperationException($"Failed to start {toolPath}."))
-        {
-            var outTask = proc.StandardOutput.ReadToEndAsync(ct);
-            var errTask = proc.StandardError.ReadToEndAsync(ct);
-            using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-            timeoutCts.CancelAfter(TimeSpan.FromSeconds(timeoutSec));
-            try
-            {
-                await proc.WaitForExitAsync(timeoutCts.Token).ConfigureAwait(false);
-            }
-            catch (OperationCanceledException) when (!ct.IsCancellationRequested)
-            {
-                try { proc.Kill(entireProcessTree: true); } catch (InvalidOperationException) { }
-                throw new TimeoutException($"IntuneWinAppUtil.exe did not finish within {timeoutSec}s; process terminated.");
-            }
-
-            sw.Stop();
-            exitCode = proc.ExitCode;
-            stdOut = await outTask.ConfigureAwait(false);
-            stdErr = await errTask.ConfigureAwait(false);
-        }
+        var run = await RunToolAsync(psi, timeoutSec, ct).ConfigureAwait(false);
+        sw.Stop();
+        var exitCode = run.ExitCode;
+        var stdOut = run.StdOut;
+        var stdErr = run.StdErr;
 
         if (exitCode != 0)
         {
@@ -205,6 +186,18 @@ public sealed class IntuneWinToolService
         var sha = ComputeSha256(final);
         onProgress?.Invoke($"Built .intunewin: {final} ({size} bytes)");
         return new IntuneWinBuildResult(final, size, sha, exitCode, sw.Elapsed.TotalSeconds);
+    }
+
+    /// <summary>
+    /// Runs the tool with both output streams drained. The child is tracked, and it is ended with its whole
+    /// process tree on a cancel and on the time limit, so it never holds the content folder or the output file afterwards.
+    /// </summary>
+    internal static async Task<ProcessRunResult> RunToolAsync(ProcessStartInfo startInfo, int timeoutSec, CancellationToken ct)
+    {
+        var run = await BoundedProcessRunner.RunAsync(startInfo, TimeSpan.FromSeconds(timeoutSec), ct).ConfigureAwait(false);
+        if (run.TimedOut)
+            throw new TimeoutException($"IntuneWinAppUtil.exe did not finish within {timeoutSec}s; process terminated.");
+        return run;
     }
 
     private static string ComputeSha256(string path)

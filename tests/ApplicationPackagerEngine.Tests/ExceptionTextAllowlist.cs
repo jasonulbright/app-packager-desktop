@@ -35,7 +35,9 @@ internal static class ExceptionTextAllowlist
         AdminServiceInventoryReader.cs | GetAsync | 1 | ApplicationPackagerEngine/Services | return Failed($"The administration service on {Host} gave no HTTP answer for {className} ({BaseUrl}). {ex.Message}{check}", ex.MayHaveReachedSite);
         AdminServiceInventoryReader.cs | GetAsync | 1 | ApplicationPackagerEngine/Services | return Failed(ex.Message);
         App.xaml.cs | OnExit | 1 | ApplicationPackagerUI | base.OnExit(e);
+        App.xaml.cs | OnStartup | 1 | ApplicationPackagerUI | AppDomain.CurrentDomain.UnhandledException += (_, args) =>
         App.xaml.cs | OnStartup | 1 | ApplicationPackagerUI | DispatcherUnhandledException += (_, args) =>
+        App.xaml.cs | OnStartup | 1 | ApplicationPackagerUI | TaskScheduler.UnobservedTaskException += (_, args) =>
         App.xaml.cs | OnStartup | 1 | ApplicationPackagerUI | base.OnStartup(e);
         ApplicationGridSettings.cs | Copy | 1 | ApplicationPackagerUI/Services | foreach (var (key, e) in source ?? [])
         ApplicationGridSettings.cs | CopyCommands | 1 | ApplicationPackagerUI/Services | foreach (var (key, e) in source ?? []) copy[key] = new CommandOverrideEntry { Install = e.Install, Uninstall = e.Uninstall };
@@ -848,7 +850,7 @@ internal static class ExceptionTextAllowlist
         SiteSettingsImport.cs | Execute | 1 | ApplicationPackagerEngine/Services | warning += $"The log {LogFileName} could not be written ({FailureText(ex)}). ";
         SiteQueryFailure.cs | RefusalLine | 1 | ApplicationPackagerEngine/Models | exception is AppRefusalException or Services.InstallerAnalysisException ? exception.Message : SafeFailureLine(exception);
         SiteSettingsImport.cs | TryReadObject | 1 | ApplicationPackagerEngine/Services | private static string FailureText(Exception ex) => ex is ImportCheckException ? ex.Message : SiteQueryFailure.SafeFailureLine(ex);
-        StageLock.cs | AcquireAsync | 2 | ApplicationPackagerEngine/Services | onProgress?.Invoke($"The stage lock folder is not usable, so this stage runs without a lock: {ex.Message}");
+        StageLock.cs | AcquireLocalAsync | 2 | ApplicationPackagerEngine/Services | onProgress?.Invoke($"The stage lock folder is not usable, so this stage runs without a lock: {ex.Message}");
         StagingRootGuard.cs | Check | 1 | ApplicationPackagerEngine/Services | catch (UnauthorizedAccessException ex) { return new FolderStatus(full, FolderState.Unreadable, [], ex.Message, null); }
         StagingRootGuard.cs | Check | 1 | ApplicationPackagerEngine/Services | return new FolderStatus(folder, FolderState.Unreadable, [], $"The folder '{folder}' is not a valid path: {ex.Message}", null);
         StagingRootGuard.cs | OtherWriters | 1 | ApplicationPackagerEngine/Services | throw new UnauthorizedAccessException($"The access list of staging folder '{folder}' could not be read: {ex.Message}", ex);
@@ -873,6 +875,7 @@ internal static class ExceptionTextAllowlist
         TrendChart.cs | OnKeyDown | 1 | ApplicationPackagerUI/Helpers | base.OnKeyDown(e);
         TrendChart.cs | OnMouseLeftButtonDown | 1 | ApplicationPackagerUI/Helpers | base.OnMouseLeftButtonDown(e);
         TrendChart.cs | OnMouseMove | 1 | ApplicationPackagerUI/Helpers | base.OnMouseMove(e);
+        UnhandledError.cs | ReportToLog | 1 | ApplicationPackagerUI/Helpers | var text = error is Exception ex ? ex.ToString() : $"An object of type {error?.GetType().Name ?? "none"} was thrown.";
         UnhandledError.cs | Reason | 1 | ApplicationPackagerUI/Helpers | var message = SecretMask.Apply(ex.Message ?? "").Trim();
         UnhandledError.cs | Reason | 1 | ApplicationPackagerUI/Helpers | while (ex is TargetInvocationException or AggregateException or TypeInitializationException && ex.InnerException is { } inner) ex = inner;
         UnhandledError.cs | Report | 1 | ApplicationPackagerUI/Helpers | log.Write(AppLogLevel.Error, LogArea, "Unhandled error. " + SecretMask.Apply(ex.ToString()));

@@ -280,13 +280,22 @@ public partial class PackagesViewModel : ObservableObject
 
     private async Task InitializeAsync()
     {
-        await LoadPackagersCommand.ExecuteAsync(null);
+        // No one awaits this task. A failure goes to the log and the status line, not to a task that no one observes.
+        try
+        {
+            await LoadPackagersCommand.ExecuteAsync(null);
 
-        var pendingDrop = ReadStartupDropPath();
-        if (pendingDrop is null) return;
+            var pendingDrop = ReadStartupDropPath();
+            if (pendingDrop is null) return;
 
-        AddLogLine($"Startup: analysing installer from --analyze-drop: {pendingDrop}");
-        await AnalyzeDroppedInstallerCommand.ExecuteAsync(pendingDrop);
+            AddLogLine($"Startup: analysing installer from --analyze-drop: {pendingDrop}");
+            await AnalyzeDroppedInstallerCommand.ExecuteAsync(pendingDrop);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            AddLogLine($"ERROR: the start did not finish. {SiteQueryFailure.SafeFailureLine(ex)}");
+            StatusText = "The start did not finish. The log has the details.";
+        }
     }
 
     /// <summary>The marks of the grid and the name of the WSUS server for the review window.</summary>
@@ -335,7 +344,12 @@ public partial class PackagesViewModel : ObservableObject
             RunSummaryTitle = "Running";
         }
         else if (RunSummaryTitle == "Running") RunSummaryTitle = "Last Check";
-        if (!value) _runEnded = true;
+        if (!value)
+        {
+            _runEnded = true;
+            // The lines of the run reach the disk now; the writer also flushes whenever its queue is empty.
+            _ = LogFiles.FlushAsync();
+        }
         ApplyRunningTips();
         ApplicationPackagerEngine.Services.SiteRunGuard.Set(this, value ? "a check, Stage or publish run is active" : null);
         NotifyActionCommands();
@@ -786,6 +800,43 @@ public partial class PackagesViewModel : ObservableObject
     private bool CanCancelOperation() => IsOperationRunning && !_cancelRequested;
 
     /// <summary>
+    /// Takes the run gate for one operation. False, with nothing changed, when an operation runs, so a second entry never replaces the
+    /// cancellation source of the run that is active. A true result raises the flag and makes the cancellation source of the run. Every entry
+    /// point that starts an operation calls it.
+    /// </summary>
+    [System.Diagnostics.CodeAnalysis.MemberNotNullWhen(true, nameof(_operationCts))]
+    private bool TryBeginOperation()
+    {
+        if (IsOperationRunning) return false;
+        IsOperationRunning = true;
+        UseNewOperationToken(new CancellationTokenSource());
+        return true;
+    }
+
+    /// <summary>
+    /// The same gate for a run that makes its cancellation source later: a publish raises the flag before its review opens, and a retry or a One Click run
+    /// brings the source with the run.
+    /// </summary>
+    private bool TryBeginOperationWithoutToken()
+    {
+        if (IsOperationRunning) return false;
+        IsOperationRunning = true;
+        return true;
+    }
+
+    /// <summary>
+    /// Makes <paramref name="source"/> the cancellation source of the run, and makes Cancel available again: a request for the run
+    /// before has no effect on the one that follows it.
+    /// </summary>
+    [System.Diagnostics.CodeAnalysis.MemberNotNull(nameof(_operationCts))]
+    private void UseNewOperationToken(CancellationTokenSource source)
+    {
+        _operationCts = source;
+        _cancelRequested = false;
+        CancelOperationCommand.NotifyCanExecuteChanged();
+    }
+
+    /// <summary>
     /// Asks the run to stop: after the product in flight, whose download or child process the
     /// token ends. A second click finds the token already cancelled and does nothing.
     /// </summary>
@@ -837,8 +888,14 @@ public partial class PackagesViewModel : ObservableObject
 
     private static bool _logInitialized;
 
-    // The first line writes the session header; every later line is appended. One lock keeps two threads from writing the header twice or from appending at the same time.
+    // The first line starts the session files with their header; every later line is appended. One lock keeps two threads from starting the session twice.
     private static readonly Lock LogFileGate = new();
+
+    // One background task writes both files. A thread that logs a line never waits for the disk.
+    private static readonly SessionLogWriter LogFiles = new();
+
+    /// <summary>Waits until every line logged so far is written to the files; false when the wait ended at the limit. The end of an operation and the exit of the app call it.</summary>
+    public static bool FlushLog(TimeSpan limit) => LogFiles.Flush(limit);
 
     /// <summary>Points the session logs, the publish reports and the one-click reports at another folder instead of the data folder of the user. Null restores it. For tests.</summary>
     internal static void UseLogRoot(string? root)
@@ -897,32 +954,39 @@ public partial class PackagesViewModel : ObservableObject
             {
                 if (!_logInitialized)
                 {
-                    Directory.CreateDirectory(LogDir);
                     var header = $"--- App Packager Desktop session started {DateTime.Now:yyyy-MM-dd HH:mm:ss} ---{Environment.NewLine}";
-                    File.WriteAllText(SessionLogPath, header);
-                    File.AppendAllText(PersistentLogPath, Environment.NewLine + header);
+                    LogFiles.StartSession(LogDir, SessionLogPath, PersistentLogPath, header);
                     _logInitialized = true;
-
-                    try
-                    {
-                        var oldLogs = Directory.GetFiles(LogDir, "packr-*.log")
-                            .OrderByDescending(f => f)
-                            .Skip(30);
-                        foreach (var old in oldLogs)
-                            File.Delete(old);
-                    }
-                    catch { }
                 }
 
-                var entry = line + Environment.NewLine;
-                File.AppendAllText(SessionLogPath, entry);
-                File.AppendAllText(PersistentLogPath, entry);
+                LogFiles.Write(SessionLogPath, PersistentLogPath, line + Environment.NewLine);
             }
         }
         catch { }
     }
 
     private async Task LoadPackagersAsync()
+    {
+        // Callers start this load and do not await it. A failure of the definitions folder or of the inventory database
+        // goes to the log and the status line.
+        try
+        {
+            await LoadPackagersCoreAsync();
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            AddLogLine($"ERROR: the application list was not loaded. {SiteQueryFailure.SafeFailureLine(ex)}");
+            StatusText = "The application list was not loaded. Press F5 to try again. The log has the details.";
+        }
+    }
+
+    private int _packagersLoadGeneration;
+
+    /// <summary>True when a later load started or the active site changed since the load began: its rows belong to the old state and are dropped.</summary>
+    internal static bool LoadIsStale(int startedGeneration, int currentGeneration, string? startedSite, string? currentSite) =>
+        startedGeneration != currentGeneration || !string.Equals(startedSite, currentSite, StringComparison.Ordinal);
+
+    private async Task LoadPackagersCoreAsync()
     {
         var root = _discoveryService.ResolvePackagersRoot();
         AddLogLine($"Session log: {SessionLogPath}");
@@ -931,34 +995,42 @@ public partial class PackagesViewModel : ObservableObject
         AddLogLine(root is null
             ? "Loading the shipped definitions (no PS1 packagers folder configured)."
             : $"Loading packagers from: {root}");
+        // A load that a later load or a site switch passes is dropped before it replaces the grid.
+        var generation = Interlocked.Increment(ref _packagersLoadGeneration);
+        var site = SiteContext.ActiveFolderName;
         var load = await ReadGridAsync(() => _discoveryService.DiscoverAsync(), () => _discoveryService.DiscoverAllAsync());
         var results = load.Rows;
-        var gone = SelectionKeeper.Restore(Packagers ?? [], results);
         if (results.Count == 0)
         {
+            if (LoadIsStale(generation, Volatile.Read(ref _packagersLoadGeneration), site, SiteContext.ActiveFolderName)) return;
+            var goneNone = SelectionKeeper.Restore(Packagers ?? [], results);
             Packagers = [];
             WatchRows();
             SearchText = "";
             ApplyFilter(replace: true);
             StatusText = load.StatusText ?? "";
             if (load.LogLine is not null) AddLogLine(load.LogLine);
-            if (gone.Count > 0) AddLogLine(SelectionKeeper.GoneLine(gone));
+            if (goneNone.Count > 0) AddLogLine(SelectionKeeper.GoneLine(goneNone));
             return;
         }
 
         var settings = _settingsService.Load();
-        foreach (var p in results)
+        // One background call reads the stored state of every row. The window does not wait for the database once for each row.
+        var stored = await Task.Run(() => results.Select(p => ReadStoredState(p, settings)).ToList());
+        if (LoadIsStale(generation, Volatile.Read(ref _packagersLoadGeneration), site, SiteContext.ActiveFolderName)) return;
+        // The selection is read now, after the last wait, so a row that the operator unchecked during the read stays unchecked.
+        var gone = SelectionKeeper.Restore(Packagers ?? [], results);
+        for (var i = 0; i < results.Count; i++)
         {
-            var vendor = _inventoryProjection.Vendor(p);
+            var (p, (vendor, observed, cve)) = (results[i], stored[i]);
             p.LastChecked = vendor?.LastSucceededAt?.LocalDateTime;
             p.LatestVersion = vendor?.LatestVersion ?? "";
-            var observed = _inventoryProjection.Environment(p, settings);
             p.CurrentVersion = observed?.LatestObservedVersion ?? "";
             if (!string.IsNullOrEmpty(vendor?.LatestVersion)) p.Status = "Cached";
             p.SiteCheckedAt = observed?.LatestObservedAt;
             // The last completed ConfigMgr check found no application: the tab count survives a restart.
             if (CveRowState.IsStoredNotFound(observed)) p.Status = PackagesTab.NotFoundStatus;
-            ApplyStoredCveState(p, settings);
+            CveRowState.Preload(p, cve);
         }
 
         foreach (var result in results) result.ShowPackIcon = settings.ShowPackIcons;
@@ -974,6 +1046,17 @@ public partial class PackagesViewModel : ObservableObject
 
         Checklist?.Refresh();
         _ = TestMecmConnectionAsync();
+    }
+
+    /// <summary>What the inventory holds for one row: the vendor check, the last ConfigMgr observation and the stored CVE summary.</summary>
+    private sealed record StoredRowState(InventoryVendorState? Vendor, InventoryEnvironmentState? Observed, ApplicationPackagerEngine.Services.Vulnerability.VulnerabilitySummary? Cve);
+
+    /// <summary>Reads the stored state of one row. It runs off the dispatcher and changes nothing.</summary>
+    private StoredRowState ReadStoredState(PackagerInfo row, AppSettings settings)
+    {
+        var vendor = _inventoryProjection.Vendor(row);
+        var observed = _inventoryProjection.Environment(row, settings);
+        return new StoredRowState(vendor, observed, ReadStoredCveSummary(row, settings, observed?.LatestObservedVersion ?? "", vendor?.LatestVersion ?? ""));
     }
 
     /// <summary>The rows the grid shows and, when it shows none, the status and the log line that say why.</summary>
@@ -1175,11 +1258,16 @@ public partial class PackagesViewModel : ObservableObject
     private async Task<PackagingRunTally> RunCheckLatestOnList(
         List<PackagerInfo> targets, string startMessage, string logPrefix)
     {
-        IsOperationRunning = true;
+        if (!TryBeginOperation())
+        {
+            AddLogLine($"{logPrefix} skipped: another operation is running.");
+            var refused = new PackagingRunTally();
+            refused.MarkCancelled();
+            return refused;
+        }
         ShowProgress = true;
         ProgressCurrent = 0;
         ProgressTotal = targets.Count;
-        _operationCts = new CancellationTokenSource();
         StatusText = startMessage;
         var settings = _settingsService.Load();
         var tally = new PackagingRunTally();
@@ -1298,8 +1386,11 @@ public partial class PackagesViewModel : ObservableObject
         }
         var environment = InventoryEnvironmentIdentity.ConfigMgr(settings.SiteCode, settings.ProviderMachine);
 
-        IsOperationRunning = true;
-        _operationCts = new CancellationTokenSource();
+        if (!TryBeginOperation())
+        {
+            AddLogLine("Check ConfigMgr skipped: another operation is running.");
+            return false;
+        }
         StatusText = ApplicationPackagerEngine.Models.RunProgress.Starting("Check ConfigMgr", selected.Count);
         var tally = new PackagingRunTally();
 
@@ -1443,11 +1534,16 @@ public partial class PackagesViewModel : ObservableObject
         selected = ConfirmLocalSourceFolders(selected);
         if (selected.Count == 0) return new PackagingRunTally();
 
-        IsOperationRunning = true;
+        if (!TryBeginOperation())
+        {
+            AddLogLine("Stage skipped: another operation is running.");
+            var refused = new PackagingRunTally();
+            refused.MarkCancelled();
+            return refused;
+        }
         ShowProgress = true;
         ProgressCurrent = 0;
         ProgressTotal = selected.Count;
-        _operationCts = new CancellationTokenSource();
         StatusText = "Staging selected packages...";
         var tally = new PackagingRunTally();
         string? stagingBlock = null;
@@ -1582,15 +1678,14 @@ public partial class PackagesViewModel : ObservableObject
     {
         // The review and the prompts await the operator; the flag is raised before them
         // so no other operation starts while they are open.
-        if (IsOperationRunning)
+        if (!TryBeginOperationWithoutToken())
         {
             AddLogLine("Package skipped: another operation is running.");
             return;
         }
-        PublishStarting?.Invoke(this, EventArgs.Empty);
-        IsOperationRunning = true;
         try
         {
+            PublishStarting?.Invoke(this, EventArgs.Empty);
             // The Workbench starts this run while it closes. The run yields first, so the review window opens after the Workbench is gone.
             if (rows is not null) await Task.Yield();
             await PackageCoreAsync(rows, snapshot);
@@ -1721,7 +1816,7 @@ public partial class PackagesViewModel : ObservableObject
         ShowProgress = true;
         ProgressCurrent = 0;
         ProgressTotal = selected.Count;
-        _operationCts = new CancellationTokenSource();
+        UseNewOperationToken(new CancellationTokenSource());
 
         // The applications whose existing ConfigMgr application the operator overwrote: nothing of them was kept.
         var overwritten = new HashSet<string>(StringComparer.Ordinal);
@@ -2103,7 +2198,7 @@ public partial class PackagesViewModel : ObservableObject
     {
         var missing = selected.Where(p => p.StagedManifestPath is null && VersionOf(p).Length == 0).ToList();
         if (missing.Count == 0) return true;
-        _operationCts = new CancellationTokenSource();
+        UseNewOperationToken(new CancellationTokenSource());
         var token = _operationCts.Token;
         ShowProgress = true;
         ProgressTotal = missing.Count;
@@ -2130,7 +2225,8 @@ public partial class PackagesViewModel : ObservableObject
                     AddLogLine($"{p.Application}: the version could not be read. {SiteQueryFailure.SafeFailureLine(ex)}");
                 }
             }
-            return true;
+            // A Cancel during the last lookup still ends the run, even when that lookup returned a version.
+            return !token.IsCancellationRequested;
         }
         finally
         {
@@ -2233,7 +2329,7 @@ public partial class PackagesViewModel : ObservableObject
         // A blocked plan, or one with no ConfigMgr, keeps the ConfigMgr facts it was shown with.
         if (unread.Blocked.Count > 0 || !unread.Systems.Contains(OneClickDestinations.ConfigMgr)) return unread;
 
-        _operationCts = new CancellationTokenSource();
+        UseNewOperationToken(new CancellationTokenSource());
         var token = _operationCts.Token;
         ShowProgress = true;
         ProgressCurrent = 0;
@@ -2563,8 +2659,11 @@ public partial class PackagesViewModel : ObservableObject
         manifest.DetectedEngine = analysis.Engine;
         manifest.AdHocSource = analysis.Path;
 
-        IsOperationRunning = true;
-        _operationCts = new CancellationTokenSource();
+        if (!TryBeginOperation())
+        {
+            AddLogLine("Stage skipped: another operation is running.");
+            return;
+        }
         StatusText = $"Staging dropped installer: {manifest.AppName}";
         AddLogLine($"Stage: {manifest.AppName} {manifest.SoftwareVersion} (dropped installer)");
 

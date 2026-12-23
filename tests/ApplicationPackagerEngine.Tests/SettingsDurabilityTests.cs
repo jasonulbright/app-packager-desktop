@@ -130,6 +130,49 @@ public sealed class SettingsDurabilityTests : IDisposable
     }
 
     [Fact]
+    public void SettingsThatNoFileChangedSinceAreNotReadAgainAndAChangedFileIsRead()
+    {
+        // The single-site layout holds one file. A file that was written a while ago and has not changed is read once.
+        SiteContext.Deactivate();
+        var path = SettingsService.SettingsPath;
+        void Write(string root, TimeSpan age)
+        {
+            File.WriteAllText(path, $$"""{ "DownloadRoot": "{{root.Replace(@"\", @"\\")}}", "FirstRunCompleted": true }""");
+            File.SetLastWriteTimeUtc(path, DateTime.UtcNow - age);
+        }
+        Write(@"C:\one", TimeSpan.FromHours(1));
+        var reads = 0;
+        SettingsService.ReadAttemptHook = _ => reads++;
+        try
+        {
+            var service = new SettingsService();
+
+            Assert.Equal(@"C:\one", service.Load().DownloadRoot);
+            Assert.Equal(@"C:\one", service.Load().DownloadRoot);
+            Assert.Equal(1, reads);
+
+            // Each load returns its own object: a caller that edits one does not change the next.
+            var edited = service.Load();
+            edited.DownloadRoot = @"C:\edited";
+            Assert.Equal(@"C:\one", service.Load().DownloadRoot);
+            Assert.Equal(1, reads);
+
+            // A file with another last-write time is read again.
+            Write(@"C:\two", TimeSpan.FromMinutes(30));
+            Assert.Equal(@"C:\two", service.Load().DownloadRoot);
+            Assert.Equal(2, reads);
+
+            // A file written a moment ago is read on every load, because its time cannot tell a second write in the same clock tick.
+            Write(@"C:\three", TimeSpan.Zero);
+            Assert.Equal(@"C:\three", service.Load().DownloadRoot);
+            Write(@"C:\four", TimeSpan.Zero);
+            Assert.Equal(@"C:\four", service.Load().DownloadRoot);
+            Assert.Equal(4, reads);
+        }
+        finally { SettingsService.ReadAttemptHook = null; }
+    }
+
+    [Fact]
     public void AMissingFileWithoutASideFileThatReappearsIsWaitedFor()
     {
         // The file appears on the second attempt of the load itself, so the load sees the name absent first and present later, with

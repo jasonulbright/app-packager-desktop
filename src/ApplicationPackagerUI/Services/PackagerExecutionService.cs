@@ -32,7 +32,8 @@ public class PackagerExecutionService(
             var def = LoadDefinition(packager.DefinitionPath, packager.DefinitionOrigin);
             def = InstallerTypeSwitch.Apply(def, ChosenInstallerType(def, null));
             var folder = settingsService.Load().LocalSourceFolders.TryGetValue(def.Id, out var saved) ? saved : null;
-            return await stagingService.GetLatestVersionAsync(def, ct, folder);
+            // The lookup waits on the network and parses what it reads; it runs off the dispatcher, and the caller continues on it.
+            return await Task.Run(() => stagingService.GetLatestVersionAsync(def, ct, folder), ct);
         }
 
         var settings = settingsService.Load();
@@ -191,7 +192,10 @@ public class PackagerExecutionService(
                 RunSnapshot = snapshot,
                 SigningPolicy = appSettings.ScriptSigning
             };
-            var result = await stagingService.StageAsync(def, appSettings.DownloadRoot, onOutputLine, ct, knownVersion, settingsValues, installMode, inputs);
+            // The stage hashes, verifies, extracts and copies files. It runs off the dispatcher so the window keeps painting and Cancel stays usable.
+            // Its output lines return to the dispatcher, and the row below is written after the await, on the dispatcher.
+            var progress = OutputLineDispatch.OnDispatcher(onOutputLine);
+            var result = await Task.Run(() => stagingService.StageAsync(def, appSettings.DownloadRoot, progress, ct, knownVersion, settingsValues, installMode, inputs), ct);
             if (result.Success)
             {
                 packager.StagedVersion = Path.GetFileName(result.ContentPath);
@@ -683,8 +687,9 @@ public class PackagerExecutionService(
         catch (ArgumentException) { return null; }
     }
 
-    private static string? CopyIntuneArtifactToShare(IntuneRunOutcome outcome, PackagingResult? mecmResult,
-        AppSettings settings, StageManifest intuneManifest, StageManifest configMgrManifest, string target, Action<string> report)
+    private static async Task<string?> CopyIntuneArtifactToShare(IntuneRunOutcome outcome, PackagingResult? mecmResult,
+        AppSettings settings, StageManifest intuneManifest, StageManifest configMgrManifest, string target, Action<string> report,
+        Func<string, string, string?, string>? copy = null)
     {
         if (string.IsNullOrWhiteSpace(outcome.ArtifactPath) || DeploymentTargets.SkipsMecm(target)
             || mecmResult is not { Success: true }) return null;
@@ -697,7 +702,8 @@ public class PackagerExecutionService(
                 ? ContentLayouts.ContentPath(settings.FileShareRoot, settings.ContentLayout, vendor, app, version)
                 : mecmResult.NetworkContentPath;
             var shareName = IntuneWinArtifact.ShareFileName(intuneManifest, settings.ContentLayout, contentPath);
-            var destination = IntuneWinArtifact.CopyToNetwork(outcome.ArtifactPath, contentPath, shareName);
+            // The copy to the share runs off the dispatcher; the report line is written after it, on the caller's thread.
+            var destination = await Task.Run(() => (copy ?? IntuneWinArtifact.CopyToNetwork)(outcome.ArtifactPath, contentPath, shareName));
             report($"Intune package copied to ConfigMgr share: {destination}");
             return null;
         }
@@ -964,7 +970,7 @@ public class PackagerExecutionService(
                 notes = await intuneDeploymentService.BuildAndPublishAsync(
                     supersedence.IntuneManifest, stagedContentPath, Report, comment, ct, signingPolicy, requirements,
                     IntuneSupersedenceFor(supersedence, applicationTitle, manifest.SoftwareVersion));
-                contentFailure = AppendFailure(contentFailure, CopyIntuneArtifactToShare(notes, mecmResult, settings,
+                contentFailure = AppendFailure(contentFailure, await CopyIntuneArtifactToShare(notes, mecmResult, settings,
                     supersedence.IntuneManifest, supersedence.ConfigMgrManifest, target, Report));
             }
 
@@ -1446,7 +1452,7 @@ public class PackagerExecutionService(
             supersedence.IntuneManifest.AppName = applicationTitle;
             notes = await intuneDeploymentService.BuildAndPublishAsync(supersedence.IntuneManifest, stagedContentPath, Report, comment, ct, signingPolicy,
                 untranslatedRequirements: null, supersedence: IntuneSupersedenceFor(supersedence, applicationTitle, manifest.SoftwareVersion));
-            contentFailure = AppendFailure(contentFailure, CopyIntuneArtifactToShare(notes, mecmResult, settings,
+            contentFailure = AppendFailure(contentFailure, await CopyIntuneArtifactToShare(notes, mecmResult, settings,
                 supersedence.IntuneManifest, supersedence.ConfigMgrManifest, target, Report));
         }
 
@@ -1726,7 +1732,7 @@ public class PackagerExecutionService(
     {
         var startInfo = new ProcessStartInfo
         {
-            FileName = "powershell.exe",
+            FileName = WindowsPowerShellHost.ExecutableName,
             RedirectStandardInput = true,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
@@ -1770,10 +1776,11 @@ public class PackagerExecutionService(
             await process.WaitForExitAsync(ct);
             stderr = await stderrTask;
         }
-        catch (OperationCanceledException)
+        catch (Exception)
         {
             // Disposing the handle ends the wait, not the script. A stage or package run
             // left behind would go on writing to the share long after the operator stopped.
+            // A failure of the output callback leaves the child with no reader, so it ends too.
             BoundedProcessRunner.Terminate(process);
             try { _ = await stderrTask; } catch (Exception) { }
             throw;

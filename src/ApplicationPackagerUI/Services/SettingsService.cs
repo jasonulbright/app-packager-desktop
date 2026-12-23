@@ -76,12 +76,59 @@ public class SettingsService : IRunSettingsReader<AppSettings>
         lock (_gate) _readOnce = true;
     }
 
+    /// <summary>
+    /// The files that make the settings text, as they were when it was read: the global file and, with a site active, the two site files. A file
+    /// that changed since has another last-write time or length.
+    /// </summary>
+    private sealed record FileStamp(string Global, long GlobalTicks, long GlobalLength, string SitePath, long SiteTicks, long SiteLength,
+        string StatePath, long StateTicks, long StateLength, string? ActiveFolder);
+
+    /// <summary>
+    /// A file written within this time is not trusted to show a change by its last-write time: a second write in the same clock tick keeps the
+    /// time. Its text is read again, so a cache never serves an older text of a file that is still changing.
+    /// </summary>
+    private static readonly TimeSpan RecentWrite = TimeSpan.FromSeconds(2);
+
+    private (FileStamp Stamp, string Json)? _textCache;
+
+    /// <summary>The stamp of the files now, or null when the text must be read: a file is missing, was written a moment ago, or cannot be examined.</summary>
+    private static FileStamp? CaptureStamp()
+    {
+        try
+        {
+            var limit = DateTime.UtcNow - RecentWrite;
+            bool Settled(FileInfo file) => file.Exists && file.LastWriteTimeUtc < limit;
+            var global = new FileInfo(SettingsPath);
+            if (!Settled(global)) return null;
+            if (SiteContext.ActiveSiteFolder is not { } siteFolder)
+                return new FileStamp(global.FullName, global.LastWriteTimeUtc.Ticks, global.Length, "", 0, 0, "", 0, 0, null);
+            var site = new FileInfo(SiteSettingsSplit.SettingsPathOf(siteFolder));
+            var state = new FileInfo(SiteSettingsSplit.AppStatePathOf(siteFolder));
+            if (!Settled(site) || !Settled(state)) return null;
+            return new FileStamp(global.FullName, global.LastWriteTimeUtc.Ticks, global.Length, site.FullName, site.LastWriteTimeUtc.Ticks, site.Length,
+                state.FullName, state.LastWriteTimeUtc.Ticks, state.Length, SiteContext.ActiveFolderName);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
     public AppSettings Load()
     {
         bool readOnce;
         (bool Read, string? Text, string? Error) cached;
         lock (_gate) (readOnce, cached) = (_readOnce, _onceRead);
-        var (json, readError) = cached.Read ? (cached.Text, cached.Error) : ReadSettingsText();
+        // Settings text that no file has changed since is served again. This skips the read of the three files and the parse of the site overlay.
+        var stamp = cached.Read || readOnce ? null : CaptureStamp();
+        string? json = null;
+        string? readError = null;
+        string? siteProblem = null;
+        var textCached = false;
+        if (stamp is not null)
+            lock (_gate)
+                if (_textCache is { } hit && hit.Stamp == stamp) (json, textCached) = (hit.Json, true);
+        if (!textCached) (json, readError) = cached.Read ? (cached.Text, cached.Error) : ReadSettingsText();
         lock (_gate) _fileAtStart ??= json is not null || readError is not null;
         if (readOnce && !cached.Read)
         {
@@ -93,9 +140,17 @@ public class SettingsService : IRunSettingsReader<AppSettings>
         }
 
         // With a site active the site-scoped values come from the site files only; the global file's copies are ignored.
-        string? siteProblem = null;
-        if (readError is null && json is not null) json = SettleSpelling(OverlayActiveSite(json, out siteProblem));
-        else if (readError is null) siteProblem = MissingGlobalProblem();
+        if (!textCached)
+        {
+            if (readError is null && json is not null)
+            {
+                json = SettleSpelling(OverlayActiveSite(json, out siteProblem));
+                // Keep the text only when no file changed during the read and no problem was found.
+                if (stamp is not null && siteProblem is null && CaptureStamp() == stamp)
+                    lock (_gate) _textCache = (stamp, json);
+            }
+            else if (readError is null) siteProblem = MissingGlobalProblem();
+        }
 
         AppSettings settings;
         var unreadable = false;

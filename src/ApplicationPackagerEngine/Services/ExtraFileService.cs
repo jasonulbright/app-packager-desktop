@@ -122,7 +122,7 @@ public static class ExtraFileService
         if (!string.IsNullOrWhiteSpace(file.DownloadUrlQuery))
         {
             if (feed is null) return null;
-            var match = Regex.Match(feed, file.DownloadUrlQuery.Replace("{version}", Regex.Escape(rawVersion), StringComparison.OrdinalIgnoreCase));
+            var match = Scrapers.VendorLimits.Match(feed, file.DownloadUrlQuery.Replace("{version}", Regex.Escape(rawVersion), StringComparison.OrdinalIgnoreCase));
             if (!match.Success) return null;
             var named = match.Groups["url"];
             return named.Success ? named.Value : match.Groups.Count > 1 ? match.Groups[1].Value : match.Value;
@@ -135,7 +135,7 @@ public static class ExtraFileService
     {
         if (!string.IsNullOrWhiteSpace(file.Sha256)) return file.Sha256.Trim();
         if (string.IsNullOrWhiteSpace(file.HashQuery) || feed is null) return null;
-        var match = Regex.Match(feed, file.HashQuery.Replace("{version}", Regex.Escape(rawVersion), StringComparison.OrdinalIgnoreCase));
+        var match = Scrapers.VendorLimits.Match(feed, file.HashQuery.Replace("{version}", Regex.Escape(rawVersion), StringComparison.OrdinalIgnoreCase));
         if (!match.Success) return null;
         var named = match.Groups["hash"];
         return named.Success ? named.Value : match.Groups.Count > 1 ? match.Groups[1].Value : match.Value;

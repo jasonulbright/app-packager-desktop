@@ -38,8 +38,11 @@ public sealed class FileVersionScraper : IVersionScraper
 {
     public string Type => "FileVersion";
 
-    /// <summary>The size limit of the cache folder: 2 GiB.</summary>
+    /// <summary>The size limit of the cache folder: 2 GiB. It is also the limit of one downloaded file and of one file read from a ZIP.</summary>
     public const long MaxCacheBytes = 2L * 1024 * 1024 * 1024;
+
+    /// <summary>The largest AppxManifest.xml that the scraper reads: 1 MiB.</summary>
+    private const int MaxManifestBytes = 1024 * 1024;
 
     private const string LegacyTempFolderName = "SRLPackr-FileVersionCache";
     private static int _legacyTempChecked;
@@ -211,8 +214,8 @@ public sealed class FileVersionScraper : IVersionScraper
                 e.Name.Equals("AppxManifest.xml", StringComparison.OrdinalIgnoreCase));
             if (entry is null) return "";
 
-            using var reader = new StreamReader(entry.Open());
-            var xml = System.Xml.Linq.XDocument.Parse(reader.ReadToEnd());
+            // A manifest is small; a larger entry is not read.
+            var xml = System.Xml.Linq.XDocument.Parse(VendorLimits.ReadEntryText(entry, MaxManifestBytes));
             var ns = xml.Root?.GetDefaultNamespace();
             var identity = ns is not null
                 ? xml.Root?.Element(ns + "Identity")
@@ -235,7 +238,7 @@ public sealed class FileVersionScraper : IVersionScraper
             {
                 var entries = zip.Entries.Where(e => e.Name.EndsWith(".msi", StringComparison.OrdinalIgnoreCase)).ToList();
                 if (entries.Count != 1) return "";
-                entries[0].ExtractToFile(copy);
+                VendorLimits.CopyEntry(entries[0], copy, MaxCacheBytes);
             }
             return ReadMsiVersion(copy);
         }
@@ -269,8 +272,9 @@ public sealed class FileVersionScraper : IVersionScraper
         {
             var uri = new Uri(url);
             var pathFile = Path.GetFileName(uri.AbsolutePath);
+            // Two vendors can serve a file of one name (setup.exe), so the address is part of the name.
             if (!string.IsNullOrEmpty(pathFile) && pathFile.Contains('.'))
-                return pathFile;
+                return Services.SharedDownloadCache.Key(url, pathFile);
         }
         catch { }
 
@@ -299,7 +303,8 @@ public sealed class FileVersionScraper : IVersionScraper
     public static IReadOnlyList<string> BuildDownloadArguments(string outFile, string? ifModifiedSincePath)
     {
         string[] condition = string.IsNullOrEmpty(ifModifiedSincePath) ? [] : ["-z", ifModifiedSincePath];
-        return ["-L", "--fail", "--silent", "--show-error", "--max-time", "120", "-R", "-o", outFile, .. condition,
+        return ["-L", "--fail", "--silent", "--show-error", "--max-time", "120", "--max-filesize", MaxCacheBytes.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            "-R", "-o", outFile, .. condition,
             "-A", "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"];
     }
 
@@ -373,8 +378,9 @@ public sealed class FileVersionScraper : IVersionScraper
 
         // The refresh lands in a side file: a failed request cannot truncate the
         // cache, and a 304 leaves no side file at all.
-        var refreshPath = outFile + ".refresh";
-        TryDelete(refreshPath);
+        // A side file of its own for each run: two runs of one URL must not write one file.
+        var refreshPath = $"{outFile}.{Guid.NewGuid():N}.refresh";
+        DeleteStalePartFiles(outFile);
         bool succeeded;
         try
         {
@@ -390,7 +396,7 @@ public sealed class FileVersionScraper : IVersionScraper
 
     private static async Task<bool> RunCurlAsync(IReadOnlyList<string> arguments, string url, CancellationToken ct)
     {
-        using var process = CurlProcess.Start(arguments, url);
+        using var process = await CurlProcess.StartAsync(arguments, url, ct);
 
         // A cancel or a time limit ends curl at once; otherwise it keeps writing its file.
         try
@@ -407,15 +413,16 @@ public sealed class FileVersionScraper : IVersionScraper
         return process.ExitCode == 0;
     }
 
-    // A side file of a download that a hard kill left behind is deleted after a day.
+    // A side file of a download or a refresh that a hard kill left behind is deleted after a day.
     private static void DeleteStalePartFiles(string outFile)
     {
         try
         {
             var folder = Path.GetDirectoryName(outFile);
             if (string.IsNullOrEmpty(folder) || !Directory.Exists(folder)) return;
-            foreach (var stale in Directory.EnumerateFiles(folder, Path.GetFileName(outFile) + ".*.part"))
-                if (File.GetLastWriteTimeUtc(stale) < DateTime.UtcNow.AddDays(-1)) TryDelete(stale);
+            foreach (var suffix in new[] { ".part", ".refresh" })
+                foreach (var stale in Directory.EnumerateFiles(folder, Path.GetFileName(outFile) + ".*" + suffix))
+                    if (File.GetLastWriteTimeUtc(stale) < DateTime.UtcNow.AddDays(-1)) TryDelete(stale);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
     }

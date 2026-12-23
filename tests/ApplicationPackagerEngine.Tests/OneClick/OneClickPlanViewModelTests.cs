@@ -35,7 +35,7 @@ public sealed class OneClickPlanViewModelTests : IDisposable
     }
 
     private OneClickPlanViewModel Window(IOneClickRunner runner, string action = OneClickActionNames.StageAndPackage,
-        Func<IReadOnlyList<PackagerInfo>, IReadOnlyList<PackagerInfo>>? confirm = null)
+        Func<IReadOnlyList<PackagerInfo>, IReadOnlyList<PackagerInfo>>? confirm = null, string? reportFolder = null)
     {
         var published = new Dictionary<string, OneClickPublishRecord>();
         OneClickHistory.SetPublished(published, new Dictionary<string, OneClickRefusalRecord>(), "WSUS", "2.0", "guid-beta", DateTimeOffset.Now);
@@ -55,7 +55,7 @@ public sealed class OneClickPlanViewModelTests : IDisposable
             History = new Dictionary<string, OneClickHistoryEntry> { ["package-beta"] = new() { Published = published } },
             Action = action,
             OnExisting = OneClickOnExisting.Skip,
-            ReportFolder = _root,
+            ReportFolder = reportFolder ?? _root,
             ConfirmLocalSources = confirm
         }, runner);
     }
@@ -194,6 +194,82 @@ public sealed class OneClickPlanViewModelTests : IDisposable
         var beta = RowOf(vm, "package-beta");
         Assert.False(beta.Include);
         Assert.Equal("no local source folder", beta.Reason);
+    }
+
+    /// <summary>A report folder that is a file: the write of the report fails as it does for a folder that is full, locked or read-only.</summary>
+    private string UnwritableReportFolder()
+    {
+        Directory.CreateDirectory(_root);
+        var path = Path.Combine(_root, "not-a-folder");
+        File.WriteAllText(path, "A file holds the name of the report folder.");
+        return path;
+    }
+
+    [Fact]
+    public async Task ARunWhoseReportCannotBeWrittenStillShowsItsResult()
+    {
+        var runner = new FakeRunner(rows =>
+        {
+            var alpha = rows.Single(r => r.Key == "package-alpha");
+            alpha.SetResult("ConfigMgr", "published Alpha");
+            // The result view shows the cells of the run, so the fake writes one.
+            alpha.Cells.Add(new(OneClickDestinations.ConfigMgr, PublishDestinationKind.Published, "", "published Alpha"));
+            alpha.Outcome = OneClickOutcomes.Published;
+        });
+        var vm = Window(runner, reportFolder: UnwritableReportFolder());
+        var resultsShown = false;
+        vm.ResultsReady += (_, _) => resultsShown = true;
+
+        await vm.RunCommand.ExecuteAsync(null);
+
+        Assert.False(vm.IsRunning);
+        Assert.StartsWith("Complete: 1 published, 0 failed. The report was not written.", vm.SummaryText);
+        Assert.Equal(vm.SummaryText, vm.StatusLine);
+        Assert.False(vm.CanOpenReport);
+        Assert.True(vm.HasResults);
+        Assert.True(resultsShown);
+    }
+
+    [Fact]
+    public void APlanThatCannotBeWrittenSaysSoAndKeepsTheWindowReady()
+    {
+        var vm = Window(new FakeRunner(), reportFolder: UnwritableReportFolder());
+
+        vm.PlanOnlyCommand.Execute(null);
+
+        Assert.StartsWith("The plan was not written.", vm.SummaryText);
+        Assert.False(vm.CanOpenReport);
+        Assert.True(vm.RunCommand.CanExecute(null));
+    }
+
+    private sealed class BusyRunner : IOneClickRunner
+    {
+        public int Runs { get; private set; }
+
+        public string? NotStartedReason => "Not started. Another operation is running (Staging selected packages...). Wait for it to end, then select Run again.";
+
+        public Task<bool> RunAsync(IReadOnlyList<OneClickPlanItem> rows, OneClickRunOptions options, CancellationToken ct)
+        {
+            Runs++;
+            return Task.FromResult(false);
+        }
+    }
+
+    [Fact]
+    public async Task ARunThatCannotStartBecauseAnotherOperationRunsLeavesThePlanWindowReadyForANewTry()
+    {
+        var runner = new BusyRunner();
+        var vm = Window(runner);
+
+        await vm.RunCommand.ExecuteAsync(null);
+
+        Assert.Equal(0, runner.Runs);
+        Assert.False(vm.IsRunView);
+        Assert.False(vm.IsRunning);
+        Assert.True(vm.RunCommand.CanExecute(null));
+        Assert.Equal(runner.NotStartedReason, vm.StatusLine);
+        Assert.Equal(runner.NotStartedReason, vm.SummaryText);
+        Assert.False(vm.CanOpenReport);
     }
 
     private sealed class ThrowingRunner(Action<IReadOnlyList<OneClickPlanItem>> before) : IOneClickRunner

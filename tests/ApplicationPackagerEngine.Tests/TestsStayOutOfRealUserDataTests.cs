@@ -55,6 +55,8 @@ public sealed class TestsStayOutOfRealUserDataTests
     {
         var probe = "isolation probe " + Guid.NewGuid().ToString("N");
         NewViewModel().AppendLog(probe);
+        // A background task writes the lines of the log: the files hold them after the flush.
+        Assert.True(PackagesViewModel.FlushLog(TimeSpan.FromSeconds(30)), "The log did not reach the disk in time.");
 
         Assert.True(IsUnder(PackagesViewModel.SessionLogFile, IsolatedLogRoot.Folder));
         Assert.True(File.Exists(PackagesViewModel.SessionLogFile), "The session log was not written in the folder of this test run.");

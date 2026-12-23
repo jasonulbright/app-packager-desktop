@@ -24,7 +24,8 @@ public static class CancellableStageRun
         var tally = new PackagingRunTally();
         try
         {
-            var result = await stage(ct);
+            // The stage hashes, verifies and copies files; it runs off the dispatcher so the window keeps painting.
+            var result = await Task.Run(() => stage(ct), ct);
             if (result.Success) tally.RecordSuccess(); else tally.RecordFailure();
             return new Outcome(result, tally, result.ErrorMessage);
         }

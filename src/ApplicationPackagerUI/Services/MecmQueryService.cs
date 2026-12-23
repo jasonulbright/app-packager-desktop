@@ -169,9 +169,14 @@ public class MecmQueryService(SettingsService settingsService)
         """;
 
     /// <summary>The query process: the site, the provider and the name are argument values, never script text.</summary>
-    public static ProcessStartInfo BuildStartInfo(string scriptFile, string? siteCode, string? providerMachine, string? cmName, string? arpName = null)
+    public static ProcessStartInfo BuildStartInfo(string scriptFile, string? siteCode, string? providerMachine, string? cmName, string? arpName = null, bool utf8Output = false)
     {
-        var startInfo = new ProcessStartInfo { FileName = "powershell.exe" };
+        var startInfo = new ProcessStartInfo { FileName = WindowsPowerShellHost.ExecutableName };
+        if (utf8Output)
+        {
+            startInfo.StandardOutputEncoding = System.Text.Encoding.UTF8;
+            startInfo.StandardErrorEncoding = System.Text.Encoding.UTF8;
+        }
         WindowsPowerShellHost.ApplyLogonModulePath(startInfo);
         startInfo.ArgumentList.Add("-NoProfile");
         startInfo.ArgumentList.Add("-NonInteractive");
@@ -221,8 +226,9 @@ public class MecmQueryService(SettingsService settingsService)
         var scriptFile = Path.Combine(Path.GetTempPath(), $"packr-cmquery-{Guid.NewGuid():N}.ps1");
         try
         {
-            await File.WriteAllTextAsync(scriptFile, QueryScript, ct).ConfigureAwait(false);
-            var startInfo = BuildStartInfo(scriptFile, settings.SiteCode, settings.ProviderMachine, cmName, arpName);
+            // The child writes in the OEM code page unless the console encoding is set, and an application name can hold other characters.
+            await File.WriteAllTextAsync(scriptFile, WindowsPowerShellHost.WithUtf8Output(QueryScript, out var utf8Output), ct).ConfigureAwait(false);
+            var startInfo = BuildStartInfo(scriptFile, settings.SiteCode, settings.ProviderMachine, cmName, arpName, utf8Output);
 
             var run = await BoundedProcessRunner.RunAsync(startInfo, Timeout, ct).ConfigureAwait(false);
 

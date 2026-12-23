@@ -498,12 +498,23 @@ public sealed class IconPackService
     private static async Task<string?> FetchReleaseAsync(CancellationToken ct)
     {
         var url = $"https://api.github.com/repos/{Repository}/releases/latest";
-        using var process = CurlProcess.Start(
-            ["-L", "--silent", "--show-error", "--max-time", "25", "-A", UserAgent], url);
+        using var process = await CurlProcess.StartAsync(
+            ["-L", "--silent", "--show-error", "--max-time", "25", "-A", UserAgent], url, ct);
 
-        var stdoutTask = process.StandardOutput.ReadToEndAsync(ct);
-        await process.WaitForExitAsync(ct);
-        var stdout = await stdoutTask;
+        return await ReadReleaseAsync(process, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// The output of a finished curl call. Both streams are drained and neither read takes the token: ending the child ends the reads.
+    /// A cancel ends curl at once and throws; the time limit is a little above the --max-time of the call.
+    /// </summary>
+    internal static async Task<string?> ReadReleaseAsync(System.Diagnostics.Process process, CancellationToken ct)
+    {
+        var stdoutTask = process.StandardOutput.ReadToEndAsync(CancellationToken.None);
+        var stderrTask = process.StandardError.ReadToEndAsync(CancellationToken.None);
+        if (!await RunChildProcesses.WaitOrKillAsync(process, TimeSpan.FromSeconds(30), ct).ConfigureAwait(false)) return null;
+        var stdout = await stdoutTask.ConfigureAwait(false);
+        await stderrTask.ConfigureAwait(false);
         return process.ExitCode == 0 && !string.IsNullOrWhiteSpace(stdout) ? stdout : null;
     }
 }

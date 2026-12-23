@@ -469,7 +469,7 @@ public sealed class StagingService
             var appFolder = StageFolder.Name(def);
             var baseRoot = Workbench.WorkbenchPaths.CombineUnder(downloadRoot, appFolder);
             var contentPath = Workbench.WorkbenchPaths.CombineUnder(baseRoot, AssertVersionSegment(displayVersion));
-            stageLock = await StageLock.AcquireAsync(contentPath, $"{def.Application} {displayVersion}", StageLockTimeout, onProgress, ct);
+            stageLock = await StageLock.AcquireAsync(contentPath, $"{def.Application} {displayVersion}", StageLockTimeout, onProgress, ct, sharedRoot: downloadRoot);
             partial.Track(downloadRoot, contentPath, onProgress);
             Directory.CreateDirectory(contentPath);
 
@@ -523,7 +523,7 @@ public sealed class StagingService
                 onProgress?.Invoke("Extracting ZIP archive...");
                 var extractDir = Path.Combine(contentPath, "_zip_extract");
                 if (Directory.Exists(extractDir)) Directory.Delete(extractDir, true);
-                System.IO.Compression.ZipFile.ExtractToDirectory(installerPath, extractDir);
+                ZipPayload.ExtractBounded(installerPath, extractDir);
 
                 var innerInstaller = Directory.GetFiles(extractDir, "*.msi", SearchOption.AllDirectories).FirstOrDefault()
                     ?? Directory.GetFiles(extractDir, "*.exe", SearchOption.AllDirectories).FirstOrDefault();
@@ -532,13 +532,20 @@ public sealed class StagingService
                 {
                     var innerName = Path.GetFileName(innerInstaller);
                     var destPath = Path.Combine(contentPath, innerName);
-                    if (!File.Exists(destPath))
-                        File.Move(innerInstaller, destPath);
+                    // The installer of this ZIP replaces a file of the same name that an earlier run or another program left in the content folder.
+                    if (File.Exists(destPath)) StageFileAccess.Delete(destPath);
+                    File.Move(innerInstaller, destPath);
                     installerPath = destPath;
                     installerFileName = innerName;
                     onProgress?.Invoke($"Extracted installer: {innerName}");
-                    ValidateInstallerMagic(installerPath,
-                        innerName.EndsWith(".msi", StringComparison.OrdinalIgnoreCase) ? "MSI" : "EXE");
+                    var zipInstallerType = innerName.EndsWith(".msi", StringComparison.OrdinalIgnoreCase) ? "MSI" : "EXE";
+                    ValidateInstallerMagic(installerPath, zipInstallerType);
+                    VerifyPayloadSignature(def.RequireValidSignature, installerPath, zipInstallerType, null, finalizer, onProgress);
+                }
+                else if (def.RequireValidSignature)
+                {
+                    // The ZIP itself has no signature, so a ZIP with no installer inside has nothing to check. The definition needs a valid signature.
+                    throw new InvalidOperationException($"The ZIP {installerFileName} holds no .msi or .exe file, so its signature cannot be checked, and this definition needs a valid signature.");
                 }
 
                 try { Directory.Delete(extractDir, true); } catch { }
@@ -580,6 +587,9 @@ public sealed class StagingService
                     ?? throw new InvalidOperationException("MSIX package carries no signature; refusing to stage an unsigned package.");
                 if (!signature.SignatureValid)
                     throw new InvalidOperationException("MSIX signature is not valid.");
+                // The reader proves the signature block only. Windows compares the package content with the signed digests, so a
+                // package that changed after signing, or whose signer is distrusted or revoked, is refused here and not on the client.
+                AuthenticodeVerifier.RefuseTamperedSignature(installerPath, onProgress);
                 onProgress?.Invoke($"MSIX signer thumbprint       : {signature.Thumbprint}");
                 if (signature.CertificateExpired)
                     onProgress?.Invoke("MSIX signing certificate expired and the signature has no valid timestamp from before that date; Windows refuses the package.");
@@ -1763,6 +1773,8 @@ public sealed class StagingService
         else
         {
             onProgress?.Invoke($"Installer already cached: {installerFileName}");
+            // A file that is already in the content folder gets the file-type check too: a page or a partial file there is not an installer.
+            ValidateInstallerMagic(installerPath, magicType);
         }
 
         // A pinned hash wins over the feed value:
@@ -1810,10 +1822,48 @@ public sealed class StagingService
         if (!string.IsNullOrWhiteSpace(expectedHash))
             finalizer?.RecordVerifiedPayload(installerPath, expectedHash);
 
-        if (def.RequireValidSignature)
-            AuthenticodeVerifier.RequireValid(installerPath, onProgress);
+        // A ZIP that the stage extracts has no signature of its own: the extracted installer is checked after the extraction.
+        var zipExtractedLater = magicType.Equals("ZIP", StringComparison.OrdinalIgnoreCase) && def.ZipPayload is null;
+        if (!zipExtractedLater)
+            VerifyPayloadSignature(def.RequireValidSignature, installerPath, magicType, expectedHash, finalizer, onProgress);
 
         return (downloadUrl, installerFileName, installerPath);
+    }
+
+    /// <summary>
+    /// The signature rule of a staged payload. A definition with RequireValidSignature needs a valid signature. Any other
+    /// EXE, MSI or MSP payload is checked as well: a signature that fails because the file changed after signing, or because the
+    /// signer is distrusted or revoked, refuses the file, and an unsigned file passes as before
+    /// (<see cref="AuthenticodeVerifier.RefuseTamperedSignature"/>). A payload without a pinned SHA-256 whose signature is valid
+    /// gets its SHA-256 recorded at once, so the manifest write refuses a file that changed after the check.
+    /// </summary>
+    private static void VerifyPayloadSignature(
+        bool required, string path, string magicType, string? expectedHash,
+        Workbench.StageFinalizer? finalizer, Action<string>? onProgress)
+    {
+        var signable = magicType.ToUpperInvariant() is "EXE" or "MSI" or "MSP";
+        if (!required && !signable) return;
+
+        var before = new FileInfo(path);
+        var length = before.Length;
+        var written = before.LastWriteTimeUtc;
+        int status;
+        if (required)
+        {
+            AuthenticodeVerifier.RequireValid(path, onProgress);
+            status = 0;
+        }
+        else
+        {
+            status = AuthenticodeVerifier.RefuseTamperedSignature(path, onProgress);
+        }
+
+        if (status != 0 || finalizer is null || !string.IsNullOrWhiteSpace(expectedHash)) return;
+        var hash = ComputeSha256(path);
+        var after = new FileInfo(path);
+        if (after.Length != length || after.LastWriteTimeUtc != written)
+            throw new InvalidOperationException($"The file changed while its signature was checked: {Path.GetFileName(path)}");
+        finalizer.RecordVerifiedPayload(path, hash);
     }
 
     private static readonly System.Text.RegularExpressions.Regex VersionToken =
@@ -2012,6 +2062,9 @@ public sealed class StagingService
         return null;
     }
 
+    /// <summary>The largest checksum file that the stage reads: 1 MiB.</summary>
+    private const long MaxChecksumFileBytes = 1024 * 1024;
+
     private static async Task<string> ResolveChecksumFileHashAsync(
         AppDefinition def, string downloadUrl, string rawVersion, string installerFileName,
         Action<string>? onProgress, CancellationToken ct)
@@ -2021,17 +2074,41 @@ public sealed class StagingService
             .Replace("{version}", rawVersion, StringComparison.OrdinalIgnoreCase);
         onProgress?.Invoke($"Checksum file                : {SecretRedactor.WithoutQueries(url)}");
 
-        using var process = Scrapers.CurlProcess.Start(
-            ["-L", "--fail", "--silent", "--show-error", "--max-time", "60", .. Scrapers.CurlHeaders.Arguments(def.VersionScraper.RequestHeaders)], url);
-        var stdout = process.StandardOutput.ReadToEndAsync(ct);
+        // A checksum file is small; the size limit stops a vendor answer that is not one. A cancel ends curl at once.
+        using var process = await Scrapers.CurlProcess.StartAsync(
+            ["-L", "--fail", "--silent", "--show-error", "--max-time", "60", "--max-filesize", MaxChecksumFileBytes.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                .. Scrapers.CurlHeaders.Arguments(def.VersionScraper.RequestHeaders)], url, ct);
+        var stdout = process.StandardOutput.ReadToEndAsync(CancellationToken.None);
         var stderr = process.StandardError.ReadToEndAsync(CancellationToken.None);
-        await process.WaitForExitAsync(ct);
+        if (!await RunChildProcesses.WaitOrKillAsync(process, TimeSpan.FromSeconds(65), ct))
+            throw new InvalidOperationException($"The checksum file did not arrive within 60 seconds: {SecretRedactor.WithoutQueries(url)}");
         var content = await stdout;
         if (process.ExitCode != 0)
             throw new InvalidOperationException($"Failed to download checksum file: {SecretRedactor.WithoutQueries(url)} ({SecretRedactor.Redact(SecretRedactor.WithoutQueries((await stderr).Trim()))})");
 
         return ParseChecksumFile(content, installerFileName)
             ?? throw new InvalidOperationException($"Checksum file names no hash for {installerFileName}: {SecretRedactor.WithoutQueries(url)}");
+    }
+
+    /// <summary>
+    /// Checks a vendor program that the stage runs: the file type, the pinned SHA-256 when there is one, and a valid signature.
+    /// A file that fails a check is deleted, with the version cache file it was copied from, so the next run downloads it again.
+    /// </summary>
+    private static void RequireBootstrapperChecked(string path, string? pinnedSha256, string? versionCacheFile, Action<string>? onProgress)
+    {
+        try
+        {
+            ValidateInstallerMagic(path, "EXE");
+            if (!string.IsNullOrWhiteSpace(pinnedSha256)) VerifyPayloadHash(path, pinnedSha256, onProgress);
+            AuthenticodeVerifier.RequireValid(path, onProgress);
+        }
+        catch
+        {
+            foreach (var bad in new[] { path, versionCacheFile })
+                if (bad is not null)
+                    try { StageFileAccess.Delete(bad); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            throw;
+        }
     }
 
     /// <summary>
@@ -2070,7 +2147,7 @@ public sealed class StagingService
             var contentPath = Workbench.WorkbenchPaths.CombineUnder(baseRoot, AssertVersionSegment(version));
 
             AssertLayoutPathLength(contentPath, layout.MaxLayoutPathLength);
-            stageLock = await StageLock.AcquireAsync(contentPath, $"{def.Application} {version}", StageLockTimeout, onProgress, ct);
+            stageLock = await StageLock.AcquireAsync(contentPath, $"{def.Application} {version}", StageLockTimeout, onProgress, ct, sharedRoot: downloadRoot);
             partial.Track(downloadRoot, contentPath, onProgress);
             Directory.CreateDirectory(contentPath);
 
@@ -2085,6 +2162,7 @@ public sealed class StagingService
                 ? layout.BootstrapperUrl
                 : def.DownloadUrl;
 
+            string? copiedFromCache = null;
             if (!File.Exists(bootstrapperPath))
             {
                 var cachedPath = def.VersionScraper.Type.Equals("FileVersion", StringComparison.OrdinalIgnoreCase)
@@ -2094,18 +2172,21 @@ public sealed class StagingService
                 if (cachedPath is not null)
                 {
                     File.Copy(cachedPath, bootstrapperPath);
+                    copiedFromCache = cachedPath;
                     onProgress?.Invoke($"Copied bootstrapper from version cache: {bootstrapperFileName}");
                 }
                 else
                 {
                     await _downloadService.DownloadAsync(bootstrapperUrl, bootstrapperPath, onProgress: onProgress, ct: ct);
                 }
-                ValidateInstallerMagic(bootstrapperPath, "EXE");
             }
             else
             {
                 onProgress?.Invoke($"Bootstrapper already cached: {bootstrapperFileName}");
             }
+            // The stage runs this file as the operator, so a downloaded, copied and cached file is checked alike.
+            RequireBootstrapperChecked(bootstrapperPath,
+                string.IsNullOrWhiteSpace(layout.BootstrapperUrl) ? def.PayloadSha256 : null, copiedFromCache, onProgress);
 
             // The bundle re-verifies every payload over an existing layout,
             // so a complete one is left alone.
@@ -2420,7 +2501,7 @@ public sealed class StagingService
             var appFolder = StageFolder.Name(def);
             var baseRoot = Workbench.WorkbenchPaths.CombineUnder(downloadRoot, appFolder);
             var contentPath = Workbench.WorkbenchPaths.CombineUnder(baseRoot, AssertVersionSegment(version));
-            stageLock = await StageLock.AcquireAsync(contentPath, $"{def.Application} {version}", StageLockTimeout, onProgress, ct);
+            stageLock = await StageLock.AcquireAsync(contentPath, $"{def.Application} {version}", StageLockTimeout, onProgress, ct, sharedRoot: downloadRoot);
             partial.Track(downloadRoot, contentPath, onProgress);
             Directory.CreateDirectory(contentPath);
 
@@ -2434,6 +2515,8 @@ public sealed class StagingService
             {
                 onProgress?.Invoke("ODT setup.exe already cached.");
             }
+            // The offline download runs this file as the operator, and it goes to the clients, so a cached file is checked as a new one.
+            RequireOdtSetupChecked(setupExe, onProgress);
 
             // Offline: download.xml and setup.exe /download bring the source into
             // the content folder. Online: the client installs from the CDN, so the content
@@ -2454,12 +2537,11 @@ public sealed class StagingService
                 onProgress?.Invoke("Office source download complete.");
             }
 
+            // The content folder always gets the checked file: a setup.exe that is already there went through no check.
             var contentSetupExe = Path.Combine(contentPath, "setup.exe");
-            if (!File.Exists(contentSetupExe))
-            {
-                File.Copy(setupExe, contentSetupExe);
-                onProgress?.Invoke("Copied setup.exe to content folder.");
-            }
+            if (File.Exists(contentSetupExe)) StageFileAccess.Delete(contentSetupExe);
+            File.Copy(setupExe, contentSetupExe);
+            onProgress?.Invoke("Copied setup.exe to content folder.");
 
             // install.xml carries no SourcePath, so an offline install reads the source
             // beside it and an online install reads the CDN. Offline pins the downloaded
@@ -2596,6 +2678,27 @@ public sealed class StagingService
         return string.Join("\r\n", lines);
     }
 
+    private const string OdtSetupSigner = "Microsoft Corporation";
+
+    /// <summary>
+    /// The ODT setup.exe must be an EXE with a valid signature of <see cref="OdtSetupSigner"/>. A file that fails is deleted,
+    /// so the next run downloads it again.
+    /// </summary>
+    private static void RequireOdtSetupChecked(string setupExe, Action<string>? onProgress)
+    {
+        try
+        {
+            ValidateInstallerMagic(setupExe, "EXE");
+            AuthenticodeVerifier.RequireSigner(setupExe, OdtSetupSigner);
+            onProgress?.Invoke($"ODT setup.exe signature     : Valid, {OdtSetupSigner}");
+        }
+        catch
+        {
+            try { StageFileAccess.Delete(setupExe); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            throw;
+        }
+    }
+
     private static async Task<bool> RunProcessWithTimeoutAsync(
         string fileName, string arguments, TimeSpan timeout, CancellationToken ct)
         => await RunProcessForExitCodeAsync(fileName, arguments, timeout, ct) == 0;
@@ -2626,26 +2729,10 @@ public sealed class StagingService
     private static async Task<int?> RunProcessForExitCodeAsync(
         string fileName, string arguments, TimeSpan timeout, CancellationToken ct)
     {
-        using var process = new System.Diagnostics.Process();
-        process.StartInfo = new System.Diagnostics.ProcessStartInfo
-        {
-            FileName = fileName,
-            Arguments = arguments,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-            CreateNoWindow = true
-        };
-
-        process.Start();
-
-        RunChildProcesses.Track(process);
-        if (!await RunChildProcesses.WaitOrKillAsync(process, timeout, ct))
-        {
-            return null;
-        }
-
-        return process.ExitCode;
+        // Both output streams are read while the child runs: a child that writes more than a pipe holds would stop until the timeout.
+        var run = await BoundedProcessRunner.RunAsync(
+            new System.Diagnostics.ProcessStartInfo { FileName = fileName, Arguments = arguments }, timeout, ct);
+        return run.TimedOut ? null : run.ExitCode;
     }
 
     /// <summary>
@@ -3381,7 +3468,7 @@ public sealed class StagingService
                 vendorFolder = "Unknown";
 
             var contentPath = Path.Combine(downloadRoot, vendorFolder, appFolder, versionFolder);
-            stageLock = await StageLock.AcquireAsync(contentPath, $"{appFolder} {versionFolder}", StageLockTimeout, onProgress, ct);
+            stageLock = await StageLock.AcquireAsync(contentPath, $"{appFolder} {versionFolder}", StageLockTimeout, onProgress, ct, sharedRoot: downloadRoot);
             partial.Track(downloadRoot, contentPath, onProgress);
             Directory.CreateDirectory(contentPath);
             ct.ThrowIfCancellationRequested();

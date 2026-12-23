@@ -35,16 +35,12 @@ public partial class PackagesViewModel
     private static InventoryEnvironmentIdentity CveEnvironment(AppSettings settings) =>
         InventoryEnvironmentIdentity.ConfigMgr(settings.SiteCode, settings.ProviderMachine);
 
-    /// <summary>The CVE cells and the compare result of a row from the versions and the summary stored for this site.</summary>
-    private void ApplyStoredCveState(PackagerInfo row, AppSettings settings)
+    /// <summary>The CVE summary that the inventory holds for a row with a CPE and both versions; null when it has none. Reads only.</summary>
+    private VulnerabilitySummary? ReadStoredCveSummary(PackagerInfo row, AppSettings settings, string currentVersion, string latestVersion)
     {
-        VulnerabilitySummary? summary = null;
-        if (row.Cpe.Length > 0 && row.CurrentVersion.Length > 0 && row.LatestVersion.Length > 0)
-        {
-            try { summary = _inventory.GetVulnerabilitySummary(row.Uid, CveEnvironment(settings), row.Cpe); }
-            catch (Exception ex) when (ex is System.Data.Common.DbException or System.IO.IOException) { }
-        }
-        CveRowState.Preload(row, summary);
+        if (row.Cpe.Length == 0 || currentVersion.Length == 0 || latestVersion.Length == 0) return null;
+        try { return _inventory.GetVulnerabilitySummary(row.Uid, CveEnvironment(settings), row.Cpe); }
+        catch (Exception ex) when (ex is System.Data.Common.DbException or System.IO.IOException) { return null; }
     }
 
     private async Task CheckCvesAsync()
@@ -60,12 +56,10 @@ public partial class PackagesViewModel
     /// </summary>
     public async Task<CveRunContext?> RunCveCheckAsync(IReadOnlyList<PackagerInfo> rows, bool force, string? startMessage = null)
     {
-        if (IsOperationRunning) return null;
-        IsOperationRunning = true;
+        if (!TryBeginOperation()) return null;
         ShowProgress = true;
         ProgressCurrent = 0;
         ProgressTotal = rows.Count;
-        _operationCts = new CancellationTokenSource();
         StatusText = startMessage ?? "Checking CVEs...";
         var settings = _settingsService.Load();
         var context = new CveRunContext
@@ -189,4 +183,13 @@ public partial class PackagesViewModel
 
     /// <summary>Writes one line for a link that was refused or failed.</summary>
     public void OpenExternalLink(string? url) => ExternalLinks.OpenHttps(url, AddLogLine);
+
+    /// <summary>
+    /// Opens the vendor page of a row. The address comes from a definition file that another person can write, so only an https address leaves
+    /// the app; any other text (a program, a share, a file) is refused with a log line.
+    /// </summary>
+    public void OpenVendorUrl(PackagerInfo row)
+    {
+        if (!string.IsNullOrEmpty(row.VendorUrl)) OpenExternalLink(row.VendorUrl);
+    }
 }

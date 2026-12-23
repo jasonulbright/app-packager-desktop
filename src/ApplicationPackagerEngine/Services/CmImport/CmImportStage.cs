@@ -29,15 +29,15 @@ public static class CmImportStage
     /// Mirrors the source into the destination so a repeat run never keeps a file the site content no
     /// longer holds. Only a folder named Content is mirrored.
     /// </summary>
-    public static void CopyContent(string source, string destination)
+    public static void CopyContent(string source, string destination, CancellationToken ct = default)
     {
         if (!string.Equals(Path.GetFileName(destination.TrimEnd('\\', '/')), "Content", StringComparison.Ordinal))
             throw new InvalidOperationException($"The content copy refuses the destination '{destination}': its folder is not named Content.");
+        ct.ThrowIfCancellationRequested();
         Directory.CreateDirectory(destination);
 
-        var start = new ProcessStartInfo("robocopy.exe") { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, CreateNoWindow = true };
-        foreach (var argument in new[] { source, destination, "/MIR", "/R:2", "/W:2", "/NFL", "/NDL", "/NJH", "/NJS", "/NP" }) start.ArgumentList.Add(argument);
-        using var process = Process.Start(start) ?? throw new InvalidOperationException("robocopy.exe did not start.");
+        using var process = Process.Start(CopyStartInfo(source, destination)) ?? throw new InvalidOperationException("robocopy.exe did not start.");
+        RunChildProcesses.Track(process);
         var output = new StringBuilder();
         void Collect(object sender, DataReceivedEventArgs e)
         {
@@ -48,8 +48,7 @@ public static class CmImportStage
         process.ErrorDataReceived += Collect;
         process.BeginOutputReadLine();
         process.BeginErrorReadLine();
-        // The parameterless WaitForExit also waits until both redirected streams are complete.
-        process.WaitForExit();
+        WaitOrTerminate(process, ct);
         if (process.ExitCode >= 8)
         {
             string text;
@@ -59,7 +58,26 @@ public static class CmImportStage
         }
     }
 
-    public static CmStageResult Export(CmImportPlan plan, string outputRoot, bool skipContent = false, string iconBase64 = "")
+    /// <summary>The robocopy start info: the full System32 path and one argument per value.</summary>
+    internal static ProcessStartInfo CopyStartInfo(string source, string destination)
+    {
+        var start = new ProcessStartInfo(SystemPrograms.Robocopy) { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, CreateNoWindow = true };
+        foreach (var argument in new[] { source, destination, "/MIR", "/R:2", "/W:2", "/NFL", "/NDL", "/NJH", "/NJS", "/NP" }) start.ArgumentList.Add(argument);
+        return start;
+    }
+
+    /// <summary>
+    /// Waits for the child, and for both redirected streams to complete. A cancel ends the child and its tree
+    /// and throws, so a long mirror does not continue to write to the destination after the operator cancelled.
+    /// </summary>
+    internal static void WaitOrTerminate(Process process, CancellationToken ct)
+    {
+        using var registration = ct.Register(() => BoundedProcessRunner.Terminate(process));
+        process.WaitForExit();
+        ct.ThrowIfCancellationRequested();
+    }
+
+    public static CmStageResult Export(CmImportPlan plan, string outputRoot, bool skipContent = false, string iconBase64 = "", CancellationToken ct = default)
     {
         var utf8 = new UTF8Encoding(false);
         var appFolder = Path.Combine(outputRoot, SafeName(plan.ApplicationName));
@@ -70,6 +88,7 @@ public static class CmImportStage
         foreach (var dt in plan.DeploymentTypes)
         {
             if (!dt.Convert || dt.Manifest is null) continue;
+            ct.ThrowIfCancellationRequested();
             var folder = Path.Combine(appFolder, SafeName(dt.Name));
             if (owners.TryGetValue(folder, out var other))
                 throw new InvalidOperationException($"Deployment types '{other}' and '{dt.Name}' map to the same folder '{folder}'. Rename one in ConfigMgr.");
@@ -79,7 +98,7 @@ public static class CmImportStage
             if (!skipContent)
             {
                 if (dt.ContentLocation.Length == 0) throw new InvalidOperationException($"Deployment type '{dt.Name}' has no content location.");
-                CopyContent(dt.ContentLocation, contentFolder);
+                CopyContent(dt.ContentLocation, contentFolder, ct);
                 if (!File.Exists(Path.Combine(contentFolder, dt.Manifest.SetupFile)))
                     throw new InvalidOperationException($"The setup file '{dt.Manifest.SetupFile}' is not in the copied content of '{dt.Name}'.");
             }

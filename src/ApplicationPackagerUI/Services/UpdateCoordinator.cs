@@ -48,7 +48,7 @@ public sealed class UpdateCoordinator(SettingsService settingsService, UpdateSer
             _window.Activate();
             return;
         }
-        var viewModel = new UpdateViewModel(service, CurrentVersion, Launch, () => Application.Current.Shutdown());
+        var viewModel = new UpdateViewModel(service, CurrentVersion, Launch, RunCloseGuard.ForceShutdown);
         CreateWindow(viewModel, owner).Show();
         _ = viewModel.CheckCommand.ExecuteAsync(null);
     }
@@ -73,7 +73,7 @@ public sealed class UpdateCoordinator(SettingsService settingsService, UpdateSer
         }
         if (check.Status != UpdateStatus.Available) return;
         if (_window is { IsVisible: true }) return;
-        var viewModel = new UpdateViewModel(service, CurrentVersion, Launch, () => Application.Current.Shutdown());
+        var viewModel = new UpdateViewModel(service, CurrentVersion, Launch, RunCloseGuard.ForceShutdown);
         viewModel.Show(check);
         CreateWindow(viewModel, owner).Show();
     }

@@ -31,10 +31,12 @@ public static class BoundedProcessRunner
         // A redirected standard input is closed at once, so a child that reads it gets end of input instead of waiting.
         if (startInfo.RedirectStandardInput) process.StandardInput.Close();
 
-        // Drained together and never through the caller's token: an abandoned read leaves
-        // the child blocked on a full pipe.
-        var stdoutTask = process.StandardOutput.ReadToEndAsync(CancellationToken.None);
-        var stderrTask = process.StandardError.ReadToEndAsync(CancellationToken.None);
+        // Drained together and never through the caller's token: an abandoned read leaves the child blocked on a full pipe.
+        // The text goes to a buffer as it arrives, so the part that came before a stop is not lost.
+        var stdout = new System.Text.StringBuilder();
+        var stderr = new System.Text.StringBuilder();
+        var stdoutTask = DrainAsync(process.StandardOutput, stdout);
+        var stderrTask = DrainAsync(process.StandardError, stderr);
 
         using var bounded = CancellationTokenSource.CreateLinkedTokenSource(ct);
         bounded.CancelAfter(timeout);
@@ -46,18 +48,44 @@ public static class BoundedProcessRunner
         catch (OperationCanceledException)
         {
             Terminate(process);
-            // Observe both readers after terminating, even when the caller cancelled.
-            var partialOut = await SafeRead(stdoutTask).ConfigureAwait(false);
-            var partialErr = await SafeRead(stderrTask).ConfigureAwait(false);
+            // The end of the tree closes the pipes. A descendant that left the tree may still hold them, so this wait has a limit too.
+            await WaitForReadersAsync(stdoutTask, stderrTask, ReaderGrace, CancellationToken.None).ConfigureAwait(false);
             // The caller's cancellation is the operator; the timeout is this run's own
             // failure and must not read as an interrupted batch.
             ct.ThrowIfCancellationRequested();
-            return new ProcessRunResult(-1, partialOut, partialErr, TimedOut: true);
+            return new ProcessRunResult(-1, Text(stdout), Text(stderr), TimedOut: true);
         }
 
-        var stdout = await stdoutTask.ConfigureAwait(false);
-        var stderr = await stderrTask.ConfigureAwait(false);
-        return new ProcessRunResult(process.ExitCode, stdout, stderr, TimedOut: false);
+        // The root has ended. A descendant that inherited the pipes keeps them open, so the readers get a limited time, and a cancel of the caller ends the wait.
+        await WaitForReadersAsync(stdoutTask, stderrTask, ReaderGrace, ct).ConfigureAwait(false);
+        return new ProcessRunResult(process.ExitCode, Text(stdout), Text(stderr), TimedOut: false);
+    }
+
+    /// <summary>How long the output readers get after the root process has ended: a descendant that holds the pipes does not hold the caller.</summary>
+    internal static readonly TimeSpan ReaderGrace = TimeSpan.FromSeconds(5);
+
+    private static string Text(System.Text.StringBuilder text)
+    {
+        lock (text) return text.ToString();
+    }
+
+    private static async Task DrainAsync(StreamReader reader, System.Text.StringBuilder into)
+    {
+        var buffer = new char[4096];
+        try
+        {
+            int read;
+            while ((read = await reader.ReadAsync(buffer.AsMemory(), CancellationToken.None).ConfigureAwait(false)) > 0)
+                lock (into) into.Append(buffer, 0, read);
+        }
+        catch (Exception) { }
+    }
+
+    /// <summary>Waits until both readers end, the grace passes (the text so far stays) or the token is cancelled (which throws).</summary>
+    private static async Task WaitForReadersAsync(Task stdoutTask, Task stderrTask, TimeSpan grace, CancellationToken ct)
+    {
+        try { await Task.WhenAll(stdoutTask, stderrTask).WaitAsync(grace, ct).ConfigureAwait(false); }
+        catch (TimeoutException) { }
     }
 
     /// <summary>
@@ -73,11 +101,5 @@ public static class BoundedProcessRunner
         }
         catch (Exception) { }
         try { process.WaitForExit(10_000); } catch (Exception) { }
-    }
-
-    private static async Task<string> SafeRead(Task<string> readTask)
-    {
-        try { return await readTask.ConfigureAwait(false); }
-        catch (Exception) { return ""; }
     }
 }

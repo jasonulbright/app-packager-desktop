@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace ApplicationPackagerEngine.Services;
 
@@ -11,7 +12,66 @@ namespace ApplicationPackagerEngine.Services;
 /// </summary>
 public static class WindowsPowerShellHost
 {
-    public const string ExecutableName = "powershell.exe";
+    /// <summary>
+    /// The full path of Windows PowerShell 5.1. A start by bare name searches the application folder and the
+    /// current folder before System32, so a planted powershell.exe would run in its place.
+    /// </summary>
+    public static readonly string ExecutableName = SystemPrograms.WindowsPowerShell;
+
+    /// <summary>
+    /// Sets the console output code page to UTF-8 on line 1, together with the script body, so error line numbers
+    /// stay the same. A redirected Windows PowerShell writes in the OEM code page unless the console encoding is set.
+    /// </summary>
+    internal const string Utf8OutputPrefix = "[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false); ";
+
+    /// <summary>The blanks and comments before the first statement. The group is atomic, so a word inside a comment is never taken for a statement.</summary>
+    private const string Lead = @"\A(?>(?:\uFEFF|\s|#[^\r\n]*|<#.*?#>)*)";
+
+    private const RegexOptions ScanOptions = RegexOptions.IgnoreCase | RegexOptions.Singleline | RegexOptions.CultureInvariant;
+
+    private static readonly TimeSpan ScanLimit = TimeSpan.FromSeconds(2);
+
+    /// <summary>A script that starts with an attribute, a param block or a using statement: a statement before it ends the block.</summary>
+    private static readonly Regex StartsWithBlock = new(Lead + @"(?:\[|param\b|using\b)", ScanOptions, ScanLimit);
+
+    /// <summary>A script that starts with a named block. A statement before such a block turns the block into a command.</summary>
+    private static readonly Regex StartsWithNamedBlock = new(Lead + @"(?:begin|process|end|dynamicparam)\b", ScanOptions, ScanLimit);
+
+    /// <summary>The text after a param block starts with a named block.</summary>
+    private static readonly Regex StartsWithNamedBlockAfterParam = new(Lead + @"(?:begin|process|end|dynamicparam)\b", ScanOptions, ScanLimit);
+
+    /// <summary>
+    /// A param block with no nested parenthesis, quote or comment: the statement can follow it on the same line. Every quote character of PowerShell
+    /// counts, the typographic single and double quotes too (U+2018 to U+201B, U+201C to U+201E), because a default value in them can hold a parenthesis.
+    /// </summary>
+    private static readonly Regex SimpleParamBlock = new(Lead + @"param\s*\([^()'""`#<\u2018-\u201E]*\)", ScanOptions, ScanLimit);
+
+    /// <summary>
+    /// Puts <see cref="Utf8OutputPrefix"/> in front of <paramref name="script"/>, or after its simple param block. A script with
+    /// another start (an attribute, a param block with a nested parenthesis, a using statement) is left as it is, because a
+    /// statement before them ends the block; <paramref name="applied"/> is then false, and the caller keeps the OEM decoding
+    /// that matches the child.
+    /// </summary>
+    public static string WithUtf8Output(string script, out bool applied)
+    {
+        applied = true;
+        try
+        {
+            // A statement in front of a named block (begin, process, end, dynamicparam) makes the block a command that does not run.
+            if (StartsWithNamedBlock.IsMatch(script)) { applied = false; return script; }
+            if (!StartsWithBlock.IsMatch(script)) return Utf8OutputPrefix + script;
+            var param = SimpleParamBlock.Match(script);
+            if (param.Success)
+            {
+                var rest = script[(param.Index + param.Length)..];
+                if (!StartsWithNamedBlockAfterParam.IsMatch(rest))
+                    return script[..(param.Index + param.Length)] + "; " + Utf8OutputPrefix + rest;
+            }
+        }
+        catch (RegexMatchTimeoutException) { }
+        applied = false;
+        return script;
+    }
 
     /// <summary>
     /// Writes <paramref name="script"/> to a temporary .ps1, runs it with
@@ -40,14 +100,18 @@ public static class WindowsPowerShellHost
 
         // A script file keeps the script text out of command-line quoting.
         var scriptPath = Path.Combine(Path.GetTempPath(), $"{scriptFilePrefix}-{Guid.NewGuid():N}.ps1");
-        await File.WriteAllTextAsync(scriptPath, script, Encoding.UTF8, ct);
+        var text = WithUtf8Output(script, out var utf8Output);
+        await File.WriteAllTextAsync(scriptPath, text, Encoding.UTF8, ct);
 
         try
         {
             using var process = new Process();
-            process.StartInfo = BuildStartInfo(scriptPath, scriptArguments, redirectStandardInput: standardInput is not null);
+            // Standard input is always redirected: a child that reads it gets end of input and never waits for a console.
+            process.StartInfo = BuildStartInfo(scriptPath, scriptArguments, redirectStandardInput: true, utf8Output);
 
             process.Start();
+            // The window-close stop ends this child, so a publish does not continue after the window is gone.
+            RunChildProcesses.Track(process);
 
             // Neither reader takes the caller's token: an abandoned read leaves the child
             // blocked on a full pipe, and terminating the child is what ends both streams.
@@ -58,7 +122,9 @@ public static class WindowsPowerShellHost
                 while ((line = await process.StandardOutput.ReadLineAsync(CancellationToken.None)) is not null)
                 {
                     outLines.Add(line);
-                    onProgress?.Invoke(line);
+                    // A callback that throws must not stop the reader: the child would fill the pipe and never end.
+                    try { onProgress?.Invoke(line); }
+                    catch (Exception) { Trace.WriteLine("A progress callback of the Windows PowerShell host failed."); }
                 }
             }
             var stdoutTask = ReadOutputAsync();
@@ -66,18 +132,15 @@ public static class WindowsPowerShellHost
 
             try
             {
-                if (standardInput is not null)
+                // A script that never reads its input can exit first and close the pipe.
+                try
                 {
-                    // A script that never reads its input can exit first and close the pipe.
-                    try
-                    {
-                        await process.StandardInput.WriteLineAsync(standardInput.AsMemory(), runToken);
-                        process.StandardInput.Close();
-                    }
-                    catch (IOException)
-                    {
-                        try { process.StandardInput.Dispose(); } catch (IOException) { }
-                    }
+                    if (standardInput is not null) await process.StandardInput.WriteLineAsync(standardInput.AsMemory(), runToken);
+                    process.StandardInput.Close();
+                }
+                catch (IOException)
+                {
+                    try { process.StandardInput.Dispose(); } catch (IOException) { }
                 }
                 await process.WaitForExitAsync(runToken);
             }
@@ -109,14 +172,17 @@ public static class WindowsPowerShellHost
     /// </summary>
     public static readonly Encoding StandardInputEncoding = new UTF8Encoding(false);
 
+    private static readonly Encoding Utf8Output = new UTF8Encoding(false);
+
     /// <summary>
     /// The process start settings for one script run. Public so the argument
     /// and environment construction is assertable without starting a process.
     /// </summary>
     public static ProcessStartInfo BuildStartInfo(
-        string scriptPath, IReadOnlyList<string>? scriptArguments = null, bool redirectStandardInput = false)
+        string scriptPath, IReadOnlyList<string>? scriptArguments = null, bool redirectStandardInput = false, bool utf8Output = false)
     {
-        var arguments = new StringBuilder($"-NoProfile -ExecutionPolicy Bypass -File \"{scriptPath}\"");
+        // -NonInteractive: a cmdlet that would prompt fails at once instead of waiting on a hidden console.
+        var arguments = new StringBuilder($"-NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"{scriptPath}\"");
         foreach (var argument in scriptArguments ?? [])
             arguments.Append(' ').Append(QuoteArgument(argument));
 
@@ -131,6 +197,11 @@ public static class WindowsPowerShellHost
             UseShellExecute = false,
             CreateNoWindow = true
         };
+        if (utf8Output)
+        {
+            startInfo.StandardOutputEncoding = Utf8Output;
+            startInfo.StandardErrorEncoding = Utf8Output;
+        }
         ApplyLogonModulePath(startInfo);
         return startInfo;
     }

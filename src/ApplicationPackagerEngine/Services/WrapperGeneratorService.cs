@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.RegularExpressions;
 using ApplicationPackagerEngine.Models;
 using ApplicationPackagerEngine.Services.Signing;
 
@@ -669,9 +670,7 @@ public sealed class WrapperGeneratorService
         // rather than a literal.
         var extractArgList = FormatPsArgs(
             Tokenize(config.ExtractArgs),
-            token => token.Contains("{extractdir}", StringComparison.OrdinalIgnoreCase)
-                ? "(\"" + token.Replace("{extractdir}", "\" + $extractRoot", StringComparison.OrdinalIgnoreCase) + ")"
-                : null);
+            ExtractDirExpression);
 
         var preamble = new[]
         {
@@ -877,6 +876,25 @@ public sealed class WrapperGeneratorService
         }
         if (current.Length > 0) tokens.Add(current.ToString());
         return tokens;
+    }
+
+    /// <summary>
+    /// The argument that holds the {extractdir} placeholder as a PowerShell expression: the text around each placeholder is a
+    /// single-quoted literal and <c>$extractRoot</c> takes the place of the placeholder. The text is never expanded,
+    /// and a quote character in it never ends a string. Null for a token that has no placeholder.
+    /// </summary>
+    internal static string? ExtractDirExpression(string token)
+    {
+        const string placeholder = "{extractdir}";
+        if (!token.Contains(placeholder, StringComparison.OrdinalIgnoreCase)) return null;
+        var parts = Regex.Split(token, Regex.Escape(placeholder), RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        var items = new List<string>();
+        for (var i = 0; i < parts.Length; i++)
+        {
+            if (parts[i].Length > 0) items.Add("'" + EscapePsLiteral(parts[i]) + "'");
+            if (i < parts.Length - 1) items.Add("$extractRoot");
+        }
+        return "(" + string.Join(" + ", items) + ")";
     }
 
     /// <summary>

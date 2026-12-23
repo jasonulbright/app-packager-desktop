@@ -28,6 +28,9 @@ public sealed class DellCatalogScraper : HttpRegexScraper
 
     private const string DefaultCatalogUrl = "https://downloads.dell.com/catalog/CatalogPC.cab";
     private const string CatalogBaseUrl = "https://downloads.dell.com";
+    /// <summary>The largest catalog file, as a download and as the expanded XML: 512 MiB.</summary>
+    private const long MaxCatalogBytes = 512L * 1024 * 1024;
+
     private const string DefaultComponentPattern = "Dell-Command-Update-Windows-Universal-Application[^\"]*WIN64";
 
     public override async Task<string?> GetLatestVersionAsync(VersionScraperConfig config, CancellationToken ct = default)
@@ -53,13 +56,16 @@ public sealed class DellCatalogScraper : HttpRegexScraper
             var xmlPath = await DownloadAndExpandCatalogAsync(catalogUrl, workRoot, ct);
             if (xmlPath is null) return (null, null);
 
+            // The catalog is read into one string, so a file past the limit is refused first.
+            if (new FileInfo(xmlPath).Length > MaxCatalogBytes)
+                throw new FetchFailedException($"The Dell catalog is larger than {MaxCatalogBytes / (1024 * 1024)} MiB, so it is not read.");
             var xml = await File.ReadAllTextAsync(xmlPath, Encoding.Unicode, ct);
             var best = SelectBestComponent(xml, componentPattern);
             if (best is null) return (null, null);
 
             return (best.Value.Version, $"{CatalogBaseUrl}/{best.Value.Path.Replace('\\', '/')}");
         }
-        catch (Exception ex) when (ex is not FetchFailedException)
+        catch (Exception ex) when (ex is not (FetchFailedException or OperationCanceledException))
         {
             return (null, null);
         }
@@ -170,7 +176,7 @@ public sealed class DellCatalogScraper : HttpRegexScraper
     private static async Task<bool> DownloadAsync(string url, string outFile, CancellationToken ct)
     {
         var result = await CurlFetch.GetAsync(
-            ["-L", "--silent", "--show-error", "--max-time", "180", "-A", UserAgent, "-o", outFile], url, TimeSpan.FromMinutes(4), ct);
+            ["-L", "--silent", "--show-error", "--max-time", "180", "--max-filesize", MaxCatalogBytes.ToString(System.Globalization.CultureInfo.InvariantCulture), "-A", UserAgent, "-o", outFile], url, TimeSpan.FromMinutes(4), ct);
         if (result.ExitCode != 0 || !(result.Status is null || FetchFailure.IsSuccess(result.Status)))
             throw new FetchFailedException(result.Failure ?? $"The download of the Dell catalog failed (curl exit {result.ExitCode}).");
         return File.Exists(outFile) && new FileInfo(outFile).Length > 0;
@@ -178,30 +184,8 @@ public sealed class DellCatalogScraper : HttpRegexScraper
 
     private static async Task<int> RunAsync(string fileName, string arguments, TimeSpan timeout, CancellationToken ct)
     {
-        using var process = new Process();
-        process.StartInfo = new ProcessStartInfo
-        {
-            FileName = fileName,
-            Arguments = arguments,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-            CreateNoWindow = true
-        };
-
-        process.Start();
-        return await WaitAsync(process, timeout, ct);
-    }
-
-    private static async Task<int> WaitAsync(Process process, TimeSpan timeout, CancellationToken ct)
-    {
-        var stdoutTask = process.StandardOutput.ReadToEndAsync(ct);
-        if (!await RunChildProcesses.WaitOrKillAsync(process, timeout, ct))
-        {
-            return -1;
-        }
-
-        await stdoutTask;
-        return process.ExitCode;
+        // Both output streams are read while expand.exe runs, so a long answer on either stream cannot stop it.
+        var run = await BoundedProcessRunner.RunAsync(new ProcessStartInfo { FileName = fileName, Arguments = arguments }, timeout, ct);
+        return run.TimedOut ? -1 : run.ExitCode;
     }
 }

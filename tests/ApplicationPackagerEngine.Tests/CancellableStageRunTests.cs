@@ -25,6 +25,27 @@ public class CancellableStageRunTests
     }
 
     [Fact]
+    public async Task TheStageRunsOffTheThreadOfTheCallerAndTheCallerContinuesOnIt()
+    {
+        using var pump = new PumpContext();
+
+        var run = await pump.RunAsync(async () =>
+        {
+            var stageThread = 0;
+            var outcome = await CancellableStageRun.RunAsync(_ =>
+            {
+                stageThread = Environment.CurrentManagedThreadId;
+                return Task.FromResult(Staged());
+            }, CancellationToken.None);
+            return (StageThread: stageThread, After: Environment.CurrentManagedThreadId, Outcome: outcome);
+        });
+
+        Assert.NotEqual(pump.ThreadId, run.StageThread);
+        Assert.Equal(pump.ThreadId, run.After);
+        Assert.True(run.Outcome.Result!.Success);
+    }
+
+    [Fact]
     public async Task AFailedStageIsAFailureAndNotCancelled()
     {
         using var cts = new CancellationTokenSource();
@@ -61,9 +82,9 @@ public class CancellableStageRunTests
     public async Task TheRunnerReceivesTheCallersToken()
     {
         using var cts = new CancellationTokenSource();
-        cts.Cancel();
         CancellationToken seen = default;
-        var outcome = await CancellableStageRun.RunAsync(ct => { seen = ct; ct.ThrowIfCancellationRequested(); return Task.FromResult(Staged()); }, cts.Token);
+        // The run goes off the dispatcher, so a token that is cancelled before the start never reaches the runner. The runner cancels the token itself.
+        var outcome = await CancellableStageRun.RunAsync(ct => { seen = ct; cts.Cancel(); ct.ThrowIfCancellationRequested(); return Task.FromResult(Staged()); }, cts.Token);
 
         Assert.Equal(cts.Token, seen);
         Assert.True(outcome.Cancelled);

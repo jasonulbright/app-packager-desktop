@@ -144,7 +144,7 @@ public partial class PackagesViewModel
                 : $"The failed publish was of version {version}, and the version is now {(now.Length > 0 ? now : "unknown")}. Select Review Publish to review it.";
         }
 
-        IsOperationRunning = true;
+        if (!TryBeginOperationWithoutToken()) return Refuse("Another operation is running.");
         try
         {
             var settings = _settingsService.Load();
@@ -187,7 +187,7 @@ public partial class PackagesViewModel
         ShowProgress = true;
         ProgressCurrent = 1;
         ProgressTotal = 1;
-        _operationCts = new CancellationTokenSource();
+        UseNewOperationToken(new CancellationTokenSource());
         var token = _operationCts.Token;
         _executionService.SupersedenceConfirmation = new ApplicationPackagerEngine.Services.Supersedence.SupersedenceConfirmer(
             Views.Windows.SupersedenceConfirmDialog.AskAsync, () => _operationCts?.Cancel());
@@ -276,7 +276,7 @@ public partial class PackagesViewModel
 
     private async Task<ConfigMgrFact> ReadConfigMgrBeforeRetryAsync(PackagerInfo p)
     {
-        _operationCts = new CancellationTokenSource();
+        UseNewOperationToken(new CancellationTokenSource());
         var token = _operationCts.Token;
         ShowProgress = true;
         ProgressCurrent = 1;

@@ -78,33 +78,16 @@ public sealed class CdnCabScraper : IVersionScraper
 
     private static async Task DownloadAsync(string url, string outFile, CancellationToken ct)
     {
-        using var process = CurlProcess.Start(
-            ["-L", "--fail", "--silent", "--show-error", "--max-time", "30", "-o", outFile], url);
+        using var process = await CurlProcess.StartAsync(
+            ["-L", "--fail", "--silent", "--show-error", "--max-time", "30", "-o", outFile], url, ct);
 
         await RunChildProcesses.WaitOrKillAsync(process, TimeSpan.FromSeconds(35), ct);
     }
 
     private static async Task<bool> RunProcessAsync(string fileName, string arguments, CancellationToken ct)
     {
-        using var process = new Process();
-        process.StartInfo = new ProcessStartInfo
-        {
-            FileName = fileName,
-            Arguments = arguments,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false,
-            CreateNoWindow = true
-        };
-
-        process.Start();
-
-        RunChildProcesses.Track(process);
-        if (!await RunChildProcesses.WaitOrKillAsync(process, TimeSpan.FromSeconds(15), ct))
-        {
-            return false;
-        }
-
-        return process.ExitCode == 0;
+        // Both output streams are read while expand.exe runs, so a long answer on either stream cannot stop it.
+        var run = await BoundedProcessRunner.RunAsync(new ProcessStartInfo { FileName = fileName, Arguments = arguments }, TimeSpan.FromSeconds(15), ct);
+        return !run.TimedOut && run.ExitCode == 0;
     }
 }
