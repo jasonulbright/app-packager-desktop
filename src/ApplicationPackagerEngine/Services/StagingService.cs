@@ -497,7 +497,9 @@ public sealed class StagingService
                 installerPath = Workbench.WorkbenchPaths.CombineUnder(contentPath, installerFileName);
                 CopySavedInstaller(savedInstaller, installerPath, onProgress);
                 ct.ThrowIfCancellationRequested();
-                if (def.RequireValidSignature) AuthenticodeVerifier.RequireValid(installerPath, onProgress);
+                // A saved installer follows the rule of every staged payload: a valid signature when the definition needs one, and a refusal of an
+                // EXE, MSI or MSP whose signature fails because the file changed after signing or the signer is distrusted.
+                VerifyPayloadSignature(def.RequireValidSignature, installerPath, MagicTypeFor(installerPath, def.InstallerType), null, finalizer, onProgress);
             }
             else
             {

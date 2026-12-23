@@ -60,7 +60,7 @@ public partial class OneClickHistoryWindow
         try
         {
             Directory.CreateDirectory(_folder);
-            Process.Start(new ProcessStartInfo("explorer.exe", $"\"{_folder}\""));
+            Process.Start(new ProcessStartInfo(ApplicationPackagerEngine.Services.SystemPrograms.Explorer, $"\"{_folder}\""));
         }
         catch (Exception ex) when (ex is Win32Exception or IOException or UnauthorizedAccessException) { }
     }

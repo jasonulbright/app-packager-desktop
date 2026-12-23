@@ -37,6 +37,11 @@
 - Write an error that happens outside the window to the log, and end the app when it cannot start.
 - Read the settings file again only when it changes, and read stored application state in one background call.
 - Keep the One Click plan window ready to run again when another operation blocks the run.
+- Refuse a saved installer whose signature shows a change after signing, as for a download.
+- Refuse a Dell catalog cabinet that declares more than 512 MiB of files before it expands.
+- Keep only the start of the output of expand.exe in the Dell catalog and Office version checks.
+- Delete the old files that earlier versions kept in the version check cache.
+- Open folders with File Explorer from the Windows folder, not by name.
 
 ## [2026.1222.84] - 2026-12-22
 

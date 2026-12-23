@@ -22,7 +22,8 @@ namespace ApplicationPackagerEngine.Scrapers;
 /// deletes the folder. The folder is also bounded: before each download the
 /// oldest files are deleted while the folder holds more than MaxCacheBytes.
 /// The first use in a process deletes the folder that earlier versions kept
-/// in %TEMP%; nothing from it is migrated.
+/// in %TEMP%; nothing from it is migrated. It also deletes the files that earlier
+/// versions named by the last segment of the address: no later version reads them.
 ///
 /// With Hops set, the hops run first (ChainedHttpRegexScraper semantics) and
 /// their "url" capture names the file to download, for a vendor whose page
@@ -68,7 +69,39 @@ public sealed class FileVersionScraper : IVersionScraper
                 $"The FileVersion cache folder cannot be used: {dir}. Check that the folder exists and that this Windows user can read and write it. {ex.Message}", ex);
         }
         DeleteLegacyTempCache();
+        DeleteLegacyEntries(dir);
         return dir;
+    }
+
+    private static readonly System.Text.RegularExpressions.Regex CurrentEntryName =
+        new(@"^(?:[0-9a-f]{16}-|download-[0-9a-f]{32}\.tmp)", System.Text.RegularExpressions.RegexOptions.Compiled);
+
+    private static readonly object LegacyEntriesGate = new();
+    private static string? _legacyEntriesCheckedFor;
+
+    /// <summary>
+    /// Deletes the files that earlier versions kept under the last segment of the address, such as setup.exe. A file of this version starts with
+    /// the hash of its address (<see cref="ResolveFileName"/>), so an old file is never read again and only takes room. The folder is checked once
+    /// for each process. Errors are ignored.
+    /// </summary>
+    public static int DeleteLegacyEntries(string dir)
+    {
+        lock (LegacyEntriesGate)
+        {
+            if (string.Equals(_legacyEntriesCheckedFor, dir, StringComparison.OrdinalIgnoreCase)) return 0;
+            _legacyEntriesCheckedFor = dir;
+        }
+        var deleted = 0;
+        try
+        {
+            foreach (var file in new DirectoryInfo(dir).EnumerateFiles().Where(f => !CurrentEntryName.IsMatch(f.Name)).ToList())
+            {
+                try { file.Delete(); deleted++; }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        return deleted;
     }
 
     /// <summary>Deletes the %TEMP% folder of earlier versions, once for each process. Errors are ignored.</summary>

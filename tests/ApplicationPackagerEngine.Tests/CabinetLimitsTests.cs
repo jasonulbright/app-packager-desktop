@@ -1,0 +1,144 @@
+using System.Diagnostics;
+using System.Text;
+using ApplicationPackagerEngine.Scrapers;
+using ApplicationPackagerEngine.Services;
+
+namespace ApplicationPackagerEngine.Tests;
+
+/// <summary>
+/// A vendor cabinet is checked before expand.exe writes it to disk: the size that its file entries declare must stay within the limit.
+/// The size of the output of the process itself has a limit too, so a program that writes without end cannot fill the memory.
+/// </summary>
+[Collection(TrackedChildrenCollection.Name)]
+public sealed class CabinetLimitsTests : IDisposable
+{
+    private const long Limit = 512L * 1024 * 1024;
+
+    private readonly string _root = Path.Combine(Path.GetTempPath(), "apkg-cab-" + Guid.NewGuid().ToString("N")[..8]);
+
+    public CabinetLimitsTests() => Directory.CreateDirectory(_root);
+
+    public void Dispose()
+    {
+        try { Directory.Delete(_root, true); } catch (IOException) { }
+    }
+
+    /// <summary>A cabinet header with no folder and one file entry for each given size, as the format lays it out.</summary>
+    private string Cabinet(params (uint Size, string Name)[] files)
+    {
+        using var stream = new MemoryStream();
+        using (var writer = new BinaryWriter(stream, Encoding.ASCII, leaveOpen: true))
+        {
+            writer.Write(0x4643534Du);
+            writer.Write(0u);
+            writer.Write(0u);
+            writer.Write(0u);
+            writer.Write(36u);
+            writer.Write(0u);
+            writer.Write((byte)3);
+            writer.Write((byte)1);
+            writer.Write((ushort)0);
+            writer.Write((ushort)files.Length);
+            writer.Write((ushort)0);
+            writer.Write((ushort)0);
+            writer.Write((ushort)0);
+            foreach (var (size, name) in files)
+            {
+                writer.Write(size);
+                writer.Write(0u);
+                writer.Write((ushort)0);
+                writer.Write((ushort)0);
+                writer.Write((ushort)0);
+                writer.Write((ushort)0);
+                writer.Write(Encoding.ASCII.GetBytes(name));
+                writer.Write((byte)0);
+            }
+        }
+        var path = Path.Combine(_root, Guid.NewGuid().ToString("N") + ".cab");
+        File.WriteAllBytes(path, stream.ToArray());
+        return path;
+    }
+
+    [Fact]
+    public void TheDeclaredSizeIsTheSumOfTheFileEntries()
+    {
+        var path = Cabinet((100, "a.xml"), (250, "b.xml"));
+
+        Assert.Equal(350, CabinetLimits.DeclaredUncompressedBytes(path));
+    }
+
+    [Fact]
+    public void ACabinetThatDeclaresMoreThanTheLimitIsRefusedBeforeItIsExpanded()
+    {
+        var path = Cabinet((600u * 1024 * 1024, "CatalogPC.xml"));
+
+        var ex = Assert.Throws<FetchFailedException>(() => CabinetLimits.RequireWithin(path, Limit, "Dell catalog cabinet"));
+
+        Assert.Contains("not expanded", ex.Message);
+    }
+
+    [Fact]
+    public void ACabinetWithinTheLimitPasses() =>
+        CabinetLimits.RequireWithin(Cabinet((1024, "CatalogPC.xml")), Limit, "Dell catalog cabinet");
+
+    [Fact]
+    public void AFileThatIsNotACabinetHasNoDeclaredSize()
+    {
+        var path = Path.Combine(_root, "plain.cab");
+        File.WriteAllText(path, "This is not a cabinet, only text that is longer than the header of one.");
+
+        Assert.Null(CabinetLimits.DeclaredUncompressedBytes(path));
+        CabinetLimits.RequireWithin(path, Limit, "Dell catalog cabinet");
+    }
+
+    [Fact]
+    public void ACabinetThatEndsInsideAFileEntryHasNoDeclaredSize()
+    {
+        var path = Cabinet((100, "a.xml"), (250, "b.xml"));
+        var bytes = File.ReadAllBytes(path);
+        File.WriteAllBytes(path, bytes[..(bytes.Length - 8)]);
+
+        Assert.Null(CabinetLimits.DeclaredUncompressedBytes(path));
+    }
+
+    [Fact]
+    public async Task TheSizeOfARealCabinetIsTheSizeOfItsFile()
+    {
+        var source = Path.Combine(_root, "payload.txt");
+        File.WriteAllText(source, string.Concat(Enumerable.Repeat("The catalog line that repeats.\r\n", 500)));
+        var cab = Path.Combine(_root, "real.cab");
+        var run = await BoundedProcessRunner.RunAsync(
+            new ProcessStartInfo(SystemPrograms.System32("makecab.exe")) { ArgumentList = { "/D", "RptFileName=nul", "/D", "InfFileName=nul", source, cab } }, TimeSpan.FromSeconds(60));
+        Assert.Equal(0, run.ExitCode);
+
+        Assert.Equal(new FileInfo(source).Length, CabinetLimits.DeclaredUncompressedBytes(cab));
+    }
+
+    [Fact]
+    public async Task AProgramThatWritesMoreThanTheLimitKeepsTheStartOfItsOutputAndEnds()
+    {
+        var startInfo = new ProcessStartInfo(WindowsPowerShellHost.ExecutableName);
+        foreach (var argument in new[] { "-NoProfile", "-NonInteractive", "-Command", "[Console]::Out.Write('x' * 3000000); [Console]::Error.Write('y' * 3000000)" })
+            startInfo.ArgumentList.Add(argument);
+
+        var run = await BoundedProcessRunner.RunAsync(startInfo, TimeSpan.FromSeconds(90), maxCapturedChars: 4096);
+
+        Assert.False(run.TimedOut);
+        Assert.Equal(0, run.ExitCode);
+        Assert.Equal(4096, run.StdOut.Length);
+        Assert.Equal(4096, run.StdErr.Length);
+        Assert.All(run.StdOut, c => Assert.Equal('x', c));
+    }
+
+    [Fact]
+    public async Task WithNoLimitTheWholeOutputIsKept()
+    {
+        var startInfo = new ProcessStartInfo(WindowsPowerShellHost.ExecutableName);
+        foreach (var argument in new[] { "-NoProfile", "-NonInteractive", "-Command", "[Console]::Out.Write('x' * 300000)" })
+            startInfo.ArgumentList.Add(argument);
+
+        var run = await BoundedProcessRunner.RunAsync(startInfo, TimeSpan.FromSeconds(90));
+
+        Assert.Equal(300000, run.StdOut.Length);
+    }
+}

@@ -66,7 +66,7 @@ public partial class LogWindow
     {
         var folder = Path.GetDirectoryName(PackagesViewModel.SessionLogFile)!;
         if (!Directory.Exists(folder)) return;
-        try { Process.Start(new ProcessStartInfo("explorer.exe", folder)); }
+        try { Process.Start(new ProcessStartInfo(ApplicationPackagerEngine.Services.SystemPrograms.Explorer, folder)); }
         catch (Exception ex) when (ex is Win32Exception or InvalidOperationException) { }
     }
 

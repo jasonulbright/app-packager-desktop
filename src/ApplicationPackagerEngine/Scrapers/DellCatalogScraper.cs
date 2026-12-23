@@ -31,6 +31,9 @@ public sealed class DellCatalogScraper : HttpRegexScraper
     /// <summary>The largest catalog file, as a download and as the expanded XML: 512 MiB.</summary>
     private const long MaxCatalogBytes = 512L * 1024 * 1024;
 
+    /// <summary>The most characters kept from each output stream of expand.exe: 64 Ki.</summary>
+    private const int MaxToolOutputChars = 64 * 1024;
+
     private const string DefaultComponentPattern = "Dell-Command-Update-Windows-Universal-Application[^\"]*WIN64";
 
     public override async Task<string?> GetLatestVersionAsync(VersionScraperConfig config, CancellationToken ct = default)
@@ -166,8 +169,9 @@ public sealed class DellCatalogScraper : HttpRegexScraper
 
     private static async Task<bool> ExpandAsync(string cabPath, string destination, CancellationToken ct)
     {
-        var expand = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.System), "expand.exe");
+        // The result of the expansion is checked after it is written. A cabinet that declares more than the limit is refused first.
+        CabinetLimits.RequireWithin(cabPath, MaxCatalogBytes, "Dell catalog cabinet");
+        var expand = SystemPrograms.System32("expand.exe");
 
         var exitCode = await RunAsync(expand, $"\"{cabPath}\" -F:* \"{destination}\"", TimeSpan.FromMinutes(3), ct);
         return exitCode == 0;
@@ -184,8 +188,9 @@ public sealed class DellCatalogScraper : HttpRegexScraper
 
     private static async Task<int> RunAsync(string fileName, string arguments, TimeSpan timeout, CancellationToken ct)
     {
-        // Both output streams are read while expand.exe runs, so a long answer on either stream cannot stop it.
-        var run = await BoundedProcessRunner.RunAsync(new ProcessStartInfo { FileName = fileName, Arguments = arguments }, timeout, ct);
+        // Both output streams are read while expand.exe runs, so a long answer on either stream cannot stop it. Only the exit code is used,
+        // so the kept text has a limit.
+        var run = await BoundedProcessRunner.RunAsync(new ProcessStartInfo { FileName = fileName, Arguments = arguments }, timeout, ct, MaxToolOutputChars);
         return run.TimedOut ? -1 : run.ExitCode;
     }
 }

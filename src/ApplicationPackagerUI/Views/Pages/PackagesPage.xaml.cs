@@ -607,7 +607,7 @@ public partial class PackagesPage
         var settings = App.Services.GetRequiredService<SettingsService>().Load();
         var logDir = Path.Combine(settings.DownloadRoot, "Logs");
         if (Directory.Exists(logDir))
-            Process.Start(new ProcessStartInfo("explorer.exe", logDir));
+            Process.Start(new ProcessStartInfo(ApplicationPackagerEngine.Services.SystemPrograms.Explorer, logDir));
         else
             System.Windows.MessageBox.Show(Window.GetWindow(this), $"There is no log folder yet. A Stage or publish run writes its logs to {logDir}.", "Open Log Folder",
                 System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
@@ -627,13 +627,13 @@ public partial class PackagesPage
             .ToArray();
 
         var target = candidates.Length > 0 ? candidates[0] : dlRoot;
-        Process.Start(new ProcessStartInfo("explorer.exe", target));
+        Process.Start(new ProcessStartInfo(ApplicationPackagerEngine.Services.SystemPrograms.Explorer, target));
     }
 
     private static void OpenNetworkShare()
     {
         var settings = App.Services.GetRequiredService<SettingsService>().Load();
         if (!string.IsNullOrEmpty(settings.FileShareRoot))
-            Process.Start(new ProcessStartInfo("explorer.exe", settings.FileShareRoot));
+            Process.Start(new ProcessStartInfo(ApplicationPackagerEngine.Services.SystemPrograms.Explorer, settings.FileShareRoot));
     }
 }

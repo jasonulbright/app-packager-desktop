@@ -12,11 +12,18 @@ public sealed record ProcessRunResult(int ExitCode, string StdOut, string StdErr
 /// unbounded wait on a hung child hangs the caller with it. A run that overruns its own
 /// timeout is that run failing; only the caller's own cancellation propagates, so a
 /// timeout is never mistaken for the operator stopping a batch.
+///
+/// The captured text is unbounded by default. A caller that needs only the exit code, or the start of the text,
+/// passes a limit: the rest is read and dropped, so the child never blocks on a full pipe and memory does not grow with its output.
 /// </summary>
 public static class BoundedProcessRunner
 {
+    /// <param name="startInfo">The program to start; its streams are redirected here.</param>
+    /// <param name="timeout">The longest run before the process and its tree end.</param>
+    /// <param name="ct">The caller's cancellation.</param>
+    /// <param name="maxCapturedChars">The most characters kept from each stream; null keeps all of it.</param>
     public static async Task<ProcessRunResult> RunAsync(
-        ProcessStartInfo startInfo, TimeSpan timeout, CancellationToken ct = default)
+        ProcessStartInfo startInfo, TimeSpan timeout, CancellationToken ct = default, int? maxCapturedChars = null)
     {
         ct.ThrowIfCancellationRequested();
 
@@ -35,8 +42,8 @@ public static class BoundedProcessRunner
         // The text goes to a buffer as it arrives, so the part that came before a stop is not lost.
         var stdout = new System.Text.StringBuilder();
         var stderr = new System.Text.StringBuilder();
-        var stdoutTask = DrainAsync(process.StandardOutput, stdout);
-        var stderrTask = DrainAsync(process.StandardError, stderr);
+        var stdoutTask = DrainAsync(process.StandardOutput, stdout, maxCapturedChars);
+        var stderrTask = DrainAsync(process.StandardError, stderr, maxCapturedChars);
 
         using var bounded = CancellationTokenSource.CreateLinkedTokenSource(ct);
         bounded.CancelAfter(timeout);
@@ -69,14 +76,20 @@ public static class BoundedProcessRunner
         lock (text) return text.ToString();
     }
 
-    private static async Task DrainAsync(StreamReader reader, System.Text.StringBuilder into)
+    private static async Task DrainAsync(StreamReader reader, System.Text.StringBuilder into, int? maxChars)
     {
         var buffer = new char[4096];
         try
         {
             int read;
             while ((read = await reader.ReadAsync(buffer.AsMemory(), CancellationToken.None).ConfigureAwait(false)) > 0)
-                lock (into) into.Append(buffer, 0, read);
+            {
+                lock (into)
+                {
+                    var room = maxChars is { } limit ? Math.Max(0, limit - into.Length) : read;
+                    if (room > 0) into.Append(buffer, 0, Math.Min(read, room));
+                }
+            }
         }
         catch (Exception) { }
     }

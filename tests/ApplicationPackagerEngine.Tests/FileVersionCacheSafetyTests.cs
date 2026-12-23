@@ -71,6 +71,23 @@ public sealed class FileVersionCacheSafetyTests : IDisposable
     }
 
     [Fact]
+    public void TheFilesThatEarlierVersionsNamedByTheLastSegmentOfTheAddressAreDeleted_AndTheFilesOfThisVersionStay()
+    {
+        const string url = "https://example.test/setup.exe";
+        var current = Path.Combine(_folder, FileVersionScraper.ResolveFileName(url));
+        var currentSide = current + "." + Guid.NewGuid().ToString("N") + ".part";
+        var fallback = Path.Combine(_folder, FileVersionScraper.ResolveFileName("https://example.test/download?id=7"));
+        var legacy = new[] { "setup.exe", "setup.exe.refresh", "setup.exe." + Guid.NewGuid().ToString("N") + ".part", "Teams_windows_x64.msi" };
+        foreach (var path in legacy.Select(name => Path.Combine(_folder, name)).Concat(new[] { current, currentSide, fallback }))
+            File.WriteAllBytes(path, [1, 2, 3]);
+
+        var deleted = FileVersionScraper.DeleteLegacyEntries(_folder);
+
+        Assert.Equal(legacy.Length, deleted);
+        Assert.Equal(new[] { current, currentSide, fallback }.Order(StringComparer.OrdinalIgnoreCase), Directory.GetFiles(_folder).Order(StringComparer.OrdinalIgnoreCase));
+    }
+
+    [Fact]
     public async Task TwoFirstDownloadsOfOneUrlWriteTwoDifferentSideFiles()
     {
         var cache = Path.Combine(_folder, "setup.exe");
