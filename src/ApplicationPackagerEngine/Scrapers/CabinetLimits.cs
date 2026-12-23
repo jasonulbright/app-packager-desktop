@@ -12,8 +12,9 @@ public static class CabinetLimits
     private const int LongestFileName = 256;
 
     /// <summary>
-    /// The sum of the uncompressed sizes that the file entries of the cabinet declare. Null when the file is not a cabinet that this
-    /// reader can follow: expand.exe then decides, and the size of what it wrote is checked afterward.
+    /// The sum of the uncompressed sizes that the file entries of the cabinet declare. Null when the sum cannot be read: the file has no
+    /// cabinet signature, or it has the signature but its file list is truncated, too long or cannot be read. <see cref="RequireWithin"/>
+    /// passes the first case to expand.exe (the size of what it wrote is checked afterward) and refuses the second.
     /// </summary>
     public static long? DeclaredUncompressedBytes(string path)
     {
