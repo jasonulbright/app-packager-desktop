@@ -495,9 +495,14 @@ public sealed class StagingService
                 if (installerFileName.Any(c => c > 0x7F))
                     throw new InvalidOperationException($"The installer file name has characters other than ASCII. Rename the file, then add it again with Add From File: {installerFileName}");
                 installerPath = Workbench.WorkbenchPaths.CombineUnder(contentPath, installerFileName);
+                // The admission check runs on the saved file before the copy replaces anything in the content folder, so a refusal leaves the
+                // earlier payload and manifest as they are. The copy is held to the saved SHA-256, and the check after it records the hash.
+                VerifyPayloadSignature(def.RequireValidSignature, savedInstaller.Path, MagicTypeFor(savedInstaller.Path, def.InstallerType), null, null, null);
                 CopySavedInstaller(savedInstaller, installerPath, onProgress);
                 ct.ThrowIfCancellationRequested();
-                if (def.RequireValidSignature) AuthenticodeVerifier.RequireValid(installerPath, onProgress);
+                // A saved installer follows the rule of every staged payload: a valid signature when the definition needs one, and a refusal of an
+                // EXE, MSI or MSP whose signature fails because the file changed after signing or the signer is distrusted.
+                VerifyPayloadSignature(def.RequireValidSignature, installerPath, MagicTypeFor(installerPath, def.InstallerType), null, finalizer, onProgress);
             }
             else
             {

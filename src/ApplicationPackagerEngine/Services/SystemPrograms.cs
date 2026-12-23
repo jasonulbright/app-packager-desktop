@@ -17,4 +17,7 @@ public static class SystemPrograms
     public static string Robocopy => System32("robocopy.exe");
 
     public static string Cmd => System32("cmd.exe");
+
+    /// <summary>File Explorer, which lives in the Windows folder and not in System32.</summary>
+    public static string Explorer => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
 }

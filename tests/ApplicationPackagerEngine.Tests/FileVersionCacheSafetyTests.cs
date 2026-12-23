@@ -71,6 +71,43 @@ public sealed class FileVersionCacheSafetyTests : IDisposable
     }
 
     [Fact]
+    public void TheFilesThatEarlierVersionsNamedByTheLastSegmentOfTheAddressAreDeleted_AndTheFilesOfThisVersionStay()
+    {
+        const string url = "https://example.test/setup.exe";
+        var current = Path.Combine(_folder, FileVersionScraper.ResolveFileName(url));
+        var currentSide = current + "." + Guid.NewGuid().ToString("N") + ".part";
+        var fallback = Path.Combine(_folder, FileVersionScraper.ResolveFileName("https://example.test/download?id=7"));
+        var legacy = new[] { "setup.exe", "setup.exe.refresh", "setup.exe." + Guid.NewGuid().ToString("N") + ".part", "Teams_windows_x64.msi" };
+        var unrelated = Path.Combine(_folder, "notes.txt");
+        foreach (var path in legacy.Select(name => Path.Combine(_folder, name)).Concat(new[] { current, currentSide, fallback, unrelated }))
+            File.WriteAllBytes(path, [1, 2, 3]);
+
+        var deleted = FileVersionScraper.DeleteLegacyEntries(_folder);
+
+        Assert.Equal(legacy.Length, deleted);
+        Assert.Equal(new[] { current, currentSide, fallback, unrelated }.Order(StringComparer.OrdinalIgnoreCase), Directory.GetFiles(_folder).Order(StringComparer.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public async Task ACacheFolderThatIsAJunctionIsNotSwept()
+    {
+        var target = Path.Combine(_folder, "target");
+        Directory.CreateDirectory(target);
+        var file = Path.Combine(target, "setup.exe");
+        File.WriteAllBytes(file, [1, 2, 3]);
+        var link = Path.Combine(_folder, "link");
+        var made = await ApplicationPackagerEngine.Services.BoundedProcessRunner.RunAsync(
+            new System.Diagnostics.ProcessStartInfo(ApplicationPackagerEngine.Services.SystemPrograms.Cmd) { ArgumentList = { "/c", "mklink", "/J", link, target } },
+            TimeSpan.FromSeconds(30));
+        Assert.Equal(0, made.ExitCode);
+
+        var deleted = FileVersionScraper.DeleteLegacyEntries(link);
+
+        Assert.Equal(0, deleted);
+        Assert.True(File.Exists(file));
+    }
+
+    [Fact]
     public async Task TwoFirstDownloadsOfOneUrlWriteTwoDifferentSideFiles()
     {
         var cache = Path.Combine(_folder, "setup.exe");

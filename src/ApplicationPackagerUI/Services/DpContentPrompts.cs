@@ -35,7 +35,7 @@ public sealed class DpContentDialogs : IDpContentDialogs
 
     public void OpenFolder(string folder)
     {
-        try { Process.Start(new ProcessStartInfo("explorer.exe", $"\"{folder}\"")); }
+        try { Process.Start(new ProcessStartInfo(ApplicationPackagerEngine.Services.SystemPrograms.Explorer, $"\"{folder}\"")); }
         catch (Exception ex) when (ex is Win32Exception or IOException or UnauthorizedAccessException) { }
     }
 }

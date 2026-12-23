@@ -22,7 +22,8 @@ namespace ApplicationPackagerEngine.Scrapers;
 /// deletes the folder. The folder is also bounded: before each download the
 /// oldest files are deleted while the folder holds more than MaxCacheBytes.
 /// The first use in a process deletes the folder that earlier versions kept
-/// in %TEMP%; nothing from it is migrated.
+/// in %TEMP%; nothing from it is migrated. It also deletes the files that earlier
+/// versions named by the last segment of the address: no later version reads them.
 ///
 /// With Hops set, the hops run first (ChainedHttpRegexScraper semantics) and
 /// their "url" capture names the file to download, for a vendor whose page
@@ -68,7 +69,57 @@ public sealed class FileVersionScraper : IVersionScraper
                 $"The FileVersion cache folder cannot be used: {dir}. Check that the folder exists and that this Windows user can read and write it. {ex.Message}", ex);
         }
         DeleteLegacyTempCache();
+        DeleteLegacyEntries(dir);
         return dir;
+    }
+
+    private static readonly System.Text.RegularExpressions.Regex CurrentEntryName =
+        new(@"^(?:[0-9a-f]{16}-|download-[0-9a-f]{32}\.tmp)", System.Text.RegularExpressions.RegexOptions.Compiled);
+
+    // What earlier versions wrote: the file of a download named by the last segment of its address, and the side files of a download and a refresh.
+    private static readonly System.Text.RegularExpressions.Regex LegacyEntryName =
+        new(@"\.(?:exe|msi|msp|msix|msixbundle|appx|appxbundle|zip|cab|7z|tmp|part|refresh)$",
+            System.Text.RegularExpressions.RegexOptions.Compiled | System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
+    private static readonly object LegacyEntriesGate = new();
+    private static string? _legacyEntriesCheckedFor;
+
+    /// <summary>
+    /// Deletes the files that earlier versions kept under the last segment of the address, such as setup.exe. A file of this version starts with
+    /// the hash of its address (<see cref="ResolveFileName"/>), so an old file is never read again and only takes room. A folder is checked once
+    /// while the process stays on it. Errors are ignored.
+    /// </summary>
+    public static int DeleteLegacyEntries(string dir)
+    {
+        lock (LegacyEntriesGate)
+        {
+            if (string.Equals(_legacyEntriesCheckedFor, dir, StringComparison.OrdinalIgnoreCase)) return 0;
+            _legacyEntriesCheckedFor = dir;
+        }
+        var deleted = 0;
+        try
+        {
+            // A junction here would point the sweep at a folder that is not the cache.
+            if (Services.AppDataPaths.IsReparsePointDirectory(dir))
+            {
+                System.Diagnostics.Trace.WriteLine($"The FileVersion cache folder is a junction or symbolic link, so the earlier cache files are not deleted: {dir}");
+                return 0;
+            }
+            foreach (var file in new DirectoryInfo(dir).EnumerateFiles()
+                         .Where(f => LegacyEntryName.IsMatch(f.Name) && !CurrentEntryName.IsMatch(f.Name) && (f.Attributes & FileAttributes.ReparsePoint) == 0).ToList())
+            {
+                try { file.Delete(); deleted++; }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    System.Diagnostics.Trace.WriteLine($"An earlier cache file was not deleted ({ex.GetType().Name}): {file.FullName}");
+                }
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            System.Diagnostics.Trace.WriteLine($"The earlier cache files could not be listed ({ex.GetType().Name}): {dir}");
+        }
+        return deleted;
     }
 
     /// <summary>Deletes the %TEMP% folder of earlier versions, once for each process. Errors are ignored.</summary>

@@ -47,7 +47,7 @@ public partial class PackagerDiscoveryService(SettingsService settingsService)
     /// The first existing folder of <see cref="PackagersRootCandidates"/>, or null when
     /// none exists.
     /// </summary>
-    public string? ResolvePackagersRoot() =>
+    public virtual string? ResolvePackagersRoot() =>
         PackagersRootCandidates(settingsService.Load().PackagersRoot, AppContext.BaseDirectory)
             .FirstOrDefault(Directory.Exists);
 
@@ -67,7 +67,7 @@ public partial class PackagerDiscoveryService(SettingsService settingsService)
     /// Discovers all packager scripts and parses their header metadata.
     /// Filters out hidden applications per settings.
     /// </summary>
-    public async Task<List<PackagerInfo>> DiscoverAsync(CancellationToken ct = default)
+    public virtual async Task<List<PackagerInfo>> DiscoverAsync(CancellationToken ct = default)
     {
         // The shipped definitions sit beside the executable and need no PS1 folder;
         // scripts are added on top when a folder resolves.
@@ -263,7 +263,7 @@ public partial class PackagerDiscoveryService(SettingsService settingsService)
     /// Discovers ALL packager scripts without filtering hidden apps.
     /// Used by the Application Selector in Settings.
     /// </summary>
-    public async Task<List<PackagerInfo>> DiscoverAllAsync(CancellationToken ct = default)
+    public virtual async Task<List<PackagerInfo>> DiscoverAllAsync(CancellationToken ct = default)
     {
         var root = ResolvePackagersRoot();
 

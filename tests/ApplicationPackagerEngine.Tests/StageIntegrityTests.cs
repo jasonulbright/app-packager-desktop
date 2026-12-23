@@ -192,6 +192,77 @@ public sealed class StageIntegrityTests : IDisposable
         Assert.Null(new ManifestService().Read(result.ManifestPath).VerifiedPayloads);
     }
 
+    // ---- the installer that Add From File saved ----------------------------------------------------------
+
+    /// <summary>A definition with no download source whose payload is the saved installer.</summary>
+    private static AppDefinition SavedDefinition(string installer)
+    {
+        var def = Definition();
+        def.DownloadUrl = "";
+        def.VersionScraper = new VersionScraperConfig { Type = "HttpRegex" };
+        def.LocalInstaller = new LocalInstallerConfig { Path = installer, Sha256 = StagingService.ComputeSha256(installer), Version = "1.0.0" };
+        return def;
+    }
+
+    [Fact]
+    public async Task ASavedInstallerThatChangedAfterSigningIsNotStaged()
+    {
+        var def = SavedDefinition(Tampered("Widget.exe"));
+
+        var result = await Service().StageAsync(def, Folder("root"));
+
+        Assert.False(result.Success);
+        Assert.Contains("HashMismatch", result.ErrorMessage);
+    }
+
+    [Fact]
+    public async Task ARestageWithASavedInstallerThatIsRefusedLeavesThePreviousPayloadAndManifest()
+    {
+        var installer = Path.Combine(Folder("saved"), "Widget.exe");
+        File.Copy(SignedFile, installer);
+        var root = Folder("root");
+        var first = await Service().StageAsync(SavedDefinition(installer), root);
+        Assert.True(first.Success, first.ErrorMessage);
+        var staged = Path.Combine(first.ContentPath, "Widget.exe");
+        var before = StagingService.ComputeSha256(staged);
+        var manifestBefore = File.ReadAllBytes(first.ManifestPath);
+
+        File.Copy(Tampered("Widget.exe"), installer, overwrite: true);
+        var second = await Service().StageAsync(SavedDefinition(installer), root);
+
+        Assert.False(second.Success);
+        Assert.Contains("HashMismatch", second.ErrorMessage);
+        Assert.Equal(before, StagingService.ComputeSha256(staged));
+        Assert.Equal(manifestBefore, File.ReadAllBytes(first.ManifestPath));
+    }
+
+    [Fact]
+    public async Task ASavedInstallerWithAValidSignatureHasItsHashRecordedAfterTheCheck()
+    {
+        var installer = Path.Combine(Folder("saved"), "Widget.exe");
+        File.Copy(SignedFile, installer);
+        var def = SavedDefinition(installer);
+
+        var result = await Service().StageAsync(def, Folder("root"));
+
+        Assert.True(result.Success, result.ErrorMessage);
+        var manifest = new ManifestService().Read(result.ManifestPath);
+        var recorded = Assert.Single(manifest.VerifiedPayloads!);
+        Assert.Equal("Widget.exe", recorded.RelativePath);
+        Assert.Equal(StagingService.ComputeSha256(installer), recorded.Sha256, ignoreCase: true);
+    }
+
+    [Fact]
+    public async Task AnUnsignedSavedInstallerStagesAsBefore()
+    {
+        var installer = Path.Combine(Folder("saved"), "Widget.exe");
+        File.Copy(UnsignedProgram, installer);
+
+        var result = await Service().StageAsync(SavedDefinition(installer), Folder("root"));
+
+        Assert.True(result.Success, result.ErrorMessage);
+    }
+
     // ---- ODT setup.exe and the layout bootstrapper ---------------------------------------------------------
 
     [Fact]

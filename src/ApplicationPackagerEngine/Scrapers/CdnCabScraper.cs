@@ -40,7 +40,7 @@ public sealed class CdnCabScraper : IVersionScraper
         Directory.CreateDirectory(extractDir);
 
         var expandResult = await RunProcessAsync(
-            @"C:\Windows\System32\expand.exe",
+            SystemPrograms.System32("expand.exe"),
             $"\"{cabPath}\" -F:VersionDescriptor.xml \"{extractDir}\"",
             ct);
         if (!expandResult) return null;
@@ -87,7 +87,7 @@ public sealed class CdnCabScraper : IVersionScraper
     private static async Task<bool> RunProcessAsync(string fileName, string arguments, CancellationToken ct)
     {
         // Both output streams are read while expand.exe runs, so a long answer on either stream cannot stop it.
-        var run = await BoundedProcessRunner.RunAsync(new ProcessStartInfo { FileName = fileName, Arguments = arguments }, TimeSpan.FromSeconds(15), ct);
+        var run = await BoundedProcessRunner.RunAsync(new ProcessStartInfo { FileName = fileName, Arguments = arguments }, TimeSpan.FromSeconds(15), ct, maxCapturedChars: 64 * 1024);
         return !run.TimedOut && run.ExitCode == 0;
     }
 }
