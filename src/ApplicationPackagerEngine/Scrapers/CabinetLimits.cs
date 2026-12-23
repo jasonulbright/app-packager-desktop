@@ -65,11 +65,13 @@ public static class CabinetLimits
                 throw new FetchFailedException($"The {what} holds {declared} bytes of files, more than {maxBytes / (1024 * 1024)} MiB, so it is not expanded.");
             return;
         }
-        if (HasSignature(path))
+        // A start that cannot be read (a lock, a denied read) is not a file with another signature: it is refused too.
+        if (HasSignature(path) is not false)
             throw new FetchFailedException($"The file list of the {what} cannot be read, so it is not expanded.");
     }
 
-    private static bool HasSignature(string path)
+    /// <summary>True for the cabinet signature, false for another start of the file, null when the start cannot be read.</summary>
+    private static bool? HasSignature(string path)
     {
         try
         {
@@ -80,7 +82,7 @@ public static class CabinetLimits
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             System.Diagnostics.Trace.WriteLine($"The start of a cabinet could not be read ({ex.GetType().Name}): {path}");
-            return false;
+            return null;
         }
     }
 }

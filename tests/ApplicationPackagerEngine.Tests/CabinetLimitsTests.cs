@@ -114,6 +114,17 @@ public sealed class CabinetLimitsTests : IDisposable
     }
 
     [Fact]
+    public void ACabinetWhoseStartCannotBeReadIsRefusedNotPassed()
+    {
+        var path = Cabinet((100, "a.xml"));
+        using var held = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.None);
+
+        var ex = Assert.Throws<FetchFailedException>(() => CabinetLimits.RequireWithin(path, Limit, "Dell catalog cabinet"));
+
+        Assert.Contains("cannot be read", ex.Message);
+    }
+
+    [Fact]
     public async Task TheSizeOfARealCabinetIsTheSizeOfItsFile()
     {
         var source = Path.Combine(_root, "payload.txt");
@@ -130,16 +141,15 @@ public sealed class CabinetLimitsTests : IDisposable
     public async Task AProgramThatWritesMoreThanTheLimitKeepsTheStartOfItsOutputAndEnds()
     {
         var startInfo = new ProcessStartInfo(WindowsPowerShellHost.ExecutableName);
-        foreach (var argument in new[] { "-NoProfile", "-NonInteractive", "-Command", "[Console]::Out.Write('x' * 3000000); [Console]::Error.Write('y' * 3000000)" })
+        foreach (var argument in new[] { "-NoProfile", "-NonInteractive", "-Command", "[Console]::Out.Write(('a' * 4096) + ('b' * 3000000)); [Console]::Error.Write(('c' * 4096) + ('d' * 3000000))" })
             startInfo.ArgumentList.Add(argument);
 
         var run = await BoundedProcessRunner.RunAsync(startInfo, TimeSpan.FromSeconds(90), maxCapturedChars: 4096);
 
         Assert.False(run.TimedOut);
         Assert.Equal(0, run.ExitCode);
-        Assert.Equal(4096, run.StdOut.Length);
-        Assert.Equal(4096, run.StdErr.Length);
-        Assert.All(run.StdOut, c => Assert.Equal('x', c));
+        Assert.Equal(new string('a', 4096), run.StdOut);
+        Assert.Equal(new string('c', 4096), run.StdErr);
     }
 
     [Fact]
