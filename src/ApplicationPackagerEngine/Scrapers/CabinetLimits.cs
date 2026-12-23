@@ -51,10 +51,34 @@ public static class CabinetLimits
         }
     }
 
-    /// <summary>Throws <see cref="FetchFailedException"/> when the cabinet declares more than <paramref name="maxBytes"/> of file data.</summary>
+    /// <summary>
+    /// Throws <see cref="FetchFailedException"/> when the cabinet declares more than <paramref name="maxBytes"/> of file data, and when it
+    /// carries the cabinet signature but its file list cannot be read: a damaged list would otherwise skip the check. A file with no cabinet
+    /// signature is left to expand.exe.
+    /// </summary>
     public static void RequireWithin(string path, long maxBytes, string what)
     {
-        if (DeclaredUncompressedBytes(path) is { } declared && declared > maxBytes)
-            throw new FetchFailedException($"The {what} holds {declared} bytes of files, more than {maxBytes / (1024 * 1024)} MiB, so it is not expanded.");
+        if (DeclaredUncompressedBytes(path) is { } declared)
+        {
+            if (declared > maxBytes)
+                throw new FetchFailedException($"The {what} holds {declared} bytes of files, more than {maxBytes / (1024 * 1024)} MiB, so it is not expanded.");
+            return;
+        }
+        if (HasSignature(path))
+            throw new FetchFailedException($"The file list of the {what} cannot be read, so it is not expanded.");
+    }
+
+    private static bool HasSignature(string path)
+    {
+        try
+        {
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+            Span<byte> start = stackalloc byte[4];
+            return stream.Read(start) == 4 && BitConverter.ToUInt32(start) == Signature;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
     }
 }

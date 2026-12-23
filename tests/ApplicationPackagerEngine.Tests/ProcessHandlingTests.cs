@@ -90,7 +90,7 @@ public sealed class ProcessHandlingTests : IDisposable
         // A start by bare name searches the application folder and the current folder before System32, so a planted file would run in its place.
         var src = Path.Combine(Compliance.CatalogServiceTests.RepositoryRoot(), "src");
         var bare = new System.Text.RegularExpressions.Regex(
-            @"(?:ProcessStartInfo\(|FileName\s*=|Process\.Start\()\s*""[^""\\/:]+\.exe""", System.Text.RegularExpressions.RegexOptions.Compiled);
+            @"(?:ProcessStartInfo\(|FileName\s*=|Process\.Start\()\s*""(?:[^""\\/:\s]+\.exe|(?:cmd|powershell|pwsh|curl|robocopy|explorer|expand|msiexec|reg|wusa|schtasks|taskkill|7z|gh|git))""", System.Text.RegularExpressions.RegexOptions.Compiled | System.Text.RegularExpressions.RegexOptions.IgnoreCase);
         var offenders = Directory.EnumerateFiles(src, "*.cs", SearchOption.AllDirectories)
             .Where(f => !f.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar) && !f.Contains(Path.DirectorySeparatorChar + "bin" + Path.DirectorySeparatorChar))
             .SelectMany(f => File.ReadLines(f).Select((line, index) => (File: Path.GetFileName(f), Line: index + 1, Text: line)))

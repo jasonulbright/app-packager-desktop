@@ -81,8 +81,8 @@ public sealed class FileVersionScraper : IVersionScraper
 
     /// <summary>
     /// Deletes the files that earlier versions kept under the last segment of the address, such as setup.exe. A file of this version starts with
-    /// the hash of its address (<see cref="ResolveFileName"/>), so an old file is never read again and only takes room. The folder is checked once
-    /// for each process. Errors are ignored.
+    /// the hash of its address (<see cref="ResolveFileName"/>), so an old file is never read again and only takes room. A folder is checked once
+    /// while the process stays on it. Errors are ignored.
     /// </summary>
     public static int DeleteLegacyEntries(string dir)
     {

@@ -92,13 +92,24 @@ public sealed class CabinetLimitsTests : IDisposable
     }
 
     [Fact]
-    public void ACabinetThatEndsInsideAFileEntryHasNoDeclaredSize()
+    public void ACabinetThatEndsInsideAFileEntryHasNoDeclaredSizeAndIsRefused()
     {
         var path = Cabinet((100, "a.xml"), (250, "b.xml"));
         var bytes = File.ReadAllBytes(path);
         File.WriteAllBytes(path, bytes[..(bytes.Length - 8)]);
 
         Assert.Null(CabinetLimits.DeclaredUncompressedBytes(path));
+        var ex = Assert.Throws<FetchFailedException>(() => CabinetLimits.RequireWithin(path, Limit, "Dell catalog cabinet"));
+        Assert.Contains("cannot be read", ex.Message);
+    }
+
+    [Fact]
+    public void ACabinetWithAFileNameThatNeverEndsIsRefusedNotPassed()
+    {
+        var path = Cabinet((4000u * 1024 * 1024, new string('n', 300)));
+
+        Assert.Null(CabinetLimits.DeclaredUncompressedBytes(path));
+        Assert.Throws<FetchFailedException>(() => CabinetLimits.RequireWithin(path, Limit, "Dell catalog cabinet"));
     }
 
     [Fact]

@@ -169,7 +169,8 @@ public sealed class DellCatalogScraper : HttpRegexScraper
 
     private static async Task<bool> ExpandAsync(string cabPath, string destination, CancellationToken ct)
     {
-        // The result of the expansion is checked after it is written. A cabinet that declares more than the limit is refused first.
+        // expand.exe writes before any check of its output can run, so a cabinet that declares more than the limit is refused first. The XML that
+        // the last pass writes is checked again by its size before it is read.
         CabinetLimits.RequireWithin(cabPath, MaxCatalogBytes, "Dell catalog cabinet");
         var expand = SystemPrograms.System32("expand.exe");
 
