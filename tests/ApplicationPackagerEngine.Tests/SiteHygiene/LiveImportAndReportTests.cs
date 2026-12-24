@@ -315,7 +315,8 @@ public sealed class LiveImportAndReportTests : IDisposable
     [Fact]
     public void AnImportOfAPowerShellFileThatTrustsTheSqlCertificateLeavesTheTrustAtTheApdDefaultAndDoesNotListIt()
     {
-        Write(Path.Combine(Suite, LegacyDashboardImport.SuitePrefsFile), SuitePrefs);
+        // The old default of the PowerShell app was true, and both of its files can hold it.
+        Write(Path.Combine(Suite, LegacyDashboardImport.SuitePrefsFile), SuitePrefs.Replace("\"SiteCode\"", "\"SqlTrustServerCertificate\": true,\r\n  \"SiteCode\""));
         Write(Path.Combine(Legacy, LegacyDashboardImport.DashboardPrefsFile), DashboardPrefs.Replace("\"WindowLeft\"", "\"SqlTrustServerCertificate\": true,\r\n  \"WindowLeft\""));
         var (import, _, s) = Make();
 

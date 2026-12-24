@@ -264,7 +264,7 @@ public sealed class ContextStripReconnectWindowTests
         try
         {
             Invoke(button);
-            StaTestHelper.PumpUntil(() => clicks == 1, TimeSpan.FromSeconds(10));
+            StaTestHelper.PumpUntil(() => clicks == 1);
         }
         finally { button.Click -= count; }
         RenderKit.Settle(window);
@@ -766,10 +766,17 @@ public sealed class ContextStripReconnectWindowTests
         Assert.DoesNotContain("Testing", ex.Message);
     }
 
-    // Q-278: the gated test of the four tests below ends on the thread that sets the gate (ExecuteSynchronously). With the default scheduler its end waited for a
-    // thread-pool thread, and the wait for the state failed after 10 seconds with the state Testing in 2 of 3 full runs on CLIENT01 (TRX of 2026-12-23), while the class
-    // alone passed 127 of 127. The announcement still crosses the pool (the reconnector continues with ConfigureAwait(false) off the dispatcher) and then the dispatcher, so
-    // its wait keeps the default of PumpUntil: the limit stops a hang, and the test ends as soon as the condition holds. A failure names the thread pool counters.
+    /// <summary>
+    /// The connection test of the multi-strip tests: the state reads Testing at once and Connected when <paramref name="gate"/> is set. The end runs on the thread that sets
+    /// the gate (ExecuteSynchronously), so the state does not wait for a thread-pool thread: with the default scheduler the wait for the state failed after 10 seconds in full
+    /// runs on CLIENT01 (Q-278). The announcement still comes later: the press that joins the running test continues off the dispatcher and then on it, so the wait for the
+    /// announcement keeps the default bound of PumpUntil (it stops a hang; a test ends as soon as the condition holds).
+    /// </summary>
+    private static Func<bool, Task> GatedConnectionTest(SiteStateService state, TaskCompletionSource gate) => _ =>
+    {
+        state.SetConfigMgrConnection(ConfigMgrConnectionState.Testing);
+        return gate.Task.ContinueWith(_ => state.SetConfigMgrConnection(ConfigMgrConnectionState.Connected), CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+    };
 
     // Review 7, F6: two strips share the press of one test. The result goes to the strip that was pressed last (the strip of a dialog over the main window,
     // or the main strip when it was pressed after the dialog), and only to that strip, once.
@@ -783,11 +790,7 @@ public sealed class ContextStripReconnectWindowTests
         var settings = Settings();
         var state = new SiteStateService(() => settings, () => true);
         var gate = new TaskCompletionSource();
-        var reconnector = new ConfigMgrReconnector(state, new FailureLogThrottle(state), _ =>
-        {
-            state.SetConfigMgrConnection(ConfigMgrConnectionState.Testing);
-            return gate.Task.ContinueWith(_ => state.SetConfigMgrConnection(ConfigMgrConnectionState.Connected), CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
-        });
+        var reconnector = new ConfigMgrReconnector(state, new FailureLogThrottle(state), GatedConnectionTest(state, gate));
         state.SetConfigMgrConnection(ConfigMgrConnectionState.Failed, "ERROR:SITE_DRIVE_FAILED");
         var shared = new ContextStripViewModel(state, reconnector);
         var heardMain = new List<string>();
@@ -835,11 +838,7 @@ public sealed class ContextStripReconnectWindowTests
         var settings = Settings();
         var state = new SiteStateService(() => settings, () => true);
         var gate = new TaskCompletionSource();
-        var reconnector = new ConfigMgrReconnector(state, new FailureLogThrottle(state), _ =>
-        {
-            state.SetConfigMgrConnection(ConfigMgrConnectionState.Testing);
-            return gate.Task.ContinueWith(_ => state.SetConfigMgrConnection(ConfigMgrConnectionState.Connected), CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
-        });
+        var reconnector = new ConfigMgrReconnector(state, new FailureLogThrottle(state), GatedConnectionTest(state, gate));
         state.SetConfigMgrConnection(ConfigMgrConnectionState.Failed, "ERROR:SITE_DRIVE_FAILED");
         var shared = new ContextStripViewModel(state, reconnector);
         var heardMain = new List<string>();
@@ -887,11 +886,7 @@ public sealed class ContextStripReconnectWindowTests
         var settings = Settings();
         var state = new SiteStateService(() => settings, () => true);
         var gate = new TaskCompletionSource();
-        var reconnector = new ConfigMgrReconnector(state, new FailureLogThrottle(state), _ =>
-        {
-            state.SetConfigMgrConnection(ConfigMgrConnectionState.Testing);
-            return gate.Task.ContinueWith(_ => state.SetConfigMgrConnection(ConfigMgrConnectionState.Connected), CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
-        });
+        var reconnector = new ConfigMgrReconnector(state, new FailureLogThrottle(state), GatedConnectionTest(state, gate));
         state.SetConfigMgrConnection(ConfigMgrConnectionState.Failed, "ERROR:SITE_DRIVE_FAILED");
         var shared = new ContextStripViewModel(state, reconnector);
         var heardMain = new List<string>();
@@ -916,7 +911,7 @@ public sealed class ContextStripReconnectWindowTests
             closed = true;
             RenderKit.Show(other);
             other.Activate();
-            Step(() => "the window without a strip to be active", () => StaTestHelper.PumpUntil(() => other.IsActive, TimeSpan.FromSeconds(10)));
+            Step(() => "the window without a strip to be active", () => StaTestHelper.PumpUntil(() => other.IsActive));
             Assert.True(other.IsActive);
             Assert.False(main.IsActive);
             gate.SetResult();
@@ -971,11 +966,7 @@ public sealed class ContextStripReconnectWindowTests
         var settings = Settings();
         var state = new SiteStateService(() => settings, () => true);
         var gate = new TaskCompletionSource();
-        var reconnector = new ConfigMgrReconnector(state, new FailureLogThrottle(state), _ =>
-        {
-            state.SetConfigMgrConnection(ConfigMgrConnectionState.Testing);
-            return gate.Task.ContinueWith(_ => state.SetConfigMgrConnection(ConfigMgrConnectionState.Connected), CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
-        });
+        var reconnector = new ConfigMgrReconnector(state, new FailureLogThrottle(state), GatedConnectionTest(state, gate));
         state.SetConfigMgrConnection(ConfigMgrConnectionState.Failed, "ERROR:SITE_DRIVE_FAILED");
         var shared = new ContextStripViewModel(state, reconnector);
         var heardMain = new List<string>();
@@ -1002,7 +993,7 @@ public sealed class ContextStripReconnectWindowTests
             closed = true;
             RenderKit.Show(other);
             other.Activate();
-            Step(() => "the window without a strip to be active", () => StaTestHelper.PumpUntil(() => other.IsActive, TimeSpan.FromSeconds(10)));
+            Step(() => "the window without a strip to be active", () => StaTestHelper.PumpUntil(() => other.IsActive));
             gate.SetResult();
             Step(() => $"the state to read Connected (state {state.ConfigMgr})", () => StaTestHelper.PumpUntil(() => state.ConfigMgr == ConfigMgrConnectionState.Connected));
             Step(() => $"the announcement (heard by main {heardMain.Count})", () => StaTestHelper.PumpUntil(() => heardMain.Count > 0));

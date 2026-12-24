@@ -127,7 +127,7 @@ public sealed class LegacyDashboardImport : ILegacyDashboardImport
         if (info.Length > cap) throw new RefusedException($"The {what} {path} is larger than {(cap / (1024 * 1024)).ToString(CultureInfo.InvariantCulture)} MB. Nothing was imported.");
     }
 
-    /// <summary>The settings a suite or dashboard settings file holds; a value that is missing, null or of another type is not imported.</summary>
+    /// <summary>The settings a suite or dashboard settings file holds, except the SQL certificate trust; a value that is missing, null or of another type is not imported.</summary>
     internal static LiveSettingValues ReadPrefs(string path, string? linkRoot = null)
     {
         CheckFile(path, MaxPrefsBytes, "settings file", linkRoot);
