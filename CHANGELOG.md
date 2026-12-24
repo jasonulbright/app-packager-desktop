@@ -23,19 +23,19 @@
 - Keep two vendor downloads with the same file name in two separate cache files.
 - Stop a vendor page check that runs more than 5 seconds in one pattern.
 - Limit the size of a vendor page, a catalog and a checksum file that a check reads.
-- Read all output of the child programs that a check starts, so a long output does not stop them.
+- Collect all output of the child programs that a check starts, so a long output does not stop them.
 - Check the downloaded file before it enters the shared download cache.
 - Keep the window responsive while a stage hashes, verifies, extracts and copies a large installer.
 - Copy the Intune package to the ConfigMgr share without freezing the window.
 - Show the result of a One Click run when its report cannot be written.
-- Write the session log on a background thread so a busy log does not slow the window.
+- Write the session log from a background thread so a busy log does not slow the window.
 - Ask before the main window closes during a run.
 - Turn Cancel on again for a publish run after an earlier Cancel in the same publish.
 - Refuse a second operation that starts while another one runs.
 - Open a vendor address only when it is an https address.
 - Show a failed application list load in the log and the status line.
 - Write an error that happens outside the window to the log, and end the app when it cannot start.
-- Read the settings file again only when it changes, and read stored application state in one background call.
+- Load the settings file again only when it changes, and load stored application state in one background call.
 - Keep the One Click plan window ready to run again when another operation blocks the run.
 - Refuse a saved installer whose signature shows a change after signing, as for a download.
 - Refuse a Dell catalog cabinet that declares more than 512 MiB of files before it expands.
