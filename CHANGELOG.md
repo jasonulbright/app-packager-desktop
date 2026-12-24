@@ -43,8 +43,8 @@
 - Delete the old files that earlier versions kept in the version check cache.
 - Open folders with File Explorer from the Windows folder, not by name.
 - Do not import the SQL certificate trust setting of the PowerShell Site Hygiene settings file.
-- Give the Windows PowerShell child of a test a time limit, and start it once more when it crashes with a Windows error status.
-- Make the context strip window tests end their connection test on the thread that opens the gate.
+- Give each Windows PowerShell child of a test a time limit. Start it once more after a Windows crash status.
+- Make the context strip window tests end the connection test on the gate thread.
 
 ## [2026.1222.84] - 2026-12-22
 
