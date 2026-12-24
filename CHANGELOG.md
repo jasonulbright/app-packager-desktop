@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [2026.1224.85] - 2026-12-24
 
 ### Fixed
 
@@ -9,41 +9,44 @@
 - End the Windows PowerShell, 7-Zip and robocopy children when the window closes.
 - Stop a 7-Zip listing that fills its error pipe or does not end.
 - Start PowerShell, curl and robocopy from the System32 folder, not by name.
-- Keep text in a detection script, an Intune requirement or an extract argument from ending a script string.
-- Keep a signature on a script only when the host trusts the signer or the signing policy names it.
+- Keep text in a detection script, Intune requirement or extract argument inside its string.
+- Keep a script signature only when the host trusts the signer or policy names it.
 - Keep non-ASCII characters in the output of the Windows PowerShell child.
 - Refuse a secret folder that a standard user created before the install script.
-- Remove the PsExec runner from the test runner. Machine-wide test installs run in the account of the caller.
-- Refuse an installer whose signature shows a change after signing, a distrusted signer or a revoked certificate.
-- Check the signature of the Office setup file and the layout bootstrapper before each run, also when cached.
+- Remove the PsExec runner. Machine-wide test installs run in the account of the caller.
+- Refuse an installer changed after signing, from a distrusted signer or with a revoked certificate.
+- Check the signature of the Office setup file and layout bootstrapper before each run.
 - Check the installer inside a ZIP file the same way as a direct download.
-- Record the hash of a signed installer, so a change before the manifest write stops the stage.
+- Stop the stage when a signed installer changes before the manifest write.
 - Limit the number and size of the files that a ZIP payload extracts.
-- Hold each stage with a lock file in the download folder, so two computers do not stage one app together.
+- Lock each stage in the download folder so two computers cannot stage one app.
 - Keep two vendor downloads with the same file name in two separate cache files.
 - Stop a vendor page check that runs more than 5 seconds in one pattern.
-- Limit the size of a vendor page, a catalog and a checksum file that a check reads.
-- Collect all output of the child programs that a check starts, so a long output does not stop them.
+- Limit the size of a vendor page, catalog or checksum file that a check reads.
+- Read all output of the child programs a check starts, so they never stall.
 - Check the downloaded file before it enters the shared download cache.
 - Keep the window responsive while a stage hashes, verifies, extracts and copies a large installer.
 - Copy the Intune package to the ConfigMgr share without freezing the window.
 - Show the result of a One Click run when its report cannot be written.
-- Write the session log from a background thread so a busy log does not slow the window.
+- Write the session log from a background thread so the window stays responsive.
 - Ask before the main window closes during a run.
-- Turn Cancel on again for a publish run after an earlier Cancel in the same publish.
+- Turn Cancel on again in a publish after an earlier Cancel.
 - Refuse a second operation that starts while another one runs.
 - Open a vendor address only when it is an https address.
 - Show a failed application list load in the log and the status line.
-- Write an error that happens outside the window to the log, and end the app when it cannot start.
-- Load the settings file again only when it changes, and load stored application state in one background call.
-- Keep the One Click plan window ready to run again when another operation blocks the run.
+- Write an error that happens outside the window to the log.
+- End the app when it cannot start.
+- Load the settings file again only when it changes.
+- Load stored application state in one background call.
+- Keep the One Click plan window ready when another operation blocks the run.
 - Refuse a saved installer whose signature shows a change after signing, as for a download.
-- Refuse a Dell catalog cabinet that declares more than 512 MiB of files before it expands.
-- Keep only the start of the output of expand.exe in the Dell catalog and Office version checks.
+- Refuse a Dell catalog cabinet that declares over 512 MiB before it expands.
+- Keep only the start of expand.exe output in the Dell and Office version checks.
 - Delete the old files that earlier versions kept in the version check cache.
 - Open folders with File Explorer from the Windows folder, not by name.
 - Do not import the SQL certificate trust setting of the PowerShell Site Hygiene settings file.
-- Give each Windows PowerShell child of a test a time limit. Start it once more after a Windows crash status.
+- Give each Windows PowerShell child of a test a time limit.
+- Start a test child once more after a Windows crash status.
 - Make the context strip window tests end the connection test on the gate thread.
 
 ## [2026.1222.84] - 2026-12-22
