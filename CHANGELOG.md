@@ -42,6 +42,9 @@
 - Keep only the start of the output of expand.exe in the Dell catalog and Office version checks.
 - Delete the old files that earlier versions kept in the version check cache.
 - Open folders with File Explorer from the Windows folder, not by name.
+- Do not import the SQL certificate trust setting of the PowerShell Site Hygiene settings file. The PowerShell app trusted the certificate by default, and the import carried that trust into App Packager Desktop, which does not.
+- Give the Windows PowerShell child of a test a time limit, and start it once more when it crashes with a Windows error status.
+- End the gated connection test of the context strip window tests on the thread that opens the gate, and wait for its result as long as the default of the wait helper. The tests failed after 10 seconds in full runs on CLIENT01.
 
 ## [2026.1222.84] - 2026-12-22
 

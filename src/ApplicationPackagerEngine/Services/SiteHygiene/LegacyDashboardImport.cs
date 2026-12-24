@@ -157,7 +157,8 @@ public sealed class LegacyDashboardImport : ILegacyDashboardImport
             int? Int(string name, int min, int max) => Get(name) is { ValueKind: JsonValueKind.Number } v && v.TryGetInt32(out var n) && n >= min && n <= max ? n : null;
             return new LiveSettingValues(
                 SqlServer: Text("SQLServer"),
-                TrustSqlCertificate: Bool("SqlTrustServerCertificate"),
+                // Never imported: the PowerShell app defaulted SqlTrustServerCertificate to true, so a saved true is usually the old default and not a choice. APD defaults to false and keeps it until the user sets it.
+                TrustSqlCertificate: null,
                 RefreshMinutes: Int("AutoRefreshMinutes", 1, 100_000) is { } m ? LiveSettings.ClampRefresh(m) : null,
                 InactiveDays: Int("InactiveThresholdDays", 1, 100_000) is { } d ? LiveSettings.ClampInactive(d) : null,
                 AlertsEnabled: Bool("AlertsEnabled"),

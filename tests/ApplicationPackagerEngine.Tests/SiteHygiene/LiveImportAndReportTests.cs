@@ -298,7 +298,34 @@ public sealed class LiveImportAndReportTests : IDisposable
         var prefs = Path.Combine(Legacy, LegacyDashboardImport.DashboardPrefsFile);
         Write(prefs, "{\"SQLServer\": 5, \"AutoRefreshMinutes\": 2, \"InactiveThresholdDays\": \"21\", \"AlertsEnabled\": \"yes\", \"AlertCompliancePct\": 150, \"SqlTrustServerCertificate\": true}");
         var values = LegacyDashboardImport.ReadPrefs(prefs);
-        Assert.Equal(new LiveSettingValues(SqlServer: null, TrustSqlCertificate: true, RefreshMinutes: LiveSettings.MinRefreshMinutes, InactiveDays: null, AlertsEnabled: null, CompliancePctFloor: null), values);
+        Assert.Equal(new LiveSettingValues(SqlServer: null, TrustSqlCertificate: null, RefreshMinutes: LiveSettings.MinRefreshMinutes, InactiveDays: null, AlertsEnabled: null, CompliancePctFloor: null), values);
+    }
+
+    [Theory]
+    [InlineData("true")]
+    [InlineData("false")]
+    [InlineData("\"yes\"")]
+    public void TheSqlCertificateTrustOfTheOldPowerShellSettingsFileIsNeverImported(string stored)
+    {
+        var prefs = Path.Combine(Legacy, LegacyDashboardImport.DashboardPrefsFile);
+        Write(prefs, "{\"SqlTrustServerCertificate\": " + stored + ", \"AutoRefreshMinutes\": 30}");
+        Assert.Null(LegacyDashboardImport.ReadPrefs(prefs).TrustSqlCertificate);
+    }
+
+    [Fact]
+    public void AnImportOfAPowerShellFileThatTrustsTheSqlCertificateLeavesTheTrustAtTheApdDefaultAndDoesNotListIt()
+    {
+        Write(Path.Combine(Suite, LegacyDashboardImport.SuitePrefsFile), SuitePrefs);
+        Write(Path.Combine(Legacy, LegacyDashboardImport.DashboardPrefsFile), DashboardPrefs.Replace("\"WindowLeft\"", "\"SqlTrustServerCertificate\": true,\r\n  \"WindowLeft\""));
+        var (import, _, s) = Make();
+
+        var plan = import.Plan();
+        Assert.DoesNotContain(LiveSettingKeys.TrustSqlCertificate, plan.SettingKeys);
+        var result = import.Apply(plan);
+
+        Assert.DoesNotContain(LiveSettingKeys.TrustSqlCertificate, result.SettingKeys);
+        Assert.Null(s.Values.TrustSqlCertificate);
+        Assert.Equal("CM01.contoso.com", s.Values.SqlServer);
     }
 
     // ---- Report writer -------------------------------------------------------------------------
