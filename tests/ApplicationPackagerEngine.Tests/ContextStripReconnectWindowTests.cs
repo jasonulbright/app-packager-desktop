@@ -264,7 +264,7 @@ public sealed class ContextStripReconnectWindowTests
         try
         {
             Invoke(button);
-            StaTestHelper.PumpUntil(() => clicks == 1);
+            StaTestHelper.PumpUntil(() => clicks == 1, StaTestHelper.DispatcherStateWait);
         }
         finally { button.Click -= count; }
         RenderKit.Settle(window);
@@ -301,7 +301,7 @@ public sealed class ContextStripReconnectWindowTests
                 gate.SetResult();
                 // The state changes on the thread that ends the test, and the strip is redrawn later on the thread of the window: wait for the text,
                 // not for the state, or the check can run between the two.
-                StaTestHelper.PumpUntil(() => p.State.ConfigMgr == ConfigMgrConnectionState.Failed && TextsOf(p.Strip).Contains("ConfigMgr connection failed"));
+                StaTestHelper.PumpUntil(() => p.State.ConfigMgr == ConfigMgrConnectionState.Failed && TextsOf(p.Strip).Contains("ConfigMgr connection failed"), StaTestHelper.FakeStateWait);
                 RenderKit.Settle(p.Window);
                 Assert.Contains("ConfigMgr connection failed", TextsOf(p.Strip));
                 Assert.Same(button, TestButton(p.Strip));
@@ -417,7 +417,8 @@ public sealed class ContextStripReconnectWindowTests
         try
         {
             var border = (FrameworkElement)strip.FindName("Strip");
-            Assert.Equal(43, border.ActualHeight);
+            Assert.Equal(DialogStripHeight, border.MinHeight);
+            AssertNotGrown(border, $"compact strip, {width} px");
             Assert.Equal(width, window.ActualWidth);
             // Review 4, F9: the site text has a tip with the host, whole, for the case that the strip trims or hides the host.
             var siteText = RenderKit.ById<TextBlock>(strip, "txtStripSite");
@@ -487,7 +488,8 @@ public sealed class ContextStripReconnectWindowTests
         try
         {
             var border = (FrameworkElement)strip.FindName("Strip");
-            Assert.True(border.ActualHeight >= 51);
+            Assert.Equal(MainStripHeight, border.MinHeight);
+            Assert.True(border.ActualHeight >= border.MinHeight);
             // The signals wrap in a strip narrower than the rest width (a window of about 1116 px); their two lines fit in the 51 px of the strip.
             var signalsHeight = RenderKit.Descendants(strip).OfType<ItemsControl>().Single().ActualHeight;
             Assert.True(border.ActualHeight >= signalsHeight, $"The strip is {border.ActualHeight} px high, the signals {signalsHeight} px.");
@@ -504,7 +506,7 @@ public sealed class ContextStripReconnectWindowTests
             Assert.Contains("configmgr-primary-01.corp.contoso.com", RenderKit.ById<TextBlock>(strip, "txtStripSite").ToolTip as string ?? "");
             if (width >= 1200)
             {
-                Assert.Equal(51, border.ActualHeight);
+                AssertNotGrown(border, $"strip in a window of {width} px");
                 Assert.True(signals.ActualHeight < 2 * 26, $"The signals wrap to a second line: {signals.ActualHeight} px high.");
             }
             if (width >= 1370)
@@ -607,7 +609,7 @@ public sealed class ContextStripReconnectWindowTests
                 // The strip holds its content: its border is at least as high as the signals; the signals have a second line exactly where they wrap.
                 Assert.True(border.ActualHeight >= signals.ActualHeight, $"{where}: the strip is {border.ActualHeight} px high, the signals {signals.ActualHeight} px.");
                 Assert.True(wraps == signals.ActualHeight > 40, $"{where}: the signals are {signals.ActualHeight} px high; wrapping expected: {wraps}.");
-                Assert.Equal(51, border.ActualHeight);
+                AssertNotGrown(border, where);
                 var strip0 = box(border);
                 foreach (var text in RenderKit.Descendants(strip).OfType<TextBlock>().Where(t => t.IsVisible && t.Text.Length > 0))
                 {
@@ -727,7 +729,7 @@ public sealed class ContextStripReconnectWindowTests
                         if (room >= natural + 1) Assert.True(host.ActualWidth + 0.5 >= natural, $"The host is trimmed in a room that holds it: {where}.");
                         else if (room <= natural - 1) Assert.True(host.ActualWidth + 0.5 < natural && host.ActualWidth <= room + 0.5, $"The host is not trimmed to the room: {where}.");
                     }
-                    Assert.Equal(51, border.ActualHeight);
+                    AssertNotGrown(border, where);
                     // The default window: the host has room for 20 px more than the least width.
                     if (width == 1200) Assert.True(room - ContextStrip.MinimumHostWidth >= 16, where);
                     Assert.Contains(hostName, RenderKit.ById<TextBlock>(strip, "txtStripSite").ToolTip as string ?? "");
@@ -741,6 +743,21 @@ public sealed class ContextStripReconnectWindowTests
             Environment.SetEnvironmentVariable(ApplicationPackagerEngine.Services.AppDataPaths.DataRootVariable, saved);
             TestCleanup.DeleteDirectory(root);
         }
+    }
+
+    /// <summary>The height of the one line of the strip of a dialog, in the approved design.</summary>
+    private const double DialogStripHeight = 43;
+
+    /// <summary>The height of the strip of the main window, in the approved design (.context { height:51px }). The strip grows only when its signals need a third line.</summary>
+    private const double MainStripHeight = 51;
+
+    // The strip has one size while its content fits: it is as high as the least height that the control sets (one line in a dialog, the header of the main
+    // window), and no higher. The number of pixels is the value of the control, so the test names the rule and not the number. The value of the design is
+    // held once for each kind of strip, against the control (DialogStripHeight, MainStripHeight), and not against each measured layout.
+    private static void AssertNotGrown(FrameworkElement border, string where)
+    {
+        Assert.True(border.MinHeight > 0, $"The strip has no least height: {where}.");
+        Assert.True(Math.Abs(border.ActualHeight - border.MinHeight) < 0.5, $"The strip is {border.ActualHeight} px high and its least height is {border.MinHeight} px: {where}.");
     }
 
     // Names the step that waited too long. The text is built when the step has failed, so it holds the values of that moment and not those of the start.
@@ -770,7 +787,8 @@ public sealed class ContextStripReconnectWindowTests
     /// The connection test of the multi-strip tests: the state reads Testing at once and Connected when <paramref name="gate"/> is set. The end runs on the thread that sets
     /// the gate (ExecuteSynchronously), so the state does not wait for a thread-pool thread: with the default scheduler the wait for the state failed after 10 seconds in full
     /// runs on CLIENT01 (Q-278). The announcement still comes later: the press that joins the running test continues off the dispatcher and then on it, so the wait for the
-    /// announcement keeps the default bound of PumpUntil (it stops a hang; a test ends as soon as the condition holds).
+    /// announcement has the bound of a state that a test double sets (StaTestHelper.FakeStateWait, three times the 10 seconds that failed; it stops a hang, and
+    /// a test ends as soon as the condition holds). A press and a window that becomes active need the dispatcher only (StaTestHelper.DispatcherStateWait).
     /// </summary>
     private static Func<bool, Task> GatedConnectionTest(SiteStateService state, TaskCompletionSource gate) => _ =>
     {
@@ -814,9 +832,9 @@ public sealed class ContextStripReconnectWindowTests
             Step(() => "the second press", () => Press(TestButton(secondStrip), secondWindow));
             gate.SetResult();
             // Each condition has its own wait and its own name, and the message is built when the wait has failed: it says which half did not come.
-            Step(() => $"the state to read Connected (state {state.ConfigMgr})", () => StaTestHelper.PumpUntil(() => state.ConfigMgr == ConfigMgrConnectionState.Connected));
+            Step(() => $"the state to read Connected (state {state.ConfigMgr})", () => StaTestHelper.PumpUntil(() => state.ConfigMgr == ConfigMgrConnectionState.Connected, StaTestHelper.FakeStateWait));
             Step(() => $"the announcement (heard by main {heardMain.Count}, by dialog {heardDialog.Count}; loaded main {mainStrip.IsLoaded}, dialog {dialogStrip.IsLoaded}; state {state.ConfigMgr})",
-                () => StaTestHelper.PumpUntil(() => heardMain.Count + heardDialog.Count > 0));
+                () => StaTestHelper.PumpUntil(() => heardMain.Count + heardDialog.Count > 0, StaTestHelper.FakeStateWait));
             RenderKit.Settle(main);
             RenderKit.Settle(dialog);
 
@@ -866,8 +884,8 @@ public sealed class ContextStripReconnectWindowTests
             RenderKit.Settle(main);
             Assert.False(dialogStrip.IsLoaded);
             gate.SetResult();
-            Step(() => $"the state to read Connected (state {state.ConfigMgr})", () => StaTestHelper.PumpUntil(() => state.ConfigMgr == ConfigMgrConnectionState.Connected));
-            Step(() => $"the announcement (heard by main {heardMain.Count}, by dialog {heardDialog.Count})", () => StaTestHelper.PumpUntil(() => heardMain.Count > 0));
+            Step(() => $"the state to read Connected (state {state.ConfigMgr})", () => StaTestHelper.PumpUntil(() => state.ConfigMgr == ConfigMgrConnectionState.Connected, StaTestHelper.FakeStateWait));
+            Step(() => $"the announcement (heard by main {heardMain.Count}, by dialog {heardDialog.Count})", () => StaTestHelper.PumpUntil(() => heardMain.Count > 0, StaTestHelper.FakeStateWait));
             RenderKit.Settle(main);
 
             Assert.Equal(["ConfigMgr connected."], heardMain);
@@ -911,12 +929,12 @@ public sealed class ContextStripReconnectWindowTests
             closed = true;
             RenderKit.Show(other);
             other.Activate();
-            Step(() => "the window without a strip to be active", () => StaTestHelper.PumpUntil(() => other.IsActive));
+            Step(() => "the window without a strip to be active", () => StaTestHelper.PumpUntil(() => other.IsActive, StaTestHelper.DispatcherStateWait));
             Assert.True(other.IsActive);
             Assert.False(main.IsActive);
             gate.SetResult();
-            Step(() => $"the state to read Connected (state {state.ConfigMgr})", () => StaTestHelper.PumpUntil(() => state.ConfigMgr == ConfigMgrConnectionState.Connected));
-            Step(() => $"the announcement (heard by main {heardMain.Count})", () => StaTestHelper.PumpUntil(() => heardMain.Count > 0));
+            Step(() => $"the state to read Connected (state {state.ConfigMgr})", () => StaTestHelper.PumpUntil(() => state.ConfigMgr == ConfigMgrConnectionState.Connected, StaTestHelper.FakeStateWait));
+            Step(() => $"the announcement (heard by main {heardMain.Count})", () => StaTestHelper.PumpUntil(() => heardMain.Count > 0, StaTestHelper.FakeStateWait));
             RenderKit.Settle(main);
 
             Assert.Equal(["ConfigMgr connected."], heardMain);
@@ -993,10 +1011,10 @@ public sealed class ContextStripReconnectWindowTests
             closed = true;
             RenderKit.Show(other);
             other.Activate();
-            Step(() => "the window without a strip to be active", () => StaTestHelper.PumpUntil(() => other.IsActive));
+            Step(() => "the window without a strip to be active", () => StaTestHelper.PumpUntil(() => other.IsActive, StaTestHelper.DispatcherStateWait));
             gate.SetResult();
-            Step(() => $"the state to read Connected (state {state.ConfigMgr})", () => StaTestHelper.PumpUntil(() => state.ConfigMgr == ConfigMgrConnectionState.Connected));
-            Step(() => $"the announcement (heard by main {heardMain.Count})", () => StaTestHelper.PumpUntil(() => heardMain.Count > 0));
+            Step(() => $"the state to read Connected (state {state.ConfigMgr})", () => StaTestHelper.PumpUntil(() => state.ConfigMgr == ConfigMgrConnectionState.Connected, StaTestHelper.FakeStateWait));
+            Step(() => $"the announcement (heard by main {heardMain.Count})", () => StaTestHelper.PumpUntil(() => heardMain.Count > 0, StaTestHelper.FakeStateWait));
             RenderKit.Settle(main);
 
             Assert.Equal(["ConfigMgr connected."], heardMain);

@@ -112,14 +112,27 @@ public class TooltipReview8Tests
     {
         var all = ProgramTexts.All(Root(), scripts: true).ToList();
         var json = all.Where(p => p.Path.EndsWith(".json", StringComparison.Ordinal)).ToList();
-        Assert.True(json.Select(p => p.Path).Distinct().Count() >= 300, "definitions read: " + json.Select(p => p.Path).Distinct().Count());
+        // Every definition of the catalog that has a text is in the scan. The folder is listed here, not through the scan, and no number of files is fixed.
+        var definitions = Directory.GetFiles(Path.Combine(Root(), "src", "ApplicationPackagerEngine", "Definitions"), "*.json");
+        Assert.NotEmpty(definitions);
+        var scanned = json.Select(p => p.Path).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var withText = definitions.Select(file => Path.GetRelativePath(Root(), file)).Where(relative => ProgramTexts.InJson(relative, Read(relative)).Any()).ToList();
+        Assert.NotEmpty(withText);
+        var missed = withText.Where(relative => !scanned.Contains(relative)).ToList();
+        Assert.True(missed.Count == 0, "Definitions that the scan did not read: " + string.Join(", ", missed));
         var reader = json.Where(p => p.Path.EndsWith("adobereader.json", StringComparison.Ordinal)).ToList();
         Assert.Contains(reader, p => p.Text.StartsWith("Installs the languages that you select here", StringComparison.Ordinal));
         Assert.DoesNotContain(reader, p => p.Text.Contains("checked here", StringComparison.Ordinal));
         Assert.Contains(json, p => p.Path.Contains("MaintenanceWindows", StringComparison.Ordinal));
         Assert.Contains(json, p => p.Path.Contains("Collections", StringComparison.Ordinal));
         Assert.Contains(json, p => p.Path.Contains("Catalog", StringComparison.Ordinal));
-        Assert.True(all.Count(p => p.Path.EndsWith(".cmpivot", StringComparison.Ordinal)) >= 7);
+        // Each CMPivot query of the program is one text of the scan.
+        var queries = Directory.GetFiles(Path.Combine(Root(), "src"), "*.cmpivot", SearchOption.AllDirectories)
+            .Where(file => !file.Contains(Path.DirectorySeparatorChar + "bin" + Path.DirectorySeparatorChar, StringComparison.Ordinal)
+                           && !file.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+            .ToList();
+        Assert.NotEmpty(queries);
+        Assert.Equal(queries.Count, all.Count(p => p.Path.EndsWith(".cmpivot", StringComparison.Ordinal)));
     }
 
     // ----------------------------------------------------------------------------------------------------------------- F9

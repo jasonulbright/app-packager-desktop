@@ -407,14 +407,20 @@ public sealed class VerifyShareContentTests : IDisposable
     public void TheSettingIsInTheChangelogUnderAdded()
     {
         var text = File.ReadAllText(Repo("CHANGELOG.md")).Replace("\r\n", "\n");
-        const string Entry = "- Add the setting Verify the content on the file share with SHA-256, off by default.";
-        var at = text.IndexOf(Entry, StringComparison.Ordinal);
+        // The entry is the line that names the setting by the words of its label, up to the hash, in any letter case: the wording of the rest of the line can change.
+        var name = Label[..(Label.IndexOf("SHA-256", StringComparison.Ordinal) + "SHA-256".Length)];
+        Assert.StartsWith("Verify", name);
+        var headings = new List<string>();
+        var heading = "";
+        foreach (var line in text.Split('\n'))
+        {
+            if (line.StartsWith("### ", StringComparison.Ordinal)) heading = line[4..].Trim();
+            else if (line.StartsWith("## ", StringComparison.Ordinal)) heading = "";
+            else if (line.StartsWith("- ", StringComparison.Ordinal) && line.Contains(name, StringComparison.OrdinalIgnoreCase)) headings.Add(heading);
+        }
 
-        Assert.True(at >= 0, "The changelog has no entry for the setting.");
-        var before = text[..at];
-        var heading = before.LastIndexOf("\n### ", StringComparison.Ordinal);
-        Assert.True(heading >= 0, "The changelog entry for the setting stands under no heading.");
-        Assert.Equal(heading, before.LastIndexOf("\n### Added", StringComparison.Ordinal));
+        Assert.True(headings.Count > 0, "The changelog has no entry for the setting.");
+        Assert.Contains("Added", headings);
     }
 
     [Fact]

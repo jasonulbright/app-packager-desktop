@@ -10,12 +10,19 @@ public sealed class ConfigMgrReconnectDocsTests
 
     private static readonly string[] Verbs = ["Add", "Fix", "Test", "Show", "Change", "Remove", "Use", "Keep", "Stop", "Start", "Allow", "Mask", "Retest", "Name", "Say", "Offer", "Read", "Rank", "Hide", "Accept"];
 
+    /// <summary>The pane of the main window (216 px) and the two margins of its header (24 px each): the strip of the main window is this much narrower than the window (Shell.xaml).</summary>
+    private const double PaneAndMargins = 216 + 24 + 24;
+
+    /// <summary>The margin between the site text and the host of the strip (ContextStrip.xaml).</summary>
+    private const double HostMargin = 8;
+
     [Fact]
     public void EveryLineOfTheUnreleasedSectionIsOneShortSentenceThatStartsWithAVerb()
     {
         var text = File.ReadAllText(Repo("CHANGELOG.md")).Replace("\r\n", "\n");
         // After a release the section is named for the version: read the newest section then.
         var start = text.IndexOf("## [2026.1207.73]", StringComparison.Ordinal);
+        Assert.True(start >= 0, "The changelog has no section 2026.1207.73.");
         var end = text.IndexOf("\n## [", start + 1, StringComparison.Ordinal);
         var section = text[start..(end < 0 ? text.Length : end)];
         var bullets = section.Split('\n').Where(l => l.StartsWith("- ", StringComparison.Ordinal)).Select(l => l[2..].Trim()).ToList();
@@ -92,9 +99,12 @@ public sealed class ConfigMgrReconnectDocsTests
         Assert.Contains("The log never holds the text of an error message or of an inner exception", text);
         Assert.Contains("stable code of the failure", text);
         Assert.Contains($"hides the host name when less than {ApplicationPackagerUI.Controls.ContextStrip.MinimumHostWidth} px are left", text);
-        // Review 8, F4 and F5: the docs state no display scale and no length of a name. The 1180 px is arithmetic of the constants, and the window tests measure it.
-        Assert.Contains("narrower than about 1180 px (852 + 8 + 56 + 264)", text);
-        Assert.Equal(1180, ApplicationPackagerUI.Controls.ContextStrip.MainRestWidth + 8 + ApplicationPackagerUI.Controls.ContextStrip.MinimumHostWidth + 264, 0.5);
+        // Review 8, F4 and F5: the docs state no display scale and no length of a name. The width below which the host hides is arithmetic of the constants of the
+        // strip, and the window tests measure it: the rest width, the margin of the host, the least width of the host, and the pane with the margins of the header.
+        var rest = ApplicationPackagerUI.Controls.ContextStrip.MainRestWidth;
+        var least = ApplicationPackagerUI.Controls.ContextStrip.MinimumHostWidth;
+        Assert.Contains($"so it is {PaneAndMargins} px narrower than the window", text);
+        Assert.Contains($"narrower than about {rest + HostMargin + least + PaneAndMargins} px ({rest} + {HostMargin} + {least} + {PaneAndMargins})", text);
         Assert.Contains("The host shows whole when the window has room for its text.", text);
         Assert.DoesNotContain("about 20 characters", text);
         Assert.DoesNotContain("about 1400 px", text);
@@ -106,8 +116,9 @@ public sealed class ConfigMgrReconnectDocsTests
         Assert.Contains("a change of the clock of Windows does not move", text);
         Assert.Contains("the next test comes within 30 seconds", text);
         // Review 6, M9: the wrap starts below about 1116 px, and the host shows trimmed in the default window.
-        Assert.Contains("narrower than about 1116 px", text);
-        Assert.Contains("In the default window of 1200 px the host shows with 76 px", text);
+        Assert.Contains($"narrower than about {rest + PaneAndMargins} px", text);
+        var defaultWidth = new ApplicationPackagerUI.Models.AppSettings().WindowWidth;
+        Assert.Contains($"In the default window of {defaultWidth} px the host shows with {defaultWidth - PaneAndMargins - rest - HostMargin} px", text);
         Assert.DoesNotContain("narrower than about 1200 px", text);
         // Review 6, M10: the wait of 30 seconds after the end applies to every test that nobody asked for, the timer included.
         Assert.Contains("Every test that nobody asked for, whether the timer, a window switch or a network change starts it, begins at least 30 seconds after the end of the last test.", text);
