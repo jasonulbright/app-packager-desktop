@@ -295,9 +295,7 @@ public sealed class InstalledVersionFormTests
         {
             var start = new System.Diagnostics.ProcessStartInfo("powershell.exe") { RedirectStandardOutput = true, UseShellExecute = false, CreateNoWindow = true };
             foreach (var a in new[] { "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", script }) start.ArgumentList.Add(a);
-            using var process = System.Diagnostics.Process.Start(start)!;
-            var lines = process.StandardOutput.ReadToEnd().Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(l => l.Trim());
-            process.WaitForExit();
+            var lines = PowerShellChild.RunProcess(start).StdOut.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(l => l.Trim());
 
             var expected = values.SelectMany(x => values.Select(o => "pair:" + EarlierVersionForms.Canonical(x, [o]))
                 .Prepend("set:" + EarlierVersionForms.Canonical(x, values)));

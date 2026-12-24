@@ -48,13 +48,9 @@ public sealed class LiveHistoryAndAlertTests : IDisposable
         {
             var psi = new ProcessStartInfo("powershell.exe") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
             foreach (var a in new[] { "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", path }) psi.ArgumentList.Add(a);
-            using var p = Process.Start(psi)!;
-            var error = p.StandardError.ReadToEndAsync();
-            var output = p.StandardOutput.ReadToEndAsync();
-            await Task.WhenAll(error, output, p.WaitForExitAsync());
-            var errorText = await error;
-            Assert.True(errorText.Trim().Length == 0, errorText);
-            return await output;
+            var run = await PowerShellChild.RunProcessAsync(psi);
+            Assert.True(run.StdErr.Trim().Length == 0, run.StdErr);
+            return run.StdOut;
         }
         finally { File.Delete(path); }
     }
@@ -141,14 +137,27 @@ public sealed class LiveHistoryAndAlertTests : IDisposable
         var store = new MetricsHistoryStore(File1, utcNow: () => Now, lockWait: TimeSpan.FromSeconds(30));
         using var held = new FileStream(File1 + ".lock", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
 
-        var append = Task.Run(() => store.Append(Row(Now)));
-        await Task.Delay(400);
+        // The append runs on a thread of the test. The only place where the append sleeps is the wait for the lock file, so a thread that
+        // sleeps is in that wait: the test reads the state of the thread and does not sleep for a fixed time itself. An append to another
+        // file runs first, so the code of the append is loaded and the thread under test does not wait for that.
+        new MetricsHistoryStore(File1 + ".warm", utcNow: () => Now).Append(Row(Now));
+        var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var thread = new Thread(() =>
+        {
+            try { store.Append(Row(Now)); done.SetResult(); }
+            catch (Exception ex) { done.SetException(ex); }
+        }) { IsBackground = true };
+        thread.Start();
+        var deadline = DateTime.UtcNow.AddSeconds(20);
+        var sleeps = false;
+        while (!(sleeps = (thread.ThreadState & System.Threading.ThreadState.WaitSleepJoin) != 0) && !done.Task.IsCompleted && DateTime.UtcNow < deadline) await Task.Delay(5);
 
-        Assert.False(append.IsCompleted, "the append waits while another holder has the lock file");
+        Assert.False(done.Task.IsCompleted, "the append waits while another holder has the lock file");
+        Assert.True(sleeps, "the append did not reach the wait for the lock file");
         Assert.False(File.Exists(File1) && new FileInfo(File1).Length > 0, "nothing is written while the lock file is held");
 
         held.Dispose();
-        await append.WaitAsync(TimeSpan.FromSeconds(20));
+        await done.Task.WaitAsync(TimeSpan.FromSeconds(20));
 
         Assert.Equal(2, File.ReadAllLines(File1).Length);
     }

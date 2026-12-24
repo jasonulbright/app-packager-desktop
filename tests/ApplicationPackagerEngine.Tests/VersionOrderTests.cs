@@ -56,9 +56,7 @@ public sealed class VersionOrderTests
         {
             var start = new ProcessStartInfo("powershell.exe") { RedirectStandardOutput = true, UseShellExecute = false, CreateNoWindow = true };
             foreach (var a in new[] { "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", script }) start.ArgumentList.Add(a);
-            using var process = Process.Start(start)!;
-            var lines = process.StandardOutput.ReadToEnd().Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(l => l.Trim());
-            process.WaitForExit();
+            var lines = PowerShellChild.RunProcess(start).StdOut.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(l => l.Trim());
 
             var none = VersionNumber.TryParse("0.0")!.SortKey;
             Assert.Equal(values.Select(v => VersionCompare.Comparable(v)?.SortKey ?? none), lines);

@@ -98,12 +98,9 @@ public sealed class DeploymentParityTests
                 """);
             var psi = new ProcessStartInfo("powershell.exe") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
             foreach (var a in new[] { "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", script, "-Source", SourceRoot, "-Folder", folder }) psi.ArgumentList.Add(a);
-            using var process = Process.Start(psi)!;
-            var error = process.StandardError.ReadToEndAsync();
-            _ = process.StandardOutput.ReadToEnd();
-            Assert.True(process.WaitForExit(120_000), "The suite module did not finish.");
+            var run = PowerShellChild.RunProcess(psi, startAgain: () => !File.Exists(Path.Combine(folder, "out.json")));
             var output = Path.Combine(folder, "out.json");
-            Assert.True(File.Exists(output), "The suite module wrote no result: " + error.Result);
+            Assert.True(File.Exists(output), "The suite module wrote no result: " + run.StdErr);
             return JsonSerializer.Deserialize<SourceResults>(File.ReadAllText(output).TrimStart('\uFEFF'))!;
         }
         finally

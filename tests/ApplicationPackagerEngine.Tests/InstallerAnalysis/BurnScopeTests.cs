@@ -47,11 +47,7 @@ public sealed class BurnScopeTests : IDisposable
         psi.ArgumentList.Add("CompressionType=MSZIP");
         psi.ArgumentList.Add("0");
         psi.ArgumentList.Add("ux.cab");
-        using (var p = Process.Start(psi)!)
-        {
-            p.StandardOutput.ReadToEnd();
-            p.WaitForExit(30_000);
-        }
+        BoundedChild.Run(psi, TimeSpan.FromSeconds(30));
         Assert.True(File.Exists(cab), "makecab.exe did not create the cabinet.");
         return File.ReadAllBytes(cab);
     }

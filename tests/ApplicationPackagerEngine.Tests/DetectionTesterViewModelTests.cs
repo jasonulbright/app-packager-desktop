@@ -868,10 +868,23 @@ public sealed class DetectionTesterViewModelTests
         viewModel.ApplicationFilter = "";
         Assert.Equal(3, viewModel.Applications.Count);
 
-        viewModel.SelectedTabIndex = 0;
-        viewModel.SelectedTabIndex = 1;
-        await Task.Delay(50);
-        Assert.Equal(1, _h.Applications.Calls);
+        // A read that the tab starts turns IsLoadingApplications on before the change of the tab returns, and it stays on until the read
+        // ends. The gate holds each read that starts now, so a second read cannot end before the test looks: the state right after the
+        // change says whether one started, and no wait is necessary.
+        using var gate = new ManualResetEventSlim(false);
+        _h.Applications.Gate = gate;
+        try
+        {
+            viewModel.SelectedTabIndex = 0;
+            viewModel.SelectedTabIndex = 1;
+            Assert.False(viewModel.IsLoadingApplications);
+            Assert.Equal(1, _h.Applications.Calls);
+        }
+        finally
+        {
+            gate.Set();
+            _h.Applications.Gate = null;
+        }
         await viewModel.RefreshApplicationsCommand.ExecuteAsync(null);
         Assert.Equal(2, _h.Applications.Calls);
     }

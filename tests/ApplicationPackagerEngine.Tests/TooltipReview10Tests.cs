@@ -526,11 +526,10 @@ public class TooltipReview10Tests
                 var start = new System.Diagnostics.ProcessStartInfo("powershell.exe") { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, CreateNoWindow = true };
                 foreach (var a in new[] { "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", script, "-Folder", folder }.Concat(extra.Split(' ', StringSplitOptions.RemoveEmptyEntries)))
                     start.ArgumentList.Add(a);
-                using var process = System.Diagnostics.Process.Start(start)!;
-                var output = await process.StandardOutput.ReadToEndAsync() + await process.StandardError.ReadToEndAsync();
-                await process.WaitForExitAsync();
+                var run = await PowerShellChild.RunProcessAsync(start);
+                var output = run.StdOut + run.StdErr;
                 // A blank image gives the OCR no text: the scan says so and exits with 1 (or with 2 when the OCR cannot start). It never says that nothing was found.
-                Assert.True(process.ExitCode is 1 or 2, $"[{extra}] exit {process.ExitCode}: {output}");
+                Assert.True(run.ExitCode is 1 or 2, $"[{extra}] exit {run.ExitCode}: {output}");
                 Assert.DoesNotContain("No identifier found", output, StringComparison.Ordinal);
                 Assert.DoesNotContain("No SID found", output, StringComparison.Ordinal);
             }

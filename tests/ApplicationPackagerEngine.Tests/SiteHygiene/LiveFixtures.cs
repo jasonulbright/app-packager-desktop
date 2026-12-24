@@ -233,12 +233,10 @@ internal sealed class FakeSqlHost
             await File.WriteAllTextAsync(path, text, new UTF8Encoding(true), ct);
             var psi = new ProcessStartInfo("powershell.exe") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
             foreach (var a in new[] { "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", path }) psi.ArgumentList.Add(a);
-            using var process = Process.Start(psi)!;
-            var error = process.StandardError.ReadToEndAsync(ct);
-            var output = await process.StandardOutput.ReadToEndAsync(ct);
-            await process.WaitForExitAsync(ct);
-            Outputs.Add(output);
-            return (process.ExitCode, output, await error);
+            // The fake reads no real server, so a second start after a crash of the child gives the same lines. A cancel of the caller stops the child.
+            var run = await PowerShellChild.RunProcessAsync(psi, ct: ct);
+            Outputs.Add(run.StdOut);
+            return run;
         }
         finally
         {

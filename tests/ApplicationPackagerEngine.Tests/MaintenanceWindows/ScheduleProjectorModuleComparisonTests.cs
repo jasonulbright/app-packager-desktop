@@ -185,11 +185,9 @@ public sealed class ScheduleProjectorModuleComparisonTests
             };
             foreach (var arg in new[] { "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", harnessPath, "-CasesPath", casesPath, "-ModulePath", ModulePath })
                 psi.ArgumentList.Add(arg);
-            using var process = Process.Start(psi)!;
-            var error = process.StandardError.ReadToEndAsync();
-            var output = process.StandardOutput.ReadToEnd();
-            Assert.True(process.WaitForExit(120_000), "The module did not finish.");
-            Assert.True(process.ExitCode == 0, "The module failed: " + error.Result);
+            var run = PowerShellChild.RunProcess(psi);
+            var output = run.StdOut;
+            Assert.True(run.ExitCode == 0, "The module failed: " + run.StdErr);
             return output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                 .Select(l => l.Split('|'))
                 .Where(p => p.Length == 2)

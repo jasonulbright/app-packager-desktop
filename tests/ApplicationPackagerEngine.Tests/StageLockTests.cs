@@ -47,10 +47,21 @@ public sealed class StageLockTests : IDisposable
         var folder = StageFolder("Tool");
         var installer = Installer("Tool");
         var progress = new List<string>();
+        void Report(string line) { lock (progress) progress.Add(line); }
+        bool Waits() { lock (progress) return progress.Any(line => line.Contains("Another stage of Tool 1.0 is running")); }
         IDisposable held = await StageLock.AcquireAsync(folder, "Tool 1.0", TimeSpan.FromSeconds(5), null, CancellationToken.None);
 
-        var stage = Staging().StageDroppedInstallerAsync(Manifest("Tool"), installer, DownloadRoot, progress.Add);
-        await Task.Delay(1000);
+        var stage = Staging().StageDroppedInstallerAsync(Manifest("Tool"), installer, DownloadRoot, Report);
+        // The stage reports that it waits at the moment it finds the lock held, so the test knows that the stage reached the lock, however
+        // slow the computer is. A stage that ends without the wait ends the loop too, and the next line then fails.
+        var deadline = DateTime.UtcNow.AddSeconds(60);
+        while (!Waits() && !stage.IsCompleted && DateTime.UtcNow < deadline) await Task.Delay(10);
+        Assert.True(Waits(), "The stage did not report that it waits for the other stage of Tool 1.0.");
+
+        // From that line on the test watches the stage for one second (the stage looks at the lock five times in a second). A stage that
+        // reports the wait and then continues makes the folder in that time, and the watch sees it at the moment it shows.
+        var watchUntil = DateTime.UtcNow.AddSeconds(1);
+        while (DateTime.UtcNow < watchUntil && !stage.IsCompleted && !Directory.Exists(folder)) await Task.Delay(10);
 
         Assert.False(stage.IsCompleted);
         Assert.False(Directory.Exists(folder));
@@ -60,7 +71,6 @@ public sealed class StageLockTests : IDisposable
 
         Assert.True(result.Success, result.ErrorMessage);
         Assert.True(File.Exists(Path.Combine(folder, "stage-manifest.json")));
-        Assert.Contains(progress, line => line.Contains("Another stage of Tool 1.0 is running"));
     }
 
     [Fact]

@@ -238,14 +238,22 @@ public sealed class ScriptSigningServiceTests(SigningCertificateFixture fixture)
     [Fact]
     public void TestConfiguration_SignsAndVerifiesATemporaryFileWithoutLeavingItBehind()
     {
-        var before = SigningTempFiles.Snapshot();
-        var result = _service.TestConfiguration(fixture.Policy(sd: true, sr: true, sp: true), TimeSpan.FromSeconds(120));
+        // The service signs a temporary file of its own. The signer of this test records the path of that file and then signs it as the
+        // service does, so the test checks that exact file. It reads no list of the temp folder, which holds the files of other test classes.
+        string? temporary = null;
+        var service = new ScriptSigningService(null, (path, certificate, hashAlgorithm, timestampServer) =>
+        {
+            temporary = path;
+            return ScriptSigningService.SignFile(path, certificate, hashAlgorithm, timestampServer);
+        }, null);
+        var result = service.TestConfiguration(fixture.Policy(sd: true, sr: true, sp: true), TimeSpan.FromSeconds(120));
         Assert.True(result.Ok, result.Reason);
         Assert.True(result.SignatureIntact);
         Assert.Equal(fixture.Thumbprint, result.Thumbprint);
         Assert.False(result.TimestampVerified);
         Assert.False(result.TimedOut);
-        SigningTempFiles.AssertNoneAddedSince(before);
+        Assert.NotNull(temporary);
+        Assert.False(File.Exists(temporary), $"The temporary file of the test stays: {temporary}");
     }
 
     [Fact]
@@ -343,13 +351,14 @@ public sealed class ScriptSignatureVerifierTests(SigningCertificateFixture fixtu
     public void ByteVerification_LeavesNoTemporaryFileBehind()
     {
         var path = Path.Combine(fixture.NewDirectory("bytes"), "bytes.ps1");
-        File.WriteAllText(path, "Write-Output 'Detected'\r\nexit 0");
+        // The text is new for each run, so no other test holds a script with these bytes.
+        File.WriteAllText(path, $"Write-Output 'Detected {Guid.NewGuid():N}'\r\nexit 0");
         ScriptSigningService.SignFile(path, fixture.Signer, "SHA256", null);
-        var before = SigningTempFiles.Snapshot();
-        var result = ScriptSignatureVerifier.VerifyBytes(File.ReadAllBytes(path));
+        var bytes = File.ReadAllBytes(path);
+        var result = ScriptSignatureVerifier.VerifyBytes(bytes);
         Assert.True(result.SignatureIntact);
         Assert.Equal(64, result.Sha256.Length);
-        SigningTempFiles.AssertNoneAddedSince(before);
+        Assert.Empty(SigningTempFiles.Holding(bytes));
     }
 
     [Fact]
@@ -423,25 +432,21 @@ public sealed class ScriptSignatureVerifierTests(SigningCertificateFixture fixtu
 }
 
 /// <summary>
-/// The temp folder is shared by every test class of the run, and other classes sign and verify at the same moment.
-/// A file of another class is gone within moments. A file that the call under test leaked stays. So a new file counts only when it stays.
+/// The temp folder is shared by every test class of the run, and other classes sign and verify at the same moment. The verifier writes its
+/// temporary script to Path.GetTempPath(), which is one value for the whole test process, so a test cannot give the call a folder of its own.
+/// A test therefore knows its own file by content: it verifies a script whose bytes no other test has, and only a temporary script with those
+/// bytes is a file that its call left behind. A file of another class never counts, so the test waits for nothing.
 /// </summary>
 internal static class SigningTempFiles
 {
-    public static HashSet<string> Snapshot() =>
-        Directory.GetFiles(Path.GetTempPath(), "appackager-sign-*.ps1").ToHashSet(StringComparer.OrdinalIgnoreCase);
+    /// <summary>The temporary scripts of the verifier that hold exactly <paramref name="content"/>.</summary>
+    public static string[] Holding(byte[] content) =>
+        Directory.GetFiles(Path.GetTempPath(), "appackager-sign-*.ps1").Where(file => Holds(file, content)).ToArray();
 
-    public static void AssertNoneAddedSince(HashSet<string> before)
+    private static bool Holds(string file, byte[] content)
     {
-        var deadline = DateTime.UtcNow.AddSeconds(15);
-        string[] added;
-        do
-        {
-            added = Snapshot().Except(before).ToArray();
-            if (added.Length == 0) return;
-            Thread.Sleep(200);
-        }
-        while (DateTime.UtcNow < deadline);
-        Assert.Empty(added);
+        // A file that is gone, or that its writer still holds, belongs to another class: the call under test has returned and holds no file.
+        try { return new FileInfo(file).Length == content.Length && File.ReadAllBytes(file).AsSpan().SequenceEqual(content); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return false; }
     }
 }

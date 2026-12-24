@@ -422,9 +422,7 @@ public sealed class DeploymentAuditLogTests : IDisposable
 
     private static void Junction(string link, string target)
     {
-        var psi = new System.Diagnostics.ProcessStartInfo("cmd.exe", $"/c mklink /J \"{link}\" \"{target}\"") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true };
-        using var process = System.Diagnostics.Process.Start(psi)!;
-        process.WaitForExit();
+        BoundedChild.Junction(link, target);
         Assert.True(Directory.Exists(link));
     }
 }

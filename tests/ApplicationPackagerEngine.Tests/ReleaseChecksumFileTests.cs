@@ -36,12 +36,9 @@ public class ReleaseChecksumFileTests
             foreach (var a in new[] { "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command",
                          $"& {Quote(script)} -Path @({Quote(zip)}, {Quote(setup)}) -Destination {Quote(output)}" })
                 start.ArgumentList.Add(a);
-            using var process = Process.Start(start)!;
-            var stdoutTask = process.StandardOutput.ReadToEndAsync();
-            var stderr = await process.StandardError.ReadToEndAsync();
-            await process.WaitForExitAsync();
-            await stdoutTask;
-            Assert.True(process.ExitCode == 0, stderr);
+            // The script writes the file again from its start, so a second start after a crash of the child gives the same file.
+            var run = await PowerShellChild.RunProcessAsync(start);
+            Assert.True(run.ExitCode == 0, run.StdErr);
 
             var bytes = File.ReadAllBytes(output);
             Assert.DoesNotContain((byte)0x0D, bytes);

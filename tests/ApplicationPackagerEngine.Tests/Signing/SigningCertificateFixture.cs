@@ -152,11 +152,9 @@ public sealed class SigningCertificateFixture : IDisposable
         psi.ArgumentList.Add("-NonInteractive");
         psi.ArgumentList.Add("-Command");
         psi.ArgumentList.Add("$ErrorActionPreference = 'Stop'; [Console]::OutputEncoding = [System.Text.Encoding]::UTF8; " + command);
-        using var proc = Process.Start(psi)!;
-        var stdout = proc.StandardOutput.ReadToEnd();
-        var stderr = proc.StandardError.ReadToEnd();
-        Assert.True(proc.WaitForExit(120_000), "Windows PowerShell did not return");
-        Assert.True(proc.ExitCode == 0, $"Windows PowerShell exited {proc.ExitCode}: {stderr}");
+        // A command of a signing test can change a file or a certificate store, so the child has a time limit and is not started a second time.
+        var (exitCode, stdout, stderr) = BoundedChild.Run(psi, TimeSpan.FromSeconds(120));
+        Assert.True(exitCode == 0, $"Windows PowerShell exited {exitCode}: {stderr}");
         return stdout.Split(["\r\n", "\n"], StringSplitOptions.RemoveEmptyEntries);
     }
 

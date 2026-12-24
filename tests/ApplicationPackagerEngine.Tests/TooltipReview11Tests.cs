@@ -139,10 +139,9 @@ public class TooltipReview11Tests
             start.Environment["COMPUTERNAME"] = "CLIENT01";
             start.Environment["GUIDE_OWNER_NAMES"] = "";
             start.Environment["GUIDE_OWNER_NAMES_FILE"] = @"C:\no\such\owner-names.txt";
-            using var process = System.Diagnostics.Process.Start(start)!;
-            var output = await process.StandardOutput.ReadToEndAsync() + await process.StandardError.ReadToEndAsync();
-            await process.WaitForExitAsync();
-            Assert.Equal(2, process.ExitCode);
+            var run = await PowerShellChild.RunProcessAsync(start);
+            var output = run.StdOut + run.StdErr;
+            Assert.Equal(2, run.ExitCode);
             Assert.Contains("No owner name is configured", output, StringComparison.Ordinal);
         }
         finally { Directory.Delete(folder, recursive: true); }

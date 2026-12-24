@@ -246,11 +246,7 @@ public sealed class LiveImportAndReportTests : IDisposable
 
     private static void Junction(string link, string target)
     {
-        var psi = new System.Diagnostics.ProcessStartInfo("cmd.exe") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true };
-        foreach (var a in new[] { "/c", "mklink", "/J", link, target }) psi.ArgumentList.Add(a);
-        using var p = System.Diagnostics.Process.Start(psi)!;
-        p.StandardOutput.ReadToEnd();
-        p.WaitForExit();
+        BoundedChild.Junction(link, target);
         Assert.True(Directory.Exists(link) && new DirectoryInfo(link).Attributes.HasFlag(FileAttributes.ReparsePoint), "The junction was not made.");
     }
 

@@ -134,9 +134,7 @@ public sealed class SiteHygieneFilesTests : IDisposable
         var script = $"$rows = @(Import-Csv -LiteralPath '{path.Replace("'", "''", StringComparison.Ordinal)}'); \"$($rows.Count)|$($rows[0].Check)|$($rows[1].Object)|$($rows[1].Evidence)|$(($rows[0].PSObject.Properties.Name) -join ',')\"";
         var start = new System.Diagnostics.ProcessStartInfo("powershell.exe") { RedirectStandardOutput = true, UseShellExecute = false, CreateNoWindow = true };
         foreach (var a in new[] { "-NoProfile", "-NonInteractive", "-Command", script }) start.ArgumentList.Add(a);
-        using var process = System.Diagnostics.Process.Start(start)!;
-        var output = process.StandardOutput.ReadToEnd().Trim();
-        process.WaitForExit();
+        var output = PowerShellChild.RunProcess(start).StdOut.Trim();
         Assert.Equal("2|APP-01|'=1|Plain, \"quoted\"|Severity,Check,Object,Evidence", output);
     }
 

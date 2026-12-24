@@ -42,12 +42,9 @@ public sealed class DiscoveryScriptTests : IDisposable
             RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, CreateNoWindow = true
         };
         foreach (var a in new[] { "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", path }) start.ArgumentList.Add(a);
-        using var process = Process.Start(start)!;
-        var stderr = process.StandardError.ReadToEndAsync();
-        var stdout = process.StandardOutput.ReadToEnd();
-        process.WaitForExit();
-        Assert.True(stderr.Result.Trim().Length == 0, stderr.Result);
-        return stdout;
+        var run = PowerShellChild.RunProcess(start);
+        Assert.True(run.StdErr.Trim().Length == 0, run.StdErr);
+        return run.StdOut;
     }
 
     [Fact]

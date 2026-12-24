@@ -108,12 +108,9 @@ public sealed class PivotsLabFix5Tests
     {
         var start = new ProcessStartInfo(shell) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
         foreach (var a in new[] { "-NoLogo", "-NoProfile", "-NonInteractive", "-EncodedCommand", Convert.ToBase64String(Encoding.Unicode.GetBytes(script)) }) start.ArgumentList.Add(a);
-        using var process = Process.Start(start)!;
-        var error = process.StandardError.ReadToEndAsync();
-        var output = process.StandardOutput.ReadToEnd();
-        Assert.True(process.WaitForExit(60_000), $"{shell} did not end.");
-        Assert.True(process.ExitCode == 0, $"{shell} exit {process.ExitCode}: {error.Result}");
-        return output.Trim();
+        var run = PowerShellChild.RunProcess(start, TimeSpan.FromSeconds(60));
+        Assert.True(run.ExitCode == 0, $"{shell} exit {run.ExitCode}: {run.StdErr}");
+        return run.StdOut.Trim();
     }
 
     [Fact]

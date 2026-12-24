@@ -164,11 +164,10 @@ public sealed class ArpLookupUninstallTests : IDisposable
             RedirectStandardError = true,
             UseShellExecute = false
         };
-        using var process = Process.Start(psi)!;
-        var stderr = process.StandardError.ReadToEnd();
-        process.WaitForExit();
+        // The lookup starts nothing and removes nothing, so a second start after a crash of the child gives the same result.
+        var run = PowerShellChild.RunProcess(psi);
 
-        Assert.True(process.ExitCode == 1, $"exit {process.ExitCode}: {stderr}");
-        Assert.Equal("", stderr.Trim());
+        Assert.True(run.ExitCode == 1, $"exit {run.ExitCode}: {run.StdErr}");
+        Assert.Equal("", run.StdErr.Trim());
     }
 }

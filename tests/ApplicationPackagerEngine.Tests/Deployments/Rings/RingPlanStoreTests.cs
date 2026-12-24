@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Text.Json.Nodes;
 using ApplicationPackagerEngine.Services;
 
@@ -165,7 +164,7 @@ public sealed class RingPlanStoreTests : IDisposable
         Directory.CreateDirectory(target);
         Directory.CreateDirectory(_root);
         var link = Path.Combine(_root, "Rings");
-        using (var mk = Process.Start(new ProcessStartInfo("cmd.exe", $"/c mklink /J \"{link}\" \"{target}\"") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true })!) mk.WaitForExit();
+        BoundedChild.Junction(link, target);
         Assert.True(Directory.Exists(link));
         var store = Store();
         Assert.Empty(store.List());

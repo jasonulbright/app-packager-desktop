@@ -259,12 +259,9 @@ public sealed class ProfileStagePipelineTests : IDisposable
             psi.Environment.Remove("PSModulePath");
             psi.ArgumentList.Add("/c");
             psi.ArgumentList.Add(Path.Combine(copy, "install.bat"));
-            using var proc = Process.Start(psi)!;
-            proc.StandardOutput.ReadToEnd();
-            proc.StandardError.ReadToEnd();
-            Assert.True(proc.WaitForExit(120_000));
+            var run = BoundedChild.Run(psi, TimeSpan.FromSeconds(120));
             afterRan = File.Exists(marker);
-            return proc.ExitCode;
+            return run.ExitCode;
         }
 
         Assert.Equal(1603, RunWith("exit 1603", out var afterRanOnFailure));

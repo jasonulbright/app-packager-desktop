@@ -205,9 +205,19 @@ public sealed class ConfigMgrSessionHostTests
         var (host, factory) = NewHost();
         await using var _ = host;
         var held = new ConcurrentQueue<(FakeProcess, JsonElement)>();
+        // The run requests that the host sent and the test did not answer yet. The stand-in counts a request at the moment it arrives, so a
+        // request that the host sends before the answer to the one before it is seen at that moment, whenever it comes. The test does not
+        // sleep for a fixed time and then look.
+        var count = new object();
+        var unanswered = 0;
+        var mostUnanswered = 0;
         factory.Handler = (p, r) =>
         {
-            if (r.GetProperty("op").GetString() == "run") held.Enqueue((p, r));
+            if (r.GetProperty("op").GetString() == "run")
+            {
+                lock (count) mostUnanswered = Math.Max(mostUnanswered, ++unanswered);
+                held.Enqueue((p, r));
+            }
             else FakeFactory.Default(p, r);
         };
 
@@ -215,14 +225,15 @@ public sealed class ConfigMgrSessionHostTests
         await WaitUntil(() => held.Count == 1);
         var second = host.InvokeAsync(Script, new ConfigMgrParameters { ["Name"] = "2" });
         var third = host.InvokeAsync(Script, new ConfigMgrParameters { ["Name"] = "3" });
-        await Task.Delay(100);
-        Assert.Single(RunRequests(factory.Started[0]));
 
         for (var expected = 1; expected <= 3; expected++)
         {
             await WaitUntil(() => !held.IsEmpty);
             Assert.True(held.TryDequeue(out var item));
             Assert.Equal(expected.ToString(), item.Item2.GetProperty("parameters").GetProperty("Name").GetString());
+            // When command N waits for its answer, the host has sent N run requests and no more.
+            Assert.Equal(expected, RunRequests(factory.Started[0]).Count);
+            lock (count) unanswered--;
             item.Item1.Reply(item.Item2, "\"t\":\"out\",\"v\":\"" + expected + "\"");
         }
 
@@ -230,6 +241,7 @@ public sealed class ConfigMgrSessionHostTests
         Assert.Equal(["2"], (await second).Lines);
         Assert.Equal(["3"], (await third).Lines);
         Assert.Single(factory.Started);
+        lock (count) Assert.Equal(1, mostUnanswered);
     }
 
     [Fact]

@@ -106,12 +106,9 @@ public sealed class DpContentScaleAndParityTests
                 """, new System.Text.UTF8Encoding(true));
             var psi = new ProcessStartInfo("powershell.exe") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardError = true, RedirectStandardOutput = true };
             foreach (var a in new[] { "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", script, "-Module", SourceModule, "-Folder", folder }) psi.ArgumentList.Add(a);
-            using var p = Process.Start(psi)!;
-            var error = p.StandardError.ReadToEndAsync();
-            _ = p.StandardOutput.ReadToEnd();
-            Assert.True(p.WaitForExit(120_000), "The source module did not finish.");
+            var run = PowerShellChild.RunProcess(psi, startAgain: () => !File.Exists(Path.Combine(folder, "out.json")));
             var outPath = Path.Combine(folder, "out.json");
-            Assert.True(File.Exists(outPath), "The source module wrote no result: " + error.Result);
+            Assert.True(File.Exists(outPath), "The source module wrote no result: " + run.StdErr);
             using var doc = JsonDocument.Parse(File.ReadAllText(outPath));
             static Dictionary<string, (int, int, int, int, string)> Map(JsonElement list) => list.EnumerateArray().ToDictionary(
                 e => e.GetProperty("K").GetString()!, e => (e.GetProperty("T").GetInt32(), e.GetProperty("I").GetInt32(), e.GetProperty("P").GetInt32(), e.GetProperty("F").GetInt32(), e.GetProperty("C").GetString()!));
