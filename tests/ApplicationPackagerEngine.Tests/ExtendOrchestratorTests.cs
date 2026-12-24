@@ -41,11 +41,8 @@ public sealed class ExtendOrchestratorTests : IDisposable
         psi.Environment.Remove("PSModulePath");
         foreach (var arg in new[] { "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", Path.Combine(stage, "install.ps1") })
             psi.ArgumentList.Add(arg);
-        using var proc = Process.Start(psi)!;
-        proc.StandardOutput.ReadToEnd();
-        proc.StandardError.ReadToEnd();
-        Assert.True(proc.WaitForExit(120_000), "Windows PowerShell did not return");
-        return proc.ExitCode;
+        // The exit code of the orchestrator is the subject, so the child has a time limit and is not started a second time.
+        return BoundedChild.Run(psi, TimeSpan.FromSeconds(120)).ExitCode;
     }
 
     [Fact]

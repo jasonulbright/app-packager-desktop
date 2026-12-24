@@ -333,10 +333,7 @@ public sealed class MsixExtraFilesTests : IDisposable
     {
         var script = "$t=$null;$e=$null;[void][System.Management.Automation.Language.Parser]::ParseFile('" + path.Replace("'", "''") + "',[ref]$t,[ref]$e); if ($e.Count -eq 0) { 'OK' } else { $e[0].Message }";
         var info = new ProcessStartInfo("powershell.exe", $"-NoProfile -NonInteractive -Command \"{script}\"") { RedirectStandardOutput = true, UseShellExecute = false, CreateNoWindow = true };
-        using var process = Process.Start(info)!;
-        var output = process.StandardOutput.ReadToEnd();
-        process.WaitForExit();
-        return output.Trim() == "OK";
+        return PowerShellChild.RunProcess(info).StdOut.Trim() == "OK";
     }
 
     [Fact]

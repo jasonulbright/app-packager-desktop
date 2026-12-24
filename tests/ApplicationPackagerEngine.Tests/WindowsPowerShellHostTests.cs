@@ -75,18 +75,21 @@ public class WindowsPowerShellHostTests
     public async Task PassesArgumentsAndStandardInputToTheScriptAndRemovesItsFile()
     {
         var lines = new List<string>();
+        // The host writes the script to the temp folder of the process, which all test classes share, and takes no folder from the caller.
+        // The prefix is new for each run of this test, so the search below finds only the script of this call.
+        var prefix = "ap-host-test-" + Guid.NewGuid().ToString("N");
         // The lines start again with each child, so a second start after a crash of the child does not add to the first.
         var run = await PowerShellChild.RunAsync(() =>
         {
             lines.Clear();
             return WindowsPowerShellHost.RunAsync(
                 "param([string]$Name)\r\nWrite-Output ('name ' + $Name)\r\nWrite-Output ('input ' + [Console]::In.ReadLine())\r\nWrite-Output ('edition ' + $PSVersionTable.PSEdition)\r\n[Console]::Error.WriteLine('problem')\r\nexit 3",
-                lines.Add, default, "ap-host-test", ["-Name", "a b"], "secret line", PowerShellChild.Limit);
+                lines.Add, default, prefix, ["-Name", "a b"], "secret line", PowerShellChild.Limit);
         });
         Assert.Equal(3, run.ExitCode);
         Assert.Equal(["name a b", "input secret line", "edition Desktop"], lines);
         Assert.Contains("problem", run.StdErr);
-        Assert.Empty(Directory.GetFiles(Path.GetTempPath(), "ap-host-test-*.ps1"));
+        Assert.Empty(Directory.GetFiles(Path.GetTempPath(), prefix + "-*.ps1"));
     }
 
     [Fact]
@@ -107,6 +110,8 @@ public class WindowsPowerShellHostTests
     {
         using var cts = new CancellationTokenSource();
         var pid = 0;
+        // A prefix that is new for each run of this test: the search below finds only the script of this call in the shared temp folder.
+        var prefix = "ap-host-cancel-" + Guid.NewGuid().ToString("N");
         // Opened while the child runs: the handle names this child, also after Windows gives its id to another process.
         System.Diagnostics.Process? child = null;
         var running = WindowsPowerShellHost.RunAsync(
@@ -119,14 +124,14 @@ public class WindowsPowerShellHostTests
                 catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception) { }
                 cts.Cancel();
             },
-            cts.Token, "ap-host-cancel", timeout: TimeSpan.FromSeconds(90));
+            cts.Token, prefix, timeout: TimeSpan.FromSeconds(90));
 
         try
         {
             await Assert.ThrowsAnyAsync<OperationCanceledException>(() => running.WaitAsync(TimeSpan.FromSeconds(90)));
             Assert.NotEqual(0, pid);
             Assert.False(IsRunning(pid), "the cancelled Windows PowerShell child is still running");
-            Assert.Empty(Directory.GetFiles(Path.GetTempPath(), "ap-host-cancel-*.ps1"));
+            Assert.Empty(Directory.GetFiles(Path.GetTempPath(), prefix + "-*.ps1"));
         }
         finally
         {

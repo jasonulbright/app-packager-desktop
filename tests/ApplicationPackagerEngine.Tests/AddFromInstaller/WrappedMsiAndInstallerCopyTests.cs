@@ -31,12 +31,7 @@ public sealed class WrappedMsiAndInstallerCopyTests : IDisposable
         start.ArgumentList.Add("a");
         start.ArgumentList.Add(archive);
         foreach (var file in files) start.ArgumentList.Add(file);
-        using (var process = Process.Start(start)!)
-        {
-            process.StandardOutput.ReadToEnd();
-            process.WaitForExit();
-            Assert.Equal(0, process.ExitCode);
-        }
+        Assert.Equal(0, BoundedChild.Run(start).ExitCode);
         var head = new List<byte> { (byte)'M', (byte)'Z' };
         head.AddRange(Enumerable.Repeat((byte)0, 510));
         head.AddRange(Encoding.ASCII.GetBytes(marker));

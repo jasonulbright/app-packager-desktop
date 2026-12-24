@@ -27,11 +27,9 @@ public sealed class GuideImageStalenessTests(ITestOutputHelper output)
     {
         var start = new ProcessStartInfo(fileName, arguments) { WorkingDirectory = workingDirectory, UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true, CreateNoWindow = true, StandardOutputEncoding = Encoding.UTF8 };
         foreach (var (key, value) in environment) start.Environment[key] = value;
-        using var process = Process.Start(start)!;
-        var error = process.StandardError.ReadToEndAsync();
-        var text = process.StandardOutput.ReadToEnd();
-        process.WaitForExit();
-        return (process.ExitCode, text + error.Result);
+        // The script reads the git history of each image of the repository, so the limit is longer than the limit of a short script.
+        var run = BoundedChild.Run(start, TimeSpan.FromMinutes(5));
+        return (run.ExitCode, run.StdOut + run.StdErr);
     }
 
     private static (Report Report, int Exit) RunScriptWithExit(string root, string? map = null, bool all = true, bool failOnStale = false)

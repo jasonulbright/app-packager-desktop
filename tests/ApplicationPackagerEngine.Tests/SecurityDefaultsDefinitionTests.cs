@@ -152,21 +152,14 @@ public sealed class SecurityDefaultsDefinitionTests : IDisposable
         // A PSModulePath inherited from PowerShell 7 keeps Get-Acl from loading in Windows PowerShell 5.1.
         WindowsPowerShellHost.ApplyLogonModulePath(start);
         start.Environment["ProgramData"] = programData;
-        using var process = Process.Start(start)!;
-        var stdout = process.StandardOutput.ReadToEnd();
-        var stderr = process.StandardError.ReadToEnd();
-        process.WaitForExit();
+        // The block creates the secret on its first run, so the child has a time limit and is not started a second time.
+        var (exitCode, stdout, stderr) = BoundedChild.Run(start);
 
         var acl = "";
         var folder = Path.Combine(programData, config.FolderName);
         if (Directory.Exists(folder))
-        {
-            var icacls = Process.Start(new ProcessStartInfo("icacls.exe", $"\"{folder}\"")
-            { RedirectStandardOutput = true, UseShellExecute = false, CreateNoWindow = true })!;
-            acl = icacls.StandardOutput.ReadToEnd();
-            icacls.WaitForExit();
-        }
-        return new BlockRun(process.ExitCode, (stdout + "\n" + stderr).Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0).ToArray(), acl);
+            acl = BoundedChild.Run(new ProcessStartInfo("icacls.exe", $"\"{folder}\""), TimeSpan.FromSeconds(60)).StdOut;
+        return new BlockRun(exitCode, (stdout + "\n" + stderr).Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0).ToArray(), acl);
     }
 
     private static string Password(BlockRun run) =>
@@ -205,10 +198,7 @@ public sealed class SecurityDefaultsDefinitionTests : IDisposable
         var pd = Path.Combine(_dir, "planted");
         var planted = Path.Combine(pd, Postgres17.FolderName);
         Directory.CreateDirectory(planted);
-        var grant = Process.Start(new ProcessStartInfo("icacls.exe", $"\"{planted}\" /grant \"BUILTIN\\Users:(OI)(CI)R\"")
-        { RedirectStandardOutput = true, UseShellExecute = false, CreateNoWindow = true })!;
-        grant.StandardOutput.ReadToEnd();
-        grant.WaitForExit();
+        BoundedChild.Run(new ProcessStartInfo("icacls.exe", $"\"{planted}\" /grant \"BUILTIN\\Users:(OI)(CI)R\""), TimeSpan.FromSeconds(60));
         File.WriteAllBytes(Path.Combine(planted, Postgres17.FileName), [1, 2, 3]);
 
         var run = RunBlock(Postgres17, pd);

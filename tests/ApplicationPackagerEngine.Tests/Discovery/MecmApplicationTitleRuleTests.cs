@@ -303,11 +303,9 @@ public class MecmApplicationTitleRuleTests
                 RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, CreateNoWindow = true
             };
             foreach (var a in new[] { "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", path }) start.ArgumentList.Add(a);
-            using var process = Process.Start(start)!;
-            var stderrTask = process.StandardError.ReadToEndAsync();
-            var output = process.StandardOutput.ReadToEnd().Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries);
-            await process.WaitForExitAsync();
-            var stderr = await stderrTask;
+            var run = await PowerShellChild.RunProcessAsync(start);
+            var output = run.StdOut.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries);
+            var stderr = run.StdErr;
             Assert.True(output.Length == pairs.Count * 2 + 1, stderr);
             if (culture.Length > 0) Assert.Equal("C:" + culture, output[0]);
             var lines = output[1..];

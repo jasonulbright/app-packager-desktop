@@ -26,6 +26,8 @@ public sealed class IntunePublishCancellationTests : IDisposable
         public List<string> Steps { get; } = [];
         /// <summary>Completes when the publish has sent the request of the stuck step.</summary>
         public TaskCompletionSource Reached { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        /// <summary>Completes when the publish has read the answer of the <c>signalAfter</c> step and let go of it.</summary>
+        public TaskCompletionSource Released { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
@@ -33,13 +35,23 @@ public sealed class IntunePublishCancellationTests : IDisposable
             var step = Step(request, uri);
             lock (Steps) Steps.Add(step);
             if (step == "activate") PatchSent = true;
-            if (step == signalAfter) Reached.TrySetResult();
             if (step == stuck)
             {
                 Reached.TrySetResult();
                 await Task.Delay(Timeout.Infinite, ct);
             }
-            return step switch
+            var response = Answer(step);
+            if (step == signalAfter)
+            {
+                // The publish disposes each answer when it has read it. The content of this answer says when that happened.
+                var text = await response.Content.ReadAsStringAsync(ct);
+                response.Content = new ReleasedContent(text, response.Content.Headers.ContentType?.MediaType ?? "text/plain", () => Released.TrySetResult());
+            }
+            return response;
+        }
+
+        private static HttpResponseMessage Answer(string step) =>
+            step switch
             {
                 "token" => Json("""{"access_token":"fake-token","expires_in":3599}"""),
                 "find" => Json("""{"value":[]}"""),
@@ -52,6 +64,15 @@ public sealed class IntunePublishCancellationTests : IDisposable
                 "commitPoll" => Json("""{"id":"file-1","uploadState":"commitFilePending","azureStorageUri":"https://x.blob.core.windows.net/c/b?sv=1"}"""),
                 _ => Json("""{"id":"app-100"}""")
             };
+
+        /// <summary>The content of an answer that calls <paramref name="released"/> when the reader of the answer disposes it.</summary>
+        private sealed class ReleasedContent(string text, string mediaType, Action released) : StringContent(text, System.Text.Encoding.UTF8, mediaType)
+        {
+            protected override void Dispose(bool disposing)
+            {
+                base.Dispose(disposing);
+                if (disposing) released();
+            }
         }
 
         private bool _storageRead;
@@ -155,14 +176,10 @@ public sealed class IntunePublishCancellationTests : IDisposable
         var options = delay == "storage" ? Options(pollInterval: longInterval) : Options(commitPollInterval: longInterval);
         var publish = service.PublishAsync(IntuneWinFixture.Create(_dir), Manifest(), options, ct: cancellation.Token);
 
-        await handler.Reached.Task.WaitAsync(TimeSpan.FromSeconds(60));
-
-        // Reached is set when the request arrives, before its response returns. Wait until the publish has been quiet for a
-        // full second: with an interval of five minutes, no further request can come then, so the publish is in the delay.
-        int before;
-        lock (handler.Steps) before = handler.Steps.Count;
-        await Task.Delay(TimeSpan.FromSeconds(1));
-        lock (handler.Steps) Assert.Equal(before, handler.Steps.Count);
+        // Released is set when the publish has read the answer of the step before the delay and disposed it. After that the publish sends no
+        // request and reads its token nowhere but in the delay (WaitForStorageUriAsync and WaitForCommitAsync start with the delay). So a
+        // cancel from here on is seen by the delay only, and the test does not wait a fixed second for the publish to become quiet.
+        await handler.Released.Task.WaitAsync(TimeSpan.FromSeconds(60));
         Assert.False(publish.IsCompleted, "The publish ended before the delay was cancelled.");
 
         var clock = Stopwatch.StartNew();

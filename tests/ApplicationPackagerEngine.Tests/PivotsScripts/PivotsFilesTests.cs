@@ -66,9 +66,7 @@ public sealed class PivotsFilesTests : IDisposable
         var script = $"$rows = @(Import-Csv -LiteralPath '{path.Replace("'", "''", StringComparison.Ordinal)}'); \"$($rows.Count)|$($rows[0].TargetDevice)|$($rows[1].Name)|$(($rows[0].PSObject.Properties.Name) -join ',')\"";
         var start = new ProcessStartInfo("powershell.exe") { RedirectStandardOutput = true, UseShellExecute = false, CreateNoWindow = true };
         foreach (var a in new[] { "-NoProfile", "-NonInteractive", "-Command", script }) start.ArgumentList.Add(a);
-        using var process = Process.Start(start)!;
-        var output = process.StandardOutput.ReadToEnd().Trim();
-        process.WaitForExit();
+        var output = PowerShellChild.RunProcess(start).StdOut.Trim();
         Assert.Equal("2|CLIENT01|'=1|TargetDevice,Name,Status", output);
     }
 
@@ -114,11 +112,7 @@ public sealed class PivotsFilesTests : IDisposable
 
     private static void Junction(string link, string target)
     {
-        var psi = new ProcessStartInfo("cmd.exe") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true };
-        foreach (var a in new[] { "/c", "mklink", "/J", link, target }) psi.ArgumentList.Add(a);
-        using var p = Process.Start(psi)!;
-        p.StandardOutput.ReadToEnd();
-        p.WaitForExit();
+        BoundedChild.Junction(link, target);
         Assert.True(Directory.Exists(link), "The junction could not be created.");
     }
 

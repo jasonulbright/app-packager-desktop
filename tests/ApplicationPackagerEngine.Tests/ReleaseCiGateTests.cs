@@ -37,11 +37,8 @@ public sealed class ReleaseCiGateTests
         start.Environment.Remove("PSModulePath");
         foreach (var arg in new[] { "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", RepoFile("tools", "assert-ci-green.ps1"), "-Sha", sha, "-RunsJson", json })
             start.ArgumentList.Add(arg);
-        using var process = Process.Start(start)!;
-        var output = process.StandardOutput.ReadToEndAsync();
-        var error = process.StandardError.ReadToEndAsync();
-        await process.WaitForExitAsync();
-        return (process.ExitCode, await output + await error);
+        var run = await PowerShellChild.RunProcessAsync(start);
+        return (run.ExitCode, run.StdOut + run.StdErr);
     }
 
     [Fact]

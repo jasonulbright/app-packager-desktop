@@ -174,14 +174,18 @@ public class RunCancellationTests
     {
         using var cts = new CancellationTokenSource();
         var info = new ProcessStartInfo("ping.exe", "-n 60 127.0.0.1");
+        var before = RunChildProcesses.Ids;
         var run = BoundedProcessRunner.RunAsync(info, TimeSpan.FromMinutes(5), cts.Token);
-        await Task.Delay(500);
+        // The runner starts the child and adds it to the list of children before it returns its task. So the list says that the child runs,
+        // and no sleep is necessary before the cancel. No other test runs at the same time (the collection of this class).
+        using var child = Process.GetProcessById(Assert.Single(RunChildProcesses.Ids.Except(before)));
         var sw = Stopwatch.StartNew();
 
         cts.Cancel();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => run);
         Assert.True(sw.Elapsed < KillLimit, $"took {sw.Elapsed}");
+        Assert.True(child.HasExited, "The child of the runner still runs after the cancel.");
     }
 }
 

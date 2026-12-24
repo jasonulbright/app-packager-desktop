@@ -37,6 +37,8 @@ public sealed class SharedDownloadCacheTests : IDisposable
         /// <summary>A status other than 200 or 304 answered to every request while set.</summary>
         public int? FailStatus { get; set; }
         public TimeSpan Delay { get; set; } = TimeSpan.Zero;
+        /// <summary>Called at the moment a request arrives, before its answer.</summary>
+        public Action? OnRequest { get; set; }
         public string Url { get; }
 
         public ConditionalServer()
@@ -68,6 +70,7 @@ public sealed class SharedDownloadCacheTests : IDisposable
                         }
                         var text = head.ToString();
                         Requests.Enqueue(text);
+                        OnRequest?.Invoke();
                         var since = text.Split("\r\n").FirstOrDefault(l => l.StartsWith("If-Modified-Since:", StringComparison.OrdinalIgnoreCase));
                         var lastModified = LastModified.ToString("r", CultureInfo.InvariantCulture);
                         if (Delay > TimeSpan.Zero) await Task.Delay(Delay, _stop.Token);
@@ -278,17 +281,33 @@ public sealed class SharedDownloadCacheTests : IDisposable
         server.Body = Encoding.ASCII.GetBytes("MZ payload two");
         var holder = await SharedDownloadCache.AcquireEntryLockAsync(cached, CancellationToken.None);
         var target = Path.Combine(_root, "b", "setup.exe");
-
-        var refetch = SharedDownloadCache.RefetchAsync(new DownloadService(), server.Url, target, cacheRoot, path =>
+        // Two traps stand while the lock is held. The test keeps the entry open with no delete sharing, so a purge that does not wait for the
+        // lock fails at the moment it runs and the fetch ends with an error. The server counts each request that arrives while the lock is
+        // held, so a download that does not wait for the lock is counted at the moment it comes. The fetch has reached the lock when the call
+        // returns its task; the test then watches for half a second (the fetch looks at the lock five times in that time) and ends the watch
+        // at once when a trap fires.
+        var lockHeld = 1;
+        var requestsUnderTheLock = 0;
+        server.OnRequest = () => { if (Volatile.Read(ref lockHeld) == 1) Interlocked.Increment(ref requestsUnderTheLock); };
+        var pin = new FileStream(cached, FileMode.Open, FileAccess.Read, FileShare.Read);
+        Task<string> refetch;
+        try
         {
-            Assert.False(File.Exists(cached), "Fresh bytes must pass verification before they enter the shared cache.");
-            Assert.Equal(Encoding.ASCII.GetBytes("MZ payload two"), File.ReadAllBytes(path));
-        });
-        await Task.Delay(500);
+            refetch = SharedDownloadCache.RefetchAsync(new DownloadService(), server.Url, target, cacheRoot, path =>
+            {
+                Assert.False(File.Exists(cached), "Fresh bytes must pass verification before they enter the shared cache.");
+                Assert.Equal(Encoding.ASCII.GetBytes("MZ payload two"), File.ReadAllBytes(path));
+            });
+            var watchUntil = DateTime.UtcNow.AddMilliseconds(500);
+            while (DateTime.UtcNow < watchUntil && !refetch.IsCompleted && Volatile.Read(ref requestsUnderTheLock) == 0) await Task.Delay(10);
 
-        Assert.False(refetch.IsCompleted, "The purge and the fresh download must wait for the entry lock.");
-        Assert.Equal(Encoding.ASCII.GetBytes("MZ payload one"), File.ReadAllBytes(cached));
+            Assert.False(refetch.IsCompleted, "The purge and the fresh download must wait for the entry lock.");
+            Assert.Equal(0, Volatile.Read(ref requestsUnderTheLock));
+            Assert.Equal(Encoding.ASCII.GetBytes("MZ payload one"), File.ReadAllBytes(cached));
+        }
+        finally { pin.Dispose(); }
 
+        Volatile.Write(ref lockHeld, 0);
         await holder.DisposeAsync();
         await refetch;
 

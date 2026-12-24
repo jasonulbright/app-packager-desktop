@@ -362,15 +362,20 @@ public sealed class ChangePlanTests
             await release.Task;
             return AllSucceeded(c);
         });
-        vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(ChangePlanViewModel.ResultText)) seen.Add(vm.ResultText); };
+        vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(ChangePlanViewModel.ResultText)) lock (seen) seen.Add(vm.ResultText); };
         var run = vm.ConfirmCommand.ExecuteAsync(null);
         await reported.Task;
-        await Task.Delay(50);
+        // The view model posts the line of a report to the context of the test, so the line can show after the report returned. The run stays
+        // held until the line shows: the view model drops a line that comes after the end of the run.
+        await WaitUntil(() => { lock (seen) return seen.Contains("Running: 2 of 5 changes done."); });
         release.SetResult();
         await run;
 
-        Assert.Contains("Running: 0 of 5 changes done.", seen);
-        Assert.Contains("Running: 2 of 5 changes done.", seen);
+        lock (seen)
+        {
+            Assert.Contains("Running: 0 of 5 changes done.", seen);
+            Assert.Contains("Running: 2 of 5 changes done.", seen);
+        }
     }
 
     [Fact]
@@ -402,6 +407,7 @@ public sealed class ChangePlanTests
     [Fact]
     public async Task ARunThatIgnoresItsCancelOffersAForceCloseThatReturnsThePartialOutcome()
     {
+        var forceCloseDelay = TimeSpan.FromMilliseconds(300);
         var reported = new TaskCompletionSource();
         var release = new TaskCompletionSource();
         var vm = new ChangePlanViewModel(FivePlan(), async (c, progress, _) =>
@@ -410,20 +416,33 @@ public sealed class ChangePlanTests
             reported.SetResult();
             await release.Task;
             return AllSucceeded(c);
-        }, forceCloseDelay: TimeSpan.FromMilliseconds(150));
+        }, forceCloseDelay: forceCloseDelay);
         var closed = 0;
         vm.CloseRequested += (_, _) => closed++;
+        // The time from the cancel to the offer, read at the moment the view model turns the offer on. -1: no offer yet.
+        var sinceCancel = new System.Diagnostics.Stopwatch();
+        long offeredAfterTicks = -1;
+        vm.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(ChangePlanViewModel.ShowForceClose) && vm.ShowForceClose)
+                Interlocked.CompareExchange(ref offeredAfterTicks, sinceCancel.Elapsed.Ticks, -1);
+        };
         var run = vm.ConfirmCommand.ExecuteAsync(null);
         await reported.Task;
 
         Assert.False(vm.ShowForceClose);
         Assert.False(vm.ForceCloseCommand.CanExecute(null));
+        sinceCancel.Start();
         vm.CancelCommand.Execute(null);
-        await Task.Delay(30);
-        Assert.False(vm.ShowForceClose);
         Assert.False(vm.CanClose);
 
-        await WaitUntil(() => vm.ShowForceClose);
+        await WaitUntil(() => Interlocked.Read(ref offeredAfterTicks) >= 0);
+        // The offer does not come before the delay has passed. The clock started before the cancel, so a slow computer makes the measured time
+        // longer and never shorter: the test does not look at the view model after a sleep of a fixed time. A timer of Windows can end up to
+        // one clock interval (about 16 ms) early, so the lower limit leaves that room.
+        var offeredAfter = TimeSpan.FromTicks(Interlocked.Read(ref offeredAfterTicks));
+        Assert.True(offeredAfter >= forceCloseDelay - TimeSpan.FromMilliseconds(50), $"The force close was offered {offeredAfter.TotalMilliseconds:0} ms after the cancel; the delay is {forceCloseDelay.TotalMilliseconds:0} ms.");
+        Assert.True(vm.ShowForceClose);
         Assert.True(vm.IsBusy);
         Assert.True(vm.ForceCloseCommand.CanExecute(null));
 
@@ -457,11 +476,33 @@ public sealed class ChangePlanTests
         }, forceCloseDelay: TimeSpan.FromMilliseconds(50));
         var run = vm.ConfirmCommand.ExecuteAsync(null);
         await started.Task;
-        vm.CancelCommand.Execute(null);
+        // After the delay the view model decides whether it offers the force close. It continues on the context that is current at the cancel,
+        // and nothing else of the cancel takes that context. The context of this test says when that decision ran, so the test does not sleep
+        // for a time that it hopes is long enough.
+        var decision = new SignallingContext();
+        var before = SynchronizationContext.Current;
+        SynchronizationContext.SetSynchronizationContext(decision);
+        try { vm.CancelCommand.Execute(null); }
+        finally { SynchronizationContext.SetSynchronizationContext(before); }
         await run;
-        await Task.Delay(150);
+        await decision.Ran.WaitAsync(TimeSpan.FromSeconds(10));
         Assert.False(vm.ShowForceClose);
         Assert.False(vm.IsDetached);
+    }
+
+    /// <summary>A context that runs a posted call at once and then says that it ran.</summary>
+    private sealed class SignallingContext : SynchronizationContext
+    {
+        private readonly TaskCompletionSource _ran = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        /// <summary>Completes when the first posted call has run.</summary>
+        public Task Ran => _ran.Task;
+
+        public override void Post(SendOrPostCallback d, object? state)
+        {
+            try { d(state); }
+            finally { _ran.TrySetResult(); }
+        }
     }
 
     [Fact]

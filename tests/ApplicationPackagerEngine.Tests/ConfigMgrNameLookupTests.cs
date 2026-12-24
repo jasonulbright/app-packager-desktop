@@ -70,10 +70,8 @@ public sealed class ConfigMgrNameLookupTests : IDisposable
             RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, CreateNoWindow = true
         };
         foreach (var a in new[] { "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", harness }) start.ArgumentList.Add(a);
-        using var process = Process.Start(start)!;
-        var output = process.StandardOutput.ReadToEnd();
-        process.WaitForExit();
-        return output.Trim();
+        // The harness adds a line to a file for each drive it makes, so the child is not started a second time.
+        return BoundedChild.Run(start).StdOut.Trim();
     }
 
     private string[] CreatedDrives() =>

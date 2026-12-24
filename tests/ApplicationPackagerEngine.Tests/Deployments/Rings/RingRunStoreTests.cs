@@ -280,7 +280,7 @@ public sealed class RingRunStoreTests : IDisposable
     {
         var target = Path.Combine(_root, "target");
         Directory.CreateDirectory(target);
-        using (var mk = Process.Start(new ProcessStartInfo("cmd.exe", $"/c mklink /J \"{Folder}\" \"{target}\"") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true })!) mk.WaitForExit();
+        BoundedChild.Junction(Folder, target);
         Assert.Equal(RingRunStore.LinkMessage, Assert.Throws<DeploymentServiceException>(() => Store().List(false, out _)).Message);
         Assert.Throws<DeploymentServiceException>(() => Store().Create(NewRun(), "MCM0001B"));
         Assert.Empty(Directory.GetFiles(target));

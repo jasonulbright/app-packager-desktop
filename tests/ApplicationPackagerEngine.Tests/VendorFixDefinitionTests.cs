@@ -35,11 +35,9 @@ public sealed class VendorFixDefinitionTests : IDisposable
             RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, CreateNoWindow = true
         };
         foreach (var a in new[] { "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", path }) start.ArgumentList.Add(a);
-        using var process = Process.Start(start)!;
-        var stderr = process.StandardError.ReadToEndAsync();
-        var output = process.StandardOutput.ReadToEnd();
-        process.WaitForExit();
-        Assert.True(process.ExitCode == 0, $"exit {process.ExitCode}: {output}{stderr.Result}");
+        var run = PowerShellChild.RunProcess(start);
+        var output = run.StdOut;
+        Assert.True(run.ExitCode == 0, $"exit {run.ExitCode}: {output}{run.StdErr}");
         return output.Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(l => l.Trim()).Where(l => l.Length > 0).ToArray();
     }
 

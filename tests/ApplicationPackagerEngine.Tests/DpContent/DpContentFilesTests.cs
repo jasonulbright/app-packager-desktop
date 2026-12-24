@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using ApplicationPackagerEngine.Services;
 
 namespace ApplicationPackagerEngine.Tests.DpContent;
@@ -86,7 +85,7 @@ public sealed class DpContentFilesTests : IDisposable
         var target = Path.Combine(_folder, "target");
         Directory.CreateDirectory(target);
         var link = Path.Combine(_folder, "Reports");
-        using (var p = Process.Start(new ProcessStartInfo("cmd.exe", $"/c mklink /J \"{link}\" \"{target}\"") { CreateNoWindow = true, UseShellExecute = false })!) p.WaitForExit();
+        BoundedChild.Junction(link, target);
         Assert.True(Directory.Exists(link));
         var ex = Assert.Throws<DpContentServiceException>(() => Writer(link).WriteCsv(Report(["a", "b", "c"])));
         Assert.Equal(DpContentReportWriter.LinkMessage, ex.Message);
@@ -189,7 +188,7 @@ public sealed class DpContentFilesTests : IDisposable
         var target = Path.Combine(_folder, "target");
         Directory.CreateDirectory(target);
         var link = Path.Combine(_folder, "linked");
-        using (var p = Process.Start(new ProcessStartInfo("cmd.exe", $"/c mklink /J \"{link}\" \"{target}\"") { CreateNoWindow = true, UseShellExecute = false })!) p.WaitForExit();
+        BoundedChild.Junction(link, target);
         var probe = Log(Path.Combine(link, "dp-content-audit.jsonl")).Probe();
         Assert.False(probe.Writable);
         Assert.Contains("junction or symbolic link", probe.Message);

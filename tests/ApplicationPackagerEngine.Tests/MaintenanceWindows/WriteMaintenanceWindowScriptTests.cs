@@ -146,11 +146,9 @@ public sealed class WriteMaintenanceWindowScriptTests
             };
             foreach (var arg in new[] { "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", driverPath, "-ScriptPath", scriptPath, "-StatePath", statePath, "-ParametersPath", parametersPath })
                 psi.ArgumentList.Add(arg);
-            using var process = Process.Start(psi)!;
-            var error = process.StandardError.ReadToEndAsync();
-            var output = process.StandardOutput.ReadToEnd();
-            Assert.True(process.WaitForExit(60_000), "The script did not finish.");
-            Assert.True(process.ExitCode == 0, "The script failed: " + error.Result);
+            var run = PowerShellChild.RunProcess(psi, TimeSpan.FromSeconds(60));
+            var output = run.StdOut;
+            Assert.True(run.ExitCode == 0, "The script failed: " + run.StdErr);
             using var json = JsonDocument.Parse(output);
             var root = json.RootElement;
             var list = root.GetProperty("Windows").ValueKind == JsonValueKind.Array

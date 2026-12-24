@@ -394,11 +394,9 @@ internal sealed class StubSitePowerShell : IConfigMgrSession
             foreach (var arg in new[] { "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", harnessPath, "-StatePath", statePath, "-Mode", mode,
                          "-ScriptPath", scriptPath, "-ParametersPath", parametersPath, "-ModulePath", modulePath ?? "", "-Function", function ?? "", "-OutPath", outPath })
                 psi.ArgumentList.Add(arg);
-            using var process = Process.Start(psi)!;
-            var error = process.StandardError.ReadToEndAsync();
-            _ = process.StandardOutput.ReadToEnd();
-            Assert.True(process.WaitForExit(120_000), "The stub site did not finish.");
-            Assert.True(File.Exists(outPath), "The stub site wrote no result: " + error.Result);
+            // A child that crashed starts once more only when it wrote no result: the script under test can write files, and it must not do its work twice.
+            var run = PowerShellChild.RunProcess(psi, TimeSpan.FromSeconds(120), startAgain: () => !File.Exists(outPath));
+            Assert.True(File.Exists(outPath), "The stub site wrote no result: " + run.StdErr);
             using var document = JsonDocument.Parse(File.ReadAllText(outPath));
             var root = document.RootElement;
             _state = JsonNode.Parse(root.GetProperty("State").GetRawText())!.AsObject();

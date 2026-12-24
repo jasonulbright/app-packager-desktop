@@ -135,9 +135,7 @@ public class TooltipReview12Tests
         {
             var start = new System.Diagnostics.ProcessStartInfo("git") { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = Root() };
             foreach (var a in new[] { "log", "-1", "--format=%cI", "--", "docs/images/" + entry.Name }) start.ArgumentList.Add(a);
-            using var process = System.Diagnostics.Process.Start(start)!;
-            var text = (await process.StandardOutput.ReadToEndAsync()).Trim();
-            await process.WaitForExitAsync();
+            var text = (await BoundedChild.RunAsync(start)).StdOut.Trim();
             if (text.Length == 0) continue;
             var committed = DateTimeOffset.Parse(text, System.Globalization.CultureInfo.InvariantCulture).UtcDateTime;
             var captured = DateTime.Parse(entry.Value.GetProperty("Captured").GetString()!, System.Globalization.CultureInfo.InvariantCulture);

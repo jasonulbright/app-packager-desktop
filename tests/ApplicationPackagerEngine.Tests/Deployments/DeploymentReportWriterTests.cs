@@ -126,8 +126,7 @@ public sealed class DeploymentReportWriterTests : IDisposable
         var target = Path.Combine(_folder, "target");
         Directory.CreateDirectory(target);
         var link = Path.Combine(_folder, "reports");
-        var psi = new System.Diagnostics.ProcessStartInfo("cmd.exe", $"/c mklink /J \"{link}\" \"{target}\"") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true };
-        using (var process = System.Diagnostics.Process.Start(psi)!) process.WaitForExit();
+        BoundedChild.Junction(link, target);
 
         var error = Assert.Throws<DeploymentServiceException>(() => Writer(link).WriteCsv([]));
 

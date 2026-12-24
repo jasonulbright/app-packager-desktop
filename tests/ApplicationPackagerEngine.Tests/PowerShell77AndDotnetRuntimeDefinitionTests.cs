@@ -222,15 +222,13 @@ public sealed class PowerShell77AndDotnetRuntimeDefinitionTests
             File.WriteAllText(Path.Combine(dir, "x64.cmd"), $"@exit /b {firstCode}");
             File.WriteAllText(Path.Combine(dir, "x86.cmd"), $"@exit /b {secondCode}");
 
-            using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("powershell.exe")
+            // The exit code of the generated script is the subject, so the child has a time limit and is not started a second time.
+            var run = BoundedChild.Run(new System.Diagnostics.ProcessStartInfo("powershell.exe")
             {
-                ArgumentList = { "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", Path.Combine(dir, "uninstall.ps1") },
-                UseShellExecute = false,
-                CreateNoWindow = true
-            })!;
-            process.WaitForExit();
+                ArgumentList = { "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", Path.Combine(dir, "uninstall.ps1") }
+            });
 
-            Assert.Equal(expectedExit, process.ExitCode);
+            Assert.Equal(expectedExit, run.ExitCode);
         }
         finally { Directory.Delete(dir, true); }
     }

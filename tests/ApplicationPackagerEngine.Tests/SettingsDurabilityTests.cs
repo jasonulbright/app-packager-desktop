@@ -205,7 +205,12 @@ public sealed class SettingsDurabilityTests : IDisposable
         // load waiting: without it the load returns first-run defaults after the second attempt. Time can only pass, never run short.
         SettingsService.ReadAttemptHook = attempt =>
         {
-            if (attempt == 2) Thread.Sleep(250);
+            if (attempt == 2)
+            {
+                // Held on the clock that the load reads (DateTime.UtcNow), so the quiet period has passed on that clock when the hold ends.
+                var until = DateTime.UtcNow.AddMilliseconds(250);
+                SpinWait.SpinUntil(() => DateTime.UtcNow >= until);
+            }
             if (attempt != 3) return;
             File.Move(incoming, SettingsService.SettingsPath);
             File.Delete(backup);

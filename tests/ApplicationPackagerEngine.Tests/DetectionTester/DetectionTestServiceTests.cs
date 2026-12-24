@@ -209,9 +209,13 @@ public sealed class DetectionTestServiceTests
     [Fact]
     public async Task TheScriptsOfACompoundShareOneTimeout()
     {
+        // Each script holds the host for a time that the test measures. The service must take at least the measured time of the first
+        // script off the limit of the second one. The service reads a clock of its own, so real time must pass; the test compares with the
+        // time it measured and not with a sleep that can end early.
+        var held = new List<TimeSpan>();
         var host = new FakeScriptHost(_ =>
         {
-            Thread.Sleep(500);
+            held.Add(HoldFor(TimeSpan.FromMilliseconds(200)));
             return new DetectionScriptRun(0, "", "", false);
         });
 
@@ -219,21 +223,33 @@ public sealed class DetectionTestServiceTests
 
         Assert.Equal(2, host.Calls.Count);
         Assert.True(host.Calls[0].Timeout <= TimeSpan.FromSeconds(10));
-        Assert.True(host.Calls[1].Timeout <= TimeSpan.FromSeconds(10) - TimeSpan.FromMilliseconds(450),
-            $"second timeout {host.Calls[1].Timeout}");
+        Assert.True(host.Calls[1].Timeout <= TimeSpan.FromSeconds(10) - held[0],
+            $"second timeout {host.Calls[1].Timeout}; the first script ran for {held[0]}");
+    }
+
+    /// <summary>
+    /// Holds the calling thread until a clock that starts here shows that <paramref name="time"/> passed, and returns the time on that clock.
+    /// The clock of the service starts before this call and is read after it, so the service measured at least the returned time.
+    /// </summary>
+    private static TimeSpan HoldFor(TimeSpan time)
+    {
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        SpinWait.SpinUntil(() => clock.Elapsed >= time);
+        return clock.Elapsed;
     }
 
     [Fact]
     public async Task AScriptLeftWithoutTimeIsNotStartedAndTimesOut()
     {
+        // The first script holds the host until the whole limit has passed on a clock of the test, so no time is left for the second script.
+        var limit = TimeSpan.FromMilliseconds(300);
         var host = new FakeScriptHost(_ =>
         {
-            Thread.Sleep(600);
+            HoldFor(limit);
             return new DetectionScriptRun(0, "", "", false);
         });
 
-        var result = await Service(host: host).RunAsync(
-            Request(TwoScripts("Or"), timeout: TimeSpan.FromMilliseconds(300)), CancellationToken.None);
+        var result = await Service(host: host).RunAsync(Request(TwoScripts("Or"), timeout: limit), CancellationToken.None);
 
         Assert.Single(host.Calls);
         Assert.False(result.Passed);

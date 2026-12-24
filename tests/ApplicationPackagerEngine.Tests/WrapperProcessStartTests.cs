@@ -39,11 +39,8 @@ public sealed class WrapperProcessStartTests : IDisposable
         };
         psi.Environment.Remove("PSModulePath");
         foreach (var a in new[] { "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", script }) psi.ArgumentList.Add(a);
-        using var proc = Process.Start(psi)!;
-        proc.StandardOutput.ReadToEnd();
-        proc.StandardError.ReadToEnd();
-        Assert.True(proc.WaitForExit(120_000));
-        return proc.ExitCode;
+        // The exit code of the wrapper is the subject, so the child has a time limit and is not started a second time.
+        return BoundedChild.Run(psi, TimeSpan.FromSeconds(120)).ExitCode;
     }
 
     [Fact]

@@ -90,11 +90,8 @@ public sealed class ComplianceParityTests
             foreach (var a in new[] { "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", Path.Combine(folder, "runner.ps1"),
                          "-ModulePath", Module, "-CasesPath", Path.Combine(folder, "cases.json"), "-OutPath", Path.Combine(folder, "out.json") })
                 psi.ArgumentList.Add(a);
-            using var process = Process.Start(psi)!;
-            var error = process.StandardError.ReadToEndAsync();
-            _ = process.StandardOutput.ReadToEnd();
-            Assert.True(process.WaitForExit(120_000), "The source module did not finish.");
-            Assert.True(File.Exists(Path.Combine(folder, "out.json")), "The source module wrote no result: " + error.Result);
+            var run = PowerShellChild.RunProcess(psi, startAgain: () => !File.Exists(Path.Combine(folder, "out.json")));
+            Assert.True(File.Exists(Path.Combine(folder, "out.json")), "The source module wrote no result: " + run.StdErr);
             return (JsonDocument.Parse(File.ReadAllText(Path.Combine(folder, "out.json"))).RootElement.Clone(), true);
         }
         finally
