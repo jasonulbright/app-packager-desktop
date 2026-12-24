@@ -1,3 +1,5 @@
+using ApplicationPackagerEngine.Services;
+
 namespace ApplicationPackagerEngine.Tests;
 
 /// <summary>Q-278: the test helper that runs a Windows PowerShell child with a time limit and starts it once more when the child crashed.</summary>
@@ -103,7 +105,7 @@ public sealed class PowerShellChildTests
             var watch = System.Diagnostics.Stopwatch.StartNew();
 
             var ex = await Assert.ThrowsAsync<TimeoutException>(() => PowerShellChild.RunAsync(
-                $"[System.IO.File]::AppendAllText('{starts}', [string]$PID + [Environment]::NewLine)\r\nStart-Sleep -Seconds 300",
+                $"[System.IO.File]::AppendAllText({PowerShellLiteral.SingleQuoted(starts)}, [string]$PID + [Environment]::NewLine)\r\nStart-Sleep -Seconds 300",
                 "apd-childtest-limit", limit: TimeSpan.FromSeconds(8)));
 
             Assert.Contains("did not finish within 8 seconds and was stopped", ex.Message);
@@ -130,7 +132,7 @@ public sealed class PowerShellChildTests
         {
             var marker = Path.Combine(folder, "started.txt");
             var running = PowerShellChild.RunAsync(
-                $"[System.IO.File]::WriteAllText('{marker}', 'started')\r\nStart-Sleep -Seconds 300",
+                $"[System.IO.File]::WriteAllText({PowerShellLiteral.SingleQuoted(marker)}, 'started')\r\nStart-Sleep -Seconds 300",
                 "apd-childtest-cancel", ct: cts.Token, limit: TimeSpan.FromSeconds(100));
             // The cancel comes only after the script wrote its marker, so it reaches a child that runs and not the start of the call.
             var watch = System.Diagnostics.Stopwatch.StartNew();
