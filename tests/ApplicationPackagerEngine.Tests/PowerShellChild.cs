@@ -120,9 +120,8 @@ internal static class BoundedChild
     /// <summary>Makes a directory junction with mklink (it needs no elevation) and stops a cmd.exe that does not return.</summary>
     public static void Junction(string link, string target)
     {
-        var startInfo = new ProcessStartInfo(SystemPrograms.Cmd);
-        foreach (var argument in new[] { "/c", "mklink", "/J", link, target }) startInfo.ArgumentList.Add(argument);
-        Run(startInfo, TimeSpan.FromSeconds(30));
+        // cmd.exe reads the command line itself: each path stands in quotes, so a character such as & in a path does not end the command.
+        Run(new ProcessStartInfo(SystemPrograms.Cmd, $"/c mklink /J \"{link}\" \"{target}\""), TimeSpan.FromSeconds(30));
     }
 
     private static string Text(StringBuilder text)
