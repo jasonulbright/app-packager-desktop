@@ -83,7 +83,7 @@ public sealed class DetectionTesterPageTests
                 {
                     SynchronizationContext.SetSynchronizationContext(new System.Windows.Threading.DispatcherSynchronizationContext());
                     var opened = page.OnNavigatedToAsync();
-                    StaTestHelper.PumpUntil(() => opened.IsCompleted);
+                    StaTestHelper.PumpUntil(() => opened.IsCompleted, StaTestHelper.FakeStateWait);
                     window.UpdateLayout();
                     StaTestHelper.Flush();
                     test(window, page, harness);
@@ -131,7 +131,7 @@ public sealed class DetectionTesterPageTests
 
             tabs.SelectedIndex = 1;
             StaTestHelper.PumpUntil(() => Descendants(page).OfType<DataGrid>()
-                .SingleOrDefault(g => AutomationProperties.GetAutomationId(g) == "dgApplications")?.Items.Count == 1);
+                .SingleOrDefault(g => AutomationProperties.GetAutomationId(g) == "dgApplications")?.Items.Count == 1, StaTestHelper.FakeStateWait);
             var grid = ById<DataGrid>(page, "dgApplications");
             Assert.Equal(["Name", "Publisher", "Version", "Install Date", "Source"], grid.Columns.Select(c => (string)c.Header));
             Assert.True(ById<System.Windows.Controls.TextBox>(page, "txtApplicationFilter").IsVisible);
@@ -154,7 +154,7 @@ public sealed class DetectionTesterPageTests
             viewModel.SelectedClauseType = "RegistryKey";
             viewModel.KeyPath = "SOFTWARE";
             ById<System.Windows.Controls.Button>(page, "btnRun").Command.Execute(null);
-            StaTestHelper.PumpUntil(() => viewModel.ResultState == ApplicationPackagerUI.ViewModels.Pages.DetectionTesterResultState.Passed);
+            StaTestHelper.PumpUntil(() => viewModel.ResultState == ApplicationPackagerUI.ViewModels.Pages.DetectionTesterResultState.Passed, StaTestHelper.FakeStateWait);
             Assert.Equal("Passed", ById<TextBlock>(page, "txtResultHeadline").Text);
             Assert.Equal(2, ById<DataGrid>(page, "dgHistory").Items.Count);
             Assert.Same(Application.Current.FindResource("SystemFillColorSuccessBrush"), ById<TextBlock>(page, "txtResultHeadline").Foreground);
@@ -185,7 +185,7 @@ public sealed class DetectionTesterPageTests
         {
             var viewModel = ViewModelOf(page);
             var import = viewModel.ImportManifestCommand.ExecuteAsync(null);
-            StaTestHelper.PumpUntil(() => import.IsCompleted);
+            StaTestHelper.PumpUntil(() => import.IsCompleted, StaTestHelper.FakeStateWait);
             Assert.True(ById<FrameworkElement>(page, "pnlCompound").IsVisible);
 
             var tree = ById<System.Windows.Controls.TreeView>(page, "treeCompound");
@@ -215,7 +215,7 @@ public sealed class DetectionTesterPageTests
             viewModel.SelectedClauseType = "Script";
             viewModel.ScriptText = "'installed'";
             var run = viewModel.RunCommand.ExecuteAsync(null);
-            StaTestHelper.PumpUntil(() => run.IsCompleted);
+            StaTestHelper.PumpUntil(() => run.IsCompleted, StaTestHelper.FakeStateWait);
             window.UpdateLayout();
 
             var stdout = ById<System.Windows.Controls.TextBox>(page, "txtStdout");
@@ -240,7 +240,7 @@ public sealed class DetectionTesterPageTests
             viewModel.SelectedClauseType = "RegistryKey";
             viewModel.KeyPath = "";
             var invalid = viewModel.RunCommand.ExecuteAsync(null);
-            StaTestHelper.PumpUntil(() => invalid.IsCompleted);
+            StaTestHelper.PumpUntil(() => invalid.IsCompleted, StaTestHelper.FakeStateWait);
             Assert.Equal("Invalid Clause", headline.Text);
             Assert.True(headline.IsVisible);
             Assert.Same(caution, headline.Foreground);
@@ -248,10 +248,10 @@ public sealed class DetectionTesterPageTests
             harness.Tests.Pending = new TaskCompletionSource<DetectionTestResult>(TaskCreationOptions.RunContinuationsAsynchronously);
             viewModel.KeyPath = "SOFTWARE";
             var run = viewModel.RunCommand.ExecuteAsync(null);
-            StaTestHelper.PumpUntil(() => viewModel.IsRunning);
+            StaTestHelper.PumpUntil(() => viewModel.IsRunning, StaTestHelper.FakeStateWait);
             Assert.True(ById<FrameworkElement>(page, "btnCancel").IsVisible);
             ById<System.Windows.Controls.Button>(page, "btnCancel").Command.Execute(null);
-            StaTestHelper.PumpUntil(() => run.IsCompleted);
+            StaTestHelper.PumpUntil(() => run.IsCompleted, StaTestHelper.FakeStateWait);
             Assert.Equal("Cancelled", headline.Text);
             Assert.Same(caution, headline.Foreground);
             Assert.False(ById<FrameworkElement>(page, "btnCancel").IsVisible);
@@ -294,7 +294,7 @@ public sealed class DetectionTesterPageTests
                 Assert.True(element.ActualWidth > 0 && element.ActualHeight > 0, $"{id} has no size.");
             }
             ById<TabControl>(page, "tabDetectionTester").SelectedIndex = 1;
-            StaTestHelper.PumpUntil(() => ViewModelOf(page).Applications.Count == 1);
+            StaTestHelper.PumpUntil(() => ViewModelOf(page).Applications.Count == 1, StaTestHelper.FakeStateWait);
             window.UpdateLayout();
             foreach (var id in new[] { "chkShowSystemComponents", "txtApplicationFilter", "dgApplications", "btnRefreshApplications" })
             {
@@ -363,7 +363,7 @@ public sealed class DetectionTesterPageTests
             hive.SelectedItem = "HKLM";
             ById<System.Windows.Controls.TextBox>(page, "txtKeyPath").Text = @"HKCU\SOFTWARE\Contoso";
             var run = viewModel.RunCommand.ExecuteAsync(null);
-            StaTestHelper.PumpUntil(() => run.IsCompleted);
+            StaTestHelper.PumpUntil(() => run.IsCompleted, StaTestHelper.FakeStateWait);
             window.UpdateLayout();
             Assert.Equal("HKCU", hive.SelectedItem);
             Assert.Equal(@"SOFTWARE\Contoso", ById<System.Windows.Controls.TextBox>(page, "txtKeyPath").Text);
@@ -378,7 +378,7 @@ public sealed class DetectionTesterPageTests
     private static (DataGrid Grid, FrameworkElement Details) OpenInstalledApplications(Window window, DetectionTesterPage page)
     {
         ById<TabControl>(page, "tabDetectionTester").SelectedIndex = 1;
-        StaTestHelper.PumpUntil(() => ViewModelOf(page).Applications.Count == 1);
+        StaTestHelper.PumpUntil(() => ViewModelOf(page).Applications.Count == 1, StaTestHelper.FakeStateWait);
         ViewModelOf(page).SelectedApplication = ViewModelOf(page).Applications[0];
         for (var pass = 0; pass < 3; pass++)
         {
@@ -481,11 +481,11 @@ public sealed class DetectionTesterPageTests
         WithPage(ApplicationTheme.Dark, (window, page, harness) =>
         {
             ById<TabControl>(page, "tabDetectionTester").SelectedIndex = 1;
-            StaTestHelper.PumpUntil(() => ViewModelOf(page).Applications.Count == 1);
+            StaTestHelper.PumpUntil(() => ViewModelOf(page).Applications.Count == 1, StaTestHelper.FakeStateWait);
             var check = ById<System.Windows.Controls.CheckBox>(page, "chkShowSystemComponents");
             Assert.False(check.IsChecked);
             check.IsChecked = true;
-            StaTestHelper.PumpUntil(() => harness.Applications.Calls == 2 && !ViewModelOf(page).IsLoadingApplications);
+            StaTestHelper.PumpUntil(() => harness.Applications.Calls == 2 && !ViewModelOf(page).IsLoadingApplications, StaTestHelper.FakeStateWait);
             Assert.Equal([false, true], harness.Applications.Includes);
             Assert.True(ViewModelOf(page).ShowSystemComponents);
         });
@@ -504,7 +504,7 @@ public sealed class DetectionTesterPageTests
             window.UpdateLayout();
             rows.Add("dgHistory", history);
             ById<TabControl>(page, "tabDetectionTester").SelectedIndex = 1;
-            StaTestHelper.PumpUntil(() => ViewModelOf(page).Applications.Count == 6);
+            StaTestHelper.PumpUntil(() => ViewModelOf(page).Applications.Count == 6, StaTestHelper.FakeStateWait);
             window.UpdateLayout();
             StaTestHelper.Flush();
             rows.Add("dgApplications", ById<DataGrid>(page, "dgApplications"));

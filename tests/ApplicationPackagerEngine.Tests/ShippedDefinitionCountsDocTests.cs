@@ -77,7 +77,15 @@ public sealed class ShippedDefinitionCountsDocTests
         var byType = CountBy(d => Text(d, "Detection", "Type"));
         foreach (var (type, count) in byType)
             Assert.True(Row(Definitions_md, $"`{type}`")[2] == count.ToString(), $"Detection type {type}: the files have {count}, the page says {Row(Definitions_md, $"`{type}`")[2]}.");
-        Assert.Equal(6, byType.Count);
+        // The table has one row for each type that the files use, and no row for a type that no file uses. The number of types is the number in the files.
+        Assert.NotEmpty(byType);
+        var section = Definitions_md.Replace("\r\n", "\n");
+        var start = section.IndexOf("\n## Detection types\n", StringComparison.Ordinal);
+        Assert.True(start >= 0, "The definitions page has no section Detection types.");
+        var end = section.IndexOf("\n## ", start + 1, StringComparison.Ordinal);
+        var documented = Regex.Matches(section[start..(end < 0 ? section.Length : end)], @"^\| `([^`]+)` \|", RegexOptions.Multiline).Select(m => m.Groups[1].Value).ToList();
+        Assert.True(documented.Order(StringComparer.Ordinal).SequenceEqual(byType.Keys.Order(StringComparer.Ordinal)),
+            $"The files use the detection types {string.Join(", ", byType.Keys.Order(StringComparer.Ordinal))}; the page has rows for {string.Join(", ", documented.Order(StringComparer.Ordinal))}.");
     }
 
     [Fact]

@@ -25,7 +25,7 @@ public sealed class AddFileViewModelTests
     private static void Analyze(Harness h, AddAnalysisResult result, int index = 0)
     {
         h.Service.WaitForAnalysis(index).Result.SetResult(result);
-        StaTestHelper.PumpUntil(() => h.ViewModel.Stage == AddFileStage.Review);
+        StaTestHelper.PumpUntil(() => h.ViewModel.Stage == AddFileStage.Review, StaTestHelper.FakeStateWait);
     }
 
     [Fact]
@@ -91,7 +91,7 @@ public sealed class AddFileViewModelTests
     {
         h.ViewModel.AnalyzeFileCommand.Execute(@"C:\in\contoso.msi");
         h.Service.WaitForAnalysis(0).Progress.Report("Reading the MSI database");
-        StaTestHelper.PumpUntil(() => h.ViewModel.ProgressText == "Reading the MSI database");
+        StaTestHelper.PumpUntil(() => h.ViewModel.ProgressText == "Reading the MSI database", StaTestHelper.FakeStateWait);
     });
 
     [Fact]
@@ -101,7 +101,7 @@ public sealed class AddFileViewModelTests
         var pending = h.Service.WaitForAnalysis(0);
         h.ViewModel.CancelCommand.Execute(null);
 
-        StaTestHelper.PumpUntil(() => !h.ViewModel.IsBusy);
+        StaTestHelper.PumpUntil(() => !h.ViewModel.IsBusy, StaTestHelper.FakeStateWait);
         Assert.True(pending.Token.IsCancellationRequested);
         Assert.Equal(AddFileStage.Pick, h.ViewModel.Stage);
         Assert.Equal("The analysis was cancelled.", h.ViewModel.StatusText);
@@ -123,7 +123,7 @@ public sealed class AddFileViewModelTests
         Assert.NotEqual("late progress", h.ViewModel.ProgressText);
 
         second.Result.SetResult(FakeAddService.Result(path: @"C:\in\second.msi"));
-        StaTestHelper.PumpUntil(() => h.ViewModel.Stage == AddFileStage.Review);
+        StaTestHelper.PumpUntil(() => h.ViewModel.Stage == AddFileStage.Review, StaTestHelper.FakeStateWait);
         Assert.Equal(@"C:\in\second.msi", h.ViewModel.FilePath);
     });
 
@@ -230,7 +230,7 @@ public sealed class AddFileViewModelTests
         h.ViewModel.PredictedAccepted = true;
 
         var save = h.ViewModel.SaveCommand.ExecuteAsync(null);
-        StaTestHelper.PumpUntil(() => save.IsCompleted);
+        StaTestHelper.PumpUntil(() => save.IsCompleted, StaTestHelper.FakeStateWait);
         var (reviewed, options) = Assert.Single(h.Service.Saves);
         Assert.Equal("CurrentUser", options.InstallMode);
         Assert.Equal("\"unins000.exe\" /VERYSILENT", reviewed.UninstallCommand!.Value);
@@ -241,7 +241,7 @@ public sealed class AddFileViewModelTests
     {
         h.ViewModel.AnalyzeFileCommand.Execute(@"C:\in\contoso.msi");
         h.Service.WaitForAnalysis(0).Result.SetException(new AddFromInstallerRefusedException("The path is a folder. Add From File takes one installer file."));
-        StaTestHelper.PumpUntil(() => !h.ViewModel.IsBusy);
+        StaTestHelper.PumpUntil(() => !h.ViewModel.IsBusy, StaTestHelper.FakeStateWait);
         Assert.Equal("The path is a folder. Add From File takes one installer file.", h.ViewModel.StatusText);
     });
 
@@ -266,7 +266,7 @@ public sealed class AddFileViewModelTests
         h.ViewModel.PredictedAccepted = true;
 
         var save = h.ViewModel.SaveCommand.ExecuteAsync(null);
-        StaTestHelper.PumpUntil(() => save.IsCompleted);
+        StaTestHelper.PumpUntil(() => save.IsCompleted, StaTestHelper.FakeStateWait);
 
         var (reviewed, options) = Assert.Single(h.Service.Saves);
         Assert.Equal(("Fabrikam", Evidence.Manual), (reviewed.Vendor.Value, reviewed.Vendor.Evidence));
@@ -290,7 +290,7 @@ public sealed class AddFileViewModelTests
         h.ViewModel.PredictedAccepted = true;
 
         var save = h.ViewModel.SaveCommand.ExecuteAsync(null);
-        StaTestHelper.PumpUntil(() => save.IsCompleted);
+        StaTestHelper.PumpUntil(() => save.IsCompleted, StaTestHelper.FakeStateWait);
 
         Assert.True(Assert.Single(h.Service.Saves).Reviewed.NeedsReview);
         Assert.True(h.ViewModel.Result.IsWorkbenchDefault);
@@ -305,7 +305,7 @@ public sealed class AddFileViewModelTests
         h.ViewModel.PredictedAccepted = true;
         h.Service.SaveGate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var save = h.ViewModel.SaveCommand.ExecuteAsync(null);
-        StaTestHelper.PumpUntil(() => h.Service.Saves.Count == 1);
+        StaTestHelper.PumpUntil(() => h.Service.Saves.Count == 1, StaTestHelper.FakeStateWait);
 
         h.ViewModel.DropFiles([@"C:\in\other.msi"]);
         StaTestHelper.Flush();
@@ -313,7 +313,7 @@ public sealed class AddFileViewModelTests
         Assert.Contains("being saved", h.ViewModel.StatusText);
 
         h.Service.SaveGate.SetResult();
-        StaTestHelper.PumpUntil(() => save.IsCompleted);
+        StaTestHelper.PumpUntil(() => save.IsCompleted, StaTestHelper.FakeStateWait);
         Assert.Equal(AddFileStage.Result, h.ViewModel.Stage);
     });
 
@@ -324,7 +324,7 @@ public sealed class AddFileViewModelTests
         Analyze(h, FakeAddService.Result());
         h.ViewModel.PredictedAccepted = true;
         var save = h.ViewModel.SaveCommand.ExecuteAsync(null);
-        StaTestHelper.PumpUntil(() => save.IsCompleted);
+        StaTestHelper.PumpUntil(() => save.IsCompleted, StaTestHelper.FakeStateWait);
 
         h.ViewModel.Result.DoneCommand.Execute(null);
         Assert.Equal(AddFileStage.Pick, h.ViewModel.Stage);
@@ -336,7 +336,7 @@ public sealed class AddFileViewModelTests
     {
         h.ViewModel.AnalyzeFileCommand.Execute(@"C:\in\contoso.msi");
         h.Service.WaitForAnalysis(0).Result.SetException(new InvalidDataException("The file is not an MSI database."));
-        StaTestHelper.PumpUntil(() => !h.ViewModel.IsBusy);
+        StaTestHelper.PumpUntil(() => !h.ViewModel.IsBusy, StaTestHelper.FakeStateWait);
         Assert.Equal(AddFileStage.Pick, h.ViewModel.Stage);
         Assert.Equal("The analysis failed: The file is not an MSI database.", h.ViewModel.StatusText);
     });
@@ -350,7 +350,7 @@ public sealed class AddFileViewModelTests
         h.ViewModel.PredictedAccepted = true;
 
         var save = h.ViewModel.SaveCommand.ExecuteAsync(null);
-        StaTestHelper.PumpUntil(() => save.IsCompleted);
+        StaTestHelper.PumpUntil(() => save.IsCompleted, StaTestHelper.FakeStateWait);
 
         Assert.True(save.IsCompletedSuccessfully);
         Assert.Single(h.Service.Saves);
@@ -365,7 +365,7 @@ public sealed class AddFileViewModelTests
         Analyze(h, FakeAddService.Result());
         h.ViewModel.PredictedAccepted = true;
         var save = h.ViewModel.SaveCommand.ExecuteAsync(null);
-        StaTestHelper.PumpUntil(() => save.IsCompleted);
+        StaTestHelper.PumpUntil(() => save.IsCompleted, StaTestHelper.FakeStateWait);
         Assert.Equal(AddFileStage.Result, h.ViewModel.Stage);
     }
 
@@ -394,12 +394,12 @@ public sealed class AddFileViewModelTests
         Assert.True(h.ViewModel.DiscardCommand.CanExecute(null));
         h.Service.SaveGate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var save = h.ViewModel.SaveCommand.ExecuteAsync(null);
-        StaTestHelper.PumpUntil(() => h.Service.Saves.Count == 1);
+        StaTestHelper.PumpUntil(() => h.Service.Saves.Count == 1, StaTestHelper.FakeStateWait);
 
         Assert.False(h.ViewModel.DiscardCommand.CanExecute(null));
 
         h.Service.SaveGate.SetResult();
-        StaTestHelper.PumpUntil(() => save.IsCompleted);
+        StaTestHelper.PumpUntil(() => save.IsCompleted, StaTestHelper.FakeStateWait);
         Assert.Equal(AddFileStage.Result, h.ViewModel.Stage);
         Assert.True(h.ViewModel.DiscardCommand.CanExecute(null));
     });
@@ -412,11 +412,11 @@ public sealed class AddFileViewModelTests
         h.ViewModel.PredictedAccepted = true;
         h.Service.SaveGate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var save = h.ViewModel.SaveCommand.ExecuteAsync(null);
-        StaTestHelper.PumpUntil(() => h.Service.Saves.Count == 1);
+        StaTestHelper.PumpUntil(() => h.Service.Saves.Count == 1, StaTestHelper.FakeStateWait);
 
         h.ViewModel.Result.DoneCommand.Execute(null);
         h.Service.SaveGate.SetResult();
-        StaTestHelper.PumpUntil(() => save.IsCompleted);
+        StaTestHelper.PumpUntil(() => save.IsCompleted, StaTestHelper.FakeStateWait);
 
         Assert.Equal(AddFileStage.Pick, h.ViewModel.Stage);
         Assert.False(h.ViewModel.Result.IsVisible);

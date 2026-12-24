@@ -54,7 +54,7 @@ public sealed class AddFromWebViewModelTests : IDisposable
         public void Scrape()
         {
             var run = ViewModel.TestScrapeCommand.ExecuteAsync(null);
-            StaTestHelper.PumpUntil(() => run.IsCompleted);
+            StaTestHelper.PumpUntil(() => run.IsCompleted, StaTestHelper.FakeStateWait);
         }
 
         public void GoTo(int step)
@@ -66,7 +66,7 @@ public sealed class AddFromWebViewModelTests : IDisposable
         {
             ViewModel.AnalyzeCommand.Execute(null);
             Service.WaitForAnalysis(index).Result.SetResult(result);
-            StaTestHelper.PumpUntil(() => ViewModel.HasAnalysis && !ViewModel.IsBusy);
+            StaTestHelper.PumpUntil(() => ViewModel.HasAnalysis && !ViewModel.IsBusy, StaTestHelper.FakeStateWait);
         }
     }
 
@@ -133,10 +133,10 @@ public sealed class AddFromWebViewModelTests : IDisposable
         h.ViewModel.AnalyzeCommand.Execute(null);
         var pending = h.Service.WaitForAnalysis(0);
         pending.Progress.Report("Reading the MSI database");
-        StaTestHelper.PumpUntil(() => h.ViewModel.AnalysisProgress == "Reading the MSI database");
+        StaTestHelper.PumpUntil(() => h.ViewModel.AnalysisProgress == "Reading the MSI database", StaTestHelper.FakeStateWait);
 
         h.ViewModel.CancelAnalysisCommand.Execute(null);
-        StaTestHelper.PumpUntil(() => !h.ViewModel.IsBusy);
+        StaTestHelper.PumpUntil(() => !h.ViewModel.IsBusy, StaTestHelper.FakeStateWait);
         Assert.True(pending.Token.IsCancellationRequested);
         Assert.False(h.ViewModel.HasAnalysis);
         Assert.Equal("The analysis was cancelled.", h.ViewModel.AnalysisStatus);
@@ -156,7 +156,7 @@ public sealed class AddFromWebViewModelTests : IDisposable
         Assert.False(h.ViewModel.HasAnalysis);
 
         second.Result.SetResult(FakeAddService.Result(path: "second"));
-        StaTestHelper.PumpUntil(() => h.ViewModel.HasAnalysis);
+        StaTestHelper.PumpUntil(() => h.ViewModel.HasAnalysis, StaTestHelper.FakeStateWait);
         Assert.Equal("second", h.ViewModel.AnalyzedFile);
     });
 
@@ -206,7 +206,7 @@ public sealed class AddFromWebViewModelTests : IDisposable
     {
         h.GoTo(7);
         var save = h.ViewModel.SaveDefinitionCommand.ExecuteAsync(null);
-        StaTestHelper.PumpUntil(() => save.IsCompleted);
+        StaTestHelper.PumpUntil(() => save.IsCompleted, StaTestHelper.FakeStateWait);
         return Assert.Single(h.Service.Saves);
     }
 
@@ -336,7 +336,7 @@ public sealed class AddFromWebViewModelTests : IDisposable
         h.GoTo(7);
 
         var save = h.ViewModel.SaveDefinitionCommand.ExecuteAsync(null);
-        StaTestHelper.PumpUntil(() => save.IsCompleted);
+        StaTestHelper.PumpUntil(() => save.IsCompleted, StaTestHelper.FakeStateWait);
 
         Assert.True(h.ViewModel.IsResultVisible);
         Assert.True(h.ViewModel.Result.IsDoneDefault);
@@ -364,7 +364,7 @@ public sealed class AddFromWebViewModelTests : IDisposable
         h.GoTo(7);
 
         var save = h.ViewModel.SaveDefinitionCommand.ExecuteAsync(null);
-        StaTestHelper.PumpUntil(() => save.IsCompleted);
+        StaTestHelper.PumpUntil(() => save.IsCompleted, StaTestHelper.FakeStateWait);
 
         var definition = ReadDefinition(h.ViewModel.Result.DefinitionPath);
         Assert.Null(definition.Detection.RegistryKeyTemplate);
@@ -382,7 +382,7 @@ public sealed class AddFromWebViewModelTests : IDisposable
         h.GoTo(7);
 
         var save = h.ViewModel.SaveDefinitionCommand.ExecuteAsync(null);
-        StaTestHelper.PumpUntil(() => save.IsCompleted);
+        StaTestHelper.PumpUntil(() => save.IsCompleted, StaTestHelper.FakeStateWait);
 
         Assert.True(h.ViewModel.Result.IsWorkbenchDefault);
         Assert.Equal(flagged, h.ViewModel.Result.ReasonText.Contains(AddFromInstallerService.NoSilentSwitchReason, StringComparison.Ordinal));
@@ -393,7 +393,7 @@ public sealed class AddFromWebViewModelTests : IDisposable
     {
         h.GoTo(7);
         var save = h.ViewModel.SaveAndOpenWorkbenchCommand.ExecuteAsync(null);
-        StaTestHelper.PumpUntil(() => save.IsCompleted);
+        StaTestHelper.PumpUntil(() => save.IsCompleted, StaTestHelper.FakeStateWait);
 
         var id = ReadDefinition(h.ViewModel.Result.DefinitionPath).Id;
         Assert.Equal([id], h.Actions.Opened);
@@ -408,7 +408,7 @@ public sealed class AddFromWebViewModelTests : IDisposable
         h.GoTo(7);
 
         var save = h.ViewModel.SaveDefinitionCommand.ExecuteAsync(null);
-        StaTestHelper.PumpUntil(() => save.IsCompleted);
+        StaTestHelper.PumpUntil(() => save.IsCompleted, StaTestHelper.FakeStateWait);
 
         Assert.True(save.IsCompletedSuccessfully);
         Assert.True(h.ViewModel.IsResultVisible);
@@ -430,7 +430,7 @@ public sealed class AddFromWebViewModelTests : IDisposable
         var save = h.ViewModel.SaveDefinitionCommand;
         h.GoTo(7);
         var run = save.ExecuteAsync(null);
-        StaTestHelper.PumpUntil(() => run.IsCompleted);
+        StaTestHelper.PumpUntil(() => run.IsCompleted, StaTestHelper.FakeStateWait);
 
         Assert.Equal([Downloaded], h.Service.Discarded);
     });
@@ -445,7 +445,7 @@ public sealed class AddFromWebViewModelTests : IDisposable
         h.GoTo(7);
 
         var run = h.ViewModel.SaveDefinitionCommand.ExecuteAsync(null);
-        StaTestHelper.PumpUntil(() => run.IsCompleted);
+        StaTestHelper.PumpUntil(() => run.IsCompleted, StaTestHelper.FakeStateWait);
 
         Assert.Empty(h.Service.Discarded);
         Assert.False(h.ViewModel.IsResultVisible);
@@ -459,7 +459,7 @@ public sealed class AddFromWebViewModelTests : IDisposable
         h.Service.WaitForAnalysis(0);
 
         h.ViewModel.CancelAnalysisCommand.Execute(null);
-        StaTestHelper.PumpUntil(() => !h.ViewModel.IsBusy);
+        StaTestHelper.PumpUntil(() => !h.ViewModel.IsBusy, StaTestHelper.FakeStateWait);
 
         Assert.Equal([Downloaded], h.Service.Discarded);
     });
@@ -470,7 +470,7 @@ public sealed class AddFromWebViewModelTests : IDisposable
         h.Scrape();
         h.ViewModel.AnalyzeCommand.Execute(null);
         var first = h.Service.WaitForAnalysis(0);
-        StaTestHelper.PumpUntil(() => h.ViewModel.AnalysisStatus.StartsWith("Analyzing"));
+        StaTestHelper.PumpUntil(() => h.ViewModel.AnalysisStatus.StartsWith("Analyzing"), StaTestHelper.FakeStateWait);
 
         h.ViewModel.AnalyzeCommand.Execute(null);
         h.Service.WaitForAnalysis(1);
@@ -486,7 +486,7 @@ public sealed class AddFromWebViewModelTests : IDisposable
         h.Scrape();
         h.ViewModel.AnalyzeCommand.Execute(null);
         h.Service.WaitForAnalysis(0).Result.SetException(new InstallerAnalysisException("The file is not an MSI database."));
-        StaTestHelper.PumpUntil(() => !h.ViewModel.IsBusy);
+        StaTestHelper.PumpUntil(() => !h.ViewModel.IsBusy, StaTestHelper.FakeStateWait);
 
         Assert.Equal([Downloaded], h.Service.Discarded);
     });
@@ -496,7 +496,7 @@ public sealed class AddFromWebViewModelTests : IDisposable
     {
         h.GoTo(7);
         var save = h.ViewModel.SaveDefinitionCommand.ExecuteAsync(null);
-        StaTestHelper.PumpUntil(() => save.IsCompleted);
+        StaTestHelper.PumpUntil(() => save.IsCompleted, StaTestHelper.FakeStateWait);
 
         h.ViewModel.Result.DoneCommand.Execute(null);
         Assert.False(h.ViewModel.IsResultVisible);

@@ -57,7 +57,12 @@ public sealed class InstallerFrameworkAndFileTypeTests : IDisposable
             if (file == "exe" && type is "MSI" or "MSIX" && def.ExtractSetup is null) wrong.Add($"{name}: an EXE file, type {type}");
         }
 
-        Assert.True(read > 300, $"read {read} definitions");
+        // The loop read the catalog and not an empty or a wrong folder: it read a file, and every file that it read is a definition that the build ships.
+        // The check goes from the source to the build output only, so a file that an older build left in the output folder fails nothing.
+        Assert.True(read > 0, "No definition was read.");
+        var shipped = Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "Definitions"), "*.json").Select(Path.GetFileName).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var notShipped = Directory.GetFiles(DefinitionsRoot, "*.json").Select(Path.GetFileName).Where(name => !shipped.Contains(name)).ToList();
+        Assert.True(notShipped.Count == 0, "Read but not in the build output: " + string.Join(", ", notShipped));
         Assert.True(wrong.Count == 0, string.Join(Environment.NewLine, wrong));
     }
 

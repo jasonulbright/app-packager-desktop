@@ -168,7 +168,9 @@ public sealed class PackagesDetailPaneTests
             {
                 using var scope = SiteContext.Scope(null, root);
                 Directory.CreateDirectory(AppDataPaths.Root);
-                var viewModel = PaneViewModel(400);
+                // The width that the settings hold when the page opens. It lies between the least width of the pane and the room of the window.
+                const double saved = 400;
+                var viewModel = PaneViewModel(saved);
                 var settings = new SettingsService();
                 typeof(PackagesViewModel).GetField("_settingsService", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(viewModel, settings);
                 var page = new PackagesPage(viewModel);
@@ -179,16 +181,19 @@ public sealed class PackagesDetailPaneTests
                     RenderKit.Settle(window);
                     var pane = RenderKit.ById<Border>(page, "pnlDetailPane");
                     var splitter = RenderKit.ById<GridSplitter>(page, "splDetailPane");
-                    Assert.Equal(400, pane.ActualWidth, 1.0);
+                    Assert.Equal(saved, pane.ActualWidth, 1.0);
                     Assert.True(splitter.IsVisible && splitter.Focusable && splitter.IsTabStop, "The splitter cannot take the keyboard focus.");
                     Assert.True(splitter.ActualWidth >= 4, $"The splitter is {splitter.ActualWidth:0.0} px wide; it is hard to grab.");
                     Assert.Equal("Detail pane width", AutomationProperties.GetName(splitter));
 
                     Press(splitter, Key.Left);
                     RenderKit.Settle(window);
-                    Assert.Equal(416, pane.ActualWidth, 1.0);
-                    Assert.Equal(416, viewModel.DetailPaneWidth, 1.0);
-                    Assert.Equal(416, settings.Load().PackagesDetailPaneWidth, 1.0);
+                    // One press moves the pane by the step of the splitter, and the view model and the settings file hold the new width.
+                    Assert.True(splitter.KeyboardIncrement > 0, "The splitter has no keyboard step.");
+                    var wider = saved + splitter.KeyboardIncrement;
+                    Assert.Equal(wider, pane.ActualWidth, 1.0);
+                    Assert.Equal(wider, viewModel.DetailPaneWidth, 1.0);
+                    Assert.Equal(wider, settings.Load().PackagesDetailPaneWidth, 1.0);
 
                     RenderKit.ById<ButtonBase>(page, "btnDetailPaneClose").RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
                     RenderKit.Settle(window);
@@ -197,7 +202,7 @@ public sealed class PackagesDetailPaneTests
 
                     page.ShowDetails();
                     RenderKit.Settle(window);
-                    Assert.Equal(416, pane.ActualWidth, 1.0);
+                    Assert.Equal(wider, pane.ActualWidth, 1.0);
                 }
                 finally { window.Close(); }
             });

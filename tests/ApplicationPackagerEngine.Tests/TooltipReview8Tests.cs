@@ -107,19 +107,42 @@ public class TooltipReview8Tests
         Assert.Contains(pieces, p => TooltipReview6Tests.CheckBoxWords.Any(rx => rx.IsMatch(p.Text)));
     }
 
+    /// <summary>True when the root object of the definition file holds a text for Application or for Vendor. The file is read as JSON, without the reader of the scan.</summary>
+    private static bool NamesItsApplicationOrItsVendor(string file)
+    {
+        using var document = System.Text.Json.JsonDocument.Parse(File.ReadAllText(file));
+        return new[] { "Application", "Vendor" }.Any(key =>
+            document.RootElement.TryGetProperty(key, out var value) && value.ValueKind == System.Text.Json.JsonValueKind.String && !string.IsNullOrWhiteSpace(value.GetString()));
+    }
+
     [Fact]
     public void TheScanOfTheProgramReadsTheDefinitionsTheCatalogEntriesTheTemplatesAndTheQueries()
     {
         var all = ProgramTexts.All(Root(), scripts: true).ToList();
         var json = all.Where(p => p.Path.EndsWith(".json", StringComparison.Ordinal)).ToList();
-        Assert.True(json.Select(p => p.Path).Distinct().Count() >= 300, "definitions read: " + json.Select(p => p.Path).Distinct().Count());
+        // Every definition of the catalog that has a text is in the scan. The folder is listed here and each file is read as JSON here, not through the reader of the
+        // scan: a definition has a text when it names its application or its vendor. So a reader that loses a key cannot take its own files out of the expected list,
+        // and no number of files is fixed.
+        var definitions = Directory.GetFiles(Path.Combine(Root(), "src", "ApplicationPackagerEngine", "Definitions"), "*.json");
+        Assert.NotEmpty(definitions);
+        var scanned = json.Select(p => p.Path).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var withText = definitions.Where(NamesItsApplicationOrItsVendor).Select(file => Path.GetRelativePath(Root(), file)).ToList();
+        Assert.NotEmpty(withText);
+        var missed = withText.Where(relative => !scanned.Contains(relative)).ToList();
+        Assert.True(missed.Count == 0, "Definitions that the scan did not read: " + string.Join(", ", missed));
         var reader = json.Where(p => p.Path.EndsWith("adobereader.json", StringComparison.Ordinal)).ToList();
         Assert.Contains(reader, p => p.Text.StartsWith("Installs the languages that you select here", StringComparison.Ordinal));
         Assert.DoesNotContain(reader, p => p.Text.Contains("checked here", StringComparison.Ordinal));
         Assert.Contains(json, p => p.Path.Contains("MaintenanceWindows", StringComparison.Ordinal));
         Assert.Contains(json, p => p.Path.Contains("Collections", StringComparison.Ordinal));
         Assert.Contains(json, p => p.Path.Contains("Catalog", StringComparison.Ordinal));
-        Assert.True(all.Count(p => p.Path.EndsWith(".cmpivot", StringComparison.Ordinal)) >= 7);
+        // Each CMPivot query of the program is one text of the scan.
+        var queries = Directory.GetFiles(Path.Combine(Root(), "src"), "*.cmpivot", SearchOption.AllDirectories)
+            .Where(file => !file.Contains(Path.DirectorySeparatorChar + "bin" + Path.DirectorySeparatorChar, StringComparison.Ordinal)
+                           && !file.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+            .ToList();
+        Assert.NotEmpty(queries);
+        Assert.Equal(queries.Count, all.Count(p => p.Path.EndsWith(".cmpivot", StringComparison.Ordinal)));
     }
 
     // ----------------------------------------------------------------------------------------------------------------- F9
