@@ -41,7 +41,8 @@ public sealed class CmImportTests : IDisposable
 
     private static async Task<(int Exit, string Output)> RunScriptAsync(string text)
     {
-        var (exit, stdout, _) = await WindowsPowerShellHost.RunAsync(text, null, CancellationToken.None, "apd-cmimport");
+        // Q-278: a time limit, and one more start when the child crashed (the exit code is then a Windows status, not the exit code of the script).
+        var (exit, stdout, _) = await PowerShellChild.RunAsync(text, "apd-cmimport");
         return (exit, stdout.Trim());
     }
 
@@ -52,7 +53,7 @@ public sealed class CmImportTests : IDisposable
         try
         {
             var probe = $"$t=$null;$e=$null;[void][System.Management.Automation.Language.Parser]::ParseFile('{path}',[ref]$t,[ref]$e);Write-Output ('Errors ' + @($e).Count)";
-            var (_, stdout, _) = await WindowsPowerShellHost.RunAsync(probe, null, CancellationToken.None, "apd-cmparse");
+            var (_, stdout, _) = await PowerShellChild.RunAsync(probe, "apd-cmparse");
             return stdout.Contains("Errors 0", StringComparison.Ordinal);
         }
         finally { File.Delete(path); }
