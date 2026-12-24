@@ -260,8 +260,8 @@ public sealed class DetectionTesterParityTests(ITestOutputHelper output)
             }).ToArray())
         };
 
-        var (exitCode, stdout, stderr) = await WindowsPowerShellHost.RunAsync(
-            ModuleRunner, null, CancellationToken.None, "ap-parity", standardInput: request.ToJsonString());
+        var (exitCode, stdout, stderr) = await PowerShellChild.RunAsync(
+            ModuleRunner, "ap-parity", standardInput: request.ToJsonString());
         Assert.True(exitCode == 0, $"The module run failed ({exitCode}): {stderr}");
         var line = stdout.Split('\n').Select(l => l.Trim()).Single(l => l.StartsWith("PARITY-JSON:", StringComparison.Ordinal));
         var module = JsonNode.Parse(line["PARITY-JSON:".Length..])!.AsArray()

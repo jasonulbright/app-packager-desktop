@@ -38,14 +38,14 @@ public sealed class ShippedDefinitionWindowsPowerShellTests
     /// <summary>One line for each file that Windows PowerShell 5.1 cannot read, then the number of files read.</summary>
     private static async Task<string[]> Read(string folder)
     {
-        var run = await WindowsPowerShellHost.RunAsync($$"""
+        var run = await PowerShellChild.RunAsync($$"""
             $count = 0
             foreach ($file in Get-ChildItem -LiteralPath '{{folder.Replace("'", "''")}}' -Filter *.json -File) {
                 try { $null = ConvertFrom-Json -InputObject ([IO.File]::ReadAllText($file.FullName)) -ErrorAction Stop; $count++ }
                 catch { "$($file.Name): $($_.Exception.Message -replace '\s+', ' ')" }
             }
             "read $count"
-            """, null, default);
+            """);
         Assert.True(run.ExitCode == 0, run.StdErr);
         return run.StdOut.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
     }

@@ -23,7 +23,7 @@ public sealed class SiteProviderHostTests
 
     private static async Task<string> Run(string script)
     {
-        var result = await WindowsPowerShellHost.RunAsync(script, null, default);
+        var result = await PowerShellChild.RunAsync(script);
         Assert.True(result.ExitCode == 0, result.StdErr);
         return result.StdOut + result.StdErr;
     }

@@ -98,7 +98,7 @@ public class ArpEntryDetectionScriptTests
             View = "Both", DisplayNamePrefix = "Microsoft .NET 8.0.", DisplayNameSuffix = " - Windows Server Hosting",
             Publisher = "Microsoft Corporation", Version = "999.0"
         });
-        var run = await WindowsPowerShellHost.RunAsync(script, null, default, "ap-arp-test");
+        var run = await PowerShellChild.RunAsync(script, "ap-arp-test");
         Assert.Equal(0, run.ExitCode);
         Assert.Equal("", run.StdOut);
         Assert.Equal("", run.StdErr.Trim());

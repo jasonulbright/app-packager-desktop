@@ -75,9 +75,14 @@ public class WindowsPowerShellHostTests
     public async Task PassesArgumentsAndStandardInputToTheScriptAndRemovesItsFile()
     {
         var lines = new List<string>();
-        var run = await WindowsPowerShellHost.RunAsync(
-            "param([string]$Name)\r\nWrite-Output ('name ' + $Name)\r\nWrite-Output ('input ' + [Console]::In.ReadLine())\r\nWrite-Output ('edition ' + $PSVersionTable.PSEdition)\r\n[Console]::Error.WriteLine('problem')\r\nexit 3",
-            lines.Add, default, "ap-host-test", ["-Name", "a b"], "secret line");
+        // The lines start again with each child, so a second start after a crash of the child does not add to the first.
+        var run = await PowerShellChild.RunAsync(() =>
+        {
+            lines.Clear();
+            return WindowsPowerShellHost.RunAsync(
+                "param([string]$Name)\r\nWrite-Output ('name ' + $Name)\r\nWrite-Output ('input ' + [Console]::In.ReadLine())\r\nWrite-Output ('edition ' + $PSVersionTable.PSEdition)\r\n[Console]::Error.WriteLine('problem')\r\nexit 3",
+                lines.Add, default, "ap-host-test", ["-Name", "a b"], "secret line", PowerShellChild.Limit);
+        });
         Assert.Equal(3, run.ExitCode);
         Assert.Equal(["name a b", "input secret line", "edition Desktop"], lines);
         Assert.Contains("problem", run.StdErr);
@@ -87,9 +92,10 @@ public class WindowsPowerShellHostTests
     [Fact]
     public async Task AChildThatWritesMoreStandardErrorThanThePipeHoldsCompletes()
     {
-        var run = await WindowsPowerShellHost.RunAsync(
+        // The time limit stops a child that the full pipe holds, so a failure of this rule ends the test and leaves no child.
+        var run = await PowerShellChild.RunAsync(
             "[Console]::Error.Write(('e' * 200000))\r\n[Console]::Error.Flush()\r\nWrite-Output 'done'\r\nexit 4",
-            null, default, "ap-host-stderr").WaitAsync(TimeSpan.FromSeconds(90));
+            "ap-host-stderr", limit: TimeSpan.FromSeconds(90));
 
         Assert.Equal(4, run.ExitCode);
         Assert.Equal("done", run.StdOut);
@@ -113,7 +119,7 @@ public class WindowsPowerShellHostTests
                 catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception) { }
                 cts.Cancel();
             },
-            cts.Token, "ap-host-cancel");
+            cts.Token, "ap-host-cancel", timeout: TimeSpan.FromSeconds(90));
 
         try
         {

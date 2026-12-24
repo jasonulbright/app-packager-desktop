@@ -46,7 +46,7 @@ public sealed class MsixUninstallTests : IDisposable
 
     private static async Task<IReadOnlyList<string>> RunAsync(string script)
     {
-        var (exitCode, stdOut, stdErr) = await WindowsPowerShellHost.RunAsync(script, null, CancellationToken.None, "apd-msixuninstall");
+        var (exitCode, stdOut, stdErr) = await PowerShellChild.RunAsync(script, "apd-msixuninstall");
         Assert.True(exitCode == 0, $"exit {exitCode}: {stdErr}");
         return stdOut.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
     }
@@ -136,8 +136,8 @@ public sealed class MsixUninstallTests : IDisposable
         var package = Package(bundle: false);
         new WrapperGeneratorService().GenerateMsixWrappers(_dir, Path.GetFileName(package), "AABB", provisioned: true, publisherId: PublisherId);
 
-        var (exitCode, stdOut, stdErr) = await WindowsPowerShellHost.RunAsync(
-            FailingStubs(remains) + $"\r\n& '{Path.Combine(_dir, "uninstall.ps1")}'\r\nexit $LASTEXITCODE", null, CancellationToken.None, "apd-msixuninstall-fail");
+        var (exitCode, stdOut, stdErr) = await PowerShellChild.RunAsync(
+            FailingStubs(remains) + $"\r\n& '{Path.Combine(_dir, "uninstall.ps1")}'\r\nexit $LASTEXITCODE", "apd-msixuninstall-fail");
 
         Assert.True(exitCode == expectedExit, $"exit {exitCode}, expected {expectedExit}. out: {stdOut} err: {stdErr}");
         if (remains) Assert.Contains("0x80073CFA", stdErr);

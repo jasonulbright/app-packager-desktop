@@ -45,7 +45,7 @@ public sealed class MsixWrapperFailureTests : IDisposable
     {
         var list = failing.Length == 0 ? "@()" : "@(" + string.Join(",", failing.Select(f => $"'{f}'")) + ")";
         var full = $"$failing = {list}\r\n{Stubs()}\r\n& '{Path.Combine(_dir, wrapper)}'\r\nexit $LASTEXITCODE";
-        var (exitCode, _, _) = await WindowsPowerShellHost.RunAsync(full, null, CancellationToken.None, "apd-msixfailure");
+        var (exitCode, _, _) = await PowerShellChild.RunAsync(full, "apd-msixfailure");
         return exitCode;
     }
 
