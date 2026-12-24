@@ -157,7 +157,7 @@ internal sealed class FakeSqlHost
     {
         Scripts.Add(script);
         Inputs.Add(input);
-        var run = await WindowsPowerShellHost.RunAsync(Compose(script), null, ct, "apkg-shsql-in", standardInput: input);
+        var run = await PowerShellChild.RunAsync(Compose(script), "apkg-shsql-in", standardInput: input, ct: ct);
         Outputs.Add(run.StdOut);
         return run;
     };

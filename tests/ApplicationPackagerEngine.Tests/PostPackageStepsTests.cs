@@ -91,7 +91,7 @@ public class PostPackageStepsTests
             """;
         var script = MecmTarget.BuildDistributionScript("Test App", "MCM", "All DPs", null);
 
-        var result = await WindowsPowerShellHost.RunAsync(standIns + Environment.NewLine + script, null, default);
+        var result = await PowerShellChild.RunAsync(standIns + Environment.NewLine + script);
 
         Assert.Equal(succeeds, result.ExitCode == 0);
         Assert.Contains(expectedText, succeeds ? result.StdOut : result.StdErr);
@@ -165,7 +165,7 @@ public class PostPackageStepsTests
             """;
         var script = MecmTarget.BuildTestCollectionDeploymentScript("O'Brien's Tool", "MCM", "Pilot [A]'s", create, null, users);
 
-        var result = await WindowsPowerShellHost.RunAsync(standIns + Environment.NewLine + script, null, default);
+        var result = await PowerShellChild.RunAsync(standIns + Environment.NewLine + script);
 
         if (matches < 0 || matches > 1)
         {

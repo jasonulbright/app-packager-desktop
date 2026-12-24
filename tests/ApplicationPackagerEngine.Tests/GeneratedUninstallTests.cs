@@ -36,8 +36,8 @@ public sealed class GeneratedUninstallTests : IDisposable
 
     private async Task<(int ExitCode, string StdOut)> RunUninstallAsync()
     {
-        var (exitCode, stdOut, _) = await WindowsPowerShellHost.RunAsync(
-            $"& '{Path.Combine(_dir, "uninstall.ps1")}'\r\nexit $LASTEXITCODE", null, CancellationToken.None, "apd-generated-uninstall");
+        var (exitCode, stdOut, _) = await PowerShellChild.RunAsync(
+            $"& '{Path.Combine(_dir, "uninstall.ps1")}'\r\nexit $LASTEXITCODE", "apd-generated-uninstall");
         return (exitCode, stdOut);
     }
 

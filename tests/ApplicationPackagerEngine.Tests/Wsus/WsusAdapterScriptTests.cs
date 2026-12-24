@@ -39,7 +39,7 @@ public class WsusAdapterScriptTests : IDisposable
             Write-Output ('Errors ' + @($errors).Count)
             foreach ($e in @($errors)) { Write-Output ($e.Extent.StartLineNumber.ToString() + ': ' + $e.Message) }
             """;
-        var run = await WindowsPowerShellHost.RunAsync(script, null, default, "ap-wsus-test", ["-Path", adapter]);
+        var run = await PowerShellChild.RunAsync(script, "ap-wsus-test", ["-Path", adapter]);
         Assert.Equal(0, run.ExitCode);
         Assert.Contains("PSVersion 5.1", run.StdOut);
         Assert.Contains("Errors 0", run.StdOut);
@@ -117,7 +117,7 @@ public class WsusAdapterScriptTests : IDisposable
         document["ResultPath"] = resultPath;
         File.WriteAllText(requestPath, document.ToJsonString(), new UTF8Encoding(false));
         var harness = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "WsusAdapter", "Invoke-AdapterWithStandIns.ps1"));
-        var run = await WindowsPowerShellHost.RunAsync(harness, null, default, "ap-wsus-test",
+        var run = await PowerShellChild.RunAsync(harness, "ap-wsus-test",
             ["-AdapterPath", adapter, "-RequestPath", requestPath, "-Scenario", scenario], stdin ?? "");
         var result = WsusAdapterRunner.ReadResult(resultPath, run.ExitCode, run.StdErr);
         var log = File.Exists(resultPath)

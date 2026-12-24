@@ -40,7 +40,7 @@ public sealed class PatchDetectionScriptTests
                     Write-Output ('catch=' + $c.Body.Statements.Count + '|' + ($c.Body.Extent.Text -match 'exit 1') + '|' + ($c.Body.Extent.Text -match 'Console\]::Error'))
                 }
                 """;
-            var (exitCode, stdOut, stdErr) = await WindowsPowerShellHost.RunAsync(check, null, CancellationToken.None, "apd-patchparse");
+            var (exitCode, stdOut, stdErr) = await PowerShellChild.RunAsync(check, "apd-patchparse");
 
             Assert.True(exitCode == 0, stdErr);
             var lines = stdOut.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
@@ -58,7 +58,7 @@ public sealed class PatchDetectionScriptTests
     [Fact]
     public async Task InWindowsPowerShell51_AProductThatIsNotInstalled_IsNotDetected_WithNoError()
     {
-        var (exitCode, stdOut, stdErr) = await WindowsPowerShellHost.RunAsync(Script(), null, CancellationToken.None, "apd-patchdetect");
+        var (exitCode, stdOut, stdErr) = await PowerShellChild.RunAsync(Script(), "apd-patchdetect");
 
         Assert.True(exitCode == 0, $"exit {exitCode}: {stdErr}");
         Assert.Equal("", stdOut.Trim());
@@ -102,8 +102,8 @@ public sealed class PatchDetectionScriptTests
         // A computer with no Windows Installer patch in the machine context has no applied patch to detect.
         if (AppliedMachinePatch() is not { } applied) return;
 
-        var (exitCode, stdOut, stdErr) = await WindowsPowerShellHost.RunAsync(Script(applied.Product, applied.Patch), null, CancellationToken.None, "apd-patchdetect");
-        var (otherExit, otherOut, otherErr) = await WindowsPowerShellHost.RunAsync(Script(applied.Product, PatchCode), null, CancellationToken.None, "apd-patchdetect");
+        var (exitCode, stdOut, stdErr) = await PowerShellChild.RunAsync(Script(applied.Product, applied.Patch), "apd-patchdetect");
+        var (otherExit, otherOut, otherErr) = await PowerShellChild.RunAsync(Script(applied.Product, PatchCode), "apd-patchdetect");
 
         Assert.True(exitCode == 0, $"exit {exitCode}: {stdErr}");
         Assert.Equal("Installed", stdOut.Trim());

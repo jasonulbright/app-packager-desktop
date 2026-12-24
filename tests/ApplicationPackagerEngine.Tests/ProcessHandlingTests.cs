@@ -112,9 +112,9 @@ public sealed class ProcessHandlingTests : IDisposable
     [Fact]
     public async Task AScriptThatPromptsFailsInsteadOfWaiting()
     {
-        var run = await WindowsPowerShellHost.RunAsync(
-            "$ErrorActionPreference = 'Stop'\r\nRead-Host 'name'\r\nWrite-Output 'after'", null, default, "ap-host-prompt")
-            .WaitAsync(Limit);
+        // The time limit stops a child that waits for input, so a failure of this rule ends the test and leaves no child.
+        var run = await PowerShellChild.RunAsync(
+            "$ErrorActionPreference = 'Stop'\r\nRead-Host 'name'\r\nWrite-Output 'after'", "ap-host-prompt", limit: Limit);
 
         Assert.NotEqual(0, run.ExitCode);
         Assert.DoesNotContain("after", run.StdOut);
@@ -123,9 +123,8 @@ public sealed class ProcessHandlingTests : IDisposable
     [Fact]
     public async Task AScriptThatReadsInputWithNoneGivenGetsEndOfInput()
     {
-        var run = await WindowsPowerShellHost.RunAsync(
-            "$line = [Console]::In.ReadLine()\r\nWrite-Output ('line ' + ($null -eq $line))", null, default, "ap-host-eof")
-            .WaitAsync(Limit);
+        var run = await PowerShellChild.RunAsync(
+            "$line = [Console]::In.ReadLine()\r\nWrite-Output ('line ' + ($null -eq $line))", "ap-host-eof", limit: Limit);
 
         Assert.Equal(0, run.ExitCode);
         Assert.Equal("line True", run.StdOut);
@@ -143,7 +142,7 @@ public sealed class ProcessHandlingTests : IDisposable
                 if (!int.TryParse(line, out pid)) return;
                 tracked = RunChildProcesses.Ids.Contains(pid);
                 RunChildProcesses.KillAll();
-            }, cts.Token, "ap-host-track");
+            }, cts.Token, "ap-host-track", timeout: Limit);
 
         // The close-window stop ends the child, so the run ends without a cancel and without waiting for the script.
         await running.WaitAsync(Limit);
@@ -156,9 +155,14 @@ public sealed class ProcessHandlingTests : IDisposable
     public async Task AProgressCallbackThatThrowsDoesNotStopTheReader()
     {
         var calls = 0;
-        var run = await WindowsPowerShellHost.RunAsync(
-            "1..3000 | ForEach-Object { Write-Output ('line ' + $_ + ' ' + ('x' * 90)) }", _ => { calls++; throw new InvalidOperationException(); },
-            default, "ap-host-callback").WaitAsync(Limit);
+        // The count starts again with each child, so a second start after a crash of the child does not add to the first.
+        var run = await PowerShellChild.RunAsync(() =>
+        {
+            calls = 0;
+            return WindowsPowerShellHost.RunAsync(
+                "1..3000 | ForEach-Object { Write-Output ('line ' + $_ + ' ' + ('x' * 90)) }", _ => { calls++; throw new InvalidOperationException(); },
+                default, "ap-host-callback", timeout: Limit);
+        });
 
         Assert.Equal(0, run.ExitCode);
         Assert.Equal(3000, calls);
@@ -168,12 +172,12 @@ public sealed class ProcessHandlingTests : IDisposable
     [Fact]
     public async Task NonAsciiOutputKeepsItsCharactersForAScriptWithAndWithoutAParamBlock()
     {
-        var plain = await WindowsPowerShellHost.RunAsync(
-            "Write-Output ([string][char]0x20AC + [char]0x4E2D)", null, default, "ap-host-utf8").WaitAsync(Limit);
-        var withParam = await WindowsPowerShellHost.RunAsync(
-            "param([string]$A)\r\nWrite-Output ($A + [char]0x20AC + [char]0x4E2D)", null, default, "ap-host-utf8", ["-A", "a"]).WaitAsync(Limit);
-        var withBlock = await WindowsPowerShellHost.RunAsync(
-            "[CmdletBinding()]\r\nparam()\r\nWrite-Output 'ascii'", null, default, "ap-host-utf8").WaitAsync(Limit);
+        var plain = await PowerShellChild.RunAsync(
+            "Write-Output ([string][char]0x20AC + [char]0x4E2D)", "ap-host-utf8", limit: Limit);
+        var withParam = await PowerShellChild.RunAsync(
+            "param([string]$A)\r\nWrite-Output ($A + [char]0x20AC + [char]0x4E2D)", "ap-host-utf8", ["-A", "a"], limit: Limit);
+        var withBlock = await PowerShellChild.RunAsync(
+            "[CmdletBinding()]\r\nparam()\r\nWrite-Output 'ascii'", "ap-host-utf8", limit: Limit);
 
         Assert.Equal("\u20AC\u4E2D", plain.StdOut);
         Assert.Equal("a\u20AC\u4E2D", withParam.StdOut);

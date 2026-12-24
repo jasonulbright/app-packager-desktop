@@ -30,8 +30,8 @@ public sealed class ConfigMgrModuleImportTests
             """;
         var script = MecmTarget.BuildDistributionScript("Test App", "MCM", "All DPs", provider);
         if (!string.IsNullOrEmpty(provider)) script = SiteProviderHostTests.WithStandInResolver(script);
-        var result = await WindowsPowerShellHost.RunAsync(
-            standIns + Environment.NewLine + SiteProviderHostTests.ResolverStandIn + Environment.NewLine + script, null, default);
+        var result = await PowerShellChild.RunAsync(
+            standIns + Environment.NewLine + SiteProviderHostTests.ResolverStandIn + Environment.NewLine + script);
         return (result.ExitCode, result.StdOut, result.StdErr);
     }
 

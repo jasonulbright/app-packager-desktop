@@ -86,8 +86,8 @@ public sealed class ConfigMgrFailedDeploymentTypeTests
         var call = $"Remove-ApkgIncompleteWork -ApplicationName 'App' -SiteCode 'P01' -CreatedApp ${createdApp.ToString().ToLowerInvariant()} " +
                    $"-CreatedStaging @('New (staging)') -OldDtRemoved ${oldRemoved.ToString().ToLowerInvariant()}";
 
-        var result = await WindowsPowerShellHost.RunAsync(
-            standIns + Environment.NewLine + MecmTarget.IncompleteWorkCleanupFunction + Environment.NewLine + call, null, default);
+        var result = await PowerShellChild.RunAsync(
+            standIns + Environment.NewLine + MecmTarget.IncompleteWorkCleanupFunction + Environment.NewLine + call);
 
         Assert.True(result.ExitCode == 0, result.StdErr);
         Assert.Contains(expectedOutput, result.StdOut);

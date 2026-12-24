@@ -88,8 +88,8 @@ public sealed class MsixSavedDefinitionTests : IDisposable
         new WrapperGeneratorService().GenerateMsixWrappers(dir, "contoso.msixbundle", "AABB", provisioned: true, publisherId: null,
             uninstallCommand: command);
 
-        var (exitCode, _, _) = await WindowsPowerShellHost.RunAsync(
-            $"& '{Path.Combine(dir, "uninstall.ps1")}'\r\nexit $LASTEXITCODE", null, CancellationToken.None, "apd-msix-saved-uninstall");
+        var (exitCode, _, _) = await PowerShellChild.RunAsync(
+            $"& '{Path.Combine(dir, "uninstall.ps1")}'\r\nexit $LASTEXITCODE", "apd-msix-saved-uninstall");
 
         Assert.Equal(expected, exitCode);
         Assert.Equal(expected.ToString(System.Globalization.CultureInfo.InvariantCulture), File.ReadAllText(Path.Combine(dir, "exitcode.txt")));
