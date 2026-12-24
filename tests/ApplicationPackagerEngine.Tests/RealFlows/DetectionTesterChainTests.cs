@@ -108,10 +108,10 @@ public sealed class DetectionTesterChainTests : IDisposable
             RemoveKey();
         }
 
-        // The history file: three entries, newest first, with the mode and the result of each test.
+        // The history file: three entries, newest first. The third test keeps the negative mode of the second, so the modes read true, true, false.
         var history = new DetectionHistoryStore(historyFolder).All();
         Assert.Equal(3, history.Count);
-        Assert.Equal([false, true, false], history.Select(h => h.Negative));
+        Assert.Equal([true, true, false], history.Select(h => h.Negative));
         Assert.Equal([true, false, true], history.Select(h => h.Passed));
         Assert.All(history, h =>
         {
