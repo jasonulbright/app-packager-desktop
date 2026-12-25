@@ -77,8 +77,12 @@ internal static class PowerShellChild
         }
         catch
         {
-            // The caller has no process to end yet.
-            try { if (!process.HasExited) process.Kill(entireProcessTree: true); }
+            // The caller has no process to end yet. The wait is necessary: the stop of a process is not complete when Kill returns.
+            try
+            {
+                if (!process.HasExited) process.Kill(entireProcessTree: true);
+                process.WaitForExit(10_000);
+            }
             catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or AggregateException) { }
             process.Dispose();
             throw;
