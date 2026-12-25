@@ -196,6 +196,19 @@ public sealed class VendorSourceMoveTests
         Assert.Equal(2, server.Requests.Count);
     }
 
+    [Theory]
+    [InlineData("https://www.host.test/downloads/latest/?product=Reader&platform=Windows", true)]
+    [InlineData("<https://www.host.test/downloads/latest/?product=Reader&platform=Windows", true)]
+    [InlineData("HTTPS://WWW.HOST.TEST/downloads/latest/?product=Reader&platform=Windows\n", true)]
+    [InlineData("https://cdn.host.test/win/2026.2.2/Setup.exe", false)]
+    [InlineData("Mhttps://cdn.host.test/win/2026.2.2/Setup.exe", false)]
+    [InlineData("https://www.host.test/downloads/latest/?product=Editor&platform=Windows", false)]
+    [InlineData("", false)]
+    public void TheRedirectOutputNamesTheRequestedAddressWithOrWithoutOneBodyByte(string output, bool same)
+    {
+        Assert.Equal(same, HttpRegexScraper.SameAddress(output, "https://www.host.test/downloads/latest/?product=Reader&platform=Windows"));
+    }
+
     // Jabra Direct
 
     private const string JabraFeed =

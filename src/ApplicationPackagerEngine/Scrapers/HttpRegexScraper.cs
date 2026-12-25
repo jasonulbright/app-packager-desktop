@@ -64,7 +64,7 @@ public class HttpRegexScraper : IVersionScraper
             if (content is not null && SameAddress(content, config.Url) && !VendorLimits.Match(content, pattern, RegexOptions.Multiline).Success)
             {
                 var page = await FetchAsync(config.Url, ct, ua, headers, config.FetchRetries, config.FetchMaxTimeSeconds);
-                if (page.Content is not null && MetaRefreshTarget(page.Content, content.Trim()) is { } target) content = target;
+                if (page.Content is not null && MetaRefreshTarget(page.Content, config.Url) is { } target) content = target;
             }
         }
         else
@@ -131,9 +131,19 @@ public class HttpRegexScraper : IVersionScraper
         return candidates.Count == 0 ? null : LooseVersion.SelectHighest(candidates);
     }
 
-    private static bool SameAddress(string effective, string requested) =>
-        Uri.TryCreate(effective.Trim(), UriKind.Absolute, out var a) && Uri.TryCreate(requested.Trim(), UriKind.Absolute, out var b)
-        && Uri.Compare(a, b, UriComponents.HttpRequestUrl, UriFormat.SafeUnescaped, StringComparison.OrdinalIgnoreCase) == 0;
+    /// <summary>
+    /// True when the output of the redirect request names the requested address. curl writes the first byte of a body without a
+    /// stated length before the address, so the output is also read without its first character.
+    /// </summary>
+    internal static bool SameAddress(string output, string requested)
+    {
+        if (!Uri.TryCreate(requested.Trim(), UriKind.Absolute, out var wanted)) return false;
+        var text = output.Trim();
+        foreach (var candidate in new[] { text, text.Length > 1 ? text[1..] : text })
+            if (Uri.TryCreate(candidate, UriKind.Absolute, out var found)
+                && Uri.Compare(found, wanted, UriComponents.HttpRequestUrl, UriFormat.SafeUnescaped, StringComparison.OrdinalIgnoreCase) == 0) return true;
+        return false;
+    }
 
     /// <summary>
     /// The address that a page sends the browser to with a meta refresh element, resolved against <paramref name="pageUrl"/>;
