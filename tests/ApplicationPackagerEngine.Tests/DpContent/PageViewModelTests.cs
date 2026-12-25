@@ -538,6 +538,56 @@ public sealed class PageViewModelTests
         Assert.NotEqual(VM.BackgroundRunText, vm.StatusMessage);
     }
 
+    private const string EndedWithoutRead = "The run that continued in the background has ended.";
+
+    [Fact]
+    public async Task TheEndOfABackgroundRunNamesTheReadOfTheListsOnlyAfterTheRead()
+    {
+        var h = new DpContentPageHarness { PlanDialogs = new EndedRunDetachedDialogs() };
+        h.Service.InConfirmedRun = null;
+        var vm = await ContentTab(h, h.SevenZip);
+        h.Dialogs.OnPairs = p => p.CheckShownCommand.Execute(null);
+        var loads = h.Service.LoadCalls;
+        h.Service.LoadGate = new TaskCompletionSource();
+
+        await vm.RemoveFromDpCommand.ExecuteAsync(null);
+
+        await WaitUntil(() => h.Service.LoadCalls == loads + 1);
+        Assert.True(vm.IsLoading);
+        Assert.Equal(EndedWithoutRead, vm.StatusMessage);
+        h.Service.LoadGate.SetResult();
+        await WaitUntil(() => vm.StatusMessage == EndedWithoutRead + " The lists were read again.");
+        Assert.False(vm.IsLoading);
+    }
+
+    /// <summary>A plan window whose run ended before it returned; the site code is cleared before the page gets the result.</summary>
+    private sealed class SiteCodeClearedDialogs(DpContentPageHarness h) : IChangePlanDialogs
+    {
+        public ChangePlanOutcome Show(ChangePlan plan, ChangePlanRun run, ChangePlanRun? undo = null)
+        {
+            var outcome = new EndedRunDetachedDialogs().Show(plan, run, undo);
+            h.Settings.SiteCode = "";
+            return outcome;
+        }
+    }
+
+    [Fact]
+    public async Task TheEndOfABackgroundRunDoesNotNameAReadThatDidNotRun()
+    {
+        var h = new DpContentPageHarness();
+        h.PlanDialogs = new SiteCodeClearedDialogs(h);
+        h.Service.InConfirmedRun = null;
+        var vm = await ContentTab(h, h.SevenZip);
+        h.Dialogs.OnPairs = p => p.CheckShownCommand.Execute(null);
+        var loads = h.Service.LoadCalls;
+
+        await vm.RemoveFromDpCommand.ExecuteAsync(null);
+
+        Assert.False(vm.IsWriting);
+        Assert.Equal(loads, h.Service.LoadCalls);
+        Assert.Equal(EndedWithoutRead, vm.StatusMessage);
+    }
+
     [Fact]
     public async Task ExportWritesTheRowsTheFiltersShowAndRefusesBeforeARead()
     {
