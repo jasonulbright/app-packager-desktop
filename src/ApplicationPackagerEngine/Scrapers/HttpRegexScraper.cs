@@ -11,7 +11,8 @@ namespace ApplicationPackagerEngine.Scrapers;
 /// Scrapes a web page via HTTP GET with curl.exe and extracts a version string
 /// using a regex pattern. Pattern LAST_MODIFIED reads the Last-Modified header as
 /// a date version; a REDIR: prefix matches against the final redirect URL instead
-/// of the page body.
+/// of the page body, or against the target of a meta refresh element when the page
+/// at the requested address carries one and no HTTP redirect.
 /// </summary>
 public class HttpRegexScraper : IVersionScraper
 {
@@ -56,7 +57,16 @@ public class HttpRegexScraper : IVersionScraper
         string? content;
         string? failure = null;
         if (isRedirectMode)
+        {
             content = await FetchRedirectUrlAsync(config.Url, ct, ua, headers);
+            // A site can answer 200 with a page that sends the browser on instead of an HTTP redirect. The page is read only when
+            // no HTTP redirect left the requested address: any other final address can be the installer, which is not a page.
+            if (content is not null && SameAddress(content, config.Url) && !VendorLimits.Match(content, pattern, RegexOptions.Multiline).Success)
+            {
+                var page = await FetchAsync(config.Url, ct, ua, headers, config.FetchRetries, config.FetchMaxTimeSeconds);
+                if (page.Content is not null && MetaRefreshTarget(page.Content, config.Url) is { } target) content = target;
+            }
+        }
         else
         {
             // releases/latest names the one release that GitHub chose; the list lets the highest published version that carries the asset win.
@@ -119,6 +129,36 @@ public class HttpRegexScraper : IVersionScraper
             .ToList();
 
         return candidates.Count == 0 ? null : LooseVersion.SelectHighest(candidates);
+    }
+
+    /// <summary>
+    /// True when the output of the redirect request names the requested address; path and query compare with case. curl writes the first byte of a body without a
+    /// stated length before the address, so the output is also read without its first character.
+    /// </summary>
+    internal static bool SameAddress(string output, string requested)
+    {
+        if (!Uri.TryCreate(requested.Trim(), UriKind.Absolute, out var wanted)) return false;
+        var text = output.Trim();
+        foreach (var candidate in new[] { text, text.Length > 1 ? text[1..] : text })
+            if (Uri.TryCreate(candidate, UriKind.Absolute, out var found)
+                && Uri.Compare(found, wanted, UriComponents.HttpRequestUrl, UriFormat.SafeUnescaped, StringComparison.Ordinal) == 0) return true;
+        return false;
+    }
+
+    /// <summary>
+    /// The address that a page sends the browser to with a meta refresh element, resolved against <paramref name="pageUrl"/>;
+    /// null when the page has none.
+    /// </summary>
+    public static string? MetaRefreshTarget(string html, string pageUrl)
+    {
+        foreach (var tag in VendorLimits.Matches(html, @"<meta\b[^>]*>", RegexOptions.IgnoreCase))
+        {
+            if (!VendorLimits.Match(tag.Value, @"\bhttp-equiv\s*=\s*[""']?refresh\b", RegexOptions.IgnoreCase).Success) continue;
+            var target = VendorLimits.Match(tag.Value, @"\bcontent\s*=\s*[""']\s*[\d.]*\s*[;,]\s*url\s*=\s*['""]?(?<url>[^""'>\s]+)", RegexOptions.IgnoreCase);
+            if (!target.Success) continue;
+            return ChainedHttpRegexScraper.ResolveUrl(pageUrl, System.Net.WebUtility.HtmlDecode(target.Groups["url"].Value));
+        }
+        return null;
     }
 
     /// <summary>-A and the agent, or nothing when no agent is sent.</summary>

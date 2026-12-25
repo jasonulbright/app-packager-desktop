@@ -14,8 +14,10 @@ namespace ApplicationPackagerEngine.Scrapers;
 /// of the next major; the first candidate the host serves becomes the new current.
 /// It stops when no candidate answers, or after MaxVersionHops hops.
 ///
-/// A floor that no longer answers 200 fails the scrape rather than silently
-/// reporting a version the host does not serve.
+/// A vendor can withdraw the floor release when it publishes the next one, so a
+/// floor that no longer answers 200 is still the start of the walk. The result is
+/// always a version that the host serves; when neither the floor nor a candidate
+/// after it answers, the scrape fails.
 /// </summary>
 public sealed class HeadProbeScraper : IVersionScraper
 {
@@ -28,17 +30,26 @@ public sealed class HeadProbeScraper : IVersionScraper
         if (string.IsNullOrWhiteSpace(config.Url) || string.IsNullOrWhiteSpace(config.Pattern))
             return null;
 
-        var current = ParseTriple(config.Pattern.Trim());
-        if (current is null) return null;
+        return await WalkVersionAsync(config.Url, config.Pattern, config.MaxVersionHops, null, ct);
+    }
 
-        if (!await IsPublishedAsync(config.Url, Format(current.Value), ct))
-            return null;
+    /// <summary>
+    /// The newest version the host serves for a template with a {version} placeholder, starting from <paramref name="floor"/>.
+    /// Null when the floor is not three numbers, or when the host serves neither the floor nor a candidate after it.
+    /// </summary>
+    public static async Task<string?> WalkVersionAsync(string template, string floor, int maxHops,
+        Func<string, CancellationToken, Task<bool>>? isPublished = null, CancellationToken ct = default)
+    {
+        var parsed = ParseTriple(floor.Trim());
+        if (parsed is null) return null;
+        isPublished ??= IsUrlPublishedAsync;
 
-        var maxHops = config.MaxVersionHops > 0 ? config.MaxVersionHops : DefaultMaxHops;
+        var current = parsed.Value;
+        var served = await isPublished(BuildUrl(template, Format(current)), ct);
 
-        for (var hop = 0; hop < maxHops; hop++)
+        for (var hop = 0; hop < (maxHops > 0 ? maxHops : DefaultMaxHops); hop++)
         {
-            var (major, minor, patch) = current.Value;
+            var (major, minor, patch) = current;
             var candidates = new[]
             {
                 (major, minor, patch + 1),
@@ -51,7 +62,7 @@ public sealed class HeadProbeScraper : IVersionScraper
             foreach (var candidate in candidates)
             {
                 ct.ThrowIfCancellationRequested();
-                if (await IsPublishedAsync(config.Url, Format(candidate), ct))
+                if (await isPublished(BuildUrl(template, Format(candidate)), ct))
                 {
                     next = candidate;
                     break;
@@ -59,10 +70,11 @@ public sealed class HeadProbeScraper : IVersionScraper
             }
 
             if (next is null) break;
-            current = next;
+            current = next.Value;
+            served = true;
         }
 
-        return Format(current.Value);
+        return served ? Format(current) : null;
     }
 
     /// <summary>
@@ -125,9 +137,6 @@ public sealed class HeadProbeScraper : IVersionScraper
     /// Header-only request; the payload runs to megabytes and the walk issues
     /// one request per candidate.
     /// </summary>
-    private static Task<bool> IsPublishedAsync(string template, string version, CancellationToken ct) =>
-        IsUrlPublishedAsync(BuildUrl(template, version), ct);
-
     private static async Task<bool> IsUrlPublishedAsync(string url, CancellationToken ct)
     {
         using var process = await CurlProcess.StartAsync(

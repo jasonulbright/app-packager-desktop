@@ -26,22 +26,23 @@ public sealed class VendorPageDefinitionTests : IDisposable
             .Invoke(null, [raw, transform]) as string;
 
     [Fact]
-    public void JabraReadsTheFirstReleaseVersionElement()
+    public void JabraReadsTheWindowsVersionOfTheUpdateFeed()
     {
         var pattern = DefinitionFixture.Load("jabradirect.json").VersionScraper.Pattern;
-        var html = "<h3 data-testid=\"version-label\">Release version</h3><span data-testid=\"release-version\">8.2.23201</span>" +
-                   "<span data-testid=\"release-version\">8.1.14601</span>";
-        Assert.Equal("8.2.23201", HttpRegexScraper.ExtractVersion(html, pattern, false));
-        Assert.Equal("6.27.03702", HttpRegexScraper.ExtractVersion("<span data-testid=\"release-version\">\n 6.27.03702 \n</span>", pattern, false));
+        using var feed = System.Text.Json.JsonDocument.Parse("{\"MacVersion\": \"8.2.23200\", \"WindowsVersion\": \"8.2.23201\"}");
+        using var padded = System.Text.Json.JsonDocument.Parse("{\n \"WindowsVersion\":  \"6.27.03702\"\n}");
+        Assert.Equal("8.2.23201", JsonQueryScraper.EvaluateQuery(feed.RootElement, pattern));
+        Assert.Equal("6.27.03702", JsonQueryScraper.EvaluateQuery(padded.RootElement, pattern));
     }
 
     [Theory]
-    [InlineData("<html>maintenance</html>")]
-    [InlineData("<span data-testid=\"release-version\">latest</span>")]
-    [InlineData("")]
-    public void JabraYieldsNoVersionWithoutTheMarker(string html)
+    [InlineData("{\"MacVersion\": \"8.5.32302\"}")]
+    [InlineData("[{\"WindowsVersion\": \"8.5.32302\"}]")]
+    [InlineData("{}")]
+    public void JabraYieldsNoVersionWithoutTheMarker(string json)
     {
-        Assert.Null(HttpRegexScraper.ExtractVersion(html, DefinitionFixture.Load("jabradirect.json").VersionScraper.Pattern, false));
+        using var feed = System.Text.Json.JsonDocument.Parse(json);
+        Assert.Null(JsonQueryScraper.EvaluateQuery(feed.RootElement, DefinitionFixture.Load("jabradirect.json").VersionScraper.Pattern));
     }
 
     [Fact]
@@ -52,7 +53,7 @@ public sealed class VendorPageDefinitionTests : IDisposable
 
         Assert.Equal("{version}", def.ExpectedPayloadVersion);
         Assert.Equal("JabraDirectSetup.exe", def.InstallerFileName);
-        Assert.Equal(["User-Agent: Mozilla/5.0"], def.VersionScraper.RequestHeaders!);
+        Assert.Equal("WindowsVersion", def.VersionScraper.Pattern);
         // A Burn bundle id changes with each release, so no uninstall key name is pinned.
         Assert.Equal("File", staged.Type);
         Assert.Null(staged.RegistryKeyRelative);

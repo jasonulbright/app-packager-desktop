@@ -6,6 +6,15 @@
 
 - Make three test classes read their counts from the shipped files.
 
+### Fixed
+
+- Get the Eclipse Temurin installers from the GitHub releases of the vendor.
+- Stage an Eclipse Temurin installer only when it has a valid signature.
+- Find the Foxit PDF Reader version when the vendor page redirects in the page.
+- Get the Jabra Direct version from the update feed of the vendor.
+- Find the RVTools version after the vendor removes the oldest known release.
+- Find the Raspberry Pi Imager installer under its new file name.
+
 ## [2026.1224.85] - 2026-12-24
 
 ### Fixed

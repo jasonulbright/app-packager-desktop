@@ -144,7 +144,7 @@ public class CatalogPortScraperTests
     {
         var config = DefinitionFixture.Load("rvtools.json").VersionScraper;
         Assert.Equal("HeadProbe", config.Type);
-        Assert.Equal("4.8.1", config.Pattern);
+        Assert.Equal("4.8.2", config.Pattern);
         Assert.Contains("{version}", config.Url);
         Assert.True(config.MaxVersionHops > 0);
     }

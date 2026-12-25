@@ -88,7 +88,7 @@ A text editor. The file is JSON with the extension `.json`.
 | `PayloadSha256Url` | string or null | Address of a vendor checksum file with lines `<hash> [*]<file name>`. `{download_url}` is the payload address. `{version}` is the scraped version. | `null` | 12; `"{download_url}.sha256sum.txt"` in `ms-openjdk17-msi.json` |
 | `RequirePayloadHash` | bool | When `true`, Stage refuses a payload for which no SHA-256 was found. | `false` | 7; `7zip.json` |
 | `ExpectedPayloadVersion` | string or null | The version that the payload must report: the MSI `ProductVersion`, or the `FileVersion` of an EXE. Takes `{version}`, `{version_parts:N}`, `{version_parts_joined:N}` and `{version_part:N}`. It guards an address without a version that can serve an older build. | `null` | 4; `"{version}"` in `rtools.json` |
-| `RequireValidSignature` | bool | When `true`, a downloaded payload needs a valid Authenticode signature. A local-source installer is always checked. | `false` | 11; `tableaudesktop.json` |
+| `RequireValidSignature` | bool | When `true`, a downloaded payload needs a valid Authenticode signature. A local-source installer is always checked. | `false` | 25; `tableaudesktop.json` |
 
 ### Nested sections
 
@@ -119,7 +119,7 @@ These fields hold an object or a list. The page [Definition format: sections](de
 | `Url` | string | Address to read. `HeadProbe` takes a template with `{version}`. `FileVersion` can take `{build}`. | `""` | 327 |
 | `Pattern` | string | The expression or the property name. The meaning depends on `Type`. See [Definitions](../core/definitions.md#version-sources-scrapers). | `""` | 322; `"tag_name"` in `notepadplusplus.json` |
 | `VersionTransform` | string or null | Chain of `strip_prefix:X`, `insert_dot:N`, `replace:X:Y` and `regex_replace:pattern:replacement` and `jdk_msi_version` that you separate with `\|`. | `null` | 71; `"strip_prefix:v"` |
-| `DownloadUrlQuery` | string or null | A query for the download address in the same answer. A found address replaces `DownloadUrl`. For `ChainedHttpRegex` and `DellCatalog` the value is ignored and must not be empty. By convention it is `CHAINED`. | `null` | 133; `"CHAINED"` in `agentransack.json` |
+| `DownloadUrlQuery` | string or null | A query for the download address in the same answer. A found address replaces `DownloadUrl`. For `ChainedHttpRegex` and `DellCatalog` the value is ignored and must not be empty. By convention it is `CHAINED`. | `null` | 134; `"CHAINED"` in `agentransack.json` |
 | `PayloadHashQuery` | string or null | A capture of the payload SHA-256 from the same answer. `HttpRegex`: an expression whose named group `hash`, or group 1, holds the hash. `JsonQuery`: a path to the hash. | `null` | 10; `7zip.json` |
 | `NoUserAgent` | bool | When `true`, the request has no User-Agent header. | `false` | 3; `adobereader.json` |
 | `SelectHighestVersion` | bool | `HttpRegex` only. Takes the highest version of all matches, not the first match. | `false` | 56; `dbvisualizer.json` |
@@ -129,7 +129,7 @@ These fields hold an object or a list. The page [Definition format: sections](de
 | `Hops` | list of hops | The hops of `ChainedHttpRegex`. `FileVersion` can also use hops. | `null` | 9; `rtools.json` |
 | `MaxVersionHops` | number | Upper bound of the `HeadProbe` walk. 0 uses the default of 12. | `0` | 2; `12` in `rvtools.json` |
 | `ProbeFloor` | string or null | `FileVersion` only. The oldest build number of `{build}` in `Url`. The walk goes up from it while the host answers 200. | `null` | 1; `"222"` in `defraggler.json` |
-| `RequestHeaders` | string list or null | Lines `Name: value`, sent with the version request and the download. A `User-Agent` entry replaces the default. | `null` | 6; `tableaudesktop.json` |
+| `RequestHeaders` | string list or null | Lines `Name: value`, sent with the version request and the download. A `User-Agent` entry replaces the default. | `null` | 5; `tableaudesktop.json` |
 
 With a pause of 5 seconds between retries, one `HttpRegex` fetch ends after at most `attempt time x (retries + 1) + 5 x retries + 5` seconds.
 

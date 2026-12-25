@@ -17,13 +17,19 @@
 
                     },
     "VersionScraper":  {
-                           "Type":  "JsonQuery",
-                           "Url":  "https://api.adoptium.net/v3/assets/latest/11/hotspot?architecture=x32\u0026image_type=jdk\u0026os=windows",
-                           "Pattern":  "[0].version.semver",
-                           "VersionTransform":  "regex_replace:[\\.-]\\d*\\.?LTS$|jdk_msi_version",
-                           "DownloadUrlQuery":  "[0].binary.installer.link"
+                           "Type":  "ChainedHttpRegex",
+                           "Url":  "https://github.com/adoptium/temurin11-binaries/releases/expanded_assets/jdk-11.0.29%2B7",
+                           "Pattern":  "CHAINED",
+                           "VersionTransform":  "regex_replace:^(\\d+)_:$1.0.0_|replace:_:+|jdk_msi_version",
+                           "DownloadUrlQuery":  "CHAINED",
+                           "Hops":  [
+                                           {
+                                               "Pattern":  "href=\"(?<url>/adoptium/temurin11-binaries/releases/download/[^\"/]+/OpenJDK11U-jdk_x86-32_windows_hotspot_(?<version>[0-9][0-9A-Za-z._]*)\\.msi)\""
+                                           }
+                                     ]
                        },
     "DownloadUrl":  "",
+    "RequireValidSignature":  true,
     "InstallArgs":  "/qn /norestart",
     "UninstallArgs":  "/x {ProductCode} /qn /norestart",
     "Detection":  {

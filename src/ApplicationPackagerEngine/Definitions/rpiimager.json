@@ -17,8 +17,8 @@
   "VersionScraper": {
     "Type": "HttpRegex",
     "Url": "https://api.github.com/repos/raspberrypi/rpi-imager/releases/latest",
-    "Pattern": "\"tag_name\":\\s*\"v?(\\d+(?:\\.\\d+)+)\"",
-    "DownloadUrlQuery": "\"browser_download_url\":\\s*\"(https://[^\"]*?/imager-[^\"]*?\\.exe)\""
+    "Pattern": "\"browser_download_url\":\\s*\"https://[^\"]*?/imager[-_]v?(\\d+(?:\\.\\d+)+)\\.exe\"",
+    "DownloadUrlQuery": "\"browser_download_url\":\\s*\"(https://[^\"]*?/imager[-_]v?{version}\\.exe)\""
   },
   "DownloadUrl": "",
   "InstallArgs": "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-",

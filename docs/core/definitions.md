@@ -62,10 +62,10 @@ The `VersionScraper.Type` field names the scraper. The comparison ignores case. 
 
 | Type | Definitions | Method | Example |
 |---|---|---|---|
-| `HttpRegex` | 210 | Gets a page or an API answer and matches the version with a regular expression. | `putty.json` |
-| `JsonQuery` | 66 | Reads the version from a JSON API with a path expression. | `notepadplusplus.json` |
+| `HttpRegex` | 209 | Gets a page or an API answer and matches the version with a regular expression. | `putty.json` |
+| `JsonQuery` | 53 | Reads the version from a JSON API with a path expression. | `notepadplusplus.json` |
 | `FileVersion` | 32 | Downloads the installer and reads the version from its properties. | `amazondcv.json` |
-| `ChainedHttpRegex` | 9 | Follows a sequence of pages. Each page is matched with a regular expression. | `blender.json` |
+| `ChainedHttpRegex` | 23 | Follows a sequence of pages. Each page is matched with a regular expression. | `blender.json` |
 | `CdnCab` | 6 | Reads the Office CDN version descriptor. | `m365apps-x64.json` |
 | `DellCatalog` | 1 | Reads the Dell update catalog. | `dellcommandupdate.json` |
 | `HeadProbe` | 1 | Probes the download host for the newest build number. | `rvtools.json` |
