@@ -23,6 +23,7 @@ namespace ApplicationPackagerEngine.Tests.Compliance;
 
 /// <summary>The Compliance section and its dialogs in real windows, over fake services, in both themes.</summary>
 [Collection(ProcessEnvironmentCollection.Name)]
+[Trait("Tier", "Full")]
 public sealed class ComplianceRenderTests
 {
     /// <summary>The main window gives this width to the navigation pane and its border; the page gets the rest.</summary>

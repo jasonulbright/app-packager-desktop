@@ -8,6 +8,7 @@ using ApplicationPackagerUI.ViewModels.Windows;
 
 namespace ApplicationPackagerEngine.Tests.Compliance;
 
+[Trait("Tier", "Full")]
 public sealed class ComplianceViewModelTests
 {
     private static async Task WaitForAsync(Func<bool> condition, string description)

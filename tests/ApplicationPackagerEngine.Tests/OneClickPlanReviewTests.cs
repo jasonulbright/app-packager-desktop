@@ -9,6 +9,7 @@ using ApplicationPackagerUI.ViewModels.Windows;
 namespace ApplicationPackagerEngine.Tests;
 
 /// <summary>Overhaul V1 phase 6 (Q-126): the One Click plan header, the source of each row, the comment and the results.</summary>
+[Trait("Tier", "Full")]
 public sealed class OneClickPlanReviewTests : IDisposable
 {
     private readonly string _folder = Directory.CreateTempSubdirectory("apd-oneclick-").FullName;

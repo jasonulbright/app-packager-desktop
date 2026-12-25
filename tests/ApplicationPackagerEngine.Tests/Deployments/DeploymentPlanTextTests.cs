@@ -5,6 +5,7 @@ using ApplicationPackagerUI.ViewModels.Pages;
 namespace ApplicationPackagerEngine.Tests.Deployments;
 
 /// <summary>The plan text of a create over every option combination: each fact once, plain labels, correct articles.</summary>
+[Trait("Tier", "Full")]
 public sealed partial class DeploymentPlanTextTests
 {
     private static readonly DeploymentPageHarness H = new();

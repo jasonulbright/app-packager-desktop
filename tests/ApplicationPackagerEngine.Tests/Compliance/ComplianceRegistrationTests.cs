@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace ApplicationPackagerEngine.Tests.Compliance;
 
 [Collection(ProcessEnvironmentCollection.Name)]
+[Trait("Tier", "Full")]
 public sealed class ComplianceRegistrationTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "apkg-compservices-" + Guid.NewGuid().ToString("N"));

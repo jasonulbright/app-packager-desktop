@@ -6,6 +6,7 @@ using ApplicationPackagerEngine.Tests.Compliance;
 namespace ApplicationPackagerEngine.Tests.Wsus;
 
 /// <summary>The guide pages of the WSUS update life describe every button, column and command line verb of the window and the command, and the index points to the right page.</summary>
+[Trait("Tier", "Full")]
 public sealed class WsusLifecycleDocsTests
 {
     private static string Repo(params string[] parts) => Path.Combine([CatalogServiceTests.RepositoryRoot(), .. parts]);

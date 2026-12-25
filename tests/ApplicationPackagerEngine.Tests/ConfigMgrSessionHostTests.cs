@@ -7,6 +7,7 @@ using ApplicationPackagerEngine.Services.Logging;
 
 namespace ApplicationPackagerEngine.Tests;
 
+[Trait("Tier", "Full")]
 public sealed class ConfigMgrSessionHostTests
 {
     /// <summary>A stand-in for the PowerShell child: it answers each request line through a handler.</summary>

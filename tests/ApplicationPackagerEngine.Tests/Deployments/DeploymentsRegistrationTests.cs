@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace ApplicationPackagerEngine.Tests.Deployments;
 
 [Collection(ProcessEnvironmentCollection.Name)]
+[Trait("Tier", "Full")]
 public sealed class DeploymentsRegistrationTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "apkg-dhservices-" + Guid.NewGuid().ToString("N"));

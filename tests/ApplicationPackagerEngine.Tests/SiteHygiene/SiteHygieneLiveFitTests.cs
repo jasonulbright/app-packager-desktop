@@ -28,6 +28,7 @@ namespace ApplicationPackagerEngine.Tests.SiteHygiene;
 /// collapsed, in both themes: what shows cut, what wraps, what scrolls, and the keyboard and UI Automation paths.
 /// </summary>
 [Collection(ProcessEnvironmentCollection.Name)]
+[Trait("Tier", "Full")]
 public sealed class SiteHygieneLiveFitTests
 {
     private const double NavigationPaneWidth = 230;

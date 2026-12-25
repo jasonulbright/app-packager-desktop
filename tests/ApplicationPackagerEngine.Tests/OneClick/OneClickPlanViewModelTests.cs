@@ -10,6 +10,7 @@ namespace ApplicationPackagerEngine.Tests.OneClick;
 /// destination change, Include kept across a replan, Force, Plan only, the run view and
 /// the run report. The run itself is a stand-in.
 /// </summary>
+[Trait("Tier", "Full")]
 public sealed class OneClickPlanViewModelTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "apkg-oneclick-plan-" + Guid.NewGuid().ToString("N"));

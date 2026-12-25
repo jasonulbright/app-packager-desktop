@@ -5,6 +5,7 @@ using ApplicationPackagerUI.ViewModels.Windows;
 namespace ApplicationPackagerEngine.Tests.CmImport;
 
 /// <summary>The conversion window keeps the switches consistent and shows failures as a status line.</summary>
+[Trait("Tier", "Full")]
 public sealed class ConvertFromCmViewModelTests
 {
     private sealed class FakeRunner : ICmImportRunner

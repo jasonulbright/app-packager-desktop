@@ -6,6 +6,7 @@ namespace ApplicationPackagerEngine.Tests.SiteHygiene;
 /// The Live views never write to the site: the Live scripts and the Live service hold no ConfigMgr write cmdlet, no WMI or
 /// CIM write, no SQL statement that changes data and no file write in a script. The Live page code holds no site call at all.
 /// </summary>
+[Trait("Tier", "Full")]
 public sealed class SiteHygieneLiveSourceScanTests
 {
     private static readonly Regex CmCmdlet = new(@"\b(?<verb>[A-Z][a-z]+)-CM(?<noun>\w+)", RegexOptions.Compiled);

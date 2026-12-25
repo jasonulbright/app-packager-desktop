@@ -9,6 +9,7 @@ namespace ApplicationPackagerEngine.Tests.Wsus;
 /// definition, and its agreement with the publisher's own compatibility check on the
 /// default build.
 /// </summary>
+[Trait("Tier", "Full")]
 public sealed class WsusSupportTagTests
 {
     private static readonly string[] BlockingCodes =

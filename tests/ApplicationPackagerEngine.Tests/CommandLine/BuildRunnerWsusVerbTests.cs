@@ -12,6 +12,7 @@ namespace ApplicationPackagerEngine.Tests.CommandLine;
 
 /// <summary>The --wsus verbs run against a stand-in WSUS client and a throwaway data root.</summary>
 [Collection(ProcessEnvironmentCollection.Name)]
+[Trait("Tier", "Full")]
 public sealed class BuildRunnerWsusVerbTests : IDisposable
 {
     private static readonly Guid First = Guid.Parse("bbbbbbbb-0000-0000-0000-000000000002");

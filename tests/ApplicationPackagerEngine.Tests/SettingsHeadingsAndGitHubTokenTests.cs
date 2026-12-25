@@ -8,6 +8,7 @@ using ApplicationPackagerUI.Services;
 namespace ApplicationPackagerEngine.Tests;
 
 /// <summary>Settings: the headings in Title Case (decision D-12), the section Post Packaging, and the GitHub token field.</summary>
+[Trait("Tier", "Full")]
 public sealed class SettingsHeadingsAndGitHubTokenTests
 {
     private static readonly XNamespace Presentation = "http://schemas.microsoft.com/winfx/2006/xaml/presentation";

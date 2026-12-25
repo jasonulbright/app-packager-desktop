@@ -4,6 +4,7 @@ using ApplicationPackagerEngine.Tests.Compliance;
 namespace ApplicationPackagerEngine.Tests;
 
 /// <summary>The inputs of Options have one size, from one style of the page; the theme choices are named after the theme.</summary>
+[Trait("Tier", "Full")]
 public sealed class SettingsInputStyleTests
 {
     private static readonly XNamespace Presentation = "http://schemas.microsoft.com/winfx/2006/xaml/presentation";

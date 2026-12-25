@@ -5,6 +5,7 @@ using ApplicationPackagerEngine.Services.Wsus;
 namespace ApplicationPackagerEngine.Tests.Wsus;
 
 /// <summary>The life of a published update that needs no server: expiry choice, revision check, deadline text, CSV export, and the client calls around them.</summary>
+[Trait("Tier", "Full")]
 public class WsusLifecycleTests
 {
     private static readonly WsusSettings Settings = new() { ServerName = "wsus01.contoso.com" };

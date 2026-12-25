@@ -4,6 +4,7 @@ using ApplicationPackagerUI.ViewModels.Pages;
 namespace ApplicationPackagerEngine.Tests.Compliance;
 
 /// <summary>Plan details keep each line of the service and each registry path on a line of its own.</summary>
+[Trait("Tier", "Full")]
 public sealed class CompliancePlanTextTests
 {
     private static string[] Lines(string? text) => (text ?? "").Split(Environment.NewLine);
