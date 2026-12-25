@@ -233,8 +233,9 @@ public sealed partial class SiteHygieneViewModel
             if (outcome.Result?.Stop == ChangePlanStop.Detached)
             {
                 detached = true;
-                _ = WaitForBackgroundRunAsync(plan);
+                // A run that has already ended writes its end text inside the call, so the text of the background run is written first.
                 StatusMessage = BackgroundRunText;
+                _ = WaitForBackgroundRunAsync(plan);
                 return;
             }
             ShowOutcome(plan, outcome, leftOut);

@@ -772,8 +772,9 @@ public sealed partial class MaintenanceWindowsViewModel : ObservableObject
             {
                 detached = true;
                 _background = true;
-                _ = WaitForBackgroundRunAsync(plan, outcome.UndoResult is null);
+                // A run that has already ended writes its end text inside the call, so the text of the background run is written first.
                 Refuse(BackgroundRunText);
+                _ = WaitForBackgroundRunAsync(plan, outcome.UndoResult is null);
                 return null;
             }
             if (outcome.Confirmed) _lastRunPlan = plan;
