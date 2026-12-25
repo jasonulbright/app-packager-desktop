@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- Make three test classes read their counts from the shipped files.
+
 ## [2026.1224.85] - 2026-12-24
 
 ### Fixed
