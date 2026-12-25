@@ -33,21 +33,9 @@ public sealed class DesktopRuntimeScriptTests
         // PowerShell 5.1 then cannot load its own security module. The installer starts the script with a normal
         // environment; the child here gets the same.
         info.Environment.Remove("PSModulePath");
-        using var process = Process.Start(info)!;
-        var output = process.StandardOutput.ReadToEndAsync();
-        var error = process.StandardError.ReadToEndAsync();
-        using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(120));
-        try
-        {
-            await process.WaitForExitAsync(limit.Token);
-        }
-        catch (OperationCanceledException)
-        {
-            // The whole process tree ends, so no powershell.exe stays behind a failed run.
-            try { process.Kill(entireProcessTree: true); } catch (InvalidOperationException) { }
-            throw new TimeoutException("powershell.exe did not end within 120 seconds.");
-        }
-        return (process.ExitCode, (await output + await error).Trim());
+        // The helper stops the whole process tree at the limit, so no powershell.exe stays behind a failed run.
+        var run = await PowerShellChild.RunProcessAsync(info, TimeSpan.FromSeconds(120));
+        return (run.ExitCode, (run.StdOut + run.StdErr).Trim());
     }
 
     private static async Task<string> Call(string expression)

@@ -95,6 +95,111 @@ public sealed class PowerShellChildTests
         try { Directory.Delete(folder, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
     }
 
+    /// <summary>A child that writes one line to a file at each start and then runs <paramref name="rest"/>. The file tells how often the child was started.</summary>
+    private static System.Diagnostics.ProcessStartInfo Counted(string folder, string rest)
+    {
+        var script = Path.Combine(folder, "child.ps1");
+        File.WriteAllText(script, "param($Folder)\r\n[System.IO.File]::AppendAllText((Join-Path $Folder 'starts.txt'), 'start' + [Environment]::NewLine)\r\n" + rest);
+        var start = new System.Diagnostics.ProcessStartInfo("powershell.exe") { UseShellExecute = false, CreateNoWindow = true };
+        foreach (var a in new[] { "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", script, folder }) start.ArgumentList.Add(a);
+        return start;
+    }
+
+    private static int Starts(string folder) => File.ReadAllLines(Path.Combine(folder, "starts.txt")).Length;
+
+    private static void End(System.Diagnostics.Process process)
+    {
+        try { if (!process.HasExited) process.Kill(entireProcessTree: true); }
+        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception) { }
+        process.Dispose();
+    }
+
+    [Fact]
+    public async Task AStayingChildThatCrashedBeforeItWasReadyIsStartedOnceMoreAndIsReturnedWhileItRuns()
+    {
+        var folder = NewFolder();
+        System.Diagnostics.Process? child = null;
+        try
+        {
+            var ready = Path.Combine(folder, "ready.txt");
+            // The first start ends with the status of the crash that CLIENT01 recorded; the second start writes its signal and stays.
+            var start = Counted(folder, "if ((Get-Content (Join-Path $Folder 'starts.txt')).Count -eq 1) { exit -1073740791 }\r\nSet-Content -LiteralPath (Join-Path $Folder 'ready.txt') -Value 'x'\r\nStart-Sleep -Seconds 300");
+
+            child = await PowerShellChild.StartUntilReadyAsync(start, () => File.Exists(ready), TimeSpan.FromSeconds(90));
+
+            Assert.True(File.Exists(ready), "The second child did not get ready.");
+            Assert.Equal(2, Starts(folder));
+            Assert.False(child.HasExited, "The child that is returned is the one that stays.");
+        }
+        finally
+        {
+            if (child is not null) End(child);
+            Remove(folder);
+        }
+    }
+
+    [Fact]
+    public async Task AStayingChildThatCrashesTwiceIsNotStartedAThirdTime()
+    {
+        var folder = NewFolder();
+        System.Diagnostics.Process? child = null;
+        try
+        {
+            child = await PowerShellChild.StartUntilReadyAsync(Counted(folder, "exit -1073740791"), () => false, TimeSpan.FromSeconds(90));
+
+            Assert.True(child.WaitForExit(90_000), "The second child did not end.");
+            Assert.Equal(-1073740791, child.ExitCode);
+            Assert.Equal(2, Starts(folder));
+        }
+        finally
+        {
+            if (child is not null) End(child);
+            Remove(folder);
+        }
+    }
+
+    [Fact]
+    public async Task AStayingChildThatEndedWithItsOwnExitCodeBeforeItWasReadyIsNotStartedAgainAndTheWaitEndsWithIt()
+    {
+        var folder = NewFolder();
+        System.Diagnostics.Process? child = null;
+        try
+        {
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+
+            child = await PowerShellChild.StartUntilReadyAsync(Counted(folder, "exit 3"), () => false, TimeSpan.FromSeconds(300));
+
+            Assert.True(watch.Elapsed < TimeSpan.FromSeconds(200), $"The wait did not end with the child: {watch.Elapsed}.");
+            Assert.True(child.HasExited);
+            Assert.Equal(3, child.ExitCode);
+            Assert.Equal(1, Starts(folder));
+        }
+        finally
+        {
+            if (child is not null) End(child);
+            Remove(folder);
+        }
+    }
+
+    [Fact]
+    public async Task AStayingChildThatIsNeverReadyIsReturnedAfterTheLimitAndIsStillTheFirstChild()
+    {
+        var folder = NewFolder();
+        System.Diagnostics.Process? child = null;
+        try
+        {
+            child = await PowerShellChild.StartUntilReadyAsync(Counted(folder, "Start-Sleep -Seconds 300"), () => false, TimeSpan.FromSeconds(8));
+
+            Assert.False(child.HasExited, "The helper does not end the child: the caller does.");
+            Assert.Equal(1, Starts(folder));
+        }
+        finally
+        {
+            if (child is not null) End(child);
+            Remove(folder);
+        }
+    }
+
     [Fact]
     public async Task ARealChildThatOutlivesTheLimitIsStoppedAndReportedAndIsNotStartedAgain()
     {

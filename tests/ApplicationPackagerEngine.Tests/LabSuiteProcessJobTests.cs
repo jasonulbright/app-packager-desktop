@@ -59,18 +59,21 @@ public sealed class LabSuiteProcessJobTests : IDisposable
     {
         var scenario = Path.Combine(_dir, "scenario.ps1");
         File.WriteAllText(scenario, Scenario);
-        var start = new ProcessStartInfo("powershell.exe") { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, CreateNoWindow = true };
-        foreach (var a in new[] { "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", scenario, LabFile("ProcessJob.ps1"), _dir })
-            start.ArgumentList.Add(a);
-        WindowsPowerShellHost.ApplyLogonModulePath(start);
-        using var process = Process.Start(start)!;
-        var stdout = process.StandardOutput.ReadToEndAsync();
-        var stderr = process.StandardError.ReadToEndAsync();
-        using var limit = new CancellationTokenSource(TimeSpan.FromMinutes(3));
-        await process.WaitForExitAsync(limit.Token);
-        var output = await stdout;
+        // The scenario leaves the process id of its child in its folder. Each start gets a new folder, so a second start after a crash of
+        // Windows PowerShell reads no file of the first one. The limit stops a scenario that hangs, with the processes it started.
+        var starts = 0;
+        var run = await PowerShellChild.RunAsync(() =>
+        {
+            var folder = Directory.CreateDirectory(Path.Combine(_dir, "start-" + ++starts)).FullName;
+            var start = new ProcessStartInfo("powershell.exe");
+            foreach (var a in new[] { "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", scenario, LabFile("ProcessJob.ps1"), folder })
+                start.ArgumentList.Add(a);
+            WindowsPowerShellHost.ApplyLogonModulePath(start);
+            return BoundedChild.RunAsync(start, TimeSpan.FromMinutes(3));
+        });
+        var output = run.StdOut;
 
-        Assert.True(process.ExitCode == 0, await stderr + output);
+        Assert.True(run.ExitCode == 0, run.StdErr + output);
         foreach (var expected in new[] { "parentExited=True", "childExited=True", "bystanderAlive=True", "secondStop=ok" })
             Assert.Contains(expected, output);
     }
@@ -93,19 +96,18 @@ public sealed class LabSuiteProcessJobTests : IDisposable
         foreach (var a in new[] { "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", scenario, LabFile("ProcessJob.ps1"), _dir })
             start.ArgumentList.Add(a);
         WindowsPowerShellHost.ApplyLogonModulePath(start);
-        using var owner = Process.Start(start)!;
+        var file = Path.Combine(_dir, "member.txt");
+        var id = 0;
+        // An owner that crashed before it wrote the id of its member is started once more; Windows ended the member of the first owner with it.
+        using var owner = await PowerShellChild.StartUntilReadyAsync(start, () =>
+        {
+            if (id == 0 && File.Exists(file))
+                try { _ = int.TryParse(File.ReadAllText(file).Trim(), out id); } catch (IOException) { }
+            return id != 0;
+        }, TimeSpan.FromSeconds(90));
         Process? member = null;
         try
         {
-            var file = Path.Combine(_dir, "member.txt");
-            var deadline = DateTime.UtcNow.AddSeconds(90);
-            var id = 0;
-            while (DateTime.UtcNow < deadline && id == 0)
-            {
-                await Task.Delay(300);
-                if (File.Exists(file))
-                    try { _ = int.TryParse(File.ReadAllText(file).Trim(), out id); } catch (IOException) { }
-            }
             Assert.NotEqual(0, id);
             member = Process.GetProcessById(id);
             _ = member.Handle;

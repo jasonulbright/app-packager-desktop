@@ -212,11 +212,9 @@ public sealed class RingRunStoreTests : IDisposable
             """);
         var psi = new ProcessStartInfo("powershell.exe") { UseShellExecute = false, CreateNoWindow = true };
         foreach (var a in new[] { "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", script, "-Path", runPath, "-Signal", signal, "-Release", release }) psi.ArgumentList.Add(a);
-        using var process = Process.Start(psi)!;
+        using var process = PowerShellChild.StartUntilReady(psi, () => File.Exists(signal), TimeSpan.FromSeconds(60));
         try
         {
-            var deadline = DateTime.UtcNow.AddSeconds(60);
-            while (!File.Exists(signal) && DateTime.UtcNow < deadline) Thread.Sleep(50);
             Assert.True(File.Exists(signal), "The second process did not take the lock.");
             var refused = Assert.Throws<DeploymentServiceException>(() => store.Lock(run.FileName));
             Assert.Contains(@"CONTOSO\Suite on CM01", refused.Message);

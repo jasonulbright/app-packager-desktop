@@ -167,22 +167,25 @@ public sealed class HarnessProcessJobTests : IDisposable
     {
         var file = Path.Combine(_dir, "scenario.ps1");
         File.WriteAllText(file, scenario.Replace("__STRANGER__", Stranger));
-        var start = new ProcessStartInfo("powershell.exe") { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, CreateNoWindow = true };
-        foreach (var a in new[]
+        // A scenario leaves files in its folder (a process id, a marker). Each start gets a new folder, so a second start after a crash of
+        // Windows PowerShell reads no file of the first one. The limit stops a scenario that hangs, with the processes it started.
+        var starts = 0;
+        var run = await PowerShellChild.RunAsync(() =>
         {
-            "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", file,
-            RepositoryFile("tools", "RemoteTestHarness", "ProcessJob.ps1"), RepositoryFile("tools", "RemoteTestHarness", "DetectionEvaluation.ps1"), _dir,
-        })
-            start.ArgumentList.Add(a);
-        WindowsPowerShellHost.ApplyLogonModulePath(start);
-        using var process = Process.Start(start)!;
-        var stdout = process.StandardOutput.ReadToEndAsync();
-        var stderr = process.StandardError.ReadToEndAsync();
-        using var limit = new CancellationTokenSource(TimeSpan.FromMinutes(4));
-        await process.WaitForExitAsync(limit.Token);
-        var output = await stdout;
+            var folder = Directory.CreateDirectory(Path.Combine(_dir, "start-" + ++starts)).FullName;
+            var start = new ProcessStartInfo("powershell.exe");
+            foreach (var a in new[]
+            {
+                "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", file,
+                RepositoryFile("tools", "RemoteTestHarness", "ProcessJob.ps1"), RepositoryFile("tools", "RemoteTestHarness", "DetectionEvaluation.ps1"), folder,
+            })
+                start.ArgumentList.Add(a);
+            WindowsPowerShellHost.ApplyLogonModulePath(start);
+            return BoundedChild.RunAsync(start, TimeSpan.FromMinutes(4));
+        });
+        var output = run.StdOut;
 
-        Assert.True(process.ExitCode == 0, await stderr + output);
+        Assert.True(run.ExitCode == 0, run.StdErr + output);
         var lines = output.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
         foreach (var line in expected)
             Assert.True(lines.Contains(line), $"missing '{line}' in:{Environment.NewLine}{output}");

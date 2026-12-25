@@ -77,11 +77,8 @@ public sealed class ZipPayloadContainmentTests : IDisposable
         };
         foreach (var a in new[] { "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", Path.Combine(content, "install.ps1") })
             info.ArgumentList.Add(a);
-        using var process = Process.Start(info)!;
-        var stderr = process.StandardError.ReadToEndAsync();
-        _ = process.StandardOutput.ReadToEndAsync();
-        Assert.True(process.WaitForExit(60_000));
-        return (process.ExitCode, stderr.Result);
+        var run = PowerShellChild.RunProcess(info, TimeSpan.FromSeconds(60));
+        return (run.ExitCode, run.StdErr);
     }
 
     [Fact]

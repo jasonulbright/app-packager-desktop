@@ -53,6 +53,29 @@ internal static class PowerShellChild
         // The call runs on a pool thread: a continuation never waits for the thread of the test, which is blocked here.
         Task.Run(() => RunProcessAsync(startInfo, limit, startAgain: startAgain)).GetAwaiter().GetResult();
 
+    /// <summary>
+    /// Q-278: starts a child that a test works with while it runs (the child holds a lock, or owns other processes), and waits until
+    /// <paramref name="ready"/> is true, the child ends or <paramref name="limit"/> passes. A child that crashed before it was ready is started one
+    /// more time, with a new wait. The caller asserts the ready state itself, ends the child and disposes it: a child that is not ready is returned too.
+    /// </summary>
+    public static async Task<Process> StartUntilReadyAsync(ProcessStartInfo startInfo, Func<bool> ready, TimeSpan limit)
+    {
+        var process = Process.Start(startInfo)!;
+        for (var first = true; ; first = false)
+        {
+            var watch = Stopwatch.StartNew();
+            while (!ready() && !process.HasExited && watch.Elapsed < limit) await Task.Delay(50).ConfigureAwait(false);
+            // The ready state is read once more: a child can write its signal and end between two looks.
+            if (!first || ready() || !process.HasExited || !IsCrash(process.ExitCode)) return process;
+            process.Dispose();
+            process = Process.Start(startInfo)!;
+        }
+    }
+
+    /// <summary>The form of <see cref="StartUntilReadyAsync"/> for a test method that is not asynchronous.</summary>
+    public static Process StartUntilReady(ProcessStartInfo startInfo, Func<bool> ready, TimeSpan limit) =>
+        Task.Run(() => StartUntilReadyAsync(startInfo, ready, limit)).GetAwaiter().GetResult();
+
     /// <summary>Runs <paramref name="start"/>; when the child crashed, runs it one more time and returns that result.</summary>
     internal static async Task<(int ExitCode, string StdOut, string StdErr)> RunAsync(Func<Task<(int ExitCode, string StdOut, string StdErr)>> start)
     {
