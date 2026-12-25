@@ -7,11 +7,9 @@ using Microsoft.Win32;
 namespace ApplicationPackagerEngine.Tests.RealFlows;
 
 /// <summary>
-/// Flow F08: a user picks an installed application on the Detection Tester page, fills a detection clause
-/// from it, and runs a positive and a negative test. The page logic is real and so are the services under it:
-/// the installed applications list reads the real registry, the test service reads the real registry, the
-/// history is a real file and the report is a real file, both in a temp data root. Only the dialog prompts
-/// are faked. The input is a real uninstall key in HKCU that the test makes and removes.
+/// The page logic runs over the real services: the registry is the real one, and the history and the report are
+/// real files in a temp folder. Only the dialog prompts are faked. The input is an uninstall key in HKCU that the
+/// test makes and removes.
 /// </summary>
 public sealed class DetectionTesterChainTests : IDisposable
 {
@@ -137,11 +135,11 @@ public sealed class DetectionTesterChainTests : IDisposable
         Assert.Single(prompts.OpenedFolders.Distinct());
     }
 
-    /// <summary>Runs the clause, then waits for the result on the page and for the history file to hold the new entry.</summary>
+    /// <summary>Runs the clause and waits until the history file holds the new entry, which the page writes after it shows the result.</summary>
     private static void RunAndWait(DetectionTesterViewModel vm, string historyFolder, int historyCount)
     {
         vm.RunCommand.Execute(null);
-        StaTestHelper.PumpUntil(() => !vm.IsRunning && vm.ResultState != DetectionTesterResultState.None, StaTestHelper.DefaultWait);
         StaTestHelper.PumpUntil(() => new DetectionHistoryStore(historyFolder).All().Count == historyCount, StaTestHelper.DefaultWait);
+        StaTestHelper.PumpUntil(() => !vm.IsRunning && vm.ResultState != DetectionTesterResultState.None, StaTestHelper.DefaultWait);
     }
 }

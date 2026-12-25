@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Text.Json.Nodes;
 using ApplicationPackagerEngine.Models;
 using ApplicationPackagerEngine.Models.Inventory;
+using ApplicationPackagerEngine.Models.Workbench;
 using ApplicationPackagerEngine.Services;
 using ApplicationPackagerEngine.Services.Workbench;
 using ApplicationPackagerEngine.Tests.InstallerAnalysis;
@@ -10,16 +11,14 @@ using ApplicationPackagerUI.Services;
 namespace ApplicationPackagerEngine.Tests.RealFlows;
 
 /// <summary>
-/// Flow F05: the command-line build stages a custom definition from a local installer folder.
-/// The door is the built AppPackagerBuild.exe, started as a child process with a time limit.
-/// The effects are the exit code, stage-manifest.json with the MSI version and the file hashes,
-/// a sealed build record, and a succeeded Stage operation in the application inventory.
-/// No ConfigMgr site is used.
+/// Runs the built AppPackagerBuild.exe as a child process, so the exit code and the files it leaves are the product's own.
+/// The settings name no ConfigMgr site, so the stage needs none.
 /// </summary>
 [Collection(ProcessEnvironmentCollection.Name)]
 public sealed class CommandLineStageTests : IDisposable
 {
-    private const string ApplicationId = "custom:contosoreporting";
+    private const string DefinitionId = "contosoreporting";
+    private static readonly string ApplicationId = ApplicationIds.New(ApplicationOrigin.Custom, name: DefinitionId);
     private const string ProductVersion = "7.2.1";
 
     private readonly string _root = Path.Combine(Path.GetTempPath(), "apd-cli-stage-" + Guid.NewGuid().ToString("N"));
@@ -77,7 +76,7 @@ public sealed class CommandLineStageTests : IDisposable
         File.WriteAllText(Path.Combine(definitions, "contoso-reporting.json"), new JsonObject
         {
             ["Schema"] = 1,
-            ["Id"] = "contosoreporting",
+            ["Id"] = DefinitionId,
             ["Vendor"] = "Contoso Ltd",
             ["Application"] = "Contoso Reporting Service",
             ["Architecture"] = "x64",
@@ -152,7 +151,7 @@ public sealed class CommandLineStageTests : IDisposable
         Assert.Equal(ProductVersion, record["SoftwareVersion"]?.GetValue<string>());
         Assert.Equal(manifest.BuildId, record["BuildId"]?.GetValue<string>());
 
-        var operations = new ApplicationInventoryService().GetOperations("contosoreporting");
+        var operations = new ApplicationInventoryService().GetOperations(DefinitionId);
         var stage = Assert.Single(operations, o => o.Kind == "Stage");
         Assert.Equal(InventoryOutcome.Succeeded, stage.Outcome);
         Assert.NotNull(stage.FinishedAt);

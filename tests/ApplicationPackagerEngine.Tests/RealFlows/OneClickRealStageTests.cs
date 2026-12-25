@@ -13,10 +13,8 @@ using ApplicationPackagerUI.ViewModels.Windows;
 namespace ApplicationPackagerEngine.Tests.RealFlows;
 
 /// <summary>
-/// Flow F15: One Click stages one application. The door is the real OneClickRowRunner over the real
-/// OneClickExecution and the real PackagerExecutionService. The input is a definition that Add from file
-/// saved for a real MSI. The row is planned for Stage with no destination. The effects are the stage folder
-/// with stage-manifest.json, the history in the application inventory, the row outcome and the report files.
+/// Runs the real OneClickRowRunner over the real OneClickExecution, with no fake execution. The row is a definition
+/// that Add from file saved for a real MSI, planned for Stage with no destination.
 /// </summary>
 [Collection(ProcessEnvironmentCollection.Name)]
 public sealed class OneClickRealStageTests : IDisposable

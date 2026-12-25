@@ -1,4 +1,6 @@
 using System.IO.Compression;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using ApplicationPackagerEngine.Models;
 using ApplicationPackagerEngine.Scrapers;
 using ApplicationPackagerEngine.Services;
@@ -6,9 +8,8 @@ using ApplicationPackagerEngine.Services;
 namespace ApplicationPackagerEngine.Tests.RealFlows;
 
 /// <summary>
-/// Flow F03: a stage that downloads a payload whose SHA-256 differs from the pinned value must stop.
-/// The door is StagingService.StageAsync over a local web server. The effect is a failed result with a
-/// hash message and no stage-manifest.json anywhere under the download root.
+/// Stages a ZIP payload from a local web server. A pinned SHA-256 that is not the payload's must stop the stage
+/// with a hash message and leave no stage-manifest.json under the download root.
 /// </summary>
 public sealed class WrongPinnedHashStageTests : IDisposable
 {
@@ -22,30 +23,47 @@ public sealed class WrongPinnedHashStageTests : IDisposable
         new(new ScraperRegistry(), new DownloadService(), new MsiInspectionService(),
             new WrapperGeneratorService(), new ManifestService());
 
-    /// <summary>A ZIP shaped like the Anypoint Studio download: the launcher and the Studio feature folder.</summary>
+    /// <summary>A ZIP whose top folder carries the name of the definition's InstallDir and holds its required entry.</summary>
     private string StudioZip()
     {
         var path = Path.Combine(_dir, "payload.zip");
         using var zip = ZipFile.Open(path, ZipArchiveMode.Create);
-        foreach (var entry in new[]
-        {
-            "AnypointStudio/AnypointStudio.exe",
-            "AnypointStudio/features/org.mule.tooling.studio_7.28.0.202608121221/feature.xml"
-        })
-        {
-            using var stream = zip.CreateEntry(entry).Open();
-            stream.Write("studio payload"u8);
-        }
+        using var stream = zip.CreateEntry("AnypointStudio/AnypointStudio.exe").Open();
+        stream.Write("studio payload"u8);
         return path;
     }
 
-    private AppDefinition DefinitionFor(LoopbackFileServer server, string pinnedSha256)
+    /// <summary>A definition of its own, so a change to a shipped definition cannot break this test. The version is given to StageAsync, so no scraper runs.</summary>
+    private static AppDefinition DefinitionFor(LoopbackFileServer server, string pinnedSha256)
     {
-        var def = DefinitionFixture.Load("anypointstudio.json");
-        def.VersionScraper = new VersionScraperConfig { Type = "HttpRegex", Url = server.Url("page"), Pattern = "(x)" };
-        def.DownloadUrl = server.Url("AnypointStudio-{version}-win64.zip");
-        def.PayloadSha256 = pinnedSha256;
-        return def;
+        var json = new JsonObject
+        {
+            ["Schema"] = 1,
+            ["Id"] = "pinnedhashstudio",
+            ["Vendor"] = "Contoso Ltd",
+            ["Application"] = "Contoso Studio",
+            ["StageFolderName"] = "Contoso Studio (x64)",
+            ["Architecture"] = "x64",
+            ["InstallerType"] = "EXE",
+            ["InstallerFramework"] = "ZIP",
+            ["DownloadUrl"] = server.Url("AnypointStudio-{version}-win64.zip"),
+            ["RequirePayloadHash"] = true,
+            ["PayloadSha256"] = pinnedSha256,
+            ["ZipPayload"] = new JsonObject
+            {
+                ["InstallDir"] = @"C:\AnypointStudio",
+                ["RequiredEntries"] = new JsonArray("AnypointStudio/AnypointStudio.exe")
+            },
+            ["Detection"] = new JsonObject
+            {
+                ["Type"] = "File",
+                ["FilePath"] = @"C:\AnypointStudio",
+                ["FileName"] = "AnypointStudio.exe",
+                ["PropertyType"] = "Existence",
+                ["Is64Bit"] = true
+            }
+        }.ToJsonString();
+        return JsonSerializer.Deserialize<AppDefinition>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true })!;
     }
 
     [Fact]

@@ -8,9 +8,8 @@ using ApplicationPackagerEngine.Services;
 namespace ApplicationPackagerEngine.Tests.RealFlows;
 
 /// <summary>
-/// The test of the Intune package runs only where the real content prep tool is on the computer. The tool is found in
-/// the file named by the variable APD_INTUNEWINAPPUTIL_PATH, or on PATH. A computer with no such file reports the
-/// test as skipped, with the reason. A file that is there but is not the pinned build fails the test.
+/// Runs only where a copy of the pinned content prep tool is on the computer: the file named by APD_INTUNEWINAPPUTIL_PATH
+/// first, then each IntuneWinAppUtil.exe on PATH. A file with another SHA-256 is not used. With no match the test is skipped with the reason.
 /// </summary>
 public sealed class RequiresIntuneWinAppUtilFactAttribute : FactAttribute
 {
@@ -19,17 +18,28 @@ public sealed class RequiresIntuneWinAppUtilFactAttribute : FactAttribute
     public static string? ToolPath()
     {
         var named = Environment.GetEnvironmentVariable(PathVariable);
-        if (!string.IsNullOrWhiteSpace(named) && File.Exists(named)) return Path.GetFullPath(named);
+        if (!string.IsNullOrWhiteSpace(named) && IsPinned(named)) return Path.GetFullPath(named);
         foreach (var dir in (Environment.GetEnvironmentVariable("PATH") ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries))
         {
             try
             {
                 var candidate = Path.Combine(dir.Trim(), "IntuneWinAppUtil.exe");
-                if (File.Exists(candidate)) return candidate;
+                if (IsPinned(candidate)) return candidate;
             }
             catch (ArgumentException) { }
         }
         return null;
+    }
+
+    private static bool IsPinned(string path)
+    {
+        try
+        {
+            return File.Exists(path)
+                && string.Equals(StagingService.ComputeSha256(path), IntuneWinToolService.PinnedSha256, StringComparison.OrdinalIgnoreCase);
+        }
+        catch (IOException) { return false; }
+        catch (UnauthorizedAccessException) { return false; }
     }
 
     public RequiresIntuneWinAppUtilFactAttribute()
@@ -40,10 +50,8 @@ public sealed class RequiresIntuneWinAppUtilFactAttribute : FactAttribute
 }
 
 /// <summary>
-/// Flow F06 (Intune half): a staged MSI is packaged by the real IntuneWinAppUtil.exe and published to Intune.
-/// Graph and the storage endpoint are simulated. Everything else is real: the tool run, the package file, the
-/// payload upload and the requests that carry the size and the encryption values. The package is the source of
-/// truth: the values in its Detection.xml and its payload must be what Graph receives.
+/// Graph and the storage endpoint are simulated; the tool run and the package file are real. The package is the source of
+/// truth: the sizes and the encryption values in its Detection.xml and its payload are what Graph must receive.
 /// </summary>
 public sealed class IntunePackageRealToolTests : IDisposable
 {
@@ -71,8 +79,6 @@ public sealed class IntunePackageRealToolTests : IDisposable
     public async Task ThePublishSendsTheSizesTheEncryptionValuesAndThePayloadOfThePackageTheToolBuilt()
     {
         var tool = RequiresIntuneWinAppUtilFactAttribute.ToolPath()!;
-        Assert.True(string.Equals(StagingService.ComputeSha256(tool), IntuneWinToolService.PinnedSha256, StringComparison.OrdinalIgnoreCase),
-            $"The tool {tool} is not the pinned build {IntuneWinToolService.PinnedVersion}.");
 
         // The tool builds the package from a content folder that holds a real MSI.
         var content = Path.Combine(_dir, "content");
