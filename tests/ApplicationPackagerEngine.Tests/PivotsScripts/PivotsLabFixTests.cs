@@ -216,14 +216,51 @@ public sealed class PivotsLabFixTests
         Assert.EndsWith(VM.StoppedStatus, vm.StatusMessage);
         Assert.DoesNotContain("stops waiting", vm.StatusMessage);
 
-        h.Service.WaitGate = null;
+        // The wait stays open until the start text is read: an open gate lets the end of the wait replace the text first.
+        h.Service.WaitGate = new TaskCompletionSource();
         vm.SelectedTabIndex = VM.HistoryTab;
         await vm.EnsureTabLoadedAsync();
         vm.SelectedSession = vm.SessionRows.First();
         vm.WaitAgainCommand.Execute(null);
         Assert.Equal(VM.WaitAgainStarted, vm.StatusMessage);
+        h.Service.WaitGate.SetResult();
         await vm.WaitTask;
         Assert.Equal("Run 3 ended. Completed 6.", vm.StatusMessage);
+    }
+
+    [Fact]
+    public async Task AWaitAgainThatEndsBeforeItsCommandReturnsLeavesTheEndOfTheWaitInTheStatusLine()
+    {
+        var h = new PivotsScriptsHarness();
+        var vm = await h.OpenAsync();
+        await ResolveAsync(vm);
+        vm.QueryText = "OS";
+        await vm.RunPivotCommand.ExecuteAsync(null);
+        await vm.WaitTask;
+        vm.SelectedTabIndex = VM.HistoryTab;
+        await vm.EnsureTabLoadedAsync();
+        vm.SelectedSession = vm.SessionRows.First();
+
+        var statuses = new List<string>();
+        var endedInTheCommand = false;
+        vm.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(VM.StatusMessage))
+                lock (statuses) statuses.Add(vm.StatusMessage);
+            // The command changes the tab after it starts the wait, so the whole wait ends here, inside the command.
+            if (e.PropertyName == nameof(VM.SelectedTabIndex)) endedInTheCommand = vm.WaitTask.Wait(Window);
+        };
+        // A thread with no synchronization context: the end of the wait runs on another thread while this one stands in the command.
+        await Task.Run(() => vm.WaitAgainCommand.Execute(null));
+
+        Assert.True(endedInTheCommand);
+        const string ended = "Run 2 ended. Completed 6.";
+        Assert.Equal(ended, vm.StatusMessage);
+        lock (statuses)
+        {
+            Assert.Contains(VM.WaitAgainStarted, statuses);
+            Assert.True(statuses.IndexOf(VM.WaitAgainStarted) < statuses.LastIndexOf(ended), string.Join(" | ", statuses));
+        }
     }
 
     // ---- L3: a refusal at Apply is in the audit log ------------------------------------------------
