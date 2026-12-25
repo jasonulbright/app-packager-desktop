@@ -23,6 +23,7 @@ namespace ApplicationPackagerEngine.Tests;
 /// the GitHub API when it is built.
 /// </summary>
 [Collection(ProcessEnvironmentCollection.Name)]
+[Trait("Tier", "Full")]
 public sealed class SidebarSettingsPageTests
 {
     private sealed class Harness

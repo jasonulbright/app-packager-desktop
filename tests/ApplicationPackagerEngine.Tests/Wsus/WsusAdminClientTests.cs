@@ -4,6 +4,7 @@ using ApplicationPackagerEngine.Services.Wsus;
 
 namespace ApplicationPackagerEngine.Tests.Wsus;
 
+[Trait("Tier", "Full")]
 public class WsusAdminClientTests
 {
     private static readonly WsusSettings Settings = new() { ServerName = "wsus01.contoso.com" };

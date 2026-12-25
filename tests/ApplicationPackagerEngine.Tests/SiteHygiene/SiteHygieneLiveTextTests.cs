@@ -5,6 +5,7 @@ using VM = ApplicationPackagerUI.ViewModels.Pages.SiteHygieneViewModel;
 namespace ApplicationPackagerEngine.Tests.SiteHygiene;
 
 /// <summary>The words of the Live tab: counts of one, the import plan and status, and the note of a folder that cannot be imported.</summary>
+[Trait("Tier", "Full")]
 public sealed partial class SiteHygieneLiveTextTests
 {
     private const string Folder = @"C:\Users\labadmin\AppData\Local\AppPackagerSuite\site-hygiene\legacy\mecm-health-dashboard";

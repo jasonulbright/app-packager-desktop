@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace ApplicationPackagerEngine.Tests;
 
 [Collection(ProcessEnvironmentCollection.Name)]
+[Trait("Tier", "Full")]
 public sealed class SidebarWiringTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "apkg-sidebar-wiring-" + Guid.NewGuid().ToString("N"));

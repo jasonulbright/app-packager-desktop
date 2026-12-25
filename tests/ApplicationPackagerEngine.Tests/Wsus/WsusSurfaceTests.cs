@@ -80,6 +80,7 @@ internal sealed class FakeWsusPrompts : IWsusPrompts
 /// The WSUS Publishing section, the WSUS Updates window and Catalog Import, driven
 /// through their view models with a stand-in server: no window and no WSUS API.
 /// </summary>
+[Trait("Tier", "Full")]
 public sealed class WsusSurfaceTests
 {
     private static readonly WsusApiStatus NoApi = new(false, "", "", WsusApiProbe.NotInstalledMessage);

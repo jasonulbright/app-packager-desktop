@@ -9,6 +9,7 @@ namespace ApplicationPackagerEngine.Tests.Compliance;
 
 /// <summary>The results panel leaves the grids their space at small window sizes.</summary>
 [Collection(ProcessEnvironmentCollection.Name)]
+[Trait("Tier", "Full")]
 public sealed class ComplianceLayoutTests
 {
     public static TheoryData<ApplicationTheme, double, double> Sizes() => new()

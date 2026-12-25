@@ -7,6 +7,7 @@ namespace ApplicationPackagerEngine.Tests;
 /// The presence of IntuneWinAppUtil.exe on a computer must never decide whether a .intunewin bundle is built. Only an Intune
 /// publish builds one. A stage and a ConfigMgr-only run build nothing and copy nothing extra to the content share.
 /// </summary>
+[Trait("Tier", "Full")]
 public sealed class NoImplicitIntuneWinTests
 {
     private const BindingFlags AllMembers = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance | BindingFlags.DeclaredOnly;

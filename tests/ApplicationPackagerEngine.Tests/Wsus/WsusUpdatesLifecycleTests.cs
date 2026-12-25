@@ -6,6 +6,7 @@ using ApplicationPackagerUI.ViewModels.Windows;
 namespace ApplicationPackagerEngine.Tests.Wsus;
 
 /// <summary>The WSUS Updates window buttons of the update life: deadline, approval for removal, Expire Superseded, Clean Up Server and Export CSV.</summary>
+[Trait("Tier", "Full")]
 public sealed class WsusUpdatesLifecycleTests : IDisposable
 {
     private readonly TempFolder _temp = new();

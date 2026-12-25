@@ -10,6 +10,7 @@ using ApplicationPackagerUI.ViewModels.Windows;
 namespace ApplicationPackagerEngine.Tests.Collections;
 
 /// <summary>The Collection and Compliance page logic over fake services, without a window.</summary>
+[Trait("Tier", "Full")]
 public sealed class CollectionComplianceViewModelTests
 {
     private static async Task WaitForAsync(Func<bool> condition, string description)

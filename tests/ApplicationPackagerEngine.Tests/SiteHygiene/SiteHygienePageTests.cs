@@ -10,6 +10,7 @@ using VM = ApplicationPackagerUI.ViewModels.Pages.SiteHygieneViewModel;
 namespace ApplicationPackagerEngine.Tests.SiteHygiene;
 
 /// <summary>The Site Hygiene page without a window, over the fake service: scan, filters, suppressions, fixes, relationships, export and choices.</summary>
+[Trait("Tier", "Full")]
 public sealed class SiteHygienePageTests
 {
     private static async Task WaitUntil(Func<bool> condition)

@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace ApplicationPackagerEngine.Tests.Collections;
 
 [Collection(ProcessEnvironmentCollection.Name)]
+[Trait("Tier", "Full")]
 public sealed class CollectionsRegistrationTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "apkg-collservices-" + Guid.NewGuid().ToString("N"));

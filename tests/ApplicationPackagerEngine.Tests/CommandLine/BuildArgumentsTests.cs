@@ -4,6 +4,7 @@ using ApplicationPackagerEngine.Services;
 
 namespace ApplicationPackagerEngine.Tests.CommandLine;
 
+[Trait("Tier", "Full")]
 public sealed class BuildArgumentsTests
 {
     private static BuildOptions Parsed(params string[] args)

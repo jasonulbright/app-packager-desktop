@@ -26,6 +26,7 @@ namespace ApplicationPackagerEngine.Tests.Deployments;
 
 /// <summary>The Deployment Helper page and its dialogs in real windows, over fake services, in both themes.</summary>
 [Collection(ProcessEnvironmentCollection.Name)]
+[Trait("Tier", "Full")]
 public sealed class DeploymentHelperRenderTests
 {
     /// <summary>The main window gives this width to the navigation pane and its border; the page gets the rest.</summary>

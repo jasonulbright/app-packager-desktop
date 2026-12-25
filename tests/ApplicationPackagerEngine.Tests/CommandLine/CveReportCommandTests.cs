@@ -11,6 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace ApplicationPackagerEngine.Tests.CommandLine;
 
+[Trait("Tier", "Full")]
 public sealed class CveReportArgumentsTests
 {
     private static BuildOptions Parsed(params string[] args)

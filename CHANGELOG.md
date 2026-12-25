@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## [Unreleased]
+
+### Changed
+
+- Make three test classes read their counts from the shipped files.
 
 ### Fixed
 

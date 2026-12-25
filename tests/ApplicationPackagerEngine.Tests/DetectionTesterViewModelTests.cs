@@ -214,6 +214,7 @@ internal sealed class DetectionTesterHarness
         new(Guid.NewGuid(), time, detection.Type, description, negative, passed, passed ? "Detected." : "Not detected.", detection);
 }
 
+[Trait("Tier", "Full")]
 public sealed class DetectionTesterViewModelTests
 {
     private readonly DetectionTesterHarness _h = new();
