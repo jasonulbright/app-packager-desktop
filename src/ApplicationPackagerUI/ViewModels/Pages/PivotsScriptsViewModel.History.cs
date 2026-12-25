@@ -238,9 +238,10 @@ public sealed partial class PivotsScriptsViewModel
         var number = ++_runNumber;
         AddPipeline(new PipelineRow(number, row.Session.Kind, DateTime.Now, row.Session.DeviceCount, "Waiting for results", ""));
         Show(new PivotsResultSet([], true, $"Run {number}: reading the results of the saved run of {row.Started} again. Nothing is sent.", new Dictionary<int, bool?>(), ""), final: false);
+        // The end of the wait writes the status line and can run before this command returns, so the start text is written before the wait starts.
+        StatusMessage = WaitAgainStarted;
         BeginWait(operation, number, row.Session.Kind, row.Session.DeviceCount, null, new Dictionary<int, bool?>(), row.Key);
         SelectedTabIndex = row.Session.Kind == PivotsChangeKind.RunScript ? ScriptTab : PivotTab;
-        StatusMessage = WaitAgainStarted;
     }
 
     public const string WaitAgainStarted = "Reading the results of the saved run again. Nothing is sent to the clients.";
