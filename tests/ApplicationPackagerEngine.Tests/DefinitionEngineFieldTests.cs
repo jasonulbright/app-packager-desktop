@@ -72,7 +72,7 @@ public sealed class DefinitionEngineFieldTests : IDisposable
         {
             Type = "HttpRegex",
             Url = server.Url("notes"),
-            Pattern = DefinitionFixture.Load("jabradirect.json").VersionScraper.Pattern,
+            Pattern = "data-testid=\"release-version\"[^>]*>\\s*(\\d+\\.\\d+\\.\\d+)\\s*<",
             RequestHeaders = ["User-Agent: Mozilla/5.0"]
         };
 

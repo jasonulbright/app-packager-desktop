@@ -26,11 +26,11 @@ public sealed class InstalledVersionFormTests
     }
 
     [Theory]
-    [InlineData("temurin-jdk21-x64.json", "21.0.13+100000002.0.LTS", "21.0.13.10002")]
-    [InlineData("temurin-jre25-x64.json", "25.0.5+100000002.0.LTS", "25.0.5.10002")]
-    [InlineData("temurin-jdk17-x64.json", "17.0.21+10.0.LTS", "17.0.21.10")]
-    [InlineData("temurin-jdk11-x86.json", "11.0.29+7", "11.0.29.7")]
-    [InlineData("temurin-jdk8-x64.json", "8.0.514+1", "8.0.514.1")]
+    [InlineData("temurin-jdk21-x64.json", "21.0.13.1_2", "21.0.13.10002")]
+    [InlineData("temurin-jre25-x64.json", "25.0.5.1_2", "25.0.5.10002")]
+    [InlineData("temurin-jdk17-x64.json", "17.0.21_10", "17.0.21.10")]
+    [InlineData("temurin-jdk11-x86.json", "11.0.29_7", "11.0.29.7")]
+    [InlineData("temurin-jdk8-x64.json", "8u514b01", "8.0.514.1")]
     [InlineData("liberica-jdk21.json", "21.0.13.1+5", "21.0.13.10005")]
     [InlineData("asperaconnect.json", "4.2.19.956", "4.2.19")]
     [InlineData("cloudflarewarp.json", "2026.9.4083.0", "26.9.4083.0")]

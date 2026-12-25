@@ -126,7 +126,7 @@ public sealed class VendorFixDefinitionTests : IDisposable
     // Jabra Direct
 
     [Fact]
-    public void JabraDirectComparesTheVersionOfTheInstalledExecutableAsTheReleasePagePrintsIt()
+    public void JabraDirectComparesTheVersionOfTheInstalledExecutableAsTheUpdateFeedPrintsIt()
     {
         var def = DefinitionFixture.Load("jabradirect.json");
         var staged = StagingService.BuildDetection(def, null, "8.3.26701");

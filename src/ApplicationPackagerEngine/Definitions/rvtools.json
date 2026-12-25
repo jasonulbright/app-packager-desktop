@@ -18,7 +18,7 @@
   "VersionScraper": {
     "Type": "HeadProbe",
     "Url": "https://downloads.dell.com/rvtools/rvtools{version}.msi",
-    "Pattern": "4.8.1",
+    "Pattern": "4.8.2",
     "MaxVersionHops": 12
   },
   "DownloadUrl": "https://downloads.dell.com/rvtools/rvtools{version}.msi",

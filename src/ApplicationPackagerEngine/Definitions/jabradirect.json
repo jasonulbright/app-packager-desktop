@@ -17,12 +17,11 @@
   "InstallerFramework": "WixBurn",
   "Acquisition": {},
   "VersionScraper": {
-    "Type": "HttpRegex",
-    "Url": "https://www.jabra.com/support/release-notes/release-note-jabra-direct",
-    "Pattern": "data-testid=\"release-version\"[^>]*>\\s*(\\d+\\.\\d+\\.\\d+)\\s*<",
-    "RequestHeaders": [
-      "User-Agent: Mozilla/5.0"
-    ]
+    "Type": "JsonQuery",
+    "Url": "https://jabraxpressonlineprod.blob.core.windows.net/jdo/jdo.json",
+    "Pattern": "WindowsVersion",
+    "DownloadUrlQuery": "WindowsDownload",
+    "PayloadHashQuery": "WindowsSHA256"
   },
   "DownloadUrl": "https://jabraxpressonlineprod.blob.core.windows.net/jdo/JabraDirectSetup.exe",
   "InstallerFileName": "JabraDirectSetup.exe",
