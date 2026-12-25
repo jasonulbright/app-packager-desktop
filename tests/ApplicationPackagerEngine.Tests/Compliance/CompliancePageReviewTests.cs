@@ -335,6 +335,28 @@ public sealed class CompliancePageReviewTests
         Assert.True(viewModel.Shared.HasUndo);
     }
 
+    [Fact]
+    public async Task ARunThatEndedBeforeThePlanWindowReturnsLeavesItsEndInTheStatusLine()
+    {
+        var harness = new ComplianceHarness();
+        harness.Service.InConfirmedRun = null;
+        var viewModel = new ComplianceViewModel(harness.Services() with { Plans = new EndedRunDetachedDialogs() });
+        await viewModel.OnNavigatedToAsync(true);
+        viewModel.SelectedTabIndex = ComplianceViewModel.LiveTab;
+        await viewModel.CurrentTab.EnsureLoadedAsync();
+        var live = viewModel.Live;
+        live.SetSelectedDeployments(live.Deployments.Where(d => d.Row.DeploymentId == harness.SmbOnServers.DeploymentId));
+        var shared = viewModel.Shared;
+        var texts = new StatusTexts(shared, nameof(shared.StatusMessage), () => shared.StatusMessage);
+
+        await live.DeleteDeploymentsCommand.ExecuteAsync(null);
+
+        lock (harness.Service.Applied) Assert.Single(harness.Service.Applied);
+        texts.AssertTheEndStays(ComplianceShared.BackgroundRunText, ComplianceShared.BackgroundRunEndedText);
+        Assert.Equal(ComplianceShared.BackgroundRunEndedText, shared.StatusMessage);
+        Assert.False(shared.IsWriting);
+    }
+
     // ---- Logs carry the fixed action only -------------------------------------------------------
 
     public static TheoryData<string, string> PlanKinds() => new()

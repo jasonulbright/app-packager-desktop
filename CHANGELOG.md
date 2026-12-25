@@ -16,6 +16,7 @@
 - Find the RVTools version after the vendor removes the oldest known release.
 - Find the Raspberry Pi Imager installer under its new file name.
 - Keep the end of a Wait Again in the Pivots and Scripts status line.
+- Keep the end of a background run in the status line of five tools.
 
 ## [2026.1224.85] - 2026-12-24
 

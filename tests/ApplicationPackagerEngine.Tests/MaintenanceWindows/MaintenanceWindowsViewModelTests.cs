@@ -1085,4 +1085,23 @@ public sealed class MaintenanceWindowsViewModelTests
         Assert.False(vm.HasUndo);
         Assert.False(vm.UndoLastCommand.CanExecute(null));
     }
+
+    [Fact]
+    public async Task ARunThatEndedBeforeThePlanWindowReturnsLeavesItsEndInTheStatusLine()
+    {
+        var harness = new MaintenanceWindowsHarness();
+        harness.Service.InConfirmedRun = null;
+        var vm = new MaintenanceWindowsViewModel(new MaintenanceWindowsPageServices(
+            harness.Service, harness.Projector, harness.Store, harness.Reports, harness.Prompts, new EndedRunDetachedDialogs(), harness.Writer(),
+            () => harness.Settings, () => harness.Saved, s => harness.Saved = s, harness.Log, () => MaintenanceWindowsHarness.Now));
+        await vm.OnNavigatedToAsync();
+        Select(vm, "Nightly");
+        var texts = new StatusTexts(vm, nameof(vm.StatusMessage), () => vm.StatusMessage);
+
+        await vm.RemoveWindowsCommand.ExecuteAsync(null);
+
+        lock (harness.Service.Applied) Assert.Single(harness.Service.Applied);
+        texts.AssertTheEndStays(MaintenanceWindowsViewModel.BackgroundRunText, MaintenanceWindowsViewModel.BackgroundRunEndedText);
+        Assert.Equal(MaintenanceWindowsViewModel.BackgroundRunEndedText, vm.StatusMessage);
+    }
 }

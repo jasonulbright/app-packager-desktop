@@ -397,6 +397,24 @@ public sealed class DeploymentPageReviewTests
     }
 
     [Fact]
+    public async Task ARunThatEndedBeforeThePlanWindowReturnsLeavesItsEndInTheStatusLine()
+    {
+        _h.Service.InConfirmedRun = null;
+        var page = new DeploymentHelperViewModel(_h.Services() with { Plans = new EndedRunDetachedDialogs() });
+        await page.OnNavigatedToAsync();
+        await DeploymentPageHarness.PickAsync(page.Deploy, _h.SevenZip, "LAB00010");
+        var shared = page.Shared;
+        var texts = new StatusTexts(shared, nameof(shared.StatusMessage), () => shared.StatusMessage);
+
+        await page.Deploy.DeployCommand.ExecuteAsync(null);
+
+        lock (_h.Service.Applied) Assert.Single(_h.Service.Applied);
+        texts.AssertTheEndStays(DeploymentShared.BackgroundRunText, DeploymentShared.BackgroundRunEndedText);
+        Assert.False(shared.IsWriting);
+        Assert.NotEqual(DeploymentShared.BackgroundRunText, shared.StatusMessage);
+    }
+
+    [Fact]
     public async Task TheResultPanelStaysOffTheOptionsTabWhereTheTemplatesNeedTheRoom()
     {
         var page = await _h.OpenAsync();

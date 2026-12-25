@@ -218,8 +218,9 @@ public sealed partial class DpContentManagerViewModel
             if (outcome.Result?.Stop == ChangePlanStop.Detached)
             {
                 detached = true;
-                _ = WaitForBackgroundRunAsync(plan, isUndo, isUndo ? request : null);
+                // A run that has already ended writes its end text inside the call, so the text of the background run is written first.
                 if (generation == Generation) StatusMessage = BackgroundRunText;
+                _ = WaitForBackgroundRunAsync(plan, isUndo, isUndo ? request : null);
                 return;
             }
             ran = ShowOutcome(plan, outcome, isUndo, isUndo ? request : null);

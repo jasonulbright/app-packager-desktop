@@ -234,8 +234,9 @@ public sealed partial class DeploymentShared(DeploymentPageServices services) : 
             if (outcome.Result?.Stop == ChangePlanStop.Detached || outcome.UndoResult?.Stop == ChangePlanStop.Detached)
             {
                 detached = true;
-                _ = WaitForBackgroundRunAsync(plan, outcome.UndoResult is null);
+                // A run that has already ended writes its end text inside the call, so the text of the background run is written first.
                 if (generation == Generation) Refuse(BackgroundRunText);
+                _ = WaitForBackgroundRunAsync(plan, outcome.UndoResult is null);
                 return null;
             }
             if (generation != Generation) return null;

@@ -459,8 +459,9 @@ public sealed partial class DeploymentRingsViewModel
             if (outcome.Result?.Stop == ChangePlanStop.Detached)
             {
                 detached = true;
-                _ = WaitForBackgroundRunAsync();
+                // A run that has already ended writes its end text inside the call, so the text of the background run is written first.
                 if (generation == Shared.Generation) Refuse(DeploymentShared.BackgroundRunText);
+                _ = WaitForBackgroundRunAsync();
                 return null;
             }
             if (generation != Shared.Generation) return null;

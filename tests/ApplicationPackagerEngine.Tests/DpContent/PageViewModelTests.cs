@@ -522,6 +522,23 @@ public sealed class PageViewModelTests
     }
 
     [Fact]
+    public async Task ARunThatEndedBeforeThePlanWindowReturnsLeavesItsEndInTheStatusLine()
+    {
+        var h = new DpContentPageHarness { PlanDialogs = new EndedRunDetachedDialogs() };
+        h.Service.InConfirmedRun = null;
+        var vm = await ContentTab(h, h.SevenZip);
+        h.Dialogs.OnPairs = p => p.CheckShownCommand.Execute(null);
+        var texts = new StatusTexts(vm, nameof(vm.StatusMessage), () => vm.StatusMessage);
+
+        await vm.RemoveFromDpCommand.ExecuteAsync(null);
+
+        texts.AssertTheEndStays(VM.BackgroundRunText, VM.BackgroundRunEndedText);
+        Assert.False(vm.IsWriting);
+        Assert.True(vm.HasUndo);
+        Assert.NotEqual(VM.BackgroundRunText, vm.StatusMessage);
+    }
+
+    [Fact]
     public async Task ExportWritesTheRowsTheFiltersShowAndRefusesBeforeARead()
     {
         var h = new DpContentPageHarness();
