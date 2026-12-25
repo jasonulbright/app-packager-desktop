@@ -4,6 +4,7 @@ using ApplicationPackagerEngine.Services;
 namespace ApplicationPackagerEngine.Tests.SiteHygiene;
 
 /// <summary>The text of every check agrees in number with its counts: "1 client", "2 clients", never "1 clients" or "client(s)".</summary>
+[Trait("Tier", "Full")]
 public sealed partial class SiteHygieneEvidenceTextTests
 {
     private static readonly string[] DeploymentColumns = ["DeploymentID", "SoftwareName", "ProgramName", "PackageID", "ModelName", "CollectionID", "CollectionName", "DeploymentIntent", "FeatureType", "NumberTargeted", "NumberSuccess", "NumberInProgress", "NumberErrors", "EnforcementDeadline", "CreationTime"];

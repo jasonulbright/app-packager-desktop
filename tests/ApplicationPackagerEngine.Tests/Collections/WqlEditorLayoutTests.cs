@@ -22,6 +22,7 @@ namespace ApplicationPackagerEngine.Tests.Collections;
 /// control outside the tab.
 /// </summary>
 [Collection(ProcessEnvironmentCollection.Name)]
+[Trait("Tier", "Full")]
 public sealed class WqlEditorLayoutTests
 {
     private const double Grid = 4;

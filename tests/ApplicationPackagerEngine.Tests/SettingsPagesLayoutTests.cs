@@ -21,6 +21,7 @@ namespace ApplicationPackagerEngine.Tests;
 /// help of each field that cannot be changed, the grid that fills its page and the text of the connection signal.
 /// </summary>
 [Collection(ProcessEnvironmentCollection.Name)]
+[Trait("Tier", "Full")]
 public sealed class SettingsPagesLayoutTests
 {
     private static readonly XNamespace Presentation = "http://schemas.microsoft.com/winfx/2006/xaml/presentation";

@@ -15,6 +15,7 @@ namespace ApplicationPackagerEngine.Tests.Collections;
 /// script for every change kind, the refusals of a plan, and the page's message builders, read
 /// for a word written twice in a row and for a number that does not agree with its verb.
 /// </summary>
+[Trait("Tier", "Full")]
 public sealed partial class CollectionMessageWordingTests
 {
     [GeneratedRegex(@"\b([A-Za-z]+)\s+\1\b", RegexOptions.IgnoreCase)]

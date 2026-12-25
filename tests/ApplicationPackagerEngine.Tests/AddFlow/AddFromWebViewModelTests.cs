@@ -9,6 +9,7 @@ using ApplicationPackagerUI.ViewModels.Pages;
 namespace ApplicationPackagerEngine.Tests.AddFlow;
 
 [Collection(ProcessEnvironmentCollection.Name)]
+[Trait("Tier", "Full")]
 public sealed class AddFromWebViewModelTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "apkg-add-web-" + Guid.NewGuid().ToString("N"));

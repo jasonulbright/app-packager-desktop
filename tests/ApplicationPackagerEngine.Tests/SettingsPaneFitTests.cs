@@ -14,6 +14,7 @@ namespace ApplicationPackagerEngine.Tests;
 /// and a splitter lets the user change its width (Q-88).
 /// </summary>
 [Collection(ProcessEnvironmentCollection.Name)]
+[Trait("Tier", "Full")]
 public sealed class SettingsPaneFitTests
 {
     /// <summary>The smallest main window (MinWidth 900, MinHeight 600), a 1440x900 display and the 1920x1032 work area of a 1080p display.</summary>

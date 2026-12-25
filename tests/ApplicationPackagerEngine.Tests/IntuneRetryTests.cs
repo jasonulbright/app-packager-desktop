@@ -4,6 +4,7 @@ using ApplicationPackagerEngine.Services;
 
 namespace ApplicationPackagerEngine.Tests;
 
+[Trait("Tier", "Full")]
 public class IntuneRetryTests
 {
     [Theory]

@@ -25,6 +25,7 @@ namespace ApplicationPackagerEngine.Tests.SiteHygiene;
 
 /// <summary>The Live tab, the Trends chart, the alert list and the import window in real windows, over the fake Live services, in both themes.</summary>
 [Collection(ProcessEnvironmentCollection.Name)]
+[Trait("Tier", "Full")]
 public sealed class SiteHygieneLiveRenderTests
 {
     private const double NavigationPaneWidth = 230;

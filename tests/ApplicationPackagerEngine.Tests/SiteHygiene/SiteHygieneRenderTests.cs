@@ -25,6 +25,7 @@ namespace ApplicationPackagerEngine.Tests.SiteHygiene;
 
 /// <summary>The Site Hygiene page and its dialogs in real windows, over the fake service, in both themes.</summary>
 [Collection(ProcessEnvironmentCollection.Name)]
+[Trait("Tier", "Full")]
 public sealed class SiteHygieneRenderTests
 {
     private const double NavigationPaneWidth = 230;

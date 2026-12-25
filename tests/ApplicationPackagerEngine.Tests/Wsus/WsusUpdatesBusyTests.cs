@@ -5,6 +5,7 @@ using ApplicationPackagerUI.ViewModels.Windows;
 namespace ApplicationPackagerEngine.Tests.Wsus;
 
 /// <summary>The WSUS Updates window keeps its commands locked while a write to the server works.</summary>
+[Trait("Tier", "Full")]
 public sealed class WsusUpdatesBusyTests
 {
     /// <summary>The fake server, with SetStateAsync held until the test opens the gate.</summary>

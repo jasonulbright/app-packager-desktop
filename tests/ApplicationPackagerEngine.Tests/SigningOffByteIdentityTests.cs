@@ -15,6 +15,7 @@ namespace ApplicationPackagerEngine.Tests;
 /// signed or not; for those two shapes every line of the recorded fixture is
 /// present in order, and the remaining lines are the read-back.
 /// </summary>
+[Trait("Tier", "Full")]
 public sealed class SigningOffByteIdentityTests
 {
     private const string Content = @"\\server\share\Apps\Vendor\App\1.0";

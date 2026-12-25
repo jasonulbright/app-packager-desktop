@@ -20,6 +20,7 @@ namespace ApplicationPackagerEngine.Tests;
 
 /// <summary>The compiled Detection Tester page in a real window, over fake services.</summary>
 [Collection(ProcessEnvironmentCollection.Name)]
+[Trait("Tier", "Full")]
 public sealed class DetectionTesterPageTests
 {
     private sealed class BindingErrors : TraceListener

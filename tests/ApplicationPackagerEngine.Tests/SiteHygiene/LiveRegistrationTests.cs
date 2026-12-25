@@ -8,6 +8,7 @@ namespace ApplicationPackagerEngine.Tests.SiteHygiene;
 
 /// <summary>The Live services in the container, and the Live settings in the settings file.</summary>
 [Collection(ProcessEnvironmentCollection.Name)]
+[Trait("Tier", "Full")]
 public sealed class LiveRegistrationTests : IDisposable
 {
     private readonly string _root = Path.Combine(Path.GetTempPath(), "apkg-shliveservices-" + Guid.NewGuid().ToString("N"));

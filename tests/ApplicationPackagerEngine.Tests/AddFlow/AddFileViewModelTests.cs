@@ -4,6 +4,7 @@ using ApplicationPackagerUI.ViewModels.Pages;
 
 namespace ApplicationPackagerEngine.Tests.AddFlow;
 
+[Trait("Tier", "Full")]
 public sealed class AddFileViewModelTests
 {
     private sealed class Harness

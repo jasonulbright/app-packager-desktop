@@ -7,6 +7,7 @@ using ApplicationPackagerUI.ViewModels.Windows;
 namespace ApplicationPackagerEngine.Tests.Deployments;
 
 /// <summary>The Rings tab over a fake ring service: every flow, the plan made from the prepared change, and late results discarded.</summary>
+[Trait("Tier", "Full")]
 public sealed class DeploymentRingsViewModelTests
 {
     private readonly DeploymentPageHarness _h = new();

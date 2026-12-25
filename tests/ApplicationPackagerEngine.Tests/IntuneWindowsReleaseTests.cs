@@ -4,6 +4,7 @@ using ApplicationPackagerUI.Models;
 
 namespace ApplicationPackagerEngine.Tests;
 
+[Trait("Tier", "Full")]
 public class IntuneWindowsReleaseTests
 {
     [Fact]

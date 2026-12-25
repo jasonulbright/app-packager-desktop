@@ -7,6 +7,7 @@ using ApplicationPackagerUI.ViewModels.Pages;
 namespace ApplicationPackagerEngine.Tests;
 
 /// <summary>Imports, failures, page changes and repeated commands on the Detection Tester view model.</summary>
+[Trait("Tier", "Full")]
 public sealed class DetectionTesterViewModelEdgeTests
 {
     private readonly DetectionTesterHarness _h = new();

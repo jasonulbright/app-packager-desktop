@@ -20,6 +20,7 @@ namespace ApplicationPackagerEngine.Tests.Deployments;
 
 /// <summary>The Rings tab, the ring plan editor and the collection picker in real windows, in both themes, with 2, 13 and 100 rings.</summary>
 [Collection(ProcessEnvironmentCollection.Name)]
+[Trait("Tier", "Full")]
 public sealed class DeploymentRingsRenderTests
 {
     private const double NavigationPaneWidth = 230;

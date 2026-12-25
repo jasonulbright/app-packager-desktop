@@ -7,6 +7,7 @@ using ApplicationPackagerUI.Models;
 
 namespace ApplicationPackagerEngine.Tests.CommandLine;
 
+[Trait("Tier", "Full")]
 public sealed class ApplicationResolverTests
 {
     private static WorkbenchApplication App(string id, ApplicationOrigin origin, string? source) =>

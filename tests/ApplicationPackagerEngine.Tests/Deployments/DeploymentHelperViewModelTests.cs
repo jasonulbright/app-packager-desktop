@@ -6,6 +6,7 @@ using ApplicationPackagerUI.ViewModels.Windows;
 
 namespace ApplicationPackagerEngine.Tests.Deployments;
 
+[Trait("Tier", "Full")]
 public sealed class DeploymentHelperViewModelTests
 {
     private readonly DeploymentPageHarness _h = new();
