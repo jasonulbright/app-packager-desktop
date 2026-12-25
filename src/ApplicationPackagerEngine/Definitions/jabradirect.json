@@ -20,8 +20,7 @@
     "Type": "JsonQuery",
     "Url": "https://jabraxpressonlineprod.blob.core.windows.net/jdo/jdo.json",
     "Pattern": "WindowsVersion",
-    "DownloadUrlQuery": "WindowsDownload",
-    "PayloadHashQuery": "WindowsSHA256"
+    "DownloadUrlQuery": "WindowsDownload"
   },
   "DownloadUrl": "https://jabraxpressonlineprod.blob.core.windows.net/jdo/JabraDirectSetup.exe",
   "InstallerFileName": "JabraDirectSetup.exe",

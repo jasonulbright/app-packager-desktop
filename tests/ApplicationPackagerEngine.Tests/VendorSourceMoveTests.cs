@@ -200,6 +200,8 @@ public sealed class VendorSourceMoveTests
     [InlineData("https://www.host.test/downloads/latest/?product=Reader&platform=Windows", true)]
     [InlineData("<https://www.host.test/downloads/latest/?product=Reader&platform=Windows", true)]
     [InlineData("HTTPS://WWW.HOST.TEST/downloads/latest/?product=Reader&platform=Windows\n", true)]
+    [InlineData("https://www.host.test/Downloads/latest/?product=Reader&platform=Windows", false)]
+    [InlineData("https://www.host.test/downloads/latest/?product=reader&platform=Windows", false)]
     [InlineData("https://cdn.host.test/win/2026.2.2/Setup.exe", false)]
     [InlineData("Mhttps://cdn.host.test/win/2026.2.2/Setup.exe", false)]
     [InlineData("https://www.host.test/downloads/latest/?product=Editor&platform=Windows", false)]
@@ -219,7 +221,7 @@ public sealed class VendorSourceMoveTests
         "\"MacSHA256\": \"0A6FBC04F44452B681E04B55CF7B4D6151E11447D74C92A756DFAA98D1465523\" }";
 
     [Fact]
-    public void JabraReadsVersionInstallerAndHashFromTheUpdateFeedOfTheDownloadHost()
+    public void JabraReadsVersionAndInstallerFromTheUpdateFeedOfTheDownloadHost()
     {
         var def = DefinitionFixture.Load("jabradirect.json");
         var scraper = def.VersionScraper;
@@ -229,7 +231,9 @@ public sealed class VendorSourceMoveTests
         Assert.Equal(new Uri(def.DownloadUrl).Host, new Uri(scraper.Url).Host);
         Assert.Equal("8.5.32302", JsonQueryScraper.EvaluateQuery(feed.RootElement, scraper.Pattern));
         Assert.Equal(def.DownloadUrl, JsonQueryScraper.EvaluateQuery(feed.RootElement, scraper.DownloadUrlQuery!));
-        Assert.Equal("33A9833125C2F60D864CC7B05FB80F6C8DC1588A99C095C4C08C95B1D5922EE7", StagingService.ExtractFeedHash(JabraFeed, scraper, "8.5.32302"));
+        // The feed states one SHA-256, of the newest release only. A stage of an earlier version from the cache must not be compared with it.
+        Assert.Null(scraper.PayloadHashQuery);
+        Assert.Equal("{version}", def.ExpectedPayloadVersion);
     }
 
     // RVTools

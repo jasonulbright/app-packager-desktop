@@ -53,7 +53,7 @@ public sealed class VendorPageDefinitionTests : IDisposable
 
         Assert.Equal("{version}", def.ExpectedPayloadVersion);
         Assert.Equal("JabraDirectSetup.exe", def.InstallerFileName);
-        Assert.Equal("WindowsSHA256", def.VersionScraper.PayloadHashQuery);
+        Assert.Equal("WindowsVersion", def.VersionScraper.Pattern);
         // A Burn bundle id changes with each release, so no uninstall key name is pinned.
         Assert.Equal("File", staged.Type);
         Assert.Null(staged.RegistryKeyRelative);

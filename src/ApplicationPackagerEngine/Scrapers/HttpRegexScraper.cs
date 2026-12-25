@@ -132,7 +132,7 @@ public class HttpRegexScraper : IVersionScraper
     }
 
     /// <summary>
-    /// True when the output of the redirect request names the requested address. curl writes the first byte of a body without a
+    /// True when the output of the redirect request names the requested address; path and query compare with case. curl writes the first byte of a body without a
     /// stated length before the address, so the output is also read without its first character.
     /// </summary>
     internal static bool SameAddress(string output, string requested)
@@ -141,7 +141,7 @@ public class HttpRegexScraper : IVersionScraper
         var text = output.Trim();
         foreach (var candidate in new[] { text, text.Length > 1 ? text[1..] : text })
             if (Uri.TryCreate(candidate, UriKind.Absolute, out var found)
-                && Uri.Compare(found, wanted, UriComponents.HttpRequestUrl, UriFormat.SafeUnescaped, StringComparison.OrdinalIgnoreCase) == 0) return true;
+                && Uri.Compare(found, wanted, UriComponents.HttpRequestUrl, UriFormat.SafeUnescaped, StringComparison.Ordinal) == 0) return true;
         return false;
     }
 

@@ -16,12 +16,12 @@ This page is generated from the shipped definitions. A test fails when it differ
 |---|---|
 | Shipped definitions | 327 |
 | With a pinned SHA-256 (`PayloadSha256`) | 0 |
-| With a SHA-256 from the version feed (`PayloadHashQuery`) | 11 |
+| With a SHA-256 from the version feed (`PayloadHashQuery`) | 10 |
 | With a SHA-256 from a checksum file (`PayloadSha256Url`) | 12 |
-| With any SHA-256 source | 23 |
+| With any SHA-256 source | 22 |
 | That require a SHA-256 (`RequirePayloadHash`) | 7 |
 | That require a valid signature (`RequireValidSignature`) | 25 |
-| With no SHA-256 source and `RequireValidSignature` not set | 282 |
+| With no SHA-256 source and `RequireValidSignature` not set | 283 |
 
 The counts describe the settings of the definitions. An installer from a local source folder is always checked for a valid signature; the last count does not include that check.
 
@@ -36,7 +36,6 @@ The counts describe the settings of the definitions. An installer from a local s
 | `citrixworkspace-ltsr-x86.json` |  | Yes |  | Yes |
 | `devolutionspowershell.json` |  | Yes |  | Yes |
 | `go.json` |  | Yes |  |  |
-| `jabradirect.json` |  | Yes |  |  |
 | `ms-openjdk17-exe-user.json` |  |  | Yes |  |
 | `ms-openjdk17-exe.json` |  |  | Yes |  |
 | `ms-openjdk17-msi-user.json` |  |  | Yes |  |
