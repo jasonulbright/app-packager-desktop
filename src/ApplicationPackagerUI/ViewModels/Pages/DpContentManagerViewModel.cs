@@ -349,13 +349,19 @@ public sealed partial class DpContentManagerViewModel : ObservableObject
         ApplyIssueFilter();
     }
 
-    /// <summary>Reads the snapshot again after a write, after the read that runs now, and the audit log when the History tab holds it.</summary>
-    private async Task RefreshAfterWriteAsync()
+    /// <summary>
+    /// Reads the snapshot again after a write, after the read that runs now, and the audit log when the History tab holds it.
+    /// True when the read after the write gave a new snapshot.
+    /// </summary>
+    private async Task<bool> RefreshAfterWriteAsync()
     {
         while (_loading is { IsCompleted: false } pending) await pending;
-        if (!_active) return;
+        if (!_active) return false;
         if (IsHistoryLoaded) await LoadHistoryAsync();
-        if (_active) await LoadAsync();
+        if (!_active) return false;
+        var before = _index;
+        await LoadAsync();
+        return _index is not null && !ReferenceEquals(_index, before);
     }
 
     partial void OnDpTextChanged(string value) => Debounce(DpsGrid, ApplyDpFilter);

@@ -22,13 +22,15 @@ public sealed partial class DpContentManagerViewModel
     public const string NothingToUndo = "There is no change to undo.";
     public const string BackgroundRunText =
         "The plan window was closed while the run was still working. The run continues in the background and can still change the distribution points. Wait until it ends before you start another change.";
-    public const string BackgroundRunEndedText = "The run that continued in the background has ended. The lists were read again.";
+    public const string BackgroundRunEndedText = "The run that continued in the background has ended.";
+    public const string BackgroundRunEndedReadText = BackgroundRunEndedText + " The lists were read again.";
     public const string ExportNotLoaded = "The rows were not read. Select Refresh, then export.";
     public const string NothingToExport = "The list has no rows to export.";
 
     public static string ReportFailed(string format) => $"The {format} report could not be written. The log has the details.";
 
     private bool _background;
+    private int _backgroundEnds;
 
     public ObservableCollection<ChangePlanItemResult> LastResults { get; } = [];
 
@@ -236,6 +238,7 @@ public sealed partial class DpContentManagerViewModel
     private async Task WaitForBackgroundRunAsync(DpContentPlan plan, bool isUndo, DpContentChange? undoRequest)
     {
         _background = true;
+        int mine;
         try { await Services.Writer.Running; }
         catch (Exception ex)
         {
@@ -246,10 +249,12 @@ public sealed partial class DpContentManagerViewModel
             KeepUndo(plan, isUndo, undoRequest);
             if (_active) StatusMessage = BackgroundRunEndedText;
             else if (LastUndo is { } undo && !HasResults) ResultSummary = UndoText(undo);
+            mine = ++_backgroundEnds;
             _background = false;
             IsWriting = false;
         }
-        if (_active) await RefreshAfterWriteAsync();
+        // The text names the read only after a read gave a new snapshot; a newer text of the status line stays, and so does the end text of a later run.
+        if (_active && await RefreshAfterWriteAsync() && _active && mine == _backgroundEnds && StatusMessage == BackgroundRunEndedText) StatusMessage = BackgroundRunEndedReadText;
     }
 
     /// <summary>
