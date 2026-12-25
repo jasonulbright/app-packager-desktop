@@ -10,7 +10,7 @@ internal sealed class EndedRunDetachedDialogs : IChangePlanDialogs
 {
     public ChangePlanOutcome Show(ChangePlan plan, ChangePlanRun run, ChangePlanRun? undo = null)
     {
-        var dialog = new ChangePlanViewModel(plan, run) { DestructiveAcknowledged = true, ExtraAcknowledged = true, SecondAcknowledged = true };
+        var dialog = new ChangePlanViewModel(plan, run, undo) { DestructiveAcknowledged = true, ExtraAcknowledged = true, SecondAcknowledged = true };
         ScriptedPlanDialogs.Wait(dialog.ConfirmCommand.ExecuteAsync(null));
         Assert.True(dialog.Outcome.Confirmed, "The plan did not run.");
         return new ChangePlanOutcome(true, new ChangePlanResult([], ChangePlanStop.Detached), null);
