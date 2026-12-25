@@ -193,8 +193,8 @@ public sealed class PivotsFilesTests : IDisposable
     private const string LibraryPrefix = "ApplicationPackagerEngine.Services.PivotsScripts.Library.";
 
     /// <summary>
-    /// The number of library files that the engine assembly embeds from one folder, Queries or Scripts. A file that is added or removed changes this number,
-    /// and no test of this class holds a number of its own. A file that has no entry in the hash table of the library makes the counts differ.
+    /// The number of library files that the engine assembly embeds from one folder, Queries or Scripts. A file that has no entry in the hash table of the
+    /// library makes the counts differ.
     /// </summary>
     private static int EmbeddedCount(string folder) =>
         typeof(PivotsLibrary).Assembly.GetManifestResourceNames().Count(n => n.StartsWith(LibraryPrefix + folder + ".", StringComparison.Ordinal));

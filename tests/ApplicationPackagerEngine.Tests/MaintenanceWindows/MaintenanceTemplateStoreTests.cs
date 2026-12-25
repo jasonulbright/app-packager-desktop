@@ -25,10 +25,7 @@ public sealed class MaintenanceTemplateStoreTests : IDisposable
 
     private const string ResourcePrefix = "ApplicationPackagerEngine.Services.MaintenanceWindows.Templates.";
 
-    /// <summary>
-    /// The number of template files that the engine assembly embeds. A file that is added or removed changes this number, and no test of this class holds
-    /// a number of its own.
-    /// </summary>
+    /// <summary>The number of template files that the engine assembly embeds.</summary>
     private static int ShippedCount =>
         typeof(MaintenanceTemplateStore).Assembly.GetManifestResourceNames().Count(n => n.StartsWith(ResourcePrefix, StringComparison.Ordinal));
 
