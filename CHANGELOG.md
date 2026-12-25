@@ -5,6 +5,7 @@
 ### Changed
 
 - Make three test classes read their counts from the shipped files.
+- Make four more test classes read their counts from the shipped files.
 
 ### Fixed
 

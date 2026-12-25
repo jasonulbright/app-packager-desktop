@@ -38,6 +38,12 @@ public sealed class SiteProviderHostTests
 
     private static IReadOnlyList<(string Name, string Text)> Builders() => Resources(".Compliance.Catalog.Builders.");
 
+    private const string CompareFunctionName = "Test-SameProviderHost";
+
+    /// <summary>The names of the embedded scripts that name the function that compares two provider names.</summary>
+    private static IEnumerable<string> ComparingScripts(string part) =>
+        Resources(part).Where(s => s.Text.Contains(CompareFunctionName, StringComparison.Ordinal)).Select(s => s.Name).Order(StringComparer.Ordinal);
+
     private static IReadOnlyList<(string Name, string Text)> SiteHygieneChecks() =>
         Resources(".SiteHygiene.Scripts.").Where(s => s.Text.Contains("function Test-SessionConnection {", StringComparison.Ordinal)).ToList();
 
@@ -83,7 +89,11 @@ public sealed class SiteProviderHostTests
     {
         var shared = Lf(SiteDriveCheck.SameProviderHostFunction);
         var builders = Builders();
-        Assert.Equal(16, builders.Count);
+        // One builder for each catalog entry file. A count of zero on both sides would prove nothing.
+        var entryFiles = typeof(CatalogService).Assembly.GetManifestResourceNames()
+            .Count(n => n.StartsWith(CatalogService.EntryPrefix, StringComparison.Ordinal) && n.EndsWith(".json", StringComparison.Ordinal));
+        Assert.True(entryFiles > 0, "The engine assembly embeds no catalog entry.");
+        Assert.Equal(entryFiles, builders.Count);
         var drive = BuilderDriveFunctions(builders[0].Text);
 
         Assert.All(builders, b =>
@@ -93,8 +103,11 @@ public sealed class SiteProviderHostTests
             Assert.Contains("try { Enter-BuilderSiteDrive -Code $SiteCode -Server $SiteServer }", b.Text);
             Assert.Contains("    Exit-BuilderSiteDrive -Code $SiteCode -Location $OriginalLocation\n}", b.Text);
         });
+        Assert.Single(Resources(".ConfigMgrSessionHost."));
+        Assert.NotEmpty(SiteHygieneChecks());
         var others = Resources(".ConfigMgrSessionHost.").Concat(SiteHygieneChecks()).ToList();
-        Assert.Equal(3, others.Count);
+        // No embedded script names the function and is outside the check.
+        Assert.Equal(ComparingScripts(".ps1"), builders.Concat(others).Select(s => s.Name).Order(StringComparer.Ordinal));
         Assert.All(others, s => Assert.Contains(shared, s.Text));
         Assert.Contains(shared, Lf(MecmQueryService.QueryScript));
     }
@@ -105,7 +118,8 @@ public sealed class SiteProviderHostTests
     [InlineData("CM01.contoso.com", "CM01", "True")]
     public async Task SiteHygieneReadsOnlyFromASessionOnTheExpectedHost(string root, string expected, string same)
     {
-        Assert.Equal(2, SiteHygieneChecks().Count);
+        Assert.NotEmpty(SiteHygieneChecks());
+        Assert.Equal(ComparingScripts(".SiteHygiene.Scripts."), SiteHygieneChecks().Select(s => s.Name).Order(StringComparer.Ordinal));
         foreach (var script in SiteHygieneChecks())
         {
             var start = script.Text.IndexOf("function Resolve-ProviderHostName {", StringComparison.Ordinal);
@@ -242,7 +256,8 @@ public sealed class SiteProviderHostTests
                 """);
 
             var lines = output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-            Assert.Equal(16, lines.Length);
+            Assert.NotEmpty(files);
+            Assert.Equal(files.Count, lines.Length);
             var expected = writes ? "WRITE" : "The SMS Provider of the drive MCM: serves site ABC, not site MCM. Nothing was changed.";
             Assert.All(lines, l => Assert.Equal(expected, l));
         }
@@ -286,7 +301,8 @@ public sealed class SiteProviderHostTests
 
             var lines = output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                 .Where(l => !l.StartsWith("LOCATION", StringComparison.Ordinal) && !l.StartsWith("CREATED", StringComparison.Ordinal)).ToList();
-            Assert.Equal(16, lines.Count);
+            Assert.NotEmpty(files);
+            Assert.Equal(files.Count, lines.Count);
             Assert.All(lines, l => Assert.Equal(@"WRITE from QZ1, then at MCM:\", l));
         }
         finally
@@ -321,7 +337,8 @@ public sealed class SiteProviderHostTests
                 """);
 
             var lines = output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-            Assert.Equal(16, lines.Length);
+            Assert.NotEmpty(files);
+            Assert.Equal(files.Count, lines.Length);
             Assert.All(lines, l => Assert.StartsWith("ParameterArgumentValidationError", l));
         }
         finally

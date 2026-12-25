@@ -32,7 +32,11 @@ public sealed class PivotsRegistrationTests : IDisposable
         Assert.True(audit.Probe().Writable);
         Assert.Equal(Path.Combine(AppDataPaths.Root, "PivotsScripts", "Sessions"), services.GetRequiredService<IPivotsSessionStore>().Folder);
         Assert.Equal(Path.Combine(AppDataPaths.Root, "PivotsScripts", "Reports"), services.GetRequiredService<IPivotsReportWriter>().Folder);
-        Assert.Equal(11, services.GetRequiredService<IPivotsLibrary>().Load(null).Count);
+        // The library of the container is the shipped one: it holds one item for each library file that the engine assembly embeds.
+        var libraryFiles = typeof(PivotsLibrary).Assembly.GetManifestResourceNames()
+            .Count(n => n.StartsWith("ApplicationPackagerEngine.Services.PivotsScripts.Library.", StringComparison.Ordinal));
+        Assert.True(libraryFiles > 0, "The engine assembly embeds no library file.");
+        Assert.Equal(libraryFiles, services.GetRequiredService<IPivotsLibrary>().Load(null).Count);
         Assert.Same(services.GetRequiredService<IConfigMgrSession>(), services.GetRequiredService<IConfigMgrSession>());
     }
 }

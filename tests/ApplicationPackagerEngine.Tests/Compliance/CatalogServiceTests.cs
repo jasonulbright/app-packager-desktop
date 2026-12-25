@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -7,24 +8,37 @@ namespace ApplicationPackagerEngine.Tests.Compliance;
 
 public sealed class CatalogServiceTests
 {
-    private static readonly string[] ShippedIds =
-    [
-        "autorun-autoplay-disable", "installer-alwaysinstallelevated-disable", "powershell-scriptblock-logging", "rdp-nla-tls-require",
-        "smbv1-disable", "tls-legacy-disable", "uac-remote-restriction", "acrobat-alltoolspane-fix", "do-downloadmode", "specexec-mitigations",
-        "anonymous-enumeration-restrict", "llmnr-disable", "lsa-protection-runasppl", "ntlm-lmcompatibilitylevel", "smb-signing-require", "wdigest-disable"
-    ];
+    private static readonly Assembly Engine = typeof(CatalogService).Assembly;
+
+    /// <summary>The names of the catalog files of one folder that the engine assembly embeds.</summary>
+    private static List<string> Embedded(string prefix, string extension) =>
+        Engine.GetManifestResourceNames()
+            .Where(n => n.StartsWith(prefix, StringComparison.Ordinal) && n.EndsWith(extension, StringComparison.Ordinal))
+            .Order(StringComparer.Ordinal).ToList();
+
+    /// <summary>The Id and the Subcategory of each embedded entry file. The JSON text is read here and not through the catalog service.</summary>
+    private static List<(string Id, string Subcategory)> ShippedEntries() =>
+        Embedded(CatalogService.EntryPrefix, ".json").Select(name =>
+        {
+            using var stream = Engine.GetManifestResourceStream(name)!;
+            using var document = JsonDocument.Parse(stream);
+            return (document.RootElement.GetProperty("Id").GetString()!, document.RootElement.GetProperty("Subcategory").GetString()!);
+        }).ToList();
+
+    private static List<(string Subcategory, int Count)> CountBySubcategory(IEnumerable<string> subcategories) =>
+        subcategories.GroupBy(s => s, StringComparer.Ordinal).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => (g.Key, g.Count())).ToList();
 
     [Fact]
-    public void All16ShippedEntriesConvertAndValidate()
+    public void EveryShippedEntryConvertsAndValidates()
     {
         var catalog = new CatalogService();
+        var shipped = ShippedEntries();
 
         Assert.Null(catalog.Message);
-        Assert.Equal(ShippedIds.Order(), catalog.All().Select(e => e.Id).Order());
-        Assert.Equal(7, catalog.All().Count(e => e.Subcategory == "Compliance"));
-        Assert.Equal(6, catalog.All().Count(e => e.Subcategory == "Hardening"));
-        Assert.Equal(2, catalog.All().Count(e => e.Subcategory == "Configuration"));
-        Assert.Equal(1, catalog.All().Count(e => e.Subcategory == "CVE-Remediation"));
+        // A count of zero on both sides would prove nothing.
+        Assert.True(shipped.Count > 0, "The engine assembly embeds no catalog entry.");
+        Assert.Equal(shipped.Select(e => e.Id).Order(StringComparer.Ordinal), catalog.All().Select(e => e.Id).Order(StringComparer.Ordinal));
+        Assert.Equal(CountBySubcategory(shipped.Select(e => e.Subcategory)), CountBySubcategory(catalog.All().Select(e => e.Subcategory)));
     }
 
     [Fact]
@@ -39,7 +53,14 @@ public sealed class CatalogServiceTests
             Assert.Matches("^[0-9A-F]{64}$", entry.BuilderSha256);
             Assert.StartsWith(CatalogService.BuilderPrefix + "New-", entry.BuilderResource);
         }
-        Assert.Equal(32, typeof(CatalogService).Assembly.GetManifestResourceNames().Count(n => n.StartsWith(CatalogService.ResourcePrefix, StringComparison.Ordinal)));
+        var entryFiles = Embedded(CatalogService.EntryPrefix, ".json");
+        var builderFiles = Embedded(CatalogService.BuilderPrefix, ".ps1");
+        // A count of zero on both sides would prove nothing.
+        Assert.True(entryFiles.Count > 0, "The engine assembly embeds no catalog entry.");
+        Assert.Equal(entryFiles.Count, catalog.All().Count);
+        // Each entry has its own builder file, and the catalog folder embeds no file that is not an entry or a builder.
+        Assert.Equal(builderFiles, catalog.All().Select(e => e.BuilderResource).Order(StringComparer.Ordinal));
+        Assert.Equal(entryFiles.Count + builderFiles.Count, Embedded(CatalogService.ResourcePrefix, "").Count);
     }
 
     [Fact]
