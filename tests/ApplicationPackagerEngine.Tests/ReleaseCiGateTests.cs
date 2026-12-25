@@ -161,6 +161,29 @@ public sealed class ReleaseCiGateTests
         Assert.Contains($"has no {field}", output);
     }
 
+    private const string FastTierTitle = "[filtered] FullyQualifiedName!~TableauDownloadFallbackTests&Tier!=Full";
+
+    [Fact]
+    public async Task AGreenFastTierRunAloneDoesNotAllowTheRelease()
+    {
+        var (exit, output) = await GateAsync(Sha,
+            Run(1, Sha, "completed", "success", "2026-11-08T10:00:00Z", "workflow_dispatch", FastTierTitle));
+
+        Assert.NotEqual(0, exit);
+        Assert.Contains("each run on it was filtered", output);
+    }
+
+    [Fact]
+    public async Task ARedFastTierRunDoesNotBlockAGreenFullRun()
+    {
+        var (exit, output) = await GateAsync(Sha,
+            Run(1, Sha, "completed", "success", "2026-11-08T10:00:00Z"),
+            Run(2, Sha, "completed", "failure", "2026-11-08T11:00:00Z", "workflow_dispatch", FastTierTitle));
+
+        Assert.Equal(0, exit);
+        Assert.Contains("CI run 1", output);
+    }
+
     [Fact]
     public void TheCiRunNameMarksAFilteredRunAndIsEmptyWithoutAFilter()
     {

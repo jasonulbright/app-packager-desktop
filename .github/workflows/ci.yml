@@ -16,7 +16,7 @@ on:
   workflow_dispatch:
     inputs:
       filter:
-        description: "Optional dotnet test filter (a fast run of some tests, which does not count for a release); empty runs everything"
+        description: "Optional dotnet test filter (a run of some tests, which does not count for a release); empty runs everything. The fast tier is: FullyQualifiedName!~TableauDownloadFallbackTests&Tier!=Full"
         required: false
         default: ""
 
