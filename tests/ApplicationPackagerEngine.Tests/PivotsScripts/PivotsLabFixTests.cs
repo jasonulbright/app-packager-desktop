@@ -1,4 +1,6 @@
 using ApplicationPackagerEngine.Services;
+using ApplicationPackagerEngine.Tests.MaintenanceWindows;
+using ApplicationPackagerUI.Services;
 using ApplicationPackagerUI.ViewModels.Pages;
 using ApplicationPackagerUI.ViewModels.Windows;
 using static ApplicationPackagerEngine.Tests.PivotsScripts.PivotsScriptsHarness;
@@ -216,14 +218,82 @@ public sealed class PivotsLabFixTests
         Assert.EndsWith(VM.StoppedStatus, vm.StatusMessage);
         Assert.DoesNotContain("stops waiting", vm.StatusMessage);
 
-        h.Service.WaitGate = null;
+        // The wait stays open until the start text is read: an open gate lets the end of the wait replace the text first.
+        h.Service.WaitGate = new TaskCompletionSource();
         vm.SelectedTabIndex = VM.HistoryTab;
         await vm.EnsureTabLoadedAsync();
         vm.SelectedSession = vm.SessionRows.First();
         vm.WaitAgainCommand.Execute(null);
         Assert.Equal(VM.WaitAgainStarted, vm.StatusMessage);
+        h.Service.WaitGate.SetResult();
         await vm.WaitTask;
         Assert.Equal("Run 3 ended. Completed 6.", vm.StatusMessage);
+    }
+
+    [Fact]
+    public async Task AWaitAgainThatEndsBeforeItsCommandReturnsLeavesTheEndOfTheWaitInTheStatusLine()
+    {
+        var h = new PivotsScriptsHarness();
+        var vm = await h.OpenAsync();
+        await ResolveAsync(vm);
+        vm.QueryText = "OS";
+        await vm.RunPivotCommand.ExecuteAsync(null);
+        await vm.WaitTask;
+        vm.SelectedTabIndex = VM.HistoryTab;
+        await vm.EnsureTabLoadedAsync();
+        vm.SelectedSession = vm.SessionRows.First();
+
+        var statuses = new List<string>();
+        var endedInTheCommand = false;
+        vm.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(VM.StatusMessage))
+                lock (statuses) statuses.Add(vm.StatusMessage);
+            // The command changes the tab after it starts the wait, so the whole wait ends here, inside the command.
+            if (e.PropertyName == nameof(VM.SelectedTabIndex)) endedInTheCommand = vm.WaitTask.Wait(Window);
+        };
+        // A thread with no synchronization context: the end of the wait runs on another thread while this one stands in the command.
+        await Task.Run(() => vm.WaitAgainCommand.Execute(null));
+
+        Assert.True(endedInTheCommand);
+        const string ended = "Run 2 ended. Completed 6.";
+        Assert.Equal(ended, vm.StatusMessage);
+        lock (statuses)
+        {
+            Assert.Contains(VM.WaitAgainStarted, statuses);
+            Assert.True(statuses.IndexOf(VM.WaitAgainStarted) < statuses.LastIndexOf(ended), string.Join(" | ", statuses));
+        }
+    }
+
+    /// <summary>A plan window that the operator force-closed; the run ends before the window returns.</summary>
+    private sealed class EndedRunDetachedDialogs : IChangePlanDialogs
+    {
+        public ChangePlanOutcome Show(ChangePlan plan, ChangePlanRun run, ChangePlanRun? undo = null)
+        {
+            var dialog = new ChangePlanViewModel(plan, run) { DestructiveAcknowledged = true, ExtraAcknowledged = true, SecondAcknowledged = true };
+            ScriptedPlanDialogs.Wait(dialog.ConfirmCommand.ExecuteAsync(null));
+            return new ChangePlanOutcome(true, new ChangePlanResult([], ChangePlanStop.Detached), null);
+        }
+    }
+
+    [Fact]
+    public async Task ABackgroundRunThatEndedBeforeThePlanWindowReturnsLeavesItsEndInTheStatusLine()
+    {
+        var h = new PivotsScriptsHarness();
+        h.Service.InConfirmedRun = null;
+        var vm = new VM(h.Services() with { Plans = new EndedRunDetachedDialogs() });
+        await vm.OnNavigatedToAsync();
+        await ResolveAsync(vm);
+        vm.QueryText = "OS";
+        // The wait stays open, so the text of the end of the wait cannot replace a wrong text before it is read.
+        h.Service.WaitGate = new TaskCompletionSource();
+        await vm.RunPivotCommand.ExecuteAsync(null);
+        Assert.Equal(VM.BackgroundRunEndedText, vm.StatusMessage);
+        Assert.False(vm.IsWriting);
+        Assert.True(vm.IsWaiting);
+        h.Service.WaitGate.SetResult();
+        await vm.WaitTask;
+        Assert.Equal("Run 1 ended. Completed 6.", vm.StatusMessage);
     }
 
     // ---- L3: a refusal at Apply is in the audit log ------------------------------------------------

@@ -191,8 +191,9 @@ public sealed partial class PivotsScriptsViewModel
             if (outcome.Result?.Stop == ChangePlanStop.Detached)
             {
                 detached = true;
-                _ = WaitForBackgroundRunAsync(plan);
+                // A run that has already ended writes its end text inside the call, so the text of the background run is written first.
                 if (generation == Generation) StatusMessage = BackgroundRunText;
+                _ = WaitForBackgroundRunAsync(plan);
                 return;
             }
             if (!outcome.Confirmed || outcome.Result is not { } result)

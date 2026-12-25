@@ -15,6 +15,7 @@
 - Get the Jabra Direct version from the update feed of the vendor.
 - Find the RVTools version after the vendor removes the oldest known release.
 - Find the Raspberry Pi Imager installer under its new file name.
+- Keep the end of a Wait Again in the Pivots and Scripts status line.
 
 ## [2026.1224.85] - 2026-12-24
 
