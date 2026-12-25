@@ -560,6 +560,29 @@ public sealed class PageViewModelTests
         Assert.False(vm.IsLoading);
     }
 
+    [Fact]
+    public async Task TheReadOfAnEarlierBackgroundRunDoesNotNameTheReadForALaterRun()
+    {
+        var h = new DpContentPageHarness { PlanDialogs = new EndedRunDetachedDialogs() };
+        h.Service.InConfirmedRun = null;
+        var vm = await ContentTab(h, h.SevenZip);
+        var loads = h.Service.LoadCalls;
+        h.Service.LoadGate = new TaskCompletionSource();
+        await vm.ValidateCommand.ExecuteAsync(null);
+        await WaitUntil(() => h.Service.LoadCalls == loads + 1);
+
+        // The read after the first run still runs when the second run ends; the second run gets no read.
+        await vm.ValidateCommand.ExecuteAsync(null);
+        lock (h.Service.Applied) Assert.Equal(2, h.Service.Applied.Count);
+        Assert.Equal(EndedWithoutRead, vm.StatusMessage);
+        h.Settings.SiteCode = "";
+        h.Service.LoadGate.SetResult();
+
+        await WaitUntil(() => vm.ConnectionMessage.Length > 0);
+        Assert.Equal(loads + 1, h.Service.LoadCalls);
+        Assert.Equal(EndedWithoutRead, vm.StatusMessage);
+    }
+
     /// <summary>A plan window whose run ended before it returned; the site code is cleared before the page gets the result.</summary>
     private sealed class SiteCodeClearedDialogs(DpContentPageHarness h) : IChangePlanDialogs
     {
