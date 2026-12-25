@@ -1160,4 +1160,23 @@ public sealed class CollectionComplianceViewModelTests
         Assert.False(viewModel.HasUndo);
         Assert.False(viewModel.UndoLastCommand.CanExecute(null));
     }
+
+    [Fact]
+    public async Task ARunThatEndedBeforeThePlanWindowReturnsLeavesItsEndInTheStatusLine()
+    {
+        var harness = new CollectionComplianceHarness();
+        harness.Service.InConfirmedRun = null;
+        var viewModel = new CollectionComplianceViewModel(new CollectionCompliancePageServices(
+            harness.Service, harness.Store, harness.Reports, harness.Prompts, new EndedRunDetachedDialogs(), harness.Writer(),
+            () => harness.Settings, () => harness.Saved, s => harness.Saved = s, harness.Log));
+        await viewModel.OnNavigatedToAsync();
+        await SelectAsync(viewModel, "LAB00012");
+        var texts = new StatusTexts(viewModel, nameof(viewModel.StatusMessage), () => viewModel.StatusMessage);
+
+        await viewModel.RemoveCollectionCommand.ExecuteAsync(null);
+
+        lock (harness.Service.Applied) Assert.Single(harness.Service.Applied);
+        texts.AssertTheEndStays(CollectionComplianceViewModel.BackgroundRunText, CollectionComplianceViewModel.BackgroundRunEndedText);
+        Assert.Equal(CollectionComplianceViewModel.BackgroundRunEndedText, viewModel.StatusMessage);
+    }
 }

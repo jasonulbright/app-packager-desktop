@@ -659,6 +659,31 @@ public sealed class DeploymentRingsViewModelTests
     }
 
     [Fact]
+    public async Task ARingRunThatEndedBeforeThePlanWindowReturnsLeavesItsEndInTheStatusLine()
+    {
+        HeldRun();
+        var page = new DeploymentHelperViewModel(_h.Services() with { Plans = new EndedRunDetachedDialogs() });
+        await page.OnNavigatedToAsync();
+        page.SelectedTabIndex = DeploymentHelperViewModel.RingsTab;
+        await page.Rings.EnsureLoadedAsync();
+        var rings = page.Rings;
+        rings.SelectedRun = rings.Runs.Single();
+        await rings.CountsTask;
+        _h.Rings.InConfirmedRun = null;
+        var shared = page.Shared;
+        var texts = new StatusTexts(shared, nameof(shared.StatusMessage), () => shared.StatusMessage);
+
+        await rings.PromoteRingCommand.ExecuteAsync(null);
+
+        Assert.Single(_h.Rings.Applied);
+        texts.AssertTheEndStays(DeploymentShared.BackgroundRunText, DeploymentShared.BackgroundRunEndedText);
+        Assert.False(shared.IsWriting);
+        // The read of the runs after the end clears a refusal of this tab; the text of the end is not one.
+        await WaitAsync(() => rings.Runs.Count == 1 && rings.Runs[0].Rings == "2 created, 1 held");
+        Assert.Equal(DeploymentShared.BackgroundRunEndedText, shared.StatusMessage);
+    }
+
+    [Fact]
     public async Task LeavingThePageDuringAWriteKeepsTheRunAndTheNextVisitShowsIt()
     {
         HeldRun();

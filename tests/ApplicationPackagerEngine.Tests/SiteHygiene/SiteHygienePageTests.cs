@@ -548,6 +548,24 @@ public sealed class SiteHygienePageTests
     }
 
     [Fact]
+    public async Task AFixThatEndedBeforeThePlanWindowReturnsLeavesItsEndInTheStatusLine()
+    {
+        var h = new SiteHygienePageHarness { PlanDialogs = new EndedRunDetachedDialogs() };
+        h.Service.InConfirmedRun = null;
+        var vm = await h.ScannedAsync();
+        Select(vm, h.UnusedApp);
+        var texts = new StatusTexts(vm, nameof(vm.StatusMessage), () => vm.StatusMessage);
+
+        await vm.RunFixCommand.ExecuteAsync(null);
+
+        const string ended = "The fix that continued in the background has ended: 1 finding fixed.";
+        texts.AssertTheEndStays(VM.BackgroundRunText, ended);
+        Assert.Equal(ended, vm.StatusMessage);
+        Assert.False(vm.IsWriting);
+        Assert.DoesNotContain(vm.FindingRows, r => r.Finding == h.UnusedApp);
+    }
+
+    [Fact]
     public async Task LeavingThePageDuringAScanKeepsItRunningAndTheReturnShowsItsResultAndTheSummaryLine()
     {
         var h = new SiteHygienePageHarness();
