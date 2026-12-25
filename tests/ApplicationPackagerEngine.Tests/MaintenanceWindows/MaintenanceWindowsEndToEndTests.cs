@@ -93,7 +93,11 @@ public sealed class MaintenanceWindowsEndToEndTests : IDisposable
         Assert.Equal("", _vm.ConnectionMessage);
         Assert.Equal(["Hourly", "Patch night", Shipped], _vm.Rows.Select(r => r.WindowName));
         Assert.Equal(@"Patching\Servers", Row("Patch night").FolderPath);
-        Assert.Equal(5, _vm.Templates.Count(t => t.Template.IsShipped));
+        // The page shows one shipped template for each template file that the engine assembly embeds.
+        var templateFiles = typeof(MaintenanceTemplateStore).Assembly.GetManifestResourceNames()
+            .Count(n => n.StartsWith("ApplicationPackagerEngine.Services.MaintenanceWindows.Templates.", StringComparison.Ordinal));
+        Assert.True(templateFiles > 0, "The engine assembly embeds no maintenance window template.");
+        Assert.Equal(templateFiles, _vm.Templates.Count(t => t.Template.IsShipped));
 
         // A window whose schedule the model cannot hold can only be enabled or disabled.
         Select("Hourly");
