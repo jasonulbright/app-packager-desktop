@@ -61,10 +61,9 @@ public sealed class MsiBackedUninstallAndInstallWaitTests : IDisposable
         var psi = new ProcessStartInfo("powershell.exe") { UseShellExecute = false, CreateNoWindow = true };
         foreach (var a in new[] { "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", path })
             psi.ArgumentList.Add(a);
-        using var proc = Process.Start(psi)!;
-        Assert.True(proc.WaitForExit(60_000));
+        var run = PowerShellChild.RunProcess(psi, TimeSpan.FromSeconds(60));
 
-        Assert.Equal(1, proc.ExitCode);
+        Assert.Equal(1, run.ExitCode);
     }
 
     [Fact]

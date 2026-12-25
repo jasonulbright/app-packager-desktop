@@ -25,6 +25,8 @@ public sealed class PackagerChildProcessTests : IDisposable
     private static async Task<(int ExitCode, string StdOut)> RunAsync(ProcessStartInfo startInfo)
     {
         var run = await BoundedProcessRunner.RunAsync(startInfo, TimeSpan.FromSeconds(60));
+        // A crash of Windows PowerShell itself (a Windows error status, see PowerShellChild) is not a result of the packager script: the child starts once more.
+        if (PowerShellChild.IsCrash(run.ExitCode)) run = await BoundedProcessRunner.RunAsync(startInfo, TimeSpan.FromSeconds(60));
         Assert.False(run.TimedOut, "the child waited on its standard input");
         return (run.ExitCode, run.StdOut);
     }

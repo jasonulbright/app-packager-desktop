@@ -86,11 +86,9 @@ public sealed class SuiteModuleParityTests : IDisposable
         };
         foreach (var a in new[] { "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", script, "-ModulePath", ModulePath, "-List", list, "-Out", output })
             psi.ArgumentList.Add(a);
-        using var p = Process.Start(psi)!;
-        var stdout = p.StandardOutput.ReadToEndAsync();
-        var stderr = p.StandardError.ReadToEndAsync();
-        if (!p.WaitForExit(600_000)) { p.Kill(true); throw new TimeoutException("The module run did not finish."); }
-        Assert.True(File.Exists(output), "The module run wrote no output: " + stderr.Result);
+        // The module run writes its output file as its last step: a child that crashed starts again only when that file is absent.
+        var run = PowerShellChild.RunProcess(psi, TimeSpan.FromMinutes(10), startAgain: () => !File.Exists(output));
+        Assert.True(File.Exists(output), "The module run wrote no output: " + run.StdErr);
         using var doc = JsonDocument.Parse(File.ReadAllText(output));
         return doc.RootElement.EnumerateArray().Select(e => e.Clone()).ToList();
     }

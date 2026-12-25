@@ -176,11 +176,11 @@ public sealed class StageFinalizationPublishTests : IDisposable
                     "[Console]::Out.Write(('{0}|{1}' -f $RequireUserInteraction.IsPresent, $UserInteractionMode)) }; " +
                     "Add-Probe -" + fragment + " -UserInteractionMode Hidden";
 
-        var run = await BoundedProcessRunner.RunAsync(new System.Diagnostics.ProcessStartInfo
+        var run = await PowerShellChild.RunProcessAsync(new System.Diagnostics.ProcessStartInfo
         {
             FileName = "powershell.exe",
             Arguments = "-NoLogo -NoProfile -NonInteractive -EncodedCommand " + Convert.ToBase64String(System.Text.Encoding.Unicode.GetBytes(probe))
-        }, TimeSpan.FromSeconds(60), CancellationToken.None);
+        }, TimeSpan.FromSeconds(60));
 
         Assert.Equal("", run.StdErr.Trim());
         Assert.Equal("True|Hidden", run.StdOut.Trim());

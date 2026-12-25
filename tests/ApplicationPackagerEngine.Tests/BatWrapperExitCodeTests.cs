@@ -34,9 +34,8 @@ public sealed class BatWrapperExitCodeTests : IDisposable
         };
         psi.ArgumentList.Add("/c");
         psi.ArgumentList.Add(Path.Combine(_dir, batName));
-        using var proc = Process.Start(psi)!;
-        Assert.True(proc.WaitForExit(60_000), "the .bat wrapper did not return");
-        return proc.ExitCode;
+        // The wrapper gives the exit code of its Windows PowerShell child to cmd.exe, so a crash of that child shows here and the wrapper starts once more.
+        return PowerShellChild.RunProcess(psi, TimeSpan.FromSeconds(60)).ExitCode;
     }
 
     private const string WriteAndExit = "'{0}' | Out-File (Join-Path $PSScriptRoot 'exitcode.txt') -NoNewline; exit {0}";

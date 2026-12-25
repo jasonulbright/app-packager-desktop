@@ -54,12 +54,8 @@ public sealed class LabSuiteFreshBuildTests : IDisposable
         foreach (var a in new[] { "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", command })
             start.ArgumentList.Add(a);
         WindowsPowerShellHost.ApplyLogonModulePath(start);
-        using var process = Process.Start(start)!;
-        var stdout = process.StandardOutput.ReadToEndAsync();
-        var stderr = process.StandardError.ReadToEndAsync();
-        using var limit = new CancellationTokenSource(TimeSpan.FromMinutes(2));
-        await process.WaitForExitAsync(limit.Token);
-        return (process.ExitCode, await stdout + await stderr);
+        var run = await PowerShellChild.RunProcessAsync(start, TimeSpan.FromMinutes(2));
+        return (run.ExitCode, run.StdOut + run.StdErr);
     }
 
     private Task<(int Exit, string Output)> Check() =>

@@ -163,20 +163,14 @@ internal static class WrapperRun
     {
         var exitFile = Path.Combine(dir, "exitcode.txt");
         File.Delete(exitFile);
-        using var process = Process.Start(new ProcessStartInfo("powershell.exe",
-            $"-NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"{Path.Combine(dir, name)}\"")
-        {
-            UseShellExecute = false,
-            CreateNoWindow = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true
-        })!;
-        // Both streams are read while the script runs: a full pipe would block it.
-        var stdout = process.StandardOutput.ReadToEndAsync();
-        var stderr = process.StandardError.ReadToEndAsync();
-        Assert.True(process.WaitForExit(TimeSpan.FromSeconds(timeoutSeconds)), $"{name} did not return");
-        LastOutput = $"{stdout.Result}{stderr.Result}".Trim();
-        return (process.ExitCode, File.Exists(exitFile) ? File.ReadAllText(exitFile) : null);
+        // The helper reads both streams while the script runs and stops a script that does not return. A second start after a crash of
+        // Windows PowerShell begins without the file of the first start, so the file that is read is the file of the run that gave the exit code.
+        var run = PowerShellChild.RunProcess(
+            new ProcessStartInfo("powershell.exe", $"-NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"{Path.Combine(dir, name)}\""),
+            TimeSpan.FromSeconds(timeoutSeconds),
+            startAgain: () => { File.Delete(exitFile); return true; });
+        LastOutput = $"{run.StdOut}{run.StdErr}".Trim();
+        return (run.ExitCode, File.Exists(exitFile) ? File.ReadAllText(exitFile) : null);
     }
 
     /// <summary>What the last script run on this thread wrote, for a failed assertion's message.</summary>
