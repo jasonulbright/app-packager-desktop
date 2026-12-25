@@ -190,12 +190,27 @@ public sealed class PivotsFilesTests : IDisposable
 
     // ---- Library ------------------------------------------------------------------------------
 
+    private const string LibraryPrefix = "ApplicationPackagerEngine.Services.PivotsScripts.Library.";
+
+    /// <summary>
+    /// The number of library files that the engine assembly embeds from one folder, Queries or Scripts. A file that is added or removed changes this number,
+    /// and no test of this class holds a number of its own. A file that has no entry in the hash table of the library makes the counts differ.
+    /// </summary>
+    private static int EmbeddedCount(string folder) =>
+        typeof(PivotsLibrary).Assembly.GetManifestResourceNames().Count(n => n.StartsWith(LibraryPrefix + folder + ".", StringComparison.Ordinal));
+
     [Fact]
-    public void TheBuiltInLibraryHoldsSevenQueriesAndFourScriptsThatPassTheirHashCheck()
+    public void TheBuiltInLibraryHoldsEveryShippedQueryAndScriptAndEachPassesItsHashCheck()
     {
         var items = new PivotsLibrary().Load(null);
-        Assert.Equal(7, items.Count(i => i.Kind == PivotsLibrary.Query));
-        Assert.Equal(4, items.Count(i => i.Kind == PivotsLibrary.Script));
+        var queries = EmbeddedCount("Queries");
+        var scripts = EmbeddedCount("Scripts");
+        // A count of zero on both sides would prove nothing.
+        Assert.True(queries > 0, "The engine assembly embeds no library query.");
+        Assert.True(scripts > 0, "The engine assembly embeds no library script.");
+        Assert.Equal(queries, items.Count(i => i.Kind == PivotsLibrary.Query));
+        Assert.Equal(scripts, items.Count(i => i.Kind == PivotsLibrary.Script));
+        Assert.All(items, i => Assert.True(i.BuiltIn));
         Assert.All(items, i => Assert.Equal(i.Hash, PivotsLibrary.HashOf(i.Text)));
         Assert.Contains(items, i => i.Name == "Free disk" && i.Text.StartsWith("Disk | project Device, Name, FreeSpace", StringComparison.Ordinal));
         Assert.Equal(PivotsLibrary.HashOf("a\nb"), PivotsLibrary.HashOf("a\r\nb"));
@@ -213,7 +228,7 @@ public sealed class PivotsFilesTests : IDisposable
         var items = new PivotsLibrary().Load(folder).Where(i => !i.BuiltIn).ToList();
         Assert.Equal(["Mine", "Mine"], items.Select(i => i.Name));
         Assert.Equal([PivotsLibrary.Query, PivotsLibrary.Script], items.Select(i => i.Kind));
-        Assert.Equal(11, new PivotsLibrary().Load(Path.Combine(_folder, "missing")).Count);
+        Assert.Equal(EmbeddedCount("Queries") + EmbeddedCount("Scripts"), new PivotsLibrary().Load(Path.Combine(_folder, "missing")).Count);
     }
 
     // ---- Result parsing -----------------------------------------------------------------------

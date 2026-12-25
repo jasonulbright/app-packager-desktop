@@ -23,11 +23,22 @@ public sealed class MaintenanceTemplateStoreTests : IDisposable
     private static MaintenanceTemplate User(string id, string name = "Friday night") =>
         new(id, name, "description", Weekly(), "Any", false);
 
+    private const string ResourcePrefix = "ApplicationPackagerEngine.Services.MaintenanceWindows.Templates.";
+
+    /// <summary>
+    /// The number of template files that the engine assembly embeds. A file that is added or removed changes this number, and no test of this class holds
+    /// a number of its own.
+    /// </summary>
+    private static int ShippedCount =>
+        typeof(MaintenanceTemplateStore).Assembly.GetManifestResourceNames().Count(n => n.StartsWith(ResourcePrefix, StringComparison.Ordinal));
+
     [Fact]
-    public void TheFiveShippedTemplatesAreConvertedToTheScheduleModel()
+    public void TheShippedTemplatesAreConvertedToTheScheduleModel()
     {
         var shipped = Store().All().Where(t => t.IsShipped).ToDictionary(t => t.Id);
-        Assert.Equal(5, shipped.Count);
+        // A count of zero on both sides would prove nothing.
+        Assert.True(ShippedCount > 0, "The engine assembly embeds no maintenance window template.");
+        Assert.Equal(ShippedCount, shipped.Count);
 
         var daily = shipped["daily-after-hours"];
         Assert.Equal("Daily After Hours", daily.Name);
@@ -54,9 +65,9 @@ public sealed class MaintenanceTemplateStoreTests : IDisposable
         Store().Save(User("friday"));
         Assert.True(File.Exists(Path.Combine(_folder, "friday.json")));
         var all = new MaintenanceTemplateStore(_folder).All();
-        Assert.Equal(6, all.Count);
-        Assert.True(all.Take(5).All(t => t.IsShipped));
-        Assert.Equal(User("friday"), all[5]);
+        Assert.Equal(ShippedCount + 1, all.Count);
+        Assert.True(all.Take(ShippedCount).All(t => t.IsShipped));
+        Assert.Equal(User("friday"), all[ShippedCount]);
     }
 
     [Fact]
@@ -228,7 +239,7 @@ public sealed class MaintenanceTemplateStoreTests : IDisposable
         Junctions.Create(_folder, target);
         try
         {
-            Assert.Equal(5, Store().All().Count);
+            Assert.Equal(ShippedCount, Store().All().Count);
             Assert.Equal(MaintenanceTemplateStore.LinkMessage, Assert.Throws<MaintenanceWindowException>(() => Store().Save(User("x"))).Message);
             Assert.Throws<MaintenanceWindowException>(() => Store().Delete("planted"));
             Assert.Equal(["planted.json"], Directory.GetFiles(target).Select(f => Path.GetFileName(f)).ToArray());
