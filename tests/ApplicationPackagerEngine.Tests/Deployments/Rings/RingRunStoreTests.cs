@@ -202,6 +202,7 @@ public sealed class RingRunStoreTests : IDisposable
         var script = Path.Combine(_root, "locker.ps1");
         File.WriteAllText(script, """
             param([string]$Path, [string]$Signal, [string]$Release)
+            $ErrorActionPreference = 'Stop'
             $lock = $Path + '.lock'
             $fs = [System.IO.File]::Open($lock, [System.IO.FileMode]::CreateNew, [System.IO.FileAccess]::Write, [System.IO.FileShare]::None)
             $bytes = [System.Text.Encoding]::UTF8.GetBytes(("{0}\{1} on {2} at {3}" -f 'CONTOSO', 'Suite', 'CM01', (Get-Date -Format 'yyyy-MM-dd HH:mm:ss')))
@@ -212,7 +213,9 @@ public sealed class RingRunStoreTests : IDisposable
             """);
         var psi = new ProcessStartInfo("powershell.exe") { UseShellExecute = false, CreateNoWindow = true };
         foreach (var a in new[] { "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", script, "-Path", runPath, "-Signal", signal, "-Release", release }) psi.ArgumentList.Add(a);
-        using var process = PowerShellChild.StartUntilReady(psi, () => File.Exists(signal), TimeSpan.FromSeconds(60));
+        // A first process that crashed can leave its lock file. The second start begins without it, so the lock that the test reads is the lock of a process that runs.
+        using var process = PowerShellChild.StartUntilReady(psi, () => File.Exists(signal), TimeSpan.FromSeconds(60),
+            startAgain: () => { File.Delete(runPath + ".lock"); return true; });
         try
         {
             Assert.True(File.Exists(signal), "The second process did not take the lock.");

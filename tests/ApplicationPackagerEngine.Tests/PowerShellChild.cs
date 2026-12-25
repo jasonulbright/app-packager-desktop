@@ -57,24 +57,37 @@ internal static class PowerShellChild
     /// Q-278: starts a child that a test works with while it runs (the child holds a lock, or owns other processes), and waits until
     /// <paramref name="ready"/> is true, the child ends or <paramref name="limit"/> passes. A child that crashed before it was ready is started one
     /// more time, with a new wait. The caller asserts the ready state itself, ends the child and disposes it: a child that is not ready is returned too.
+    /// A child that can leave a file before it crashes passes <paramref name="startAgain"/>, which removes that file and returns true, or returns
+    /// false when a second start cannot give a true result. A <paramref name="ready"/> that throws ends the child, and the error goes to the caller.
     /// </summary>
-    public static async Task<Process> StartUntilReadyAsync(ProcessStartInfo startInfo, Func<bool> ready, TimeSpan limit)
+    public static async Task<Process> StartUntilReadyAsync(ProcessStartInfo startInfo, Func<bool> ready, TimeSpan limit, Func<bool>? startAgain = null)
     {
         var process = Process.Start(startInfo)!;
-        for (var first = true; ; first = false)
+        try
         {
-            var watch = Stopwatch.StartNew();
-            while (!ready() && !process.HasExited && watch.Elapsed < limit) await Task.Delay(50).ConfigureAwait(false);
-            // The ready state is read once more: a child can write its signal and end between two looks.
-            if (!first || ready() || !process.HasExited || !IsCrash(process.ExitCode)) return process;
+            for (var first = true; ; first = false)
+            {
+                var watch = Stopwatch.StartNew();
+                while (!ready() && !process.HasExited && watch.Elapsed < limit) await Task.Delay(50).ConfigureAwait(false);
+                // The ready state is read once more: a child can write its signal and end between two looks.
+                if (!first || ready() || !process.HasExited || !IsCrash(process.ExitCode) || (startAgain is not null && !startAgain())) return process;
+                process.Dispose();
+                process = Process.Start(startInfo)!;
+            }
+        }
+        catch
+        {
+            // The caller has no process to end yet.
+            try { if (!process.HasExited) process.Kill(entireProcessTree: true); }
+            catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or AggregateException) { }
             process.Dispose();
-            process = Process.Start(startInfo)!;
+            throw;
         }
     }
 
     /// <summary>The form of <see cref="StartUntilReadyAsync"/> for a test method that is not asynchronous.</summary>
-    public static Process StartUntilReady(ProcessStartInfo startInfo, Func<bool> ready, TimeSpan limit) =>
-        Task.Run(() => StartUntilReadyAsync(startInfo, ready, limit)).GetAwaiter().GetResult();
+    public static Process StartUntilReady(ProcessStartInfo startInfo, Func<bool> ready, TimeSpan limit, Func<bool>? startAgain = null) =>
+        Task.Run(() => StartUntilReadyAsync(startInfo, ready, limit, startAgain)).GetAwaiter().GetResult();
 
     /// <summary>Runs <paramref name="start"/>; when the child crashed, runs it one more time and returns that result.</summary>
     internal static async Task<(int ExitCode, string StdOut, string StdErr)> RunAsync(Func<Task<(int ExitCode, string StdOut, string StdErr)>> start)

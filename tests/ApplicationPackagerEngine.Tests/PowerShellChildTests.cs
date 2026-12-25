@@ -191,6 +191,9 @@ public sealed class PowerShellChildTests
             child = await PowerShellChild.StartUntilReadyAsync(Counted(folder, "Start-Sleep -Seconds 300"), () => false, TimeSpan.FromSeconds(8));
 
             Assert.False(child.HasExited, "The helper does not end the child: the caller does.");
+            // A slow computer can reach the limit before the first statement of the script runs: the count is read after the child wrote its line.
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            while (!File.Exists(Path.Combine(folder, "starts.txt")) && !child.HasExited && watch.Elapsed < TimeSpan.FromSeconds(90)) await Task.Delay(100);
             Assert.Equal(1, Starts(folder));
         }
         finally
@@ -198,6 +201,55 @@ public sealed class PowerShellChildTests
             if (child is not null) End(child);
             Remove(folder);
         }
+    }
+
+    [Fact]
+    public async Task AStayingChildThatCrashedIsNotStartedAgainWhenTheCallerSaysNo()
+    {
+        var folder = NewFolder();
+        System.Diagnostics.Process? child = null;
+        try
+        {
+            var asked = 0;
+
+            child = await PowerShellChild.StartUntilReadyAsync(Counted(folder, "exit -1073740791"), () => false, TimeSpan.FromSeconds(90), () => { asked++; return false; });
+
+            Assert.Equal(1, asked);
+            Assert.True(child.HasExited);
+            Assert.Equal(-1073740791, child.ExitCode);
+            Assert.Equal(1, Starts(folder));
+        }
+        finally
+        {
+            if (child is not null) End(child);
+            Remove(folder);
+        }
+    }
+
+    [Fact]
+    public async Task AReadyCheckThatThrowsEndsTheStayingChildAndTheErrorReachesTheCaller()
+    {
+        var folder = NewFolder();
+        try
+        {
+            var idFile = Path.Combine(folder, "id.txt");
+            var start = Counted(folder, "[System.IO.File]::WriteAllText((Join-Path $Folder 'id.txt'), [string]$PID)\r\nStart-Sleep -Seconds 300");
+            var id = 0;
+
+            // The check throws only after the child wrote its id, so the child that must end is known.
+            await Assert.ThrowsAsync<InvalidDataException>(() => PowerShellChild.StartUntilReadyAsync(start, () =>
+            {
+                try { if (File.Exists(idFile) && int.TryParse(File.ReadAllText(idFile), out id)) throw new InvalidDataException("the check failed"); }
+                catch (IOException) { }
+                return false;
+            }, TimeSpan.FromSeconds(90)));
+
+            Assert.NotEqual(0, id);
+            var all = System.Diagnostics.Process.GetProcesses();
+            try { Assert.DoesNotContain(all, p => p.Id == id && p.ProcessName.Equals("powershell", StringComparison.OrdinalIgnoreCase)); }
+            finally { foreach (var p in all) p.Dispose(); }
+        }
+        finally { Remove(folder); }
     }
 
     [Fact]
