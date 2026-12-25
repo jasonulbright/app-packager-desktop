@@ -193,8 +193,14 @@ public sealed class PowerShellChildTests
             Assert.False(child.HasExited, "The helper does not end the child: the caller does.");
             // A slow computer can reach the limit before the first statement of the script runs: the count is read after the child wrote its line.
             var watch = System.Diagnostics.Stopwatch.StartNew();
-            while (!File.Exists(Path.Combine(folder, "starts.txt")) && !child.HasExited && watch.Elapsed < TimeSpan.FromSeconds(90)) await Task.Delay(100);
-            Assert.Equal(1, Starts(folder));
+            var starts = 0;
+            while (starts == 0 && !child.HasExited && watch.Elapsed < TimeSpan.FromSeconds(90))
+            {
+                await Task.Delay(100);
+                // The file exists before its line is written, and a read while the child writes fails: the count is taken when a line is there.
+                try { starts = Starts(folder); } catch (IOException) { }
+            }
+            Assert.Equal(1, starts);
         }
         finally
         {

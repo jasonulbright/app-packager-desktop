@@ -69,8 +69,9 @@ internal static class PowerShellChild
             {
                 var watch = Stopwatch.StartNew();
                 while (!ready() && !process.HasExited && watch.Elapsed < limit) await Task.Delay(50).ConfigureAwait(false);
-                // The ready state is read once more: a child can write its signal and end between two looks.
-                if (!first || ready() || !process.HasExited || !IsCrash(process.ExitCode) || (startAgain is not null && !startAgain())) return process;
+                // The ready state is read once more, and only after the end of the child is seen: a child can write its signal and end between
+                // two looks, and a child that ended wrote all it writes.
+                if (!first || !process.HasExited || !IsCrash(process.ExitCode) || ready() || (startAgain is not null && !startAgain())) return process;
                 process.Dispose();
                 process = Process.Start(startInfo)!;
             }
