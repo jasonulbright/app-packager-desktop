@@ -31,6 +31,7 @@ using ListBoxItem = System.Windows.Controls.ListBoxItem;
 using TextBlock = System.Windows.Controls.TextBlock;
 using TextBox = System.Windows.Controls.TextBox;
 using TreeView = System.Windows.Controls.TreeView;
+using Point = System.Windows.Point;
 using TreeViewItem = System.Windows.Controls.TreeViewItem;
 
 namespace ApplicationPackagerEngine.Tests;
@@ -113,6 +114,27 @@ public sealed class SettingsSearchTests : IDisposable
             test(new Host(window, page, viewModel));
         }
         finally { window.Close(); }
+    });
+
+    /// <summary>Q-298: every section name of the tree, in the heavier text of the selected section, ends 8 px or more inside its selection.</summary>
+    [Fact]
+    public void EverySectionNameStandsInsideItsSelection() => WithPage(ApplicationTheme.Light, host =>
+    {
+        var column = host.Tree.ActualWidth;
+        foreach (var id in PageIds(host))
+        {
+            host.Page.SelectPage(id);
+            Settle(host.Window);
+            var item = (TreeViewItem)host.Tree.SelectedItem;
+            var face = (FrameworkElement)item.Template.FindName("Face", item);
+            var header = (DependencyObject)item.Template.FindName("PART_Header", item);
+            var label = RenderKit.Descendants(header).OfType<TextBlock>().First(t => t.Text.Length > 0);
+            var padding = face.ActualWidth - label.TranslatePoint(new Point(label.ActualWidth, 0), face).X;
+            Assert.Equal(FontWeights.SemiBold, label.FontWeight);
+            Assert.True(padding >= 8, $"'{item.Header}': the name ends {padding:0.0} px before the edge of its selection.");
+            Assert.Null(System.Windows.Controls.Primitives.LayoutInformation.GetLayoutClip(label));
+            Assert.Equal(column, host.Tree.ActualWidth, 0.5);
+        }
     });
 
     private static List<string> PageIds(Host host)

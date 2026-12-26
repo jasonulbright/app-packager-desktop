@@ -94,7 +94,7 @@
 
             <DataTemplate x:Key="RuleItemTemplate">
                 <StackPanel Margin="0,2">
-                    <TextBlock Text="{Binding Text}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text}" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                    <TextBlock Text="{Binding Text}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text}" />
                     <TextBlock Text="{Binding Expression}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Expression}" FontSize="12"
                                Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                 </StackPanel>
@@ -390,7 +390,7 @@
                         <ui:TextBox DockPanel.Dock="Top" Text="{Binding WqlFilter, UpdateSourceTrigger=PropertyChanged, Delay=250}" PlaceholderText="Filter by name or ID"
                                     ToolTip="Shows only the collections in the tree whose name or ID contains this text."
                                     Icon="{ui:SymbolIcon Search24}" Margin="0,0,0,8" AutomationProperties.Name="Collection filter" AutomationProperties.AutomationId="txtWqlFilter" />
-                        <TreeView x:Name="treeWqlCollections" ItemsSource="{Binding WqlTree}" SelectedItemChanged="OnWqlTreeSelectionChanged"
+                        <TreeView x:Name="treeWqlCollections" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ItemsSource="{Binding WqlTree}" SelectedItemChanged="OnWqlTreeSelectionChanged"
                                   AutomationProperties.Name="Collections by folder" AutomationProperties.AutomationId="treeWqlCollections">
                             <TreeView.ItemContainerStyle>
                                 <Style TargetType="TreeViewItem" BasedOn="{StaticResource {x:Type TreeViewItem}}">
@@ -401,7 +401,7 @@
                             </TreeView.ItemContainerStyle>
                             <TreeView.ItemTemplate>
                                 <HierarchicalDataTemplate DataType="{x:Type pages:CollectionTreeNode}" ItemsSource="{Binding Children}">
-                                    <TextBlock Text="{Binding Text}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text}" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                    <TextBlock Text="{Binding Text}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text}" />
                                 </HierarchicalDataTemplate>
                             </TreeView.ItemTemplate>
                         </TreeView>

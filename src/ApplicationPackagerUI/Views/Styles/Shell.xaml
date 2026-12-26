@@ -28,15 +28,15 @@
             <Setter.Value>
                 <ControlTemplate TargetType="ui:NavigationViewItem">
                     <Grid Background="Transparent">
-                        <Border x:Name="Face" CornerRadius="5" Background="Transparent" Margin="0,0,8,0" />
-                        <Rectangle x:Name="Bar" Width="3" RadiusX="2" RadiusY="2" HorizontalAlignment="Left" Margin="1,9,0,9" Fill="{DynamicResource MkAccentBrush}" Visibility="Collapsed" />
-                        <StackPanel Orientation="Horizontal" Margin="12,0,0,0" VerticalAlignment="Center">
+                        <Border x:Name="Face" Style="{StaticResource SelectionFace}" Background="Transparent" />
+                        <Rectangle x:Name="Bar" Style="{StaticResource SelectionPill}" />
+                        <StackPanel x:Name="Row" Orientation="Horizontal" Margin="8,0,0,0" VerticalAlignment="Center">
                             <mk:Ico Glyph="{Binding Path=(mk:Mk.Icon), RelativeSource={RelativeSource TemplatedParent}}">
                                 <mk:Ico.RenderTransform>
                                     <TranslateTransform Y="1" />
                                 </mk:Ico.RenderTransform>
                             </mk:Ico>
-                            <ContentPresenter x:Name="Label" Margin="7,0,0,0" VerticalAlignment="Center"><ContentPresenter.Resources><Style TargetType="TextBlock" /></ContentPresenter.Resources></ContentPresenter>
+                            <ContentPresenter x:Name="Label" Margin="8,0,0,0" VerticalAlignment="Center"><ContentPresenter.Resources><Style TargetType="TextBlock" /></ContentPresenter.Resources></ContentPresenter>
                         </StackPanel>
                     </Grid>
                     <ControlTemplate.Triggers>
@@ -44,17 +44,20 @@
                             <Setter TargetName="Face" Property="Background" Value="{DynamicResource MkSubBrush}" />
                         </Trigger>
                         <Trigger Property="IsActive" Value="True">
-                            <Setter TargetName="Face" Property="Background" Value="{DynamicResource MkTintBrush}" />
+                            <Setter TargetName="Face" Property="Background" Value="{DynamicResource SelectionFillBrush}" />
                             <Setter TargetName="Bar" Property="Visibility" Value="Visible" />
                             <Setter Property="FontWeight" Value="SemiBold" />
+                            <Setter Property="Foreground" Value="{DynamicResource SelectionTextBrush}" />
                         </Trigger>
                         <Trigger Property="mk:Mk.IsCurrent" Value="True">
-                            <Setter TargetName="Face" Property="Background" Value="{DynamicResource MkTintBrush}" />
+                            <Setter TargetName="Face" Property="Background" Value="{DynamicResource SelectionFillBrush}" />
                             <Setter TargetName="Bar" Property="Visibility" Value="Visible" />
                             <Setter Property="FontWeight" Value="SemiBold" />
+                            <Setter Property="Foreground" Value="{DynamicResource SelectionTextBrush}" />
                         </Trigger>
                         <DataTrigger Binding="{Binding IsPaneOpen, RelativeSource={RelativeSource AncestorType=ui:NavigationView}}" Value="False">
                             <Setter TargetName="Label" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="Row" Property="Margin" Value="16,0,0,0" />
                         </DataTrigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -73,14 +76,14 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="Face" CornerRadius="5" Background="Transparent" Margin="0,0,8,0">
-                        <StackPanel Orientation="Horizontal" Margin="12,0,0,0" VerticalAlignment="Center">
+                    <Border x:Name="Face" Style="{StaticResource SelectionFace}" Background="Transparent">
+                        <StackPanel x:Name="Row" Orientation="Horizontal" Margin="8,0,0,0" VerticalAlignment="Center">
                             <mk:Ico Glyph="navigation">
                                 <mk:Ico.RenderTransform>
                                     <TranslateTransform Y="1" />
                                 </mk:Ico.RenderTransform>
                             </mk:Ico>
-                            <TextBlock x:Name="Label" Text="Menu" Margin="7,0,0,0" VerticalAlignment="Center" />
+                            <TextBlock x:Name="Label" Text="Menu" Margin="8,0,0,0" VerticalAlignment="Center" />
                         </StackPanel>
                     </Border>
                     <ControlTemplate.Triggers>
@@ -89,6 +92,7 @@
                         </Trigger>
                         <DataTrigger Binding="{Binding IsPaneOpen, RelativeSource={RelativeSource AncestorType=ui:NavigationView}}" Value="False">
                             <Setter TargetName="Label" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="Row" Property="Margin" Value="16,0,0,0" />
                         </DataTrigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -96,7 +100,7 @@
         </Setter>
     </Style>
 
-    <!-- .mock grid: a 216 px sidebar and the workspace; the workspace has the strip at its top, 24 px at the sides and a 14 px gap under the strip. -->
+    <!-- .mock grid: a 224 px sidebar (the longest name, in the heavier text of the current entry, stands 8 px or more inside its selection) and the workspace; the workspace has the strip at its top, 24 px at the sides and a 14 px gap under the strip. -->
     <Style x:Key="Mk.Navigation" TargetType="ui:NavigationView">
         <Setter Property="OverridesDefaultStyle" Value="True" />
         <Setter Property="Focusable" Value="False" />
@@ -108,8 +112,8 @@
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <Border x:Name="Pane" Width="216" BorderThickness="0,0,1,0" BorderBrush="{DynamicResource MkLineBrush}" SnapsToDevicePixels="True">
-                            <Grid x:Name="PaneGrid" Margin="8,10,0,10" Background="Transparent">
+                        <Border x:Name="Pane" Width="224" BorderThickness="0,0,1,0" BorderBrush="{DynamicResource MkLineBrush}" SnapsToDevicePixels="True">
+                            <Grid x:Name="PaneGrid" Margin="4,10,4,10" Background="Transparent">
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto" />
                                     <RowDefinition Height="*" />

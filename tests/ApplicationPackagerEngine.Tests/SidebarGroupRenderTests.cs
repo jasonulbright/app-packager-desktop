@@ -107,13 +107,13 @@ public sealed class SidebarGroupRenderTests : IDisposable
     }
 
     /// <summary>
-    /// The pane of the mock has one width for each state and no animation: 216 px open and 59 px closed.
+    /// The pane of the mock has one width for each state and no animation: 224 px open and 59 px closed.
     /// </summary>
     private static void AssertPaneWidth(Window window, Wpf.Ui.Controls.NavigationView navigation)
     {
         RenderKit.Settle(window);
         var pane = (FrameworkElement)navigation.Template.FindName("Pane", navigation);
-        Assert.Equal(navigation.IsPaneOpen ? 216 : 59, pane.ActualWidth, 0.5);
+        Assert.Equal(navigation.IsPaneOpen ? 224 : 59, pane.ActualWidth, 0.5);
     }
 
     private static double MaxContrast(List<Color> pixels)

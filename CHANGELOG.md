@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- Show one selection shape and one selection blue in every list, tree and grid.
+- Show the selection over the full width of the sidebar, list, tree or grid.
+- Widen the sidebar and Settings tree so selected names stay inside the selection.
+- Keep the tab width when a selected tab name changes to bold.
+- Use the Windows highlight colors for the selection in a contrast theme.
+
 ## [2026.1226.87] - 2026-12-26
 
 ### Fixed

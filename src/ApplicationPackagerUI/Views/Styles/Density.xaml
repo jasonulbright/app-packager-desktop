@@ -3,6 +3,11 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
 
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="/ApplicationPackagerUI;component/Views/Styles/Selection.xaml" />
+        <ResourceDictionary Source="/ApplicationPackagerUI;component/Views/Styles/SelectableRows.xaml" />
+    </ResourceDictionary.MergedDictionaries>
+
     <!-- The density of the app is measured on the work area of a maximized window on a 1080p display (1920 x 1032 at 100 percent):
          a row of a grid or a list is 28 to 32 px high at 14 pt, on the 4 px grid (the minimum height; the padding of the theme stays).
          One style for every grid. The cell style is keyed and reaches a grid through its CellStyle: an implicit DataGridCell style
@@ -15,18 +20,31 @@
     </Style>
     <Style x:Key="DensityCell" TargetType="DataGridCell" BasedOn="{StaticResource DefaultDataGridCellStyle}">
         <Setter Property="MinHeight" Value="28" />
+        <Style.Triggers>
+            <Trigger Property="IsSelected" Value="True">
+                <Setter Property="Foreground" Value="{DynamicResource SelectionTextBrush}" />
+            </Trigger>
+        </Style.Triggers>
     </Style>
     <!-- An item of a list box is 28 px high with one line of text (Q-253): the theme gives it 45 px. A list that holds more text lines grows with them. -->
     <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
         <Setter Property="MinHeight" Value="28" />
         <Setter Property="Padding" Value="8,4" />
+        <Setter Property="Template" Value="{StaticResource SelectionListItemTemplate}" />
+    </Style>
+    <!-- A row of a tree of the theme: the selection over the whole width of the tree at every level. -->
+    <Style TargetType="TreeViewItem" BasedOn="{StaticResource {x:Type TreeViewItem}}">
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Template" Value="{StaticResource SelectionTreeItemTemplate}" />
     </Style>
     <Style TargetType="DataGrid" BasedOn="{StaticResource {x:Type DataGrid}}">
         <Setter Property="CellStyle" Value="{StaticResource DensityCell}" />
+        <Setter Property="RowStyle" Value="{StaticResource SelectableRow}" />
     </Style>
     <Style TargetType="ui:DataGrid" BasedOn="{StaticResource {x:Type ui:DataGrid}}">
         <Setter Property="CellStyle" Value="{StaticResource DensityCell}" />
         <!-- The grid of the theme gives the text of its columns 18 px of padding above and below; it takes this style instead. -->
+        <Setter Property="RowStyle" Value="{StaticResource SelectableRow}" />
         <Setter Property="TextColumnElementStyle" Value="{StaticResource DensityTextCell}" />
     </Style>
 

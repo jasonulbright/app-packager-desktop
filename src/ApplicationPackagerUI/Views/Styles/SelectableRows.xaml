@@ -3,10 +3,9 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:helpers="clr-namespace:ApplicationPackagerUI.Helpers">
 
-    <!-- The theme's selected-row fill differs from an unselected row by a contrast of about 1.08 to 1 in the light
-         theme. An accent tint at this opacity stays visible in both themes and keeps the primary text at a
-         contrast above 4.5 to 1. -->
-    <SolidColorBrush x:Key="SelectedRowBackground" Color="{DynamicResource SystemAccentColor}" Opacity="0.24" />
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="/ApplicationPackagerUI;component/Views/Styles/Selection.xaml" />
+    </ResourceDictionary.MergedDictionaries>
 
     <!-- The theme has no implicit DataGridRow style; a style based on {x:Type DataGridRow} gets the system row
          style, whose white background ignores the theme. -->
@@ -17,8 +16,8 @@
                 <ControlTemplate TargetType="DataGridRow">
                     <!-- The row coerces its Background to the RowBackground or AlternatingRowBackground of its grid. A binding that looks up the grid
                          fails on a recycled row, which has no grid above it. -->
-                    <Border x:Name="DGR_Border" BorderThickness="{TemplateBinding BorderThickness}" BorderBrush="{TemplateBinding BorderBrush}"
-                            Background="{TemplateBinding Background}" CornerRadius="{DynamicResource ControlCornerRadius}" SnapsToDevicePixels="True">
+                    <Border x:Name="DGR_Border" Style="{StaticResource SelectionFace}" BorderThickness="{TemplateBinding BorderThickness}" BorderBrush="{TemplateBinding BorderBrush}"
+                            Background="{TemplateBinding Background}">
                         <SelectiveScrollingGrid>
                             <SelectiveScrollingGrid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
@@ -33,9 +32,8 @@
                                                       SelectiveScrollingGrid.SelectiveScrollingOrientation="Both" />
                             <DataGridRowHeader Grid.Column="0" Grid.Row="0" Grid.RowSpan="2" SelectiveScrollingGrid.SelectiveScrollingOrientation="Vertical" />
                             <!-- Over the first cell's padding, so a selected row is no wider than an unselected one. -->
-                            <Rectangle x:Name="ActiveRectangle" Grid.Column="1" Grid.Row="0" Width="3" Height="18" RadiusX="2" RadiusY="2"
-                                       HorizontalAlignment="Left" VerticalAlignment="Center" Fill="{DynamicResource ListViewItemPillFillBrush}"
-                                       Visibility="Collapsed" SelectiveScrollingGrid.SelectiveScrollingOrientation="Vertical" />
+                            <Rectangle x:Name="ActiveRectangle" Grid.Column="1" Grid.Row="0" Style="{StaticResource SelectionPill}"
+                                       SelectiveScrollingGrid.SelectiveScrollingOrientation="Vertical" />
                         </SelectiveScrollingGrid>
                     </Border>
                     <ControlTemplate.Triggers>
@@ -48,7 +46,8 @@
                         </MultiTrigger>
                         <Trigger Property="IsSelected" Value="True">
                             <Setter TargetName="ActiveRectangle" Property="Visibility" Value="Visible" />
-                            <Setter TargetName="DGR_Border" Property="Background" Value="{DynamicResource SelectedRowBackground}" />
+                            <Setter TargetName="DGR_Border" Property="Background" Value="{DynamicResource SelectionFillBrush}" />
+                            <Setter Property="Foreground" Value="{DynamicResource SelectionTextBrush}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -60,34 +59,18 @@
          contrast of 4.5 to 1 with some accent colors in the dark theme. -->
     <Style x:Key="SelectableListItem" TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
         <Setter Property="MinHeight" Value="28" />
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="ListBoxItem">
-                    <Border x:Name="Border" Background="Transparent" CornerRadius="{TemplateBinding Border.CornerRadius}" SnapsToDevicePixels="True">
-                        <Grid>
-                            <ContentPresenter Margin="{TemplateBinding Padding}" />
-                            <Rectangle x:Name="ActiveRectangle" Width="3" Height="18" RadiusX="2" RadiusY="2" HorizontalAlignment="Left"
-                                       VerticalAlignment="Center" Fill="{DynamicResource ListViewItemPillFillBrush}" Visibility="Collapsed" />
-                        </Grid>
-                    </Border>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Border" Property="Background" Value="{DynamicResource ListViewItemBackgroundPointerOver}" />
-                        </Trigger>
-                        <Trigger Property="IsSelected" Value="True">
-                            <Setter TargetName="ActiveRectangle" Property="Visibility" Value="Visible" />
-                            <Setter TargetName="Border" Property="Background" Value="{DynamicResource SelectedRowBackground}" />
-                        </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
+        <Setter Property="Template" Value="{StaticResource SelectionListItemTemplate}" />
     </Style>
 
     <!-- The system focus rectangle is black and dotted, which the dark theme hides. -->
     <Style x:Key="FocusableCell" TargetType="DataGridCell" BasedOn="{StaticResource DefaultDataGridCellStyle}">
         <Setter Property="MinHeight" Value="28" />
         <Setter Property="FocusVisualStyle" Value="{DynamicResource DefaultControlFocusVisualStyle}" />
+        <Style.Triggers>
+            <Trigger Property="IsSelected" Value="True">
+                <Setter Property="Foreground" Value="{DynamicResource SelectionTextBrush}" />
+            </Trigger>
+        </Style.Triggers>
     </Style>
     <!-- The foreground follows the outcome of the cell text. A DynamicResource keeps it current when the theme changes; the selected row takes the cell foreground. -->
     <Style x:Key="StatusCell" TargetType="TextBlock" BasedOn="{x:Static DataGridTextColumn.DefaultElementStyle}">

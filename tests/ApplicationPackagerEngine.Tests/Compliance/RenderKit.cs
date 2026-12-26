@@ -64,6 +64,7 @@ internal static class RenderKit
             {
                 application.Resources.MergedDictionaries.Add(new ThemesDictionary { Theme = theme });
                 application.Resources.MergedDictionaries.Add(new ControlsDictionary());
+                application.Resources.MergedDictionaries.Add(Palette(theme));
                 application.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri(ButtonTextStyles, UriKind.Absolute) });
                 application.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri(ToolTipStyles, UriKind.Absolute) });
                 SynchronizationContext.SetSynchronizationContext(new System.Windows.Threading.DispatcherSynchronizationContext());

@@ -106,18 +106,18 @@
                     <Setter.Value>
                         <ControlTemplate TargetType="DataGridRow">
                             <Grid>
-                                <Border x:Name="Face" Background="{TemplateBinding Background}" />
+                                <Border x:Name="Face" Style="{StaticResource SelectionFace}" Background="{TemplateBinding Background}" />
                                 <Rectangle Height="1" VerticalAlignment="Bottom" Margin="3,0,0,0" Fill="{DynamicResource MkLineBrush}" />
                                 <DataGridCellsPresenter ItemsPanel="{TemplateBinding ItemsPanel}" Margin="0,0,0,1" SnapsToDevicePixels="True" />
-                                <Rectangle x:Name="Bar" Width="3" HorizontalAlignment="Left" Margin="0,0,0,1" Fill="{DynamicResource MkAccentBrush}" Visibility="Collapsed" />
+                                <Rectangle x:Name="ActiveRectangle" Style="{StaticResource SelectionPill}" />
                             </Grid>
                             <ControlTemplate.Triggers>
                                 <Trigger Property="IsMouseOver" Value="True">
                                     <Setter TargetName="Face" Property="Background" Value="{DynamicResource MkSubBrush}" />
                                 </Trigger>
                                 <Trigger Property="IsSelected" Value="True">
-                                    <Setter TargetName="Face" Property="Background" Value="{DynamicResource MkTintBrush}" />
-                                    <Setter TargetName="Bar" Property="Visibility" Value="Visible" />
+                                    <Setter TargetName="Face" Property="Background" Value="{DynamicResource SelectionFillBrush}" />
+                                    <Setter TargetName="ActiveRectangle" Property="Visibility" Value="Visible" />
                                 </Trigger>
                             </ControlTemplate.Triggers>
                         </ControlTemplate>
@@ -159,7 +159,8 @@
 
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="205" MinWidth="205" MaxWidth="420" />
+                <!-- The longest entry in the heavier text of a selected one stands 8 px or more inside its selection. -->
+                <ColumnDefinition Width="228" MinWidth="228" MaxWidth="420" />
                 <ColumnDefinition Width="16" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
@@ -196,7 +197,7 @@
                 </TreeViewItem>
                 <TreeViewItem Header="Packaging" ToolTip="Holds the settings for packaging applications." IsExpanded="True" AutomationProperties.AutomationId="nav_packaging" Style="{StaticResource Mk.Settings.TreeGroup}">
                     <TreeViewItem Header="Folders" ToolTip="Holds the content layout, the Download Root and the Packagers folder." Tag="folders" AutomationProperties.AutomationId="nav_folders" />
-                    <TreeViewItem Header="Deployment Type Defaults" ToolTip="Holds the default runtimes and the distribution point fallback settings of Deployment Types." Tag="dtdefaults" AutomationProperties.AutomationId="nav_dtdefaults" Style="{StaticResource Mk.Settings.TreeLongSubNode}" />
+                    <TreeViewItem Header="Deployment Type Defaults" ToolTip="Holds the default runtimes and the distribution point fallback settings of Deployment Types." Tag="dtdefaults" AutomationProperties.AutomationId="nav_dtdefaults" />
                     <TreeViewItem Header="Application Title" ToolTip="Holds the options that build Application names." Tag="title" AutomationProperties.AutomationId="nav_title" />
                     <TreeViewItem Header="Post Packaging" ToolTip="Holds the optional steps after the ConfigMgr Application exists: content distribution and a test deployment." Tag="postpackaging" AutomationProperties.AutomationId="nav_postpackaging" />
                     <TreeViewItem Header="Application Settings" ToolTip="Holds the version rules, the supersedence mode and the architecture, install scope and version in the title of each Application." Tag="supersedence" AutomationProperties.AutomationId="nav_supersedence" />
