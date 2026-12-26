@@ -266,7 +266,7 @@ Some installers cannot be downloaded by a script. TeamViewer gives the Host MSI 
 
 ### Citrix Workspace App
 
-The page **Citrix Workspace App**, under **Applications** in the page tree, holds all Citrix Workspace App settings. It sets the install switches of the Current Release and LTSR definitions: **Store**, **Installation**, **Plugins**, **Components**, **Updates and Telemetry**, **Store Policy**, **HDX Features and Display** and **Preview**. A shaded box or an empty choice passes no switch. **Preview** shows the arguments for Current Release and LTSR.
+The page **Citrix Workspace App**, under **Applications** in the page tree, sets the install switches of the Current Release and LTSR definitions: **Store**, **Installation**, **Plugins**, **Components**, **Updates and Telemetry**, **Store Policy**, **HDX Features and Display** and **Preview**. The installer folder for LTSR is on **Local Installer Sources**: see [Installer source folders](#installer-source-folders). A shaded box or an empty choice passes no switch. **Preview** shows the arguments for Current Release and LTSR.
 
 ![The Citrix Workspace App install parameters with Preview](../images/core-settings-citrix.png)
 

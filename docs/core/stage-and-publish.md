@@ -186,15 +186,15 @@ A download that fails is tried a second time after 5 seconds. The log shows `Dow
 
 ### Checks on the downloaded file
 
-- **Signature.** Stage refuses an installer that changed after it was signed, and an installer whose signer is distrusted or revoked. It does so also when the definition does not require a signature. It applies the same check to an installer that you saved and to the installer inside a ZIP file. An unsigned file passes when the definition does not require a signature. A signature that this computer cannot chain to a trusted root, or that has an expired certificate, gives a warning, and Stage continues.
+- **Signature.** Stage refuses an installer that changed after it was signed, and an installer whose signer is distrusted or revoked. It does so also when the definition does not require a signature. It applies the same check to an installer that you saved and to the installer inside a ZIP file. An unsigned file passes when the definition does not require a signature. When the definition does not require a signature, a signature that this computer cannot chain to a trusted root, or that has an expired certificate, gives a warning, and Stage continues. An installer from a local source folder follows the rule of its application: see [Installer source folders](settings-page.md#installer-source-folders). TortoiseSVN is staged also when the signature is not valid, and the log shows a warning.
 - **Office setup.** The Office Deployment Tool file and the layout bootstrapper must have a valid signature before each run, also when the file is in the cache.
-- **A change during the stage.** When a signed installer changes before Stage writes the manifest, the stage stops.
-- **ZIP files.** Stage extracts at most 20,000 entries and 4 GiB from a vendor ZIP. A ZIP that passes a limit, or that holds an entry outside the target folder, stops the stage.
-- **Cache.** Stage checks a download before it puts the file into the shared download cache. Two vendor downloads with the same file name use two separate cache files.
+- **A change during the stage.** When a signed installer that Stage downloaded changes before Stage writes the manifest, the stage stops.
+- **ZIP files.** When Stage extracts an installer from a vendor ZIP, it extracts at most 20,000 entries and 4 GiB. A ZIP that passes a limit, or that holds an entry outside the target folder, stops the stage. A ZIP that is the product itself stays whole, and the client extracts it. These limits do not apply to it.
+- **Cache.** Two vendor downloads with the same file name use two separate files in the shared download cache.
 
 ### One stage at a time
 
-Only one stage of one application and version runs at a time. This applies to the window, to the command-line build, and to another computer that uses the same download folder. The second stage waits, and the log shows that it waits. It stops after 30 minutes. When the download folder does not accept the lock file, the log says so, and the stage is held off only from stages on this computer.
+Only one stage of one application and version runs at a time. This applies to the window, to the command-line build, and to another computer that uses the same download folder. The second stage waits, and the log shows that it waits. It stops after 30 minutes. When the download folder does not accept the lock file, the log says so, and the stage is held off only from other stages of your Windows account on this computer.
 
 ## Options and settings
 
