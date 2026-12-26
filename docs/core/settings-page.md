@@ -264,9 +264,9 @@ Some installers cannot be downloaded by a script. TeamViewer gives the Host MSI 
 - **Check Latest.** These two applications have no web version source. Check Latest shows the version of the newest matching MSI in the folder. With no folder or no matching file it fails, and the message says where the version comes from and what to put in the folder. Check ConfigMgr does not depend on it.
 - **Signature.** TeamViewer Host stages only an MSI with a valid signature. TortoiseSVN stages the file either way and the log shows the signature status.
 
-### Citrix Workspace App - Install Parameters
+### Citrix Workspace App
 
-The section sets the install switches of the Citrix Workspace App definitions: **Store**, **Installation**, **Plugins**, **Components**, and the groups for updates, telemetry and store policy. A shaded box or an empty choice passes no switch. **Preview** shows the arguments for Current Release and LTSR.
+The page **Citrix Workspace App**, under **Applications** in the page tree, sets the install switches of the Current Release and LTSR definitions: **Store**, **Installation**, **Plugins**, **Components**, **Updates and Telemetry**, **Store Policy**, **HDX Features and Display** and **Preview**. The installer folder for LTSR is on **Local Installer Sources**: see [Installer source folders](#installer-source-folders). A shaded box or an empty choice passes no switch. **Preview** shows the arguments for Current Release and LTSR.
 
 ![The Citrix Workspace App install parameters with Preview](../images/core-settings-citrix.png)
 

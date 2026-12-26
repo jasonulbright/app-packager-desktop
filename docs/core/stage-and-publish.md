@@ -184,6 +184,18 @@ The shared download cache is `<Download Root>\_cache`. A profile other than the 
 
 A download that fails is tried a second time after 5 seconds. The log shows `Downloading: <file> (attempt 1/2)`.
 
+### Checks on the downloaded file
+
+- **Signature.** Stage refuses an installer that changed after it was signed, and an installer whose signer is distrusted or revoked. It does so also when the definition does not require a signature. It applies the same check to an installer that you saved and to the installer inside a ZIP file. An unsigned file passes when the definition does not require a signature. When the definition does not require a signature, a signature that this computer cannot chain to a trusted root, or that has an expired certificate, gives a warning, and Stage continues. An installer from a local source folder follows the rule of its application: see [Installer source folders](settings-page.md#installer-source-folders). TortoiseSVN is staged also when the signature is not valid, and the log shows a warning.
+- **Office setup.** The Office Deployment Tool file and the layout bootstrapper must have a valid signature before each run, also when the file is in the cache.
+- **A change during the stage.** When a signed installer that Stage downloaded changes before Stage writes the manifest, the stage stops.
+- **ZIP files.** When Stage extracts an installer from a vendor ZIP, it extracts at most 20,000 entries and 4 GiB. A ZIP that passes a limit, or that holds an entry outside the target folder, stops the stage. A ZIP that is the product itself stays whole, and the client extracts it. These limits do not apply to it.
+- **Cache.** Two vendor downloads with the same file name use two separate files in the shared download cache.
+
+### One stage at a time
+
+Only one stage of one application and version runs at a time. This applies to the window, to the command-line build, and to another computer that uses the same download folder. The second stage waits, and the log shows that it waits. It stops after 30 minutes. When the download folder does not accept the lock file, the log says so, and the stage is held off only from other stages of your Windows account on this computer.
+
 ## Options and settings
 
 | Setting (Settings page) | Effect on Stage |
@@ -215,7 +227,8 @@ See [Settings reference](../reference/settings.md) for defaults.
 | `Downloaded file is not a valid EXE (starts with '...') - the vendor endpoint likely returned an HTML page: <file>` | The vendor host sent a web page. The same message names MSI or ZIP for those types. | Try again later. Check the download address of the definition. |
 | `Payload SHA256 '<actual>' does not match the expected value '<expected>': <file>` | The downloaded file differs from the hash that the vendor published. | Stage again. If the message repeats, do not use the file. |
 | `Payload architecture is '<actual>', expected '<expected>': <file>` | The installer is for a different architecture than the definition. | Check the architecture of the definition. |
-| `Installer signature is <status>, not Valid: <file>` | A local installer has no valid Authenticode signature. | Use a signed installer. |
+| `Installer signature is <status>, not Valid: <file>` | The signature is necessary and is not valid, or the file changed after it was signed, or the signer is distrusted or revoked. | Get the installer from the vendor again. |
+| `Another stage of <application> has run for more than 30 minutes...` | A stage of the same application and version holds the lock. | Wait until that stage ends, then stage again. |
 | `Staging folder '<folder>' can be changed by other accounts (<list>). Use a folder that only your account and administrators can write, such as '<default>'.` | Other accounts can write to Download Root. `<default>` is the `Staging` folder of the per-user data folder. With an `APP_PACKAGER_DATA_ROOT` override, its path includes your Windows SID, for example `C:\...\Users\S-1-5-21-...\Staging`. | Choose a folder that only your account and administrators can write. |
 | `Skipped <application>: no installer source folder chosen.` | You cancelled the folder prompt. | Stage again and choose the folder. |
 | `Stage FAILED (exit 1)` followed by `STDERR:` lines | Stage stopped. The `STDERR` lines name the reason. | Review the lines. |

@@ -164,7 +164,11 @@ The file holds the rows that the grid shows. The columns are Application, Vendor
 1. Select **Cancel** in the line under the grid, or press Esc.
 2. The run stops before the next row. A row that was working can show **Cancelled**.
 
-The **Cancel** button shows only while an operation runs. Esc works only while an operation runs.
+The **Cancel** button shows only while an operation runs. Esc works only while an operation runs. A cancel also ends the programs that the operation started, for example the Win32 Content Prep Tool and 7-Zip.
+
+One operation runs at a time. The app does not start a second one.
+
+If you close the main window during a run, the dialog **Close While Running** asks first. **Yes** stops the run, and a publish can stay unfinished.
 
 ## Buttons, menus and boxes
 

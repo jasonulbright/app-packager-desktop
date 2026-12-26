@@ -82,6 +82,9 @@ These values are fixed in the code. They are limits, not predictions.
 | FileVersion | 120 seconds |
 | CdnCab, Dell catalog, HeadProbe | 30, 180 and 20 seconds |
 | Installer download | 1 retry (2 attempts), 5 seconds between attempts. The code sets no time limit for the download itself. |
+| One definition pattern on vendor text | 5 seconds. The pattern of the Dell catalog has no limit. |
+| Answer of a version check | 16 MiB of characters. The app refuses a larger page. |
+| Dell catalog cabinet | 512 MiB, for the download and for the files that it declares |
 | Content Prep Tool run | 900 seconds |
 | Intune: wait for the upload address | 600 seconds, polled every 3 seconds. The commit poll runs every 5 seconds. |
 | ConfigMgr session: connect, one command | 2 minutes and 5 minutes |

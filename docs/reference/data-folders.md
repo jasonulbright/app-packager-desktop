@@ -57,6 +57,7 @@ The first start of this version copies the data of the saved site code into `Sit
 |---|---|---|
 | `Data\Staging\<Application>-<Arch>\<version>\` (default `DownloadRoot`) | Staged content: the installer, `install.ps1` or `install.bat`, `uninstall.ps1` or `uninstall.bat`, `exitcode.txt`, `stage-manifest.json`. | The code states no retention. |
 | `Data\Staging\_cache\` | The shared download cache. | The code states no retention. |
+| `Data\Staging\.apd-stage-*.lock` (in `DownloadRoot`), `%TEMP%\ApplicationPackager\stage-locks\*.lock` | Stage locks. See [Stage and publish](../core/stage-and-publish.md#one-stage-at-a-time). | Windows deletes a lock file when its stage ends. |
 | `Data\FileVersionCache\` | Installers that a `FileVersion` scraper downloaded, so that Stage can reuse them. **Test Scrape** in Add from web with this scraper type leaves its file here. | A file stays until a newer release replaces it or you delete the folder. The app deletes the oldest files when the folder passes 2 GiB. At the first use the app deletes the old `%TEMP%\SRLPackr-FileVersionCache\` folder and copies nothing from it. |
 | `Data\Staging\profiles\<ProfileId>\...` | Staged content of a non-default Workbench profile. | The code states no retention. |
 
