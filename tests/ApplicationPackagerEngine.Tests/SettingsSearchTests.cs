@@ -129,7 +129,8 @@ public sealed class SettingsSearchTests : IDisposable
             var face = (FrameworkElement)item.Template.FindName("Face", item);
             var header = (DependencyObject)item.Template.FindName("PART_Header", item);
             var label = RenderKit.Descendants(header).OfType<TextBlock>().First(t => t.Text.Length > 0);
-            var padding = face.ActualWidth - label.TranslatePoint(new Point(label.ActualWidth, 0), face).X;
+            // The end of the text, not of the box: a text block that stretches is wider than its text.
+            var padding = face.ActualWidth - label.TranslatePoint(new Point(label.DesiredSize.Width - label.Margin.Left - label.Margin.Right, 0), face).X;
             Assert.Equal(FontWeights.SemiBold, label.FontWeight);
             Assert.True(padding >= 8, $"'{item.Header}': the name ends {padding:0.0} px before the edge of its selection.");
             Assert.Null(System.Windows.Controls.Primitives.LayoutInformation.GetLayoutClip(label));

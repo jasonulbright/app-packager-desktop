@@ -110,8 +110,6 @@ public sealed class SelectionStyleTests : IDisposable
         public override string ToString() => Text;
     }
 
-    private static Color Brush(FrameworkElement element, string key) => ((SolidColorBrush)element.FindResource(key)).Color;
-
     private void AssertSelection(FrameworkElement item, FrameworkElement column, string name, Color fill)
     {
         var face = Descendants(item).OfType<Border>().First(b => b.Name is "Face" or "DGR_Border");
@@ -163,7 +161,7 @@ public sealed class SelectionStyleTests : IDisposable
             {
                 ThemeApplier.ApplyContrastSelection(contrast);
                 Settle(window);
-                var fill = contrast ? SystemColors.HighlightColor : Brush(window, "MkTintBrush");
+                var fill = contrast ? SystemColors.HighlightColor : (Color)Palette(theme)["SelectionColor"];
                 list.SelectedIndex = 0;
                 plain.SelectedIndex = 0;
                 mockGrid.SelectedIndex = 0;
@@ -244,7 +242,7 @@ public sealed class SelectionStyleTests : IDisposable
                 var label = Descendants((DependencyObject)entry.Template.FindName("Label", entry)).OfType<TextBlock>().Single();
                 Assert.Equal(FontWeights.SemiBold, label.FontWeight);
                 var faceRight = face.TranslatePoint(new Point(face.ActualWidth, 0), pane).X;
-                var labelRight = label.TranslatePoint(new Point(label.ActualWidth, 0), pane).X;
+                var labelRight = label.TranslatePoint(new Point(TextEnd(label), 0), pane).X;
                 _output.WriteLine($"{theme} sidebar '{entry.Content}': pane {pane.ActualWidth:0.0}, selection ends {faceRight:0.0}, label ends {labelRight:0.0}, padding {faceRight - labelRight:0.0}");
                 Assert.True(faceRight - labelRight >= LabelPadding, $"'{entry.Content}': the name ends {faceRight - labelRight:0.0} px before the edge of its selection.");
                 Assert.True(pane.ActualWidth - 1 - labelRight >= LabelPadding, $"'{entry.Content}': the name stands {pane.ActualWidth - 1 - labelRight:0.0} px before the separator.");
@@ -252,7 +250,6 @@ public sealed class SelectionStyleTests : IDisposable
                 Assert.Equal(width, pane.ActualWidth, 0.5);
                 ApplicationPackagerUI.Controls.Mock.Mk.SetIsCurrent(entry, false);
             }
-            window.Close();
         });
     }
 
@@ -263,12 +260,19 @@ public sealed class SelectionStyleTests : IDisposable
         WithApplication(ApplicationTheme.Light, () =>
         {
             var viewModel = new WorkbenchWindowViewModel(null!, null!, null!, null!);
-            var window = new WorkbenchWindow(viewModel) { Width = 1920, Height = 1032 };
+            // The window without its constructor, as in WindowGridRowsMoreTests: the constructor and the handlers of the window need the services of the app.
+            var source = (WorkbenchWindow)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(WorkbenchWindow));
+            typeof(WorkbenchWindow).BaseType!.GetConstructor(Type.EmptyTypes)!.Invoke(source, null);
+            source.InitializeComponent();
+            var content = (FrameworkElement)source.Content;
+            source.Content = null;
+            content.DataContext = viewModel;
+            var window = new Window { Resources = source.Resources, Width = 1920, Height = 1032, WindowStyle = WindowStyle.None, Content = content };
             Show(window);
             try
             {
                 Settle(window);
-                var sections = (ListBox)window.FindName("lstSections");
+                var sections = (ListBox)source.FindName("lstSections");
                 for (var i = 0; i < sections.Items.Count; i++)
                 {
                     sections.SelectedIndex = i;
@@ -281,11 +285,14 @@ public sealed class SelectionStyleTests : IDisposable
         });
     }
 
+    /// <summary>Where the text of a block ends: a block that stretches is wider than its text.</summary>
+    private static double TextEnd(TextBlock block) => block.DesiredSize.Width - block.Margin.Left - block.Margin.Right;
+
     private void AssertNameInside(FrameworkElement item, string name)
     {
         var face = Descendants(item).OfType<Border>().First(b => b.Name == "Face");
         var label = Descendants(item).OfType<TextBlock>().First(t => t.IsVisible && t.Text.Length > 0);
-        var padding = face.ActualWidth - label.TranslatePoint(new Point(label.ActualWidth, 0), face).X;
+        var padding = face.ActualWidth - label.TranslatePoint(new Point(TextEnd(label), 0), face).X;
         _output.WriteLine($"{name}: selection {face.ActualWidth:0.0}, padding {padding:0.0}");
         Assert.True(padding >= LabelPadding, $"{name}: the name ends {padding:0.0} px before the edge of its selection.");
     }

@@ -88,7 +88,8 @@
     <SolidColorBrush x:Key="MkScrimBrush" Color="#55111820" />
 
     <!-- The one selection of the app (Selection.xaml). In a Windows contrast theme the theme applier puts the system highlight pair over these three. -->
-    <SolidColorBrush x:Key="SelectionFillBrush" Color="{StaticResource MkTintColor}" />
+    <Color x:Key="SelectionColor">#CCE4F7</Color>
+    <SolidColorBrush x:Key="SelectionFillBrush" Color="{StaticResource SelectionColor}" />
     <SolidColorBrush x:Key="SelectionIndicatorBrush" Color="{StaticResource MkAccentColor}" />
     <SolidColorBrush x:Key="SelectionTextBrush" Color="{StaticResource MkTextColor}" />
 

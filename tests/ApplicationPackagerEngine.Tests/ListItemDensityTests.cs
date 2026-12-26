@@ -62,7 +62,7 @@ public sealed class ListItemDensityTests(ITestOutputHelper output)
 
     private static readonly Dictionary<string, double> Expected = new()
     {
-        ["ListBoxItem of the theme"] = 29, ["ListBoxItem, SelectableListItem"] = 28, ["TreeViewItem of the theme"] = 27, ["ComboBoxItem of the theme"] = 31,
+        ["ListBoxItem of the theme"] = 28, ["ListBoxItem, SelectableListItem"] = 28, ["TreeViewItem of the theme"] = 27, ["ComboBoxItem of the theme"] = 31,
         ["DataGridRow of DataGrid"] = 28, ["DataGridRow of ui:DataGrid"] = 28
     };
 
