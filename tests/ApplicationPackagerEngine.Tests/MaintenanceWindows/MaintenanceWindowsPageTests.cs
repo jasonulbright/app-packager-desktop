@@ -68,6 +68,7 @@ public sealed class MaintenanceWindowsPageTests
             {
                 application.Resources.MergedDictionaries.Add(new ThemesDictionary { Theme = theme });
                 application.Resources.MergedDictionaries.Add(new ControlsDictionary());
+                application.Resources.MergedDictionaries.Add(ApplicationPackagerEngine.Tests.Compliance.RenderKit.Palette(theme));
                 application.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri(ApplicationPackagerEngine.Tests.Compliance.RenderKit.ButtonTextStyles, UriKind.Absolute) });
                 application.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri(ApplicationPackagerEngine.Tests.Compliance.RenderKit.ToolTipStyles, UriKind.Absolute) });
                 SynchronizationContext.SetSynchronizationContext(new System.Windows.Threading.DispatcherSynchronizationContext());
@@ -947,6 +948,8 @@ public sealed class MaintenanceWindowsPageTests
             AssertReadableRowsAndVisibleSelection(window, grid, $"Windows-{start}", i => grid.SelectedIndex = i);
             var dictionaries = Application.Current.Resources.MergedDictionaries;
             dictionaries[dictionaries.IndexOf(dictionaries.OfType<ThemesDictionary>().Single())] = new ThemesDictionary { Theme = next };
+            var palette = dictionaries.Single(d => d.Source?.OriginalString.Contains("/Palette.", StringComparison.Ordinal) == true);
+            dictionaries[dictionaries.IndexOf(palette)] = ApplicationPackagerEngine.Tests.Compliance.RenderKit.Palette(next);
             StaTestHelper.Flush();
             AssertReadableRowsAndVisibleSelection(window, grid, $"Windows-{start}-to-{next}", i => grid.SelectedIndex = i);
         });
