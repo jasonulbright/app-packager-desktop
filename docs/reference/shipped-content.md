@@ -18,7 +18,7 @@ A count describes the build that you installed. A user file in a data folder can
 | Ring plans | 2 | [Deployment rings](../tools/deployment-rings.md) |
 | Pivots and Scripts library queries | 7 | [Pivots and Scripts](../tools/pivots-and-scripts.md) |
 | Pivots and Scripts library scripts | 4 | [Pivots and Scripts](../tools/pivots-and-scripts.md) |
-| Site Hygiene checks | 57 | [Site Hygiene checks](site-hygiene-checks.md) |
+| Site Hygiene checks | 65 | [Site Hygiene checks](site-hygiene-checks.md) |
 | Site Hygiene scan areas | 18 | [Site Hygiene](../tools/site-hygiene.md) |
 | Site Hygiene Live views | 6 | [Site Hygiene Live](../tools/site-hygiene-live.md) |
 | Shipped site query templates | 0 | [Collections: queries and templates](../tools/collections-queries.md) |
@@ -89,7 +89,7 @@ The Site Queries tab lists queries that the site holds. The application ships no
 
 ## Compliance catalog
 
-The folder `src\ApplicationPackagerEngine\Services\Compliance\Catalog\Entries` holds 16 entries. The folder `Builders` holds 16 builder scripts. The test `ComplianceRegistrationTests` asserts 16 entries.
+The folder `src\ApplicationPackagerEngine\Services\Compliance\Catalog\Entries` holds 16 entries. The folder `Builders` holds 16 builder scripts. The test `ComplianceRegistrationTests` compares the catalog with the embedded entry files.
 
 All entries have the version `1.0.0`. All entries except one have the status `Draft`. The entry `specexec-mitigations` has the status `Validated`. Every entry takes the parameters `SiteCode` and `SiteServer`. The column "Other parameters" lists the others.
 
@@ -116,7 +116,7 @@ The entry `specexec-mitigations` needs two collections: "Devices: Hyperthreading
 
 ## Maintenance Windows templates
 
-The folder `src\ApplicationPackagerEngine\Services\MaintenanceWindows\Templates` holds 5 templates. The test `MaintenanceTemplateStoreTests` asserts 5.
+The folder `src\ApplicationPackagerEngine\Services\MaintenanceWindows\Templates` holds 5 templates. The test `MaintenanceTemplateStoreTests` compares the list with the embedded template files.
 
 | Name |
 |---|
@@ -156,7 +156,7 @@ The Detection Tester page has no template feature and ships no template.
 
 ## Pivots and Scripts library
 
-The built-in library holds 7 queries and 4 scripts. The test `PivotsFilesTests` asserts both counts and the hash of each item.
+The built-in library holds 7 queries and 4 scripts. The test `PivotsFilesTests` compares the list with the embedded files and checks the hash of each item.
 
 | Kind | Name |
 |---|---|

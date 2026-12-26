@@ -152,6 +152,8 @@ These counts come from the 327 files.
 |---|---|---|
 | `ERROR: No scraper registered for type '<type>'` | `VersionScraper.Type` is not one of the seven types. | Use a type from the table. |
 | `Refused download URL '<url>': it is not an absolute http or https URL.` | A definition holds a download address that is not an absolute http or https address. | Correct the definition. |
+| `The pattern '<pattern>' ran for more than 5 seconds on the vendor text. The check stopped.` | A pattern of the definition does too much work on the page. | Make `Pattern` more exact. |
+| `... the answer is larger than 16 MiB ...` | The address returns a page that is too large to be a version page. | Use the address of the version page or feed. |
 | `ERROR: Could not determine latest version for <application>` | The scraper found no version. | Check `Url` and `Pattern`. Use **Test Scrape** on [Add from web](add-app.md) to test the same values. |
 | `<sentence> host <host>; HTTP <status>; proxy <host:port> or no proxy; curl exit <n>; ...` | A version check failed. The line names the status, the host, the proxy, the curl exit code, the content type and, for an answer that is not JSON, its first 120 characters. A block page or a sign-in page of a proxy shows in that text. | Check the sentence. A proxy that answers 403 or 407 needs a rule for the host, or clear **Send Downloads and Version Checks Through the Windows Proxy** in Settings. |
 | `GitHub API rate limit reached for <url> ...` | The scraper reads `api.github.com` without a token. | Save a token in Settings, set `GITHUB_TOKEN`, or sign in with the GitHub CLI. |

@@ -32,7 +32,7 @@ The window is not modal. You can use the App Packager page while it is open. A s
 ### Hide an application
 
 1. Open the Catalog.
-2. Find the vendor group of the application. Select the arrow of the group to expand it when it is collapsed.
+2. Find the vendor of the application. Select the arrow of the vendor group to expand it when it is collapsed.
 3. Clear the check box of the application.
 4. Select **Save**.
 5. Review the message `Saved. N of M visible.` in the notification titled **Catalog**.
@@ -69,7 +69,7 @@ The check box of a vendor shows the mixed state when only some of its applicatio
 
 | Element | Meaning |
 |---|---|
-| Vendor header | One group for each vendor. The groups are in alphabetical order, and the applications in each group are in alphabetical order. The groups are expanded when the window opens. |
+| Vendor header | One group for each vendor. The groups are in alphabetical order, and the applications in each group are in alphabetical order. The groups are expanded when the window opens. A vendor with one application shows as one row: the vendor, then the application, with one check box. |
 | Check box of an application | Selected: the App Packager grid lists the application. Cleared: the grid does not list it. |
 | Badge `JSON` | The application comes from a JSON [definition](definitions.md). |
 | Badge `PS1` | The application comes from a PS1 packager script. The tooltip of the badge shows the script. |
