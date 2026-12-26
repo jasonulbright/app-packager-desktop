@@ -547,6 +547,22 @@ public sealed class StageIntegrityTests : IDisposable
     }
 
     [Fact]
+    public void ThePatternOfAFeedHashStopsAsAFetchFailure()
+    {
+        var config = new VersionScraperConfig { Type = "HttpRegex", PayloadHashQuery = HeavyPattern };
+
+        Assert.Throws<FetchFailedException>(() => StagingService.ExtractFeedHash(HeavyText, config, "1.0"));
+    }
+
+    [Fact]
+    public void ThePatternOfAFeedBuildStopsAsAFetchFailure()
+    {
+        var config = new VersionScraperConfig { Type = "HttpRegex", BuildQuery = HeavyPattern };
+
+        Assert.Throws<FetchFailedException>(() => StagingService.ExtractFeedBuild(HeavyText, config, "1.0"));
+    }
+
+    [Fact]
     public void ThePatternOfAnExtraFileStopsAsAFetchFailure()
     {
         var file = new ExtraFileConfig { FileName = "x.msix", DownloadUrlQuery = HeavyPattern };

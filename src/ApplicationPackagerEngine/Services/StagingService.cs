@@ -204,7 +204,7 @@ public sealed class StagingService
         var query = config.BuildQuery;
         if (string.IsNullOrWhiteSpace(query)) return null;
 
-        var match = System.Text.RegularExpressions.Regex.Match(content,
+        var match = VendorLimits.Match(content,
             query.Replace("{version}", System.Text.RegularExpressions.Regex.Escape(version), StringComparison.OrdinalIgnoreCase));
         if (!match.Success) return null;
 
@@ -232,7 +232,7 @@ public sealed class StagingService
             return JsonQueryScraper.EvaluateQuery(doc.RootElement, query);
         }
 
-        var match = System.Text.RegularExpressions.Regex.Match(content, query);
+        var match = VendorLimits.Match(content, query);
         if (!match.Success) return null;
 
         var named = match.Groups["hash"];
@@ -346,17 +346,51 @@ public sealed class StagingService
 
     /// <summary>
     /// A local installer must carry a valid signature unless the definition says its vendor's file may be unsigned
-    /// (RequireSignature false); then the log reports the status and the stage goes on.
+    /// (RequireSignature false). Such a file is staged with a warning when it has no signature, or a signature that this
+    /// computer cannot follow to a trusted root. A signature that shows a file changed after signing, or a signer that is
+    /// distrusted or revoked, refuses the file in both cases (<see cref="AuthenticodeVerifier.ShowsTampering"/>).
     /// </summary>
-    private static void RequireLocalSignature(LocalSourceConfig config, string path, Action<string>? onProgress)
+    internal static void RequireLocalSignature(LocalSourceConfig config, string path, Action<string>? onProgress)
     {
         if (config.RequireSignature)
         {
             AuthenticodeVerifier.RequireValid(path, onProgress);
             return;
         }
-        try { AuthenticodeVerifier.RequireValid(path, onProgress); }
-        catch (InvalidOperationException ex) { onProgress?.Invoke($"WARNING: {ex.Message}. The file comes from your installer source folder; staging it as found."); }
+        var status = AuthenticodeVerifier.VerifyWithRevocation(path);
+        if (status == 0)
+        {
+            onProgress?.Invoke($"Installer signature          : Valid ({Path.GetFileName(path)})");
+            return;
+        }
+        var finding = $"Installer signature is {AuthenticodeVerifier.StatusText(status)}, not Valid: {path}";
+        if (AuthenticodeVerifier.ShowsTampering(status)) throw new InvalidOperationException(finding);
+        onProgress?.Invoke($"WARNING: {finding}. The file comes from your installer source folder; staging it as found.");
+    }
+
+    /// <summary>
+    /// Checks the signature of the installer in the source folder and returns the SHA-256 of the file that was checked.
+    /// The stage holds its copy to this digest and records it, so the manifest write refuses a file that changed after the check.
+    /// </summary>
+    internal static string CheckedLocalDigest(LocalSourceConfig config, string path, Action<string>? onProgress)
+    {
+        var before = StageFileAccess.Stamp(path);
+        RequireLocalSignature(config, path, onProgress);
+        var digest = ComputeSha256(path);
+        var after = StageFileAccess.Stamp(path);
+        if (after.Length != before.Length || after.Written != before.Written)
+            throw new InvalidOperationException($"The file changed while its signature was checked: {path}");
+        return digest;
+    }
+
+    /// <summary>Throws when the staged copy of a local installer does not have the SHA-256 of the file whose signature was checked.</summary>
+    internal static void RequireLocalDigest(string localInstaller, string installerPath, string expectedSha256)
+    {
+        var actual = ComputeSha256(installerPath);
+        if (string.Equals(actual, expectedSha256, StringComparison.OrdinalIgnoreCase)) return;
+        throw new InvalidOperationException(
+            $"The installer {localInstaller} changed during the stage: the SHA-256 of the staged copy is {actual}, " +
+            $"the SHA-256 of the checked file is {expectedSha256}. Stage the application again.");
     }
 
     private async Task<StagingResult> StageCoreAsync(
@@ -447,6 +481,7 @@ public sealed class StagingService
             // version stays the transformed value the download URL substitutes; displayVersion
             // names the folder and the detection and is the version the operator sees.
             var displayVersion = version;
+            string? localSha256 = null;
             if (savedInstaller is null && !string.IsNullOrEmpty(def.DisplayVersionOverride))
                 displayVersion = def.DisplayVersionOverride
                     .Replace("{version}", rawVersion, StringComparison.OrdinalIgnoreCase);
@@ -456,7 +491,7 @@ public sealed class StagingService
             if (localInstaller is not null)
             {
                 onProgress?.Invoke($"Local installer              : {localInstaller}");
-                RequireLocalSignature(def.LocalSource!, localInstaller, onProgress);
+                localSha256 = CheckedLocalDigest(def.LocalSource!, localInstaller, onProgress);
                 var localVersion = LocalSourceResolver.ReadVersion(localInstaller);
                 if (System.Version.TryParse(localVersion, out var local) && System.Version.TryParse(displayVersion, out var published)
                     && local < published)
@@ -483,7 +518,11 @@ public sealed class StagingService
                     def.InstallerFileName ?? Path.GetFileName(localInstaller)));
                 installerPath = Workbench.WorkbenchPaths.CombineUnder(contentPath, installerFileName);
                 StageLocalInstaller(localInstaller, installerPath, onProgress);
+                // The copy is held to the SHA-256 of the file whose signature was checked, and the record makes the manifest write
+                // refuse a staged installer that changes after this point.
+                RequireLocalDigest(localInstaller, installerPath, localSha256!);
                 RequireLocalSignature(def.LocalSource!, installerPath, onProgress);
+                finalizer.RecordVerifiedPayload(installerPath, localSha256!);
             }
             else if (savedInstaller is not null)
             {
@@ -1722,6 +1761,17 @@ public sealed class StagingService
         var headers = def.VersionScraper.RequestHeaders;
         var magicType = MagicTypeFor(installerPath, def.InstallerType);
         var sharedCacheRoot = SharedCacheRootFor(def, downloadRoot, onProgress);
+        // A ZIP that the stage extracts has no signature of its own: the extracted installer is checked after the extraction.
+        var zipExtractedLater = magicType.Equals("ZIP", StringComparison.OrdinalIgnoreCase) && def.ZipPayload is null;
+
+        // The check that a download passes before it becomes an entry of the shared cache: the file type and the signature rule. Other stages
+        // and other computers copy the entry, so a page, a partial file or a file with a broken signature must not become one. The SHA-256 is
+        // compared after the download, and a mismatch replaces the entry through RefetchAsync.
+        void CheckBeforeSharedCache(string path)
+        {
+            ValidateInstallerMagic(path, magicType);
+            if (!zipExtractedLater) VerifyPayloadSignature(def.RequireValidSignature, path, magicType, null, null, null);
+        }
 
         if (!File.Exists(installerPath))
         {
@@ -1761,7 +1811,8 @@ public sealed class StagingService
                     {
                         if (sharedCacheRoot is not null)
                             await SharedDownloadCache.FetchAsync(_downloadService, address, installerPath, sharedCacheRoot, headers, onProgress, ct,
-                                keepCachedOnFailedRefresh: def.VersionScraper.Type.Equals("FileVersion", StringComparison.OrdinalIgnoreCase));
+                                keepCachedOnFailedRefresh: def.VersionScraper.Type.Equals("FileVersion", StringComparison.OrdinalIgnoreCase),
+                                verify: CheckBeforeSharedCache);
                         else
                             await _downloadService.DownloadAsync(address, installerPath, onProgress: onProgress, ct: ct, headers: headers);
                         ValidateInstallerMagic(installerPath, magicType);
@@ -1813,6 +1864,7 @@ public sealed class StagingService
                     {
                         ValidateInstallerMagic(path, magicType);
                         VerifyPayloadHash(path, expectedHash, onProgress);
+                        CheckBeforeSharedCache(path);
                     }, headers, onProgress, ct);
             }
             else
@@ -1827,8 +1879,6 @@ public sealed class StagingService
         if (!string.IsNullOrWhiteSpace(expectedHash))
             finalizer?.RecordVerifiedPayload(installerPath, expectedHash);
 
-        // A ZIP that the stage extracts has no signature of its own: the extracted installer is checked after the extraction.
-        var zipExtractedLater = magicType.Equals("ZIP", StringComparison.OrdinalIgnoreCase) && def.ZipPayload is null;
         if (!zipExtractedLater)
             VerifyPayloadSignature(def.RequireValidSignature, installerPath, magicType, expectedHash, finalizer, onProgress);
 

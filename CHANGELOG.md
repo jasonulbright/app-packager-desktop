@@ -1,5 +1,14 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- Refuse a local installer changed after signing when its definition allows an unsigned file.
+- Stop the stage when a local installer changes after its signature check.
+- Check the first download of a file before it enters the shared download cache.
+- Stop a Dell catalog or feed check that runs more than 5 seconds in one pattern.
+
 ## [2026.1225.86] - 2026-12-25
 
 ### Fixed

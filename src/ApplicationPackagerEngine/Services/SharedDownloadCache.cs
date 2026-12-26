@@ -40,11 +40,15 @@ public static class SharedDownloadCache
     /// read from the vendor's page names a release the cached file may not be.
     /// One exclusive lock per cache entry serializes concurrent stages of one URL.
     /// A <paramref name="maxBytes"/> limit bounds the first download, a refresh and the file copied out; a file above it throws <see cref="DownloadTooLargeException"/> and a cached copy is not returned in its place.
+    /// <paramref name="verify"/> is the check of the caller on the copy. A first download and a newer release go into a side file, and the side file
+    /// becomes the cache entry only after its copy passes the check, so a file that fails the check never enters the shared cache. An entry that is
+    /// already in the cache and fails the check is removed, and the file is downloaded once more under the same lock. A failed check of a
+    /// download removes the copy and throws.
     /// </summary>
     public static async Task<string> FetchAsync(
         DownloadService downloads, string url, string outFile, string cacheRoot,
         IReadOnlyList<string>? headers = null, Action<string>? onProgress = null, CancellationToken ct = default,
-        bool keepCachedOnFailedRefresh = true, long? maxBytes = null)
+        bool keepCachedOnFailedRefresh = true, long? maxBytes = null, Action<string>? verify = null)
     {
         CurlProcess.ValidateUrl(url);
         Directory.CreateDirectory(cacheRoot);
@@ -54,10 +58,29 @@ public static class SharedDownloadCache
 
         // A refresh runs curl with -L and no credential; a payload that needs a credential is downloaded again through the credential path instead.
         var needsCredential = ImportedRunScope.Active && Uri.TryCreate(url, UriKind.Absolute, out var credentialUri) && FeedPayloadCredentials.For(credentialUri) is not null;
-        if (needsCredential || !File.Exists(cached) || new FileInfo(cached).Length == 0)
+
+        // A full download into a side file, which becomes the entry only after its copy passes the check of the caller.
+        async Task<string> DownloadCheckedAsync()
         {
             onProgress?.Invoke($"Downloading                  : {SecretRedactor.WithoutQueries(url)}");
-            await downloads.DownloadAsync(url, cached, onProgress: onProgress, ct: ct, headers: headers, extraArguments: ["-R"], maxBytes: maxBytes);
+            var fresh = $"{cached}.{Guid.NewGuid():N}.fetch";
+            try
+            {
+                await downloads.DownloadAsync(url, fresh, onProgress: WithFileName(onProgress, fresh, outFile), ct: ct, headers: headers, extraArguments: ["-R"], maxBytes: maxBytes);
+                if (maxBytes is { } firstLimit && new FileInfo(fresh).Length > firstLimit) throw new DownloadTooLargeException(firstLimit);
+                PublishChecked(fresh, cached, outFile, verify);
+            }
+            catch
+            {
+                DeleteQuietly(fresh);
+                throw;
+            }
+            return cached;
+        }
+
+        if (needsCredential || !File.Exists(cached) || new FileInfo(cached).Length == 0)
+        {
+            return await DownloadCheckedAsync();
         }
         else
         {
@@ -76,6 +99,21 @@ public static class SharedDownloadCache
                 FileVersionScraper.ApplyRefresh(cached, refresh, requestSucceeded: false);
                 throw new DownloadTooLargeException(cap);
             }
+            // A newer release is in the side file. It replaces the entry only after its copy passes the check of the caller.
+            if (succeeded && File.Exists(refresh) && new FileInfo(refresh).Length > 0)
+            {
+                try
+                {
+                    PublishChecked(refresh, cached, outFile, verify);
+                }
+                catch
+                {
+                    DeleteQuietly(refresh);
+                    throw;
+                }
+                onProgress?.Invoke("Cached download replaced by a newer release.");
+                return cached;
+            }
             var outcome = FileVersionScraper.ApplyRefresh(cached, refresh, succeeded);
             if (outcome == FileVersionScraper.CacheRefresh.Kept && !keepCachedOnFailedRefresh)
                 throw new InvalidOperationException(
@@ -92,7 +130,62 @@ public static class SharedDownloadCache
 
         if (maxBytes is { } limit && new FileInfo(cached).Length > limit) throw new DownloadTooLargeException(limit);
         CopyWithTimestamp(cached, outFile);
-        return cached;
+        if (verify is null) return cached;
+        try
+        {
+            verify(outFile);
+            return cached;
+        }
+        catch (Exception) when (!ct.IsCancellationRequested)
+        {
+            // An entry of an earlier run, or one that changed in the cache folder, does not pass the check. It leaves the cache, and the file
+            // is downloaded once more under the same lock. A download that fails the check as well throws, and the cache keeps no entry.
+            DeleteQuietly(outFile);
+            DeleteQuietly(cached);
+            if (File.Exists(cached)) throw;
+        }
+        onProgress?.Invoke("Cached download did not pass the check; downloading the file again.");
+        return await DownloadCheckedAsync();
+    }
+
+    /// <summary>
+    /// Copies the side file <paramref name="candidate"/> to <paramref name="outFile"/>, runs <paramref name="verify"/> on the copy and then
+    /// moves the side file onto the cache entry. The shared cache folder is writable by other stages, so the side file is written again from
+    /// the copy that passed the check. A failed check removes the copy; the caller removes the side file.
+    /// </summary>
+    private static void PublishChecked(string candidate, string cached, string outFile, Action<string>? verify)
+    {
+        CopyWithTimestamp(candidate, outFile);
+        if (verify is not null)
+        {
+            try
+            {
+                verify(outFile);
+            }
+            catch
+            {
+                DeleteQuietly(outFile);
+                throw;
+            }
+            CopyWithTimestamp(outFile, candidate);
+        }
+        File.Move(candidate, cached, overwrite: true);
+    }
+
+    /// <summary>The progress lines of a download into a side file, with the name of the side file replaced by the file name that the caller asked for.</summary>
+    private static Action<string>? WithFileName(Action<string>? onProgress, string sideFile, string outFile)
+    {
+        if (onProgress is null) return null;
+        var sideName = Path.GetFileName(sideFile);
+        var name = Path.GetFileName(outFile);
+        return line => onProgress(line.Replace(sideName, name, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static void DeleteQuietly(string path)
+    {
+        try { File.Delete(path); }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
     }
 
     /// <summary>
@@ -120,7 +213,7 @@ public static class SharedDownloadCache
         try
         {
             onProgress?.Invoke($"Downloading                  : {SecretRedactor.WithoutQueries(url)}");
-            await downloads.DownloadAsync(url, fresh, onProgress: onProgress, ct: ct, headers: headers, extraArguments: ["-R"]);
+            await downloads.DownloadAsync(url, fresh, onProgress: WithFileName(onProgress, fresh, outFile), ct: ct, headers: headers, extraArguments: ["-R"]);
             CopyWithTimestamp(fresh, outFile);
             verify(outFile);
 
