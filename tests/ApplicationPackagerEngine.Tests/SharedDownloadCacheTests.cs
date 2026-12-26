@@ -337,6 +337,164 @@ public sealed class SharedDownloadCacheTests : IDisposable
         Assert.False(File.Exists(cached + ".lock"));
     }
 
+    // ---- the check of the caller runs before a download becomes an entry ---------------------------------
+
+    private static string[] CacheFiles(string cacheRoot) => Directory.Exists(cacheRoot) ? Directory.GetFiles(cacheRoot) : [];
+
+    [Fact]
+    public async Task AFirstDownloadIsCheckedBeforeItEntersTheCache()
+    {
+        using var server = new ConditionalServer();
+        var cacheRoot = Path.Combine(_root, "_cache");
+        var target = Path.Combine(_root, "a", "setup.exe");
+        var cached = Path.Combine(cacheRoot, SharedDownloadCache.Key(server.Url, "setup.exe"));
+        var checkedBytes = Array.Empty<byte>();
+
+        await SharedDownloadCache.FetchAsync(new DownloadService(), server.Url, target, cacheRoot, verify: path =>
+        {
+            Assert.False(File.Exists(cached), "A download that is not checked must not be an entry of the shared cache.");
+            checkedBytes = File.ReadAllBytes(path);
+        });
+
+        Assert.Equal(server.Body, checkedBytes);
+        Assert.Equal(server.Body, File.ReadAllBytes(cached));
+        Assert.Equal(server.Body, File.ReadAllBytes(target));
+        Assert.Equal(server.LastModified.UtcDateTime, File.GetLastWriteTimeUtc(cached));
+        Assert.Equal(server.LastModified.UtcDateTime, File.GetLastWriteTimeUtc(target));
+        Assert.Equal(new[] { cached }, CacheFiles(cacheRoot));
+    }
+
+    [Fact]
+    public async Task AFirstDownloadThatFailsTheCheckLeavesNoEntryInTheCache()
+    {
+        using var server = new ConditionalServer();
+        var cacheRoot = Path.Combine(_root, "_cache");
+        var target = Path.Combine(_root, "a", "setup.exe");
+
+        var failure = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            SharedDownloadCache.FetchAsync(new DownloadService(), server.Url, target, cacheRoot,
+                verify: _ => throw new InvalidOperationException("not an installer")));
+
+        Assert.Equal("not an installer", failure.Message);
+        Assert.Empty(CacheFiles(cacheRoot));
+        Assert.False(File.Exists(target));
+    }
+
+    [Fact]
+    public async Task ANewerReleaseThatFailsTheCheckDoesNotReplaceTheEntry()
+    {
+        using var server = new ConditionalServer();
+        var cacheRoot = Path.Combine(_root, "_cache");
+        var target = Path.Combine(_root, "a", "setup.exe");
+        var cached = Path.Combine(cacheRoot, SharedDownloadCache.Key(server.Url, "setup.exe"));
+        var first = server.Body;
+        await SharedDownloadCache.FetchAsync(new DownloadService(), server.Url, target, cacheRoot, verify: _ => { });
+
+        server.Body = Encoding.ASCII.GetBytes("<html>sign in</html>");
+        server.LastModified = server.LastModified.AddDays(3);
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            SharedDownloadCache.FetchAsync(new DownloadService(), server.Url, target, cacheRoot, verify: path =>
+            {
+                Assert.Equal(first, File.ReadAllBytes(cached));
+                if (!File.ReadAllBytes(path).AsSpan().StartsWith("MZ"u8)) throw new InvalidOperationException("not an installer");
+            }));
+
+        Assert.Equal(first, File.ReadAllBytes(cached));
+        Assert.Equal(new[] { cached }, CacheFiles(cacheRoot));
+        Assert.False(File.Exists(target));
+    }
+
+    [Fact]
+    public async Task ANewerReleaseThatPassesTheCheckReplacesTheEntry()
+    {
+        using var server = new ConditionalServer();
+        var cacheRoot = Path.Combine(_root, "_cache");
+        var target = Path.Combine(_root, "a", "setup.exe");
+        var cached = Path.Combine(cacheRoot, SharedDownloadCache.Key(server.Url, "setup.exe"));
+        var first = server.Body;
+        await SharedDownloadCache.FetchAsync(new DownloadService(), server.Url, target, cacheRoot, verify: _ => { });
+
+        server.Body = Encoding.ASCII.GetBytes("MZ payload two");
+        server.LastModified = server.LastModified.AddDays(3);
+        var lines = new List<string>();
+        await SharedDownloadCache.FetchAsync(new DownloadService(), server.Url, target, cacheRoot, onProgress: lines.Add,
+            verify: _ => Assert.Equal(first, File.ReadAllBytes(cached)));
+
+        Assert.Contains("Cached download replaced by a newer release.", lines);
+        Assert.Equal(server.Body, File.ReadAllBytes(cached));
+        Assert.Equal(server.Body, File.ReadAllBytes(target));
+        Assert.Equal(server.LastModified.UtcDateTime, File.GetLastWriteTimeUtc(target));
+        Assert.Equal(new[] { cached }, CacheFiles(cacheRoot));
+    }
+
+    [Fact]
+    public async Task AnEntryThatFailsTheCheckLeavesTheCacheAndTheFileIsDownloadedOnceMore()
+    {
+        using var server = new ConditionalServer();
+        var cacheRoot = Path.Combine(_root, "_cache");
+        var target = Path.Combine(_root, "a", "setup.exe");
+        await SharedDownloadCache.FetchAsync(new DownloadService(), server.Url, target, cacheRoot);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            SharedDownloadCache.FetchAsync(new DownloadService(), server.Url, target, cacheRoot,
+                verify: _ => throw new InvalidOperationException("not an installer")));
+
+        Assert.Equal(2, server.BodiesSent);
+        Assert.Empty(CacheFiles(cacheRoot));
+        Assert.False(File.Exists(target));
+    }
+
+    [Fact]
+    public async Task AnEntryThatChangedInTheCacheIsReplacedByOneMoreDownload()
+    {
+        using var server = new ConditionalServer();
+        var cacheRoot = Path.Combine(_root, "_cache");
+        var target = Path.Combine(_root, "a", "setup.exe");
+        var cached = Path.Combine(cacheRoot, SharedDownloadCache.Key(server.Url, "setup.exe"));
+        await SharedDownloadCache.FetchAsync(new DownloadService(), server.Url, target, cacheRoot);
+        // The changed entry is newer than the release of the server, so the refresh answers that the entry is current.
+        File.WriteAllText(cached, "<html>not the installer</html>");
+        File.Delete(target);
+        var lines = new List<string>();
+
+        await SharedDownloadCache.FetchAsync(new DownloadService(), server.Url, target, cacheRoot, onProgress: lines.Add, verify: path =>
+        {
+            if (!File.ReadAllBytes(path).AsSpan().StartsWith("MZ"u8)) throw new InvalidOperationException("not an installer");
+        });
+
+        Assert.Contains("Cached download did not pass the check; downloading the file again.", lines);
+        Assert.Contains(lines, l => l.StartsWith("Downloading: setup.exe ", StringComparison.Ordinal));
+        Assert.DoesNotContain(lines, l => l.Contains(".fetch", StringComparison.Ordinal));
+        Assert.Equal(2, server.BodiesSent);
+        Assert.Equal(server.Body, File.ReadAllBytes(cached));
+        Assert.Equal(server.Body, File.ReadAllBytes(target));
+        Assert.Equal(new[] { cached }, CacheFiles(cacheRoot));
+    }
+
+    [Fact]
+    public async Task AStageDoesNotPutADownloadThatIsNotAnInstallerIntoTheSharedCache()
+    {
+        using var server = new ConditionalServer { Body = Encoding.ASCII.GetBytes("<html>sign in to download</html>") };
+        var downloadRoot = Path.Combine(_root, "dl");
+        var def = new AppDefinition
+        {
+            Id = "fixedname", Vendor = "Contoso", Application = "Fixed", Architecture = "x64", InstallerType = "EXE",
+            InstallArgs = "/S",
+            VersionScraper = new VersionScraperConfig { Type = "HttpRegex", Url = "http://127.0.0.1:9/never", Pattern = "(x)" },
+            DownloadUrl = server.Url,
+            Detection = new DetectionConfig { Type = "File", FilePath = @"C:\Program Files\Fixed", FileName = "fixed.exe", PropertyType = "Existence" }
+        };
+        var staging = new StagingService(new ScraperRegistry(), new DownloadService(), new MsiInspectionService(),
+            new WrapperGeneratorService(), new ManifestService());
+
+        var result = await staging.StageAsync(def, downloadRoot, knownVersion: "1.0");
+
+        Assert.False(result.Success);
+        Assert.Contains("is not a valid EXE", result.ErrorMessage);
+        Assert.Equal(1, server.BodiesSent);
+        Assert.Empty(CacheFiles(WorkbenchPaths.GetSharedDownloadCacheRoot(downloadRoot)));
+    }
+
     [Fact]
     public async Task AFreshFetchReplacesAnEntryThatAppearsBeforePublication()
     {

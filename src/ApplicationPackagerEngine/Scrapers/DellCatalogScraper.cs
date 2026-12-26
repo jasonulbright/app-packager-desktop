@@ -1,7 +1,6 @@
 using ApplicationPackagerEngine.Services;
 using System.Diagnostics;
 using System.Text;
-using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using ApplicationPackagerEngine.Models;
 
@@ -80,7 +79,8 @@ public sealed class DellCatalogScraper : HttpRegexScraper
 
     /// <summary>
     /// Picks the winning SoftwareComponent: highest vendorVersion, then newest
-    /// release date, then the widest supported-model list.
+    /// release date, then the widest supported-model list. The component pattern comes from the definition and runs
+    /// on the catalog of the vendor, so it has the time limit of every vendor pattern (<see cref="VendorLimits.PatternTimeout"/>).
     /// </summary>
     public static (string Version, string Path)? SelectBestComponent(string xml, string componentPattern)
     {
@@ -91,7 +91,7 @@ public sealed class DellCatalogScraper : HttpRegexScraper
         DateTimeOffset bestDate = DateTimeOffset.MinValue;
         var bestModels = -1;
 
-        foreach (Match m in Regex.Matches(xml, nodePattern))
+        foreach (var m in VendorLimits.Matches(xml, nodePattern))
         {
             XElement node;
             try { node = XElement.Parse(m.Value); }

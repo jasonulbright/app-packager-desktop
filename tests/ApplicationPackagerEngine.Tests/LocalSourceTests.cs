@@ -200,4 +200,126 @@ public sealed class LocalSourceTests : IDisposable
         Assert.Equal(fileVersion, manifest.SoftwareVersion);
         Assert.Equal(fileVersion, manifest.Detection.ExpectedValue);
     }
+
+    // ---- a definition that takes an unsigned file (RequireSignature false) ------------------------------
+
+    private static string SignedFile => typeof(object).Assembly.Location;
+
+    /// <summary>A second file with a valid embedded signature and other bytes than <see cref="SignedFile"/>.</summary>
+    private static string OtherSignedFile => typeof(System.Linq.Enumerable).Assembly.Location;
+
+    /// <summary>A copy of a file with an embedded signature in which one byte of the signed part has changed.</summary>
+    private static void WriteTampered(string path)
+    {
+        var bytes = File.ReadAllBytes(SignedFile);
+        bytes[bytes.Length / 2] ^= 0xFF;
+        File.WriteAllBytes(path, bytes);
+    }
+
+    private static AppDefinition UnsignedAllowed()
+    {
+        var def = Definition("Required");
+        def.LocalSource!.RequireSignature = false;
+        return def;
+    }
+
+    [Fact]
+    public async Task ALocalInstallerThatChangedAfterSigningIsRefusedWhenAnUnsignedFileIsAllowed()
+    {
+        var folder = Folder("tampered");
+        WriteTampered(Path.Combine(folder, "Widget-1.exe"));
+        var root = Folder("root");
+
+        var result = await Service().StageAsync(UnsignedAllowed(), root, knownVersion: "1.0.0",
+            inputs: new StageInputs { LocalSourceFolder = folder });
+
+        Assert.False(result.Success);
+        Assert.Contains("Installer signature is HashMismatch, not Valid", result.ErrorMessage);
+        Assert.Empty(Directory.GetFiles(root, "Widget-*.exe", SearchOption.AllDirectories));
+    }
+
+    [Fact]
+    public void AnUnsignedLocalInstallerPassesWithAWarningWhenAnUnsignedFileIsAllowed()
+    {
+        var logs = new List<string>();
+
+        StagingService.RequireLocalSignature(new LocalSourceConfig { RequireSignature = false },
+            Path.Combine(Environment.SystemDirectory, "notepad.exe"), logs.Add);
+
+        var line = Assert.Single(logs);
+        Assert.StartsWith("WARNING: Installer signature is NotSigned, not Valid", line);
+        Assert.EndsWith("staging it as found.", line);
+    }
+
+    [Fact]
+    public void ASignedLocalInstallerPassesWithoutAWarningWhenAnUnsignedFileIsAllowed()
+    {
+        var logs = new List<string>();
+
+        StagingService.RequireLocalSignature(new LocalSourceConfig { RequireSignature = false }, SignedFile, logs.Add);
+
+        Assert.StartsWith("Installer signature          : Valid", Assert.Single(logs));
+    }
+
+    // ---- the digest of a local installer ----------------------------------------------------------------
+
+    [Fact]
+    public async Task TheManifestRecordsTheDigestOfTheCheckedLocalInstaller()
+    {
+        var fileVersion = FileVersionInfo.GetVersionInfo(SignedFile).FileVersion!.Trim();
+        var folder = Folder("recorded");
+        File.Copy(SignedFile, Path.Combine(folder, "Widget-setup.exe"));
+
+        var result = await Service().StageAsync(Definition("Required"), Folder("root"), knownVersion: "1.0.0",
+            inputs: new StageInputs { LocalSourceFolder = folder });
+
+        Assert.True(result.Success, result.ErrorMessage);
+        var recorded = Assert.Single(new ManifestService().Read(result.ManifestPath).VerifiedPayloads!);
+        Assert.Equal($"Widget-{fileVersion}.exe", recorded.RelativePath);
+        Assert.Equal(StagingService.ComputeSha256(SignedFile), recorded.Sha256);
+    }
+
+    /// <summary>Stages the signed file and puts another signed file over the staged copy at the first log line that <paramref name="at"/> accepts.</summary>
+    private async Task<StagingResult> StageAndReplaceTheCopyAsync(Func<string, bool> at)
+    {
+        Assert.Equal(0, AuthenticodeVerifier.Verify(OtherSignedFile));
+        Assert.NotEqual(StagingService.ComputeSha256(SignedFile), StagingService.ComputeSha256(OtherSignedFile));
+        var folder = Folder("changed");
+        File.Copy(SignedFile, Path.Combine(folder, "Widget-setup.exe"));
+        var root = Folder("root");
+        var replaced = false;
+
+        var result = await Service().StageAsync(Definition("Required"), root, line =>
+        {
+            if (replaced || !at(line)) return;
+            replaced = true;
+            var staged = Assert.Single(Directory.GetFiles(root, "Widget-*.exe", SearchOption.AllDirectories));
+            File.Copy(OtherSignedFile, staged, overwrite: true);
+        }, knownVersion: "1.0.0", inputs: new StageInputs { LocalSourceFolder = folder });
+
+        Assert.True(replaced, "The stage did not reach the log line of the replacement.");
+        return result;
+    }
+
+    [Fact]
+    public async Task AStagedCopyThatIsNotTheCheckedLocalInstallerIsRefused()
+    {
+        var result = await StageAndReplaceTheCopyAsync(line => line.StartsWith("Copied local installer", StringComparison.Ordinal));
+
+        Assert.False(result.Success);
+        Assert.Contains("changed during the stage", result.ErrorMessage);
+    }
+
+    [Fact]
+    public async Task ALocalInstallerThatChangesAfterTheChecksStopsTheStageAtTheManifestWrite()
+    {
+        var fileVersion = FileVersionInfo.GetVersionInfo(SignedFile).FileVersion!.Trim();
+
+        var result = await StageAndReplaceTheCopyAsync(line =>
+            line.StartsWith("Installer signature", StringComparison.Ordinal) && line.Contains($"(Widget-{fileVersion}.exe)", StringComparison.Ordinal));
+
+        Assert.False(result.Success);
+        Assert.Contains("Stage integrity verification failed", result.ErrorMessage);
+        Assert.False(File.Exists(result.ManifestPath));
+    }
 }

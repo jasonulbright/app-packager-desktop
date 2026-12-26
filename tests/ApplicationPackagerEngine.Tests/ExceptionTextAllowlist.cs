@@ -857,7 +857,6 @@ internal static class ExceptionTextAllowlist
         StagingService.cs | GetLatestVersionAsync | 1 | ApplicationPackagerEngine/Services | $"{def.Application} has no web version source: its version is read from the installer in the installer source folder. {ex.Message}", ex);
         StagingService.cs | RemoveEarlierInstaller | 1 | ApplicationPackagerEngine/Services | failures.Add($"{name} ({ex.Message.TrimEnd('.')})");
         StagingService.cs | RemoveEarlierInstaller | 1 | ApplicationPackagerEngine/Services | onProgress?.Invoke($"The incomplete stage folder could not be removed: {_content}. Remove it by hand. {ex.Message}");
-        StagingService.cs | RequireLocalSignature | 1 | ApplicationPackagerEngine/Services | catch (InvalidOperationException ex) { onProgress?.Invoke($"WARNING: {ex.Message}. The file comes from your installer source folder; staging it as found."); }
         StagingService.cs | SharedCacheRootFor | 1 | ApplicationPackagerEngine/Services | onProgress?.Invoke($"Shared download cache unavailable; caching per download root: {ex.Message}");
         StagingService.cs | StageBootstrapperLayoutAsync | 1 | ApplicationPackagerEngine/Services | return new StagingResult { Success = false, ErrorMessage = ex.Message };
         StagingService.cs | StageCoreAsync | 1 | ApplicationPackagerEngine/Services | File.Move(innerInstaller, destPath);

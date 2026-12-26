@@ -78,4 +78,14 @@ public class DellCatalogScraperTests
 
         Assert.Null(DellCatalogScraper.SelectBestComponent(xml, Pattern));
     }
+
+    [Fact]
+    public void SelectBestComponent_StopsAPatternThatBacktracksWithoutEnd()
+    {
+        var xml = $"<SoftwareComponent vendorVersion=\"1.0.0\" path=\"{new string('a', 32)}!\"></SoftwareComponent>";
+
+        var failure = Assert.Throws<FetchFailedException>(() => DellCatalogScraper.SelectBestComponent(xml, "(a+)+$"));
+
+        Assert.Contains("ran for more than 5 seconds", failure.Message);
+    }
 }
