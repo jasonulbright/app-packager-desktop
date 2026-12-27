@@ -11,8 +11,10 @@
       -Part Cli: from a folder of the final build.
     The images are <Run>\images\<theme>\<id>.png. The app of the run gets its own TEMP and TMP under -Run, so the download of the update goes there; the run lists that folder and deletes it, and
     nothing else, after the app ends. The installer of the update is never started.
-    The help image is taken in a classic console window: conhost.exe is started by its path, so Windows Terminal does not take the console also when it is
-    the default. The script inside the window sets the font and the size of that window only; no console setting of the user changes.
+    The help images are taken in a classic console window: conhost.exe is started by its path, so Windows Terminal does not take the console also when it is
+    the default. The script inside the window sets the font, the size and the scroll position of that window only; no console setting of the user changes.
+    The help text is longer than one window, so there are two images: core-cli-help shows the text up to the WSUS section, core-cli-help-wsus shows the rest.
+    The two images hold every row one time. The run stops when a part does not fit the window.
 #>
 param(
     [Parameter(Mandatory)][string]$Run,
@@ -96,8 +98,7 @@ try {
 $raw = $Host.UI.RawUI
 $buffer = $raw.BufferSize; $buffer.Width = 300; $buffer.Height = 600; $raw.BufferSize = $buffer
 $size = $raw.WindowSize
-$size.Width = [Math]::Min(300, $raw.MaxPhysicalWindowSize.Width); $size.Height = [Math]::Min(85, $raw.MaxPhysicalWindowSize.Height)
-$raw.WindowSize = $size
+$size.Width = [Math]::Min(300, $raw.MaxPhysicalWindowSize.Width)
 $raw.WindowTitle = 'AppPackagerBuild --help'
 Clear-Host
 & $Cli --help
@@ -107,16 +108,30 @@ Write-Host ('PS ' + (Get-Location).Path + '> ') -NoNewline
 $area = New-Object System.Management.Automation.Host.Rectangle 0, 0, ($raw.BufferSize.Width - 1), $raw.CursorPosition.Y
 $cells = $raw.GetBufferContents($area)
 $rows = New-Object System.Collections.Generic.List[string]
-$rows.Add('TITLE: ' + $raw.WindowTitle)
 for ($y = 0; $y -lt $cells.GetLength(0); $y++) {
     $row = New-Object System.Text.StringBuilder
     for ($x = 0; $x -lt $cells.GetLength(1); $x++) { [void]$row.Append($cells.GetValue($y, $x).Character) }
     $rows.Add($row.ToString().TrimEnd())
 }
-Set-Content -LiteralPath $BufferFile -Value $rows -Encoding UTF8
-Set-Content -LiteralPath $Ready -Value 'ready'
+# The second part starts at the heading of the WSUS section. Each part must fit the window whole, else a row is in no image.
+$split = -1
+for ($y = 0; $y -lt $rows.Count; $y++) { if ($rows[$y].StartsWith('WSUS updates (--wsus)')) { $split = $y; break } }
+if ($split -lt 1) { throw 'The help text has no row that starts the WSUS section.' }
+$parts = @(@{ Top = 0; Height = $split }, @{ Top = $split; Height = $rows.Count - $split })
+$n = 0
+foreach ($part in $parts) {
+    $n++
+    if ($part.Height -gt $raw.MaxPhysicalWindowSize.Height) { throw "Part $n of the help text has $($part.Height) rows and the window holds $($raw.MaxPhysicalWindowSize.Height)." }
+    $size.Height = $part.Height
+    $raw.WindowSize = $size
+    $raw.WindowPosition = New-Object System.Management.Automation.Host.Coordinates 0, $part.Top
+    Set-Content -LiteralPath "$BufferFile.$n" -Value (@('TITLE: ' + $raw.WindowTitle) + $rows.GetRange($part.Top, $part.Height)) -Encoding UTF8
+    Set-Content -LiteralPath "$Ready.$n" -Value 'ready'
+    # The window stays on this part until the capture took its image and asks for the next part.
+    while ($n -lt $parts.Count -and -not (Test-Path -LiteralPath "$Ready.next")) { Start-Sleep -Milliseconds 500 }
 }
-catch { Set-Content -LiteralPath $Ready -Value ('error: ' + $_.Exception.Message + ' at line ' + $_.InvocationInfo.ScriptLineNumber) }
+}
+catch { Set-Content -LiteralPath "$Ready.1" -Value ('error: ' + $_.Exception.Message + ' at line ' + $_.InvocationInfo.ScriptLineNumber); Set-Content -LiteralPath "$Ready.2" -Value ('error: ' + $_.Exception.Message) }
 Start-Sleep -Seconds 900
 '@
 
@@ -124,36 +139,46 @@ $beforeConsoles = [ApdConsole]::Consoles()
 $p = Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\conhost.exe') -ArgumentList ('powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "{0}" -Cli "{1}" -Ready "{2}" -BufferFile "{3}"' -f $inner, $cli, $ready, $bufferFile) -PassThru
 Add-ApdOwnedProcess $p
 try {
-    $deadline = (Get-Date).AddSeconds(60)
-    while ((Get-Date) -lt $deadline -and -not (Test-Path -LiteralPath $ready)) { Start-Sleep -Milliseconds 500 }
-    if (-not (Test-Path -LiteralPath $ready)) { throw 'The console did not finish the help text in 60 seconds.' }
-    if ((Get-Content -LiteralPath $ready -Raw).Trim() -ne 'ready') { throw 'The console script failed: ' + (Get-Content -LiteralPath $ready -Raw).Trim() }
-    Start-Sleep 2
-    $new = @([ApdConsole]::Consoles() | Where-Object { $beforeConsoles -notcontains $_ })
-    if ($new.Count -ne 1) { throw "The run expects one new console window and found $($new.Count)." }
-    $h = [IntPtr]$new[0]
-    # Move to the top left corner without a change of the size, then to the front.
-    [void][ApdConsole]::SetWindowPos($h, [IntPtr]::Zero, 0, 0, 0, 0, 0x0001)
-    [void][ApdConsole]::SetForegroundWindow($h)
-    Start-Sleep 2
-    if ([ApdConsole]::GetForegroundWindow() -ne $h) { throw 'The console window did not come to the front, so the image could show another window.' }
-    # The visible frame of the window, not its window rectangle: the window rectangle of Windows 10 and 11 holds an invisible border of 7 pixels on the left, right and bottom, and
-    # a strip of the window behind it shows there. DWMWA_EXTENDED_FRAME_BOUNDS (9) gives the frame that the person sees. The rectangle of the window is the fallback.
-    $r = New-Object 'ApdConsole+R'
-    if ([ApdConsole]::DwmGetWindowAttribute($h, 9, [ref]$r, [Runtime.InteropServices.Marshal]::SizeOf([type]'ApdConsole+R')) -ne 0) { [void][ApdConsole]::GetWindowRect($h, [ref]$r) }
-    $area = Get-ApdScreen
-    $x = [Math]::Max($r.L, 0); $y = [Math]::Max($r.T, 0)
-    # The rim of the frame is 1 pixel that blends with the window behind (a strip of its colour shows there), so the image leaves the outer pixel of the left, right and bottom edges out.
-    $rect = @(($x + 1), $y, ([Math]::Min($r.Rt, $area.Width) - $x - 2), ([Math]::Min($r.B, $area.Height) - $y - 1))
-    "console window: $($r.L),$($r.T) $($r.Rt - $r.L)x$($r.B - $r.T)"
-    # A console window has no UI Automation text. The text that it shows is read from the console buffer of that window (the inner script writes the title and every row of the
-    # buffer to a file); the scan for identifiers reads it, and the sidecar of the image holds it, so the record is what the window holds and not a second run of the command.
-    if (-not (Test-Path -LiteralPath $bufferFile)) { throw 'The console did not write its buffer.' }
-    $consoleTexts = @(Get-Content -LiteralPath $bufferFile | Where-Object { $_.Trim() })
-    foreach ($theme in $Themes) { $script:GuideTheme = $theme; Shot 'core-cli-help' $rect -ConsoleTexts $consoleTexts }
+    $h = [IntPtr]::Zero
+    $n = 0
+    foreach ($id in 'core-cli-help', 'core-cli-help-wsus') {
+        $n++
+        $deadline = (Get-Date).AddSeconds(60)
+        while ((Get-Date) -lt $deadline -and -not (Test-Path -LiteralPath "$ready.$n")) { Start-Sleep -Milliseconds 500 }
+        if (-not (Test-Path -LiteralPath "$ready.$n")) { throw "The console did not show part $n of the help text in 60 seconds." }
+        $state = (Get-Content -LiteralPath "$ready.$n" -Raw).Trim()
+        if ($state -ne 'ready') { throw 'The console script failed: ' + $state }
+        Start-Sleep 2
+        if ($h -eq [IntPtr]::Zero) {
+            $new = @([ApdConsole]::Consoles() | Where-Object { $beforeConsoles -notcontains $_ })
+            if ($new.Count -ne 1) { throw "The run expects one new console window and found $($new.Count)." }
+            $h = [IntPtr]$new[0]
+        }
+        # Move to the top left corner without a change of the size, then to the front.
+        [void][ApdConsole]::SetWindowPos($h, [IntPtr]::Zero, 0, 0, 0, 0, 0x0001)
+        [void][ApdConsole]::SetForegroundWindow($h)
+        Start-Sleep 2
+        if ([ApdConsole]::GetForegroundWindow() -ne $h) { throw 'The console window did not come to the front, so the image could show another window.' }
+        # The visible frame of the window, not its window rectangle: the window rectangle of Windows 10 and 11 holds an invisible border of 7 pixels on the left, right and bottom, and
+        # a strip of the window behind it shows there. DWMWA_EXTENDED_FRAME_BOUNDS (9) gives the frame that the person sees. The rectangle of the window is the fallback.
+        $r = New-Object 'ApdConsole+R'
+        if ([ApdConsole]::DwmGetWindowAttribute($h, 9, [ref]$r, [Runtime.InteropServices.Marshal]::SizeOf([type]'ApdConsole+R')) -ne 0) { [void][ApdConsole]::GetWindowRect($h, [ref]$r) }
+        $area = Get-ApdScreen
+        $x = [Math]::Max($r.L, 0); $y = [Math]::Max($r.T, 0)
+        # The rim of the frame is 1 pixel that blends with the window behind (a strip of its colour shows there), so the image leaves the outer pixel of the left, right and bottom edges out.
+        $rect = @(($x + 1), $y, ([Math]::Min($r.Rt, $area.Width) - $x - 2), ([Math]::Min($r.B, $area.Height) - $y - 1))
+        if ($r.B -gt $area.Height) { throw "The console window ends at $($r.B) and the screen at $($area.Height), so the image would lose rows." }
+        "console window ($id): $($r.L),$($r.T) $($r.Rt - $r.L)x$($r.B - $r.T)"
+        # A console window has no UI Automation text. The text that it shows is read from the console buffer of that window (the inner script writes the title and the rows that the
+        # window shows to a file); the scan for identifiers reads it, and the sidecar of the image holds it, so the record is what the window holds and not a second run of the command.
+        if (-not (Test-Path -LiteralPath "$bufferFile.$n")) { throw 'The console did not write its buffer.' }
+        $consoleTexts = @(Get-Content -LiteralPath "$bufferFile.$n" | Where-Object { $_.Trim() })
+        foreach ($theme in $Themes) { $script:GuideTheme = $theme; Shot $id $rect -ConsoleTexts $consoleTexts }
+        Set-Content -LiteralPath "$ready.next" -Value 'next'
+    }
 }
 finally {
     # The process that this run started, through its handle: the end of the console host closes its window. Run-InSession also ends the job of the run.
     Stop-ApdProcess $p
-    Remove-Item -LiteralPath $ready, $bufferFile, $inner -Force -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath "$ready.1", "$ready.2", "$ready.next", "$bufferFile.1", "$bufferFile.2", $inner -Force -ErrorAction SilentlyContinue
 }

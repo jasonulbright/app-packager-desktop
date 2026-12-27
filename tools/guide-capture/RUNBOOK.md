@@ -1,6 +1,6 @@
 # Guide images: run book
 
-The guide has 140 images.
+The guide has 141 images.
 
 Run every command on the development computer from the repository root, with the final build. The captures run on CLIENT01. The seed scripts read and write the ConfigMgr site of the lab through a remote session.
 
@@ -121,7 +121,7 @@ Later seed steps run just before the captures that need them (sections 3 to 6).
 | 2.14 | `siteimport` `& .\Capture-SiteImport.ps1 -Run $w` | none | core-site-import |
 | 2.15 | `sitefile` `& .\Capture-SiteFile.ps1 -Run $w -Theme Light` | none | core-site-file-import |
 | 2.16 | `update` `& .\Capture-UpdateAndCli.ps1 -Part Update -Run $w`, with `-Folder $old` | folder of 0.2; internet; GitHub rate limit not reached. The installer is downloaded to a run folder and never started. | core-update-available, core-update-ready |
-| 2.17 | `cli` `& .\Capture-UpdateAndCli.ps1 -Part Cli -Run $w -AppFolder $PWD.Path` | final build | core-cli-help |
+| 2.17 | `cli` `& .\Capture-UpdateAndCli.ps1 -Part Cli -Run $w -AppFolder $PWD.Path` | final build | core-cli-help, core-cli-help-wsus |
 
 ### A site with objects that no image may show
 

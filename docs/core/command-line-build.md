@@ -200,6 +200,8 @@ The run ends with the lines `Applications`, `Updates`, `LookedUp`, `FromCache`, 
 
 ![The output of AppPackagerBuild --help](../images/core-cli-help.png)
 
+![The WSUS verbs, the locations and the exit codes in the output of AppPackagerBuild --help](../images/core-cli-help-wsus.png)
+
 ## Limits
 
 - The lab validated the command line with a scheduled task on a lab computer.

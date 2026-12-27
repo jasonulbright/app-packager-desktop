@@ -512,6 +512,53 @@ public sealed class SiteSwitchAndClippingTests : IDisposable
     [Theory]
     [InlineData(ApplicationTheme.Light)]
     [InlineData(ApplicationTheme.Dark)]
+    public void TheWsusUpdatesWindowShowsEveryHeaderAndValueAtItsDefaultSize(ApplicationTheme theme)
+    {
+        WithApplication(theme, () =>
+        {
+            var client = new FakeWsusAdminClient
+            {
+                Updates = [new WsusPublishedUpdate(Guid.NewGuid().ToString(), "Contoso Enterprise Document Management Client with a Long Product Name (x64) - 2026.12.1.4096", "Update",
+                    "AppPackager:catalog:x/default", "1.0", DateTimeOffset.Now, "2026-11-27 12:58:48", "All Computers; Pilot Workstations of the Head Office", true, true, true)
+                {
+                    Revision = 204,
+                    ApprovalText = "Pilot Workstations of the Head Office (deadline 2026-12-31 18:00 UTC); Unassigned Computers (remove)"
+                }]
+            };
+            var viewModel = new WsusUpdatesViewModel(client, new WsusSettings { ServerName = "wsus01" }, new FakeWsusPrompts());
+            var window = new WsusUpdatesWindow(viewModel, _ => { });
+            Show(window);
+            try
+            {
+                StaTestHelper.PumpUntil(() => viewModel.Updates.Count > 0);
+                Settle(window);
+                Settle(window);
+                var grid = (DataGrid)window.FindName("gridUpdates");
+                var scroll = Descendants(grid).OfType<ScrollViewer>().First();
+                Assert.True(scroll.ExtentWidth <= scroll.ViewportWidth + 0.5, $"{theme}: the columns are {scroll.ExtentWidth:0} px wide in a view of {scroll.ViewportWidth:0} px.");
+                foreach (var column in grid.Columns)
+                {
+                    var where = $"{column.Header}, {theme}";
+                    AssertHeader(grid, column, where);
+                    var cell = Descendants(grid).OfType<DataGridCell>().Single(c => ReferenceEquals(c.Column, column));
+                    var text = Descendants(cell).OfType<TextBlock>().Single();
+                    Assert.NotEmpty(text.Text);
+                    if (text.TextWrapping == TextWrapping.NoWrap) { AssertWholeText(grid, text, cell, where); continue; }
+                    var needed = new FormattedText(text.Text, CultureInfo.InvariantCulture, System.Windows.FlowDirection.LeftToRight,
+                        new Typeface(text.FontFamily, text.FontStyle, text.FontWeight, text.FontStretch), text.FontSize, Brushes.Black, VisualTreeHelper.GetDpi(text).PixelsPerDip)
+                        { MaxTextWidth = text.ActualWidth - text.Padding.Left - text.Padding.Right + 0.5 };
+                    var origin = text.TranslatePoint(new System.Windows.Point(0, 0), cell);
+                    Assert.True(needed.Width <= text.ActualWidth + 0.5 && needed.Height <= text.ActualHeight + 0.5 && origin.X + text.ActualWidth <= cell.ActualWidth + 0.5
+                        && origin.Y + text.ActualHeight <= cell.ActualHeight + 0.5, $"{where}: '{text.Text}' is cut in a cell of {cell.ActualWidth:0} x {cell.ActualHeight:0} px.");
+                }
+            }
+            finally { window.Close(); }
+        });
+    }
+
+    [Theory]
+    [InlineData(ApplicationTheme.Light)]
+    [InlineData(ApplicationTheme.Dark)]
     public void TheDetailPaneLinkKeepsItsTextInsideItsBorder(ApplicationTheme theme)
     {
         WithApplication(theme, () =>
