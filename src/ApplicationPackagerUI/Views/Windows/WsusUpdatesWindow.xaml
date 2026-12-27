@@ -39,18 +39,18 @@
                   SelectionMode="Extended" CanUserAddRows="False" HeadersVisibility="Column" RowHeaderWidth="0"
                   GridLinesVisibility="Horizontal" Margin="16,0,16,8" SelectionChanged="Grid_SelectionChanged"
                   AutomationProperties.AutomationId="gridUpdates">
-            <!-- Every value shows whole at the default size: a fixed column takes the width of its header and values, and the two columns
-                 with text of any length share the rest and wrap. -->
+            <!-- Every value shows whole at the default size: a column with a value of known length has a fixed width that holds it, and the two
+                 columns with text of any length share the rest and wrap. The widths are fixed, not Auto: the rows arrive after the first layout. -->
             <DataGrid.Columns>
                 <DataGridTextColumn Header="Title" Binding="{Binding Title}" Width="2*" MinWidth="100" ElementStyle="{StaticResource WrappedCell}" />
-                <DataGridTextColumn Header="Type" Binding="{Binding PackageType}" Width="Auto" />
-                <DataGridTextColumn Header="Revision" Binding="{Binding Revision}" Width="Auto" />
-                <DataGridTextColumn Header="Created" Binding="{Binding CreatedText}" Width="Auto" />
+                <DataGridTextColumn Header="Type" Binding="{Binding PackageType}" Width="70" />
+                <DataGridTextColumn Header="Revision" Binding="{Binding Revision}" Width="76" />
+                <DataGridTextColumn Header="Created" Binding="{Binding CreatedText}" Width="145" />
                 <DataGridTextColumn Header="Approved For" Binding="{Binding ApprovedFor}" Width="*" MinWidth="90" ElementStyle="{StaticResource WrappedCell}" />
-                <DataGridTextColumn Header="Declined" Binding="{Binding Declined}" Width="Auto" />
-                <DataGridTextColumn Header="Superseded" Binding="{Binding Superseded}" Width="Auto" />
-                <DataGridTextColumn Header="Expired" Binding="{Binding Expired}" Width="Auto" />
-                <DataGridTextColumn Header="Package ID" Binding="{Binding PackageId}" Width="Auto">
+                <DataGridTextColumn Header="Declined" Binding="{Binding Declined}" Width="78" />
+                <DataGridTextColumn Header="Superseded" Binding="{Binding Superseded}" Width="98" />
+                <DataGridTextColumn Header="Expired" Binding="{Binding Expired}" Width="72" />
+                <DataGridTextColumn Header="Package ID" Binding="{Binding PackageId}" Width="300">
                     <DataGridTextColumn.HeaderStyle>
                         <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
                             <Setter Property="ToolTip" Value="Shows the package ID, the identifier of the update in the WSUS catalog." />
