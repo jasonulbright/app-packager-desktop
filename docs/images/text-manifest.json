@@ -1122,9 +1122,42 @@
       "Ready"
     ]
   },
+  "core-cli-help-wsus.png": {
+    "Sha256": "34C8803872E9930D663041105109F4FF0221E21E9876EBE6576669A5DCB1F6BD",
+    "Captured": "2026-12-27T03:40:45",
+    "Origin": "capture",
+    "Texts": [
+      "TITLE: AppPackagerBuild --help",
+      "WSUS updates (--wsus): manage the locally published updates on the WSUS server, without the window. The WSUS console",
+      "never shows them, so these verbs are the way to approve, expire and remove them from a script:",
+      " --wsus list List the updates with revision, approvals and state. Add --csv <file> to save the list",
+      " --wsus approve Approve for install on the group of --wsus-approval-group. Needs --package-id; --deadline optional",
+      " --wsus approve-removal Approve for removal on that group; WSUS accepts it only for an update that supports removal",
+      " --wsus decline Decline the updates of --package-id",
+      " --wsus expire Expire the updates of --package-id (permanent). Needs --yes",
+      " --wsus expire-superseded Expire every listed update that a newer version replaced. Needs --yes",
+      " --wsus remove Decline and delete the updates of --package-id and their package folders. Needs --yes",
+      " --wsus clean-up Run the WSUS cleanup and delete the package folders that have no update. Needs --yes",
+      " --package-id <id[,id...]> The updates a verb acts on (GUIDs)",
+      " --deadline <utc> Deadline of an approval in UTC, for example \"2026-12-31 18:00\"; a past time applies at once",
+      " --csv <file> File of the list",
+      " --all-publishers list and expire-superseded also take the updates that AppPackager did not publish",
+      " --wsus-server, --wsus-port, --wsus-use-ssl, --wsus-approval-group, --data-root and --log-folder apply as above",
+      "Locations:",
+      " --data-root <folder> Settings and workbench data root (sets APP_PACKAGER_DATA_ROOT for this run)",
+      " --log-folder <folder> Folder of this run's log file",
+      " --help Show this text",
+      "Exit codes:",
+      " 0 Success",
+      " 1 Failure or refusal, or a WSUS approval or decline that failed after a successful publish;",
+      " for --cve-report, a vendor query, a ConfigMgr query or a CVE lookup that failed",
+      " n A PS1 packager's own non-zero exit code",
+      "PS C:\\guide\\runs\\guide-20261227-034029-5a779a\\app>"
+    ]
+  },
   "core-cli-help.png": {
-    "Sha256": "363CC936BEE6034E71087FA8645BC049549185B2747EF8770746F474A9D9ACC0",
-    "Captured": "2026-12-13T02:06:07",
+    "Sha256": "4944FCD6D80ABC14DDF49ECC55C439C9BC4FDEEFB6B1621CC7EF0968B3B185A2",
+    "Captured": "2026-12-27T03:40:40",
     "Origin": "capture",
     "Texts": [
       "TITLE: AppPackagerBuild --help",
@@ -1132,6 +1165,7 @@
       "Usage:",
       " AppPackagerBuild --application <id> [--profile <name or id>] (--stage | --package | --stage --package) [options]",
       " AppPackagerBuild --cve-report [CVE report options]",
+      " AppPackagerBuild --wsus <verb> [WSUS verb options]",
       "Application and profile:",
       " --application <id> catalog:<id>, custom:<id>, byo:<id>, or a bare definition id, definition",
       " file name or packager file name",
@@ -1191,17 +1225,7 @@
       " --keep-report-days <n> Delete report files older than n days; 0 keeps every file",
       " --config <file> Monitor configuration; monitor-config.json under the data root when omitted.",
       " A missing file is written with default values",
-      " --site-code, --provider-machine-name, --packagers-root, --data-root and --log-folder apply as above",
-      "Locations:",
-      " --data-root <folder> Settings and workbench data root (sets APP_PACKAGER_DATA_ROOT for this run)",
-      " --log-folder <folder> Folder of this run's log file",
-      " --help Show this text",
-      "Exit codes:",
-      " 0 Success",
-      " 1 Failure or refusal, or a WSUS approval or decline that failed after a successful publish;",
-      " for --cve-report, a vendor query, a ConfigMgr query or a CVE lookup that failed",
-      " n A PS1 packager's own non-zero exit code",
-      "PS C:\\guide\\runs\\guide-20261213-020555-083bb9\\app>"
+      " --site-code, --provider-machine-name, --packagers-root, --data-root and --log-folder apply as above"
     ]
   },
   "core-convert-window.png": {
@@ -7987,8 +8011,8 @@
     ]
   },
   "core-wsus-updates-window.png": {
-    "Sha256": "4D5161DA1EE5DD6E384BE470C0F8C414B4EC8F1F74854FEB98C40624C8F5BCBC",
-    "Captured": "2026-12-27T01:58:22",
+    "Sha256": "D0AFEF6A719460628544B734904431CE707B4AA5010CED407A93FD9DD5FCCC34",
+    "Captured": "2026-12-27T03:47:03",
     "Origin": "capture",
     "Texts": [
       "WSUS Updates",
@@ -8003,14 +8027,14 @@
       "Superseded",
       "Expired",
       "Package ID",
-      "WsusPublishedUpdate { PackageId = e2d62782-5933-4d43-8d26-eb319d753854, Title = ZZAPD gsudo (x64) - 2.6.1, PackageType = Update, IdentityTag = AppPackager:catalog:zzapd00000000004/default, Version = 2.6.1, Created = 12/27/2026 6:58:03 AM +00:00, CreatedText = 2026-12-27 01:58, ApprovedGroups = , Declined = False, Superseded = False, Expired = False, Revision = 1, ApprovalText = , Description = ZZAPD gsudo (x64) - 2.6.1 from ZZAPD Lab, published by AppPackager. AppPackager identity: AppPackager:catalog:zzapd00000000004/default; type Update; version 2.6.1 AppPackager plan: 0a0199971608499d, ApprovedFor = }",
+      "WsusPublishedUpdate { PackageId = d82c04ba-606c-4d9b-8c22-c3e5fce34f33, Title = ZZAPD gsudo (x64) - 2.6.1, PackageType = Update, IdentityTag = AppPackager:catalog:zzapd00000000004/default, Version = 2.6.1, Created = 12/27/2026 8:46:45 AM +00:00, CreatedText = 2026-12-27 03:46, ApprovedGroups = , Declined = False, Superseded = False, Expired = False, Revision = 1, ApprovalText = , Description = ZZAPD gsudo (x64) - 2.6.1 from ZZAPD Lab, published by AppPackager. AppPackager identity: AppPackager:catalog:zzapd00000000004/default; type Update; version 2.6.1 AppPackager plan: 0a0199971608499d, ApprovedFor = }",
       "ZZAPD gsudo (x64) - 2.6.1",
       "Update",
       "1",
-      "2026-12-27 01:58",
-      "Item: WsusPublishedUpdate { PackageId = e2d62782-5933-4d43-8d26-eb319d753854, Title = ZZAPD gsudo (x64) - 2.6.1, PackageType = Update, IdentityTag = AppPackager:catalog:zzapd00000000004/default, Version = 2.6.1, Created = 12/27/2026 6:58:03 AM +00:00, CreatedText = 2026-12-27 01:58, ApprovedGroups = , Declined = False, Superseded = False, Expired = False, Revision = 1, ApprovalText = , Description = ZZAPD gsudo (x64) - 2.6.1 from ZZAPD Lab, published by AppPackager. AppPackager identity: AppPackager:catalog:zzapd00000000004/default; type Update; version 2.6.1 AppPackager plan: 0a0199971608499d, ApprovedFor = }, Column Display Index: 4",
+      "2026-12-27 03:46",
+      "Item: WsusPublishedUpdate { PackageId = d82c04ba-606c-4d9b-8c22-c3e5fce34f33, Title = ZZAPD gsudo (x64) - 2.6.1, PackageType = Update, IdentityTag = AppPackager:catalog:zzapd00000000004/default, Version = 2.6.1, Created = 12/27/2026 8:46:45 AM +00:00, CreatedText = 2026-12-27 03:46, ApprovedGroups = , Declined = False, Superseded = False, Expired = False, Revision = 1, ApprovalText = , Description = ZZAPD gsudo (x64) - 2.6.1 from ZZAPD Lab, published by AppPackager. AppPackager identity: AppPackager:catalog:zzapd00000000004/default; type Update; version 2.6.1 AppPackager plan: 0a0199971608499d, ApprovedFor = }, Column Display Index: 4",
       "False",
-      "e2d62782-5933-4d43-8d26-eb319d753854",
+      "d82c04ba-606c-4d9b-8c22-c3e5fce34f33",
       "WsusPublishedUpdate { PackageId = 05590134-c02a-4c78-aaca-dbc4a1be6aa7, Title = PuTTY (x64) - 0.85, PackageType = Update, IdentityTag = AppPackager:catalog:656d16fead444d4e/default, Version = 0.85, Created = 11/22/2026 7:11:50 AM +00:00, CreatedText = 2026-11-22 02:11, ApprovedGroups = , Declined = False, Superseded = False, Expired = False, Revision = 1, ApprovalText = , Description = PuTTY (x64) - 0.85 from Simon Tatham, published by AppPackager. AppPackager identity: AppPackager:catalog:656d16fead444d4e/default; type Update; version 0.85 AppPackager plan: ab9d2d0a490861a5, ApprovedFor = }",
       "PuTTY (x64) - 0.85",
       "2026-11-22 02:11",
