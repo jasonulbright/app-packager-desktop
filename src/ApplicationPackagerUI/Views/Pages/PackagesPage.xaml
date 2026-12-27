@@ -117,6 +117,26 @@
                         </MultiDataTrigger.Conditions>
                         <Setter Property="Foreground" Value="{DynamicResource SelectionTextBrush}" />
                     </MultiDataTrigger>
+                    <!-- A checked row has the same highlight. -->
+                    <MultiDataTrigger>
+                        <MultiDataTrigger.Conditions>
+                            <Condition Binding="{Binding Path=(SystemParameters.HighContrast)}" Value="True" />
+                            <Condition Binding="{Binding IsSelected}" Value="True" />
+                        </MultiDataTrigger.Conditions>
+                        <Setter Property="Foreground" Value="{DynamicResource SelectionTextBrush}" />
+                    </MultiDataTrigger>
+                </Style.Triggers>
+            </Style>
+            <!-- A checked row has the selection fill: in a contrast theme its cells take the system text color of the highlight. -->
+            <Style x:Key="PackageCell" TargetType="DataGridCell" BasedOn="{StaticResource Mk.GridCell}">
+                <Style.Triggers>
+                    <MultiDataTrigger>
+                        <MultiDataTrigger.Conditions>
+                            <Condition Binding="{Binding Path=(SystemParameters.HighContrast)}" Value="True" />
+                            <Condition Binding="{Binding IsSelected}" Value="True" />
+                        </MultiDataTrigger.Conditions>
+                        <Setter Property="Foreground" Value="{DynamicResource SelectionTextBrush}" />
+                    </MultiDataTrigger>
                 </Style.Triggers>
             </Style>
             <!-- The text takes the cell's own foreground, so the count stays readable on a selected row. -->
@@ -273,6 +293,7 @@
                     <DataGrid x:Name="PackagerGrid"
                               Style="{StaticResource Mk.Grid}"
                               RowStyle="{StaticResource PackageRow}"
+                              CellStyle="{StaticResource PackageCell}"
                               Background="Transparent"
                               AlternationCount="2"
                               AutomationProperties.Name="Applications"
@@ -304,7 +325,7 @@
                         </Style>
                     </DataGridTemplateColumn.HeaderStyle>
                     <DataGridTemplateColumn.CellStyle>
-                        <Style TargetType="DataGridCell" BasedOn="{StaticResource Mk.GridCell}">
+                        <Style TargetType="DataGridCell" BasedOn="{StaticResource PackageCell}">
                             <Setter Property="Padding" Value="11,3,0,0" />
                         </Style>
                     </DataGridTemplateColumn.CellStyle>

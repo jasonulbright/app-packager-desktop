@@ -187,6 +187,27 @@ public sealed class SelectionStyleTests : IDisposable
         });
     }
 
+    /// <summary>
+    /// A test cannot turn on a contrast theme of Windows, so this reads the triggers: the chosen tab, and the cells and the status of a checked package row, take the
+    /// system text color of the highlight.
+    /// </summary>
+    [Theory]
+    [InlineData("Selection.xaml", "SelectionTabItem", "Self")]
+    [InlineData("PackagesPage.xaml", "PackageCell", null)]
+    [InlineData("PackagesPage.xaml", "StatusText", null)]
+    public void InAContrastThemeTheTextOnTheSelectionTakesTheSystemColor(string file, string key, string? source)
+    {
+        var style = Views().Single(v => Path.GetFileName(v.File) == file).Document.Descendants(P + "Style").Single(s => (string?)s.Attribute(X + "Key") == key);
+        var selected = source is null ? "{Binding IsSelected}" : $"{{Binding IsSelected, RelativeSource={{RelativeSource {source}}}}}";
+
+        Assert.Contains(style.Descendants(P + "MultiDataTrigger"), trigger =>
+        {
+            var conditions = trigger.Descendants(P + "Condition").Select(c => (string?)c.Attribute("Binding")).ToList();
+            return conditions.Contains("{Binding Path=(SystemParameters.HighContrast)}") && conditions.Contains(selected)
+                && trigger.Elements(P + "Setter").Any(s => (string?)s.Attribute("Property") == "Foreground" && (string?)s.Attribute("Value") == "{DynamicResource SelectionTextBrush}");
+        });
+    }
+
     private sealed class Node(string text, params Node[] children)
     {
         public string Text { get; } = text;
