@@ -22,7 +22,7 @@
         <Setter Property="HorizontalAlignment" Value="Stretch" />
         <Setter Property="Focusable" Value="True" />
         <Setter Property="IsTabStop" Value="True" />
-        <Setter Property="FocusVisualStyle" Value="{StaticResource Mk.Focus}" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource SelectionFocus}" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
         <Setter Property="Template">
             <Setter.Value>
@@ -72,7 +72,7 @@
         <Setter Property="Foreground" Value="{DynamicResource MkTextBrush}" />
         <Setter Property="Height" Value="35" />
         <Setter Property="Margin" Value="0,0,0,3" />
-        <Setter Property="FocusVisualStyle" Value="{StaticResource Mk.Focus}" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource SelectionFocus}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">

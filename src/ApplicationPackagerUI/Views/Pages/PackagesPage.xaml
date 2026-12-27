@@ -112,7 +112,7 @@
                     <!-- In a contrast theme a selected row has the system highlight, and only the system text color of it is sure to be readable. -->
                     <MultiDataTrigger>
                         <MultiDataTrigger.Conditions>
-                            <Condition Binding="{Binding Source={x:Static SystemParameters.HighContrast}}" Value="True" />
+                            <Condition Binding="{Binding Path=(SystemParameters.HighContrast)}" Value="True" />
                             <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=DataGridRow}}" Value="True" />
                         </MultiDataTrigger.Conditions>
                         <Setter Property="Foreground" Value="{DynamicResource SelectionTextBrush}" />

@@ -26,6 +26,68 @@
         <Setter Property="IsHitTestVisible" Value="False" />
     </Style>
 
+    <!-- The focus ring of an entry that stands edge to edge in its column: inside the entry, so the column does not clip it. -->
+    <Style x:Key="SelectionFocus">
+        <Setter Property="Control.Template">
+            <Setter.Value>
+                <ControlTemplate>
+                    <Rectangle Margin="0" Stroke="{DynamicResource MkAccentBrush}" StrokeThickness="2" RadiusX="4" RadiusY="4" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- The second, quieter line of a list entry. In a contrast theme a selected entry has the system highlight, and only its text color is sure to be readable there. -->
+    <Style x:Key="SelectionSecondaryText" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+        <Style.Triggers>
+            <MultiDataTrigger>
+                <MultiDataTrigger.Conditions>
+                    <Condition Binding="{Binding Path=(SystemParameters.HighContrast)}" Value="True" />
+                    <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True" />
+                </MultiDataTrigger.Conditions>
+                <Setter Property="Foreground" Value="{DynamicResource SelectionTextBrush}" />
+            </MultiDataTrigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- The one tab of the app: the chosen tab has the selection fill and a line under it. Its text is not bold (D-07), so a tab never changes its width. -->
+    <Style x:Key="SelectionTabItem" TargetType="TabItem">
+        <Setter Property="OverridesDefaultStyle" Value="True" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource SelectionFocus}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="TabItem">
+                    <Grid Height="35" Margin="0,0,4,0" Background="Transparent">
+                        <Border x:Name="Face" Style="{StaticResource SelectionFace}" CornerRadius="4,4,0,0" Background="Transparent" />
+                        <TextBlock x:Name="TabHeaderText" Text="{Binding Header, RelativeSource={RelativeSource TemplatedParent}}" Margin="13,0" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                   FontFamily="Segoe UI" FontSize="14" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                        <Border x:Name="TabHeaderUnderline" Height="2" VerticalAlignment="Bottom" Background="Transparent" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Face" Property="Background" Value="{DynamicResource ListViewItemBackgroundPointerOver}" />
+                        </Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="Face" Property="Background" Value="{DynamicResource SelectionFillBrush}" />
+                            <Setter TargetName="TabHeaderText" Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                            <Setter TargetName="TabHeaderUnderline" Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                        </Trigger>
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding Path=(SystemParameters.HighContrast)}" Value="True" />
+                                <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource Self}}" Value="True" />
+                            </MultiDataTrigger.Conditions>
+                            <Setter TargetName="TabHeaderText" Property="Foreground" Value="{DynamicResource SelectionTextBrush}" />
+                            <Setter TargetName="TabHeaderUnderline" Property="Background" Value="{DynamicResource SelectionIndicatorBrush}" />
+                        </MultiDataTrigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <ControlTemplate x:Key="SelectionListItemTemplate" TargetType="ListBoxItem">
         <Grid Background="Transparent">
             <Border x:Name="Face" Style="{StaticResource SelectionFace}" Background="Transparent" />
@@ -52,7 +114,7 @@
                 <ControlTemplate TargetType="ToggleButton">
                     <Grid Background="Transparent" Width="19" MinHeight="19">
                         <Path x:Name="Chevron" Width="10" Height="10" HorizontalAlignment="Center" VerticalAlignment="Center" Data="M 3,1 L 7,5 L 3,9"
-                              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=TreeViewItem}}" StrokeThickness="1.4" RenderTransformOrigin="0.5,0.5" />
+                              Stroke="{Binding Path=(TextElement.Foreground), RelativeSource={RelativeSource Self}}" StrokeThickness="1.4" RenderTransformOrigin="0.5,0.5" />
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsChecked" Value="True">
@@ -106,13 +168,15 @@
     <!-- A drop-down list: the chosen item has the selection, the item under the pointer or the arrow keys the hover fill. -->
     <ControlTemplate x:Key="SelectionComboItemTemplate" TargetType="ComboBoxItem">
         <Grid Background="Transparent">
-            <Border x:Name="Face" Style="{StaticResource SelectionFace}" Background="Transparent" Margin="4,0" />
+            <Border x:Name="Face" Style="{StaticResource SelectionFace}" Background="Transparent" Margin="4,0" BorderThickness="2" BorderBrush="Transparent" />
             <ContentPresenter x:Name="PART_ContentPresenter" Margin="{TemplateBinding Padding}" VerticalAlignment="Center" />
             <Rectangle x:Name="ActiveRectangle" Style="{StaticResource SelectionPill}" Margin="4,0,0,0" />
         </Grid>
         <ControlTemplate.Triggers>
             <Trigger Property="IsHighlighted" Value="True">
                 <Setter TargetName="Face" Property="Background" Value="{DynamicResource MkSubBrush}" />
+                <!-- The fill alone is hardly visible on the list (about 1.1:1); the edge is the visible mark of the keyboard highlight. -->
+                <Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource MkAccentBrush}" />
             </Trigger>
             <Trigger Property="IsSelected" Value="True">
                 <Setter TargetName="Face" Property="Background" Value="{DynamicResource SelectionFillBrush}" />

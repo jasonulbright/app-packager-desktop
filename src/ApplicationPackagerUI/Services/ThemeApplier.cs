@@ -2,6 +2,8 @@ using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Threading;
+using Microsoft.Win32;
 using Wpf.Ui.Appearance;
 
 namespace ApplicationPackagerUI.Services;
@@ -22,12 +24,13 @@ public static class ThemeApplier
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int x, int y, int cx, int cy, uint flags);
 
-    static ThemeApplier() =>
-        SystemParameters.StaticPropertyChanged += (_, e) =>
-        {
-            if (e.PropertyName == nameof(SystemParameters.HighContrast))
-                Application.Current?.Dispatcher.BeginInvoke(() => ApplyContrastSelection(SystemParameters.HighContrast));
-        };
+    // A change from one contrast theme to another leaves SystemParameters.HighContrast at true and raises no event of WPF; Windows reports it as a
+    // change of a user preference. The work waits until the application is idle, when WPF has read the new system colors.
+    static ThemeApplier() => SystemEvents.UserPreferenceChanged += (_, e) =>
+    {
+        if (e.Category is UserPreferenceCategory.Accessibility or UserPreferenceCategory.Color or UserPreferenceCategory.General or UserPreferenceCategory.VisualStyle)
+            Application.Current?.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () => ApplyContrastSelection(SystemParameters.HighContrast));
+    };
 
     /// <summary>Dark or Light for a stored theme name; null for any other value, which leaves the current theme.</summary>
     public static ApplicationTheme? Resolve(string? stored) => stored?.Trim() switch
@@ -77,11 +80,11 @@ public static class ThemeApplier
     public static void ApplyContrastSelection(bool highContrast)
     {
         if (Application.Current is not { } application) return;
-        (string Key, System.Windows.Media.Brush Brush)[] pairs =
+        (string Key, SolidColorBrush Brush)[] pairs =
         [
-            ("SelectionFillBrush", SystemColors.HighlightBrush),
-            ("SelectionIndicatorBrush", SystemColors.HighlightTextBrush),
-            ("SelectionTextBrush", SystemColors.HighlightTextBrush)
+            ("SelectionFillBrush", new SolidColorBrush(SystemColors.HighlightColor)),
+            ("SelectionIndicatorBrush", new SolidColorBrush(SystemColors.HighlightTextColor)),
+            ("SelectionTextBrush", new SolidColorBrush(SystemColors.HighlightTextColor))
         ];
         foreach (var (key, brush) in pairs)
         {

@@ -12,6 +12,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Wpf.Ui.Appearance;
 using Xunit.Abstractions;
 using static ApplicationPackagerEngine.Tests.Compliance.RenderKit;
+using Application = System.Windows.Application;
 using Color = System.Windows.Media.Color;
 using DataGrid = System.Windows.Controls.DataGrid;
 using DataGridRow = System.Windows.Controls.DataGridRow;
@@ -93,14 +94,52 @@ public sealed class SelectionStyleTests : IDisposable
         {
             var triggers = document.Descendants().Where(e =>
                 (e.Name == P + "Trigger" && (string?)e.Attribute("Property") is "IsSelected" or "IsActive" or "mk:Mk.IsCurrent")
-                // The underline of a chosen tab is not a selection fill.
-                || (e.Name == P + "DataTrigger" && ((string?)e.Attribute("Binding") ?? "") is var binding && binding.Contains("IsSelected", StringComparison.Ordinal) && !binding.Contains("AncestorType=TabItem", StringComparison.Ordinal)));
+                || (e.Name == P + "DataTrigger" && SelectionBinding((string?)e.Attribute("Binding"))));
             offenders.AddRange(triggers.Elements(P + "Setter")
                 .Where(s => (string?)s.Attribute("Property") is "Background" or "Panel.Background" && (string?)s.Attribute("Value") != "{DynamicResource SelectionFillBrush}")
                 .Select(s => $"{file}: {Owner(s)} fills with {(string?)s.Attribute("Value")}"));
         }
 
         Assert.True(offenders.Count == 0, string.Join(Environment.NewLine, offenders));
+    }
+
+    private static bool SelectionBinding(string? binding) =>
+        binding is not null && new[] { "IsSelected", "IsCurrent", "IsActive", "IsChosen" }.Any(name => binding.Contains(name, StringComparison.Ordinal));
+
+    /// <summary>A data template that fills the chosen entry (a step list, for one) takes the shared face and pill too.</summary>
+    [Fact]
+    public void ADataTemplateThatFillsTheChosenEntryTakesTheSharedShapes()
+    {
+        var checkedTemplates = 0;
+        var offenders = new List<string>();
+        foreach (var (file, document) in Views())
+            foreach (var template in document.Descendants(P + "DataTemplate"))
+            {
+                var fills = template.Descendants(P + "DataTrigger").Where(t => SelectionBinding((string?)t.Attribute("Binding")))
+                    .Elements(P + "Setter").Any(s => (string?)s.Attribute("Property") is "Background" or "Panel.Background");
+                if (!fills) continue;
+                checkedTemplates++;
+                var styles = template.Descendants().Select(e => (string?)e.Attribute("Style")).ToList();
+                if (!styles.Contains("{StaticResource SelectionFace}") || !styles.Contains("{StaticResource SelectionPill}")) offenders.Add($"{file}: {Owner(template)}");
+            }
+
+        Assert.True(checkedTemplates >= 1, "No data template with a selection fill: the step list is gone or the scan is wrong.");
+        Assert.True(offenders.Count == 0, "These data templates draw their own selection: " + string.Join(", ", offenders));
+    }
+
+    /// <summary>One tab in the whole app: only Selection.xaml has a tab template, and no view gives its tabs a header template.</summary>
+    [Fact]
+    public void NoViewHasATabOfItsOwn()
+    {
+        var offenders = new List<string>();
+        foreach (var (file, document) in Views().Where(v => !v.File.EndsWith("Selection.xaml", StringComparison.Ordinal)))
+        {
+            offenders.AddRange(document.Descendants(P + "ControlTemplate").Where(t => (string?)t.Attribute("TargetType") == "TabItem").Select(t => $"{file}: {Owner(t)}"));
+            offenders.AddRange(document.Descendants(P + "Style").Where(s => (string?)s.Attribute("TargetType") == "TabItem")
+                .Where(s => s.Elements(P + "Setter").Any(x => (string?)x.Attribute("Property") is "HeaderTemplate" or "Template")).Select(s => $"{file}: {Owner(s)}"));
+        }
+
+        Assert.True(offenders.Count == 0, "These views have a tab of their own: " + string.Join(", ", offenders));
     }
 
     private sealed class Node(string text, params Node[] children)
@@ -181,6 +220,12 @@ public sealed class SelectionStyleTests : IDisposable
                 {
                     var block = Descendants((ListBoxItem)list.ItemContainerGenerator.ContainerFromIndex(0)).OfType<TextBlock>().First();
                     Assert.Equal(SystemColors.HighlightTextColor, ((SolidColorBrush)block.Foreground).Color);
+                    var chevron = Descendants(child).OfType<System.Windows.Shapes.Path>().First(p => p.Name == "Chevron");
+                    Assert.Equal(SystemColors.HighlightTextColor, ((SolidColorBrush)chevron.Stroke).Color);
+                    // A second change of the contrast theme puts new brushes in place.
+                    var before = Application.Current.Resources["SelectionFillBrush"];
+                    ThemeApplier.ApplyContrastSelection(true);
+                    Assert.NotSame(before, Application.Current.Resources["SelectionFillBrush"]);
                 }
             }
             finally
@@ -300,15 +345,17 @@ public sealed class SelectionStyleTests : IDisposable
     [Theory]
     [InlineData("WD.TabItem")]
     [InlineData("WD.ObjectTab")]
+    [InlineData("SelectionTabItem")]
     public void ATabKeepsItsWidthWhenItsTextTurnsHeavier(string key)
     {
         WithApplication(ApplicationTheme.Light, () =>
         {
-            var styles = new ResourceDictionary { Source = new Uri("pack://application:,,,/ApplicationPackagerUI;component/Views/Styles/Mock.WebDeploy.xaml", UriKind.Absolute) };
-            System.Windows.Controls.Primitives.Selector selector = key == "WD.TabItem" ? new System.Windows.Controls.TabControl() : new ListBox();
+            var dictionary = key == "SelectionTabItem" ? "Selection" : "Mock.WebDeploy";
+            var styles = new ResourceDictionary { Source = new Uri($"pack://application:,,,/ApplicationPackagerUI;component/Views/Styles/{dictionary}.xaml", UriKind.Absolute) };
+            System.Windows.Controls.Primitives.Selector selector = key != "WD.ObjectTab" ? new System.Windows.Controls.TabControl() : new ListBox();
             foreach (var name in new[] { "Maintenance Windows", "Requirements and Variants" })
             {
-                System.Windows.Controls.Control tab = key == "WD.TabItem" ? new TabItem { Header = name } : new ListBoxItem { Content = name };
+                System.Windows.Controls.Control tab = key != "WD.ObjectTab" ? new TabItem { Header = name } : new ListBoxItem { Content = name };
                 tab.Style = (Style)styles[key];
                 selector.Items.Add(tab);
             }

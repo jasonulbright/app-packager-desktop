@@ -26,6 +26,8 @@
             </Trigger>
         </Style.Triggers>
     </Style>
+    <!-- Every tab of the app (Selection.xaml). -->
+    <Style TargetType="TabItem" BasedOn="{StaticResource SelectionTabItem}" />
     <!-- An item of a list box is 28 px high with one line of text (Q-253): the theme gives it 45 px. A list that holds more text lines grows with them. -->
     <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
         <Setter Property="MinHeight" Value="28" />

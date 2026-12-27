@@ -39,23 +39,6 @@
             <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
         </Style>
 
-        <DataTemplate x:Key="TabHeaderTemplate">
-            <StackPanel>
-                <TextBlock x:Name="TabHeaderText" Text="{Binding}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                <Border x:Name="TabHeaderUnderline" Height="3" CornerRadius="1.5" Margin="0,4,0,0" Background="Transparent" />
-            </StackPanel>
-            <DataTemplate.Triggers>
-                <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=TabItem}}" Value="True">
-                    <Setter TargetName="TabHeaderText" Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
-                    <Setter TargetName="TabHeaderUnderline" Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
-                </DataTrigger>
-            </DataTemplate.Triggers>
-        </DataTemplate>
-
-        <Style TargetType="TabItem" BasedOn="{StaticResource {x:Type TabItem}}">
-            <Setter Property="HeaderTemplate" Value="{StaticResource TabHeaderTemplate}" />
-        </Style>
-
         <HierarchicalDataTemplate DataType="{x:Type pages:DetectionClauseNode}" ItemsSource="{Binding Children}">
             <TextBlock Text="{Binding Text}" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
         </HierarchicalDataTemplate>

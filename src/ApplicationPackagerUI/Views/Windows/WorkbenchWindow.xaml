@@ -211,7 +211,7 @@
                                         <Setter Property="Height" Value="29" />
                                         <Setter Property="Foreground" Value="{DynamicResource MkTextBrush}" />
                                         <Setter Property="AutomationProperties.Name" Value="{Binding}" />
-                                        <Setter Property="FocusVisualStyle" Value="{StaticResource Mk.Focus}" />
+                                        <Setter Property="FocusVisualStyle" Value="{DynamicResource SelectionFocus}" />
                                         <Setter Property="Padding" Value="10,0,8,0" />
                                         <Setter Property="VerticalContentAlignment" Value="Center" />
                                         <Setter Property="Template" Value="{StaticResource SelectionListItemTemplate}" />
