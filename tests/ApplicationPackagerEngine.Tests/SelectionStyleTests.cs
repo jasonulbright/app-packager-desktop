@@ -165,6 +165,28 @@ public sealed class SelectionStyleTests : IDisposable
         });
     }
 
+    /// <summary>The line under the chosen tab has the selection blue of the palette in both themes, not the accent brush of the library, which is white in the dark theme.</summary>
+    [Theory]
+    [InlineData(ApplicationTheme.Light)]
+    [InlineData(ApplicationTheme.Dark)]
+    public void TheLineUnderTheChosenTabIsTheSelectionBlue(ApplicationTheme theme)
+    {
+        WithApplication(theme, () =>
+        {
+            var tabs = new System.Windows.Controls.TabControl();
+            tabs.Items.Add(new TabItem { Header = "Properties" });
+            var window = new Window { Width = 400, Height = 200, Content = tabs };
+            Show(window);
+            try
+            {
+                Settle(window);
+                var line = Descendants((TabItem)tabs.Items[0]).OfType<Border>().Single(b => b.Name == "TabHeaderUnderline");
+                Assert.Equal((Color)Palette(theme)["MkAccentColor"], ((SolidColorBrush)line.Background).Color);
+            }
+            finally { window.Close(); }
+        });
+    }
+
     private sealed class Node(string text, params Node[] children)
     {
         public string Text { get; } = text;

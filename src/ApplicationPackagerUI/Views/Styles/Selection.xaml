@@ -75,7 +75,7 @@
                         <Trigger Property="IsSelected" Value="True">
                             <Setter TargetName="Face" Property="Background" Value="{DynamicResource SelectionFillBrush}" />
                             <Setter TargetName="TabHeaderText" Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
-                            <Setter TargetName="TabHeaderUnderline" Property="Background" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                            <Setter TargetName="TabHeaderUnderline" Property="Background" Value="{DynamicResource SelectionIndicatorBrush}" />
                         </Trigger>
                         <MultiDataTrigger>
                             <MultiDataTrigger.Conditions>

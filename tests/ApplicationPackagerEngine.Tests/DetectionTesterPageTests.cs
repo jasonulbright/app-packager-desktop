@@ -65,6 +65,7 @@ public sealed class DetectionTesterPageTests
             {
                 application.Resources.MergedDictionaries.Add(new ThemesDictionary { Theme = theme });
                 application.Resources.MergedDictionaries.Add(new ControlsDictionary());
+                application.Resources.MergedDictionaries.Add(ApplicationPackagerEngine.Tests.Compliance.RenderKit.Palette(theme));
                 application.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri(ApplicationPackagerEngine.Tests.Compliance.RenderKit.ButtonTextStyles, UriKind.Absolute) });
                 application.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri(ApplicationPackagerEngine.Tests.Compliance.RenderKit.ToolTipStyles, UriKind.Absolute) });
                 var harness = new DetectionTesterHarness();
@@ -457,7 +458,7 @@ public sealed class DetectionTesterPageTests
                 var off = Header(items[1 - selected]);
                 Assert.Same(Application.Current.FindResource("TextFillColorPrimaryBrush"), on.Text.Foreground);
                 Assert.Same(Application.Current.FindResource("TextFillColorSecondaryBrush"), off.Text.Foreground);
-                Assert.Same(Application.Current.FindResource("AccentFillColorDefaultBrush"), on.Underline.Background);
+                Assert.Same(Application.Current.FindResource("SelectionIndicatorBrush"), on.Underline.Background);
                 Assert.NotEqual(((SolidColorBrush)on.Text.Foreground).Color, ((SolidColorBrush)off.Text.Foreground).Color);
                 var accent = Assert.IsType<SolidColorBrush>(on.Underline.Background).Color;
                 Assert.True(accent.A > 0, "The selected underline is transparent.");

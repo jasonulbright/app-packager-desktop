@@ -311,8 +311,8 @@
                             <ListBox.ItemTemplate>
                                 <DataTemplate>
                                     <StackPanel Margin="0,2">
-                                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
-                                        <TextBlock FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis">
+                                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
+                                        <TextBlock FontSize="12" Style="{DynamicResource SelectionSecondaryText}" TextTrimming="CharacterEllipsis">
                                             <Run Text="{Binding CiId, Mode=OneWay}" />
                                             <Run Text=", revision" />
                                             <Run Text="{Binding Revision, Mode=OneWay}" />
