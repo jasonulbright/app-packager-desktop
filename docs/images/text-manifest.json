@@ -1123,8 +1123,8 @@
     ]
   },
   "core-cli-help.png": {
-    "Sha256": "DA0D346A1F7CE66C30C3838E1BD0C6D79E8529798EBA15DE14ABE094064671D8",
-    "Captured": "2026-12-27T01:19:31",
+    "Sha256": "363CC936BEE6034E71087FA8645BC049549185B2747EF8770746F474A9D9ACC0",
+    "Captured": "2026-12-13T02:06:07",
     "Origin": "capture",
     "Texts": [
       "TITLE: AppPackagerBuild --help",
@@ -1132,7 +1132,6 @@
       "Usage:",
       " AppPackagerBuild --application <id> [--profile <name or id>] (--stage | --package | --stage --package) [options]",
       " AppPackagerBuild --cve-report [CVE report options]",
-      " AppPackagerBuild --wsus <verb> [WSUS verb options]",
       "Application and profile:",
       " --application <id> catalog:<id>, custom:<id>, byo:<id>, or a bare definition id, definition",
       " file name or packager file name",
@@ -1193,21 +1192,6 @@
       " --config <file> Monitor configuration; monitor-config.json under the data root when omitted.",
       " A missing file is written with default values",
       " --site-code, --provider-machine-name, --packagers-root, --data-root and --log-folder apply as above",
-      "WSUS updates (--wsus): manage the locally published updates on the WSUS server, without the window. The WSUS console",
-      "never shows them, so these verbs are the way to approve, expire and remove them from a script:",
-      " --wsus list List the updates with revision, approvals and state. Add --csv <file> to save the list",
-      " --wsus approve Approve for install on the group of --wsus-approval-group. Needs --package-id; --deadline optional",
-      " --wsus approve-removal Approve for removal on that group; WSUS accepts it only for an update that supports removal",
-      " --wsus decline Decline the updates of --package-id",
-      " --wsus expire Expire the updates of --package-id (permanent). Needs --yes",
-      " --wsus expire-superseded Expire every listed update that a newer version replaced. Needs --yes",
-      " --wsus remove Decline and delete the updates of --package-id and their package folders. Needs --yes",
-      " --wsus clean-up Run the WSUS cleanup and delete the package folders that have no update. Needs --yes",
-      " --package-id <id[,id...]> The updates a verb acts on (GUIDs)",
-      " --deadline <utc> Deadline of an approval in UTC, for example \"2026-12-31 18:00\"; a past time applies at once",
-      " --csv <file> File of the list",
-      " --all-publishers list and expire-superseded also take the updates that AppPackager did not publish",
-      " --wsus-server, --wsus-port, --wsus-use-ssl, --wsus-approval-group, --data-root and --log-folder apply as above",
       "Locations:",
       " --data-root <folder> Settings and workbench data root (sets APP_PACKAGER_DATA_ROOT for this run)",
       " --log-folder <folder> Folder of this run's log file",
@@ -1217,7 +1201,7 @@
       " 1 Failure or refusal, or a WSUS approval or decline that failed after a successful publish;",
       " for --cve-report, a vendor query, a ConfigMgr query or a CVE lookup that failed",
       " n A PS1 packager's own non-zero exit code",
-      "PS C:\\guide\\runs\\guide-20261227-011920-1b7025\\app>"
+      "PS C:\\guide\\runs\\guide-20261213-020555-083bb9\\app>"
     ]
   },
   "core-convert-window.png": {
