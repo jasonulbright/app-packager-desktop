@@ -68,10 +68,22 @@ public sealed class DensityStyleTests
                 .Where(s => (string?)s.Attribute("TargetType") == "DataGridCell" && s.Parent?.Name.LocalName.EndsWith(".CellStyle", StringComparison.Ordinal) == true
                             && !((string?)s.Attribute("BasedOn") ?? "").Contains("DensityCell", StringComparison.Ordinal)
                             // The grids of the mock take their cell from the mock, which replaces the template and sets no minimum height.
-                            && (string?)s.Attribute("BasedOn") != "{StaticResource Mk.GridCell}")
+                            && (string?)s.Attribute("BasedOn") != "{StaticResource Mk.GridCell}"
+                            // The cell of the Packages grid is a mock cell too (the next test holds that).
+                            && (string?)s.Attribute("BasedOn") != "{StaticResource PackageCell}")
                 .Select(_ => Path.GetRelativePath(root, f))).ToList();
 
         Assert.True(offenders.Count == 0, "A column cell style of the theme keeps the 40 px minimum height of the theme: " + string.Join(", ", offenders));
+    }
+
+    [Fact]
+    public void TheCellOfThePackagesGridIsBasedOnTheMockCellAndSetsNoHeight()
+    {
+        var page = XDocument.Load(Path.Combine(CatalogServiceTests.RepositoryRoot(), "src", "ApplicationPackagerUI", "Views", "Pages", "PackagesPage.xaml"));
+        var cell = page.Descendants(Presentation + "Style").Single(s => (string?)s.Attribute(Xaml + "Key") == "PackageCell");
+
+        Assert.Equal("{StaticResource Mk.GridCell}", (string?)cell.Attribute("BasedOn"));
+        Assert.Null(Setter(cell, "MinHeight"));
     }
 
     [Fact]
