@@ -4,7 +4,7 @@
 
 ### Fixed
 
-- Show every column header and value in full in the WSUS Updates window at its default and minimum sizes.
+- Show every column header and value in full in the WSUS Updates window at its default size.
 - Show the whole command-line help in the guide, with a second image for the WSUS verbs.
 
 ## [2026.1226.88] - 2026-12-26

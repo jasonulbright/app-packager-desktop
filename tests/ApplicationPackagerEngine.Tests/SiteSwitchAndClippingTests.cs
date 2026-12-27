@@ -535,10 +535,11 @@ public sealed class SiteSwitchAndClippingTests : IDisposable
                 StaTestHelper.PumpUntil(() => viewModel.Updates.Count > 0);
                 Settle(window);
                 Settle(window);
-                Assert.True(window.MinWidth <= 1920 && window.Width <= 1920 && window.Height <= 1032, "The window must fit the work area of a 1080p display.");
+                Assert.True(window.MinWidth <= 1040 && window.Width <= 1920 && window.Height <= 1032, "The window must fit its displays.");
                 var grid = (DataGrid)window.FindName("gridUpdates");
                 var scroll = Descendants(grid).OfType<ScrollViewer>().First();
-                Assert.True(scroll.ExtentWidth <= scroll.ViewportWidth + 0.5, $"{theme}: the columns are {scroll.ExtentWidth:0} px wide in a view of {scroll.ViewportWidth:0} px.");
+                // Below the default width the grid scrolls sideways; no column shrinks.
+                Assert.True(atMinimum || scroll.ExtentWidth <= scroll.ViewportWidth + 0.5, $"{theme}: the columns are {scroll.ExtentWidth:0} px wide in a view of {scroll.ViewportWidth:0} px.");
                 foreach (var column in grid.Columns)
                 {
                     var where = $"{column.Header}, {theme}";
@@ -559,7 +560,7 @@ public sealed class SiteSwitchAndClippingTests : IDisposable
                 foreach (var column in grid.Columns) column.SortDirection = System.ComponentModel.ListSortDirection.Ascending;
                 Settle(window);
                 foreach (var column in grid.Columns) AssertHeader(grid, column, $"{column.Header} sorted, {theme}");
-                Assert.True(scroll.ExtentWidth <= scroll.ViewportWidth + 0.5, $"{theme}, sorted: the columns are {scroll.ExtentWidth:0} px wide in a view of {scroll.ViewportWidth:0} px.");
+                Assert.True(atMinimum || scroll.ExtentWidth <= scroll.ViewportWidth + 0.5, $"{theme}, sorted: the columns are {scroll.ExtentWidth:0} px wide in a view of {scroll.ViewportWidth:0} px.");
             }
             finally { window.Close(); }
         });
