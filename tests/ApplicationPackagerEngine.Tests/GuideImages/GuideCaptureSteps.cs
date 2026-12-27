@@ -111,6 +111,7 @@ public static class GuideCaptureSteps
         ["core-update-available"] = "core-update-available",
         ["core-update-ready"] = "core-update-ready",
         ["core-cli-help"] = "core-cli-help",
+        ["core-cli-help-wsus"] = "core-cli-help",
         ["start-first-package-end-to-end"] = "start-first-package-end-to-end",
         // The pending images that the lab capture runs of tools/guide-capture (Capture-AddAndWorkbench, Capture-Setup, Capture-CoreWindows, Capture-Tools) produce.
         ["core-add-app-step2-test"] = "core-add-app-step2-test",

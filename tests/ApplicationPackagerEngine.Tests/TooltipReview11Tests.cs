@@ -619,7 +619,7 @@ public class TooltipReview11Tests
         // The text for the record is what the window holds: its buffer, read by the console itself, and its title; no second run of the command.
         Assert.Contains("GetBufferContents", script, StringComparison.Ordinal);
         Assert.Contains("$raw.WindowTitle", script, StringComparison.Ordinal);
-        Assert.Contains("Get-Content -LiteralPath $bufferFile", script, StringComparison.Ordinal);
+        Assert.Contains("Get-Content -LiteralPath \"$bufferFile.$n\"", script, StringComparison.Ordinal);
         Assert.DoesNotContain("& $cli --help 2>&1", script, StringComparison.Ordinal);
         Assert.DoesNotContain("(Get-Location).Path + '>')", script.Replace("Write-Host ('PS ' + (Get-Location).Path + '> ') -NoNewline", ""), StringComparison.Ordinal);
         // The prompt is written by the window itself before the buffer is read, and the window is not left through -NoExit (it would draw a second prompt after the read).
@@ -648,10 +648,12 @@ public class TooltipReview11Tests
         finally { Directory.Delete(folder, recursive: true); }
     }
 
-    [Fact]
-    public void TheImageOfTheCommandLineHelpHasNoStripOfAnotherWindowAtItsEdges()
+    [Theory]
+    [InlineData("core-cli-help.png")]
+    [InlineData("core-cli-help-wsus.png")]
+    public void TheImageOfTheCommandLineHelpHasNoStripOfAnotherWindowAtItsEdges(string name)
     {
-        using var image = new System.Drawing.Bitmap(Path.Combine(Root(), "docs", "images", "core-cli-help.png"));
+        using var image = new System.Drawing.Bitmap(Path.Combine(Root(), "docs", "images", name));
         // The frame of a console window is a thin grey line; the console itself is near black. A strip of the window behind (the blue of the sliver that the review saw) has a strong colour.
         int Strong(int x)
         {
@@ -665,14 +667,14 @@ public class TooltipReview11Tests
         }
         // The console text starts at the left edge, so that column holds coloured text pixels; the right edge holds the scroll bar and the frame only.
         foreach (var x in new[] { image.Width - 2, image.Width - 1 })
-            Assert.True(Strong(x) < 5, $"The column {x} of core-cli-help.png holds {Strong(x)} pixels of a strong colour: a strip of another window shows at the edge.");
+            Assert.True(Strong(x) < 5, $"The column {x} of {name} holds {Strong(x)} pixels of a strong colour: a strip of another window shows at the edge.");
         var bottom = 0;
         for (var x = 0; x < image.Width; x++)
         {
             var c = image.GetPixel(x, image.Height - 1);
             if (Math.Max(c.R, Math.Max(c.G, c.B)) - Math.Min(c.R, Math.Min(c.G, c.B)) > 60) bottom++;
         }
-        Assert.True(bottom < 5, $"The last row of core-cli-help.png holds {bottom} pixels of a strong colour.");
+        Assert.True(bottom < 5, $"The last row of {name} holds {bottom} pixels of a strong colour.");
     }
 
     // ----------------------------------------------------------------------------------------------------------------- R8

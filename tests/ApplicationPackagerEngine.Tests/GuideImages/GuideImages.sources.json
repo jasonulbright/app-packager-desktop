@@ -30,7 +30,7 @@
       "sources": ["src/ApplicationPackagerUI/Views/Windows/CatalogWindow*", "src/ApplicationPackagerUI/ViewModels/Windows/CatalogViewModel.cs"]
     },
     {
-      "ids": ["core-cli-help"],
+      "ids": ["core-cli-help", "core-cli-help-wsus"],
       "sources": ["src/ApplicationPackagerBuild/"]
     },
     {

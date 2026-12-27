@@ -5,11 +5,17 @@
     xmlns:helpers="clr-namespace:ApplicationPackagerUI.Helpers"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     Title="WSUS Updates"
-    Width="1240" Height="620"
+    Width="1280" Height="620"
     MinWidth="1040" MinHeight="420"
     WindowStartupLocation="CenterOwner"
     ExtendsContentIntoTitleBar="True"
     WindowBackdropType="None">
+
+    <ui:FluentWindow.Resources>
+        <Style x:Key="WrappedCell" TargetType="TextBlock" BasedOn="{x:Static DataGridTextColumn.DefaultElementStyle}">
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+    </ui:FluentWindow.Resources>
 
     <Grid>
         <Grid.RowDefinitions>
@@ -32,17 +38,20 @@
         <DataGrid Grid.Row="2" x:Name="gridUpdates" ItemsSource="{Binding Updates}" AutoGenerateColumns="False" IsReadOnly="True"
                   SelectionMode="Extended" CanUserAddRows="False" HeadersVisibility="Column" RowHeaderWidth="0"
                   GridLinesVisibility="Horizontal" Margin="16,0,16,8" SelectionChanged="Grid_SelectionChanged"
-                  AutomationProperties.AutomationId="gridUpdates">
+                  AutomationProperties.AutomationId="gridUpdates" VirtualizingPanel.ScrollUnit="Pixel">
+            <!-- Every header (also with its sort arrow) and value shows whole. Below the default width the grid scrolls sideways: a column with a value of known length has a fixed width that holds it, and the two
+                 columns with text of any length share the rest and wrap. The widths are fixed, not Auto: the rows arrive after the first layout. The MinWidth of a fixed column equals its width, so that
+                 the grid does not shrink it. -->
             <DataGrid.Columns>
-                <DataGridTextColumn Header="Title" Binding="{Binding Title}" Width="*" MinWidth="280" />
-                <DataGridTextColumn Header="Type" Binding="{Binding PackageType}" Width="80" />
-                <DataGridTextColumn Header="Revision" Binding="{Binding Revision}" Width="85" />
-                <DataGridTextColumn Header="Created" Binding="{Binding CreatedText}" Width="SizeToCells" MinWidth="140" />
-                <DataGridTextColumn Header="Approved For" Binding="{Binding ApprovedFor}" Width="170" />
-                <DataGridTextColumn Header="Declined" Binding="{Binding Declined}" Width="95" />
-                <DataGridTextColumn Header="Superseded" Binding="{Binding Superseded}" Width="115" />
-                <DataGridTextColumn Header="Expired" Binding="{Binding Expired}" Width="85" />
-                <DataGridTextColumn Header="Package ID" Binding="{Binding PackageId}" Width="290">
+                <DataGridTextColumn Header="Title" Binding="{Binding Title}" Width="2*" MinWidth="100" ElementStyle="{StaticResource WrappedCell}" />
+                <DataGridTextColumn Header="Type" Binding="{Binding PackageType}" Width="90" MinWidth="90" />
+                <DataGridTextColumn Header="Revision" Binding="{Binding Revision}" Width="92" MinWidth="92" />
+                <DataGridTextColumn Header="Created" Binding="{Binding CreatedText}" Width="140" MinWidth="140" />
+                <DataGridTextColumn Header="Approved For" Binding="{Binding ApprovedFor}" Width="*" MinWidth="125" ElementStyle="{StaticResource WrappedCell}" />
+                <DataGridTextColumn Header="Declined" Binding="{Binding Declined}" Width="92" MinWidth="92" />
+                <DataGridTextColumn Header="Superseded" Binding="{Binding Superseded}" Width="112" MinWidth="112" />
+                <DataGridTextColumn Header="Expired" Binding="{Binding Expired}" Width="88" MinWidth="88" />
+                <DataGridTextColumn Header="Package ID" Binding="{Binding PackageId}" Width="290" MinWidth="290">
                     <DataGridTextColumn.HeaderStyle>
                         <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
                             <Setter Property="ToolTip" Value="Shows the package ID, the identifier of the update in the WSUS catalog." />
