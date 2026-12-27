@@ -54,6 +54,9 @@
     <!-- The one tab of the app: the chosen tab has the selection fill and a line under it. Its text is not bold (D-07), so a tab never changes its width. -->
     <Style x:Key="SelectionTabItem" TargetType="TabItem">
         <Setter Property="OverridesDefaultStyle" Value="True" />
+        <!-- The tab control places the page of a tab by these two; without them the page takes only the size of its content. -->
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="VerticalContentAlignment" Value="Stretch" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="FocusVisualStyle" Value="{StaticResource SelectionFocus}" />
         <Setter Property="Template">

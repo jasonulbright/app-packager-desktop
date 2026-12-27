@@ -144,6 +144,27 @@ public sealed class SelectionStyleTests : IDisposable
         Assert.True(offenders.Count == 0, "These views have a tab of their own: " + string.Join(", ", offenders));
     }
 
+    /// <summary>The page of a tab takes the whole room of the tab control (Q-298 review: a tab style without the content alignment shrank every page).</summary>
+    [Fact]
+    public void ThePageOfASharedTabTakesTheWholeRoomOfTheTabControl()
+    {
+        WithApplication(ApplicationTheme.Light, () =>
+        {
+            var page = new Border();
+            var tabs = new System.Windows.Controls.TabControl();
+            tabs.Items.Add(new TabItem { Header = "Properties", Content = page });
+            var window = new Window { Width = 800, Height = 600, Content = tabs };
+            Show(window);
+            try
+            {
+                Settle(window);
+                Assert.True(page.ActualWidth >= tabs.ActualWidth - 24 && page.ActualHeight >= tabs.ActualHeight - 60,
+                    $"The page is {page.ActualWidth:0} x {page.ActualHeight:0} in a tab control of {tabs.ActualWidth:0} x {tabs.ActualHeight:0}.");
+            }
+            finally { window.Close(); }
+        });
+    }
+
     private sealed class Node(string text, params Node[] children)
     {
         public string Text { get; } = text;
