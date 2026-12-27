@@ -510,29 +510,32 @@ public sealed class SiteSwitchAndClippingTests : IDisposable
     }
 
     [Theory]
-    [InlineData(ApplicationTheme.Light)]
-    [InlineData(ApplicationTheme.Dark)]
-    public void TheWsusUpdatesWindowShowsEveryHeaderAndValueAtItsDefaultSize(ApplicationTheme theme)
+    [InlineData(ApplicationTheme.Light, false)]
+    [InlineData(ApplicationTheme.Dark, false)]
+    [InlineData(ApplicationTheme.Light, true)]
+    [InlineData(ApplicationTheme.Dark, true)]
+    public void TheWsusUpdatesWindowShowsEveryHeaderAndValueAtItsDefaultAndMinimumSize(ApplicationTheme theme, bool atMinimum)
     {
         WithApplication(theme, () =>
         {
-            var client = new FakeWsusAdminClient
+            // Enough rows for the vertical scroll bar, which takes width from the columns.
+            var row = new WsusPublishedUpdate(Guid.NewGuid().ToString(), "Contoso Enterprise Document Management Client with a Long Product Name (x64) - 2026.12.1.4096", "Application",
+                "AppPackager:catalog:x/default", "1.0", DateTimeOffset.Now, "2026-11-27 12:58:48", "All Computers; Pilot Workstations of the Head Office", true, true, true)
             {
-                Updates = [new WsusPublishedUpdate(Guid.NewGuid().ToString(), "Contoso Enterprise Document Management Client with a Long Product Name (x64) - 2026.12.1.4096", "Update",
-                    "AppPackager:catalog:x/default", "1.0", DateTimeOffset.Now, "2026-11-27 12:58:48", "All Computers; Pilot Workstations of the Head Office", true, true, true)
-                {
-                    Revision = 204,
-                    ApprovalText = "Pilot Workstations of the Head Office (deadline 2026-12-31 18:00 UTC); Unassigned Computers (remove)"
-                }]
+                Revision = 204,
+                ApprovalText = "Pilot Workstations of the Head Office (deadline 2026-12-31 18:00 UTC); Unassigned Computers (remove)"
             };
+            var client = new FakeWsusAdminClient { Updates = Enumerable.Repeat(row, 30).ToList() };
             var viewModel = new WsusUpdatesViewModel(client, new WsusSettings { ServerName = "wsus01" }, new FakeWsusPrompts());
             var window = new WsusUpdatesWindow(viewModel, _ => { });
+            if (atMinimum) window.Width = window.MinWidth;
             Show(window);
             try
             {
                 StaTestHelper.PumpUntil(() => viewModel.Updates.Count > 0);
                 Settle(window);
                 Settle(window);
+                Assert.True(window.MinWidth <= 1920 && window.Width <= 1920 && window.Height <= 1032, "The window must fit the work area of a 1080p display.");
                 var grid = (DataGrid)window.FindName("gridUpdates");
                 var scroll = Descendants(grid).OfType<ScrollViewer>().First();
                 Assert.True(scroll.ExtentWidth <= scroll.ViewportWidth + 0.5, $"{theme}: the columns are {scroll.ExtentWidth:0} px wide in a view of {scroll.ViewportWidth:0} px.");
@@ -540,7 +543,7 @@ public sealed class SiteSwitchAndClippingTests : IDisposable
                 {
                     var where = $"{column.Header}, {theme}";
                     AssertHeader(grid, column, where);
-                    var cell = Descendants(grid).OfType<DataGridCell>().Single(c => ReferenceEquals(c.Column, column));
+                    var cell = Descendants(grid).OfType<DataGridCell>().First(c => ReferenceEquals(c.Column, column));
                     var text = Descendants(cell).OfType<TextBlock>().Single();
                     Assert.NotEmpty(text.Text);
                     if (text.TextWrapping == TextWrapping.NoWrap) { AssertWholeText(grid, text, cell, where); continue; }
@@ -551,6 +554,12 @@ public sealed class SiteSwitchAndClippingTests : IDisposable
                     Assert.True(needed.Width <= text.ActualWidth + 0.5 && needed.Height <= text.ActualHeight + 0.5 && origin.X + text.ActualWidth <= cell.ActualWidth + 0.5
                         && origin.Y + text.ActualHeight <= cell.ActualHeight + 0.5, $"{where}: '{text.Text}' is cut in a cell of {cell.ActualWidth:0} x {cell.ActualHeight:0} px.");
                 }
+
+                // A sort arrow takes room in its header.
+                foreach (var column in grid.Columns) column.SortDirection = System.ComponentModel.ListSortDirection.Ascending;
+                Settle(window);
+                foreach (var column in grid.Columns) AssertHeader(grid, column, $"{column.Header} sorted, {theme}");
+                Assert.True(scroll.ExtentWidth <= scroll.ViewportWidth + 0.5, $"{theme}, sorted: the columns are {scroll.ExtentWidth:0} px wide in a view of {scroll.ViewportWidth:0} px.");
             }
             finally { window.Close(); }
         });
