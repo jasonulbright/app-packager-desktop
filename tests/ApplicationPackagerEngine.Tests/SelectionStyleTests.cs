@@ -96,6 +96,8 @@ public sealed class SelectionStyleTests : IDisposable
                 (e.Name == P + "Trigger" && (string?)e.Attribute("Property") is "IsSelected" or "IsActive" or "mk:Mk.IsCurrent")
                 || (e.Name == P + "DataTrigger" && SelectionBinding((string?)e.Attribute("Binding"))));
             offenders.AddRange(triggers.Elements(P + "Setter")
+                // The line under a chosen tab is its mark, not its fill.
+                .Where(s => (string?)s.Attribute("TargetName") != "TabHeaderUnderline")
                 .Where(s => (string?)s.Attribute("Property") is "Background" or "Panel.Background" && (string?)s.Attribute("Value") != "{DynamicResource SelectionFillBrush}")
                 .Select(s => $"{file}: {Owner(s)} fills with {(string?)s.Attribute("Value")}"));
         }
