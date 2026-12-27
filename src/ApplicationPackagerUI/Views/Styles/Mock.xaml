@@ -8,6 +8,7 @@
 
     <!-- A view that is built where App.xaml did not merge a palette still finds the Mk brushes. -->
     <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="/ApplicationPackagerUI;component/Views/Styles/Selection.xaml" />
         <mk:PaletteFallback />
     </ResourceDictionary.MergedDictionaries>
 
@@ -283,20 +284,7 @@
         <Setter Property="RenderOptions.ClearTypeHint" Value="Enabled" />
         <Setter Property="Foreground" Value="{DynamicResource MkTextBrush}" />
         <Setter Property="Padding" Value="10,5" />
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="ComboBoxItem">
-                    <Border x:Name="Face" Background="Transparent" Padding="{TemplateBinding Padding}">
-                        <ContentPresenter />
-                    </Border>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsHighlighted" Value="True">
-                            <Setter TargetName="Face" Property="Background" Value="{DynamicResource MkTintBrush}" />
-                        </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
+        <Setter Property="Template" Value="{StaticResource SelectionComboItemTemplate}" />
     </Style>
     <Style x:Key="Mk.ComboBox" TargetType="ComboBox">
         <Setter Property="FontFamily" Value="Segoe UI" />
@@ -619,6 +607,11 @@
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+        <Style.Triggers>
+            <Trigger Property="IsSelected" Value="True">
+                <Setter Property="Foreground" Value="{DynamicResource SelectionTextBrush}" />
+            </Trigger>
+        </Style.Triggers>
     </Style>
 
     <!-- The text of a text column: one line that ends in an ellipsis, with the whole text as a tooltip, a little above the middle as the mock sets it. -->
@@ -629,7 +622,7 @@
         <Setter Property="ToolTip" Value="{Binding Text, RelativeSource={RelativeSource Self}}" />
     </Style>
 
-    <!-- tbody row: 1 px line under it; the chosen row has the tint and a 3 px accent bar at its left edge. -->
+    <!-- tbody row: 1 px line under it; the chosen row has the selection of Selection.xaml. -->
     <Style x:Key="Mk.GridRow" TargetType="DataGridRow">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Foreground" Value="{DynamicResource MkTextBrush}" />
@@ -640,8 +633,8 @@
             <Setter.Value>
                 <ControlTemplate TargetType="DataGridRow">
                     <Grid>
-                        <Border x:Name="DGR_Border" Background="{TemplateBinding Background}" BorderBrush="{DynamicResource MkLineBrush}" BorderThickness="0,0,0,1" SnapsToDevicePixels="True">
-                            <SelectiveScrollingGrid>
+                        <Border x:Name="DGR_Border" Style="{StaticResource SelectionFace}" Background="{TemplateBinding Background}">
+                            <SelectiveScrollingGrid Margin="0,0,0,1">
                                 <SelectiveScrollingGrid.RowDefinitions>
                                     <RowDefinition Height="*" />
                                     <RowDefinition Height="Auto" />
@@ -650,7 +643,8 @@
                                 <DataGridDetailsPresenter Grid.Row="1" Visibility="{TemplateBinding DetailsVisibility}" SelectiveScrollingGrid.SelectiveScrollingOrientation="Both" />
                             </SelectiveScrollingGrid>
                         </Border>
-                        <Rectangle x:Name="ActiveRectangle" Width="3" HorizontalAlignment="Left" Fill="{DynamicResource MkAccentBrush}" Visibility="Collapsed" />
+                        <Rectangle x:Name="Line" Height="1" VerticalAlignment="Bottom" Fill="{DynamicResource MkLineBrush}" />
+                        <Rectangle x:Name="ActiveRectangle" Style="{StaticResource SelectionPill}" />
                     </Grid>
                     <ControlTemplate.Triggers>
                         <!-- tr:last-child td { border-bottom:0 } -->
@@ -662,13 +656,13 @@
                                     <Binding RelativeSource="{RelativeSource AncestorType=DataGrid}" />
                                 </MultiBinding>
                             </DataTrigger.Binding>
-                            <Setter TargetName="DGR_Border" Property="BorderBrush" Value="Transparent" />
+                            <Setter TargetName="Line" Property="Visibility" Value="Collapsed" />
                         </DataTrigger>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="DGR_Border" Property="Background" Value="{DynamicResource MkSubBrush}" />
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
-                            <Setter TargetName="DGR_Border" Property="Background" Value="{DynamicResource MkTintBrush}" />
+                            <Setter TargetName="DGR_Border" Property="Background" Value="{DynamicResource SelectionFillBrush}" />
                             <Setter TargetName="ActiveRectangle" Property="Visibility" Value="Visible" />
                         </Trigger>
                     </ControlTemplate.Triggers>

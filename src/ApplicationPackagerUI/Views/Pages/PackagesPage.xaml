@@ -45,7 +45,7 @@
                     <Setter.Value>
                         <ControlTemplate TargetType="DataGridRow">
                             <Grid>
-                                <Border x:Name="DGR_Border" Background="{TemplateBinding Background}" BorderBrush="Transparent" BorderThickness="0,0,0,1" SnapsToDevicePixels="True">
+                                <Border x:Name="DGR_Border" Style="{StaticResource SelectionFace}" Background="{TemplateBinding Background}" BorderBrush="Transparent" BorderThickness="0,0,0,1">
                                     <DataGridCellsPresenter ItemsPanel="{TemplateBinding ItemsPanel}" SnapsToDevicePixels="True" />
                                 </Border>
                                 <!-- The line under a row starts behind the 3 px of the accent bar, as in the mock. -->
@@ -59,7 +59,7 @@
                                         </LinearGradientBrush>
                                     </Rectangle.OpacityMask>
                                 </Rectangle>
-                                <Rectangle x:Name="ActiveRectangle" Width="3" HorizontalAlignment="Left" Fill="{DynamicResource MkAccentBrush}" Visibility="Collapsed" />
+                                <Rectangle x:Name="ActiveRectangle" Style="{StaticResource SelectionPill}" />
                             </Grid>
                             <ControlTemplate.Triggers>
                                 <Trigger Property="IsMouseOver" Value="True">
@@ -79,11 +79,11 @@
                                 </DataTrigger>
                                 <!-- The row that the keyboard or the pointer chose, for the detail pane, the row menu and the Workbench. -->
                                 <Trigger Property="IsSelected" Value="True">
-                                    <Setter TargetName="DGR_Border" Property="Background" Value="{DynamicResource MkTintBrush}" />
+                                    <Setter TargetName="DGR_Border" Property="Background" Value="{DynamicResource SelectionFillBrush}" />
                                     <Setter TargetName="ActiveRectangle" Property="Visibility" Value="Visible" />
                                 </Trigger>
                                 <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                                    <Setter TargetName="DGR_Border" Property="Background" Value="{DynamicResource MkTintBrush}" />
+                                    <Setter TargetName="DGR_Border" Property="Background" Value="{DynamicResource SelectionFillBrush}" />
                                     <Setter TargetName="ActiveRectangle" Property="Visibility" Value="Visible" />
                                 </DataTrigger>
                             </ControlTemplate.Triggers>
@@ -109,6 +109,34 @@
                     <DataTrigger Binding="{Binding Status, Converter={StaticResource Cell}, ConverterParameter=StatusKind}" Value="bad">
                         <Setter Property="Foreground" Value="{DynamicResource MkBadBrush}" />
                     </DataTrigger>
+                    <!-- In a contrast theme a selected row has the system highlight, and only the system text color of it is sure to be readable. -->
+                    <MultiDataTrigger>
+                        <MultiDataTrigger.Conditions>
+                            <Condition Binding="{Binding Path=(SystemParameters.HighContrast)}" Value="True" />
+                            <Condition Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=DataGridRow}}" Value="True" />
+                        </MultiDataTrigger.Conditions>
+                        <Setter Property="Foreground" Value="{DynamicResource SelectionTextBrush}" />
+                    </MultiDataTrigger>
+                    <!-- A checked row has the same highlight. -->
+                    <MultiDataTrigger>
+                        <MultiDataTrigger.Conditions>
+                            <Condition Binding="{Binding Path=(SystemParameters.HighContrast)}" Value="True" />
+                            <Condition Binding="{Binding IsSelected}" Value="True" />
+                        </MultiDataTrigger.Conditions>
+                        <Setter Property="Foreground" Value="{DynamicResource SelectionTextBrush}" />
+                    </MultiDataTrigger>
+                </Style.Triggers>
+            </Style>
+            <!-- A checked row has the selection fill: in a contrast theme its cells take the system text color of the highlight. -->
+            <Style x:Key="PackageCell" TargetType="DataGridCell" BasedOn="{StaticResource Mk.GridCell}">
+                <Style.Triggers>
+                    <MultiDataTrigger>
+                        <MultiDataTrigger.Conditions>
+                            <Condition Binding="{Binding Path=(SystemParameters.HighContrast)}" Value="True" />
+                            <Condition Binding="{Binding IsSelected}" Value="True" />
+                        </MultiDataTrigger.Conditions>
+                        <Setter Property="Foreground" Value="{DynamicResource SelectionTextBrush}" />
+                    </MultiDataTrigger>
                 </Style.Triggers>
             </Style>
             <!-- The text takes the cell's own foreground, so the count stays readable on a selected row. -->
@@ -265,6 +293,7 @@
                     <DataGrid x:Name="PackagerGrid"
                               Style="{StaticResource Mk.Grid}"
                               RowStyle="{StaticResource PackageRow}"
+                              CellStyle="{StaticResource PackageCell}"
                               Background="Transparent"
                               AlternationCount="2"
                               AutomationProperties.Name="Applications"
@@ -296,7 +325,7 @@
                         </Style>
                     </DataGridTemplateColumn.HeaderStyle>
                     <DataGridTemplateColumn.CellStyle>
-                        <Style TargetType="DataGridCell" BasedOn="{StaticResource Mk.GridCell}">
+                        <Style TargetType="DataGridCell" BasedOn="{StaticResource PackageCell}">
                             <Setter Property="Padding" Value="11,3,0,0" />
                         </Style>
                     </DataGridTemplateColumn.CellStyle>

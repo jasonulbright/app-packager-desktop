@@ -21,7 +21,7 @@ namespace ApplicationPackagerEngine.Tests;
 public sealed class PackagesGridHeaderWidthTests
 {
     private const double WindowWidth = 1200;
-    private const double NavigationPaneWidth = 216;
+    private const double NavigationPaneWidth = 224;
     private const double PageMargin = 50;
 
     private sealed record Column(string Header, DataGridLength Width, double? MinWidth, bool Visible);

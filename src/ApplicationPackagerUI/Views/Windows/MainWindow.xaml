@@ -65,7 +65,7 @@
         </ResourceDictionary>
     </ui:FluentWindow.Resources>
 
-    <!-- .mock { grid-template: 40px 1fr 32px / 216px 1fr } -->
+    <!-- .mock { grid-template: 40px 1fr 32px / 224px 1fr } -->
     <Grid x:Name="Frame" Background="{DynamicResource MkBaseBrush}">
         <Grid.RowDefinitions>
             <RowDefinition Height="40" />
@@ -99,7 +99,7 @@
             PaneDisplayMode="Left"
             IsPaneOpen="True"
             IsBackButtonVisible="Collapsed"
-            OpenPaneLength="216">
+            OpenPaneLength="224">
 
             <!-- The context strip (overhaul V1, phase 2): the site, the host and the state of each system, on every page. -->
             <ui:NavigationView.Header>
@@ -118,7 +118,7 @@
 
         </ui:NavigationView>
 
-        <ui:SnackbarPresenter x:Name="SnackbarPresenter" Grid.Row="1" Margin="216,0,0,0" />
+        <ui:SnackbarPresenter x:Name="SnackbarPresenter" Grid.Row="1" Margin="224,0,0,0" />
 
         <!-- .statusbar { border-top; font-size:12px; padding 0 18px; color:muted } The right text is the site code and the site server of the
              suite footer and the site switcher: a click lists the known sites and Add site. -->

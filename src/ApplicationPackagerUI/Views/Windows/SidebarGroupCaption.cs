@@ -35,7 +35,7 @@ public sealed class SidebarGroupCaption : Decorator
             TextWrapping = TextWrapping.NoWrap,
             TextTrimming = TextTrimming.None,
             // .navlabel { font-size:12px; margin:18px 10px 5px } and the 3 px gap of the sidebar.
-            Margin = new Thickness(10, 18, 10, 8),
+            Margin = new Thickness(8, 18, 8, 8),
             Height = 16,
             FontSize = 12,
             FontFamily = new System.Windows.Media.FontFamily("Segoe UI"),

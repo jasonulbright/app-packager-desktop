@@ -33,7 +33,7 @@ public sealed class TabHeaderCueTests
     {
         var checkedTemplates = 0;
         foreach (var file in AllXaml())
-            foreach (var template in XDocument.Load(file).Descendants(Presentation + "DataTemplate")
+            foreach (var template in XDocument.Load(file).Descendants().Where(e => e.Name == Presentation + "DataTemplate" || e.Name == Presentation + "ControlTemplate")
                          .Where(t => t.Descendants(Presentation + "TextBlock").Any(b => ((string?)b.Attribute("{http://schemas.microsoft.com/winfx/2006/xaml}Name")) == "TabHeaderText")))
             {
                 checkedTemplates++;
@@ -42,6 +42,7 @@ public sealed class TabHeaderCueTests
                 Assert.Contains(setters, s => (string?)s.Attribute("TargetName") == "TabHeaderUnderline" && (string?)s.Attribute("Property") == "Background");
             }
 
-        Assert.True(checkedTemplates >= 8, $"Only {checkedTemplates} tab header templates found.");
+        // Q-298: one shared tab (Selection.xaml) took the place of the header template of each view.
+        Assert.True(checkedTemplates == 1, $"{checkedTemplates} tab header templates found; the app has one.");
     }
 }

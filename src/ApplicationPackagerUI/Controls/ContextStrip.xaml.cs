@@ -21,15 +21,15 @@ public partial class ContextStrip
 
     /// <summary>
     /// The same for the strip of the main window (51 px, no padding, with the button Connections; measured 850 px). In the main window the strip is the
-    /// header of the navigation view: the pane of 216 px and the margin of 24 px at both sides take 264 px of the window, so the strip is the window
-    /// width minus 264 px (936 px in the default window of 1200 px). The signals go to a second line when the strip is narrower than this value,
-    /// that is in a window narrower than 1116 px.
+    /// header of the navigation view: the pane of 224 px and the margin of 24 px at both sides take 272 px of the window, so the strip is the window
+    /// width minus 272 px (928 px in the default window of 1200 px). The signals go to a second line when the strip is narrower than this value,
+    /// that is in a window narrower than 1124 px.
     /// </summary>
     public const double MainRestWidth = 852;
 
     /// <summary>
     /// The least width at which a strip shows the host. The room of the host is the width of the strip, less <see cref="MainRestWidth"/> and the margin
-    /// of the host (8 px): 76 px in the default window of 1200 px (strip 936 px), that is 20 px more than this value. The host shows whole when the
+    /// of the host (8 px): 68 px in the default window of 1200 px (strip 928 px), that is 12 px more than this value. The host shows whole when the
     /// room is as wide as its text, and trimmed with its tip when it is not. Below this width the host is hidden, and the tip of the site text names it.
     /// The tests measure the real main window at widths from 1170 px to 1600 px and with three host names, at the display scale of the test machine.
     /// </summary>

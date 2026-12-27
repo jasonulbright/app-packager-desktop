@@ -12,6 +12,7 @@
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="/ApplicationPackagerUI;component/Views/Styles/Mock.xaml" />
+                <ResourceDictionary Source="/ApplicationPackagerUI;component/Views/Styles/Selection.xaml" />
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </UserControl.Resources>
@@ -26,7 +27,8 @@
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
                             <!-- li { gap:10px; padding:9px 10px; radius 4 } with a circle of 25 units. -->
-                            <Border x:Name="Row" Height="43" Padding="10,0" CornerRadius="4" Background="Transparent">
+                            <Grid>
+                            <Border x:Name="Row" Style="{StaticResource SelectionFace}" Height="43" Padding="10,0" Background="Transparent">
                                 <DockPanel>
                                     <Grid DockPanel.Dock="Left" Width="25" Height="25" Margin="0,0,10,0">
                                         <Ellipse x:Name="Circle" Stroke="{DynamicResource MkEdgeBrush}" StrokeThickness="1" Fill="Transparent" />
@@ -39,16 +41,28 @@
                                                AutomationProperties.ItemStatus="{Binding ItemStatus}" />
                                 </DockPanel>
                             </Border>
+                            <Rectangle x:Name="ActiveRectangle" Style="{StaticResource SelectionPill}" />
+                            </Grid>
                             <DataTemplate.Triggers>
                                 <DataTrigger Binding="{Binding IsCurrent}" Value="True">
-                                    <Setter TargetName="Row" Property="Background" Value="{DynamicResource MkTintBrush}" />
-                                    <Setter TargetName="Circle" Property="Fill" Value="{DynamicResource MkAccentBrush}" />
-                                    <Setter TargetName="Circle" Property="Stroke" Value="{DynamicResource MkAccentBrush}" />
+                                    <Setter TargetName="Row" Property="Background" Value="{DynamicResource SelectionFillBrush}" />
+                                    <Setter TargetName="ActiveRectangle" Property="Visibility" Value="Visible" />
+                                    <Setter TargetName="Title" Property="Foreground" Value="{DynamicResource SelectionTextBrush}" />
+                                    <Setter TargetName="Circle" Property="Fill" Value="{DynamicResource SelectionIndicatorBrush}" />
+                                    <Setter TargetName="Circle" Property="Stroke" Value="{DynamicResource SelectionIndicatorBrush}" />
                                     <Setter TargetName="Number" Property="Foreground" Value="{DynamicResource MkOnBrush}" />
                                     <Setter TargetName="Number" Property="FontWeight" Value="Bold" />
                                     <Setter TargetName="Number" Property="Margin" Value="0,1,0,0" />
                                     <Setter TargetName="Title" Property="FontWeight" Value="Bold" />
                                 </DataTrigger>
+                                <!-- In a contrast theme the circle has the highlight text color, so the number takes the highlight color. -->
+                                <MultiDataTrigger>
+                                    <MultiDataTrigger.Conditions>
+                                        <Condition Binding="{Binding Path=(SystemParameters.HighContrast)}" Value="True" />
+                                        <Condition Binding="{Binding IsCurrent}" Value="True" />
+                                    </MultiDataTrigger.Conditions>
+                                    <Setter TargetName="Number" Property="Foreground" Value="{DynamicResource SelectionFillBrush}" />
+                                </MultiDataTrigger>
                             </DataTemplate.Triggers>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>

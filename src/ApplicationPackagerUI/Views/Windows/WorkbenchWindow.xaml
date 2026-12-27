@@ -185,16 +185,15 @@
 
                     <Grid x:Name="gridBody" SizeChanged="Body_SizeChanged" Margin="0,13,0,0">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="190" />
+                            <ColumnDefinition Width="208" />
                             <ColumnDefinition Width="0" />
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
 
                         <!-- .tree: the seven sections. -->
-                        <!-- No padding on the right: the longest name, in the heavier text of the selected section, needs the width. The fill of an entry ends 7 px before
-                             the end of the entry. -->
-                        <Border Grid.Column="0" Style="{StaticResource Mk.Panel}" Padding="7,10,0,10">
+                        <!-- The longest name, in the heavier text of the selected section, stands 8 px or more inside its selection. -->
+                        <Border Grid.Column="0" Style="{StaticResource Mk.Panel}" Padding="7,10">
                             <ListBox ToolTip="Select a section of the profile to show and edit its settings." x:Name="lstSections" AutomationProperties.Name="Sections" BorderThickness="0" Background="Transparent" Padding="0"
                                      ItemsSource="{Binding Sections}" SelectedIndex="{Binding SelectedSectionIndex}" SelectionChanged="Sections_SelectionChanged"
                                      ScrollViewer.HorizontalScrollBarVisibility="Disabled">
@@ -212,74 +211,14 @@
                                         <Setter Property="Height" Value="29" />
                                         <Setter Property="Foreground" Value="{DynamicResource MkTextBrush}" />
                                         <Setter Property="AutomationProperties.Name" Value="{Binding}" />
-                                        <Setter Property="FocusVisualStyle">
-                                            <!-- The ring of Mk.Focus on the edge of the fill, which ends 7 px before the end of the entry. It stays inside the entry: the list cuts off what lies outside. -->
-                                            <Setter.Value>
-                                                <Style>
-                                                    <Setter Property="Control.Template">
-                                                        <Setter.Value>
-                                                            <ControlTemplate>
-                                                                <Rectangle Margin="0,0,7,0" Stroke="{DynamicResource MkAccentBrush}" StrokeThickness="2" RadiusX="5" RadiusY="5" />
-                                                            </ControlTemplate>
-                                                        </Setter.Value>
-                                                    </Setter>
-                                                </Style>
-                                            </Setter.Value>
-                                        </Setter>
-                                        <Setter Property="Template">
-                                            <Setter.Value>
-                                                <ControlTemplate TargetType="ListBoxItem">
-                                                    <Grid>
-                                                        <Border x:Name="Chrome" Margin="0,0,7,0" CornerRadius="5" Background="Transparent" />
-                                                        <Rectangle x:Name="Marker" Width="3" RadiusX="1.5" RadiusY="1.5" HorizontalAlignment="Left" Margin="1,9,0,9" Fill="{DynamicResource MkAccentBrush}" Visibility="Collapsed" />
-                                                        <ContentPresenter x:Name="Body" Margin="10,0,0,0" VerticalAlignment="Center">
-                                                            <ContentPresenter.Resources>
-                                                                <Style TargetType="TextBlock" />
-                                                            </ContentPresenter.Resources>
-                                                        </ContentPresenter>
-                                                    </Grid>
-                                                    <ControlTemplate.Triggers>
-                                                        <Trigger Property="IsMouseOver" Value="True">
-                                                            <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource MkSubBrush}" />
-                                                        </Trigger>
-                                                        <Trigger Property="IsSelected" Value="True">
-                                                            <Setter TargetName="Chrome" Property="Background" Value="{DynamicResource MkTintBrush}" />
-                                                            <Setter TargetName="Marker" Property="Visibility" Value="Visible" />
-                                                            <Setter Property="FontWeight" Value="SemiBold" />
-                                                        </Trigger>
-                                                        <!-- The longest name: in the heavier text of the selected section it is wider than the fill, so then the fill takes the whole entry. -->
-                                                        <MultiDataTrigger>
-                                                            <MultiDataTrigger.Conditions>
-                                                                <Condition Binding="{Binding RelativeSource={RelativeSource Self}, Path=IsSelected}" Value="True" />
-                                                                <Condition Binding="{Binding}" Value="Requirements and Variants" />
-                                                            </MultiDataTrigger.Conditions>
-                                                            <Setter TargetName="Chrome" Property="Margin" Value="0" />
-                                                        </MultiDataTrigger>
-                                                    </ControlTemplate.Triggers>
-                                                </ControlTemplate>
-                                            </Setter.Value>
-                                        </Setter>
+                                        <Setter Property="FocusVisualStyle" Value="{DynamicResource SelectionFocus}" />
+                                        <Setter Property="Padding" Value="10,0,8,0" />
+                                        <Setter Property="VerticalContentAlignment" Value="Center" />
+                                        <Setter Property="Template" Value="{StaticResource SelectionListItemTemplate}" />
                                         <Style.Triggers>
-                                            <!-- The selected longest name has the fill over the whole entry; the ring goes around that fill, 1 px thick so that it stays clear of the name. -->
-                                            <MultiDataTrigger>
-                                                <MultiDataTrigger.Conditions>
-                                                    <Condition Binding="{Binding RelativeSource={RelativeSource Self}, Path=IsSelected}" Value="True" />
-                                                    <Condition Binding="{Binding}" Value="Requirements and Variants" />
-                                                </MultiDataTrigger.Conditions>
-                                                <Setter Property="FocusVisualStyle">
-                                                    <Setter.Value>
-                                                        <Style>
-                                                            <Setter Property="Control.Template">
-                                                                <Setter.Value>
-                                                                    <ControlTemplate>
-                                                                        <Rectangle Stroke="{DynamicResource MkAccentBrush}" StrokeThickness="1" RadiusX="5" RadiusY="5" />
-                                                                    </ControlTemplate>
-                                                                </Setter.Value>
-                                                            </Setter>
-                                                        </Style>
-                                                    </Setter.Value>
-                                                </Setter>
-                                            </MultiDataTrigger>
+                                            <Trigger Property="IsSelected" Value="True">
+                                                <Setter Property="FontWeight" Value="SemiBold" />
+                                            </Trigger>
                                         </Style.Triggers>
                                     </Style>
                                 </ListBox.ItemContainerStyle>

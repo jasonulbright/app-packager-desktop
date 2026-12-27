@@ -8,6 +8,7 @@
          list with its dashed disabled state, its editable form and its cell size, the secret and number boxes of the other sections, the
          check box whose text wraps, the bold link of a notice and the scroll bars that show only while the pointer or the keyboard is on them. -->
     <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="/ApplicationPackagerUI;component/Views/Styles/Selection.xaml" />
         <ResourceDictionary Source="/ApplicationPackagerUI;component/Views/Styles/Mock.xaml" />
     </ResourceDictionary.MergedDictionaries>
 
@@ -304,9 +305,8 @@
             <Setter.Value>
                 <ControlTemplate TargetType="TreeViewItem">
                     <Grid x:Name="Row" Height="29" Background="Transparent">
-                        <Border x:Name="Face" Margin="0,0,5,0" Background="Transparent" CornerRadius="4.5" BorderThickness="1" BorderBrush="Transparent" />
-                        <Rectangle x:Name="Bar" Width="3" Height="11" RadiusX="2" RadiusY="2" HorizontalAlignment="Left" Margin="1,0,0,0" VerticalAlignment="Center"
-                                   Fill="{DynamicResource MkAccentBrush}" Visibility="Collapsed" />
+                        <Border x:Name="Face" Style="{StaticResource SelectionFace}" Background="Transparent" BorderThickness="1" BorderBrush="Transparent" />
+                        <Rectangle x:Name="ActiveRectangle" Style="{StaticResource SelectionPill}" />
                         <ContentPresenter x:Name="PART_Header" ContentSource="Header" Margin="{TemplateBinding Padding}" VerticalAlignment="Center"><ContentPresenter.Resources><Style TargetType="TextBlock" /></ContentPresenter.Resources></ContentPresenter>
                     </Grid>
                     <ControlTemplate.Triggers>
@@ -316,9 +316,10 @@
                             <Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource MkSubBrush}" />
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
-                            <Setter TargetName="Face" Property="Background" Value="{DynamicResource MkTintBrush}" />
-                            <Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource MkTintBrush}" />
-                            <Setter TargetName="Bar" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="Face" Property="Background" Value="{DynamicResource SelectionFillBrush}" />
+                            <Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource SelectionFillBrush}" />
+                            <Setter TargetName="ActiveRectangle" Property="Visibility" Value="Visible" />
+                            <Setter Property="Foreground" Value="{DynamicResource SelectionTextBrush}" />
                             <Setter Property="FontWeight" Value="SemiBold" />
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
@@ -346,7 +347,7 @@
                 <ControlTemplate TargetType="TreeViewItem">
                     <StackPanel>
                         <!-- The edge shows the keyboard focus; it takes 1 px of the padding, so the name stays in place. -->
-                        <Border x:Name="Face" Height="29" Margin="0,0,5,0" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="4.5" Padding="6,9,6,2">
+                        <Border x:Name="Face" Height="29" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="4.5" Padding="6,9,6,2">
                             <TextBlock x:Name="PART_Header" Text="{TemplateBinding Header}" VerticalAlignment="Center" Margin="0,-1,0,0"
                                        FontSize="12" FontWeight="Bold" Foreground="{DynamicResource MkMutedBrush}" />
                         </Border>
@@ -363,14 +364,6 @@
     </Style>
 
     <!-- The .tree: 10 px above and below and 7 px at the sides of the items, inside the panel. -->
-    <!-- The longest name. In the heavier text of the selected entry its end lies under the scroll bar of the list, so while it is selected it starts further left. -->
-    <Style x:Key="Mk.Settings.TreeLongSubNode" TargetType="TreeViewItem" BasedOn="{StaticResource Mk.Settings.TreeSubNode}">
-        <Style.Triggers>
-            <Trigger Property="IsSelected" Value="True">
-                <Setter Property="Padding" Value="19,0,0,0" />
-            </Trigger>
-        </Style.Triggers>
-    </Style>
     <Style x:Key="Mk.Settings.Tree" TargetType="TreeView">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />
@@ -379,8 +372,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="TreeView">
                     <ScrollViewer Style="{StaticResource Mk.Settings.OverlayScroll}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                        <!-- 5 px more on the right than the fill of an entry takes: the longest name, in the heavier text of the selected entry, needs them. -->
-                        <ItemsPresenter Margin="7,10,2,10" />
+                        <ItemsPresenter Margin="7,10,7,10" />
                     </ScrollViewer>
                 </ControlTemplate>
             </Setter.Value>

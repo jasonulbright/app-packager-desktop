@@ -2,6 +2,8 @@ using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Threading;
+using Microsoft.Win32;
 using Wpf.Ui.Appearance;
 
 namespace ApplicationPackagerUI.Services;
@@ -21,6 +23,14 @@ public static class ThemeApplier
     [DllImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int x, int y, int cx, int cy, uint flags);
+
+    // A change from one contrast theme to another leaves SystemParameters.HighContrast at true and raises no event of WPF; Windows reports it as a
+    // change of a user preference. The work waits until the application is idle, when WPF has read the new system colors.
+    static ThemeApplier() => SystemEvents.UserPreferenceChanged += (_, e) =>
+    {
+        if (e.Category is UserPreferenceCategory.Accessibility or UserPreferenceCategory.Color or UserPreferenceCategory.General or UserPreferenceCategory.VisualStyle)
+            Application.Current?.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () => ApplyContrastSelection(SystemParameters.HighContrast));
+    };
 
     /// <summary>Dark or Light for a stored theme name; null for any other value, which leaves the current theme.</summary>
     public static ApplicationTheme? Resolve(string? stored) => stored?.Trim() switch
@@ -64,6 +74,26 @@ public static class ThemeApplier
     }
 
     /// <summary>
+    /// In a Windows contrast theme the selection takes the highlight pair of the system (fill and text); without one the
+    /// keys of the palette apply. The other colors of the app come from its own palette in every case.
+    /// </summary>
+    public static void ApplyContrastSelection(bool highContrast)
+    {
+        if (Application.Current is not { } application) return;
+        (string Key, SolidColorBrush Brush)[] pairs =
+        [
+            ("SelectionFillBrush", new SolidColorBrush(SystemColors.HighlightColor)),
+            ("SelectionIndicatorBrush", new SolidColorBrush(SystemColors.HighlightTextColor)),
+            ("SelectionTextBrush", new SolidColorBrush(SystemColors.HighlightTextColor))
+        ];
+        foreach (var (key, brush) in pairs)
+        {
+            if (highContrast) application.Resources[key] = brush;
+            else application.Resources.Remove(key);
+        }
+    }
+
+    /// <summary>
     /// Swaps the theme dictionary and repaints every open window. The library repaints the
     /// main window and the windows it owns only; a window opened on its own, such as the
     /// Workbench, keeps the old backdrop without the loop below. DWM keeps the old frame and
@@ -76,6 +106,7 @@ public static class ThemeApplier
         var accent = ApplyPalette(theme);
         ApplicationThemeManager.Apply(theme, Backdrop, updateAccent: false);
         ApplicationAccentColorManager.Apply(accent, theme);
+        ApplyContrastSelection(SystemParameters.HighContrast);
         foreach (var window in Application.Current.Windows.OfType<FluentWindow>())
         {
             window.WindowBackdropType = Backdrop;

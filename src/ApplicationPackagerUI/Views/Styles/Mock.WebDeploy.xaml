@@ -7,6 +7,7 @@
 
     <!-- The mock styles that Add from web and the Deployment Helper share, on top of Mock.xaml. -->
     <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="/ApplicationPackagerUI;component/Views/Styles/Selection.xaml" />
         <ResourceDictionary Source="/ApplicationPackagerUI;component/Views/Styles/Mock.xaml" />
     </ResourceDictionary.MergedDictionaries>
 
@@ -97,8 +98,8 @@
             <Setter.Value>
                 <ControlTemplate TargetType="DataGridRow">
                     <Grid>
-                        <Border x:Name="DGR_Border" Margin="0,-1,0,0" Background="{TemplateBinding Background}" BorderBrush="{DynamicResource MkLineBrush}"
-                                BorderThickness="0,1,0,0" SnapsToDevicePixels="True">
+                        <Rectangle Height="1" Margin="0,-1,0,0" VerticalAlignment="Top" Fill="{DynamicResource MkLineBrush}" />
+                        <Border x:Name="DGR_Border" Style="{StaticResource SelectionFace}" Background="{TemplateBinding Background}">
                             <SelectiveScrollingGrid>
                                 <SelectiveScrollingGrid.RowDefinitions>
                                     <RowDefinition Height="*" />
@@ -108,14 +109,14 @@
                                 <DataGridDetailsPresenter Grid.Row="1" Visibility="{TemplateBinding DetailsVisibility}" SelectiveScrollingGrid.SelectiveScrollingOrientation="Both" />
                             </SelectiveScrollingGrid>
                         </Border>
-                        <Rectangle x:Name="ActiveRectangle" Width="3" HorizontalAlignment="Left" Fill="{DynamicResource MkAccentBrush}" Visibility="Collapsed" />
+                        <Rectangle x:Name="ActiveRectangle" Style="{StaticResource SelectionPill}" />
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="DGR_Border" Property="Background" Value="{DynamicResource MkSubBrush}" />
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
-                            <Setter TargetName="DGR_Border" Property="Background" Value="{DynamicResource MkTintBrush}" />
+                            <Setter TargetName="DGR_Border" Property="Background" Value="{DynamicResource SelectionFillBrush}" />
                             <Setter TargetName="ActiveRectangle" Property="Visibility" Value="Visible" />
                         </Trigger>
                     </ControlTemplate.Triggers>
@@ -131,7 +132,7 @@
         <Setter Property="KeyboardNavigation.IsTabStop" Value="True" />
         <Style.Triggers>
             <Trigger Property="IsSelected" Value="True">
-                <Setter Property="Foreground" Value="{DynamicResource MkTextBrush}" />
+                <Setter Property="Foreground" Value="{DynamicResource SelectionTextBrush}" />
             </Trigger>
         </Style.Triggers>
     </Style>
@@ -165,39 +166,14 @@
         </Setter>
     </Style>
 
-    <Style x:Key="WD.TabItem" TargetType="TabItem">
-        <Setter Property="OverridesDefaultStyle" Value="True" />
-        <Setter Property="Foreground" Value="{DynamicResource MkTextBrush}" />
-        <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="FocusVisualStyle" Value="{StaticResource Mk.Focus}" />
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="TabItem">
-                    <Border x:Name="Face" Height="35" Margin="0,0,3.9,0" Padding="13,0" Background="Transparent" BorderThickness="0,0,0,2" BorderBrush="Transparent"
-                            CornerRadius="4,4,0,0" TextElement.FontFamily="Segoe UI" TextElement.FontSize="14">
-                        <ContentPresenter x:Name="Head" ContentSource="Header" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,3,0,0" RecognizesAccessKey="True"><ContentPresenter.Resources><Style TargetType="TextBlock" /></ContentPresenter.Resources></ContentPresenter>
-                    </Border>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Face" Property="Background" Value="{DynamicResource MkSubBrush}" />
-                        </Trigger>
-                        <Trigger Property="IsSelected" Value="True">
-                            <Setter TargetName="Face" Property="Background" Value="{DynamicResource MkTintBrush}" />
-                            <Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource MkAccentBrush}" />
-                            <Setter TargetName="Face" Property="TextElement.FontWeight" Value="SemiBold" />
-                        </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
+    <Style x:Key="WD.TabItem" TargetType="TabItem" BasedOn="{StaticResource SelectionTabItem}" />
 
     <!-- The object type list is a second row of tabs. -->
     <Style x:Key="WD.ObjectTab" TargetType="ListBoxItem">
         <Setter Property="OverridesDefaultStyle" Value="True" />
         <Setter Property="Foreground" Value="{DynamicResource MkTextBrush}" />
         <Setter Property="Cursor" Value="Hand" />
-        <Setter Property="FocusVisualStyle" Value="{StaticResource Mk.Focus}" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource SelectionFocus}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ListBoxItem">
@@ -210,9 +186,9 @@
                             <Setter TargetName="Face" Property="Background" Value="{DynamicResource MkSubBrush}" />
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
-                            <Setter TargetName="Face" Property="Background" Value="{DynamicResource MkTintBrush}" />
-                            <Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource MkAccentBrush}" />
-                            <Setter TargetName="Face" Property="TextElement.FontWeight" Value="SemiBold" />
+                            <Setter TargetName="Face" Property="Background" Value="{DynamicResource SelectionFillBrush}" />
+                            <Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource SelectionIndicatorBrush}" />
+                            <Setter TargetName="Face" Property="TextElement.Foreground" Value="{DynamicResource SelectionTextBrush}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

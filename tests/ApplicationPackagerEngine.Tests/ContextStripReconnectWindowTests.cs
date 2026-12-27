@@ -448,8 +448,8 @@ public sealed class ContextStripReconnectWindowTests
         finally { window.Close(); }
     });
 
-    // Review 5, N9 and review 6, M8: a MODEL of the main window: a grid with the pane of 216 px and the strip with a margin of 24 px at both sides. The
-    // real window has its own test (TheStripOfTheRealMainWindow...). The strip keeps its one line of 51 px where it fits (a window of 1116 px and wider),
+    // Review 5, N9 and review 6, M8: a MODEL of the main window: a grid with the pane of 224 px and the strip with a margin of 24 px at both sides. The
+    // real window has its own test (TheStripOfTheRealMainWindow...). The strip keeps its one line of 51 px where it fits (a window of 1124 px and wider),
     // and below that the signals go to a second line, which fits in the same height. The host shows only with 72 px or more.
 
     public static IEnumerable<object[]> MainStripCases()
@@ -477,7 +477,7 @@ public sealed class ContextStripReconnectWindowTests
         var strip = new ContextStrip { DataContext = new ContextStripViewModel(app, new ConfigMgrReconnector(app, new FailureLogThrottle(app), _ => Task.CompletedTask)), VerticalAlignment = VerticalAlignment.Top };
         // The grid of the window: the pane, then the header with its margin (Shell.xaml).
         var grid = new Grid { VerticalAlignment = VerticalAlignment.Top };
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(216) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(224) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         strip.Margin = new Thickness(24, 0, 24, 0);
         Grid.SetColumn(strip, 1);
@@ -490,7 +490,7 @@ public sealed class ContextStripReconnectWindowTests
             var border = (FrameworkElement)strip.FindName("Strip");
             Assert.Equal(MainStripHeight, border.MinHeight);
             Assert.True(border.ActualHeight >= border.MinHeight);
-            // The signals wrap in a strip narrower than the rest width (a window of about 1116 px); their two lines fit in the 51 px of the strip.
+            // The signals wrap in a strip narrower than the rest width (a window of about 1124 px); their two lines fit in the 51 px of the strip.
             var signalsHeight = RenderKit.Descendants(strip).OfType<ItemsControl>().Single().ActualHeight;
             Assert.True(border.ActualHeight >= signalsHeight, $"The strip is {border.ActualHeight} px high, the signals {signalsHeight} px.");
             Assert.All(RenderKit.Descendants(strip).OfType<TextBlock>().Where(t => t.IsVisible && t.Text.Length > 0),
@@ -519,9 +519,9 @@ public sealed class ContextStripReconnectWindowTests
         finally { window.Close(); }
     });
 
-    // Review 6, M8 and M9: the real MainWindow. The strip is the header of the navigation view: the pane of 216 px and the margin of 24 px at both sides
-    // take 264 px, so the strip is the window width minus 264 px (936 px in the default window of 1200 px). Where the signals do not fit one line
-    // (a strip narrower than MainRestWidth, a window narrower than about 1116 px) they go to a second line. Measured: the two lines of the signals take
+    // Review 6, M8 and M9: the real MainWindow. The strip is the header of the navigation view: the pane of 224 px and the margin of 24 px at both sides
+    // take 272 px, so the strip is the window width minus 272 px (928 px in the default window of 1200 px). Where the signals do not fit one line
+    // (a strip narrower than MainRestWidth, a window narrower than about 1124 px) they go to a second line. Measured: the two lines of the signals take
     // about 50 px and fit in the 51 px of the strip, so at the supported sizes (900 px and wider) the strip keeps its height. The border has a
     // minimum height, not a fixed one: below the supported width a third line makes it grow (the test of the model at 800 px).
 
@@ -602,10 +602,10 @@ public sealed class ContextStripReconnectWindowTests
                 var host = RenderKit.ById<TextBlock>(strip, "txtStripHost");
                 var box = (FrameworkElement el) => el.TransformToAncestor(content).TransformBounds(new Rect(el.RenderSize));
 
-                // The model of the strip is right: the header is about 264 px narrower than the window.
+                // The model of the strip is right: the header is about 272 px narrower than the window.
                 Assert.InRange(content.ActualWidth - strip.ActualWidth, 250, 280);
                 var wraps = strip.ActualWidth < ContextStrip.MainRestWidth;
-                Assert.Equal(width < 1116, wraps);
+                Assert.Equal(width < 1124, wraps);
                 // The strip holds its content: its border is at least as high as the signals; the signals have a second line exactly where they wrap.
                 Assert.True(border.ActualHeight >= signals.ActualHeight, $"{where}: the strip is {border.ActualHeight} px high, the signals {signals.ActualHeight} px.");
                 Assert.True(wraps == signals.ActualHeight > 40, $"{where}: the signals are {signals.ActualHeight} px high; wrapping expected: {wraps}.");
@@ -719,10 +719,10 @@ public sealed class ContextStripReconnectWindowTests
                     RenderKit.Settle(window);
                     var where = $"window {width} px (measured {window.ActualWidth:0.#} px), host '{hostName}' ({hostName.Length} characters): strip {strip.ActualWidth:0.#} px, room {room:0.#} px, text {natural:0.#} px, host shows {host.ActualWidth:0.#} px, visible {host.IsVisible}";
 
-                    // The strip is the window less the pane and the margins, and the 1180 px of the docs is this arithmetic: 852 + 8 + 56 + 264.
+                    // The strip is the window less the pane and the margins, and the 1188 px of the docs is this arithmetic: 852 + 8 + 56 + 272.
                     Assert.InRange(content.ActualWidth - strip.ActualWidth, 250, 280);
                     Assert.Equal(room >= ContextStrip.MinimumHostWidth, host.IsVisible);
-                    // The window of 1170 px is the one below the 1180 px of the docs, and the window of 1190 px the one above.
+                    // The window of 1170 px is the one below the 1188 px of the docs, and the window of 1190 px the one above.
                     if (width is 1170 or 1190) Assert.Equal(width == 1190, host.IsVisible);
                     if (host.IsVisible)
                     {
@@ -730,8 +730,8 @@ public sealed class ContextStripReconnectWindowTests
                         else if (room <= natural - 1) Assert.True(host.ActualWidth + 0.5 < natural && host.ActualWidth <= room + 0.5, $"The host is not trimmed to the room: {where}.");
                     }
                     AssertNotGrown(border, where);
-                    // The default window: the host has room for 20 px more than the least width.
-                    if (width == 1200) Assert.True(room - ContextStrip.MinimumHostWidth >= 16, where);
+                    // The default window: the host has room for 12 px more than the least width.
+                    if (width == 1200) Assert.True(room - ContextStrip.MinimumHostWidth >= 8, where);
                     Assert.Contains(hostName, RenderKit.ById<TextBlock>(strip, "txtStripSite").ToolTip as string ?? "");
                     RenderKit.Pixels(window, border, $"mainwindow-host{hostName.Length}-{width}");
                 }

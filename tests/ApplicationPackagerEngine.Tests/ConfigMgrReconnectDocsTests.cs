@@ -10,8 +10,8 @@ public sealed class ConfigMgrReconnectDocsTests
 
     private static readonly string[] Verbs = ["Add", "Fix", "Test", "Show", "Change", "Remove", "Use", "Keep", "Stop", "Start", "Allow", "Mask", "Retest", "Name", "Say", "Offer", "Read", "Rank", "Hide", "Accept"];
 
-    /// <summary>The pane of the main window (216 px) and the two margins of its header (24 px each): the strip of the main window is this much narrower than the window (Shell.xaml).</summary>
-    private const double PaneAndMargins = 216 + 24 + 24;
+    /// <summary>The pane of the main window (224 px) and the two margins of its header (24 px each): the strip of the main window is this much narrower than the window (Shell.xaml).</summary>
+    private const double PaneAndMargins = 224 + 24 + 24;
 
     /// <summary>The margin between the site text and the host of the strip (ContextStrip.xaml).</summary>
     private const double HostMargin = 8;
@@ -115,7 +115,7 @@ public sealed class ConfigMgrReconnectDocsTests
         Assert.Contains("when the site answered in between and the failure comes back", text);
         Assert.Contains("a change of the clock of Windows does not move", text);
         Assert.Contains("the next test comes within 30 seconds", text);
-        // Review 6, M9: the wrap starts below about 1116 px, and the host shows trimmed in the default window.
+        // Review 6, M9: the wrap starts below about 1124 px, and the host shows trimmed in the default window.
         Assert.Contains($"narrower than about {rest + PaneAndMargins} px", text);
         var defaultWidth = new ApplicationPackagerUI.Models.AppSettings().WindowWidth;
         Assert.Contains($"In the default window of {defaultWidth} px the host shows with {defaultWidth - PaneAndMargins - rest - HostMargin} px", text);

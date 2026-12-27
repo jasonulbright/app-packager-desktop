@@ -97,6 +97,8 @@ public sealed class OutcomeColorTests
                 var merged = System.Windows.Application.Current.Resources.MergedDictionaries;
                 var themes = merged.OfType<Wpf.Ui.Markup.ThemesDictionary>().Single();
                 merged[merged.IndexOf(themes)] = new Wpf.Ui.Markup.ThemesDictionary { Theme = ApplicationTheme.Dark };
+                var palette = merged.Single(d => d.Source?.OriginalString.Contains("/Palette.", StringComparison.Ordinal) == true);
+                merged[merged.IndexOf(palette)] = ApplicationPackagerEngine.Tests.Compliance.RenderKit.Palette(ApplicationTheme.Dark);
                 Settle(window);
 
                 var dark = PageChromeKit.ColorOf(cell.Foreground);

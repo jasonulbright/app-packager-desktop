@@ -61,10 +61,9 @@
                             <ListBox.ItemTemplate>
                                 <DataTemplate>
                                     <StackPanel>
-                                        <TextBlock Text="{Binding Text}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text}"
-                                                   Foreground="{DynamicResource TextFillColorPrimaryBrush}" />
+                                        <TextBlock Text="{Binding Text}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text}" />
                                         <TextBlock Text="{Binding FolderPath}" TextTrimming="CharacterEllipsis" ToolTip="{Binding FolderPath}" FontSize="12"
-                                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                                   Style="{DynamicResource SelectionSecondaryText}" />
                                     </StackPanel>
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
